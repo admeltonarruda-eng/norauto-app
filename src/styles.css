@@ -1,0 +1,279 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-display: "Playfair Display", "Libre Baskerville", Georgia, serif;
+  --font-sans: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+  --radius: 1rem;
+}
+
+:root {
+  --radius: 1rem;
+  /* Navy Trust — corporate institutional */
+  --background: oklch(0.98 0.005 245);            /* Quase branco, levemente azulado */
+  --foreground: oklch(0.20 0.04 265);             /* Navy mais suave */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.20 0.04 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.20 0.04 265);
+  --primary: oklch(0.25 0.05 260);                /* Navy Profundo Premium */
+  --primary-foreground: oklch(0.99 0.002 0);
+  --secondary: oklch(0.96 0.01 245);
+  --secondary-foreground: oklch(0.25 0.05 260);
+  --muted: oklch(0.97 0.005 245);
+  --muted-foreground: oklch(0.55 0.02 245);
+  --accent: oklch(0.65 0.12 250);                 /* Azul Steel moderno */
+  --accent-foreground: oklch(0.99 0.002 0);
+  --gold: oklch(0.82 0.08 85);
+  --gold-foreground: oklch(0.25 0.05 260);
+  --destructive: oklch(0.60 0.18 25);
+  --destructive-foreground: oklch(0.99 0.002 0);
+  --success: oklch(0.65 0.15 160);
+  --success-foreground: oklch(0.99 0.002 0);
+  --warning: oklch(0.85 0.12 90);
+  --warning-foreground: oklch(0.25 0.05 260);
+  --border: oklch(0.92 0.005 245);
+  --input: oklch(0.94 0.005 245);
+  --ring: oklch(0.25 0.05 260);
+  
+  /* Sidebar — deep navy #0f1b3d */
+  --sidebar: oklch(0.18 0.04 265);
+  --sidebar-foreground: oklch(0.96 0.01 245);
+  --sidebar-primary: oklch(0.65 0.12 250);
+  --sidebar-primary-foreground: oklch(0.99 0.002 0);
+  --sidebar-accent: oklch(0.25 0.05 260);
+  --sidebar-accent-foreground: oklch(0.99 0.002 0);
+  --sidebar-border: oklch(0.22 0.03 260);
+  --sidebar-ring: oklch(0.65 0.12 250);
+}
+
+.dark {
+  --background: oklch(0.14 0.02 265);
+  --foreground: oklch(0.94 0.01 245);
+  --card: oklch(0.18 0.02 265);
+  --card-foreground: oklch(0.94 0.01 245);
+  --popover: oklch(0.18 0.02 265);
+  --popover-foreground: oklch(0.94 0.01 245);
+  --primary: oklch(0.70 0.10 250);
+  --primary-foreground: oklch(0.14 0.02 265);
+  --secondary: oklch(0.22 0.02 265);
+  --secondary-foreground: oklch(0.94 0.01 245);
+  --muted: oklch(0.22 0.02 265);
+  --muted-foreground: oklch(0.65 0.02 245);
+  --accent: oklch(0.70 0.10 250);
+  --accent-foreground: oklch(0.14 0.02 265);
+  --border: oklch(0.25 0.02 265);
+  --input: oklch(0.25 0.02 265);
+  --ring: oklch(0.70 0.10 250);
+}
+
+@layer base {
+  * { 
+    border-color: var(--color-border);
+    outline-color: var(--color-ring);
+  }
+  /* Mobile hardening: respeita viewport, evita scroll horizontal acidental
+     e adiciona safe-area para notches/home-indicator em iOS. */
+  html {
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11", "salt";
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  /* Garante 44x44 mínimo (WCAG 2.5.5) em targets touch dentro de mobile. */
+  @media (pointer: coarse) {
+    button, [role="button"], a.btn, .touch-target {
+      min-height: 2.75rem;
+    }
+    /* Em telas touch o estado :hover "gruda" após o tap até tocar em outro lugar.
+       Removemos lift/scale baseados em hover; foco visível continua via :focus-visible. */
+    .hover-lift:hover {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+
+
+  
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  h1, h2, h3, h4 { 
+    font-family: var(--font-display); 
+    letter-spacing: -0.02em; 
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .font-display { font-family: var(--font-display); font-weight: 700; }
+  
+  /* Glassmorphism utility */
+  .glass {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .dark .glass {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .stagger-1 { animation-delay: 100ms; }
+  .stagger-2 { animation-delay: 200ms; }
+  .stagger-3 { animation-delay: 300ms; }
+  .stagger-4 { animation-delay: 400ms; }
+
+  /* Fluid typography — escala suave entre 360px e 1280px sem degraus. */
+  .text-fluid-h1 { font-size: clamp(1.25rem, 1rem + 1.5vw, 1.875rem); line-height: 1.15; }
+  .text-fluid-h2 { font-size: clamp(1.125rem, 0.95rem + 1vw, 1.5rem);  line-height: 1.2; }
+  .text-fluid-body { font-size: clamp(0.875rem, 0.82rem + 0.25vw, 1rem); }
+
+  /* Container responsivo: padding fluido. */
+  .container-fluid {
+    width: 100%;
+    margin-inline: auto;
+    padding-inline: clamp(0.75rem, 2vw, 2rem);
+  }
+
+  /* Wrapper para tabelas largas em mobile: scroll horizontal isolado,
+     overscroll contido, hint visual de mais conteúdo via mask. */
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-scroll > table { min-width: max-content; }
+  .table-scroll .col-sticky {
+    position: sticky;
+    left: 0;
+    background: var(--color-card);
+    z-index: 1;
+  }
+
+
+  /* Premium Hover Effects */
+  .hover-lift {
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -12px oklch(0 0 0 / 0.1);
+  }
+
+  /* Shine Effect */
+  .shine-effect {
+    position: relative;
+    overflow: hidden;
+  }
+  .shine-effect::after {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(
+      45deg,
+      transparent 45%,
+      rgba(255, 255, 255, 0.1) 50%,
+      transparent 55%
+    );
+    transform: rotate(-45deg);
+    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity: 0;
+  }
+  .shine-effect:hover::after {
+    opacity: 1;
+    left: 100%;
+  }
+
+  /* Custom Skeleton */
+  .skeleton {
+    @apply bg-muted/40 animate-pulse rounded-md;
+    background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.05) 25%,
+      rgba(0, 0, 0, 0.1) 37%,
+      rgba(0, 0, 0, 0.05) 63%
+    );
+    background-size: 400% 100%;
+    animation: skeleton-loading 1.4s ease infinite;
+  }
+}
+
+@keyframes skeleton-loading {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

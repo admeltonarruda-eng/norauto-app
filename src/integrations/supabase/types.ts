@@ -1,0 +1,2202 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      allocations: {
+        Row: {
+          aprovado_fiscal_em: string | null
+          aprovado_fiscal_por: string | null
+          aprovado_gestor_em: string | null
+          aprovado_gestor_por: string | null
+          conta_contabil: string | null
+          cost_center_codigo: string
+          cost_center_descricao: string | null
+          created_at: string
+          id: string
+          measurement_id: string
+          observacoes: string | null
+          preco_unitario: number
+          qqp_item_id: string | null
+          quantidade: number
+          quantidade_pos_glosa: number
+          subtotal: number
+          validado: boolean
+          validado_em: string | null
+          validado_por: string | null
+        }
+        Insert: {
+          aprovado_fiscal_em?: string | null
+          aprovado_fiscal_por?: string | null
+          aprovado_gestor_em?: string | null
+          aprovado_gestor_por?: string | null
+          conta_contabil?: string | null
+          cost_center_codigo: string
+          cost_center_descricao?: string | null
+          created_at?: string
+          id?: string
+          measurement_id: string
+          observacoes?: string | null
+          preco_unitario?: number
+          qqp_item_id?: string | null
+          quantidade?: number
+          quantidade_pos_glosa?: number
+          subtotal?: number
+          validado?: boolean
+          validado_em?: string | null
+          validado_por?: string | null
+        }
+        Update: {
+          aprovado_fiscal_em?: string | null
+          aprovado_fiscal_por?: string | null
+          aprovado_gestor_em?: string | null
+          aprovado_gestor_por?: string | null
+          conta_contabil?: string | null
+          cost_center_codigo?: string
+          cost_center_descricao?: string | null
+          created_at?: string
+          id?: string
+          measurement_id?: string
+          observacoes?: string | null
+          preco_unitario?: number
+          qqp_item_id?: string | null
+          quantidade?: number
+          quantidade_pos_glosa?: number
+          subtotal?: number
+          validado?: boolean
+          validado_em?: string | null
+          validado_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "allocations_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "allocations_qqp_item_id_fkey"
+            columns: ["qqp_item_id"]
+            isOneToOne: false
+            referencedRelation: "qqp_balances"
+            referencedColumns: ["qqp_item_id"]
+          },
+          {
+            foreignKeyName: "allocations_qqp_item_id_fkey"
+            columns: ["qqp_item_id"]
+            isOneToOne: false
+            referencedRelation: "qqp_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anomalies: {
+        Row: {
+          ai_diagnosis: Json | null
+          created_at: string
+          description: string
+          id: string
+          process_name: string
+          related_logs: string[] | null
+          resolved: boolean
+          resolved_at: string | null
+          resolved_by: string | null
+          root_cause: string | null
+          severity: string
+          suggested_action: string | null
+        }
+        Insert: {
+          ai_diagnosis?: Json | null
+          created_at?: string
+          description: string
+          id?: string
+          process_name: string
+          related_logs?: string[] | null
+          resolved?: boolean
+          resolved_at?: string | null
+          resolved_by?: string | null
+          root_cause?: string | null
+          severity: string
+          suggested_action?: string | null
+        }
+        Update: {
+          ai_diagnosis?: Json | null
+          created_at?: string
+          description?: string
+          id?: string
+          process_name?: string
+          related_logs?: string[] | null
+          resolved?: boolean
+          resolved_at?: string | null
+          resolved_by?: string | null
+          root_cause?: string | null
+          severity?: string
+          suggested_action?: string | null
+        }
+        Relationships: []
+      }
+      branch_access: {
+        Row: {
+          branch_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          branch_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_access_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branches: {
+        Row: {
+          address: string | null
+          ativo: boolean
+          code: string | null
+          created_at: string
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          ativo?: boolean
+          code?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          ativo?: boolean
+          code?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_actuals: {
+        Row: {
+          budget_id: string
+          classe_custo_codigo: string | null
+          contract_id: string
+          cost_center_code: string | null
+          cost_center_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          measurement_id: string | null
+          month: number
+          notes: string | null
+          origem: string
+          updated_at: string
+          valor_realizado: number
+          year: number
+        }
+        Insert: {
+          budget_id: string
+          classe_custo_codigo?: string | null
+          contract_id: string
+          cost_center_code?: string | null
+          cost_center_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          measurement_id?: string | null
+          month: number
+          notes?: string | null
+          origem: string
+          updated_at?: string
+          valor_realizado?: number
+          year: number
+        }
+        Update: {
+          budget_id?: string
+          classe_custo_codigo?: string | null
+          contract_id?: string
+          cost_center_code?: string | null
+          cost_center_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          measurement_id?: string | null
+          month?: number
+          notes?: string | null
+          origem?: string
+          updated_at?: string
+          valor_realizado?: number
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_actuals_budget_id_fkey"
+            columns: ["budget_id"]
+            isOneToOne: false
+            referencedRelation: "budgets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_actuals_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_actuals_cost_center_id_fkey"
+            columns: ["cost_center_id"]
+            isOneToOne: false
+            referencedRelation: "cost_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_actuals_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_lines: {
+        Row: {
+          budget_id: string
+          classe_custo_codigo: string | null
+          classe_custo_descricao: string | null
+          contrato_sap: string | null
+          cost_center_code: string | null
+          cost_center_desc: string | null
+          cost_center_id: string | null
+          created_at: string
+          descricao_complementar: string | null
+          descricao_equipamento: string | null
+          descricao_linha: string | null
+          equipamento: string | null
+          fornecedor: string | null
+          ga_codigo: string | null
+          ga_descricao: string | null
+          gg_codigo: string | null
+          gg_descricao: string | null
+          grupo_gerencial: string | null
+          id: string
+          linha_contrato: string | null
+          material_codigo: string | null
+          material_descricao: string | null
+          mes_reajuste: string | null
+          moeda: string | null
+          natureza: string | null
+          objeto_contrato: string | null
+          ordem_interna: string | null
+          origem: string
+          paradao_pig: string | null
+          prioridade: string | null
+          qqp_item_id: string | null
+          qtd_abr: number | null
+          qtd_ago: number | null
+          qtd_dez: number | null
+          qtd_fev: number | null
+          qtd_fy: number | null
+          qtd_jan: number | null
+          qtd_jul: number | null
+          qtd_jun: number | null
+          qtd_mai: number | null
+          qtd_mar: number | null
+          qtd_nov: number | null
+          qtd_out: number | null
+          qtd_set: number | null
+          raw_row: Json | null
+          reajuste_pct: number | null
+          row_index: number | null
+          slo: string | null
+          supervisao: string | null
+          unidade: string | null
+          updated_at: string
+          valor_abr: number | null
+          valor_ago: number | null
+          valor_dez: number | null
+          valor_fev: number | null
+          valor_fy: number | null
+          valor_jan: number | null
+          valor_jul: number | null
+          valor_jun: number | null
+          valor_mai: number | null
+          valor_mar: number | null
+          valor_nov: number | null
+          valor_out: number | null
+          valor_set: number | null
+          valor_unitario: number | null
+          valor_unitario_brl: number | null
+        }
+        Insert: {
+          budget_id: string
+          classe_custo_codigo?: string | null
+          classe_custo_descricao?: string | null
+          contrato_sap?: string | null
+          cost_center_code?: string | null
+          cost_center_desc?: string | null
+          cost_center_id?: string | null
+          created_at?: string
+          descricao_complementar?: string | null
+          descricao_equipamento?: string | null
+          descricao_linha?: string | null
+          equipamento?: string | null
+          fornecedor?: string | null
+          ga_codigo?: string | null
+          ga_descricao?: string | null
+          gg_codigo?: string | null
+          gg_descricao?: string | null
+          grupo_gerencial?: string | null
+          id?: string
+          linha_contrato?: string | null
+          material_codigo?: string | null
+          material_descricao?: string | null
+          mes_reajuste?: string | null
+          moeda?: string | null
+          natureza?: string | null
+          objeto_contrato?: string | null
+          ordem_interna?: string | null
+          origem?: string
+          paradao_pig?: string | null
+          prioridade?: string | null
+          qqp_item_id?: string | null
+          qtd_abr?: number | null
+          qtd_ago?: number | null
+          qtd_dez?: number | null
+          qtd_fev?: number | null
+          qtd_fy?: number | null
+          qtd_jan?: number | null
+          qtd_jul?: number | null
+          qtd_jun?: number | null
+          qtd_mai?: number | null
+          qtd_mar?: number | null
+          qtd_nov?: number | null
+          qtd_out?: number | null
+          qtd_set?: number | null
+          raw_row?: Json | null
+          reajuste_pct?: number | null
+          row_index?: number | null
+          slo?: string | null
+          supervisao?: string | null
+          unidade?: string | null
+          updated_at?: string
+          valor_abr?: number | null
+          valor_ago?: number | null
+          valor_dez?: number | null
+          valor_fev?: number | null
+          valor_fy?: number | null
+          valor_jan?: number | null
+          valor_jul?: number | null
+          valor_jun?: number | null
+          valor_mai?: number | null
+          valor_mar?: number | null
+          valor_nov?: number | null
+          valor_out?: number | null
+          valor_set?: number | null
+          valor_unitario?: number | null
+          valor_unitario_brl?: number | null
+        }
+        Update: {
+          budget_id?: string
+          classe_custo_codigo?: string | null
+          classe_custo_descricao?: string | null
+          contrato_sap?: string | null
+          cost_center_code?: string | null
+          cost_center_desc?: string | null
+          cost_center_id?: string | null
+          created_at?: string
+          descricao_complementar?: string | null
+          descricao_equipamento?: string | null
+          descricao_linha?: string | null
+          equipamento?: string | null
+          fornecedor?: string | null
+          ga_codigo?: string | null
+          ga_descricao?: string | null
+          gg_codigo?: string | null
+          gg_descricao?: string | null
+          grupo_gerencial?: string | null
+          id?: string
+          linha_contrato?: string | null
+          material_codigo?: string | null
+          material_descricao?: string | null
+          mes_reajuste?: string | null
+          moeda?: string | null
+          natureza?: string | null
+          objeto_contrato?: string | null
+          ordem_interna?: string | null
+          origem?: string
+          paradao_pig?: string | null
+          prioridade?: string | null
+          qqp_item_id?: string | null
+          qtd_abr?: number | null
+          qtd_ago?: number | null
+          qtd_dez?: number | null
+          qtd_fev?: number | null
+          qtd_fy?: number | null
+          qtd_jan?: number | null
+          qtd_jul?: number | null
+          qtd_jun?: number | null
+          qtd_mai?: number | null
+          qtd_mar?: number | null
+          qtd_nov?: number | null
+          qtd_out?: number | null
+          qtd_set?: number | null
+          raw_row?: Json | null
+          reajuste_pct?: number | null
+          row_index?: number | null
+          slo?: string | null
+          supervisao?: string | null
+          unidade?: string | null
+          updated_at?: string
+          valor_abr?: number | null
+          valor_ago?: number | null
+          valor_dez?: number | null
+          valor_fev?: number | null
+          valor_fy?: number | null
+          valor_jan?: number | null
+          valor_jul?: number | null
+          valor_jun?: number | null
+          valor_mai?: number | null
+          valor_mar?: number | null
+          valor_nov?: number | null
+          valor_out?: number | null
+          valor_set?: number | null
+          valor_unitario?: number | null
+          valor_unitario_brl?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_lines_budget_id_fkey"
+            columns: ["budget_id"]
+            isOneToOne: false
+            referencedRelation: "budgets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_lines_cost_center_id_fkey"
+            columns: ["cost_center_id"]
+            isOneToOne: false
+            referencedRelation: "cost_centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_lines_qqp_item_id_fkey"
+            columns: ["qqp_item_id"]
+            isOneToOne: false
+            referencedRelation: "qqp_balances"
+            referencedColumns: ["qqp_item_id"]
+          },
+          {
+            foreignKeyName: "budget_lines_qqp_item_id_fkey"
+            columns: ["qqp_item_id"]
+            isOneToOne: false
+            referencedRelation: "qqp_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_period_closures: {
+        Row: {
+          aderencia_pct: number | null
+          budget_id: string
+          closed_at: string | null
+          closed_by: string | null
+          comentario: string | null
+          created_at: string
+          desvio_total: number | null
+          id: string
+          month: number
+          status: string
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          aderencia_pct?: number | null
+          budget_id: string
+          closed_at?: string | null
+          closed_by?: string | null
+          comentario?: string | null
+          created_at?: string
+          desvio_total?: number | null
+          id?: string
+          month: number
+          status?: string
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          aderencia_pct?: number | null
+          budget_id?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          comentario?: string | null
+          created_at?: string
+          desvio_total?: number | null
+          id?: string
+          month?: number
+          status?: string
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_period_closures_budget_id_fkey"
+            columns: ["budget_id"]
+            isOneToOne: false
+            referencedRelation: "budgets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_projections: {
+        Row: {
+          ai_model: string | null
+          ai_rationale: Json | null
+          approved_at: string | null
+          approved_budget_id: string | null
+          contract_id: string
+          created_at: string
+          generated_at: string
+          generated_by: string | null
+          id: string
+          lines: Json | null
+          parameters: Json | null
+          source_budget_id: string
+          status: string
+          target_year: number
+          updated_at: string
+        }
+        Insert: {
+          ai_model?: string | null
+          ai_rationale?: Json | null
+          approved_at?: string | null
+          approved_budget_id?: string | null
+          contract_id: string
+          created_at?: string
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          lines?: Json | null
+          parameters?: Json | null
+          source_budget_id: string
+          status?: string
+          target_year: number
+          updated_at?: string
+        }
+        Update: {
+          ai_model?: string | null
+          ai_rationale?: Json | null
+          approved_at?: string | null
+          approved_budget_id?: string | null
+          contract_id?: string
+          created_at?: string
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          lines?: Json | null
+          parameters?: Json | null
+          source_budget_id?: string
+          status?: string
+          target_year?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_projections_approved_budget_id_fkey"
+            columns: ["approved_budget_id"]
+            isOneToOne: false
+            referencedRelation: "budgets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_projections_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_projections_source_budget_id_fkey"
+            columns: ["source_budget_id"]
+            isOneToOne: false
+            referencedRelation: "budgets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budgets: {
+        Row: {
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          exchange_eur_brl: number | null
+          exchange_eur_usd: number | null
+          id: string
+          name: string
+          notes: string | null
+          source_file_name: string | null
+          status: string
+          total_anual: number
+          updated_at: string
+          year: number
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          exchange_eur_brl?: number | null
+          exchange_eur_usd?: number | null
+          id?: string
+          name: string
+          notes?: string | null
+          source_file_name?: string | null
+          status?: string
+          total_anual?: number
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          exchange_eur_brl?: number | null
+          exchange_eur_usd?: number | null
+          id?: string
+          name?: string
+          notes?: string | null
+          source_file_name?: string | null
+          status?: string
+          total_anual?: number
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budgets_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contracts: {
+        Row: {
+          analista_id: string | null
+          branch_id: string | null
+          cnpj: string | null
+          cod_sap: string
+          contratada: string
+          created_at: string
+          data_inicio: string
+          data_vencimento: string
+          fiscal_id: string | null
+          fornecedor_id: string | null
+          gestor_id: string | null
+          id: string
+          numero_contrato: string
+          objeto: string | null
+          organization_id: string | null
+          prazo_dias: number | null
+          preposto_contato: string | null
+          preposto_nome: string | null
+          rule_profile_id: string | null
+          rules_override: Json
+          status: string
+          unidade_negocio: string | null
+          updated_at: string
+        }
+        Insert: {
+          analista_id?: string | null
+          branch_id?: string | null
+          cnpj?: string | null
+          cod_sap: string
+          contratada: string
+          created_at?: string
+          data_inicio: string
+          data_vencimento: string
+          fiscal_id?: string | null
+          fornecedor_id?: string | null
+          gestor_id?: string | null
+          id?: string
+          numero_contrato: string
+          objeto?: string | null
+          organization_id?: string | null
+          prazo_dias?: number | null
+          preposto_contato?: string | null
+          preposto_nome?: string | null
+          rule_profile_id?: string | null
+          rules_override?: Json
+          status?: string
+          unidade_negocio?: string | null
+          updated_at?: string
+        }
+        Update: {
+          analista_id?: string | null
+          branch_id?: string | null
+          cnpj?: string | null
+          cod_sap?: string
+          contratada?: string
+          created_at?: string
+          data_inicio?: string
+          data_vencimento?: string
+          fiscal_id?: string | null
+          fornecedor_id?: string | null
+          gestor_id?: string | null
+          id?: string
+          numero_contrato?: string
+          objeto?: string | null
+          organization_id?: string | null
+          prazo_dias?: number | null
+          preposto_contato?: string | null
+          preposto_nome?: string | null
+          rule_profile_id?: string | null
+          rules_override?: Json
+          status?: string
+          unidade_negocio?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contracts_analista_id_fkey"
+            columns: ["analista_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_fiscal_id_fkey"
+            columns: ["fiscal_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_fornecedor_id_fkey"
+            columns: ["fornecedor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_gestor_id_fkey"
+            columns: ["gestor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_rule_profile_id_fkey"
+            columns: ["rule_profile_id"]
+            isOneToOne: false
+            referencedRelation: "measurement_rule_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cost_centers: {
+        Row: {
+          ativo: boolean
+          categoria: string | null
+          codigo: string
+          descricao: string
+          ga: string | null
+          gg: string | null
+          id: string
+        }
+        Insert: {
+          ativo?: boolean
+          categoria?: string | null
+          codigo: string
+          descricao: string
+          ga?: string | null
+          gg?: string | null
+          id?: string
+        }
+        Update: {
+          ativo?: boolean
+          categoria?: string | null
+          codigo?: string
+          descricao?: string
+          ga?: string | null
+          gg?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      expense_records: {
+        Row: {
+          aprovacao_status: string | null
+          competencia: string | null
+          comprovante_url: string | null
+          contract_id: string | null
+          cost_center_codigo: string | null
+          created_at: string
+          data_evento: string | null
+          descricao: string | null
+          funcionario_nome: string | null
+          id: string
+          infracao_numero: string | null
+          item_qqp: string | null
+          measurement_id: string
+          motivo: string | null
+          observacoes: string | null
+          origem: string
+          os_numero: string | null
+          passageiro: string | null
+          passagem_numero: string | null
+          placa: string | null
+          raw: Json | null
+          tipo_cobranca: string | null
+          valor: number | null
+        }
+        Insert: {
+          aprovacao_status?: string | null
+          competencia?: string | null
+          comprovante_url?: string | null
+          contract_id?: string | null
+          cost_center_codigo?: string | null
+          created_at?: string
+          data_evento?: string | null
+          descricao?: string | null
+          funcionario_nome?: string | null
+          id?: string
+          infracao_numero?: string | null
+          item_qqp?: string | null
+          measurement_id: string
+          motivo?: string | null
+          observacoes?: string | null
+          origem?: string
+          os_numero?: string | null
+          passageiro?: string | null
+          passagem_numero?: string | null
+          placa?: string | null
+          raw?: Json | null
+          tipo_cobranca?: string | null
+          valor?: number | null
+        }
+        Update: {
+          aprovacao_status?: string | null
+          competencia?: string | null
+          comprovante_url?: string | null
+          contract_id?: string | null
+          cost_center_codigo?: string | null
+          created_at?: string
+          data_evento?: string | null
+          descricao?: string | null
+          funcionario_nome?: string | null
+          id?: string
+          infracao_numero?: string | null
+          item_qqp?: string | null
+          measurement_id?: string
+          motivo?: string | null
+          observacoes?: string | null
+          origem?: string
+          os_numero?: string | null
+          passageiro?: string | null
+          passagem_numero?: string | null
+          placa?: string | null
+          raw?: Json | null
+          tipo_cobranca?: string | null
+          valor?: number | null
+        }
+        Relationships: []
+      }
+      feedback: {
+        Row: {
+          anomaly_id: string | null
+          comment: string | null
+          corrected_value: Json | null
+          created_at: string
+          id: string
+          process_log_id: string | null
+          rating: string
+          user_id: string
+        }
+        Insert: {
+          anomaly_id?: string | null
+          comment?: string | null
+          corrected_value?: Json | null
+          created_at?: string
+          id?: string
+          process_log_id?: string | null
+          rating: string
+          user_id?: string
+        }
+        Update: {
+          anomaly_id?: string | null
+          comment?: string | null
+          corrected_value?: Json | null
+          created_at?: string
+          id?: string
+          process_log_id?: string | null
+          rating?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_process_log_id_fkey"
+            columns: ["process_log_id"]
+            isOneToOne: false
+            referencedRelation: "process_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback_loop: {
+        Row: {
+          anomaly_id: string | null
+          context: Json | null
+          correction: string
+          created_at: string
+          created_by: string | null
+          error_pattern: string
+          feedback_id: string | null
+          id: string
+          process_name: string | null
+          times_applied: number
+        }
+        Insert: {
+          anomaly_id?: string | null
+          context?: Json | null
+          correction: string
+          created_at?: string
+          created_by?: string | null
+          error_pattern: string
+          feedback_id?: string | null
+          id?: string
+          process_name?: string | null
+          times_applied?: number
+        }
+        Update: {
+          anomaly_id?: string | null
+          context?: Json | null
+          correction?: string
+          created_at?: string
+          created_by?: string | null
+          error_pattern?: string
+          feedback_id?: string | null
+          id?: string
+          process_name?: string | null
+          times_applied?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_loop_anomaly_id_fkey"
+            columns: ["anomaly_id"]
+            isOneToOne: false
+            referencedRelation: "anomalies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_loop_feedback_id_fkey"
+            columns: ["feedback_id"]
+            isOneToOne: false
+            referencedRelation: "feedback"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      measurement_import_reviews: {
+        Row: {
+          ai_issues: Json
+          ai_summary: string
+          confirmed_at: string | null
+          created_at: string
+          created_by: string
+          deterministic_issues: Json
+          file_name: string
+          id: string
+          measurement_id: string
+          parsed_allocations: Json
+          parsed_items: Json
+          sheet_name: string
+          source_totals: Json
+          status: string
+        }
+        Insert: {
+          ai_issues?: Json
+          ai_summary: string
+          confirmed_at?: string | null
+          created_at?: string
+          created_by: string
+          deterministic_issues?: Json
+          file_name: string
+          id?: string
+          measurement_id: string
+          parsed_allocations: Json
+          parsed_items: Json
+          sheet_name: string
+          source_totals?: Json
+          status?: string
+        }
+        Update: {
+          ai_issues?: Json
+          ai_summary?: string
+          confirmed_at?: string | null
+          created_at?: string
+          created_by?: string
+          deterministic_issues?: Json
+          file_name?: string
+          id?: string
+          measurement_id?: string
+          parsed_allocations?: Json
+          parsed_items?: Json
+          sheet_name?: string
+          source_totals?: Json
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "measurement_import_reviews_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      measurement_items: {
+        Row: {
+          created_at: string
+          id: string
+          measurement_id: string
+          observacao: string | null
+          qqp_item_id: string
+          quantidade: number
+          quantidade_glosa: number
+          validado: boolean
+          validado_em: string | null
+          valor: number
+          valor_glosa: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          measurement_id: string
+          observacao?: string | null
+          qqp_item_id: string
+          quantidade?: number
+          quantidade_glosa?: number
+          validado?: boolean
+          validado_em?: string | null
+          valor?: number
+          valor_glosa?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          measurement_id?: string
+          observacao?: string | null
+          qqp_item_id?: string
+          quantidade?: number
+          quantidade_glosa?: number
+          validado?: boolean
+          validado_em?: string | null
+          valor?: number
+          valor_glosa?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "measurement_items_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "measurement_items_qqp_item_id_fkey"
+            columns: ["qqp_item_id"]
+            isOneToOne: false
+            referencedRelation: "qqp_balances"
+            referencedColumns: ["qqp_item_id"]
+          },
+          {
+            foreignKeyName: "measurement_items_qqp_item_id_fkey"
+            columns: ["qqp_item_id"]
+            isOneToOne: false
+            referencedRelation: "qqp_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      measurement_rule_profiles: {
+        Row: {
+          created_at: string
+          descricao: string | null
+          id: string
+          is_default: boolean
+          nome: string
+          rules: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          is_default?: boolean
+          nome: string
+          rules?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          is_default?: boolean
+          nome?: string
+          rules?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      measurements: {
+        Row: {
+          aprovado_gestor_em: string | null
+          competencia: string
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          enviado_em: string | null
+          id: string
+          observacoes: string | null
+          periodo_fim: string
+          periodo_inicio: string
+          ratificado_analista_em: string | null
+          status: Database["public"]["Enums"]["measurement_status"]
+          updated_at: string
+          validado_fiscal_em: string | null
+          valor_bruto: number
+          valor_glosa: number
+          valor_glosa_sla: number
+          valor_liquido: number
+        }
+        Insert: {
+          aprovado_gestor_em?: string | null
+          competencia: string
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          enviado_em?: string | null
+          id?: string
+          observacoes?: string | null
+          periodo_fim: string
+          periodo_inicio: string
+          ratificado_analista_em?: string | null
+          status?: Database["public"]["Enums"]["measurement_status"]
+          updated_at?: string
+          validado_fiscal_em?: string | null
+          valor_bruto?: number
+          valor_glosa?: number
+          valor_glosa_sla?: number
+          valor_liquido?: number
+        }
+        Update: {
+          aprovado_gestor_em?: string | null
+          competencia?: string
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          enviado_em?: string | null
+          id?: string
+          observacoes?: string | null
+          periodo_fim?: string
+          periodo_inicio?: string
+          ratificado_analista_em?: string | null
+          status?: Database["public"]["Enums"]["measurement_status"]
+          updated_at?: string
+          validado_fiscal_em?: string | null
+          valor_bruto?: number
+          valor_glosa?: number
+          valor_glosa_sla?: number
+          valor_liquido?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "measurements_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_invites: {
+        Row: {
+          accepted_at: string | null
+          app_role: Database["public"]["Enums"]["app_role"]
+          branch_ids: string[]
+          created_at: string
+          email: string
+          id: string
+          invited_by: string | null
+          org_role: Database["public"]["Enums"]["org_role"]
+          organization_id: string
+          status: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          app_role?: Database["public"]["Enums"]["app_role"]
+          branch_ids?: string[]
+          created_at?: string
+          email: string
+          id?: string
+          invited_by?: string | null
+          org_role?: Database["public"]["Enums"]["org_role"]
+          organization_id: string
+          status?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          app_role?: Database["public"]["Enums"]["app_role"]
+          branch_ids?: string[]
+          created_at?: string
+          email?: string
+          id?: string
+          invited_by?: string | null
+          org_role?: Database["public"]["Enums"]["org_role"]
+          organization_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_invites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_roles: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          created_by: string | null
+          document: string | null
+          id: string
+          name: string
+          plan_id: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          created_by?: string | null
+          document?: string | null
+          id?: string
+          name: string
+          plan_id?: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          created_by?: string | null
+          document?: string | null
+          id?: string
+          name?: string
+          plan_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizations_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      passagens: {
+        Row: {
+          contract_id: string | null
+          created_at: string
+          data_venda: string | null
+          data_viagem: string | null
+          destino: string | null
+          documento: string | null
+          forma_pagamento: string | null
+          historico: string | null
+          id: string
+          linha: string | null
+          measurement_id: string
+          numero_bilhete: string | null
+          origem: string | null
+          passageiro: string | null
+          raw: Json | null
+          serie: string | null
+          tipo_servico: string | null
+          valor: number | null
+        }
+        Insert: {
+          contract_id?: string | null
+          created_at?: string
+          data_venda?: string | null
+          data_viagem?: string | null
+          destino?: string | null
+          documento?: string | null
+          forma_pagamento?: string | null
+          historico?: string | null
+          id?: string
+          linha?: string | null
+          measurement_id: string
+          numero_bilhete?: string | null
+          origem?: string | null
+          passageiro?: string | null
+          raw?: Json | null
+          serie?: string | null
+          tipo_servico?: string | null
+          valor?: number | null
+        }
+        Update: {
+          contract_id?: string | null
+          created_at?: string
+          data_venda?: string | null
+          data_viagem?: string | null
+          destino?: string | null
+          documento?: string | null
+          forma_pagamento?: string | null
+          historico?: string | null
+          id?: string
+          linha?: string | null
+          measurement_id?: string
+          numero_bilhete?: string | null
+          origem?: string | null
+          passageiro?: string | null
+          raw?: Json | null
+          serie?: string | null
+          tipo_servico?: string | null
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "passagens_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "passagens_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          created_at: string
+          id: string
+          max_branches: number
+          max_users: number
+          name: string
+          price_month: number
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          max_branches?: number
+          max_users?: number
+          name: string
+          price_month?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          max_branches?: number
+          max_users?: number
+          name?: string
+          price_month?: number
+        }
+        Relationships: []
+      }
+      process_logs: {
+        Row: {
+          contract_id: string | null
+          created_at: string
+          duration_ms: number | null
+          error_message: string | null
+          id: string
+          measurement_id: string | null
+          metadata: Json | null
+          process_name: string
+          status: string
+          step_name: string
+          user_id: string | null
+        }
+        Insert: {
+          contract_id?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          measurement_id?: string | null
+          metadata?: Json | null
+          process_name: string
+          status: string
+          step_name: string
+          user_id?: string | null
+        }
+        Update: {
+          contract_id?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          measurement_id?: string | null
+          metadata?: Json | null
+          process_name?: string
+          status?: string
+          step_name?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          empresa: string | null
+          full_name: string
+          id: string
+          matricula: string | null
+          organization_id: string | null
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          empresa?: string | null
+          full_name: string
+          id: string
+          matricula?: string | null
+          organization_id?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          empresa?: string | null
+          full_name?: string
+          id?: string
+          matricula?: string | null
+          organization_id?: string | null
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qqp_items: {
+        Row: {
+          conta_contabil: string | null
+          contract_id: string
+          created_at: string
+          descricao: string
+          id: string
+          linha: string
+          preco_unitario: number
+          preco_unitario_aditivo: number | null
+          quantidade_aditivo: number
+          quantidade_contratada: number | null
+          tipo: string
+          unidade: string
+          vigencia_competencia: string | null
+        }
+        Insert: {
+          conta_contabil?: string | null
+          contract_id: string
+          created_at?: string
+          descricao: string
+          id?: string
+          linha: string
+          preco_unitario: number
+          preco_unitario_aditivo?: number | null
+          quantidade_aditivo?: number
+          quantidade_contratada?: number | null
+          tipo?: string
+          unidade: string
+          vigencia_competencia?: string | null
+        }
+        Update: {
+          conta_contabil?: string | null
+          contract_id?: string
+          created_at?: string
+          descricao?: string
+          id?: string
+          linha?: string
+          preco_unitario?: number
+          preco_unitario_aditivo?: number | null
+          quantidade_aditivo?: number
+          quantidade_contratada?: number | null
+          tipo?: string
+          unidade?: string
+          vigencia_competencia?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qqp_items_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ride_records: {
+        Row: {
+          cod_centro_custo: string | null
+          competencia: string | null
+          created_at: string
+          data_agenda: string | null
+          descricao_qqp: string | null
+          destino: string | null
+          hr_final: string | null
+          hr_inicio: string | null
+          id: string
+          item_qqp: string | null
+          km: number | null
+          measurement_id: string
+          numero_corrida: string | null
+          observacoes: string | null
+          origem: string | null
+          raw: Json | null
+          solicitante: string | null
+          usuario: string | null
+          valor_item: number | null
+        }
+        Insert: {
+          cod_centro_custo?: string | null
+          competencia?: string | null
+          created_at?: string
+          data_agenda?: string | null
+          descricao_qqp?: string | null
+          destino?: string | null
+          hr_final?: string | null
+          hr_inicio?: string | null
+          id?: string
+          item_qqp?: string | null
+          km?: number | null
+          measurement_id: string
+          numero_corrida?: string | null
+          observacoes?: string | null
+          origem?: string | null
+          raw?: Json | null
+          solicitante?: string | null
+          usuario?: string | null
+          valor_item?: number | null
+        }
+        Update: {
+          cod_centro_custo?: string | null
+          competencia?: string | null
+          created_at?: string
+          data_agenda?: string | null
+          descricao_qqp?: string | null
+          destino?: string | null
+          hr_final?: string | null
+          hr_inicio?: string | null
+          id?: string
+          item_qqp?: string | null
+          km?: number | null
+          measurement_id?: string
+          numero_corrida?: string | null
+          observacoes?: string | null
+          origem?: string | null
+          raw?: Json | null
+          solicitante?: string | null
+          usuario?: string | null
+          valor_item?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ride_records_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sla_evaluations: {
+        Row: {
+          avaliado_por: string | null
+          classificacao: string | null
+          competencia: string
+          contract_id: string
+          created_at: string
+          id: string
+          measurement_id: string
+          observacoes: string | null
+          percentual_glosa: number
+          score_total: number
+        }
+        Insert: {
+          avaliado_por?: string | null
+          classificacao?: string | null
+          competencia: string
+          contract_id: string
+          created_at?: string
+          id?: string
+          measurement_id: string
+          observacoes?: string | null
+          percentual_glosa?: number
+          score_total?: number
+        }
+        Update: {
+          avaliado_por?: string | null
+          classificacao?: string | null
+          competencia?: string
+          contract_id?: string
+          created_at?: string
+          id?: string
+          measurement_id?: string
+          observacoes?: string | null
+          percentual_glosa?: number
+          score_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sla_evaluations_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sla_evaluations_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: true
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sla_indicators: {
+        Row: {
+          codigo: string
+          descricao: string
+          evaluation_id: string
+          id: string
+          meta: number | null
+          nota: number
+          observacao: string | null
+          peso: number
+          realizado: number | null
+        }
+        Insert: {
+          codigo: string
+          descricao: string
+          evaluation_id: string
+          id?: string
+          meta?: number | null
+          nota?: number
+          observacao?: string | null
+          peso?: number
+          realizado?: number | null
+        }
+        Update: {
+          codigo?: string
+          descricao?: string
+          evaluation_id?: string
+          id?: string
+          meta?: number | null
+          nota?: number
+          observacao?: string | null
+          peso?: number
+          realizado?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sla_indicators_evaluation_id_fkey"
+            columns: ["evaluation_id"]
+            isOneToOne: false
+            referencedRelation: "sla_evaluations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_bm_comparisons: {
+        Row: {
+          created_at: string
+          created_by: string
+          file_name: string
+          id: string
+          measurement_id: string
+          report: Json
+          sheet_name: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          file_name: string
+          id?: string
+          measurement_id: string
+          report: Json
+          sheet_name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          file_name?: string
+          id?: string
+          measurement_id?: string
+          report?: Json
+          sheet_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_bm_comparisons_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      qqp_balances: {
+        Row: {
+          contract_id: string | null
+          descricao: string | null
+          linha: string | null
+          preco_unitario: number | null
+          qqp_item_id: string | null
+          qtd_medida: number | null
+          qtd_saldo: number | null
+          qtd_total: number | null
+          unidade: string | null
+          valor_medido: number | null
+        }
+        Insert: {
+          contract_id?: string | null
+          descricao?: string | null
+          linha?: string | null
+          preco_unitario?: number | null
+          qqp_item_id?: string | null
+          qtd_medida?: never
+          qtd_saldo?: never
+          qtd_total?: never
+          unidade?: string | null
+          valor_medido?: never
+        }
+        Update: {
+          contract_id?: string | null
+          descricao?: string | null
+          linha?: string | null
+          preco_unitario?: number | null
+          qqp_item_id?: string | null
+          qtd_medida?: never
+          qtd_saldo?: never
+          qtd_total?: never
+          unidade?: string | null
+          valor_medido?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qqp_items_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_budget_vs_actual: {
+        Row: {
+          ajustes: number | null
+          budget_id: string | null
+          classe_custo_codigo: string | null
+          contract_id: string | null
+          cost_center_code: string | null
+          desvio: number | null
+          desvio_pct: number | null
+          month: number | null
+          orcado: number | null
+          realizado: number | null
+          realizado_manual: number | null
+          realizado_medicao: number | null
+          year: number | null
+        }
+        Relationships: []
+      }
+    }
+    Functions: {
+      accept_pending_invites: { Args: never; Returns: number }
+      can_fiscal_review_measurement: {
+        Args: { _measurement_id: string; _user_id: string }
+        Returns: boolean
+      }
+      classify_sla: {
+        Args: { _contract: string; _score: number }
+        Returns: {
+          glosa_pct: number
+          label: string
+        }[]
+      }
+      confirm_complete_measurement_import: {
+        Args: { _review_id: string }
+        Returns: Json
+      }
+      create_organization: {
+        Args: { _branch_name?: string; _document?: string; _name: string }
+        Returns: string
+      }
+      dashboard_sinergia: {
+        Args: never
+        Returns: {
+          corridas: number
+          despesas: number
+          glosa: number
+          itens: number
+          measurement_id: string
+          rateio: number
+        }[]
+      }
+      gestor_can_view_profile: {
+        Args: { _target: string; _viewer: string }
+        Returns: boolean
+      }
+      get_contract_rules: { Args: { _contract: string }; Returns: Json }
+      get_user_roles: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["app_role"][]
+      }
+      has_org_role: {
+        Args: {
+          _org: string
+          _role: Database["public"]["Enums"]["org_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      import_complete_measurement: {
+        Args: { _allocations: Json; _items: Json; _measurement_id: string }
+        Returns: Json
+      }
+      import_formula_zero_supplier_closing: {
+        Args: {
+          _expenses: Json
+          _glosa: number
+          _measurement_id: string
+          _services: Json
+        }
+        Returns: Json
+      }
+      is_org_admin: { Args: { _org: string }; Returns: boolean }
+      my_branch_ids: { Args: never; Returns: string[] }
+      my_contract_ids: { Args: never; Returns: string[] }
+      my_is_manager: { Args: never; Returns: boolean }
+      my_measurement_ids: { Args: never; Returns: string[] }
+      my_org_id: { Args: never; Returns: string }
+      my_org_ids: { Args: never; Returns: string[] }
+      qqp_exec_agg: {
+        Args: { _contract: string }
+        Returns: {
+          qqp_item_id: string
+          qtd: number
+          qtd_glosa: number
+          valor: number
+          valor_glosa: number
+        }[]
+      }
+      recalc_all_measurements: { Args: never; Returns: number }
+      recalc_budget_actuals_for_contract_year: {
+        Args: { _contract_id: string; _year: number }
+        Returns: number
+      }
+      recalc_budget_actuals_for_measurement: {
+        Args: { _measurement_id: string }
+        Returns: undefined
+      }
+      recalc_budget_total: { Args: { _budget: string }; Returns: undefined }
+      recalc_measurement_totals: { Args: { _m: string }; Returns: undefined }
+      user_can_access_contract: {
+        Args: { _contract_id: string; _user_id: string }
+        Returns: boolean
+      }
+      user_can_access_measurement: {
+        Args: { _measurement_id: string; _user_id: string }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: "admin" | "gestor" | "fiscal" | "analista" | "fornecedor"
+      measurement_status:
+        | "rascunho"
+        | "enviado_fornecedor"
+        | "em_validacao_fiscal"
+        | "em_rateio_analista"
+        | "aprovacao_gestor"
+        | "aprovado"
+        | "rejeitado"
+      org_role: "admin_master" | "gerente_filial" | "usuario"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "gestor", "fiscal", "analista", "fornecedor"],
+      measurement_status: [
+        "rascunho",
+        "enviado_fornecedor",
+        "em_validacao_fiscal",
+        "em_rateio_analista",
+        "aprovacao_gestor",
+        "aprovado",
+        "rejeitado",
+      ],
+      org_role: ["admin_master", "gerente_filial", "usuario"],
+    },
+  },
+} as const

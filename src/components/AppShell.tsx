@@ -1,0 +1,320 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  LayoutDashboard,
+  FileText,
+  Award,
+  Users,
+  LogOut,
+  Truck,
+  Settings2,
+  ChevronsUpDown,
+  ShieldCheck,
+  KanbanSquare,
+  Brain,
+  TrendingUp,
+  Search,
+  CalendarClock,
+} from "lucide-react";
+import { Building2 } from "lucide-react";
+import { OrgSwitcher } from "@/components/OrgSwitcher";
+import { CommandPalette } from "@/components/CommandPalette";
+import { NotificationCenter } from "@/components/NotificationCenter";
+import { useAuth, type AppRole } from "@/hooks/use-auth";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  SidebarInset,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  roles?: AppRole[];
+}
+
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const NAV: NavGroup[] = [
+  {
+    label: "Operação",
+    items: [
+      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/medicoes", label: "Fluxo (Kanban)", icon: KanbanSquare },
+      { to: "/medicoes/andamento", label: "Em Andamento", icon: CalendarClock },
+      { to: "/contratos", label: "Contratos", icon: FileText },
+      { to: "/assistente", label: "Assistente IA", icon: Brain },
+    ],
+  },
+  {
+    label: "Desempenho",
+    items: [
+      { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
+      { to: "/sla", label: "SLA / Avaliação", icon: Award },
+      { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
+      { to: "/inteligencia", label: "Inteligência IA", icon: Brain, roles: ["admin"] },
+    ],
+  },
+  {
+    label: "Administração",
+    items: [
+      { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
+      { to: "/empresa", label: "Empresa & Filiais", icon: Building2 },
+      { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
+    ],
+  },
+];
+
+const TITLES: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/contratos": "Contratos",
+  "/medicoes/andamento": "Medições em Andamento",
+  "/medicoes": "Fluxo de Medições · Kanban",
+  "/orcamento": "Orçamento (BP) · Orçado × Realizado",
+  "/sla": "SLA · Avaliação de Desempenho",
+  "/auditoria": "Auditoria de Medições",
+  "/regras": "Regras de Medição",
+  "/admin": "Usuários",
+  "/empresa": "Empresa & Filiais",
+  "/inteligencia": "Inteligência Operacional",
+  "/assistente": "Assistente IA",
+};
+
+function getPageTitle(pathname: string): string {
+  const match = Object.keys(TITLES)
+    .sort((a, b) => b.length - a.length)
+    .find((p) => pathname.startsWith(p));
+  return match ? TITLES[match] : "Gestão de Medições";
+}
+
+function AppSidebar() {
+  const { user, roles, signOut, isAnyRole } = useAuth();
+  const { state } = useSidebar();
+  const collapsed = state === "collapsed";
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="border-b border-sidebar-border">
+        <div className="flex items-center gap-3 px-2 py-2">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
+            <Truck className="h-5 w-5" />
+          </div>
+          {!collapsed && (
+            <div className="min-w-0">
+              <div className="font-display text-base leading-tight text-sidebar-foreground">Hydro · Gestão</div>
+              <div className="truncate text-[11px] uppercase tracking-wider text-sidebar-foreground/60">Medições & SLA</div>
+            </div>
+          )}
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent>
+        {NAV.map((group) => {
+          const visible = group.items.filter((i) => !i.roles || isAnyRole(i.roles));
+          if (visible.length === 0) return null;
+          return (
+            <SidebarGroup key={group.label}>
+              <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/50">
+                {group.label}
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {visible.map((it) => {
+                    const Icon = it.icon;
+                    const active = isActive(it.to);
+                    return (
+                      <SidebarMenuItem key={it.to}>
+                        <SidebarMenuButton asChild isActive={active} tooltip={it.label}>
+                          <Link to={it.to}>
+                            <Icon className="h-4 w-4" />
+                            <span>{it.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          );
+        })}
+      </SidebarContent>
+
+      <SidebarFooter className="border-t border-sidebar-border">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-sidebar-accent">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary/20 text-sidebar-primary-foreground">
+                <span className="text-xs font-semibold">
+                  {(user?.email?.[0] ?? "?").toUpperCase()}
+                </span>
+              </div>
+              {!collapsed && (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-medium text-sidebar-foreground">{user?.email}</div>
+                    <div className="truncate text-[10px] uppercase tracking-wider text-sidebar-foreground/60">
+                      {roles.length > 0 ? roles.join(" · ") : "Sem perfil"}
+                    </div>
+                  </div>
+                  <ChevronsUpDown className="h-3.5 w-3.5 text-sidebar-foreground/60" />
+                </>
+              )}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="end" className="w-56">
+            <DropdownMenuLabel className="text-xs">
+              <div className="truncate">{user?.email}</div>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {roles.map((r) => (
+                  <span key={r} className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-primary">
+                    {r}
+                  </span>
+                ))}
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={signOut} className="text-destructive">
+              <LogOut className="mr-2 h-4 w-4" /> Sair
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+const CRUMB_LABELS: Record<string, string> = {
+  dashboard: "Dashboard",
+  contratos: "Contratos",
+  medicoes: "Medições",
+  sla: "SLA",
+  regras: "Regras",
+  admin: "Usuários",
+};
+
+const QUICK_NAV: { to: string; label: string }[] = [
+  { to: "/contratos", label: "Contratos" },
+  { to: "/sla", label: "SLA" },
+];
+
+function buildCrumbs(pathname: string) {
+  const segs = pathname.split("/").filter(Boolean);
+  const crumbs: { label: string; to: string }[] = [];
+  let acc = "";
+  segs.forEach((seg, i) => {
+    acc += "/" + seg;
+    const prev = segs[i - 1];
+    const label =
+      CRUMB_LABELS[seg] ??
+      (prev && CRUMB_LABELS[prev] ? "Detalhe" : seg);
+    crumbs.push({ label, to: acc });
+  });
+  return crumbs;
+}
+
+function TopBar() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const title = getPageTitle(pathname);
+  const crumbs = buildCrumbs(pathname);
+  return (
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-background/85 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:gap-3 sm:px-4">
+      {/* Touch target 44x44 garantido em mobile via media query global */}
+      <SidebarTrigger className="-ml-1 h-10 w-10 sm:h-9 sm:w-9" />
+      <div className="hidden h-5 w-px bg-border sm:block" />
+      <div className="flex min-w-0 flex-1 flex-col leading-tight">
+        {/* Breadcrumbs ocupam linha extra em mobile; ocultos abaixo de 360px reais */}
+        <nav aria-label="breadcrumb" className="hidden items-center gap-1 text-[11px] text-muted-foreground sm:flex">
+          <Link to="/dashboard" className="font-medium uppercase tracking-widest hover:text-foreground">
+            Hydro
+          </Link>
+          {crumbs.map((c, i) => (
+            <span key={c.to} className="flex items-center gap-1">
+              <span className="text-muted-foreground/50">/</span>
+              {i === crumbs.length - 1 ? (
+                <span className="text-foreground/80">{c.label}</span>
+              ) : (
+                <Link to={c.to} className="hover:text-foreground">
+                  {c.label}
+                </Link>
+              )}
+            </span>
+          ))}
+        </nav>
+        {/* Título fluido: 16px em 380px → 18px em desktop, sem degraus */}
+        <h1 className="truncate font-display text-base leading-tight text-foreground sm:text-lg">{title}</h1>
+      </div>
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}
+        className="hidden items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted sm:flex"
+        aria-label="Busca global (Ctrl+K)"
+      >
+        <Search className="h-3.5 w-3.5" />
+        <span>Buscar…</span>
+        <kbd className="ml-2 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+      </button>
+      <nav className="hidden items-center gap-1 md:flex">
+        {QUICK_NAV.map((n) => {
+          const active = pathname === n.to || pathname.startsWith(n.to + "/");
+          return (
+            <Link
+              key={n.to}
+              to={n.to}
+              className={
+                "rounded-md px-3 py-1.5 text-xs font-medium transition-colors " +
+                (active
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground")
+              }
+            >
+              {n.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <OrgSwitcher />
+      <NotificationCenter />
+    </header>
+
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full bg-background">
+        <AppSidebar />
+        <SidebarInset className="flex min-w-0 flex-1 flex-col">
+          <TopBar />
+          <main className="flex-1 overflow-x-hidden">{children}</main>
+        </SidebarInset>
+        <CommandPalette />
+      </div>
+    </SidebarProvider>
+  );
+}

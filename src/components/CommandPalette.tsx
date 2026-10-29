@@ -1,0 +1,181 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth, type AppRole } from "@/hooks/use-auth";
+import {
+  LayoutDashboard,
+  KanbanSquare,
+  FileText,
+  TrendingUp,
+  Award,
+  ShieldCheck,
+  Brain,
+  Settings2,
+  Users,
+  FileSearch,
+  Building2,
+} from "lucide-react";
+
+type NavCmd = {
+  to: string;
+  label: string;
+  hint?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  roles?: AppRole[];
+};
+
+const NAV_CMDS: NavCmd[] = [
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/medicoes", label: "Fluxo de Medições · Kanban", icon: KanbanSquare },
+  { to: "/contratos", label: "Contratos", icon: FileText },
+  { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
+  { to: "/sla", label: "SLA / Avaliação", icon: Award },
+  { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
+  { to: "/inteligencia", label: "Inteligência IA", icon: Brain, roles: ["admin"] },
+  { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
+  { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
+];
+
+export function CommandPalette() {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const navigate = useNavigate();
+  const { isAnyRole } = useAuth();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const term = q.trim();
+
+  const { data: contracts = [] } = useQuery({
+    queryKey: ["cmdk-contracts", term],
+    enabled: open && term.length >= 2,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("contracts")
+        .select("id,numero_contrato,contratada")
+        .or(`numero_contrato.ilike.%${term}%,contratada.ilike.%${term}%`)
+        .limit(8);
+      return data ?? [];
+    },
+  });
+
+  const { data: measurements = [] } = useQuery({
+    queryKey: ["cmdk-meas", term],
+    enabled: open && term.length >= 2,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("measurements")
+        .select("id,competencia,contract_id,status,contracts(numero_contrato,contratada)")
+        .ilike("competencia", `%${term}%`)
+        .limit(8);
+      return data ?? [];
+    },
+  });
+
+  const go = (to: string) => {
+    setOpen(false);
+    setQ("");
+    navigate({ to });
+  };
+
+  const visibleNav = NAV_CMDS.filter((n) => !n.roles || isAnyRole(n.roles));
+
+  return (
+    <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandInput
+        placeholder="Buscar contrato, medição ou navegar… (⌘K)"
+        value={q}
+        onValueChange={setQ}
+      />
+      <CommandList>
+        <CommandEmpty>Nada encontrado.</CommandEmpty>
+
+        <CommandGroup heading="Navegação">
+          {visibleNav.map((n) => {
+            const Icon = n.icon;
+            return (
+              <CommandItem
+                key={n.to}
+                value={`nav ${n.label}`}
+                onSelect={() => go(n.to)}
+              >
+                <Icon className="mr-2 h-4 w-4" />
+                {n.label}
+              </CommandItem>
+            );
+          })}
+        </CommandGroup>
+
+        {contracts.length > 0 && (
+          <>
+            <CommandSeparator />
+            <CommandGroup heading="Contratos">
+              {contracts.map((c: any) => (
+                <CommandItem
+                  key={c.id}
+                  value={`contrato ${c.numero_contrato} ${c.contratada ?? ""}`}
+                  onSelect={() => go(`/contratos/${c.id}`)}
+                >
+                  <Building2 className="mr-2 h-4 w-4" />
+                  <span className="font-medium">{c.numero_contrato}</span>
+                  {c.contratada && (
+                    <span className="ml-2 truncate text-xs text-muted-foreground">
+                      {c.contratada}
+                    </span>
+                  )}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </>
+        )}
+
+        {measurements.length > 0 && (
+          <>
+            <CommandSeparator />
+            <CommandGroup heading="Medições">
+              {measurements.map((m: any) => (
+                <CommandItem
+                  key={m.id}
+                  value={`medicao ${m.competencia} ${m.contracts?.numero_contrato ?? ""}`}
+                  onSelect={() => go(`/medicoes/${m.id}`)}
+                >
+                  <FileSearch className="mr-2 h-4 w-4" />
+                  <span className="font-medium">{m.competencia}</span>
+                  {m.contracts?.numero_contrato && (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      {m.contracts.numero_contrato}
+                    </span>
+                  )}
+                  {m.status && (
+                    <span className="ml-auto text-[10px] uppercase tracking-wider text-muted-foreground">
+                      {m.status}
+                    </span>
+                  )}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </>
+        )}
+      </CommandList>
+    </CommandDialog>
+  );
+}

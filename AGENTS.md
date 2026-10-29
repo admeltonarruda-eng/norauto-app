@@ -1,0 +1,6 @@
+# Project engineering rules
+
+- Match an imported QQP by explicit line code first; when the line cell holds prose, infer only from a unique active contract description and unit price, never create catalog entries from a measurement workbook — prevents attributing spending to the wrong contractual item.
+- Supplier BM parsing belongs in the browser-safe supplier-bm module; persist comparison differences as audit reports rather than subtracting them from already validated measurement values — prevents duplicate deductions and preserves expense/SLA accounting.
+- Contract deduction indicators sum recorded measurement glosa and SLA independently through the browser-safe measurement-deductions helper — prevents inferring or applying deductions again from gross/net differences.
+- Official supplier closing workbooks are parsed in supplier-bm and committed through an authenticated atomic RPC; services and reimbursable expenses are stored separately and Hydro allocations/SLA are untouched — prevents partial imports, double billing and overwriting Hydro evidence.

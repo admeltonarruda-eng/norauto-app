@@ -1,0 +1,113 @@
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { getSessionSafe } from "@/lib/auth-gate";
+import { lovable } from "@/integrations/lovable";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { toast } from "sonner";
+import { Truck } from "lucide-react";
+
+export const Route = createFileRoute("/login")({
+  ssr: false,
+  beforeLoad: async () => {
+    const session = await getSessionSafe();
+    if (session) throw redirect({ to: "/dashboard" });
+  },
+  pendingMs: 0,
+  pendingComponent: () => (
+    <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
+      Carregando…
+    </div>
+  ),
+  component: LoginPage,
+});
+
+
+
+function LoginPage() {
+  const nav = useNavigate();
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (session) nav({ to: "/dashboard" });
+    });
+    return () => subscription.unsubscribe();
+  }, [nav]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      if (mode === "signup") {
+        const { error } = await supabase.auth.signUp({
+          email, password,
+          options: { emailRedirectTo: window.location.origin, data: { full_name: name } },
+        });
+        if (error) throw error;
+        toast.success("Conta criada com sucesso");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+      nav({ to: "/dashboard" });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro");
+    } finally { setLoading(false); }
+  }
+
+  async function google() {
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    if (r.error) toast.error("Falha no Google login");
+  }
+
+  return (
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
+      <div className="relative hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-md bg-gold text-gold-foreground"><Truck className="h-6 w-6" /></div>
+          <div>
+            <div className="font-display text-xl font-semibold">Gestao de Medições - MPSA</div>
+            <div className="text-xs text-sidebar-foreground/60">Contratos de Transporte Executivo</div>
+          </div>
+        </div>
+        <div>
+          <h1 className="font-display text-4xl font-bold leading-tight">Gestão completa do ciclo de medição.</h1>
+          <p className="mt-4 max-w-md text-sidebar-foreground/70">Do relatório do fornecedor à validação fiscal, rateio por centro de custo e aprovação do gestor — com SLA e glosas automáticas.</p>
+          <div className="mt-8 grid grid-cols-3 gap-4 text-xs">
+            {["Fornecedor", "Fiscal", "Analista CGC", "Gestor", "SLA", "Auditoria"].map(t => (
+              <div key={t} className="rounded border border-sidebar-border/50 bg-sidebar-accent/40 px-3 py-2 text-sidebar-foreground/80">{t}</div>
+            ))}
+          </div>
+        </div>
+        <div className="text-xs text-sidebar-foreground/50">© 2026 — uso interno</div>
+      </div>
+      <div className="flex items-center justify-center p-6">
+        <Card className="w-full max-w-md p-8">
+          <h2 className="font-display text-2xl font-semibold">{mode === "signin" ? "Entrar" : "Criar conta"}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Acesse o sistema com seu e-mail corporativo</p>
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            {mode === "signup" && (
+              <div><Label>Nome completo</Label><Input value={name} onChange={e => setName(e.target.value)} required /></div>
+            )}
+            <div><Label>E-mail</Label><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
+            <div><Label>Senha</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required /></div>
+            <Button type="submit" disabled={loading} className="w-full">{loading ? "..." : mode === "signin" ? "Entrar" : "Criar conta"}</Button>
+          </form>
+          <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border" />ou<div className="h-px flex-1 bg-border" /></div>
+          <Button variant="outline" className="w-full" onClick={google}>Entrar com Google</Button>
+          <button onClick={() => setMode(mode === "signin" ? "signup" : "signin")} className="mt-4 w-full text-center text-sm text-muted-foreground hover:text-foreground">
+            {mode === "signin" ? "Criar uma nova conta" : "Já tenho conta"}
+          </button>
+        </Card>
+      </div>
+    </div>
+  );
+}
