@@ -70,6 +70,7 @@ const NAV: NavGroup[] = [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
       { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
+      { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
       { to: "/medicoes", label: "Fluxo (Kanban)", icon: KanbanSquare },
       { to: "/medicoes/andamento", label: "Em Andamento", icon: CalendarClock },
       { to: "/contratos", label: "Contratos", icon: FileText },
