@@ -15,8 +15,7 @@ type Item = { id: string; title: string; sub: string; to: string; params?: Recor
 
 /** Central de pendências: contagem real carregada ao abrir o sistema (atualiza a cada 5 minutos). */
 export function NotificationCenter() {
-  const { isAnyRole, hasRole, user } = useAuth();
-  const isAdmin = hasRole("admin");
+  const { isAnyRole, user } = useAuth();
   const [open, setOpen] = useState(false);
   const hoje = hojeIso();
 
@@ -30,7 +29,7 @@ export function NotificationCenter() {
       const desde = new Date(d.getFullYear(), d.getMonth() - 4, 1).toISOString().slice(0, 10);
       const em30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
-      const [cyc, ctr, pend, anom] = await Promise.all([
+      const [cyc, ctr, pend] = await Promise.all([
         supabase
           .from("billing_cycles")
           .select("id,competencia,bmm_previsto,bmm_enviado_em,nf_prevista,nf_emitida_em,vencimento,pago_em,atraso_cliente,valor_faturado,billing_fronts(nome,contracts(contratada))")
@@ -49,11 +48,8 @@ export function NotificationCenter() {
               .order("updated_at", { ascending: false })
               .limit(8)
           : Promise.resolve({ data: [], count: 0, error: null }),
-        isAdmin
-          ? supabase.from("anomalies").select("id,severity,description,created_at", { count: "exact" }).eq("resolved", false).order("created_at", { ascending: false }).limit(5)
-          : Promise.resolve({ data: [], count: 0, error: null }),
       ]);
-      const err = cyc.error ?? ctr.error ?? pend.error ?? anom.error;
+      const err = cyc.error ?? ctr.error ?? pend.error;
       if (err) throw err;
 
       const emitir: Item[] = [], atrasos: Item[] = [], vencidos: Item[] = [];
@@ -74,11 +70,9 @@ export function NotificationCenter() {
         .filter((c) => c.proximo_reajuste && c.proximo_reajuste < hoje && !String(c.situacao_reajuste ?? "").toUpperCase().includes("SEM REAJUSTE"))
         .map((c) => ({ id: c.id, title: c.contratada, sub: `Reajuste previsto em ${fmtData(c.proximo_reajuste)}`, to: "/contratos/$id", params: { id: c.id } }));
       const medicoes: Item[] = ((pend.data ?? []) as any[]).map((m) => ({ id: m.id, title: `${m.contracts?.contratada ?? "Contrato"} · ${m.competencia}`, sub: String(m.status).replace(/_/g, " "), to: "/medicoes/$id", params: { id: m.id } }));
-      const anomalias: Item[] = ((anom.data ?? []) as any[]).map((a) => ({ id: a.id, title: a.severity, sub: a.description, to: "/inteligencia" }));
       return {
-        emitir, atrasos, vencidos, vencendo, reajustes, medicoes, anomalias,
+        emitir, atrasos, vencidos, vencendo, reajustes, medicoes,
         medicoesTotal: pend.count ?? medicoes.length,
-        anomaliasTotal: anom.count ?? anomalias.length,
       };
     },
   });
@@ -91,7 +85,6 @@ export function NotificationCenter() {
         { key: "vencendo", title: "Contratos vencendo em 30 dias", icon: Clock, items: data.vencendo, total: data.vencendo.length },
         { key: "reajustes", title: "Reajustes atrasados", icon: Percent, items: data.reajustes, total: data.reajustes.length },
         { key: "medicoes", title: "Medições aguardando ação", icon: FileWarning, items: data.medicoes, total: data.medicoesTotal },
-        { key: "anomalias", title: "Anomalias detectadas pela IA", icon: AlertTriangle, items: data.anomalias, total: data.anomaliasTotal },
       ].filter((g) => g.total > 0)
     : [];
   const total = groups.reduce((s, g) => s + g.total, 0);

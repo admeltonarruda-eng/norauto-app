@@ -41,7 +41,6 @@ const NAV_CMDS: NavCmd[] = [
   { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
   { to: "/sla", label: "SLA / Avaliação", icon: Award },
   { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
-  { to: "/inteligencia", label: "Inteligência IA", icon: Brain, roles: ["admin"] },
   { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
   { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
 ];
