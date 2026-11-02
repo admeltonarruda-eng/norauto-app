@@ -3,7 +3,7 @@
  * Browser-safe e testável — mesma regra para o painel e para exportações.
  *
  * - Valor contratual: QQP quando existe; senão mensal de referência × meses de vigência
- *   (prazo indeterminado: referência de 12 meses).
+ *   (prazo indeterminado: referência de 12 meses), mais os aditivos de valor.
  * - Faturado acumulado: ciclos com NF emitida (valor faturado do ciclo; se vazio, líquido da medição vinculada).
  * - Fim do prazo: o maior entre o vencimento e o término do aditivo vigente.
  */
@@ -80,9 +80,13 @@ export function receitaContrato(args: {
   mensalRef: number;
   ciclos: CicloFaturado[];
   hoje: string;
+  /** Soma dos aditivos de valor (acréscimos e supressões). */
+  aditivosValor?: number;
 }): ReceitaContrato {
   const { contrato: c, qqpTotal, mensalRef, ciclos, hoje } = args;
-  const { valor: contratado, origem } = valorContratado(c, qqpTotal, mensalRef);
+  const base = valorContratado(c, qqpTotal, mensalRef);
+  const contratado = r2(Math.max(0, base.valor + (Number(args.aditivosValor) || 0)));
+  const origem = base.origem === "sem_valor" && contratado > 0 ? "mensal" : base.origem;
   const faturado = faturadoAcumulado(ciclos);
   const saldo = r2(Math.max(0, contratado - faturado));
   const excedente = r2(Math.max(0, faturado - contratado));

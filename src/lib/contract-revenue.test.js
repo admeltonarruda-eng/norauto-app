@@ -10,6 +10,11 @@ describe("receita por contrato", () => {
     expect(valorContratado({ ...contrato, prazo_indeterminado: true }, 0, 10000).valor).toBe(120000);
   });
 
+  test("aditivos de valor entram no valor contratual", () => {
+    const r = receitaContrato({ contrato, qqpTotal: 0, mensalRef: 10000, ciclos: [], hoje: "2026-07-01", aditivosValor: 30000 });
+    expect(r.contratado).toBe(150000);
+  });
+
   test("faturado soma só ciclos com NF emitida, usando a medição quando o valor faturado está vazio", () => {
     expect(faturadoAcumulado([
       { nf_emitida_em: "2026-02-05", valor_faturado: 10000 },
