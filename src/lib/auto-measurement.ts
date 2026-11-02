@@ -2,7 +2,8 @@
  * Regras da medição automática e do envio no fechamento. Browser-safe e testável.
  * - Geração: só quando o contrato já tem uma medição aprovada ("dados suficientes");
  *   o rascunho repete o valor bruto do último mês aprovado e segue o fluxo normal de aprovação.
- * - Envio: na data de fechamento (BMM previsto), apenas medição APROVADA, com e-mail do cliente.
+ * - Envio: na data de fechamento (BMM previsto), apenas medição APROVADA pelo gestor E LIBERADA
+ *   pelo gerente geral (com o mesmo valor líquido aprovado), com e-mail do cliente.
  */
 import { diffDias } from "./billing-status";
 
@@ -104,18 +105,43 @@ export function decidirGeracao(cycle: CycleLike, meds: MedLike[], hoje: string):
   return nada("Medição do mês já tem valores");
 }
 
-export type EnvioAcao = "aguardar" | "ja_enviado" | "desligado" | "fora_janela" | "sem_destinatario" | "reter" | "enviar";
+/** Liberação do gerente geral para enviar o BM ao cliente. */
+export interface LiberacaoEnvio {
+  decisao: "aprovado" | "recusado" | string;
+  valor_liquido_aprovado: number | null;
+  motivo?: string | null;
+}
+
+/** Situação da liberação do envio de uma medição aprovada (mesma regra no robô e nas telas). */
+export function situacaoLiberacao(
+  medicao: Pick<MedLike, "status"> & { valor_liquido?: number | null },
+  liberacao: LiberacaoEnvio | null | undefined,
+): { liberado: boolean; motivo: string } {
+  if (medicao.status !== "aprovado") return { liberado: false, motivo: "Medição ainda não aprovada pelo gestor" };
+  if (!liberacao) return { liberado: false, motivo: "Aguardando aprovação do gerente geral para envio" };
+  if (liberacao.decisao === "recusado") {
+    return { liberado: false, motivo: `Envio recusado pelo gerente geral${liberacao.motivo ? `: ${liberacao.motivo}` : ""}` };
+  }
+  if (liberacao.decisao !== "aprovado") return { liberado: false, motivo: "Aguardando aprovação do gerente geral para envio" };
+  const atual = Math.round((Number(medicao.valor_liquido) || 0) * 100);
+  const aprovado = Math.round((Number(liberacao.valor_liquido_aprovado) || 0) * 100);
+  if (atual !== aprovado) return { liberado: false, motivo: "O valor mudou depois da liberação — o gerente geral precisa aprovar de novo" };
+  return { liberado: true, motivo: "Liberado pelo gerente geral" };
+}
+
+export type EnvioAcao = "aguardar" | "ja_enviado" | "desligado" | "fora_janela" | "sem_destinatario" | "reter" | "aguardando_liberacao" | "enviar";
 export interface EnvioDecisao { acao: EnvioAcao; motivo: string; destinatarios: string[] }
 
-/** Decide o envio do fechamento por e-mail. Só envia medição aprovada. */
+/** Decide o envio do fechamento por e-mail. Só envia medição aprovada e liberada pelo gerente geral. */
 export function decidirEnvio(args: {
   cycle: CycleLike;
   front: FrontLike;
-  medicao: MedLike | null;
+  medicao: (MedLike & { valor_liquido?: number | null }) | null;
+  liberacao?: LiberacaoEnvio | null;
   frentesAtivasNoContrato: number;
   hoje: string;
 }): EnvioDecisao {
-  const { cycle, front, medicao, frentesAtivasNoContrato, hoje } = args;
+  const { cycle, front, medicao, liberacao, frentesAtivasNoContrato, hoje } = args;
   const dest = destinatarios(front).todos;
   const r = (acao: EnvioAcao, motivo: string): EnvioDecisao => ({ acao, motivo, destinatarios: dest });
   if (cycle.bmm_enviado_em) return r("ja_enviado", "Fechamento já enviado");
@@ -131,5 +157,7 @@ export function decidirEnvio(args: {
   }
   if (!medicao) return r("reter", "Não há medição para este fechamento");
   if (medicao.status !== "aprovado") return r("reter", "Medição ainda não aprovada — envio retido");
-  return r("enviar", "Medição aprovada pronta para envio");
+  const lib = situacaoLiberacao(medicao, liberacao);
+  if (!lib.liberado) return r("aguardando_liberacao", lib.motivo);
+  return r("enviar", "Medição aprovada e liberada pelo gerente geral");
 }
