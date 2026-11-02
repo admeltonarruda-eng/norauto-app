@@ -147,6 +147,69 @@ export type Database = {
         }
         Relationships: []
       }
+      bm_ai_reviews: {
+        Row: {
+          ai_model: string | null
+          competencia: string | null
+          contract_id: string
+          created_at: string
+          created_by: string
+          extracted: Json
+          file_name: string
+          id: string
+          issues: Json
+          measurement_id: string | null
+          status: string
+          summary: string
+          updated_at: string
+        }
+        Insert: {
+          ai_model?: string | null
+          competencia?: string | null
+          contract_id: string
+          created_at?: string
+          created_by: string
+          extracted?: Json
+          file_name: string
+          id?: string
+          issues?: Json
+          measurement_id?: string | null
+          status?: string
+          summary?: string
+          updated_at?: string
+        }
+        Update: {
+          ai_model?: string | null
+          competencia?: string | null
+          contract_id?: string
+          created_at?: string
+          created_by?: string
+          extracted?: Json
+          file_name?: string
+          id?: string
+          issues?: Json
+          measurement_id?: string | null
+          status?: string
+          summary?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bm_ai_reviews_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bm_ai_reviews_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       branch_access: {
         Row: {
           branch_id: string
