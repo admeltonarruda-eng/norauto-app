@@ -259,6 +259,7 @@ export type Database = {
           data_inicio: string | null
           data_termino: string | null
           dia_corte: number
+          dia_emissao_nf: number | null
           dias_nf_apos_bmm: number
           empresa_norauto: string | null
           envio_bmm_responsavel: string | null
@@ -298,6 +299,7 @@ export type Database = {
           data_inicio?: string | null
           data_termino?: string | null
           dia_corte?: number
+          dia_emissao_nf?: number | null
           dias_nf_apos_bmm?: number
           empresa_norauto?: string | null
           envio_bmm_responsavel?: string | null
@@ -337,6 +339,7 @@ export type Database = {
           data_inicio?: string | null
           data_termino?: string | null
           dia_corte?: number
+          dia_emissao_nf?: number | null
           dias_nf_apos_bmm?: number
           empresa_norauto?: string | null
           envio_bmm_responsavel?: string | null
@@ -2333,6 +2336,7 @@ export type Database = {
         Args: {
           _comp: string
           _dia_corte: number
+          _dia_nf: number
           _dias_nf: number
           _prazo: number
         }
