@@ -270,6 +270,7 @@ function Page() {
           <h2 className="font-display text-base font-semibold">Contas a receber</h2>
           <p className="text-xs text-muted-foreground">NFs emitidas e não pagas, por atraso</p>
           <div className="mt-2 h-56">
+            {k.aReceber === 0 ? <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">Nenhuma NF em aberto com valor registrado. Informe o valor ao registrar a NF para acompanhar o que falta receber.</div> : (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={receber} layout="vertical" margin={{ left: 8 }}>
                 <XAxis type="number" tickFormatter={(v) => brlCompact(v)} tick={{ fontSize: 10 }} />
@@ -280,6 +281,7 @@ function Page() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+            )}
           </div>
         </Card>
       </div>
