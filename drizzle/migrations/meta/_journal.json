@@ -43,6 +43,13 @@
       "when": 1793653418126,
       "tag": "0005_billing_dates_anchor_nf_day",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793655924994,
+      "tag": "0006_automatic_measurement_dispatch",
+      "breakpoints": true
     }
   ]
 }
