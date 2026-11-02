@@ -63,6 +63,7 @@ const NAV: NavGroup[] = [
     label: "Operação",
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
       { to: "/medicoes", label: "Fluxo (Kanban)", icon: KanbanSquare },
       { to: "/medicoes/andamento", label: "Em Andamento", icon: CalendarClock },
       { to: "/contratos", label: "Contratos", icon: FileText },
