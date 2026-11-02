@@ -403,8 +403,8 @@ function CycleDialog({ cycle, front, onClose }: { cycle: Cycle; front: Front; on
   });
   const field = (k: keyof typeof f, label: string, type = "text") => (
     <div>
-      <Label className="text-xs">{label}</Label>
-      <Input type={type} value={String(f[k] ?? "")} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+      <Label htmlFor={`cyc-${k}`} className="text-xs">{label}</Label>
+      <Input id={`cyc-${k}`} type={type} value={String(f[k] ?? "")} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
     </div>
   );
   return (

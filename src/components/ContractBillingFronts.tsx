@@ -138,8 +138,8 @@ function FrontDialog({ front, onClose }: { front: Front; onClose: () => void }) 
         <form className="grid grid-cols-1 gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           {FIELDS.map(({ k, label, type, span }) => (
             <div key={k} className={span ? "sm:col-span-3" : ""}>
-              <Label className="text-xs">{label}</Label>
-              <Input type={type ?? "text"} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+              <Label htmlFor={`front-${k}`} className="text-xs">{label}</Label>
+              <Input id={`front-${k}`} type={type ?? "text"} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
             </div>
           ))}
           <label className="flex items-center gap-2 text-sm sm:col-span-3">
