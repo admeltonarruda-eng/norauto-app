@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
+import { situacaoLiberacao } from "@/lib/auto-measurement";
 import { billingStatus, hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/lib/panel-filters";
 
@@ -76,8 +77,15 @@ export function NotificationCenter() {
         .filter((c) => c.proximo_reajuste && c.proximo_reajuste < hoje && !String(c.situacao_reajuste ?? "").toUpperCase().includes("SEM REAJUSTE"))
         .map((c) => ({ id: c.id, title: c.contratada, sub: `Reajuste previsto em ${fmtData(c.proximo_reajuste)}`, to: "/contratos/$id", params: { id: c.id } }));
       const medicoes: Item[] = ((pend.data ?? []) as any[]).map((m) => ({ id: m.id, title: `${m.contracts?.contratada ?? "Contrato"} · ${m.competencia}`, sub: String(m.status).replace(/_/g, " "), to: "/medicoes/$id", params: { id: m.id } }));
+      const libPorMed = new Map(((libs.data ?? []) as any[]).map((l) => [l.measurement_id, l]));
+      const liberar: Item[] = ((aprov.data ?? []) as any[])
+        .filter((m) => {
+          const l = libPorMed.get(m.id);
+          return !l || (l.decisao === "aprovado" && !situacaoLiberacao(m, l).liberado);
+        })
+        .map((m) => ({ id: m.id, title: `${m.contracts?.contratada ?? "Contrato"} · ${m.competencia}`, sub: "Aprovar envio do BM por e-mail", to: "/medicoes/$id", params: { id: m.id } }));
       return {
-        emitir, atrasos, vencidos, vencendo, reajustes, medicoes,
+        emitir, atrasos, vencidos, vencendo, reajustes, medicoes, liberar,
         medicoesTotal: pend.count ?? medicoes.length,
       };
     },
@@ -90,6 +98,7 @@ export function NotificationCenter() {
         { key: "vencidos", title: "Pagamentos vencidos", icon: Wallet, items: data.vencidos, total: data.vencidos.length },
         { key: "vencendo", title: "Contratos vencendo em 30 dias", icon: Clock, items: data.vencendo, total: data.vencendo.length },
         { key: "reajustes", title: "Reajustes atrasados", icon: Percent, items: data.reajustes, total: data.reajustes.length },
+        { key: "liberar", title: "BMs aguardando sua aprovação para envio", icon: FileWarning, items: data.liberar.slice(0, 8), total: data.liberar.length },
         { key: "medicoes", title: "Medições aguardando ação", icon: FileWarning, items: data.medicoes, total: data.medicoesTotal },
       ].filter((g) => g.total > 0)
     : [];
