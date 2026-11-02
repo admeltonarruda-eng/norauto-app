@@ -78,7 +78,7 @@ export function normalizarCompetencia(c: string | null | undefined): string | nu
   const m1 = s.match(/^([A-ZÇ]{3})[A-ZÇ]*[\s/.-]*(\d{2,4})$/);
   if (m1) {
     const ano = m1[2].length === 2 ? `20${m1[2]}` : m1[2];
-    const mes = m1[1] === "MAR" || meses.includes(m1[1]) ? m1[1] : null;
+    const mes = meses.includes(m1[1]) ? m1[1] : null;
     if (mes) return `${mes}/${ano}`;
   }
   const m2 = s.match(/^(\d{1,2})[\s/.-]+(\d{4})$/);
@@ -202,7 +202,7 @@ export function conferirBm(bm: BmExtraido, contrato: ContratoCtx, medicoes: Medi
   }
 
   // Corridas
-  const comCorridas = recentes.length ? anteriores.filter((m) => m.corridas > 0).slice(-3) : [];
+  const comCorridas = anteriores.filter((m) => m.corridas > 0).sort((a, b) => Date.parse(b.periodo_fim) - Date.parse(a.periodo_fim)).slice(0, 3);
   if (bm.corridas_quantidade != null && comCorridas.length >= 2) {
     const media = comCorridas.reduce((s, m) => s + m.corridas, 0) / comCorridas.length;
     const varPct = media > 0 ? ((bm.corridas_quantidade - media) / media) * 100 : 0;
