@@ -97,7 +97,7 @@ export function receitaContrato(args: {
   const total = Math.max(1, diffDias(fim, c.data_inicio));
   const decorrido = Math.min(total, Math.max(0, diffDias(hoje, c.data_inicio)));
   const pctTempo = decorrido / total;
-  const mesesRestantes = dias > 0 ? Math.max(1, Math.ceil(dias / MES_MEDIO_DIAS)) : 0;
+  const mesesRestantes = dias > 0 ? Math.max(1, Math.round(dias / MES_MEDIO_DIAS)) : 0;
   const ritmoNecessario = mesesRestantes > 0 ? r2(saldo / mesesRestantes) : null;
 
   let situacao: SituacaoReceita;
