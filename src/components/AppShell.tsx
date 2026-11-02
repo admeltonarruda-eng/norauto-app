@@ -218,7 +218,7 @@ function AppSidebar() {
               <div className="mt-1 flex flex-wrap gap-1">
                 {roles.map((r) => (
                   <span key={r} className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-primary">
-                    {r}
+                    {r.replace(/_/g, " ")}
                   </span>
                 ))}
               </div>
