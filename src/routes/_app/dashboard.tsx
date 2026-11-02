@@ -11,6 +11,7 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGri
 import { ChartScroller } from "@/components/ChartScroller";
 import { round3 } from "@/lib/round";
 import { isEmAprovacao } from "@/lib/measurement-finance";
+import { PageTabs, PAINEIS_TABS } from "@/components/PageTabs";
 
 export const Route = createFileRoute("/_app/dashboard")({
   component: Page,
@@ -283,6 +284,7 @@ function Page() {
 
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
+      <PageTabs tabs={PAINEIS_TABS} />
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Dashboard</h1>

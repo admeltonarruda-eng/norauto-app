@@ -54,6 +54,8 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   roles?: AppRole[];
+  /** Outras telas (abas) que também acendem este item. */
+  also?: string[];
 }
 
 interface NavGroup {
@@ -65,8 +67,7 @@ const NAV: NavGroup[] = [
   {
     label: "Visão geral",
     items: [
-      { to: "/executivo", label: "Painel executivo", icon: PieChartIcon },
-      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+      { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo"] },
       { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
     ],
   },
@@ -75,8 +76,7 @@ const NAV: NavGroup[] = [
     items: [
       { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
       { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
-      { to: "/medicoes", label: "Fluxo (Kanban)", icon: KanbanSquare },
-      { to: "/medicoes/andamento", label: "Em andamento", icon: CalendarClock },
+      { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
       { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
     ],
   },
@@ -106,11 +106,11 @@ const NAV: NavGroup[] = [
 ];
 
 const TITLES: Record<string, string> = {
-  "/dashboard": "Dashboard",
+  "/dashboard": "Painéis · Medições",
   "/contratos/painel": "Painel de contratos",
   "/medicoes/automacao": "Medições automáticas",
   "/faturamento": "Faturamento",
-  "/executivo": "Painel executivo",
+  "/executivo": "Painéis · Visão executiva",
   "/contratos": "Contratos",
   "/medicoes/andamento": "Medições em Andamento",
   "/medicoes": "Fluxo de Medições · Kanban",
@@ -134,7 +134,14 @@ function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isActive = (to: string) => pathname === to || pathname.startsWith(to + "/");
+  // Acende só o item mais específico (ex.: "Nova medição guiada" não acende "Acompanhamento").
+  const allPaths = NAV.flatMap((g) => g.items.flatMap((i) => [i.to, ...(i.also ?? [])]));
+  const matches = (p: string) => pathname === p || pathname.startsWith(p + "/");
+  const best = allPaths.filter(matches).sort((a, b) => b.length - a.length)[0];
+  const isActive = (to: string) => {
+    const item = NAV.flatMap((g) => g.items).find((i) => i.to === to);
+    return !!best && (to === best || !!item?.also?.includes(best));
+  };
 
   return (
     <Sidebar collapsible="icon">

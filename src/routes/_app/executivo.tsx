@@ -12,6 +12,7 @@ import { RouteError, RouteNotFound } from "@/components/RouteBoundary";
 import { brl, brlCompact, EMPRESA_LABEL, fmtData, normEmpresa, UF_NOME, validatePanelFilters, type PanelFilters } from "@/lib/panel-filters";
 import { concentracao, glosaPct, impactoReajuste, isEmAprovacao, totals, type MeasRow } from "@/lib/measurement-finance";
 import { hojeIso } from "@/lib/billing-status";
+import { PageTabs, PAINEIS_TABS } from "@/components/PageTabs";
 
 export const Route = createFileRoute("/_app/executivo")({
   validateSearch: (s: Record<string, unknown>) => validatePanelFilters(s),
@@ -176,6 +177,7 @@ function Page() {
 
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
+      <PageTabs tabs={PAINEIS_TABS} />
       <div className="min-w-0">
         <h1 className="font-display text-2xl font-semibold sm:text-3xl">Painel executivo</h1>
         <p className="text-xs text-muted-foreground sm:text-sm">Do contratado ao recebido: carteira, resultados, concentração e reajustes</p>

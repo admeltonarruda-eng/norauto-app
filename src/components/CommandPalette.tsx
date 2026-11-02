@@ -35,8 +35,10 @@ type NavCmd = {
 };
 
 const NAV_CMDS: NavCmd[] = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/medicoes", label: "Fluxo de Medições · Kanban", icon: KanbanSquare },
+  { to: "/dashboard", label: "Painéis · Medições", icon: LayoutDashboard },
+  { to: "/executivo", label: "Painéis · Visão executiva", icon: LayoutDashboard },
+  { to: "/medicoes", label: "Acompanhamento · Kanban", icon: KanbanSquare },
+  { to: "/medicoes/andamento", label: "Acompanhamento · Em andamento", icon: KanbanSquare },
   { to: "/contratos", label: "Contratos", icon: FileText },
   { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
   { to: "/sla", label: "SLA / Avaliação", icon: Award },

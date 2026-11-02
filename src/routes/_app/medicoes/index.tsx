@@ -22,6 +22,7 @@ import { RouteError, RouteNotFound } from "@/components/RouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { provisionMeasurements } from "@/lib/provisioning.functions";
 import { changeMeasurementStatus, needsReason, askReason } from "@/lib/measurement-flow";
+import { PageTabs, MEDICOES_TABS } from "@/components/PageTabs";
 
 export const Route = createFileRoute("/_app/medicoes/")({
   component: KanbanPage,
@@ -198,6 +199,7 @@ function KanbanPage() {
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-10 p-6 md:p-10 animate-fade-up">
+      <PageTabs tabs={MEDICOES_TABS} />
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
