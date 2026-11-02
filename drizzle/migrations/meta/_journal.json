@@ -57,6 +57,13 @@
       "when": 1793659700368,
       "tag": "0007_add_gerente_geral_role",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793659725319,
+      "tag": "0008_bm_send_approvals",
+      "breakpoints": true
     }
   ]
 }
