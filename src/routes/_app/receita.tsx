@@ -264,7 +264,7 @@ function Page() {
                 {view.linhas.map((l) => (
                   <tr key={l.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="p-3">
-                      <Link to="/contratos/$id" params={{ id: l.id }} className="font-medium text-foreground hover:text-primary hover:underline">{l.cliente}</Link>
+                      <Link to="/contratos/$id" params={{ id: l.id }} className="line-clamp-2 max-w-[260px] font-medium text-foreground hover:text-primary hover:underline" title={l.cliente}>{l.cliente}</Link>
                       <div className="text-xs text-muted-foreground">{l.numero}{l.uf ? ` · ${l.uf}` : ""}</div>
                     </td>
                     <td className="p-3 text-right">
@@ -286,7 +286,7 @@ function Page() {
                       {l.r.pctTempo != null && <div className="text-[11px] text-muted-foreground">{pct(l.r.pctTempo)} do prazo decorrido</div>}
                     </td>
                     <td className="p-3 text-right">{l.r.ritmoNecessario != null ? brl(l.r.ritmoNecessario) : "—"}</td>
-                    <td className="p-3"><Badge className={TONE[l.r.situacao]}>{SITUACAO_LABEL[l.r.situacao]}</Badge></td>
+                    <td className="p-3"><Badge className={cn("whitespace-nowrap", TONE[l.r.situacao])}>{SITUACAO_LABEL[l.r.situacao]}</Badge></td>
                   </tr>
                 ))}
               </tbody>

@@ -111,7 +111,7 @@ export function receitaContrato(args: {
 
 export const SITUACAO_LABEL: Record<SituacaoReceita, string> = {
   no_ritmo: "No ritmo",
-  abaixo_ritmo: "Faturamento abaixo do prazo",
+  abaixo_ritmo: "Abaixo do prazo",
   excedido: "Acima do contratado",
   vencido: "Prazo encerrado",
   indeterminado: "Prazo indeterminado",
