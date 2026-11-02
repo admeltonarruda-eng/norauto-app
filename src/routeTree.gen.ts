@@ -23,6 +23,7 @@ import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AppContratosIndexRouteImport } from './routes/_app/contratos/index'
 import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
+import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
@@ -102,6 +103,11 @@ const AppContratosIdRoute = AppContratosIdRouteImport.update({
   path: '/contratos/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppContratosPainelRoute = AppContratosPainelRouteImport.update({
+  id: '/contratos/painel',
+  path: '/contratos/painel',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMedicoesIndexRoute = AppMedicoesIndexRouteImport.update({
   id: '/medicoes/',
   path: '/medicoes/',
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/contratos/$id': typeof AppContratosIdRoute
+  '/contratos/painel': typeof AppContratosPainelRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
@@ -188,6 +195,7 @@ export interface FileRoutesByTo {
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/contratos/$id': typeof AppContratosIdRoute
+  '/contratos/painel': typeof AppContratosPainelRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/_app/contratos/$id': typeof AppContratosIdRoute
+  '/_app/contratos/painel': typeof AppContratosPainelRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/_app/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/sla'
     | '/api/chat'
     | '/contratos/$id'
+    | '/contratos/painel'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/conferencia-ia'
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/sla'
     | '/api/chat'
     | '/contratos/$id'
+    | '/contratos/painel'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/conferencia-ia'
@@ -289,6 +300,7 @@ export interface FileRouteTypes {
     | '/_app/sla'
     | '/api/chat'
     | '/_app/contratos/$id'
+    | '/_app/contratos/painel'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
     | '/_app/medicoes/conferencia-ia'
@@ -410,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppContratosIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/contratos/painel': {
+      id: '/_app/contratos/painel'
+      path: '/contratos/painel'
+      fullPath: '/contratos/painel'
+      preLoaderRoute: typeof AppContratosPainelRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/medicoes/': {
       id: '/_app/medicoes/'
       path: '/medicoes'
@@ -486,6 +505,7 @@ interface AppRouteChildren {
   AppRegrasRoute: typeof AppRegrasRoute
   AppSlaRoute: typeof AppSlaRoute
   AppContratosIdRoute: typeof AppContratosIdRoute
+  AppContratosPainelRoute: typeof AppContratosPainelRoute
   AppMedicoesIdRoute: typeof AppMedicoesIdRoute
   AppMedicoesAndamentoRoute: typeof AppMedicoesAndamentoRoute
   AppMedicoesConferenciaIaRoute: typeof AppMedicoesConferenciaIaRoute
@@ -506,6 +526,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRegrasRoute: AppRegrasRoute,
   AppSlaRoute: AppSlaRoute,
   AppContratosIdRoute: AppContratosIdRoute,
+  AppContratosPainelRoute: AppContratosPainelRoute,
   AppMedicoesIdRoute: AppMedicoesIdRoute,
   AppMedicoesAndamentoRoute: AppMedicoesAndamentoRoute,
   AppMedicoesConferenciaIaRoute: AppMedicoesConferenciaIaRoute,
