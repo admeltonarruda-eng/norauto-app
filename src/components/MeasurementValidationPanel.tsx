@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { round3 } from "@/lib/round";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { changeMeasurementStatus, askReason } from "@/lib/measurement-flow";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -89,11 +90,7 @@ export function MeasurementValidationPanel({ measurementId }: { measurementId: s
   const close = async () => {
     setWorking(true);
     try {
-      const { error } = await supabase
-        .from("measurements")
-        .update({ status: "aprovado", aprovado_gestor_em: new Date().toISOString() })
-        .eq("id", measurementId);
-      if (error) throw error;
+      await changeMeasurementStatus(measurementId, "aprovado");
       toast.success("Medição fechada");
       qc.invalidateQueries({ queryKey: ["m", measurementId] });
       qc.invalidateQueries({ queryKey: ["all-measurements"] });
@@ -102,11 +99,9 @@ export function MeasurementValidationPanel({ measurementId }: { measurementId: s
   const reopen = async () => {
     setWorking(true);
     try {
-      const { error } = await supabase
-        .from("measurements")
-        .update({ status: "aprovacao_gestor", aprovado_gestor_em: null })
-        .eq("id", measurementId);
-      if (error) throw error;
+      const motivo = askReason("Motivo para reabrir a medição (fica no histórico):");
+      if (!motivo) throw new Error("Reabertura cancelada: informe o motivo.");
+      await changeMeasurementStatus(measurementId, "aprovacao_gestor", motivo);
       toast.success("Medição reaberta");
       qc.invalidateQueries({ queryKey: ["m", measurementId] });
       qc.invalidateQueries({ queryKey: ["all-measurements"] });

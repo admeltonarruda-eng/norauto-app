@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { provisionMeasurements } from "@/lib/provisioning.functions";
+import { changeMeasurementStatus, askReason } from "@/lib/measurement-flow";
+import { ContractBillingFronts } from "@/components/ContractBillingFronts";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -323,11 +325,9 @@ function Page() {
 
   const reopenMeasurement = useMutation({
     mutationFn: async (measurementId: string) => {
-      const { error } = await supabase
-        .from("measurements")
-        .update({ status: "rascunho" })
-        .eq("id", measurementId);
-      if (error) throw error;
+      const motivo = askReason("Motivo para reabrir a medição (fica registrado no histórico):");
+      if (!motivo) throw new Error("Reabertura cancelada: informe o motivo.");
+      await changeMeasurementStatus(measurementId, "rascunho", motivo);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["measurements", id] });
@@ -356,6 +356,8 @@ function Page() {
       <HydroContractPanel contract={contract} qqp={qqp} ccs={ccs} measurements={measurements} execAgg={execAgg} />
 
       <ContractRaciFlowCard contract={contract} measurements={measurements} />
+
+      <ContractBillingFronts contractId={id} contractCnpj={contract.cnpj} />
 
 
       <Tabs defaultValue="qqp">

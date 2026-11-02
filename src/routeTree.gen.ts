@@ -17,6 +17,8 @@ import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppEmpresaRouteImport } from './routes/_app/empresa'
+import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
+import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppInteligenciaRouteImport } from './routes/_app/inteligencia'
 import { Route as AppRegrasRouteImport } from './routes/_app/regras'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
@@ -31,6 +33,7 @@ import { Route as AppMedicoesConferenciaIaRouteImport } from './routes/_app/medi
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
+import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
 import { Route as ApiPublicN8nContractsExpiringRouteImport } from './routes/api/public/n8n/contracts.expiring'
 import { Route as ApiPublicN8nMeasurementsPendingRouteImport } from './routes/api/public/n8n/measurements.pending'
 
@@ -71,6 +74,16 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
 const AppEmpresaRoute = AppEmpresaRouteImport.update({
   id: '/empresa',
   path: '/empresa',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppExecutivoRoute = AppExecutivoRouteImport.update({
+  id: '/executivo',
+  path: '/executivo',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFaturamentoRoute = AppFaturamentoRouteImport.update({
+  id: '/faturamento',
+  path: '/faturamento',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInteligenciaRoute = AppInteligenciaRouteImport.update({
@@ -144,6 +157,12 @@ const AppOrcamentoIdRoute = AppOrcamentoIdRouteImport.update({
   path: '/orcamento/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiPublicN8nBillingDigestRoute =
+  ApiPublicN8nBillingDigestRouteImport.update({
+    id: '/api/public/n8n/billing/digest',
+    path: '/api/public/n8n/billing/digest',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicN8nContractsExpiringRoute =
   ApiPublicN8nContractsExpiringRouteImport.update({
     id: '/api/public/n8n/contracts/expiring',
@@ -165,6 +184,8 @@ export interface FileRoutesByFullPath {
   '/auditoria': typeof AppAuditoriaRoute
   '/dashboard': typeof AppDashboardRoute
   '/empresa': typeof AppEmpresaRoute
+  '/executivo': typeof AppExecutivoRoute
+  '/faturamento': typeof AppFaturamentoRoute
   '/inteligencia': typeof AppInteligenciaRoute
   '/regras': typeof AppRegrasRoute
   '/sla': typeof AppSlaRoute
@@ -179,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/contratos/': typeof AppContratosIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
+  '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
   '/api/public/n8n/measurements/pending': typeof ApiPublicN8nMeasurementsPendingRoute
 }
@@ -190,6 +212,8 @@ export interface FileRoutesByTo {
   '/auditoria': typeof AppAuditoriaRoute
   '/dashboard': typeof AppDashboardRoute
   '/empresa': typeof AppEmpresaRoute
+  '/executivo': typeof AppExecutivoRoute
+  '/faturamento': typeof AppFaturamentoRoute
   '/inteligencia': typeof AppInteligenciaRoute
   '/regras': typeof AppRegrasRoute
   '/sla': typeof AppSlaRoute
@@ -204,6 +228,7 @@ export interface FileRoutesByTo {
   '/contratos': typeof AppContratosIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
+  '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
   '/api/public/n8n/measurements/pending': typeof ApiPublicN8nMeasurementsPendingRoute
 }
@@ -217,6 +242,8 @@ export interface FileRoutesById {
   '/_app/auditoria': typeof AppAuditoriaRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/empresa': typeof AppEmpresaRoute
+  '/_app/executivo': typeof AppExecutivoRoute
+  '/_app/faturamento': typeof AppFaturamentoRoute
   '/_app/inteligencia': typeof AppInteligenciaRoute
   '/_app/regras': typeof AppRegrasRoute
   '/_app/sla': typeof AppSlaRoute
@@ -231,6 +258,7 @@ export interface FileRoutesById {
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
+  '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
   '/api/public/n8n/measurements/pending': typeof ApiPublicN8nMeasurementsPendingRoute
 }
@@ -244,6 +272,8 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/dashboard'
     | '/empresa'
+    | '/executivo'
+    | '/faturamento'
     | '/inteligencia'
     | '/regras'
     | '/sla'
@@ -258,6 +288,7 @@ export interface FileRouteTypes {
     | '/contratos/'
     | '/medicoes/'
     | '/orcamento/'
+    | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
     | '/api/public/n8n/measurements/pending'
   fileRoutesByTo: FileRoutesByTo
@@ -269,6 +300,8 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/dashboard'
     | '/empresa'
+    | '/executivo'
+    | '/faturamento'
     | '/inteligencia'
     | '/regras'
     | '/sla'
@@ -283,6 +316,7 @@ export interface FileRouteTypes {
     | '/contratos'
     | '/medicoes'
     | '/orcamento'
+    | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
     | '/api/public/n8n/measurements/pending'
   id:
@@ -295,6 +329,8 @@ export interface FileRouteTypes {
     | '/_app/auditoria'
     | '/_app/dashboard'
     | '/_app/empresa'
+    | '/_app/executivo'
+    | '/_app/faturamento'
     | '/_app/inteligencia'
     | '/_app/regras'
     | '/_app/sla'
@@ -309,6 +345,7 @@ export interface FileRouteTypes {
     | '/_app/contratos/'
     | '/_app/medicoes/'
     | '/_app/orcamento/'
+    | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
     | '/api/public/n8n/measurements/pending'
   fileRoutesById: FileRoutesById
@@ -318,6 +355,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
   ApiPublicN8nContractsExpiringRoute: typeof ApiPublicN8nContractsExpiringRoute
   ApiPublicN8nMeasurementsPendingRoute: typeof ApiPublicN8nMeasurementsPendingRoute
 }
@@ -378,6 +416,20 @@ declare module '@tanstack/react-router' {
       path: '/empresa'
       fullPath: '/empresa'
       preLoaderRoute: typeof AppEmpresaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/executivo': {
+      id: '/_app/executivo'
+      path: '/executivo'
+      fullPath: '/executivo'
+      preLoaderRoute: typeof AppExecutivoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/faturamento': {
+      id: '/_app/faturamento'
+      path: '/faturamento'
+      fullPath: '/faturamento'
+      preLoaderRoute: typeof AppFaturamentoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/inteligencia': {
@@ -478,6 +530,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrcamentoIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/public/n8n/billing/digest': {
+      id: '/api/public/n8n/billing/digest'
+      path: '/api/public/n8n/billing/digest'
+      fullPath: '/api/public/n8n/billing/digest'
+      preLoaderRoute: typeof ApiPublicN8nBillingDigestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/n8n/contracts/expiring': {
       id: '/api/public/n8n/contracts/expiring'
       path: '/api/public/n8n/contracts/expiring'
@@ -501,6 +560,8 @@ interface AppRouteChildren {
   AppAuditoriaRoute: typeof AppAuditoriaRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppEmpresaRoute: typeof AppEmpresaRoute
+  AppExecutivoRoute: typeof AppExecutivoRoute
+  AppFaturamentoRoute: typeof AppFaturamentoRoute
   AppInteligenciaRoute: typeof AppInteligenciaRoute
   AppRegrasRoute: typeof AppRegrasRoute
   AppSlaRoute: typeof AppSlaRoute
@@ -522,6 +583,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuditoriaRoute: AppAuditoriaRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppEmpresaRoute: AppEmpresaRoute,
+  AppExecutivoRoute: AppExecutivoRoute,
+  AppFaturamentoRoute: AppFaturamentoRoute,
   AppInteligenciaRoute: AppInteligenciaRoute,
   AppRegrasRoute: AppRegrasRoute,
   AppSlaRoute: AppSlaRoute,
@@ -544,6 +607,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,
   ApiPublicN8nContractsExpiringRoute: ApiPublicN8nContractsExpiringRoute,
   ApiPublicN8nMeasurementsPendingRoute: ApiPublicN8nMeasurementsPendingRoute,
 }

@@ -21,6 +21,7 @@ import { GripVertical, Calendar, Building2, Search, KanbanSquare, ArrowLeft, Che
 import { RouteError, RouteNotFound } from "@/components/RouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { provisionMeasurements } from "@/lib/provisioning.functions";
+import { changeMeasurementStatus, needsReason, askReason } from "@/lib/measurement-flow";
 
 export const Route = createFileRoute("/_app/medicoes/")({
   component: KanbanPage,
@@ -67,7 +68,7 @@ const brl = (n: number) =>
 function KanbanPage() {
   const qc = useQueryClient();
   const { isAnyRole } = useAuth();
-  const canMove = isAnyRole(["admin", "gestor", "fiscal"]);
+  const canMove = isAnyRole(["admin", "gestor", "fiscal", "analista", "fornecedor"]);
   const canProvision = isAnyRole(["admin", "gestor"]);
   const [filter, setFilter] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
@@ -120,9 +121,13 @@ function KanbanPage() {
   });
 
   const move = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: Status }) => {
-      const { error } = await supabase.from("measurements").update({ status }).eq("id", id);
-      if (error) throw error;
+    mutationFn: async ({ id, status, from }: { id: string; status: Status; from?: Status; motivo?: string | null }) => {
+      let motivo: string | null = null;
+      if (from && needsReason(from, status)) {
+        motivo = askReason("Motivo para voltar ou rejeitar a medição (fica no histórico):");
+        if (!motivo) throw new Error("Mudança cancelada: informe o motivo.");
+      }
+      await changeMeasurementStatus(id, status, motivo);
     },
     onMutate: async ({ id, status }) => {
       await qc.cancelQueries({ queryKey: ["meas-kanban"] });
@@ -142,11 +147,21 @@ function KanbanPage() {
 
   const bulkMove = useMutation({
     mutationFn: async ({ ids, status }: { ids: string[]; status: Status }) => {
-      const { error } = await supabase
-        .from("measurements")
-        .update({ status })
-        .in("id", ids);
-      if (error) throw error;
+      const current = new Map(rows.map((r) => [r.id, r.status]));
+      const precisaMotivo = ids.some((i) => needsReason(current.get(i) ?? status, status));
+      const motivo = precisaMotivo ? askReason("Motivo para voltar ou rejeitar as medições selecionadas:") : null;
+      if (precisaMotivo && !motivo) throw new Error("Mudança cancelada: informe o motivo.");
+      const falhas: string[] = [];
+      let ok = 0;
+      for (const i of ids) {
+        try { await changeMeasurementStatus(i, status, motivo); ok++; }
+        catch (e) { falhas.push((e as Error).message); }
+      }
+      if (falhas.length) {
+        qc.invalidateQueries({ queryKey: ["meas-kanban"] });
+        throw new Error(`${ok} atualizada(s), ${falhas.length} recusada(s): ${Array.from(new Set(falhas)).join(" · ")}`);
+      }
+      return ok;
     },
     onSuccess: (_d, vars) => {
       toast.success(`${vars.ids.length} medição(ões) atualizada(s)`);
@@ -257,7 +272,7 @@ function KanbanPage() {
                   e.preventDefault();
                   if (!canMove || !dragId) return;
                   const m = rows.find((r) => r.id === dragId);
-                  if (m && m.status !== col.status) move.mutate({ id: dragId, status: col.status });
+                  if (m && m.status !== col.status) move.mutate({ id: dragId, status: col.status, from: m.status });
                   setDragId(null);
                 }}
                 className={cn("flex min-w-[320px] max-w-[320px] flex-col gap-4 rounded-3xl border border-border/50 bg-muted/30 p-4 transition-all animate-fade-up", `stagger-${Math.min(idx+1, 4)}`)}

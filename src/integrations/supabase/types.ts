@@ -147,6 +147,237 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_cycles: {
+        Row: {
+          atraso_cliente: boolean
+          bmm_enviado_em: string | null
+          bmm_previsto: string | null
+          competencia: string
+          contract_id: string
+          created_at: string
+          documento_numero: string | null
+          documento_tipo: string | null
+          enviado_cliente_em: string | null
+          front_id: string
+          id: string
+          measurement_id: string | null
+          nf_emitida_em: string | null
+          nf_prevista: string | null
+          observacoes: string | null
+          pago_em: string | null
+          periodo_fim: string | null
+          periodo_inicio: string | null
+          updated_at: string
+          updated_by: string | null
+          valor_faturado: number | null
+          valor_pago: number | null
+          vencimento: string | null
+        }
+        Insert: {
+          atraso_cliente?: boolean
+          bmm_enviado_em?: string | null
+          bmm_previsto?: string | null
+          competencia: string
+          contract_id: string
+          created_at?: string
+          documento_numero?: string | null
+          documento_tipo?: string | null
+          enviado_cliente_em?: string | null
+          front_id: string
+          id?: string
+          measurement_id?: string | null
+          nf_emitida_em?: string | null
+          nf_prevista?: string | null
+          observacoes?: string | null
+          pago_em?: string | null
+          periodo_fim?: string | null
+          periodo_inicio?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          valor_faturado?: number | null
+          valor_pago?: number | null
+          vencimento?: string | null
+        }
+        Update: {
+          atraso_cliente?: boolean
+          bmm_enviado_em?: string | null
+          bmm_previsto?: string | null
+          competencia?: string
+          contract_id?: string
+          created_at?: string
+          documento_numero?: string | null
+          documento_tipo?: string | null
+          enviado_cliente_em?: string | null
+          front_id?: string
+          id?: string
+          measurement_id?: string | null
+          nf_emitida_em?: string | null
+          nf_prevista?: string | null
+          observacoes?: string | null
+          pago_em?: string | null
+          periodo_fim?: string | null
+          periodo_inicio?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          valor_faturado?: number | null
+          valor_pago?: number | null
+          vencimento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_cycles_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_cycles_front_id_fkey"
+            columns: ["front_id"]
+            isOneToOne: false
+            referencedRelation: "billing_fronts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "billing_cycles_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_fronts: {
+        Row: {
+          aditivo_vigente: string | null
+          aplicacao_reajuste: string | null
+          ativo: boolean
+          cnpj: string | null
+          codigo_sistema: string | null
+          contract_id: string
+          created_at: string
+          data_inicio: string | null
+          data_termino: string | null
+          dia_corte: number
+          dia_emissao_nf: number | null
+          dias_nf_apos_bmm: number
+          empresa_norauto: string | null
+          envio_bmm_responsavel: string | null
+          forma_pagamento: string | null
+          id: string
+          impostos: string | null
+          indice_reajuste: string | null
+          janela_pagamento: string | null
+          nome: string
+          numero_contrato_ref: string | null
+          observacoes: string | null
+          observacoes_reajuste: string | null
+          periodo_corte: string | null
+          placa: string | null
+          prazo_vencimento_dias: number
+          prazo_vencimento_texto: string | null
+          precisa_pedido: string | null
+          proximo_reajuste: string | null
+          qtd_notas: string | null
+          repactuacao_combustivel: string | null
+          responsavel: string | null
+          termino_aditivo_vigente: string | null
+          tipo_documento: string | null
+          tipo_locacao: string | null
+          updated_at: string
+          valor_contratual: number | null
+          valor_mensal_medio: number | null
+        }
+        Insert: {
+          aditivo_vigente?: string | null
+          aplicacao_reajuste?: string | null
+          ativo?: boolean
+          cnpj?: string | null
+          codigo_sistema?: string | null
+          contract_id: string
+          created_at?: string
+          data_inicio?: string | null
+          data_termino?: string | null
+          dia_corte?: number
+          dia_emissao_nf?: number | null
+          dias_nf_apos_bmm?: number
+          empresa_norauto?: string | null
+          envio_bmm_responsavel?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          impostos?: string | null
+          indice_reajuste?: string | null
+          janela_pagamento?: string | null
+          nome: string
+          numero_contrato_ref?: string | null
+          observacoes?: string | null
+          observacoes_reajuste?: string | null
+          periodo_corte?: string | null
+          placa?: string | null
+          prazo_vencimento_dias?: number
+          prazo_vencimento_texto?: string | null
+          precisa_pedido?: string | null
+          proximo_reajuste?: string | null
+          qtd_notas?: string | null
+          repactuacao_combustivel?: string | null
+          responsavel?: string | null
+          termino_aditivo_vigente?: string | null
+          tipo_documento?: string | null
+          tipo_locacao?: string | null
+          updated_at?: string
+          valor_contratual?: number | null
+          valor_mensal_medio?: number | null
+        }
+        Update: {
+          aditivo_vigente?: string | null
+          aplicacao_reajuste?: string | null
+          ativo?: boolean
+          cnpj?: string | null
+          codigo_sistema?: string | null
+          contract_id?: string
+          created_at?: string
+          data_inicio?: string | null
+          data_termino?: string | null
+          dia_corte?: number
+          dia_emissao_nf?: number | null
+          dias_nf_apos_bmm?: number
+          empresa_norauto?: string | null
+          envio_bmm_responsavel?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          impostos?: string | null
+          indice_reajuste?: string | null
+          janela_pagamento?: string | null
+          nome?: string
+          numero_contrato_ref?: string | null
+          observacoes?: string | null
+          observacoes_reajuste?: string | null
+          periodo_corte?: string | null
+          placa?: string | null
+          prazo_vencimento_dias?: number
+          prazo_vencimento_texto?: string | null
+          precisa_pedido?: string | null
+          proximo_reajuste?: string | null
+          qtd_notas?: string | null
+          repactuacao_combustivel?: string | null
+          responsavel?: string | null
+          termino_aditivo_vigente?: string | null
+          tipo_documento?: string | null
+          tipo_locacao?: string | null
+          updated_at?: string
+          valor_contratual?: number | null
+          valor_mensal_medio?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_fronts_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bm_ai_reviews: {
         Row: {
           ai_model: string | null
@@ -787,6 +1018,7 @@ export type Database = {
       contracts: {
         Row: {
           analista_id: string | null
+          aplicacao_reajuste: string | null
           branch_id: string | null
           cnpj: string | null
           cod_sap: string
@@ -800,6 +1032,7 @@ export type Database = {
           fornecedor_id: string | null
           gestor_id: string | null
           id: string
+          indice_reajuste: string | null
           mes_reajuste: string | null
           numero_contrato: string
           objeto: string | null
@@ -809,18 +1042,24 @@ export type Database = {
           preposto_contato: string | null
           preposto_nome: string | null
           proximo_reajuste: string | null
+          repactuacao_combustivel: string | null
+          responsavel_faturamento: string | null
           rule_profile_id: string | null
           rules_override: Json
           situacao_reajuste: string | null
           status: string
+          termino_aditivo_vigente: string | null
           termos_aditivos: number | null
+          tipo_locacao: string | null
           uf: string | null
           unidade_negocio: string | null
           updated_at: string
+          valor_contratual: number | null
           vigencia_meses: number | null
         }
         Insert: {
           analista_id?: string | null
+          aplicacao_reajuste?: string | null
           branch_id?: string | null
           cnpj?: string | null
           cod_sap: string
@@ -834,6 +1073,7 @@ export type Database = {
           fornecedor_id?: string | null
           gestor_id?: string | null
           id?: string
+          indice_reajuste?: string | null
           mes_reajuste?: string | null
           numero_contrato: string
           objeto?: string | null
@@ -843,18 +1083,24 @@ export type Database = {
           preposto_contato?: string | null
           preposto_nome?: string | null
           proximo_reajuste?: string | null
+          repactuacao_combustivel?: string | null
+          responsavel_faturamento?: string | null
           rule_profile_id?: string | null
           rules_override?: Json
           situacao_reajuste?: string | null
           status?: string
+          termino_aditivo_vigente?: string | null
           termos_aditivos?: number | null
+          tipo_locacao?: string | null
           uf?: string | null
           unidade_negocio?: string | null
           updated_at?: string
+          valor_contratual?: number | null
           vigencia_meses?: number | null
         }
         Update: {
           analista_id?: string | null
+          aplicacao_reajuste?: string | null
           branch_id?: string | null
           cnpj?: string | null
           cod_sap?: string
@@ -868,6 +1114,7 @@ export type Database = {
           fornecedor_id?: string | null
           gestor_id?: string | null
           id?: string
+          indice_reajuste?: string | null
           mes_reajuste?: string | null
           numero_contrato?: string
           objeto?: string | null
@@ -877,14 +1124,19 @@ export type Database = {
           preposto_contato?: string | null
           preposto_nome?: string | null
           proximo_reajuste?: string | null
+          repactuacao_combustivel?: string | null
+          responsavel_faturamento?: string | null
           rule_profile_id?: string | null
           rules_override?: Json
           situacao_reajuste?: string | null
           status?: string
+          termino_aditivo_vigente?: string | null
           termos_aditivos?: number | null
+          tipo_locacao?: string | null
           uf?: string | null
           unidade_negocio?: string | null
           updated_at?: string
+          valor_contratual?: number | null
           vigencia_meses?: number | null
         }
         Relationships: [
@@ -1294,6 +1546,44 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      measurement_status_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          from_status: string | null
+          id: string
+          measurement_id: string
+          motivo: string | null
+          to_status: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          from_status?: string | null
+          id?: string
+          measurement_id: string
+          motivo?: string | null
+          to_status: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          from_status?: string | null
+          id?: string
+          measurement_id?: string
+          motivo?: string | null
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "measurement_status_history_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       measurements: {
         Row: {
@@ -2034,6 +2324,30 @@ export type Database = {
     }
     Functions: {
       accept_pending_invites: { Args: never; Returns: number }
+      advance_measurement_status: {
+        Args: {
+          _measurement_id: string
+          _motivo?: string
+          _to: Database["public"]["Enums"]["measurement_status"]
+        }
+        Returns: Database["public"]["Enums"]["measurement_status"]
+      }
+      billing_planned_dates: {
+        Args: {
+          _comp: string
+          _dia_corte: number
+          _dia_nf: number
+          _dias_nf: number
+          _prazo: number
+        }
+        Returns: {
+          bmm_previsto: string
+          nf_prevista: string
+          periodo_fim: string
+          periodo_inicio: string
+          vencimento: string
+        }[]
+      }
       can_fiscal_review_measurement: {
         Args: { _measurement_id: string; _user_id: string }
         Returns: boolean
@@ -2063,6 +2377,23 @@ export type Database = {
           measurement_id: string
           rateio: number
         }[]
+      }
+      finance_monthly: {
+        Args: never
+        Returns: {
+          bruto: number
+          contract_id: string
+          glosa: number
+          glosa_sla: number
+          liquido: number
+          mes: string
+          qtd: number
+          status: Database["public"]["Enums"]["measurement_status"]
+        }[]
+      }
+      generate_billing_cycles: {
+        Args: { _competencia: string }
+        Returns: number
       }
       gestor_can_view_profile: {
         Args: { _target: string; _viewer: string }
@@ -2129,6 +2460,13 @@ export type Database = {
       }
       recalc_budget_total: { Args: { _budget: string }; Returns: undefined }
       recalc_measurement_totals: { Args: { _m: string }; Returns: undefined }
+      set_user_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
       user_can_access_contract: {
         Args: { _contract_id: string; _user_id: string }
         Returns: boolean

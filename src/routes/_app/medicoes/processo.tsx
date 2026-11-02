@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { compareQqp } from "@/lib/compare-qqp";
 import { isQqpVigente } from "@/lib/qqp-vigencia";
 import { exportToPDF } from "@/lib/export-report";
+import { changeMeasurementStatus, type FlowStatus } from "@/lib/measurement-flow";
 
 const BmFornImportDialog = lazy(() => import("@/components/BmFornImportDialog").then((m) => ({ default: m.BmFornImportDialog })));
 const MedicaoCompletaImportDialog = lazy(() => import("@/components/MedicaoCompletaImportDialog").then((m) => ({ default: m.MedicaoCompletaImportDialog })));
@@ -124,10 +125,7 @@ function Page() {
     mutationFn: async () => {
       const s = m && NEXT[m.status];
       if (!s) return;
-      const patch: Record<string, string> = { status: s.next };
-      if (s.stamp) patch[s.stamp] = new Date().toISOString();
-      const { error } = await supabase.from("measurements").update(patch as any).eq("id", measurementId);
-      if (error) throw error;
+      await changeMeasurementStatus(measurementId, s.next as FlowStatus);
     },
     onSuccess: () => { refresh(); toast.success("Etapa concluída"); },
     onError: (e: Error) => toast.error(e.message),

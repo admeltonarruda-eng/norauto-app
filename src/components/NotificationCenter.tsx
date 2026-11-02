@@ -1,80 +1,100 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bell, AlertTriangle, FileWarning, Clock, CheckCircle2 } from "lucide-react";
+import { Bell, AlertTriangle, FileWarning, Clock, CheckCircle2, Receipt, Percent, Wallet } from "lucide-react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { useState } from "react";
+import { billingStatus, hojeIso } from "@/lib/billing-status";
+import { fmtData } from "@/lib/panel-filters";
 
-const PENDING_STATUSES = [
-  "enviado_fornecedor",
-  "em_validacao_fiscal",
-  "em_rateio_analista",
-  "aprovacao_gestor",
-] as const;
+const PENDING_STATUSES = ["enviado_fornecedor", "em_validacao_fiscal", "em_rateio_analista", "aprovacao_gestor"] as const;
 
-function daysUntil(date: string): number {
-  const d = new Date(date).getTime();
-  const now = Date.now();
-  return Math.ceil((d - now) / (1000 * 60 * 60 * 24));
-}
+type Item = { id: string; title: string; sub: string; to: string; params?: Record<string, string>; search?: Record<string, string> };
 
+/** Central de pendências: contagem real carregada ao abrir o sistema (atualiza a cada 5 minutos). */
 export function NotificationCenter() {
-  const { isAnyRole, hasRole } = useAuth();
+  const { isAnyRole, hasRole, user } = useAuth();
   const isAdmin = hasRole("admin");
   const [open, setOpen] = useState(false);
+  const hoje = hojeIso();
 
-  const { data: anomalies = [] } = useQuery({
-    queryKey: ["notif-anomalies"],
-    enabled: open && isAdmin,
+  const { data, isError } = useQuery({
+    queryKey: ["notif-counts", user?.id],
+    enabled: !!user,
+    refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("anomalies")
-        .select("id,severity,description,created_at")
-        .eq("resolved", false)
-        .order("created_at", { ascending: false })
-        .limit(10);
-      return data ?? [];
+      const d = new Date();
+      const desde = new Date(d.getFullYear(), d.getMonth() - 4, 1).toISOString().slice(0, 10);
+      const em30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+
+      const [cyc, ctr, pend, anom] = await Promise.all([
+        supabase
+          .from("billing_cycles")
+          .select("id,competencia,bmm_previsto,bmm_enviado_em,nf_prevista,nf_emitida_em,vencimento,pago_em,atraso_cliente,valor_faturado,billing_fronts(nome,contracts(contratada))")
+          .gte("competencia", desde)
+          .is("pago_em", null)
+          .limit(2000),
+        supabase
+          .from("contracts")
+          .select("id,numero_contrato,contratada,data_vencimento,proximo_reajuste,situacao_reajuste,status,prazo_indeterminado")
+          .eq("status", "ativo"),
+        isAnyRole(["admin", "gestor", "fiscal", "analista"])
+          ? supabase
+              .from("measurements")
+              .select("id,competencia,status,contracts(numero_contrato,contratada)", { count: "exact" })
+              .in("status", [...PENDING_STATUSES])
+              .order("updated_at", { ascending: false })
+              .limit(8)
+          : Promise.resolve({ data: [], count: 0, error: null }),
+        isAdmin
+          ? supabase.from("anomalies").select("id,severity,description,created_at", { count: "exact" }).eq("resolved", false).order("created_at", { ascending: false }).limit(5)
+          : Promise.resolve({ data: [], count: 0, error: null }),
+      ]);
+      const err = cyc.error ?? ctr.error ?? pend.error ?? anom.error;
+      if (err) throw err;
+
+      const emitir: Item[] = [], atrasos: Item[] = [], vencidos: Item[] = [];
+      for (const c of (cyc.data ?? []) as any[]) {
+        const st = billingStatus(c, hoje);
+        const nome = c.billing_fronts?.contracts?.contratada ?? c.billing_fronts?.nome ?? "Frente";
+        const base = { id: c.id, to: "/faturamento", search: { competencia: String(c.competencia).slice(0, 7) } };
+        if (!c.nf_emitida_em && st.dias !== null && st.dias >= 0 && st.dias <= 1 && st.stage === "nf") emitir.push({ ...base, title: nome, sub: `${st.label} · ${c.billing_fronts?.nome ?? ""}` });
+        else if (st.tone === "danger" && st.stage !== "recebimento") atrasos.push({ ...base, title: nome, sub: st.label });
+        else if (st.vencidoDias) vencidos.push({ ...base, title: nome, sub: st.label });
+      }
+      const contratos = (ctr.data ?? []) as any[];
+      const vencendo: Item[] = contratos
+        .filter((c) => !c.prazo_indeterminado && c.data_vencimento >= hoje && c.data_vencimento <= em30)
+        .sort((a, b) => a.data_vencimento.localeCompare(b.data_vencimento))
+        .map((c) => ({ id: c.id, title: c.contratada, sub: `${c.numero_contrato} · vence ${fmtData(c.data_vencimento)}`, to: "/contratos/$id", params: { id: c.id } }));
+      const reajustes: Item[] = contratos
+        .filter((c) => c.proximo_reajuste && c.proximo_reajuste < hoje && !String(c.situacao_reajuste ?? "").toUpperCase().includes("SEM REAJUSTE"))
+        .map((c) => ({ id: c.id, title: c.contratada, sub: `Reajuste previsto em ${fmtData(c.proximo_reajuste)}`, to: "/contratos/$id", params: { id: c.id } }));
+      const medicoes: Item[] = ((pend.data ?? []) as any[]).map((m) => ({ id: m.id, title: `${m.contracts?.contratada ?? "Contrato"} · ${m.competencia}`, sub: String(m.status).replace(/_/g, " "), to: "/medicoes/$id", params: { id: m.id } }));
+      const anomalias: Item[] = ((anom.data ?? []) as any[]).map((a) => ({ id: a.id, title: a.severity, sub: a.description, to: "/inteligencia" }));
+      return {
+        emitir, atrasos, vencidos, vencendo, reajustes, medicoes, anomalias,
+        medicoesTotal: pend.count ?? medicoes.length,
+        anomaliasTotal: anom.count ?? anomalias.length,
+      };
     },
-    staleTime: 5 * 60_000,
   });
 
-  const { data: pending = [] } = useQuery({
-    queryKey: ["notif-pending-meas"],
-    enabled: open && isAnyRole(["admin", "gestor", "fiscal", "analista"]),
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("measurements")
-        .select("id,competencia,status,contracts(numero_contrato,contratada)")
-        .in("status", [...PENDING_STATUSES])
-        .order("updated_at", { ascending: false })
-        .limit(10);
-      return data ?? [];
-    },
-    staleTime: 5 * 60_000,
-  });
-
-  const { data: expiring = [] } = useQuery({
-    queryKey: ["notif-expiring"],
-    enabled: open,
-    queryFn: async () => {
-      const limit = new Date();
-      limit.setDate(limit.getDate() + 30);
-      const { data } = await supabase
-        .from("contracts")
-        .select("id,numero_contrato,contratada,data_vencimento")
-        .lte("data_vencimento", limit.toISOString().slice(0, 10))
-        .gte("data_vencimento", new Date().toISOString().slice(0, 10))
-        .eq("status", "ativo")
-        .order("data_vencimento", { ascending: true })
-        .limit(10);
-      return data ?? [];
-    },
-    staleTime: 5 * 60_000,
-  });
-
-  const total = anomalies.length + pending.length + expiring.length;
+  const groups = data
+    ? [
+        { key: "emitir", title: "NF a emitir hoje ou amanhã", icon: Receipt, items: data.emitir, total: data.emitir.length },
+        { key: "atrasos", title: "BMM ou NF atrasados", icon: AlertTriangle, items: data.atrasos, total: data.atrasos.length },
+        { key: "vencidos", title: "Pagamentos vencidos", icon: Wallet, items: data.vencidos, total: data.vencidos.length },
+        { key: "vencendo", title: "Contratos vencendo em 30 dias", icon: Clock, items: data.vencendo, total: data.vencendo.length },
+        { key: "reajustes", title: "Reajustes atrasados", icon: Percent, items: data.reajustes, total: data.reajustes.length },
+        { key: "medicoes", title: "Medições aguardando ação", icon: FileWarning, items: data.medicoes, total: data.medicoesTotal },
+        { key: "anomalias", title: "Anomalias detectadas pela IA", icon: AlertTriangle, items: data.anomalias, total: data.anomaliasTotal },
+      ].filter((g) => g.total > 0)
+    : [];
+  const total = groups.reduce((s, g) => s + g.total, 0);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -82,7 +102,7 @@ export function NotificationCenter() {
         <button
           type="button"
           className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label={`Notificações (${total})`}
+          aria-label={`Pendências (${total})`}
         >
           <Bell className="h-4 w-4" />
           {total > 0 && (
@@ -92,134 +112,42 @@ export function NotificationCenter() {
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[360px] max-w-[calc(100vw-1rem)] p-0">
+      <PopoverContent align="end" className="w-[380px] max-w-[calc(100vw-1rem)] p-0">
         <div className="flex items-center justify-between border-b px-4 py-3">
-          <div className="font-display text-sm font-semibold">Notificações</div>
-          <Badge variant="outline" className="text-[10px]">
-            {total} {total === 1 ? "item" : "itens"}
-          </Badge>
+          <div className="font-display text-sm font-semibold">Pendências</div>
+          <Badge variant="outline" className="text-[10px]">{total} {total === 1 ? "item" : "itens"}</Badge>
         </div>
-        <div className="max-h-[60vh] overflow-y-auto">
-          {total === 0 && (
+        <div className="max-h-[65vh] overflow-y-auto">
+          {isError && <div className="px-4 py-6 text-sm text-destructive">Não foi possível carregar as pendências.</div>}
+          {!isError && total === 0 && (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-sm text-muted-foreground">
               <CheckCircle2 className="h-6 w-6 text-success" />
               Tudo em dia.
             </div>
           )}
-
-          {anomalies.length > 0 && (
-            <Section title="Anomalias detectadas pela IA" icon={AlertTriangle}>
-              {anomalies.map((a: any) => (
+          {groups.map((g) => (
+            <div key={g.key}>
+              <div className="flex items-center gap-2 bg-muted/40 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <g.icon className="h-3.5 w-3.5" />{g.title}<span className="ml-auto">{g.total}</span>
+              </div>
+              {g.items.slice(0, 6).map((it) => (
                 <Link
-                  key={a.id}
-                  to="/inteligencia"
-                  className="block border-b px-4 py-2.5 text-xs hover:bg-muted/50"
+                  key={`${g.key}-${it.id}`}
+                  to={it.to as never}
+                  params={it.params as never}
+                  search={it.search as never}
+                  onClick={() => setOpen(false)}
+                  className="block border-b px-4 py-2 text-xs hover:bg-muted/50"
                 >
-                  <div className="mb-1 flex items-center gap-2">
-                    <Badge className={severityClass(a.severity)} variant="outline">
-                      {a.severity}
-                    </Badge>
-                    <span className="ml-auto text-[10px] text-muted-foreground">
-                      {new Date(a.created_at).toLocaleDateString("pt-BR")}
-                    </span>
-                  </div>
-                  <div className="line-clamp-2">{a.description}</div>
+                  <div className="truncate font-medium">{it.title}</div>
+                  <div className="line-clamp-2 text-muted-foreground">{it.sub}</div>
                 </Link>
               ))}
-            </Section>
-          )}
-
-          {pending.length > 0 && (
-            <Section title="Medições pendentes" icon={FileWarning}>
-              {pending.map((m: any) => (
-                <Link
-                  key={m.id}
-                  to="/medicoes/$id"
-                  params={{ id: m.id }}
-                  className="block border-b px-4 py-2.5 text-xs hover:bg-muted/50"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{m.competencia}</span>
-                    <Badge variant="outline" className="text-[10px]">
-                      {String(m.status).replaceAll("_", " ")}
-                    </Badge>
-                  </div>
-                  {m.contracts?.numero_contrato && (
-                    <div className="mt-0.5 truncate text-muted-foreground">
-                      {m.contracts.numero_contrato}
-                      {m.contracts.contratada ? ` · ${m.contracts.contratada}` : ""}
-                    </div>
-                  )}
-                </Link>
-              ))}
-            </Section>
-          )}
-
-          {expiring.length > 0 && (
-            <Section title="Contratos vencendo (30d)" icon={Clock}>
-              {expiring.map((c: any) => {
-                const d = daysUntil(c.data_vencimento);
-                return (
-                  <Link
-                    key={c.id}
-                    to="/contratos/$id"
-                    params={{ id: c.id }}
-                    className="block border-b px-4 py-2.5 text-xs hover:bg-muted/50"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{c.numero_contrato}</span>
-                      <span
-                        className={
-                          "ml-auto text-[10px] font-semibold " +
-                          (d <= 7 ? "text-destructive" : d <= 15 ? "text-amber-600" : "text-muted-foreground")
-                        }
-                      >
-                        {d <= 0 ? "vence hoje" : `${d}d`}
-                      </span>
-                    </div>
-                    {c.contratada && (
-                      <div className="mt-0.5 truncate text-muted-foreground">{c.contratada}</div>
-                    )}
-                  </Link>
-                );
-              })}
-            </Section>
-          )}
+              {g.items.length > 6 && <div className="border-b px-4 py-1.5 text-[11px] text-muted-foreground">+ {g.total - 6} outros</div>}
+            </div>
+          ))}
         </div>
       </PopoverContent>
     </Popover>
   );
-}
-
-function Section({
-  title,
-  icon: Icon,
-  children,
-}: {
-  title: string;
-  icon: React.ComponentType<{ className?: string }>;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <div className="flex items-center gap-2 bg-muted/40 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        <Icon className="h-3 w-3" />
-        {title}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function severityClass(sev: string) {
-  switch (sev) {
-    case "critical":
-      return "bg-destructive/15 text-destructive border-destructive/40";
-    case "high":
-      return "bg-orange-500/15 text-orange-700 border-orange-500/40 dark:text-orange-300";
-    case "medium":
-      return "bg-accent/20 text-accent-foreground border-accent/40";
-    default:
-      return "bg-muted text-muted-foreground";
-  }
 }

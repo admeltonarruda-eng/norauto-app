@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { AlertTriangle, CalendarClock, CheckCircle2, FileWarning, Percent, FilePlus2, Infinity as InfinityIcon, XCircle } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { divergencias } from "@/lib/data-quality";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { resumoCarteira, hojeUtc, type ContratoAnalise, type PrazoSituacao, type Severidade } from "@/lib/contract-health";
 
 export const Route = createFileRoute("/_app/contratos/painel")({
@@ -54,6 +56,20 @@ function Page() {
       return data;
     },
   });
+
+  const dq = useQuery({
+    queryKey: ["contracts", "divergencias"],
+    queryFn: async () => {
+      const [c, f] = await Promise.all([
+        supabase.from("contracts").select("id,numero_contrato,contratada,cnpj,data_inicio,data_vencimento,prazo_indeterminado,valor_contratual"),
+        supabase.from("billing_fronts").select("id,contract_id,nome,cnpj,codigo_sistema,numero_contrato_ref,data_inicio,data_termino,valor_contratual,responsavel,observacoes"),
+      ]);
+      if (c.error) throw c.error;
+      if (f.error) throw f.error;
+      return divergencias(c.data ?? [], f.data ?? []);
+    },
+  });
+  const [verTodasDq, setVerTodasDq] = useState(false);
 
   const hoje = hojeUtc();
   const base = useMemo(() => contracts.filter((c) => uf === "todos" || c.uf === uf), [contracts, uf]);
@@ -248,6 +264,37 @@ function Page() {
                   </li>
                 ))}
               </ul>
+            )}
+          </Card>
+
+          <Card className="p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <FileWarning className="h-4 w-4 text-warning-foreground" />
+              <h2 className="font-display text-base font-semibold">Divergências de cadastro</h2>
+              <span className="text-xs text-muted-foreground">({dq.data?.length ?? 0})</span>
+              <span className="text-xs text-muted-foreground">· CNPJs, datas, códigos e dados de faturamento para corrigir</span>
+            </div>
+            {dq.error && <div className="mt-2"><QueryErrorCard error={dq.error} onRetry={() => dq.refetch()} /></div>}
+            {dq.data && dq.data.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Nenhuma divergência encontrada.</p>}
+            {dq.data && dq.data.length > 0 && (
+              <>
+                <ul className="mt-3 divide-y">
+                  {(verTodasDq ? dq.data : dq.data.slice(0, 12)).map((x, i) => (
+                    <li key={`${x.contract_id}-${x.front_id ?? ""}-${i}`} className="flex flex-col gap-1 py-2 text-xs sm:flex-row sm:items-center sm:justify-between">
+                      <Link to="/contratos/$id" params={{ id: x.contract_id }} className="min-w-0 font-medium hover:underline">{x.empresa}</Link>
+                      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                        <span className={`rounded-full px-2 py-0.5 font-medium ${SEV_BADGE[x.severidade]}`}>{x.tipo}</span>
+                        <span className="text-muted-foreground">{x.detalhe}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {dq.data.length > 12 && (
+                  <button type="button" className="mt-2 text-xs font-medium text-primary hover:underline" onClick={() => setVerTodasDq((v) => !v)}>
+                    {verTodasDq ? "Mostrar menos" : `Ver todas as ${dq.data.length}`}
+                  </button>
+                )}
+              </>
             )}
           </Card>
 
