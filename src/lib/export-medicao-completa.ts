@@ -179,7 +179,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   wsR.getCell("K6").value = "MEDIÇÃO Nº:";
   wsR.getCell("L6").value = String((meas as any).competencia ?? "—");
   wsR.getCell("B7").value = "Contrato N.º";
-  wsR.getCell("D7").value = "Contratada";
+  wsR.getCell("D7").value = "Cliente";
   wsR.getCell("K7").value = "PERÍODO MEDIÇÃO:";
   wsR.getCell("L7").value = dt((meas as any).periodo_inicio);
   wsR.getCell("M7").value = "À";
@@ -266,7 +266,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   wsB.getCell("A1").alignment = { horizontal: "center" };
   const headInfo: [string, string][] = [
     ["Contrato:", `${numeroContrato}  ·  SAP ${contract.cod_sap ?? "—"}`],
-    ["Contratada:", String(contract.contratada ?? "—")],
+    ["Cliente:", String(contract.contratada ?? "—")],
     ["Competência:", `${(meas as any).competencia ?? "—"}  (${dt((meas as any).periodo_inicio)} a ${dt((meas as any).periodo_fim)})`],
     ["Status / SLA:", `${(meas as any).status ?? "—"}${sla ? `  ·  SLA ${Number(sla.score_total ?? 0).toFixed(1)} — glosa ${Number(sla.percentual_glosa ?? 0).toFixed(1)}%` : ""}`],
   ];
@@ -350,7 +350,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   const info: [string, string][] = [
     ["Código SAP", String(contract.cod_sap ?? "—")],
     ["Nº do Contrato", numeroContrato || "—"],
-    ["Contratada", String(contract.contratada ?? "—")],
+    ["Cliente", String(contract.contratada ?? "—")],
     ["CNPJ", String(contract.cnpj ?? "—")],
     ["Objeto", String(contract.objeto ?? "—")],
     ["Unidade / Gerência", String(contract.unidade_negocio ?? "—")],
