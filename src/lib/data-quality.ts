@@ -39,7 +39,7 @@ export function divergencias(contracts: DQContract[], fronts: DQFront[]): Diverg
     if (f.data_inicio && f.data_termino && f.data_termino < f.data_inicio) out.push({ contract_id: c.id, front_id: f.id, empresa: f.nome, tipo: "Datas inconsistentes", detalhe: "Término da frente anterior ao início", severidade: "alta" });
     if (f.observacoes?.includes("1930")) out.push({ contract_id: c.id, front_id: f.id, empresa: f.nome, tipo: "Data impossível na planilha", detalhe: f.observacoes, severidade: "media" });
     if (!f.responsavel) out.push({ contract_id: c.id, front_id: f.id, empresa: f.nome, tipo: "Sem responsável", detalhe: "Frente sem responsável pelo faturamento", severidade: "baixa" });
-    if (f.valor_contratual == null) out.push({ contract_id: c.id, front_id: f.id, empresa: f.nome, tipo: "Sem valor", detalhe: "Frente sem valor contratual", severidade: "baixa" });
+    if (f.valor_contratual == null) out.push({ contract_id: c.id, front_id: f.id, empresa: f.nome, tipo: "Sem valor", detalhe: "Frente sem valor mensal de referência", severidade: "baixa" });
   }
   const peso = { alta: 0, media: 1, baixa: 2 } as const;
   return out.sort((a, b) => peso[a.severidade] - peso[b.severidade] || a.empresa.localeCompare(b.empresa));

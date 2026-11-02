@@ -21,7 +21,7 @@ const FIELDS: { k: string; label: string; type?: "text" | "number" | "date"; spa
   { k: "numero_contrato_ref", label: "Nº do contrato (cliente)" },
   { k: "cnpj", label: "CNPJ faturado" },
   { k: "empresa_norauto", label: "Empresa Norauto (NRT, LOG, NRT-MANAUS)" },
-  { k: "valor_contratual", label: "Valor contratual (R$)", type: "number" },
+  { k: "valor_contratual", label: "Valor mensal de referência (R$)", type: "number" },
   { k: "valor_mensal_medio", label: "Média mensal bruta (R$)", type: "number" },
   { k: "data_inicio", label: "Início", type: "date" },
   { k: "data_termino", label: "Término", type: "date" },
@@ -81,14 +81,14 @@ export function ContractBillingFronts({ contractId, contractCnpj }: { contractId
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted-foreground">
-              <tr>{["Frente", "Empresa", "Valor", "Período", "NF / vencimento", "Reajuste", "Responsável", ""].map((h) => <th key={h} className="px-2 py-1.5 text-left font-medium">{h}</th>)}</tr>
+              <tr>{["Frente", "Empresa", "Mensal", "Período", "NF / vencimento", "Reajuste", "Responsável", ""].map((h) => <th key={h} className="px-2 py-1.5 text-left font-medium">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y">
               {data.map((f) => (
                 <tr key={f.id} className={f.ativo ? "" : "opacity-50"}>
                   <td className="px-2 py-2"><div className="font-medium">{f.nome}</div><div className="text-xs text-muted-foreground">{f.codigo_sistema ?? "—"} · {f.cnpj ?? "sem CNPJ"}</div></td>
                   <td className="px-2 py-2 text-xs">{normEmpresa(f.empresa_norauto)}</td>
-                  <td className="whitespace-nowrap px-2 py-2 text-xs">{f.valor_contratual != null ? brl(f.valor_contratual) : "—"}</td>
+                  <td className="whitespace-nowrap px-2 py-2 text-xs">{(f.valor_mensal_medio ?? f.valor_contratual) != null ? brl(f.valor_mensal_medio ?? f.valor_contratual) : "—"}</td>
                   <td className="whitespace-nowrap px-2 py-2 text-xs">{f.periodo_corte ?? "—"}</td>
                   <td className="whitespace-nowrap px-2 py-2 text-xs">{f.dia_emissao_nf ? `dia ${f.dia_emissao_nf}` : `${f.dias_nf_apos_bmm}d após BMM`} · {f.prazo_vencimento_dias}d</td>
                   <td className="whitespace-nowrap px-2 py-2 text-xs">{f.proximo_reajuste ? fmtData(f.proximo_reajuste) : "—"}{f.indice_reajuste ? ` · ${f.indice_reajuste}` : ""}</td>
