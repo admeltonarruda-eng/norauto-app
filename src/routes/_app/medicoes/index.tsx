@@ -272,7 +272,7 @@ function KanbanPage() {
                   e.preventDefault();
                   if (!canMove || !dragId) return;
                   const m = rows.find((r) => r.id === dragId);
-                  if (m && m.status !== col.status) move.mutate({ id: dragId, status: col.status });
+                  if (m && m.status !== col.status) move.mutate({ id: dragId, status: col.status, from: m.status });
                   setDragId(null);
                 }}
                 className={cn("flex min-w-[320px] max-w-[320px] flex-col gap-4 rounded-3xl border border-border/50 bg-muted/30 p-4 transition-all animate-fade-up", `stagger-${Math.min(idx+1, 4)}`)}
