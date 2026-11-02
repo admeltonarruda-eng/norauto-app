@@ -7,7 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 
-const ROLES = ["admin", "gestor", "fiscal", "analista", "fornecedor"] as const;
+const ROLES = ["admin", "gerente_geral", "gestor", "fiscal", "analista", "fornecedor"] as const;
+const ROLE_LABEL: Record<string, string> = {
+  admin: "Admin", gerente_geral: "Gerente geral", gestor: "Gestor", fiscal: "Fiscal", analista: "Analista", fornecedor: "Fornecedor",
+};
 
 export const Route = createFileRoute("/_app/admin")({ component: Page });
 
@@ -46,11 +49,11 @@ function Page() {
               <TableRow key={u.id}>
                 <TableCell className="font-medium">{u.full_name}</TableCell>
                 <TableCell className="text-sm">{u.email}</TableCell>
-                <TableCell><div className="flex flex-wrap gap-1">{u.roles.map(r => <span key={r} className="rounded bg-secondary px-2 py-0.5 text-xs uppercase">{r}</span>)}</div></TableCell>
+                <TableCell><div className="flex flex-wrap gap-1">{u.roles.map(r => <span key={r} className="rounded bg-secondary px-2 py-0.5 text-xs uppercase">{ROLE_LABEL[r] ?? r}</span>)}</div></TableCell>
                 <TableCell>
                   <Select onValueChange={(v) => setRole.mutate({ user_id: u.id, role: v })}>
                     <SelectTrigger className="h-8"><SelectValue placeholder="Definir perfil" /></SelectTrigger>
-                    <SelectContent>{ROLES.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+                    <SelectContent>{ROLES.map(r => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}</SelectContent>
                   </Select>
                 </TableCell>
               </TableRow>
