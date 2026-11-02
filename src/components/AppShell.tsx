@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Search,
   CalendarClock,
+  Sparkles,
 } from "lucide-react";
 import { Building2 } from "lucide-react";
 import { OrgSwitcher } from "@/components/OrgSwitcher";
@@ -64,6 +65,7 @@ const NAV: NavGroup[] = [
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
+      { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
       { to: "/medicoes", label: "Fluxo (Kanban)", icon: KanbanSquare },
       { to: "/medicoes/andamento", label: "Em Andamento", icon: CalendarClock },
       { to: "/contratos", label: "Contratos", icon: FileText },
