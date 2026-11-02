@@ -223,9 +223,11 @@ function Page() {
         row.approved = round3(row.approved + value);
         if (value > 0) row.measured++;
         row.glosa = round3(row.glosa + round3(Number(m.valor_glosa || 0) + Number(m.valor_glosa_sla || 0)));
-      } else if (m.status !== "rejeitado") {
+      } else if (isEmAprovacao(m.status)) {
         row.pending = round3(row.pending + value);
         if (value === 0) row.pendingEmpty++;
+      } else if (m.status === "rascunho") {
+        row.pendingEmpty++;
       }
       byContract.set(m.contract_id, row);
     }
