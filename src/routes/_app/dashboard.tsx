@@ -201,7 +201,7 @@ function Page() {
   const totalGlosa = round3(approvedMeasurements.reduce((s, m) => s + round3(Number(m.valor_glosa || 0) + Number(m.valor_glosa_sla || 0)), 0));
   // Rascunhos são meses provisionados, não pendências de aprovação (regra única em measurement-finance).
   const pendentes = measurements.filter((m) => isEmAprovacao(m.status)).length;
-  const pendingValue = round3(measurements.filter((m) => !["aprovado", "rejeitado"].includes(m.status)).reduce((s, m) => s + round3(Number(m.valor_liquido || 0)), 0));
+  const pendingValue = round3(measurements.filter((m) => isEmAprovacao(m.status)).reduce((s, m) => s + round3(Number(m.valor_liquido || 0)), 0));
 
   const valorContratado = qqp.reduce((s, q) => {
     const qtd = Number(q.quantidade_contratada || 0);

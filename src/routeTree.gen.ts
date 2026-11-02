@@ -17,6 +17,7 @@ import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppEmpresaRouteImport } from './routes/_app/empresa'
+import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppInteligenciaRouteImport } from './routes/_app/inteligencia'
 import { Route as AppRegrasRouteImport } from './routes/_app/regras'
@@ -72,6 +73,11 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
 const AppEmpresaRoute = AppEmpresaRouteImport.update({
   id: '/empresa',
   path: '/empresa',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppExecutivoRoute = AppExecutivoRouteImport.update({
+  id: '/executivo',
+  path: '/executivo',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFaturamentoRoute = AppFaturamentoRouteImport.update({
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/auditoria': typeof AppAuditoriaRoute
   '/dashboard': typeof AppDashboardRoute
   '/empresa': typeof AppEmpresaRoute
+  '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
   '/inteligencia': typeof AppInteligenciaRoute
   '/regras': typeof AppRegrasRoute
@@ -197,6 +204,7 @@ export interface FileRoutesByTo {
   '/auditoria': typeof AppAuditoriaRoute
   '/dashboard': typeof AppDashboardRoute
   '/empresa': typeof AppEmpresaRoute
+  '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
   '/inteligencia': typeof AppInteligenciaRoute
   '/regras': typeof AppRegrasRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/_app/auditoria': typeof AppAuditoriaRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/empresa': typeof AppEmpresaRoute
+  '/_app/executivo': typeof AppExecutivoRoute
   '/_app/faturamento': typeof AppFaturamentoRoute
   '/_app/inteligencia': typeof AppInteligenciaRoute
   '/_app/regras': typeof AppRegrasRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/dashboard'
     | '/empresa'
+    | '/executivo'
     | '/faturamento'
     | '/inteligencia'
     | '/regras'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/dashboard'
     | '/empresa'
+    | '/executivo'
     | '/faturamento'
     | '/inteligencia'
     | '/regras'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/_app/auditoria'
     | '/_app/dashboard'
     | '/_app/empresa'
+    | '/_app/executivo'
     | '/_app/faturamento'
     | '/_app/inteligencia'
     | '/_app/regras'
@@ -390,6 +402,13 @@ declare module '@tanstack/react-router' {
       path: '/empresa'
       fullPath: '/empresa'
       preLoaderRoute: typeof AppEmpresaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/executivo': {
+      id: '/_app/executivo'
+      path: '/executivo'
+      fullPath: '/executivo'
+      preLoaderRoute: typeof AppExecutivoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/faturamento': {
@@ -520,6 +539,7 @@ interface AppRouteChildren {
   AppAuditoriaRoute: typeof AppAuditoriaRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppEmpresaRoute: typeof AppEmpresaRoute
+  AppExecutivoRoute: typeof AppExecutivoRoute
   AppFaturamentoRoute: typeof AppFaturamentoRoute
   AppInteligenciaRoute: typeof AppInteligenciaRoute
   AppRegrasRoute: typeof AppRegrasRoute
@@ -542,6 +562,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuditoriaRoute: AppAuditoriaRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppEmpresaRoute: AppEmpresaRoute,
+  AppExecutivoRoute: AppExecutivoRoute,
   AppFaturamentoRoute: AppFaturamentoRoute,
   AppInteligenciaRoute: AppInteligenciaRoute,
   AppRegrasRoute: AppRegrasRoute,
