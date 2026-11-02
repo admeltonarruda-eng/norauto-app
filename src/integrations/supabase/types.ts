@@ -1096,6 +1096,100 @@ export type Database = {
           },
         ]
       }
+      contract_amendments: {
+        Row: {
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          data_assinatura: string
+          descricao: string | null
+          id: string
+          novo_vencimento: string | null
+          numero: string
+          tipo: string
+          valor_acrescimo: number
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          data_assinatura: string
+          descricao?: string | null
+          id?: string
+          novo_vencimento?: string | null
+          numero: string
+          tipo: string
+          valor_acrescimo?: number
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          data_assinatura?: string
+          descricao?: string | null
+          id?: string
+          novo_vencimento?: string | null
+          numero?: string
+          tipo?: string
+          valor_acrescimo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_amendments_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contract_readjustments: {
+        Row: {
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          data_aplicacao: string
+          id: string
+          indice: string
+          observacoes: string | null
+          percentual: number
+          valor_mensal_anterior: number
+          valor_mensal_novo: number
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          data_aplicacao: string
+          id?: string
+          indice: string
+          observacoes?: string | null
+          percentual: number
+          valor_mensal_anterior: number
+          valor_mensal_novo: number
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          data_aplicacao?: string
+          id?: string
+          indice?: string
+          observacoes?: string | null
+          percentual?: number
+          valor_mensal_anterior?: number
+          valor_mensal_novo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_readjustments_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contracts: {
         Row: {
           analista_id: string | null
@@ -1129,8 +1223,10 @@ export type Database = {
           rules_override: Json
           situacao_reajuste: string | null
           status: string
+          termino_aditivo_importado: string | null
           termino_aditivo_vigente: string | null
           termos_aditivos: number | null
+          termos_aditivos_importados: number | null
           tipo_locacao: string | null
           uf: string | null
           unidade_negocio: string | null
@@ -1170,8 +1266,10 @@ export type Database = {
           rules_override?: Json
           situacao_reajuste?: string | null
           status?: string
+          termino_aditivo_importado?: string | null
           termino_aditivo_vigente?: string | null
           termos_aditivos?: number | null
+          termos_aditivos_importados?: number | null
           tipo_locacao?: string | null
           uf?: string | null
           unidade_negocio?: string | null
@@ -1211,8 +1309,10 @@ export type Database = {
           rules_override?: Json
           situacao_reajuste?: string | null
           status?: string
+          termino_aditivo_importado?: string | null
           termino_aditivo_vigente?: string | null
           termos_aditivos?: number | null
+          termos_aditivos_importados?: number | null
           tipo_locacao?: string | null
           uf?: string | null
           unidade_negocio?: string | null
@@ -2482,6 +2582,16 @@ export type Database = {
           _to: Database["public"]["Enums"]["measurement_status"]
         }
         Returns: Database["public"]["Enums"]["measurement_status"]
+      }
+      apply_contract_readjustment: {
+        Args: {
+          _contract_id: string
+          _data_aplicacao: string
+          _indice: string
+          _observacoes?: string
+          _percentual: number
+        }
+        Returns: number
       }
       billing_planned_dates: {
         Args: {

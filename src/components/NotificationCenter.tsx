@@ -7,6 +7,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { situacaoLiberacao } from "@/lib/auto-measurement";
+import { ALERTA_LABEL, precisaAtencao, saldosDaCarteira } from "@/lib/contract-balance";
+
+const brlNotif = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 import { billingStatus, hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/lib/panel-filters";
 
@@ -30,7 +33,7 @@ export function NotificationCenter() {
       const desde = new Date(d.getFullYear(), d.getMonth() - 4, 1).toISOString().slice(0, 10);
       const em30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
-      const [cyc, ctr, pend, aprov, libs] = await Promise.all([
+      const [cyc, ctr, pend, aprov, libs, cart] = await Promise.all([
         supabase
           .from("billing_cycles")
           .select("id,competencia,bmm_previsto,bmm_enviado_em,nf_prevista,nf_emitida_em,vencimento,pago_em,atraso_cliente,valor_faturado,billing_fronts(nome,contracts(contratada))")
@@ -55,8 +58,20 @@ export function NotificationCenter() {
         hasRole("gerente_geral")
           ? supabase.from("bm_send_approvals").select("measurement_id,decisao,valor_liquido_aprovado").limit(2000)
           : Promise.resolve({ data: [], error: null }),
+        isAnyRole(["admin", "gestor"])
+          ? Promise.all([
+              supabase.from("contracts").select("id,numero_contrato,contratada,status,data_inicio,data_vencimento,termino_aditivo_vigente,prazo_indeterminado,vigencia_meses"),
+              supabase.from("billing_fronts").select("contract_id,ativo,valor_mensal_medio,valor_contratual"),
+              supabase.from("qqp_items").select("contract_id,quantidade_contratada,quantidade_aditivo,preco_unitario,preco_unitario_aditivo").limit(10000),
+              supabase.from("measurements").select("contract_id,status,valor_liquido,valor_bruto").limit(10000),
+              supabase.from("contract_amendments").select("contract_id,valor_acrescimo"),
+            ]).then(([a, b, c, m, e]) => ({
+              error: a.error ?? b.error ?? c.error ?? m.error ?? e.error,
+              data: { contracts: a.data ?? [], fronts: b.data ?? [], qqp: c.data ?? [], meds: m.data ?? [], aditivos: e.data ?? [] },
+            }))
+          : Promise.resolve({ data: null, error: null }),
       ]);
-      const err = cyc.error ?? ctr.error ?? pend.error ?? aprov.error ?? libs.error;
+      const err = cyc.error ?? ctr.error ?? pend.error ?? aprov.error ?? libs.error ?? cart.error;
       if (err) throw err;
 
       const emitir: Item[] = [], atrasos: Item[] = [], vencidos: Item[] = [];
@@ -84,8 +99,14 @@ export function NotificationCenter() {
           return !l || (l.decisao === "aprovado" && !situacaoLiberacao(m, l).liberado);
         })
         .map((m) => ({ id: m.id, title: `${m.contracts?.contratada ?? "Contrato"} · ${m.competencia}`, sub: "Aprovar envio do BM por e-mail", to: "/medicoes/$id", params: { id: m.id } }));
+      const saldoBaixo: Item[] = cart.data
+        ? saldosDaCarteira(cart.data, hoje)
+            .filter((x) => precisaAtencao(x.saldo.alerta))
+            .sort((a, b) => (a.saldo.folga ?? a.saldo.disponivel) - (b.saldo.folga ?? b.saldo.disponivel))
+            .map((x) => ({ id: x.contrato.id, title: x.contrato.contratada, sub: `${ALERTA_LABEL[x.saldo.alerta]} · disponível ${brlNotif(x.saldo.disponivel)}`, to: "/contratos/$id", params: { id: x.contrato.id } }))
+        : [];
       return {
-        emitir, atrasos, vencidos, vencendo, reajustes, medicoes, liberar,
+        emitir, atrasos, vencidos, vencendo, reajustes, medicoes, liberar, saldoBaixo,
         medicoesTotal: pend.count ?? medicoes.length,
       };
     },
@@ -98,6 +119,7 @@ export function NotificationCenter() {
         { key: "vencidos", title: "Pagamentos vencidos", icon: Wallet, items: data.vencidos, total: data.vencidos.length },
         { key: "vencendo", title: "Contratos vencendo em 30 dias", icon: Clock, items: data.vencendo, total: data.vencendo.length },
         { key: "reajustes", title: "Reajustes atrasados", icon: Percent, items: data.reajustes, total: data.reajustes.length },
+        { key: "saldo", title: "Saldo do contrato não cobre o prazo", icon: Wallet, items: data.saldoBaixo.slice(0, 8), total: data.saldoBaixo.length },
         { key: "liberar", title: "BMs aguardando sua aprovação para envio", icon: FileWarning, items: data.liberar.slice(0, 8), total: data.liberar.length },
         { key: "medicoes", title: "Medições aguardando ação", icon: FileWarning, items: data.medicoes, total: data.medicoesTotal },
       ].filter((g) => g.total > 0)

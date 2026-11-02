@@ -13,6 +13,7 @@ import { RouteError, RouteNotFound } from "@/components/RouteBoundary";
 import { brl, brlCompact, EMPRESA_LABEL, fmtData, normEmpresa, UF_NOME, validatePanelFilters, type PanelFilters } from "@/lib/panel-filters";
 import { hojeIso } from "@/lib/billing-status";
 import { isEmAprovacao } from "@/lib/measurement-finance";
+import { ALERTA_LABEL, precisaAtencao, saldoDoContrato, somaAditivos, type SaldoContrato } from "@/lib/contract-balance";
 import { receitaContrato, SITUACAO_LABEL, type ReceitaContrato, type SituacaoReceita } from "@/lib/contract-revenue";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,7 @@ type Linha = {
   uf: string | null;
   r: ReceitaContrato;
   medidoNaoFaturado: number;
+  saldo: SaldoContrato;
 };
 
 const pct = (v: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
@@ -73,16 +75,17 @@ function Page() {
   const q = useQuery({
     queryKey: ["receita-contratos"],
     queryFn: async () => {
-      const [c, f, qqp, bc, m] = await Promise.all([
+      const [c, f, qqp, bc, m, ad] = await Promise.all([
         supabase.from("contracts").select("id,numero_contrato,contratada,uf,empresa_norauto,status,data_inicio,data_vencimento,termino_aditivo_vigente,prazo_indeterminado,vigencia_meses"),
         supabase.from("billing_fronts").select("id,contract_id,empresa_norauto,responsavel,valor_contratual,valor_mensal_medio,ativo"),
         supabase.from("qqp_items").select("contract_id,quantidade_contratada,quantidade_aditivo,preco_unitario,preco_unitario_aditivo").limit(10000),
         supabase.from("billing_cycles").select("contract_id,front_id,nf_emitida_em,valor_faturado,measurement_id").limit(10000),
-        supabase.from("measurements").select("id,contract_id,status,valor_liquido").limit(10000),
+        supabase.from("measurements").select("id,contract_id,status,valor_liquido,valor_bruto").limit(10000),
+        supabase.from("contract_amendments").select("contract_id,valor_acrescimo"),
       ]);
-      const e = c.error ?? f.error ?? qqp.error ?? bc.error ?? m.error;
+      const e = c.error ?? f.error ?? qqp.error ?? bc.error ?? m.error ?? ad.error;
       if (e) throw e;
-      return { contracts: c.data ?? [], fronts: f.data ?? [], qqp: qqp.data ?? [], cycles: bc.data ?? [], meds: m.data ?? [] };
+      return { contracts: c.data ?? [], fronts: f.data ?? [], qqp: qqp.data ?? [], cycles: bc.data ?? [], meds: m.data ?? [], aditivos: ad.data ?? [] };
     },
   });
 
@@ -124,12 +127,20 @@ function Page() {
           valor_faturado: cy.valor_faturado,
           valor_medicao: cy.measurement_id ? medById.get(cy.measurement_id)?.valor_liquido ?? null : null,
         }));
-        const r = receitaContrato({ contrato: c, qqpTotal: qqpBy.get(c.id) ?? 0, mensalRef, ciclos, hoje });
+        const aditivosValor = somaAditivos(d.aditivos.filter((a) => a.contract_id === c.id));
+        const r = receitaContrato({ contrato: c, qqpTotal: qqpBy.get(c.id) ?? 0, mensalRef, ciclos, hoje, aditivosValor });
+        const ms = medsBy.get(c.id) ?? [];
+        const soma = (fn: (x: (typeof ms)[number]) => boolean, k: "valor_liquido" | "valor_bruto" = "valor_liquido") => ms.filter(fn).reduce((acc, x) => acc + (Number(x[k]) || 0), 0);
+        const saldo = saldoDoContrato({
+          contratadoBase: r.contratado - aditivosValor, aditivosValor,
+          aprovadoLiquido: soma((x) => x.status === "aprovado"), emAprovacaoLiquido: soma((x) => isEmAprovacao(x.status)),
+          provisionado: soma((x) => x.status === "rascunho", "valor_bruto"), faturado: r.faturado, mensalRef, fimPrazo: r.fimPrazo, hoje,
+        });
         const faturadasIds = new Set((ciclosBy.get(c.id) ?? []).filter((cy) => cy.nf_emitida_em && cy.measurement_id).map((cy) => cy.measurement_id));
         const medidoNaoFaturado = (medsBy.get(c.id) ?? [])
           .filter((x) => (x.status === "aprovado" || isEmAprovacao(x.status)) && !faturadasIds.has(x.id))
           .reduce((s, x) => s + (Number(x.valor_liquido) || 0), 0);
-        return { id: c.id, numero: c.numero_contrato, cliente: c.contratada, uf: c.uf, r, medidoNaoFaturado };
+        return { id: c.id, numero: c.numero_contrato, cliente: c.contratada, uf: c.uf, r, medidoNaoFaturado, saldo };
       });
 
     const filtradas = linhas
@@ -156,6 +167,8 @@ function Page() {
       medidoNaoFaturado: soma((l) => l.medidoNaoFaturado),
       ritmo: soma((l) => l.r.ritmoNecessario ?? 0),
       abaixo: filtradas.filter((l) => l.r.situacao === "abaixo_ritmo").length,
+      saldoAlerta: filtradas.filter((l) => precisaAtencao(l.saldo.alerta)).length,
+      saldoFisico: soma((l) => l.saldo.saldoFisico),
       semNf: d.cycles.filter((cy) => cy.nf_emitida_em && cy.valor_faturado == null && !cy.measurement_id).length,
       chart,
     };
@@ -193,9 +206,9 @@ function Page() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             <Kpi icon={Briefcase} label="Valor contratual" value={brlCompact(view.contratado)} hint={`${view.linhas.length} contrato(s)`} />
             <Kpi icon={Receipt} label="Faturado acumulado" value={brlCompact(view.faturado)} hint={`${pct(view.contratado ? view.faturado / view.contratado : null)} do contratado`} tone="text-success" />
-            <Kpi icon={Wallet} label="Saldo a faturar" value={brlCompact(view.saldo)} hint={`${brlCompact(view.medidoNaoFaturado)} já medido, sem NF`} />
+            <Kpi icon={Wallet} label="Saldo físico × financeiro" value={brlCompact(view.saldoFisico)} hint={`medido aprovado · ${brlCompact(view.saldo)} a faturar`} />
             <Kpi icon={CalendarClock} label="Ritmo necessário" value={brlCompact(view.ritmo)} hint="por mês, para faturar o saldo no prazo" />
-            <Kpi icon={AlertTriangle} label="Abaixo do prazo" value={String(view.abaixo)} hint="faturamento atrás do tempo decorrido" tone="text-warning-foreground" />
+            <Kpi icon={AlertTriangle} label="Alertas" value={String(view.saldoAlerta)} hint={`saldo não cobre o prazo · ${view.abaixo} abaixo do prazo no faturamento`} tone="text-warning-foreground" />
           </div>
 
           {view.faturado === 0 && (
@@ -250,7 +263,8 @@ function Page() {
                   <th className="p-3">Contrato</th>
                   <th className="p-3 text-right">Valor contratual</th>
                   <th className="p-3">Faturado acumulado</th>
-                  <th className="p-3 text-right">Saldo a faturar</th>
+                  <th className="p-3 text-right">Saldo físico</th>
+                  <th className="p-3 text-right">Saldo financeiro</th>
                   <th className="p-3">Fim do prazo</th>
                   <th className="p-3">Falta</th>
                   <th className="p-3 text-right">Ritmo/mês</th>
@@ -259,7 +273,7 @@ function Page() {
               </thead>
               <tbody>
                 {view.linhas.length === 0 && (
-                  <tr><td colSpan={8} className="p-6 text-center text-muted-foreground">Nenhum contrato com esses filtros.</td></tr>
+                  <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">Nenhum contrato com esses filtros.</td></tr>
                 )}
                 {view.linhas.map((l) => (
                   <tr key={l.id} className="border-b last:border-0 hover:bg-muted/30">
@@ -279,6 +293,10 @@ function Page() {
                       <Progresso faturado={l.r.pctFaturado} tempo={l.r.pctTempo} />
                       {l.medidoNaoFaturado > 0 && <div className="mt-1 text-[11px] text-muted-foreground">+ {brl(l.medidoNaoFaturado)} medido sem NF</div>}
                     </td>
+                    <td className="p-3 text-right">
+                      <div className="font-medium">{brl(l.saldo.saldoFisico)}</div>
+                      {precisaAtencao(l.saldo.alerta) && <div className="whitespace-nowrap text-[11px] font-medium text-destructive">{ALERTA_LABEL[l.saldo.alerta]}</div>}
+                    </td>
                     <td className="p-3 text-right font-medium">{brl(l.r.saldo)}{l.r.excedente > 0 && <div className="text-[11px] text-destructive">{brl(l.r.excedente)} acima</div>}</td>
                     <td className="p-3">{l.r.fimPrazo ? fmtData(l.r.fimPrazo) : "—"}</td>
                     <td className="p-3">
@@ -293,7 +311,7 @@ function Page() {
             </table>
           </Card>
           <p className="text-[11px] text-muted-foreground">
-            Valor contratual: tabela QQP quando existe; senão valor mensal de referência × meses de vigência (prazo indeterminado: 12 meses). Faturado: notas emitidas no Faturamento. Fim do prazo considera o término do aditivo vigente. A barra cinza marca quanto do prazo já passou.
+            Valor contratual: tabela QQP quando existe; senão valor mensal de referência × meses de vigência (prazo indeterminado: 12 meses), mais aditivos de valor. Saldo físico: valor − medido aprovado. Saldo financeiro: valor − faturado. Faturado: notas emitidas no Faturamento. Fim do prazo considera o término do aditivo vigente. A barra cinza marca quanto do prazo já passou.
           </p>
         </>
       )}

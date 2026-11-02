@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { provisionMeasurements } from "@/lib/provisioning.functions";
 import { changeMeasurementStatus, askReason } from "@/lib/measurement-flow";
 import { ContractBillingFronts } from "@/components/ContractBillingFronts";
+import { ContractManagementPanel } from "@/components/ContractManagementPanel";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -360,14 +361,19 @@ function Page() {
       <ContractBillingFronts contractId={id} contractCnpj={contract.cnpj} />
 
 
-      <Tabs defaultValue="qqp">
+      <Tabs defaultValue="gestao">
         <TabsList className="flex w-full flex-wrap gap-1 sm:w-auto">
+          <TabsTrigger value="gestao">Gestão e saldo</TabsTrigger>
           <TabsTrigger value="qqp">Tabela QQP</TabsTrigger>
           <TabsTrigger value="cc">Centros de Custo</TabsTrigger>
           <TabsTrigger value="med">Medições ({measurements.length})</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
           <TabsTrigger value="regras">Regras</TabsTrigger>
         </TabsList>
+        <TabsContent value="gestao">
+          <ContractManagementPanel contract={contract} />
+        </TabsContent>
+
         <TabsContent value="qqp">
           <Card className="p-3">
             {canEdit && (
