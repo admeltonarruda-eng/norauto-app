@@ -717,7 +717,7 @@ export function MedicaoCompletaImportDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="max-h-[90vh] w-[min(96vw,1000px)] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] w-[min(96vw,1000px)] max-w-[min(96vw,1000px)] overflow-y-auto sm:max-w-[min(96vw,1000px)]">
         <DialogHeader>
           <DialogTitle>Importar medição completa{competencia ? ` — ${competencia}` : ""}</DialogTitle>
           <DialogDescription>
@@ -735,7 +735,7 @@ export function MedicaoCompletaImportDialog({
               </div>
               <Progress value={progress} aria-label={`Importação ${progress}% concluída`} />
               <p className="text-xs text-muted-foreground">
-                 {progress < 100 ? "Aguarde a conclusão desta etapa." : review ? "Revise o relatório antes de confirmar o lançamento." : "Todos os dados foram lançados."}
+                 {progress < 100 ? "Aguarde a conclusão desta etapa." : review || pdf ? "Revise o relatório antes de confirmar o lançamento." : "Todos os dados foram lançados."}
               </p>
             </div>
           )}
