@@ -474,6 +474,54 @@ export type Database = {
           },
         ]
       }
+      bm_send_approvals: {
+        Row: {
+          contract_id: string
+          decidido_em: string
+          decidido_por: string
+          decisao: string
+          id: string
+          measurement_id: string
+          motivo: string | null
+          valor_liquido_aprovado: number
+        }
+        Insert: {
+          contract_id: string
+          decidido_em?: string
+          decidido_por: string
+          decisao: string
+          id?: string
+          measurement_id: string
+          motivo?: string | null
+          valor_liquido_aprovado: number
+        }
+        Update: {
+          contract_id?: string
+          decidido_em?: string
+          decidido_por?: string
+          decisao?: string
+          id?: string
+          measurement_id?: string
+          motivo?: string | null
+          valor_liquido_aprovado?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bm_send_approvals_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bm_send_approvals_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: true
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       branch_access: {
         Row: {
           branch_id: string
@@ -2481,6 +2529,10 @@ export type Database = {
           rateio: number
         }[]
       }
+      decide_bm_send: {
+        Args: { _aprovar: boolean; _measurement_id: string; _motivo?: string }
+        Returns: string
+      }
       finance_monthly: {
         Args: never
         Returns: {
@@ -2588,7 +2640,13 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "gestor" | "fiscal" | "analista" | "fornecedor"
+      app_role:
+        | "admin"
+        | "gestor"
+        | "fiscal"
+        | "analista"
+        | "fornecedor"
+        | "gerente_geral"
       measurement_status:
         | "rascunho"
         | "enviado_fornecedor"
@@ -2725,7 +2783,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "gestor", "fiscal", "analista", "fornecedor"],
+      app_role: [
+        "admin",
+        "gestor",
+        "fiscal",
+        "analista",
+        "fornecedor",
+        "gerente_geral",
+      ],
       measurement_status: [
         "rascunho",
         "enviado_fornecedor",

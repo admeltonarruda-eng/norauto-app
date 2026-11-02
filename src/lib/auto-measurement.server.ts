@@ -1,6 +1,6 @@
 /**
  * Robô diário de medições: cria/preenche rascunhos a partir do último mês aprovado e envia
- * o fechamento por e-mail na data prevista (somente medições aprovadas).
+ * o fechamento por e-mail na data prevista (somente medições aprovadas e liberadas pelo gerente geral).
  * Recebe um cliente com privilégio de sistema — chamar apenas depois de verificar quem chamou.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -23,6 +23,7 @@ export interface AutomationResult {
   retidas: number;
   semDestinatario: number;
   aguardandoEmail: number;
+  aguardandoLiberacao: number;
   falhas: string[];
 }
 
@@ -35,7 +36,7 @@ const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00
 const fmt = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—");
 
 export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoje: string = hojeIso()): Promise<AutomationResult> {
-  const res: AutomationResult = { executado: false, ciclosNovos: 0, geradas: 0, preenchidas: 0, enviadas: 0, retidas: 0, semDestinatario: 0, aguardandoEmail: 0, falhas: [] };
+  const res: AutomationResult = { executado: false, ciclosNovos: 0, geradas: 0, preenchidas: 0, enviadas: 0, retidas: 0, semDestinatario: 0, aguardandoEmail: 0, aguardandoLiberacao: 0, falhas: [] };
 
   const { data: got, error: lockErr } = await db.rpc("try_automation_lock", { _name: LOCK, _minutes: 10 });
   if (lockErr) throw new Error(lockErr.message);
@@ -62,12 +63,16 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
     const contractIds = [...new Set(lista.map((c) => c.contract_id))];
     if (!contractIds.length) return res;
 
-    const [{ data: medsRaw, error: mErr }, { data: frontsAtivas }, { data: dispatches }] = await Promise.all([
+    const [{ data: medsRaw, error: mErr }, { data: frontsAtivas }, { data: dispatches }, { data: liberacoes, error: lErr }] = await Promise.all([
       db.from("measurements").select("id,contract_id,status,periodo_inicio,periodo_fim,valor_bruto,valor_glosa,valor_glosa_sla,valor_liquido,competencia,origem").in("contract_id", contractIds),
       db.from("billing_fronts").select("contract_id").in("contract_id", contractIds).eq("ativo", true),
       db.from("measurement_dispatches").select("billing_cycle_id,status,tentativas").in("billing_cycle_id", lista.map((c) => c.id)),
+      db.from("bm_send_approvals").select("measurement_id,decisao,valor_liquido_aprovado,motivo").in("contract_id", contractIds),
     ]);
     if (mErr) throw new Error(mErr.message);
+    // Sem conseguir ler as liberações, nada é enviado nesta rodada.
+    if (lErr) throw new Error(`Liberações do gerente geral: ${lErr.message}`);
+    const liberacaoPorMedicao = new Map((liberacoes ?? []).map((l) => [l.measurement_id, l]));
     type Med = NonNullable<typeof medsRaw>[number];
     const medsPorContrato = new Map<string, Med[]>();
     for (const m of medsRaw ?? []) medsPorContrato.set(m.contract_id, [...(medsPorContrato.get(m.contract_id) ?? []), m]);
@@ -116,7 +121,8 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
       const f = c.billing_fronts!;
       const meds = medsPorContrato.get(c.contract_id) ?? [];
       const medicao = medicaoDoCiclo(c, meds as MedLike[]) as Med | null;
-      const dec = decidirEnvio({ cycle: c, front: f, medicao, frentesAtivasNoContrato: frentesPorContrato.get(c.contract_id) ?? 1, hoje });
+      const liberacao = medicao ? liberacaoPorMedicao.get(medicao.id) ?? null : null;
+      const dec = decidirEnvio({ cycle: c, front: f, medicao, liberacao, frentesAtivasNoContrato: frentesPorContrato.get(c.contract_id) ?? 1, hoje });
       const prev = dispPorCiclo.get(c.id);
       const registrar = async (status: string, motivo: string, extra: Record<string, unknown> = {}) => {
         if (prev?.status === "enviado") return;
@@ -127,6 +133,7 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
       };
 
       if (dec.acao === "reter") { res.retidas++; await registrar("retido", dec.motivo); continue; }
+      if (dec.acao === "aguardando_liberacao") { res.aguardandoLiberacao++; await registrar("aguardando_liberacao", dec.motivo); continue; }
       if (dec.acao === "sem_destinatario") { res.semDestinatario++; await registrar("sem_destinatario", dec.motivo); continue; }
       if (dec.acao !== "enviar" || !medicao) continue;
       if (pararEnvios || res.enviadas >= MAX_ENVIOS) continue;

@@ -34,6 +34,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   enviar: { label: "Pronta para envio", cls: "bg-success text-success-foreground" },
   enviado: { label: "Enviado", cls: "bg-success text-success-foreground" },
   ja_enviado: { label: "Enviado", cls: "bg-success text-success-foreground" },
+  aguardando_liberacao: { label: "Aguardando gerente geral", cls: "bg-warning text-warning-foreground" },
   reter: { label: "Retido", cls: "bg-warning text-warning-foreground" },
   retido: { label: "Retido", cls: "bg-warning text-warning-foreground" },
   sem_destinatario: { label: "Sem e-mail do cliente", cls: "bg-destructive text-destructive-foreground" },
@@ -56,26 +57,29 @@ function Page() {
   const data = useQuery({
     queryKey: ["automacao", hoje],
     queryFn: async () => {
-      const [cy, lock, disp] = await Promise.all([
+      const [cy, lock, disp, lib] = await Promise.all([
         supabase.from("billing_cycles")
           .select("id,contract_id,front_id,periodo_inicio,periodo_fim,bmm_previsto,bmm_enviado_em,measurement_id,billing_fronts(nome,ativo,envio_automatico,envio_automatico_desde,email_cliente,email_copia_interna),contracts(numero_contrato,contratada)")
           .gte("bmm_previsto", desde).lte("bmm_previsto", ate).order("bmm_previsto").limit(1000),
         supabase.from("automation_locks").select("last_run_at,last_result").eq("name", "medicoes-automaticas").maybeSingle(),
         supabase.from("measurement_dispatches").select("id,billing_cycle_id,status,motivo,destinatarios,enviado_em,updated_at,contracts(numero_contrato,contratada)").order("updated_at", { ascending: false }).limit(50),
+        supabase.from("bm_send_approvals").select("measurement_id,decisao,valor_liquido_aprovado,motivo"),
       ]);
+      if (lib.error) throw lib.error;
       if (cy.error) throw cy.error;
       const ids = [...new Set((cy.data ?? []).map((c) => c.contract_id))];
       const meds = ids.length
         ? await supabase.from("measurements").select("id,contract_id,status,periodo_inicio,periodo_fim,valor_bruto,valor_liquido,competencia,origem").in("contract_id", ids)
         : { data: [], error: null };
       if (meds.error) throw meds.error;
-      return { cycles: cy.data ?? [], lock: lock.data, dispatches: disp.data ?? [], meds: meds.data ?? [] };
+      return { cycles: cy.data ?? [], lock: lock.data, dispatches: disp.data ?? [], meds: meds.data ?? [], liberacoes: lib.data ?? [] };
     },
   });
 
   const linhas = useMemo(() => {
     if (!data.data) return [];
-    const { cycles, meds } = data.data;
+    const { cycles, meds, liberacoes } = data.data;
+    const libPorMed = new Map(liberacoes.map((l) => [l.measurement_id, l]));
     const frentes = new Map<string, number>();
     for (const c of cycles) if (c.billing_fronts?.ativo) frentes.set(c.contract_id, (frentes.get(c.contract_id) ?? 0) + 1);
     return cycles
@@ -83,7 +87,8 @@ function Page() {
       .map((c) => {
         const ms = meds.filter((m) => m.contract_id === c.contract_id) as (MedLike & { valor_liquido: number })[];
         const medicao = medicaoDoCiclo(c, ms) as (MedLike & { valor_liquido: number }) | null;
-        const envio = decidirEnvio({ cycle: c, front: c.billing_fronts!, medicao, frentesAtivasNoContrato: frentes.get(c.contract_id) ?? 1, hoje });
+        const liberacao = medicao ? libPorMed.get(medicao.id) ?? null : null;
+        const envio = decidirEnvio({ cycle: c, front: c.billing_fronts!, medicao, liberacao, frentesAtivasNoContrato: frentes.get(c.contract_id) ?? 1, hoje });
         const geracao = decidirGeracao(c, ms, hoje);
         return { c, medicao, envio, geracao };
       });
@@ -105,6 +110,7 @@ function Page() {
   const kpi = {
     hoje: linhas.filter((l) => l.envio.acao === "enviar").length,
     retidas: linhas.filter((l) => l.envio.acao === "reter").length,
+    liberar: linhas.filter((l) => l.envio.acao === "aguardando_liberacao").length,
     semEmail: linhas.filter((l) => l.envio.acao === "sem_destinatario").length,
     gerar: linhas.filter((l) => l.geracao.acao !== "nada").length,
   };
@@ -115,7 +121,7 @@ function Page() {
         <div>
           <h1 className="text-fluid-h1 flex items-center gap-2"><Bot className="h-6 w-6 text-primary" /> Medições automáticas</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Todo dia o robô cria o rascunho da medição até 5 dias antes do fechamento, repetindo o valor do último mês aprovado, e envia o fechamento por e-mail ao cliente (com cópia interna) na data do BMM — somente se a medição estiver aprovada.
+            Todo dia o robô cria o rascunho da medição até 5 dias antes do fechamento, repetindo o valor do último mês aprovado, e envia o fechamento por e-mail ao cliente (com cópia interna) na data do BMM — somente se a medição estiver aprovada pelo gestor e o envio do BM aprovado pelo gerente geral.
           </p>
         </div>
         {canRun && (
@@ -134,9 +140,10 @@ function Page() {
 
       {data.error && <QueryErrorCard error={data.error} onRetry={() => data.refetch()} />}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         <Kpi label="Frentes com envio automático" value={autoLigadas} />
         <Kpi label="Prontas para envio" value={kpi.hoje} />
+        <Kpi label="Aguardando gerente geral" value={kpi.liberar} />
         <Kpi label="Retidas (não aprovadas)" value={kpi.retidas} />
         <Kpi label="Sem e-mail do cliente" value={kpi.semEmail} />
         <Kpi label="Rascunhos a gerar" value={kpi.gerar} />

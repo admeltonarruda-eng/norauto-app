@@ -19,6 +19,7 @@ import { isQqpVigente } from "@/lib/qqp-vigencia";
 import { RouteError, RouteNotFound } from "@/components/RouteBoundary";
 import { changeMeasurementStatus, type FlowStatus } from "@/lib/measurement-flow";
 import { MeasurementStatusHistory } from "@/components/MeasurementStatusHistory";
+import { BmSendApprovalCard } from "@/components/BmSendApprovalCard";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 
 const ARAUJO_CONTRACT = "4600011880";
@@ -310,6 +311,8 @@ function Page() {
         ))}
       </div>
 
+
+      <BmSendApprovalCard medicao={m} />
 
       <MeasurementStatusHistory measurementId={id} />
 
