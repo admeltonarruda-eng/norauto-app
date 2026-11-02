@@ -391,7 +391,7 @@ export function BmFornecedorComparacaoDialog({
                         <td className="px-2 py-1.5 text-center">
                           {r.status === "ok" && <CheckCircle2 className="mx-auto h-4 w-4 text-success" />}
                           {r.status === "glosa" && <AlertTriangle className="mx-auto h-4 w-4 text-destructive" />}
-                          {r.status === "a_menor" && <span className="text-[10px] font-semibold uppercase text-warning">Abaixo da Hydro</span>}
+                          {r.status === "a_menor" && <span className="text-[10px] font-semibold uppercase text-warning">Abaixo da Norauto</span>}
                           {r.status === "fora_qqp" && <span className="text-[10px] font-semibold uppercase text-destructive">Fora da QQP</span>}
                         </td>
                       </tr>

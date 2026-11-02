@@ -1,3 +1,4 @@
+import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { useMemo, useState } from "react";
 import { round3 } from "@/lib/round";
 import { useQuery } from "@tanstack/react-query";
@@ -387,7 +388,7 @@ export function HydroContractPanel({
           <HydroLogo />
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: HYDRO.red }}>
-              Hydro · Painel de Contrato
+              Norauto · Painel de Contrato
             </div>
             <h2 className="font-display text-2xl font-bold leading-tight" style={{ color: HYDRO.graphite }}>
               {contract.contratada}
@@ -654,14 +655,9 @@ function HydroKpi({
 }
 
 function HydroLogo() {
-  // Marca Hydro estilizada — círculos concêntricos vermelhos (padrão institucional)
   return (
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg" style={{ background: HYDRO.red }}>
-      <svg viewBox="0 0 40 40" className="h-9 w-9" fill="none">
-        <path d="M20 4 L34 14 L28 32 L12 32 L6 14 Z" fill="#fff" opacity="0.18" />
-        <path d="M20 8 L30 16 L26 28 L14 28 L10 16 Z" fill="#fff" />
-        <text x="20" y="24" textAnchor="middle" fontSize="10" fontWeight="700" fill={HYDRO.red} fontFamily="Inter, sans-serif">H</text>
-      </svg>
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background">
+      <img src={logoNorauto.url} alt="Norauto" className="h-full w-full object-contain" />
     </div>
   );
 }

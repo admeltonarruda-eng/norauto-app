@@ -800,7 +800,7 @@ export function BmMpsaSummary({
     let clienteNome: string | null = null;
     let clienteSubtitulo: string | null = unidade || null;
     if (hay.includes("hydro") || hay.includes("paragominas")) {
-      clienteNome = "Hydro";
+      clienteNome = "Norauto";
       clienteSubtitulo = "Mineração Paragominas";
     } else if (hay.includes("lotus")) {
       clienteNome = "Lotus";

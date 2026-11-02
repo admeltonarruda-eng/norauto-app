@@ -69,7 +69,7 @@ export const DEFAULT_RULES: MeasurementRules = {
   fluxo_aprovacao: { etapas: ["fiscal", "analista", "gestor"] },
 };
 
-/** Modelo Hydro/MPSA — REF_12.03.013 (Lotus) — IP de 0 a 10 com fator de correção.
+/** Modelo Norauto/MPSA — REF_12.03.013 (Lotus) — IP de 0 a 10 com fator de correção.
  *  Itens, pesos, faixas e tolerâncias conforme planilha oficial do contrato 4600011880. */
 export const HYDRO_MPSA_RULES: MeasurementRules = {
   ...DEFAULT_RULES,
