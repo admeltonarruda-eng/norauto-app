@@ -42,3 +42,24 @@ describe("saldo do contrato", () => {
     expect(s.alerta).toBe("baixo");
   });
 });
+
+import { saldosDaCarteira } from "./contract-balance";
+describe("saldo da carteira", () => {
+  test("usa mensal × vigência + aditivos e ignora contratos vencidos", () => {
+    const rows = {
+      contracts: [
+        { id: "a", numero_contrato: "1", contratada: "A", status: "ativo", data_inicio: "2026-01-01", data_vencimento: "2026-12-31", termino_aditivo_vigente: null, prazo_indeterminado: false, vigencia_meses: 12 },
+        { id: "b", numero_contrato: "2", contratada: "B", status: "vencido", data_inicio: "2024-01-01", data_vencimento: "2024-12-31", termino_aditivo_vigente: null, prazo_indeterminado: false, vigencia_meses: 12 },
+      ],
+      fronts: [{ contract_id: "a", ativo: true, valor_mensal_medio: 10000, valor_contratual: null }],
+      qqp: [],
+      meds: [{ contract_id: "a", status: "aprovado", valor_liquido: 80000, valor_bruto: 80000 }],
+      aditivos: [{ contract_id: "a", valor_acrescimo: 20000 }],
+    };
+    const r = saldosDaCarteira(rows, "2026-07-01");
+    expect(r.length).toBe(1);
+    expect(r[0].saldo.valorAtual).toBe(140000);
+    expect(r[0].saldo.saldoFisico).toBe(60000);
+    expect(r[0].saldo.alerta).toBe("ok");
+  });
+});
