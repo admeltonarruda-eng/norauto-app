@@ -29,6 +29,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
+import { PageTabs, MEDICOES_TABS } from "@/components/PageTabs";
 
 export const Route = createFileRoute("/_app/medicoes/andamento")({
   head: () => ({
@@ -208,6 +209,7 @@ function AndamentoPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4 p-3 sm:p-6">
+      <PageTabs tabs={MEDICOES_TABS} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Em andamento" value={String(kpis.total)} />
         <Kpi
