@@ -68,7 +68,7 @@ const brl = (n: number) =>
 function KanbanPage() {
   const qc = useQueryClient();
   const { isAnyRole } = useAuth();
-  const canMove = isAnyRole(["admin", "gestor", "fiscal"]);
+  const canMove = isAnyRole(["admin", "gestor", "fiscal", "analista", "fornecedor"]);
   const canProvision = isAnyRole(["admin", "gestor"]);
   const [filter, setFilter] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
