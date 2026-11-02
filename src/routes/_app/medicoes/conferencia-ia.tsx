@@ -5,6 +5,8 @@ import { useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { analyzeBmWithAi } from "@/lib/bm-ai-review.functions";
+import { applyBmToMeasurement } from "@/lib/measurement-automation.functions";
+import { Input } from "@/components/ui/input";
 import { readBmFile } from "@/lib/bm-file-reader";
 import type { BmExtraido, BmIssue } from "@/lib/bm-ai-checks";
 import { Card } from "@/components/ui/card";
@@ -54,6 +56,44 @@ const SEV = {
 } as const;
 const CAT: Record<string, string> = { valor: "Valor", corrida: "Corridas", periodo: "Período", preco: "Preço", quantidade: "Quantidade", duplicidade: "Duplicidade", documento: "Documento", outro: "Outro" };
 const RESP: Record<string, string> = { fiscal: "Fiscal", fornecedor: "Fornecedor", analista: "Analista", gestor: "Gestor" };
+
+function ApplyToMeasurement({ review, onDone }: { review: Review; onDone: () => void }) {
+  const apply = useServerFn(applyBmToMeasurement);
+  const [open, setOpen] = useState(false);
+  const [valor, setValor] = useState(review.extracted.valor_total != null ? String(review.extracted.valor_total) : "");
+  const [ini, setIni] = useState(review.extracted.periodo_inicio ?? "");
+  const [fim, setFim] = useState(review.extracted.periodo_fim ?? "");
+  const m = useMutation({
+    mutationFn: () => {
+      const v = Number(valor.replace(/\./g, "").replace(",", ".").trim() || "NaN");
+      const vv = valor.includes(",") ? v : Number(valor);
+      if (!(vv > 0)) throw new Error("Informe o valor bruto do boletim.");
+      if (!ini || !fim) throw new Error("Informe o período do boletim.");
+      return apply({ data: { reviewId: review.id, valorBruto: vv, periodoInicio: ini, periodoFim: fim } });
+    },
+    onSuccess: (r) => { toast.success(r.criada ? "Medição criada com o valor do boletim." : "Valor do boletim lançado na medição."); setOpen(false); onDone(); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível lançar"),
+  });
+  if (!open) {
+    return (
+      <div className="mt-4 flex flex-wrap items-center gap-3 border-t pt-4">
+        <Button size="sm" onClick={() => setOpen(true)}><FileUp className="mr-1.5 h-4 w-4" />{review.measurement_id ? "Atualizar valor na medição" : "Lançar na medição"}</Button>
+        <span className="text-xs text-muted-foreground">Você confere os números antes; a medição segue o fluxo normal de aprovação.</span>
+      </div>
+    );
+  }
+  return (
+    <form className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-4 sm:items-end" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+      <div><Label htmlFor="ap-valor" className="text-xs">Valor bruto (R$)</Label><Input id="ap-valor" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} /></div>
+      <div><Label htmlFor="ap-ini" className="text-xs">Início do período</Label><Input id="ap-ini" type="date" value={ini} onChange={(e) => setIni(e.target.value)} /></div>
+      <div><Label htmlFor="ap-fim" className="text-xs">Fim do período</Label><Input id="ap-fim" type="date" value={fim} onChange={(e) => setFim(e.target.value)} /></div>
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={m.isPending}>{m.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar"}</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
+      </div>
+    </form>
+  );
+}
 
 function Page() {
   const qc = useQueryClient();
@@ -193,6 +233,7 @@ function Page() {
                   Abrir a medição {current.competencia} →
                 </Link>
               )}
+              {canApply && <ApplyToMeasurement key={current.id} review={current} onDone={() => qc.invalidateQueries({ queryKey: ["bmia-reviews", contractId] })} />}
             </Card>
 
             <Card className="p-5">
