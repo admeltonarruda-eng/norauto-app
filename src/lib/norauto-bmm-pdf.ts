@@ -75,7 +75,7 @@ export function groupPdfLines(items: PdfTextItem[]): PdfLine[] {
 
 const strip = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
 const MONEY = /^-?\s*R\$\s*-?[\d.]+,\d{2}$/;
-const DATE = /\d{2}\/\d{2}\/\d{4}/g;
+const DATE = /\d{2}\/\d{2}\/\d{4}/;
 
 export function parseMoney(s: string): number | null {
   const t = s.replace(/\s/g, "");
@@ -184,8 +184,7 @@ export function parseNorautoBmm(lines: PdfLine[]): NorautoBmm | null {
     const total = parseMoney(money[money.length - 1].s) ?? 0;
     const unit = money.length > 1 ? parseMoney(money[money.length - 2].s) ?? 0 : 0;
     const rest = cells.filter((c) => !money.includes(c));
-    const dateCell = rest.find((c) => DATE.test(c.s) && (DATE.lastIndex = 0, true));
-    DATE.lastIndex = 0;
+    const dateCell = rest.find((c) => DATE.test(c.s));
     const qtyCell = rest.find((c) => c !== dateCell && /^\d+(?:[.,]\d+)?$/.test(c.s));
     const aplicCell = aplicX == null ? undefined
       : rest.filter((c) => c !== dateCell && c !== qtyCell && Math.abs(c.x - aplicX) <= 50)
