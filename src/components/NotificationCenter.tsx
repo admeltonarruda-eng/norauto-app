@@ -15,7 +15,7 @@ type Item = { id: string; title: string; sub: string; to: string; params?: Recor
 
 /** Central de pendências: contagem real carregada ao abrir o sistema (atualiza a cada 5 minutos). */
 export function NotificationCenter() {
-  const { isAnyRole, user } = useAuth();
+  const { isAnyRole, hasRole, user } = useAuth();
   const [open, setOpen] = useState(false);
   const hoje = hojeIso();
 
@@ -29,7 +29,7 @@ export function NotificationCenter() {
       const desde = new Date(d.getFullYear(), d.getMonth() - 4, 1).toISOString().slice(0, 10);
       const em30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
-      const [cyc, ctr, pend] = await Promise.all([
+      const [cyc, ctr, pend, aprov, libs] = await Promise.all([
         supabase
           .from("billing_cycles")
           .select("id,competencia,bmm_previsto,bmm_enviado_em,nf_prevista,nf_emitida_em,vencimento,pago_em,atraso_cliente,valor_faturado,billing_fronts(nome,contracts(contratada))")
@@ -48,8 +48,14 @@ export function NotificationCenter() {
               .order("updated_at", { ascending: false })
               .limit(8)
           : Promise.resolve({ data: [], count: 0, error: null }),
+        hasRole("gerente_geral")
+          ? supabase.from("measurements").select("id,competencia,valor_liquido,contracts(contratada)").eq("status", "aprovado").order("updated_at", { ascending: false }).limit(200)
+          : Promise.resolve({ data: [], error: null }),
+        hasRole("gerente_geral")
+          ? supabase.from("bm_send_approvals").select("measurement_id,decisao,valor_liquido_aprovado").limit(2000)
+          : Promise.resolve({ data: [], error: null }),
       ]);
-      const err = cyc.error ?? ctr.error ?? pend.error;
+      const err = cyc.error ?? ctr.error ?? pend.error ?? aprov.error ?? libs.error;
       if (err) throw err;
 
       const emitir: Item[] = [], atrasos: Item[] = [], vencidos: Item[] = [];

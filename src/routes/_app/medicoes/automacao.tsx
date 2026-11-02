@@ -140,9 +140,10 @@ function Page() {
 
       {data.error && <QueryErrorCard error={data.error} onRetry={() => data.refetch()} />}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         <Kpi label="Frentes com envio automático" value={autoLigadas} />
         <Kpi label="Prontas para envio" value={kpi.hoje} />
+        <Kpi label="Aguardando gerente geral" value={kpi.liberar} />
         <Kpi label="Retidas (não aprovadas)" value={kpi.retidas} />
         <Kpi label="Sem e-mail do cliente" value={kpi.semEmail} />
         <Kpi label="Rascunhos a gerar" value={kpi.gerar} />
