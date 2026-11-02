@@ -156,7 +156,7 @@ function Page() {
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
+                    <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={2} isAnimationActive={false}>
                       {pieData.map((d) => <Cell key={d.key} fill={PRAZO_INFO[d.key].color} />)}
                     </Pie>
                     <Tooltip />
