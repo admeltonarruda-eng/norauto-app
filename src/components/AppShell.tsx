@@ -218,6 +218,7 @@ function AppSidebar() {
 const CRUMB_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
   contratos: "Contratos",
+  painel: "Painel",
   medicoes: "Medições",
   sla: "SLA",
   regras: "Regras",
