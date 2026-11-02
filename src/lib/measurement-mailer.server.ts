@@ -1,8 +1,9 @@
 /**
  * Envio do e-mail de fechamento da medição (um destinatário por chamada).
- * Fica desativado até o domínio de envio de e-mail ser configurado; enquanto isso o
- * robô registra os fechamentos como "aguardando e-mail" sem marcar nada como enviado.
+ * Destinatário descadastrado/bloqueado é resultado esperado, nunca reenviado.
  */
+import { sendTemplateEmail } from "@/lib/email-templates/send-email";
+
 export interface ClosingEmailData {
   cliente: string;
   contrato: string;
@@ -19,8 +20,6 @@ export interface ClosingEmailData {
 
 export type MailResult = { sent: true } | { sent: false; reason: "email_nao_configurado" | "recipient_suppressed" };
 
-export const EMAIL_CONFIGURADO = false;
-
-export async function sendClosingEmail(_to: string, _data: ClosingEmailData, _idempotencyKey: string): Promise<MailResult> {
-  return { sent: false, reason: "email_nao_configurado" };
+export async function sendClosingEmail(to: string, data: ClosingEmailData, idempotencyKey: string): Promise<MailResult> {
+  return sendTemplateEmail("medicao-fechamento", to, { templateData: { ...data }, idempotencyKey });
 }
