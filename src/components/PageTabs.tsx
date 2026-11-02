@@ -7,6 +7,7 @@ export type PageTab = { to: string; label: string };
 export const PAINEIS_TABS: PageTab[] = [
   { to: "/dashboard", label: "Medições" },
   { to: "/executivo", label: "Visão executiva" },
+  { to: "/receita", label: "Receita por contrato" },
 ];
 
 export const MEDICOES_TABS: PageTab[] = [

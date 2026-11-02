@@ -65,7 +65,7 @@ const NAV: NavGroup[] = [
   {
     label: "Visão geral",
     items: [
-      { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo"] },
+      { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita"] },
       { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
     ],
   },
@@ -109,6 +109,7 @@ const TITLES: Record<string, string> = {
   "/medicoes/automacao": "Medições automáticas",
   "/faturamento": "Faturamento",
   "/executivo": "Painéis · Visão executiva",
+  "/receita": "Painéis · Receita por contrato",
   "/contratos": "Contratos",
   "/medicoes/andamento": "Acompanhamento · Em andamento",
   "/medicoes": "Acompanhamento · Kanban",
@@ -240,6 +241,7 @@ const CRUMB_LABELS: Record<string, string> = {
   faturamento: "Faturamento",
   executivo: "Visão executiva",
   andamento: "Em andamento",
+  receita: "Receita por contrato",
   medicoes: "Medições",
   sla: "SLA",
   regras: "Regras",

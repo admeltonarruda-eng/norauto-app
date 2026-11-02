@@ -18,6 +18,7 @@ import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
+import { Route as AppReceitaRouteImport } from './routes/_app/receita'
 import { Route as AppRegrasRouteImport } from './routes/_app/regras'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -80,6 +81,11 @@ const AppExecutivoRoute = AppExecutivoRouteImport.update({
 const AppFaturamentoRoute = AppFaturamentoRouteImport.update({
   id: '/faturamento',
   path: '/faturamento',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReceitaRoute = AppReceitaRouteImport.update({
+  id: '/receita',
+  path: '/receita',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRegrasRoute = AppRegrasRouteImport.update({
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
+  '/receita': typeof AppReceitaRoute
   '/regras': typeof AppRegrasRoute
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
+  '/receita': typeof AppReceitaRoute
   '/regras': typeof AppRegrasRoute
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
@@ -253,6 +261,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/executivo': typeof AppExecutivoRoute
   '/_app/faturamento': typeof AppFaturamentoRoute
+  '/_app/receita': typeof AppReceitaRoute
   '/_app/regras': typeof AppRegrasRoute
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
@@ -284,6 +293,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/executivo'
     | '/faturamento'
+    | '/receita'
     | '/regras'
     | '/sla'
     | '/api/chat'
@@ -313,6 +323,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/executivo'
     | '/faturamento'
+    | '/receita'
     | '/regras'
     | '/sla'
     | '/api/chat'
@@ -343,6 +354,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/executivo'
     | '/_app/faturamento'
+    | '/_app/receita'
     | '/_app/regras'
     | '/_app/sla'
     | '/api/chat'
@@ -439,6 +451,13 @@ declare module '@tanstack/react-router' {
       path: '/faturamento'
       fullPath: '/faturamento'
       preLoaderRoute: typeof AppFaturamentoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/receita': {
+      id: '/_app/receita'
+      path: '/receita'
+      fullPath: '/receita'
+      preLoaderRoute: typeof AppReceitaRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/regras': {
@@ -584,6 +603,7 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppExecutivoRoute: typeof AppExecutivoRoute
   AppFaturamentoRoute: typeof AppFaturamentoRoute
+  AppReceitaRoute: typeof AppReceitaRoute
   AppRegrasRoute: typeof AppRegrasRoute
   AppSlaRoute: typeof AppSlaRoute
   AppContratosIdRoute: typeof AppContratosIdRoute
@@ -606,6 +626,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppExecutivoRoute: AppExecutivoRoute,
   AppFaturamentoRoute: AppFaturamentoRoute,
+  AppReceitaRoute: AppReceitaRoute,
   AppRegrasRoute: AppRegrasRoute,
   AppSlaRoute: AppSlaRoute,
   AppContratosIdRoute: AppContratosIdRoute,
