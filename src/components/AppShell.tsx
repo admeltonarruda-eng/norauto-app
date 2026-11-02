@@ -65,7 +65,7 @@ const NAV: NavGroup[] = [
   {
     label: "Visão geral",
     items: [
-      { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo"] },
+      { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita"] },
       { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
     ],
   },
@@ -109,6 +109,7 @@ const TITLES: Record<string, string> = {
   "/medicoes/automacao": "Medições automáticas",
   "/faturamento": "Faturamento",
   "/executivo": "Painéis · Visão executiva",
+  "/receita": "Painéis · Receita por contrato",
   "/contratos": "Contratos",
   "/medicoes/andamento": "Acompanhamento · Em andamento",
   "/medicoes": "Acompanhamento · Kanban",
@@ -203,7 +204,7 @@ function AppSidebar() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-medium text-sidebar-foreground">{user?.email}</div>
                     <div className="truncate text-[10px] uppercase tracking-wider text-sidebar-foreground/60">
-                      {roles.length > 0 ? roles.join(" · ") : "Sem perfil"}
+                      {roles.length > 0 ? roles.map((r) => r.replace(/_/g, " ")).join(" · ") : "Sem perfil"}
                     </div>
                   </div>
                   <ChevronsUpDown className="h-3.5 w-3.5 text-sidebar-foreground/60" />
@@ -217,7 +218,7 @@ function AppSidebar() {
               <div className="mt-1 flex flex-wrap gap-1">
                 {roles.map((r) => (
                   <span key={r} className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-primary">
-                    {r}
+                    {r.replace(/_/g, " ")}
                   </span>
                 ))}
               </div>
@@ -240,6 +241,7 @@ const CRUMB_LABELS: Record<string, string> = {
   faturamento: "Faturamento",
   executivo: "Visão executiva",
   andamento: "Em andamento",
+  receita: "Receita por contrato",
   medicoes: "Medições",
   sla: "SLA",
   regras: "Regras",
