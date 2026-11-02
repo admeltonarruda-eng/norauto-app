@@ -2588,7 +2588,13 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "gestor" | "fiscal" | "analista" | "fornecedor"
+      app_role:
+        | "admin"
+        | "gestor"
+        | "fiscal"
+        | "analista"
+        | "fornecedor"
+        | "gerente_geral"
       measurement_status:
         | "rascunho"
         | "enviado_fornecedor"
@@ -2725,7 +2731,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "gestor", "fiscal", "analista", "fornecedor"],
+      app_role: [
+        "admin",
+        "gestor",
+        "fiscal",
+        "analista",
+        "fornecedor",
+        "gerente_geral",
+      ],
       measurement_status: [
         "rascunho",
         "enviado_fornecedor",

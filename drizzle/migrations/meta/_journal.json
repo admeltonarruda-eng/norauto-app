@@ -50,6 +50,13 @@
       "when": 1793655924994,
       "tag": "0006_automatic_measurement_dispatch",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793659700368,
+      "tag": "0007_add_gerente_geral_role",
+      "breakpoints": true
     }
   ]
 }
