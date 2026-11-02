@@ -1,0 +1,69 @@
+import { describe, expect, test } from "bun:test";
+import { decidirEnvio, decidirGeracao, destinatarios, parseEmails, ultimoAprovado } from "./auto-measurement";
+
+const hoje = "2026-11-10";
+const aprovadoOut = { id: "m10", status: "aprovado", periodo_inicio: "2026-09-16", periodo_fim: "2026-10-15", valor_bruto: 138458, competencia: "OUT/2026" };
+const aprovadoSet = { id: "m9", status: "aprovado", periodo_inicio: "2026-08-16", periodo_fim: "2026-09-15", valor_bruto: 120000, competencia: "SET/2026" };
+const cycle = { id: "c1", periodo_inicio: "2026-10-16", periodo_fim: "2026-11-15", bmm_previsto: "2026-11-15", bmm_enviado_em: null, measurement_id: null };
+const front = { ativo: true, envio_automatico: true, envio_automatico_desde: "2026-11-01", email_cliente: "cliente@agropalma.com.br", email_copia_interna: "fat@norautorentacar.com.br" };
+
+describe("geração automática da medição", () => {
+  test("repete o valor bruto do último mês aprovado", () => {
+    expect(ultimoAprovado([aprovadoSet, aprovadoOut]).id).toBe("m10");
+    const d = decidirGeracao(cycle, [aprovadoSet, aprovadoOut], hoje);
+    expect(d.acao).toBe("criar");
+    expect(d.valor).toBe(138458);
+  });
+  test("preenche rascunho zerado do mês", () => {
+    const rasc = { id: "m11", status: "rascunho", periodo_inicio: "2026-10-16", periodo_fim: "2026-11-15", valor_bruto: 0 };
+    expect(decidirGeracao(cycle, [aprovadoOut, rasc], hoje).acao).toBe("preencher");
+  });
+  test("não mexe em medição que já tem valor", () => {
+    const rasc = { id: "m11", status: "rascunho", periodo_inicio: "2026-10-16", periodo_fim: "2026-11-15", valor_bruto: 5000 };
+    expect(decidirGeracao(cycle, [aprovadoOut, rasc], hoje).acao).toBe("nada");
+  });
+  test("sem nenhuma medição aprovada não gera", () => {
+    expect(decidirGeracao(cycle, [], hoje).acao).toBe("nada");
+  });
+  test("só gera até 5 dias antes do fechamento", () => {
+    expect(decidirGeracao(cycle, [aprovadoOut], "2026-11-09").acao).toBe("nada");
+    expect(decidirGeracao(cycle, [aprovadoOut], "2026-11-10").acao).toBe("criar");
+  });
+});
+
+describe("envio no fechamento", () => {
+  const med = { id: "m11", status: "aprovado", periodo_inicio: "2026-10-16", periodo_fim: "2026-11-15", valor_bruto: 138458 };
+  const base = { cycle, front, medicao: med, frentesAtivasNoContrato: 1 };
+  test("envia na data de fechamento quando aprovada, para cliente e cópia interna", () => {
+    const d = decidirEnvio({ ...base, hoje: "2026-11-15" });
+    expect(d.acao).toBe("enviar");
+    expect(d.destinatarios).toEqual(["cliente@agropalma.com.br", "fat@norautorentacar.com.br"]);
+  });
+  test("antes da data aguarda", () => {
+    expect(decidirEnvio({ ...base, hoje: "2026-11-14" }).acao).toBe("aguardar");
+  });
+  test("medição não aprovada fica retida", () => {
+    expect(decidirEnvio({ ...base, medicao: { ...med, status: "aprovacao_gestor" }, hoje: "2026-11-15" }).acao).toBe("reter");
+  });
+  test("sem e-mail do cliente não envia", () => {
+    expect(decidirEnvio({ ...base, front: { ...front, email_cliente: "" }, hoje: "2026-11-15" }).acao).toBe("sem_destinatario");
+  });
+  test("envio desligado ou fechamento antes da ativação não envia", () => {
+    expect(decidirEnvio({ ...base, front: { ...front, envio_automatico: false }, hoje: "2026-11-15" }).acao).toBe("desligado");
+    expect(decidirEnvio({ ...base, front: { ...front, envio_automatico_desde: "2026-11-20" }, hoje: "2026-11-15" }).acao).toBe("fora_janela");
+  });
+  test("já enviado não reenvia", () => {
+    expect(decidirEnvio({ ...base, cycle: { ...cycle, bmm_enviado_em: "2026-11-15" }, hoje: "2026-11-16" }).acao).toBe("ja_enviado");
+  });
+});
+
+describe("e-mails", () => {
+  test("separa, valida e remove repetidos", () => {
+    const r = parseEmails("a@x.com; b@y.com.br, a@x.com errado");
+    expect(r.validos).toEqual(["a@x.com", "b@y.com.br"]);
+    expect(r.invalidos).toEqual(["errado"]);
+  });
+  test("cópia interna não repete o cliente", () => {
+    expect(destinatarios({ email_cliente: "a@x.com", email_copia_interna: "a@x.com, b@n.com" }).todos).toEqual(["a@x.com", "b@n.com"]);
+  });
+});

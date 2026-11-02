@@ -29,10 +29,12 @@ import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
+import { Route as AppMedicoesAutomacaoRouteImport } from './routes/_app/medicoes/automacao'
 import { Route as AppMedicoesConferenciaIaRouteImport } from './routes/_app/medicoes/conferencia-ia'
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
+import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
 import { Route as ApiPublicN8nContractsExpiringRouteImport } from './routes/api/public/n8n/contracts.expiring'
 import { Route as ApiPublicN8nMeasurementsPendingRouteImport } from './routes/api/public/n8n/measurements.pending'
@@ -136,6 +138,11 @@ const AppMedicoesAndamentoRoute = AppMedicoesAndamentoRouteImport.update({
   path: '/medicoes/andamento',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMedicoesAutomacaoRoute = AppMedicoesAutomacaoRouteImport.update({
+  id: '/medicoes/automacao',
+  path: '/medicoes/automacao',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMedicoesConferenciaIaRoute =
   AppMedicoesConferenciaIaRouteImport.update({
     id: '/medicoes/conferencia-ia',
@@ -157,6 +164,12 @@ const AppOrcamentoIdRoute = AppOrcamentoIdRouteImport.update({
   path: '/orcamento/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiPublicJobsMedicoesAutomaticasRoute =
+  ApiPublicJobsMedicoesAutomaticasRouteImport.update({
+    id: '/api/public/jobs/medicoes-automaticas',
+    path: '/api/public/jobs/medicoes-automaticas',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicN8nBillingDigestRoute =
   ApiPublicN8nBillingDigestRouteImport.update({
     id: '/api/public/n8n/billing/digest',
@@ -194,12 +207,14 @@ export interface FileRoutesByFullPath {
   '/contratos/painel': typeof AppContratosPainelRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
+  '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
   '/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/contratos/': typeof AppContratosIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
+  '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
   '/api/public/n8n/measurements/pending': typeof ApiPublicN8nMeasurementsPendingRoute
@@ -222,12 +237,14 @@ export interface FileRoutesByTo {
   '/contratos/painel': typeof AppContratosPainelRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
+  '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
   '/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/contratos': typeof AppContratosIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
+  '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
   '/api/public/n8n/measurements/pending': typeof ApiPublicN8nMeasurementsPendingRoute
@@ -252,12 +269,14 @@ export interface FileRoutesById {
   '/_app/contratos/painel': typeof AppContratosPainelRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
+  '/_app/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
   '/_app/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
+  '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
   '/api/public/n8n/measurements/pending': typeof ApiPublicN8nMeasurementsPendingRoute
@@ -282,12 +301,14 @@ export interface FileRouteTypes {
     | '/contratos/painel'
     | '/medicoes/$id'
     | '/medicoes/andamento'
+    | '/medicoes/automacao'
     | '/medicoes/conferencia-ia'
     | '/medicoes/processo'
     | '/orcamento/$id'
     | '/contratos/'
     | '/medicoes/'
     | '/orcamento/'
+    | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
     | '/api/public/n8n/measurements/pending'
@@ -310,12 +331,14 @@ export interface FileRouteTypes {
     | '/contratos/painel'
     | '/medicoes/$id'
     | '/medicoes/andamento'
+    | '/medicoes/automacao'
     | '/medicoes/conferencia-ia'
     | '/medicoes/processo'
     | '/orcamento/$id'
     | '/contratos'
     | '/medicoes'
     | '/orcamento'
+    | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
     | '/api/public/n8n/measurements/pending'
@@ -339,12 +362,14 @@ export interface FileRouteTypes {
     | '/_app/contratos/painel'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
+    | '/_app/medicoes/automacao'
     | '/_app/medicoes/conferencia-ia'
     | '/_app/medicoes/processo'
     | '/_app/orcamento/$id'
     | '/_app/contratos/'
     | '/_app/medicoes/'
     | '/_app/orcamento/'
+    | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
     | '/api/public/n8n/measurements/pending'
@@ -355,6 +380,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
   ApiPublicN8nContractsExpiringRoute: typeof ApiPublicN8nContractsExpiringRoute
   ApiPublicN8nMeasurementsPendingRoute: typeof ApiPublicN8nMeasurementsPendingRoute
@@ -502,6 +528,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMedicoesAndamentoRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/medicoes/automacao': {
+      id: '/_app/medicoes/automacao'
+      path: '/medicoes/automacao'
+      fullPath: '/medicoes/automacao'
+      preLoaderRoute: typeof AppMedicoesAutomacaoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/medicoes/conferencia-ia': {
       id: '/_app/medicoes/conferencia-ia'
       path: '/medicoes/conferencia-ia'
@@ -529,6 +562,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/orcamento/$id'
       preLoaderRoute: typeof AppOrcamentoIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/public/jobs/medicoes-automaticas': {
+      id: '/api/public/jobs/medicoes-automaticas'
+      path: '/api/public/jobs/medicoes-automaticas'
+      fullPath: '/api/public/jobs/medicoes-automaticas'
+      preLoaderRoute: typeof ApiPublicJobsMedicoesAutomaticasRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/n8n/billing/digest': {
       id: '/api/public/n8n/billing/digest'
@@ -569,6 +609,7 @@ interface AppRouteChildren {
   AppContratosPainelRoute: typeof AppContratosPainelRoute
   AppMedicoesIdRoute: typeof AppMedicoesIdRoute
   AppMedicoesAndamentoRoute: typeof AppMedicoesAndamentoRoute
+  AppMedicoesAutomacaoRoute: typeof AppMedicoesAutomacaoRoute
   AppMedicoesConferenciaIaRoute: typeof AppMedicoesConferenciaIaRoute
   AppMedicoesProcessoRoute: typeof AppMedicoesProcessoRoute
   AppOrcamentoIdRoute: typeof AppOrcamentoIdRoute
@@ -592,6 +633,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppContratosPainelRoute: AppContratosPainelRoute,
   AppMedicoesIdRoute: AppMedicoesIdRoute,
   AppMedicoesAndamentoRoute: AppMedicoesAndamentoRoute,
+  AppMedicoesAutomacaoRoute: AppMedicoesAutomacaoRoute,
   AppMedicoesConferenciaIaRoute: AppMedicoesConferenciaIaRoute,
   AppMedicoesProcessoRoute: AppMedicoesProcessoRoute,
   AppOrcamentoIdRoute: AppOrcamentoIdRoute,
@@ -607,6 +649,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,
   ApiPublicN8nContractsExpiringRoute: ApiPublicN8nContractsExpiringRoute,
   ApiPublicN8nMeasurementsPendingRoute: ApiPublicN8nMeasurementsPendingRoute,

@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { brl, fmtData, normEmpresa } from "@/lib/panel-filters";
+import { parseEmails } from "@/lib/auto-measurement";
+import { hojeIso } from "@/lib/billing-status";
 
 type Front = Record<string, any> & { id: string; nome: string };
 
@@ -43,6 +45,8 @@ const FIELDS: { k: string; label: string; type?: "text" | "number" | "date"; spa
   { k: "janela_pagamento", label: "Janela de pagamento" },
   { k: "precisa_pedido", label: "Precisa de pedido?" },
   { k: "responsavel", label: "Responsável" },
+  { k: "email_cliente", label: "E-mail(s) do cliente para o fechamento (separe por vírgula)", span: true },
+  { k: "email_copia_interna", label: "E-mail(s) interno(s) em cópia", span: true },
   { k: "placa", label: "Placa(s)" },
   { k: "repactuacao_combustivel", label: "Repactuação de combustível", span: true },
   { k: "observacoes_reajuste", label: "Observações do reajuste", span: true },
@@ -86,7 +90,7 @@ export function ContractBillingFronts({ contractId, contractCnpj }: { contractId
             <tbody className="divide-y">
               {data.map((f) => (
                 <tr key={f.id} className={f.ativo ? "" : "opacity-50"}>
-                  <td className="px-2 py-2"><div className="font-medium">{f.nome}</div><div className="text-xs text-muted-foreground">{f.codigo_sistema ?? "—"} · {f.cnpj ?? "sem CNPJ"}</div></td>
+                  <td className="px-2 py-2"><div className="font-medium">{f.nome}</div><div className="text-xs text-muted-foreground">{f.codigo_sistema ?? "—"} · {f.cnpj ?? "sem CNPJ"}</div>{f.envio_automatico && <div className="text-xs font-medium text-primary">Envio automático ligado</div>}</td>
                   <td className="px-2 py-2 text-xs">{normEmpresa(f.empresa_norauto)}</td>
                   <td className="whitespace-nowrap px-2 py-2 text-xs">{(f.valor_mensal_medio ?? f.valor_contratual) != null ? brl(f.valor_mensal_medio ?? f.valor_contratual) : "—"}</td>
                   <td className="whitespace-nowrap px-2 py-2 text-xs">{f.periodo_corte ?? "—"}</td>
@@ -118,6 +122,14 @@ function FrontDialog({ front, onClose }: { front: Front; onClose: () => void }) 
         else payload[k] = v === "" ? null : v ?? null;
       }
       payload.ativo = f.ativo !== false;
+      for (const k of ["email_cliente", "email_copia_interna"] as const) {
+        const { validos, invalidos } = parseEmails(f[k]);
+        if (invalidos.length) throw new Error(`E-mail inválido: ${invalidos.join(", ")}`);
+        payload[k] = validos.length ? validos.join(", ") : null;
+      }
+      payload.envio_automatico = !!f.envio_automatico;
+      if (payload.envio_automatico && !parseEmails(f.email_cliente).validos.length) throw new Error("Para ligar o envio automático, cadastre o e-mail do cliente.");
+      payload.envio_automatico_desde = payload.envio_automatico ? (front.envio_automatico && front.envio_automatico_desde ? front.envio_automatico_desde : hojeIso()) : null;
       const d = payload.dia_emissao_nf as number | null;
       if (d != null && (d < 1 || d > 31)) throw new Error("Dia de emissão da NF deve ser entre 1 e 31.");
       if (front.id) {
@@ -145,6 +157,12 @@ function FrontDialog({ front, onClose }: { front: Front; onClose: () => void }) 
           <label className="flex items-center gap-2 text-sm sm:col-span-3">
             <input type="checkbox" checked={f.ativo !== false} onChange={(e) => setF({ ...f, ativo: e.target.checked })} />
             Frente ativa (entra na geração do faturamento mensal)
+          </label>
+          <label className="flex items-start gap-2 text-sm sm:col-span-3">
+            <input type="checkbox" className="mt-1" checked={!!f.envio_automatico} onChange={(e) => setF({ ...f, envio_automatico: e.target.checked })} />
+            <span>Enviar o fechamento por e-mail automaticamente na data do BMM
+              <span className="block text-xs text-muted-foreground">Só sai quando a medição do mês estiver aprovada. Vale para fechamentos a partir de hoje.</span>
+            </span>
           </label>
           <div className="flex justify-end gap-2 sm:col-span-3">
             <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>

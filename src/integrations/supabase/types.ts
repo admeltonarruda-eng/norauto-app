@@ -147,6 +147,27 @@ export type Database = {
         }
         Relationships: []
       }
+      automation_locks: {
+        Row: {
+          last_result: Json | null
+          last_run_at: string | null
+          locked_until: string
+          name: string
+        }
+        Insert: {
+          last_result?: Json | null
+          last_run_at?: string | null
+          locked_until: string
+          name: string
+        }
+        Update: {
+          last_result?: Json | null
+          last_run_at?: string | null
+          locked_until?: string
+          name?: string
+        }
+        Relationships: []
+      }
       billing_cycles: {
         Row: {
           atraso_cliente: boolean
@@ -261,7 +282,11 @@ export type Database = {
           dia_corte: number
           dia_emissao_nf: number | null
           dias_nf_apos_bmm: number
+          email_cliente: string | null
+          email_copia_interna: string | null
           empresa_norauto: string | null
+          envio_automatico: boolean
+          envio_automatico_desde: string | null
           envio_bmm_responsavel: string | null
           forma_pagamento: string | null
           id: string
@@ -301,7 +326,11 @@ export type Database = {
           dia_corte?: number
           dia_emissao_nf?: number | null
           dias_nf_apos_bmm?: number
+          email_cliente?: string | null
+          email_copia_interna?: string | null
           empresa_norauto?: string | null
+          envio_automatico?: boolean
+          envio_automatico_desde?: string | null
           envio_bmm_responsavel?: string | null
           forma_pagamento?: string | null
           id?: string
@@ -341,7 +370,11 @@ export type Database = {
           dia_corte?: number
           dia_emissao_nf?: number | null
           dias_nf_apos_bmm?: number
+          email_cliente?: string | null
+          email_copia_interna?: string | null
           empresa_norauto?: string | null
+          envio_automatico?: boolean
+          envio_automatico_desde?: string | null
           envio_bmm_responsavel?: string | null
           forma_pagamento?: string | null
           id?: string
@@ -1394,6 +1427,70 @@ export type Database = {
           },
         ]
       }
+      measurement_dispatches: {
+        Row: {
+          billing_cycle_id: string
+          contract_id: string
+          created_at: string
+          destinatarios: string[]
+          enviado_em: string | null
+          id: string
+          measurement_id: string | null
+          motivo: string | null
+          status: string
+          tentativas: number
+          updated_at: string
+        }
+        Insert: {
+          billing_cycle_id: string
+          contract_id: string
+          created_at?: string
+          destinatarios?: string[]
+          enviado_em?: string | null
+          id?: string
+          measurement_id?: string | null
+          motivo?: string | null
+          status: string
+          tentativas?: number
+          updated_at?: string
+        }
+        Update: {
+          billing_cycle_id?: string
+          contract_id?: string
+          created_at?: string
+          destinatarios?: string[]
+          enviado_em?: string | null
+          id?: string
+          measurement_id?: string | null
+          motivo?: string | null
+          status?: string
+          tentativas?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "measurement_dispatches_billing_cycle_id_fkey"
+            columns: ["billing_cycle_id"]
+            isOneToOne: true
+            referencedRelation: "billing_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "measurement_dispatches_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "measurement_dispatches_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       measurement_import_reviews: {
         Row: {
           ai_issues: Json
@@ -1595,6 +1692,8 @@ export type Database = {
           enviado_em: string | null
           id: string
           observacoes: string | null
+          origem: string
+          origem_detalhe: string | null
           periodo_fim: string
           periodo_inicio: string
           ratificado_analista_em: string | null
@@ -1615,6 +1714,8 @@ export type Database = {
           enviado_em?: string | null
           id?: string
           observacoes?: string | null
+          origem?: string
+          origem_detalhe?: string | null
           periodo_fim: string
           periodo_inicio: string
           ratificado_analista_em?: string | null
@@ -1635,6 +1736,8 @@ export type Database = {
           enviado_em?: string | null
           id?: string
           observacoes?: string | null
+          origem?: string
+          origem_detalhe?: string | null
           periodo_fim?: string
           periodo_inicio?: string
           ratificado_analista_em?: string | null
@@ -2395,6 +2498,10 @@ export type Database = {
         Args: { _competencia: string }
         Returns: number
       }
+      generate_billing_cycles_system: {
+        Args: { _competencia: string }
+        Returns: number
+      }
       gestor_can_view_profile: {
         Args: { _target: string; _viewer: string }
         Returns: boolean
@@ -2466,6 +2573,10 @@ export type Database = {
           _user_id: string
         }
         Returns: undefined
+      }
+      try_automation_lock: {
+        Args: { _minutes: number; _name: string }
+        Returns: boolean
       }
       user_can_access_contract: {
         Args: { _contract_id: string; _user_id: string }
