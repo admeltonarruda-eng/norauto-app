@@ -1,0 +1,175 @@
+/**
+ * Robô diário de medições: cria/preenche rascunhos a partir do último mês aprovado e envia
+ * o fechamento por e-mail na data prevista (somente medições aprovadas).
+ * Recebe um cliente com privilégio de sistema — chamar apenas depois de verificar quem chamou.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { hojeIso } from "./billing-status";
+import { competenciaDe, decidirEnvio, decidirGeracao, medicaoDoCiclo, type MedLike } from "./auto-measurement";
+import { sendClosingEmail } from "./measurement-mailer.server";
+
+const MAX_GERACOES = 30;
+const MAX_ENVIOS = 20;
+const LOCK = "medicoes-automaticas";
+
+export interface AutomationResult {
+  executado: boolean;
+  motivo?: string;
+  ciclosNovos: number;
+  geradas: number;
+  preenchidas: number;
+  enviadas: number;
+  retidas: number;
+  semDestinatario: number;
+  aguardandoEmail: number;
+  falhas: string[];
+}
+
+const addMonths = (iso: string, n: number) => {
+  const d = new Date(`${iso.slice(0, 7)}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 10);
+};
+const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const fmt = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—");
+
+export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoje: string = hojeIso()): Promise<AutomationResult> {
+  const res: AutomationResult = { executado: false, ciclosNovos: 0, geradas: 0, preenchidas: 0, enviadas: 0, retidas: 0, semDestinatario: 0, aguardandoEmail: 0, falhas: [] };
+
+  const { data: got, error: lockErr } = await db.rpc("try_automation_lock", { _name: LOCK, _minutes: 10 });
+  if (lockErr) throw new Error(lockErr.message);
+  if (!got) return { ...res, motivo: "Outra execução já está em andamento" };
+  res.executado = true;
+
+  try {
+    for (const comp of [addMonths(hoje, 0), addMonths(hoje, 1)]) {
+      const { data: n, error } = await db.rpc("generate_billing_cycles_system", { _competencia: comp });
+      if (error) res.falhas.push(`Ciclos ${comp.slice(0, 7)}: ${error.message}`);
+      else res.ciclosNovos += n ?? 0;
+    }
+
+    const { data: cycles, error: cErr } = await db
+      .from("billing_cycles")
+      .select("id,contract_id,front_id,periodo_inicio,periodo_fim,bmm_previsto,bmm_enviado_em,nf_prevista,documento_tipo,measurement_id,billing_fronts(nome,ativo,envio_automatico,envio_automatico_desde,email_cliente,email_copia_interna),contracts(numero_contrato,contratada)")
+      .is("bmm_enviado_em", null)
+      .gte("bmm_previsto", addDays(hoje, -60))
+      .lte("bmm_previsto", addDays(hoje, 5))
+      .order("bmm_previsto")
+      .limit(1000);
+    if (cErr) throw new Error(cErr.message);
+    const lista = (cycles ?? []).filter((c) => c.billing_fronts?.ativo);
+    const contractIds = [...new Set(lista.map((c) => c.contract_id))];
+    if (!contractIds.length) return res;
+
+    const [{ data: medsRaw, error: mErr }, { data: frontsAtivas }, { data: dispatches }] = await Promise.all([
+      db.from("measurements").select("id,contract_id,status,periodo_inicio,periodo_fim,valor_bruto,valor_glosa,valor_glosa_sla,valor_liquido,competencia,origem").in("contract_id", contractIds),
+      db.from("billing_fronts").select("contract_id").in("contract_id", contractIds).eq("ativo", true),
+      db.from("measurement_dispatches").select("billing_cycle_id,status,tentativas").in("billing_cycle_id", lista.map((c) => c.id)),
+    ]);
+    if (mErr) throw new Error(mErr.message);
+    type Med = NonNullable<typeof medsRaw>[number];
+    const medsPorContrato = new Map<string, Med[]>();
+    for (const m of medsRaw ?? []) medsPorContrato.set(m.contract_id, [...(medsPorContrato.get(m.contract_id) ?? []), m]);
+    const frentesPorContrato = new Map<string, number>();
+    for (const f of frontsAtivas ?? []) frentesPorContrato.set(f.contract_id, (frentesPorContrato.get(f.contract_id) ?? 0) + 1);
+    const dispPorCiclo = new Map((dispatches ?? []).map((d) => [d.billing_cycle_id, d]));
+
+    // 1) Geração dos rascunhos (um por contrato e período)
+    for (const c of lista) {
+      if (res.geradas + res.preenchidas >= MAX_GERACOES) break;
+      const meds = medsPorContrato.get(c.contract_id) ?? [];
+      const dec = decidirGeracao(c, meds as MedLike[], hoje);
+      if (dec.acao === "nada" || dec.valor == null) continue;
+      const detalhe = `Gerada automaticamente em ${fmt(hoje)} — ${dec.motivo}`;
+      if (dec.acao === "criar") {
+        const { data: nova, error } = await db.from("measurements").insert({
+          contract_id: c.contract_id,
+          competencia: competenciaDe(c.periodo_fim!),
+          periodo_inicio: c.periodo_inicio ?? addDays(c.periodo_fim!, -30),
+          periodo_fim: c.periodo_fim!,
+          status: "rascunho",
+          valor_bruto: dec.valor, valor_glosa: 0, valor_glosa_sla: 0, valor_liquido: dec.valor,
+          origem: "automatico", origem_detalhe: detalhe,
+          observacoes: `${detalhe}. Revise e siga o fluxo de aprovação até o fechamento.`,
+        }).select("id,contract_id,status,periodo_inicio,periodo_fim,valor_bruto,valor_glosa,valor_glosa_sla,valor_liquido,competencia,origem").single();
+        if (error) { res.falhas.push(`${c.contracts?.numero_contrato}: ${error.message}`); continue; }
+        meds.push(nova);
+        medsPorContrato.set(c.contract_id, meds);
+        res.geradas++;
+      } else {
+        const alvo = medicaoDoCiclo(c, meds as MedLike[]);
+        if (!alvo) continue;
+        const { error } = await db.from("measurements")
+          .update({ valor_bruto: dec.valor, valor_liquido: dec.valor, valor_glosa: 0, valor_glosa_sla: 0, origem: "automatico", origem_detalhe: detalhe })
+          .eq("id", alvo.id).eq("status", "rascunho");
+        if (error) { res.falhas.push(`${c.contracts?.numero_contrato}: ${error.message}`); continue; }
+        const m = meds.find((x) => x.id === alvo.id);
+        if (m) Object.assign(m, { valor_bruto: dec.valor, valor_liquido: dec.valor, origem: "automatico" });
+        res.preenchidas++;
+      }
+    }
+
+    // 2) Envio no fechamento
+    let pararEnvios = false;
+    for (const c of lista) {
+      const f = c.billing_fronts!;
+      const meds = medsPorContrato.get(c.contract_id) ?? [];
+      const medicao = medicaoDoCiclo(c, meds as MedLike[]) as Med | null;
+      const dec = decidirEnvio({ cycle: c, front: f, medicao, frentesAtivasNoContrato: frentesPorContrato.get(c.contract_id) ?? 1, hoje });
+      const prev = dispPorCiclo.get(c.id);
+      const registrar = async (status: string, motivo: string, extra: Record<string, unknown> = {}) => {
+        if (prev?.status === "enviado") return;
+        await db.from("measurement_dispatches").upsert({
+          billing_cycle_id: c.id, contract_id: c.contract_id, measurement_id: medicao?.id ?? null,
+          status, motivo, destinatarios: dec.destinatarios, tentativas: (prev?.tentativas ?? 0) + 1, ...extra,
+        }, { onConflict: "billing_cycle_id" });
+      };
+
+      if (dec.acao === "reter") { res.retidas++; await registrar("retido", dec.motivo); continue; }
+      if (dec.acao === "sem_destinatario") { res.semDestinatario++; await registrar("sem_destinatario", dec.motivo); continue; }
+      if (dec.acao !== "enviar" || !medicao) continue;
+      if (pararEnvios || res.enviadas >= MAX_ENVIOS) continue;
+
+      const data = {
+        cliente: c.contracts?.contratada ?? "",
+        contrato: c.contracts?.numero_contrato ?? "",
+        frente: f.nome ?? "",
+        competencia: medicao.competencia ?? competenciaDe(medicao.periodo_fim),
+        periodo: `${fmt(medicao.periodo_inicio)} a ${fmt(medicao.periodo_fim)}`,
+        valorBruto: Number(medicao.valor_bruto) || 0,
+        valorGlosa: Number(medicao.valor_glosa) || 0,
+        valorSla: Number(medicao.valor_glosa_sla) || 0,
+        valorLiquido: Number(medicao.valor_liquido) || 0,
+        documento: c.documento_tipo,
+        nfPrevista: c.nf_prevista ? fmt(c.nf_prevista) : null,
+      };
+      try {
+        let naoConfigurado = false;
+        let entregues = 0;
+        for (const to of dec.destinatarios) {
+          const r = await sendClosingEmail(to, data, `bmm-${c.id}-${to}`);
+          if (r.sent) entregues++;
+          else if (r.reason === "email_nao_configurado") { naoConfigurado = true; break; }
+        }
+        if (naoConfigurado) {
+          res.aguardandoEmail++;
+          await registrar("aguardando_email", "Medição aprovada — envio aguardando a configuração do e-mail");
+          continue;
+        }
+        if (entregues === 0) { await registrar("falhou", "Nenhum destinatário aceitou o e-mail (descadastrado ou bloqueado)"); continue; }
+        await db.from("billing_cycles").update({ bmm_enviado_em: hoje, measurement_id: medicao.id }).eq("id", c.id).is("bmm_enviado_em", null);
+        await registrar("enviado", `Enviado para ${entregues} destinatário(s)`, { enviado_em: new Date().toISOString() });
+        res.enviadas++;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        res.falhas.push(`${data.contrato}: ${msg}`);
+        await registrar("falhou", `Falha no envio: ${msg}`);
+        pararEnvios = true; // interrompe os envios desta rodada (limite, domínio ou e-mails desativados)
+      }
+    }
+    return res;
+  } finally {
+    await db.from("automation_locks").update({ locked_until: new Date().toISOString(), last_run_at: new Date().toISOString(), last_result: res as never }).eq("name", LOCK);
+  }
+}
