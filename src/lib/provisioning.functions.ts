@@ -7,8 +7,13 @@ const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "O
 const Input = z.object({
   contractId: z.string().uuid().optional(),
   /** Não cria competências anteriores a esta data (ISO yyyy-mm-dd). */
-  desde: z.string().optional(),
+  desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  /** "hoje" (padrão): só competências já encerradas; "fim": até o fim do prazo vigente. */
+  ate: z.enum(["hoje", "fim"]).optional(),
+  /** "zero" (padrão) ou "mensal": preenche o bruto com o valor mensal de referência das frentes ativas. */
+  valor: z.enum(["zero", "mensal"]).optional(),
 });
+const MAX_MESES = 120;
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -23,7 +28,7 @@ export const provisionMeasurements = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    let q = supabase.from("contracts").select("id, numero_contrato, contratada, data_inicio, data_vencimento");
+    let q = supabase.from("contracts").select("id, numero_contrato, contratada, data_inicio, data_vencimento, termino_aditivo_vigente, prazo_indeterminado");
     if (data.contractId) q = q.eq("id", data.contractId);
     const { data: contracts, error: cErr } = await q;
     if (cErr) throw new Error(cErr.message);
@@ -33,10 +38,19 @@ export const provisionMeasurements = createServerFn({ method: "POST" })
     const results: { contrato: string; criadas: number; existentes: number; erro?: string }[] = [];
     let totalCriadas = 0;
 
+    const ateFim = data.ate === "fim";
     for (const c of contracts ?? []) {
       const inicio = new Date(`${c.data_inicio}T00:00:00Z`);
-      const fim = new Date(`${c.data_vencimento}T00:00:00Z`);
-      const limite = fim < hoje ? fim : hoje;
+      const venc = c.termino_aditivo_vigente && c.termino_aditivo_vigente > c.data_vencimento ? c.termino_aditivo_vigente : c.data_vencimento;
+      let fim = new Date(`${venc}T00:00:00Z`);
+      if (c.prazo_indeterminado) fim = new Date(Date.UTC(hoje.getUTCFullYear() + 1, hoje.getUTCMonth(), 15));
+      const limite = ateFim ? fim : fim < hoje ? fim : hoje;
+
+      let mensal = 0;
+      if (data.valor === "mensal") {
+        const { data: fronts } = await supabase.from("billing_fronts").select("valor_mensal_medio,valor_contratual").eq("contract_id", c.id).eq("ativo", true);
+        mensal = Math.round((fronts ?? []).reduce((s2, f) => s2 + (Number(f.valor_mensal_medio ?? f.valor_contratual ?? 0) || 0), 0) * 100) / 100;
+      }
       const start = floor && floor > inicio ? floor : inicio;
 
       const { data: existing, error: eErr } = await supabase
@@ -54,7 +68,7 @@ export const provisionMeasurements = createServerFn({ method: "POST" })
       if (start.getUTCDate() <= 15) cursor.setUTCMonth(cursor.getUTCMonth() - 1);
 
       const novas: Record<string, unknown>[] = [];
-      while (cursor <= limite) {
+      while (cursor <= limite && novas.length < MAX_MESES) {
         const pInicio = new Date(cursor);
         const pFim = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 15));
         if (pFim <= limite && !have.has(iso(pInicio))) {
@@ -64,11 +78,13 @@ export const provisionMeasurements = createServerFn({ method: "POST" })
             periodo_inicio: iso(pInicio),
             periodo_fim: iso(pFim),
             status: "rascunho",
-            valor_bruto: 0,
+            valor_bruto: mensal,
             valor_glosa: 0,
             valor_glosa_sla: 0,
-            valor_liquido: 0,
-            observacoes: "Aprovisionamento automático — aguardando inclusão de informações e fechamento.",
+            valor_liquido: mensal,
+            observacoes: mensal > 0
+              ? "Aprovisionado com o valor mensal de referência — ajustar ao medido no fechamento."
+              : "Aprovisionamento — aguardando inclusão de informações e fechamento.",
             created_by: userId,
           });
         }
