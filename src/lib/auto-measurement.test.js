@@ -32,12 +32,24 @@ describe("geração automática da medição", () => {
 });
 
 describe("envio no fechamento", () => {
-  const med = { id: "m11", status: "aprovado", periodo_inicio: "2026-10-16", periodo_fim: "2026-11-15", valor_bruto: 138458 };
-  const base = { cycle, front, medicao: med, frentesAtivasNoContrato: 1 };
-  test("envia na data de fechamento quando aprovada, para cliente e cópia interna", () => {
+  const med = { id: "m11", status: "aprovado", periodo_inicio: "2026-10-16", periodo_fim: "2026-11-15", valor_bruto: 138458, valor_liquido: 138458 };
+  const liberado = { decisao: "aprovado", valor_liquido_aprovado: 138458 };
+  const base = { cycle, front, medicao: med, liberacao: liberado, frentesAtivasNoContrato: 1 };
+  test("envia na data de fechamento quando aprovada e liberada, para cliente e cópia interna", () => {
     const d = decidirEnvio({ ...base, hoje: "2026-11-15" });
     expect(d.acao).toBe("enviar");
     expect(d.destinatarios).toEqual(["cliente@agropalma.com.br", "fat@norautorentacar.com.br"]);
+  });
+  test("aprovada pelo gestor mas sem liberação do gerente geral não envia", () => {
+    expect(decidirEnvio({ ...base, liberacao: null, hoje: "2026-11-15" }).acao).toBe("aguardando_liberacao");
+  });
+  test("envio recusado pelo gerente geral não envia", () => {
+    const d = decidirEnvio({ ...base, liberacao: { decisao: "recusado", valor_liquido_aprovado: 138458, motivo: "Rever SLA" }, hoje: "2026-11-15" });
+    expect(d.acao).toBe("aguardando_liberacao");
+    expect(d.motivo).toContain("Rever SLA");
+  });
+  test("valor alterado depois da liberação não envia", () => {
+    expect(decidirEnvio({ ...base, medicao: { ...med, valor_liquido: 130000 }, hoje: "2026-11-15" }).acao).toBe("aguardando_liberacao");
   });
   test("antes da data aguarda", () => {
     expect(decidirEnvio({ ...base, hoje: "2026-11-14" }).acao).toBe("aguardar");
