@@ -10,6 +10,7 @@ import { Delta } from "@/lib/format";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid, Legend } from "recharts";
 import { ChartScroller } from "@/components/ChartScroller";
 import { round3 } from "@/lib/round";
+import { isEmAprovacao } from "@/lib/measurement-finance";
 
 export const Route = createFileRoute("/_app/dashboard")({
   component: Page,
@@ -198,7 +199,8 @@ function Page() {
   const approvedMeasurements = measurements.filter((m) => m.status === "aprovado");
   const totalLiq = round3(approvedMeasurements.reduce((s, m) => s + round3(Number(m.valor_liquido || 0)), 0));
   const totalGlosa = round3(approvedMeasurements.reduce((s, m) => s + round3(Number(m.valor_glosa || 0) + Number(m.valor_glosa_sla || 0)), 0));
-  const pendentes = measurements.filter((m) => !["aprovado", "rejeitado"].includes(m.status)).length;
+  // Rascunhos são meses provisionados, não pendências de aprovação (regra única em measurement-finance).
+  const pendentes = measurements.filter((m) => isEmAprovacao(m.status)).length;
   const pendingValue = round3(measurements.filter((m) => !["aprovado", "rejeitado"].includes(m.status)).reduce((s, m) => s + round3(Number(m.valor_liquido || 0)), 0));
 
   const valorContratado = qqp.reduce((s, q) => {
