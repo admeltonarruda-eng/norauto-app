@@ -10,7 +10,7 @@ import {
   Settings2,
   ChevronsUpDown,
   ShieldCheck,
-  KanbanSquare,
+  KanbanSquare, ListChecks,
   Brain,
   TrendingUp,
   Search,
