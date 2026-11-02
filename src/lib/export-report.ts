@@ -245,7 +245,7 @@ export async function exportRateioMpsaPDF(input: RateioPdfInput) {
   doc.setFont("helvetica", "bold");
   doc.setTextColor(20);
   doc.text("Contrato N.º", marginX + 6, subTop + 10);
-  doc.text("Contratada", marginX + 180, subTop + 10);
+  doc.text("Cliente", marginX + 180, subTop + 10);
   doc.text("ANALISTA CGC", pageW - marginX - infoW + 6, subTop + 10);
   doc.setTextColor(20, 50, 120);
   doc.text(input.numeroContrato ?? "—", marginX + 6, subTop + 22);

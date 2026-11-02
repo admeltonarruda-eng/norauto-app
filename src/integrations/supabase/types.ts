@@ -792,23 +792,32 @@ export type Database = {
           cod_sap: string
           contratada: string
           created_at: string
+          criterio_reajuste: string | null
           data_inicio: string
           data_vencimento: string
+          empresa_norauto: string | null
           fiscal_id: string | null
           fornecedor_id: string | null
           gestor_id: string | null
           id: string
+          mes_reajuste: string | null
           numero_contrato: string
           objeto: string | null
           organization_id: string | null
           prazo_dias: number | null
+          prazo_indeterminado: boolean
           preposto_contato: string | null
           preposto_nome: string | null
+          proximo_reajuste: string | null
           rule_profile_id: string | null
           rules_override: Json
+          situacao_reajuste: string | null
           status: string
+          termos_aditivos: number | null
+          uf: string | null
           unidade_negocio: string | null
           updated_at: string
+          vigencia_meses: number | null
         }
         Insert: {
           analista_id?: string | null
@@ -817,23 +826,32 @@ export type Database = {
           cod_sap: string
           contratada: string
           created_at?: string
+          criterio_reajuste?: string | null
           data_inicio: string
           data_vencimento: string
+          empresa_norauto?: string | null
           fiscal_id?: string | null
           fornecedor_id?: string | null
           gestor_id?: string | null
           id?: string
+          mes_reajuste?: string | null
           numero_contrato: string
           objeto?: string | null
           organization_id?: string | null
           prazo_dias?: number | null
+          prazo_indeterminado?: boolean
           preposto_contato?: string | null
           preposto_nome?: string | null
+          proximo_reajuste?: string | null
           rule_profile_id?: string | null
           rules_override?: Json
+          situacao_reajuste?: string | null
           status?: string
+          termos_aditivos?: number | null
+          uf?: string | null
           unidade_negocio?: string | null
           updated_at?: string
+          vigencia_meses?: number | null
         }
         Update: {
           analista_id?: string | null
@@ -842,23 +860,32 @@ export type Database = {
           cod_sap?: string
           contratada?: string
           created_at?: string
+          criterio_reajuste?: string | null
           data_inicio?: string
           data_vencimento?: string
+          empresa_norauto?: string | null
           fiscal_id?: string | null
           fornecedor_id?: string | null
           gestor_id?: string | null
           id?: string
+          mes_reajuste?: string | null
           numero_contrato?: string
           objeto?: string | null
           organization_id?: string | null
           prazo_dias?: number | null
+          prazo_indeterminado?: boolean
           preposto_contato?: string | null
           preposto_nome?: string | null
+          proximo_reajuste?: string | null
           rule_profile_id?: string | null
           rules_override?: Json
+          situacao_reajuste?: string | null
           status?: string
+          termos_aditivos?: number | null
+          uf?: string | null
           unidade_negocio?: string | null
           updated_at?: string
+          vigencia_meses?: number | null
         }
         Relationships: [
           {

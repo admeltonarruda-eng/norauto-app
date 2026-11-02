@@ -15,6 +15,13 @@
       "when": 1793651170973,
       "tag": "0001_bm_ai_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793652059093,
+      "tag": "0002_contract_registry_fields",
+      "breakpoints": true
     }
   ]
 }
