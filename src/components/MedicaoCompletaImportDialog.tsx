@@ -26,6 +26,8 @@ import { round3 } from "@/lib/round";
 import { compareQqp } from "@/lib/compare-qqp";
 import { isQqpVigente } from "@/lib/qqp-vigencia";
 import { analyzeMeasurementImport } from "@/lib/measurement-import-review.functions";
+import { applyBmmPdfToMeasurement } from "@/lib/measurement-automation.functions";
+import { conferirBmm, groupPdfLines, parseNorautoBmm, valorDoBmm, type BmmFinding, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
 
 type Props = {
   measurementId: string;
@@ -278,6 +280,8 @@ export function MedicaoCompletaImportDialog({
 }: Props) {
   const qc = useQueryClient();
   const analyze = useServerFn(analyzeMeasurementImport);
+  const applyPdf = useServerFn(applyBmmPdfToMeasurement);
+  const [pdf, setPdf] = useState<{ bmm: NorautoBmm; findings: BmmFinding[] } | null>(null);
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const setOpen = (next: boolean) => {
@@ -305,6 +309,21 @@ export function MedicaoCompletaImportDialog({
         .eq("contract_id", contractId);
       if (error) throw error;
       return data ?? [];
+    },
+  });
+
+  const { data: pdfCtx } = useQuery({
+    queryKey: ["bmm-pdf-ctx", measurementId],
+    enabled: open,
+    queryFn: async () => {
+      const { data: m, error } = await supabase
+        .from("measurements").select("competencia, periodo_inicio, periodo_fim").eq("id", measurementId).maybeSingle();
+      if (error) throw error;
+      const { data: c } = await supabase.from("contracts").select("numero_contrato, cod_sap, cnpj").eq("id", contractId).maybeSingle();
+      return {
+        numeroContrato: c?.numero_contrato ?? null, codSap: c?.cod_sap ?? null, cnpj: c?.cnpj ?? null,
+        competencia: m?.competencia ?? competencia ?? null, periodoInicio: m?.periodo_inicio ?? null, periodoFim: m?.periodo_fim ?? null,
+      };
     },
   });
 
@@ -373,6 +392,7 @@ export function MedicaoCompletaImportDialog({
     setProgressLabel("");
     setReview(null);
     setSlaHydro(null);
+    setPdf(null);
   };
 
   const buildPayload = (source: MatchedRow[]) => {
@@ -501,8 +521,77 @@ export function MedicaoCompletaImportDialog({
     }
   };
 
+  const onPdf = async (file: File) => {
+    setProgress(10);
+    setProgressLabel("Lendo o PDF do boletim");
+    const { readPdfTextItems } = await import("@/lib/bm-file-reader");
+    const textItems = await readPdfTextItems(file);
+    if (textItems.length < 10) {
+      setErros(["Este PDF não tem texto legível (parece escaneado). Envie o PDF gerado pelo sistema/Excel ou use a Conferência de BM (IA), que lê imagens."]);
+      setProgress(0);
+      setProgressLabel("");
+      return;
+    }
+    setProgress(50);
+    setProgressLabel("Conferindo com o contrato e a medição");
+    const bmm = parseNorautoBmm(groupPdfLines(textItems));
+    if (!bmm) {
+      setErros(["O PDF não segue o modelo do Boletim de Medição Mensal (BMM) Norauto. Para planilhas detalhadas use .xlsx/.xlsm; para outros modelos, use a Conferência de BM (IA)."]);
+      setProgress(0);
+      setProgressLabel("");
+      return;
+    }
+    setPdf({ bmm, findings: conferirBmm(bmm, pdfCtx ?? { competencia }) });
+    setProgress(100);
+    setProgressLabel("Conferência concluída — revise antes de lançar");
+  };
+
+  const confirmarPdf = async () => {
+    if (!pdf || importStartedRef.current) return;
+    importStartedRef.current = true;
+    setBusy(true);
+    setProgress(70);
+    setProgressLabel("Lançando o valor do boletim");
+    try {
+      await applyPdf({ data: { measurementId, fileName, bmm: pdf.bmm } });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["measurement", measurementId] }),
+        qc.invalidateQueries({ queryKey: ["m", measurementId] }),
+        qc.invalidateQueries({ queryKey: ["measurement-import-reviews", measurementId] }),
+      ]);
+      await onImported?.();
+      setProgress(100);
+      setProgressLabel("Valor do boletim lançado na medição");
+      toast.success("Boletim conferido e lançado na medição.");
+      window.setTimeout(() => { setOpen(false); reset(); }, 700);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Falha ao lançar o boletim.";
+      setErros([message]);
+      setProgress(0);
+      setProgressLabel("");
+      toast.error(message);
+    } finally {
+      importStartedRef.current = false;
+      setBusy(false);
+    }
+  };
+
   const onFile = async (file: File) => {
     reset();
+    if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+      setBusy(true);
+      setFileName(file.name);
+      try {
+        await onPdf(file);
+      } catch (e) {
+        setErros([e instanceof Error ? e.message : "Não foi possível ler o PDF."]);
+        setProgress(0);
+        setProgressLabel("");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     setBusy(true);
     setProgress(5);
     setProgressLabel("Lendo a planilha");
@@ -628,12 +717,12 @@ export function MedicaoCompletaImportDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="max-h-[90vh] w-[min(96vw,1000px)] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] w-[min(96vw,1000px)] max-w-[min(96vw,1000px)] overflow-y-auto sm:max-w-[min(96vw,1000px)]">
         <DialogHeader>
           <DialogTitle>Importar medição completa{competencia ? ` — ${competencia}` : ""}</DialogTitle>
           <DialogDescription>
-            Envie a planilha fechada no padrão Fórmula Zero. O sistema identifica a aba de Rateio da competência e
-            confere QQP, centro de custo, quantidade, preço e subtotal antes do lançamento.
+            Envie a planilha fechada (.xlsx/.xlsm), que traz QQP e rateio por centro de custo, ou o PDF do Boletim de
+            Medição Mensal (BMM) Norauto, que lança o total do mês. Tudo é conferido antes do lançamento.
           </DialogDescription>
         </DialogHeader>
 
@@ -646,7 +735,7 @@ export function MedicaoCompletaImportDialog({
               </div>
               <Progress value={progress} aria-label={`Importação ${progress}% concluída`} />
               <p className="text-xs text-muted-foreground">
-                 {progress < 100 ? "Aguarde a conclusão desta etapa." : review ? "Revise o relatório antes de confirmar o lançamento." : "Todos os dados foram lançados."}
+                 {progress < 100 ? "Aguarde a conclusão desta etapa." : review || pdf ? "Revise o relatório antes de confirmar o lançamento." : "Todos os dados foram lançados."}
               </p>
             </div>
           )}
@@ -660,10 +749,10 @@ export function MedicaoCompletaImportDialog({
             </div>
           )}
           <div className="space-y-2">
-            <Label>Arquivo (.xlsx / .xlsm)</Label>
+            <Label>Arquivo (.xlsx / .xlsm / .pdf)</Label>
             <input
               type="file"
-              accept=".xlsx,.xlsm"
+              accept=".xlsx,.xlsm,.pdf,application/pdf"
               disabled={busy || qqpLoading}
               className="block w-full cursor-pointer rounded-md border border-input bg-background p-2 text-sm"
               onChange={(e) => {
@@ -689,6 +778,89 @@ export function MedicaoCompletaImportDialog({
               ))}
             </div>
           )}
+
+          {pdf && (() => {
+            const brl = (n: number | null | undefined) => n == null ? "—" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+            const criticas = pdf.findings.filter((f) => f.severidade === "critica");
+            const fmt = (iso: string | null) => iso ? iso.split("-").reverse().join("/") : "—";
+            return (
+              <section className="min-w-0 space-y-3 rounded-md border border-primary/30 bg-primary/5 p-4" aria-label="Boletim em PDF">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-base font-semibold">BMM {pdf.bmm.bmNumero || ""} · {pdf.bmm.cliente || "cliente não identificado"}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Contrato {pdf.bmm.numeroContrato || "—"} · {pdf.bmm.mesExecucao || "mês não informado"} · período {fmt(pdf.bmm.periodoInicio)} a {fmt(pdf.bmm.periodoFim)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">Total a lançar</p>
+                    <p className="font-display text-xl font-bold tabular-nums">{brl(valorDoBmm(pdf.bmm))}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                  <div className="rounded-md border bg-background p-2"><p className="text-muted-foreground">BMs anteriores</p><p className="font-semibold tabular-nums">{brl(pdf.bmm.bmsAnteriores)}</p></div>
+                  <div className="rounded-md border bg-background p-2"><p className="text-muted-foreground">Medição atual</p><p className="font-semibold tabular-nums">{brl(pdf.bmm.medicaoAtual)}</p></div>
+                  <div className="rounded-md border bg-background p-2"><p className="text-muted-foreground">Total realizado</p><p className="font-semibold tabular-nums">{brl(pdf.bmm.totalRealizado)}</p></div>
+                  <div className="rounded-md border bg-background p-2"><p className="text-muted-foreground">Saldo a realizar</p><p className="font-semibold tabular-nums">{brl(pdf.bmm.saldoRealizar)}</p></div>
+                </div>
+                <div className="max-h-[30vh] overflow-auto rounded-md border bg-background">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Serviço</TableHead>
+                        <TableHead>Placa</TableHead>
+                        <TableHead className="text-right">Qtd</TableHead>
+                        <TableHead className="text-right">Unitário</TableHead>
+                        <TableHead className="text-right">Total</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pdf.bmm.itens.map((it, i) => (
+                        <TableRow key={i}>
+                          <TableCell className="whitespace-nowrap text-xs">{it.data || "—"}</TableCell>
+                          <TableCell className="text-xs">{it.descricao}{it.aplicacao ? ` · ${it.aplicacao}` : ""}</TableCell>
+                          <TableCell className="font-mono text-xs">{it.placa ?? "—"}</TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">{it.quantidade}</TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">{brl(it.valorUnitario)}</TableCell>
+                          <TableCell className="text-right text-xs tabular-nums">{brl(it.total)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                {pdf.findings.length === 0 ? (
+                  <div className="flex items-center gap-2 rounded-md border border-success/30 bg-success/5 p-3 text-sm text-success">
+                    <CheckCircle2 className="h-4 w-4" /> Boletim confere com o contrato e a medição.
+                  </div>
+                ) : (
+                  <ul className="space-y-2">
+                    {pdf.findings.map((f, i) => (
+                      <li key={i} className="rounded-md border bg-background p-3 text-sm">
+                        <div className="mb-1 flex items-center gap-2">
+                          <Badge variant={f.severidade === "critica" ? "destructive" : f.severidade === "alerta" ? "secondary" : "outline"}>
+                            {f.severidade === "critica" ? "Crítica" : f.severidade === "alerta" ? "Alerta" : "Info"}
+                          </Badge>
+                        </div>
+                        <p className="break-words">{f.mensagem}</p>
+                        <p className="mt-1 break-words text-xs text-muted-foreground">Ação: {f.acao}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  O PDF não traz linha da QQP nem centro de custo: será lançado o valor bruto do mês, mantendo o período da medição.
+                  Glosa e SLA continuam sendo tratados na aprovação.
+                </p>
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button variant="outline" disabled={busy} onClick={reset}>Trocar arquivo</Button>
+                  <Button disabled={busy || criticas.length > 0} onClick={() => void confirmarPdf()}>
+                    {criticas.length > 0 ? "Corrija as divergências críticas" : "Confirmar lançamento"}
+                  </Button>
+                </div>
+              </section>
+            );
+          })()}
 
           {review && (
             <section className="min-w-0 space-y-3 overflow-hidden rounded-md border border-primary/30 bg-primary/5 p-4" aria-label="Resumo da conferência">

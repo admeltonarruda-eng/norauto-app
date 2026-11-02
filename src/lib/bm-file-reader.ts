@@ -3,6 +3,8 @@
  * PDF com texto → texto; PDF escaneado → imagens das primeiras páginas;
  * planilha → texto tabulado; imagem → reduzida para JPEG.
  */
+import type { PdfTextItem } from "@/lib/norauto-bmm-pdf";
+
 export type BmFileContent = { text: string | null; images: string[] };
 
 const MAX_PAGES_AS_IMAGE = 4;
@@ -17,11 +19,29 @@ async function imageFileToJpeg(file: Blob, maxSide = 2000): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.85);
 }
 
-async function readPdf(file: File): Promise<BmFileContent> {
+async function loadPdf(file: File) {
   const pdfjs = await import("pdfjs-dist");
   const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  return pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+}
+
+/** Textos do PDF com posição (x, y) por página, para leitores de modelos fixos como o BMM Norauto. */
+export async function readPdfTextItems(file: File, maxPages = 30): Promise<PdfTextItem[]> {
+  const doc = await loadPdf(file);
+  const out: PdfTextItem[] = [];
+  for (let p = 1; p <= Math.min(doc.numPages, maxPages); p++) {
+    const tc = await (await doc.getPage(p)).getTextContent();
+    for (const it of tc.items as Array<{ str?: string; transform?: number[] }>) {
+      if (!it.str?.trim() || !it.transform) continue;
+      out.push({ page: p, x: it.transform[4], y: it.transform[5], s: it.str });
+    }
+  }
+  return out;
+}
+
+async function readPdf(file: File): Promise<BmFileContent> {
+  const doc = await loadPdf(file);
   const parts: string[] = [];
   for (let p = 1; p <= Math.min(doc.numPages, 30); p++) {
     const page = await doc.getPage(p);
