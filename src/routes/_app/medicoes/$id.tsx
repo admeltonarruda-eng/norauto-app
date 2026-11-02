@@ -19,6 +19,7 @@ import { isQqpVigente } from "@/lib/qqp-vigencia";
 import { RouteError, RouteNotFound } from "@/components/RouteBoundary";
 import { changeMeasurementStatus, type FlowStatus } from "@/lib/measurement-flow";
 import { MeasurementStatusHistory } from "@/components/MeasurementStatusHistory";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
 
 const ARAUJO_CONTRACT = "4600011880";
 const BmFornImportDialog = lazy(() =>
@@ -126,9 +127,14 @@ function Page() {
   const [showAllCcs, setShowAllCcs] = useState(true);
   const [activeTab, setActiveTab] = useState("bm_forn");
 
-  const { data: m } = useQuery({
+  const { data: m, error: mError, refetch: refetchM } = useQuery({
     queryKey: ["m", id],
-    queryFn: async () => (await supabase.from("measurements").select("*, contracts(*)").eq("id", id).single()).data!,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("measurements").select("*, contracts(*)").eq("id", id).maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Medição não encontrada ou você não tem acesso a ela.");
+      return data;
+    },
   });
   const { data: items = [] } = useQuery({
     queryKey: ["mi", id],
@@ -229,6 +235,7 @@ function Page() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  if (mError) return <div className="p-4 sm:p-6 lg:p-8"><QueryErrorCard error={mError} onRetry={() => refetchM()} /></div>;
   if (!m) return <div className="p-4 sm:p-6 lg:p-8">Carregando…</div>;
   const step = NEXT[m.status];
   const canAdvance = step && isAnyRole(step.roles as any);
@@ -303,6 +310,8 @@ function Page() {
         ))}
       </div>
 
+
+      <MeasurementStatusHistory measurementId={id} />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-4">
         <TabsList className="h-auto w-full justify-start gap-2 bg-transparent p-0">
