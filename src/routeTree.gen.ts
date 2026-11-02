@@ -26,6 +26,7 @@ import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
+import { Route as AppMedicoesConferenciaIaRouteImport } from './routes/_app/medicoes/conferencia-ia'
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
@@ -116,6 +117,12 @@ const AppMedicoesAndamentoRoute = AppMedicoesAndamentoRouteImport.update({
   path: '/medicoes/andamento',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMedicoesConferenciaIaRoute =
+  AppMedicoesConferenciaIaRouteImport.update({
+    id: '/medicoes/conferencia-ia',
+    path: '/medicoes/conferencia-ia',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppMedicoesProcessoRoute = AppMedicoesProcessoRouteImport.update({
   id: '/medicoes/processo',
   path: '/medicoes/processo',
@@ -159,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/contratos/$id': typeof AppContratosIdRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
+  '/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/contratos/': typeof AppContratosIndexRoute
@@ -182,6 +190,7 @@ export interface FileRoutesByTo {
   '/contratos/$id': typeof AppContratosIdRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
+  '/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/contratos': typeof AppContratosIndexRoute
@@ -207,6 +216,7 @@ export interface FileRoutesById {
   '/_app/contratos/$id': typeof AppContratosIdRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
+  '/_app/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/contratos/$id'
     | '/medicoes/$id'
     | '/medicoes/andamento'
+    | '/medicoes/conferencia-ia'
     | '/medicoes/processo'
     | '/orcamento/$id'
     | '/contratos/'
@@ -255,6 +266,7 @@ export interface FileRouteTypes {
     | '/contratos/$id'
     | '/medicoes/$id'
     | '/medicoes/andamento'
+    | '/medicoes/conferencia-ia'
     | '/medicoes/processo'
     | '/orcamento/$id'
     | '/contratos'
@@ -279,6 +291,7 @@ export interface FileRouteTypes {
     | '/_app/contratos/$id'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
+    | '/_app/medicoes/conferencia-ia'
     | '/_app/medicoes/processo'
     | '/_app/orcamento/$id'
     | '/_app/contratos/'
@@ -418,6 +431,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMedicoesAndamentoRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/medicoes/conferencia-ia': {
+      id: '/_app/medicoes/conferencia-ia'
+      path: '/medicoes/conferencia-ia'
+      fullPath: '/medicoes/conferencia-ia'
+      preLoaderRoute: typeof AppMedicoesConferenciaIaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/medicoes/processo': {
       id: '/_app/medicoes/processo'
       path: '/medicoes/processo'
@@ -468,6 +488,7 @@ interface AppRouteChildren {
   AppContratosIdRoute: typeof AppContratosIdRoute
   AppMedicoesIdRoute: typeof AppMedicoesIdRoute
   AppMedicoesAndamentoRoute: typeof AppMedicoesAndamentoRoute
+  AppMedicoesConferenciaIaRoute: typeof AppMedicoesConferenciaIaRoute
   AppMedicoesProcessoRoute: typeof AppMedicoesProcessoRoute
   AppOrcamentoIdRoute: typeof AppOrcamentoIdRoute
   AppContratosIndexRoute: typeof AppContratosIndexRoute
@@ -487,6 +508,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppContratosIdRoute: AppContratosIdRoute,
   AppMedicoesIdRoute: AppMedicoesIdRoute,
   AppMedicoesAndamentoRoute: AppMedicoesAndamentoRoute,
+  AppMedicoesConferenciaIaRoute: AppMedicoesConferenciaIaRoute,
   AppMedicoesProcessoRoute: AppMedicoesProcessoRoute,
   AppOrcamentoIdRoute: AppOrcamentoIdRoute,
   AppContratosIndexRoute: AppContratosIndexRoute,

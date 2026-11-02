@@ -20,7 +20,7 @@ const medicoes = [
 const bm = (over = {}) => ({
   bm_numero: "11/2026", contrato_numero: "306.2025", fornecedor: "Norauto", competencia: "OUTUBRO/2026",
   periodo_inicio: "2026-10-01", periodo_fim: "2026-10-31", valor_total: 138458,
-  bms_anteriores_informado: 414374, total_realizado_informado: null, saldo_informado: null,
+  bms_anteriores_informado: 415374, total_realizado_informado: null, saldo_informado: null,
   linhas: [{ descricao: "4 vans", linha_qqp: null, quantidade: 4, unidade: "van", valor_unitario: 34614.5, valor_total: 138458 }],
   corridas_quantidade: null, corridas_km_total: null, observacoes: [], ...over,
 });
@@ -51,7 +51,7 @@ describe("conferência de BM", () => {
   });
   test("acumulado de BMs anteriores diferente da soma do sistema é alerta", () => {
     const { issues } = conferirBm(bm({ bms_anteriores_informado: 1348348 }), contrato, medicoes);
-    expect(issues.some((i) => i.titulo === "Acumulado de BMs anteriores diverge do sistema" && i.esperado === (414374).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }))).toBe(true);
+    expect(issues.some((i) => i.titulo === "Acumulado de BMs anteriores diverge do sistema" && i.esperado === (415374).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }))).toBe(true);
   });
   test("variação de valor acima de 20% da média recente é alerta", () => {
     const { issues } = conferirBm(bm({ valor_total: 170000, linhas: [] }), contrato, medicoes);
