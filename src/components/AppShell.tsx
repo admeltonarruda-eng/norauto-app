@@ -204,7 +204,7 @@ function AppSidebar() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-medium text-sidebar-foreground">{user?.email}</div>
                     <div className="truncate text-[10px] uppercase tracking-wider text-sidebar-foreground/60">
-                      {roles.length > 0 ? roles.join(" · ") : "Sem perfil"}
+                      {roles.length > 0 ? roles.map((r) => r.replace(/_/g, " ")).join(" · ") : "Sem perfil"}
                     </div>
                   </div>
                   <ChevronsUpDown className="h-3.5 w-3.5 text-sidebar-foreground/60" />
