@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
 
 const ROLES = ["admin", "gestor", "fiscal", "analista", "fornecedor"] as const;
 
@@ -12,20 +13,21 @@ export const Route = createFileRoute("/_app/admin")({ component: Page });
 
 function Page() {
   const qc = useQueryClient();
-  const { data = [] } = useQuery({
+  const { data = [], error: usersError, refetch } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
-      const { data: profiles } = await supabase.from("profiles").select("*");
-      const { data: roles } = await supabase.from("user_roles").select("*");
+      const { data: profiles, error: e1 } = await supabase.from("profiles").select("*");
+      if (e1) throw e1;
+      const { data: roles, error: e2 } = await supabase.from("user_roles").select("*");
+      if (e2) throw e2;
       return (profiles ?? []).map(p => ({ ...p, roles: (roles ?? []).filter(r => r.user_id === p.id).map(r => r.role) }));
     },
   });
 
   const setRole = useMutation({
     mutationFn: async ({ user_id, role }: { user_id: string; role: string }) => {
-      await supabase.from("user_roles").delete().eq("user_id", user_id);
-      const { error } = await supabase.from("user_roles").insert({ user_id, role: role as any });
-      if (error) throw error;
+      const { error } = await supabase.rpc("set_user_role", { _user_id: user_id, _role: role as (typeof ROLES)[number] });
+      if (error) throw new Error(error.message);
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["users"] }); toast.success("Perfil atualizado"); },
     onError: (e: Error) => toast.error(e.message),
@@ -34,6 +36,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <header className="min-w-0"><h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Usuários e Permissões</h1><p className="text-xs text-muted-foreground sm:text-sm">Gerencie perfis de acesso (acesso restrito a admins)</p></header>
+      {usersError && <QueryErrorCard error={usersError} onRetry={() => refetch()} />}
       <Card className="overflow-x-auto p-4">
 
         <Table>
