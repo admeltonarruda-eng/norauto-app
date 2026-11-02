@@ -160,7 +160,7 @@ const inferFzMode = (headers: string[], fileName: string, isFZ: boolean): TplMod
   const fileHint = norm(fileName);
   const hasCc = hasAnyHeader(headers, [
     "centro de custo", "cod centro de custo", "codigo centro de custo",
-    "cod centro custo", "cc hydro", "cost center", "cc",
+    "cod centro custo", "cc hydro", "cc norauto", "cost center", "cc",
   ]);
   const hasQqp = hasAnyHeader(headers, ["qqp", "linha qqp", "item qqp", "cod qqp", "codigo qqp", "linha"]);
   const hasCobranca = hasAnyHeader(headers, ["qual o tipo de cobranca", "tipo de cobranca"]);
@@ -457,7 +457,7 @@ export function BmFornImportDialog({
   const fzCols = useMemo(() => {
     const ccAuto = guess(headers, [
       "centro de custo", "cod centro de custo", "codigo centro de custo",
-      "cod centro custo", "cc hydro", "cost center", "cc",
+      "cod centro custo", "cc hydro", "cc norauto", "cost center", "cc",
     ]);
     // Modelo BOA Passagens: a coluna "Documento" representa o Centro de Custo
     const docCol = guess(headers, ["documento", "doc cliente", "doc"]);

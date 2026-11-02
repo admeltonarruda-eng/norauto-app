@@ -38,9 +38,9 @@ const BmMpsaSummary = lazy(() =>
 export const Route = createFileRoute("/_app/medicoes/$id")({
   component: Page,
   head: () => ({ meta: [
-    { title: "Detalhe da Medição | Gestão MPSA" },
-    { name: "description", content: "Conferência de boletins, rateios, glosas e validação da medição contratual MPSA." },
-    { property: "og:title", content: "Detalhe da Medição | Gestão MPSA" },
+    { title: "Detalhe da Medição | Gestão Norauto" },
+    { name: "description", content: "Conferência de boletins, rateios, glosas e validação da medição contratual Norauto." },
+    { property: "og:title", content: "Detalhe da Medição | Gestão Norauto" },
     { property: "og:description", content: "Acompanhe valores validados, boletins do fornecedor e glosas da medição." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -313,7 +313,7 @@ function Page() {
         <TabsList className="h-auto w-full justify-start gap-2 bg-transparent p-0">
           {[
             { value: "bm_forn", label: "BM - Fornecedor" },
-            { value: "bm_mpsa", label: "Boletim MPSA" },
+            { value: "bm_mpsa", label: "Boletim Norauto" },
             { value: "alloc", label: `Rateio (${allocs.length})` },
             { value: "rides", label: `Corridas (${rides.length})` },
             ...( (m as any).contracts?.numero_contrato === "4600011390" ? [{ value: "passagens", label: `Passagens (${passagens.length})` }] : [] ),

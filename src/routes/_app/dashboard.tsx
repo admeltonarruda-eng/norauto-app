@@ -15,9 +15,9 @@ export const Route = createFileRoute("/_app/dashboard")({
   component: Page,
   head: () => ({
     meta: [
-      { title: "Dashboard de Medições | Gestão MPSA" },
+      { title: "Dashboard de Medições | Gestão Norauto" },
       { name: "description", content: "Indicadores e evolução histórica das medições e contratos." },
-      { property: "og:title", content: "Dashboard de Medições | Gestão MPSA" },
+      { property: "og:title", content: "Dashboard de Medições | Gestão Norauto" },
       { property: "og:description", content: "Indicadores e evolução histórica das medições e contratos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

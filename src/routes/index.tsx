@@ -11,10 +11,10 @@ function GateFallback() {
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
-    { title: "Início | Gestão de Medições MPSA" },
-    { name: "description", content: "Acesso aos painéis de contratos e medições da Gestão MPSA." },
-    { property: "og:title", content: "Início | Gestão de Medições MPSA" },
-    { property: "og:description", content: "Acesso aos painéis de contratos e medições da Gestão MPSA." },
+    { title: "Início | Gestão de Medições Norauto" },
+    { name: "description", content: "Acesso aos painéis de contratos e medições da Gestão Norauto." },
+    { property: "og:title", content: "Início | Gestão de Medições Norauto" },
+    { property: "og:description", content: "Acesso aos painéis de contratos e medições da Gestão Norauto." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

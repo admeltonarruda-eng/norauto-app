@@ -19,10 +19,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Gestao de Medições - MPSA" },
+      { title: "Gestão de Medições - Norauto" },
       { name: "description", content: "Plataforma de gestão de medições, rateio, SLA e fluxos de aprovação para contratos de transporte executivo (táxi)." },
-      { property: "og:title", content: "Gestao de Medições - MPSA" },
-      { name: "twitter:title", content: "Gestao de Medições - MPSA" },
+      { property: "og:title", content: "Gestão de Medições - Norauto" },
+      { name: "twitter:title", content: "Gestão de Medições - Norauto" },
       { property: "og:description", content: "Plataforma de gestão de medições, rateio, SLA e fluxos de aprovação para contratos de transporte executivo (táxi)." },
       { name: "twitter:description", content: "Plataforma de gestão de medições, rateio, SLA e fluxos de aprovação para contratos de transporte executivo (táxi)." },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/1a45d44a-a6e8-4145-8033-201dd6553128" },

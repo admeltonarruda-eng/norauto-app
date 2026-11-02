@@ -48,10 +48,10 @@ const WaterfallCard = lazy(() =>
 export const Route = createFileRoute("/_app/contratos/$id")({
   component: Page,
   head: () => ({ meta: [
-    { title: "Contrato e medições | Norauto MPSA" },
-    { name: "description", content: "Acompanhe o contrato, suas medições e os valores registrados de glosa e SLA na Norauto MPSA." },
-    { property: "og:title", content: "Contrato e medições | Norauto MPSA" },
-    { property: "og:description", content: "Medições, glosas e SLA registrados por contrato na Norauto MPSA." },
+    { title: "Contrato e medições | Norauto" },
+    { name: "description", content: "Acompanhe o contrato, suas medições e os valores registrados de glosa e SLA na Norauto." },
+    { property: "og:title", content: "Contrato e medições | Norauto" },
+    { property: "og:description", content: "Medições, glosas e SLA registrados por contrato na Norauto." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
