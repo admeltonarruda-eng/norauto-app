@@ -65,8 +65,8 @@ function ApplyToMeasurement({ review, onDone }: { review: Review; onDone: () => 
   const [fim, setFim] = useState(review.extracted.periodo_fim ?? "");
   const m = useMutation({
     mutationFn: () => {
-      const v = Number(valor.replace(/\./g, "").replace(",", ".").trim() || "NaN");
-      const vv = valor.includes(",") ? v : Number(valor);
+      const t = valor.trim();
+      const vv = t.includes(",") ? Number(t.replace(/\./g, "").replace(",", ".")) : Number(t);
       if (!(vv > 0)) throw new Error("Informe o valor bruto do boletim.");
       if (!ini || !fim) throw new Error("Informe o período do boletim.");
       return apply({ data: { reviewId: review.id, valorBruto: vv, periodoInicio: ini, periodoFim: fim } });
@@ -99,6 +99,7 @@ function Page() {
   const qc = useQueryClient();
   const { isAnyRole } = useAuth();
   const canSend = isAnyRole(["fiscal", "admin", "gestor"]);
+  const canApply = isAnyRole(["fiscal", "admin", "gestor", "analista"]);
   const analyze = useServerFn(analyzeBmWithAi);
   const fileRef = useRef<HTMLInputElement>(null);
   const [contractId, setContractId] = useState("");
