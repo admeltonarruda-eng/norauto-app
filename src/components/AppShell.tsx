@@ -20,7 +20,7 @@ import {
   Receipt,
   PieChart as PieChartIcon,
 } from "lucide-react";
-import { Building2 } from "lucide-react";
+import { Building2, Bot } from "lucide-react";
 import { OrgSwitcher } from "@/components/OrgSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -101,6 +101,7 @@ const NAV: NavGroup[] = [
 const TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/contratos/painel": "Painel de contratos",
+  "/medicoes/automacao": "Medições automáticas",
   "/faturamento": "Faturamento",
   "/executivo": "Painel executivo",
   "/contratos": "Contratos",
