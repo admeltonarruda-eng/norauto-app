@@ -9,7 +9,6 @@ import {
 import { useEffect } from "react";
 import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
-import { OrganizationProvider } from "@/hooks/use-organization";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { GlobalLoadingBar } from "@/components/GlobalLoadingBar";
@@ -82,9 +81,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <OrganizationProvider>
-          <Inner />
-        </OrganizationProvider>
+        <Inner />
       </AuthProvider>
     </QueryClientProvider>
   );

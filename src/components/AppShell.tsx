@@ -20,8 +20,7 @@ import {
   Receipt,
   PieChart as PieChartIcon,
 } from "lucide-react";
-import { Building2, Bot } from "lucide-react";
-import { OrgSwitcher } from "@/components/OrgSwitcher";
+import { Bot } from "lucide-react";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
@@ -64,35 +63,43 @@ interface NavGroup {
 
 const NAV: NavGroup[] = [
   {
-    label: "Operação",
+    label: "Visão geral",
     items: [
       { to: "/executivo", label: "Painel executivo", icon: PieChartIcon },
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
-      { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
-      { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
-      { to: "/medicoes", label: "Fluxo (Kanban)", icon: KanbanSquare },
-      { to: "/medicoes/andamento", label: "Em Andamento", icon: CalendarClock },
-      { to: "/contratos", label: "Contratos", icon: FileText },
       { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
-      { to: "/faturamento", label: "Faturamento", icon: Receipt },
-      { to: "/assistente", label: "Assistente IA", icon: Brain },
     ],
   },
   {
-    label: "Desempenho",
+    label: "Medições",
     items: [
+      { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
+      { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
+      { to: "/medicoes", label: "Fluxo (Kanban)", icon: KanbanSquare },
+      { to: "/medicoes/andamento", label: "Em andamento", icon: CalendarClock },
+      { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
+    ],
+  },
+  {
+    label: "Contratos e faturamento",
+    items: [
+      { to: "/contratos", label: "Contratos", icon: FileText },
+      { to: "/faturamento", label: "Faturamento", icon: Receipt },
       { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
+    ],
+  },
+  {
+    label: "Controle",
+    items: [
       { to: "/sla", label: "SLA / Avaliação", icon: Award },
       { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
-      { to: "/inteligencia", label: "Inteligência IA", icon: Brain, roles: ["admin"] },
+      { to: "/assistente", label: "Assistente IA", icon: Brain },
     ],
   },
   {
     label: "Administração",
     items: [
       { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
-      { to: "/empresa", label: "Empresa & Filiais", icon: Building2 },
       { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
     ],
   },
@@ -112,8 +119,6 @@ const TITLES: Record<string, string> = {
   "/auditoria": "Auditoria de Medições",
   "/regras": "Regras de Medição",
   "/admin": "Usuários",
-  "/empresa": "Empresa & Filiais",
-  "/inteligencia": "Inteligência Operacional",
   "/assistente": "Assistente IA",
 };
 
@@ -315,7 +320,6 @@ function TopBar() {
           );
         })}
       </nav>
-      <OrgSwitcher />
       <NotificationCenter />
     </header>
 
