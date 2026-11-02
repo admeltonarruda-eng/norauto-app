@@ -15,8 +15,7 @@ type Item = { id: string; title: string; sub: string; to: string; params?: Recor
 
 /** Central de pendências: contagem real carregada ao abrir o sistema (atualiza a cada 5 minutos). */
 export function NotificationCenter() {
-  const { isAnyRole, hasRole, user } = useAuth();
-  const isAdmin = hasRole("admin");
+  const { isAnyRole, user } = useAuth();
   const [open, setOpen] = useState(false);
   const hoje = hojeIso();
 
