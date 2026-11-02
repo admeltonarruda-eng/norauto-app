@@ -14,11 +14,9 @@ import {
   Brain,
   TrendingUp,
   Search,
-  CalendarClock,
   Sparkles,
   Gauge,
   Receipt,
-  PieChart as PieChartIcon,
 } from "lucide-react";
 import { Bot } from "lucide-react";
 import { CommandPalette } from "@/components/CommandPalette";
