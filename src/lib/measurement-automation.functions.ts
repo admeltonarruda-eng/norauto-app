@@ -157,7 +157,13 @@ export const applyBmmPdfToMeasurement = createServerFn({ method: "POST" })
       status: achados.some((a) => a.severidade === "alerta") ? "pendente" : "resolvido",
       summary: `BMM ${data.bmm.bmNumero || ""} (PDF) lançado: ${data.bmm.itens.length} linha(s), total R$ ${valor.toFixed(2)}.`,
       extracted: data.bmm as never,
-      issues: achados.map((a) => ({ ...a, origem: "regra" })) as never,
+      issues: achados.map((a, i) => ({
+        id: `p${i + 1}`, origem: "regra", severidade: a.severidade,
+        categoria: a.tipo === "periodo" || a.tipo === "competencia" ? "periodo" : a.tipo === "placa_duplicada" ? "duplicidade" : a.tipo === "cnpj" || a.tipo === "contrato" ? "documento" : "valor",
+        titulo: a.mensagem.length > 90 ? `${a.mensagem.slice(0, 87)}…` : a.mensagem,
+        detalhe: a.mensagem, esperado: null, encontrado: null, acao: a.acao, responsavel: "fiscal",
+        resolvido: a.severidade === "info",
+      })) as never,
       ai_model: null, created_by: userId,
     }).select("id").single();
     if (rErr) throw new Error(rErr.message);
