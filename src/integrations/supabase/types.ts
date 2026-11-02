@@ -1223,8 +1223,10 @@ export type Database = {
           rules_override: Json
           situacao_reajuste: string | null
           status: string
+          termino_aditivo_importado: string | null
           termino_aditivo_vigente: string | null
           termos_aditivos: number | null
+          termos_aditivos_importados: number | null
           tipo_locacao: string | null
           uf: string | null
           unidade_negocio: string | null
@@ -1264,8 +1266,10 @@ export type Database = {
           rules_override?: Json
           situacao_reajuste?: string | null
           status?: string
+          termino_aditivo_importado?: string | null
           termino_aditivo_vigente?: string | null
           termos_aditivos?: number | null
+          termos_aditivos_importados?: number | null
           tipo_locacao?: string | null
           uf?: string | null
           unidade_negocio?: string | null
@@ -1305,8 +1309,10 @@ export type Database = {
           rules_override?: Json
           situacao_reajuste?: string | null
           status?: string
+          termino_aditivo_importado?: string | null
           termino_aditivo_vigente?: string | null
           termos_aditivos?: number | null
+          termos_aditivos_importados?: number | null
           tipo_locacao?: string | null
           uf?: string | null
           unidade_negocio?: string | null
