@@ -221,16 +221,9 @@ function Page() {
       if (!m) return;
       const step = NEXT[m.status];
       if (!step) return;
-      const ts = new Date().toISOString();
-      const stamps: Record<string, string> = {};
-      if (m.status === "rascunho") stamps.enviado_em = ts;
-      if (m.status === "em_validacao_fiscal") stamps.validado_fiscal_em = ts;
-      if (m.status === "em_rateio_analista") stamps.ratificado_analista_em = ts;
-      if (m.status === "aprovacao_gestor") stamps.aprovado_gestor_em = ts;
-      const { error } = await supabase.from("measurements").update({ status: step.next as any, ...stamps }).eq("id", id);
-      if (error) throw error;
+      await changeMeasurementStatus(id, step.next as FlowStatus);
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["m", id] }); toast.success("Status atualizado"); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["m", id] }); qc.invalidateQueries({ queryKey: ["status-history", id] }); toast.success("Status atualizado"); },
     onError: (e: Error) => toast.error(e.message),
   });
 

@@ -323,11 +323,9 @@ function Page() {
 
   const reopenMeasurement = useMutation({
     mutationFn: async (measurementId: string) => {
-      const { error } = await supabase
-        .from("measurements")
-        .update({ status: "rascunho" })
-        .eq("id", measurementId);
-      if (error) throw error;
+      const motivo = askReason("Motivo para reabrir a medição (fica registrado no histórico):");
+      if (!motivo) throw new Error("Reabertura cancelada: informe o motivo.");
+      await changeMeasurementStatus(measurementId, "rascunho", motivo);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["measurements", id] });

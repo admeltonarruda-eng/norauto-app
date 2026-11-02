@@ -124,10 +124,7 @@ function Page() {
     mutationFn: async () => {
       const s = m && NEXT[m.status];
       if (!s) return;
-      const patch: Record<string, string> = { status: s.next };
-      if (s.stamp) patch[s.stamp] = new Date().toISOString();
-      const { error } = await supabase.from("measurements").update(patch as any).eq("id", measurementId);
-      if (error) throw error;
+      await changeMeasurementStatus(measurementId, s.next as FlowStatus);
     },
     onSuccess: () => { refresh(); toast.success("Etapa concluída"); },
     onError: (e: Error) => toast.error(e.message),
