@@ -25,11 +25,12 @@ export const Route = createFileRoute("/api/public/n8n/billing/digest")({
         if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: JSON_CORS });
 
         type Linha = { cliente: string; frente: string; contrato: string; status: string; data: string | null; valor: number | null };
-        const porResp = new Map<string, { responsavel: string; emitir_hoje_amanha: Linha[]; atrasados: Linha[]; pagamentos_vencidos: Linha[] }>();
+        type Grupo = { responsavel: string; emitir_hoje_amanha: Linha[]; atrasados: Linha[]; pagamentos_vencidos: Linha[] };
+        const porResp = new Map<string, Grupo>();
         for (const c of (data ?? []) as any[]) {
           const st = billingStatus(c, hoje);
           const resp = c.billing_fronts?.responsavel ?? "Sem responsável";
-          const g = porResp.get(resp) ?? { responsavel: resp, emitir_hoje_amanha: [], atrasados: [], pagamentos_vencidos: [] };
+          const g: Grupo = porResp.get(resp) ?? { responsavel: resp, emitir_hoje_amanha: [], atrasados: [], pagamentos_vencidos: [] };
           const linha: Linha = {
             cliente: c.billing_fronts?.contracts?.contratada ?? "",
             frente: c.billing_fronts?.nome ?? "",
