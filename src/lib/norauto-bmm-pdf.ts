@@ -111,8 +111,8 @@ const LABELS: Record<string, keyof NorautoBmm> = {
 };
 
 const labelOf = (s: string): keyof NorautoBmm | null => {
-  const t = strip(s).replace(/[º°ºª:]/g, "").replace(/\s+N[O0]?\.?$/, " N").trim();
-  for (const [k, v] of Object.entries(LABELS)) if (t === k || t === `${k}O`) return v;
+  const t = strip(s).replace(/[’`´]/g, "'").replace(/[º°ª:]/g, "").replace(/\s+N[O0]?\.?$/, " N").trim();
+  for (const [k, v] of Object.entries(LABELS)) if (t === k) return v;
   return null;
 };
 
@@ -133,9 +133,8 @@ export function parseNorautoBmm(lines: PdfLine[]): NorautoBmm | null {
   const headerIdx = lines.findIndex((l) => l.cells.some((c) => /TOTAL\s+A\s+PAGAR/.test(strip(c.s))));
   const contratoIdx = lines.findIndex((l) => l.cells.some((c) => labelOf(c.s) === "numeroContrato"));
 
-  // Campos do cabeçalho: valor = célula à direita do rótulo (ou próxima linha, mesma coluna, se vazia).
-  const pending: { field: keyof NorautoBmm; x: number }[] = [];
-  for (let i = 0; i < headerIdx; i++) {
+  // Campos do cabeçalho: o valor é a célula logo à direita do rótulo, na mesma linha.
+  for (let i = 0; i < Math.max(headerIdx, 0); i++) {
     const cells = lines[i].cells;
     for (let c = 0; c < cells.length; c++) {
       const field = labelOf(cells[c].s);
@@ -144,17 +143,6 @@ export function parseNorautoBmm(lines: PdfLine[]): NorautoBmm | null {
       if (next && !labelOf(next.s)) {
         if (field !== "cliente") assign(bmm, field, next.s);
         c++;
-      } else if (field !== "cliente") {
-        pending.push({ field, x: cells[c].x });
-      }
-    }
-    // Valores que o PDF desenhou 1–8 pontos abaixo do rótulo (ex.: "MÊS DE EXECUÇÃO" → "OUTUBRO").
-    for (const p of [...pending]) {
-      if (lines[i].cells.some((c) => labelOf(c.s) === p.field)) continue;
-      const lone = lines[i].cells.find((c) => c.x > p.x && !labelOf(c.s));
-      if (lone && lines[i].cells.length === 1) {
-        if (!(bmm[p.field] as unknown)) assign(bmm, p.field, lone.s);
-        pending.splice(pending.indexOf(p), 1);
       }
     }
   }
