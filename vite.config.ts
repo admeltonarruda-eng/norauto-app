@@ -23,7 +23,6 @@ export default defineConfig({
         // Pin entities to the hoisted 4.5.0 copy (nested v7 breaks e-mail rendering in SSR).
         "entities/lib/decode.js": path.resolve(process.cwd(), "node_modules/entities/lib/decode.js"),
         "entities/lib/encode.js": path.resolve(process.cwd(), "node_modules/entities/lib/encode.js"),
-        entities: path.resolve(process.cwd(), "node_modules/entities"),
       },
     },
   },
