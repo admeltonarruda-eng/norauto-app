@@ -283,7 +283,7 @@ function HydroIPForm({ measurement, rules, onSaved }: { measurement: MeasOpt; ru
   return (
     <div className="space-y-4">
       <Card className="p-3 text-xs">
-        <div className="font-semibold">Modelo Hydro/MPSA — REF_12.03.013</div>
+        <div className="font-semibold">Modelo Norauto/MPSA — REF_12.03.013</div>
         <div className="text-muted-foreground">Informe o número de ocorrências observadas no período por item. Itens acima da tolerância contam como Não Conformidade (NC).</div>
       </Card>
 

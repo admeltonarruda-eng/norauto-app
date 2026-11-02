@@ -45,7 +45,7 @@ const TEMPLATES: Record<TplKind, { url: string; label: string; desc: string }> =
   },
   notinhas: {
     url: "/templates/MODELO_NOTINHAS_ARAUJO_4600011880.xlsx",
-    label: "Notinhas / Despesas (HYDRO)",
+    label: "Notinhas / Despesas (NORAUTO)",
     desc: "Despesas avulsas — fora do QQP, vão para a base de despesas da medição.",
   },
 };
@@ -351,7 +351,7 @@ export function BmAraujoImportDialog({
       const labelMap: Record<TplKind, string> = {
         efetivo: "Efetivo Contratual",
         he: "Hora Extra",
-        notinhas: "Notinhas / Despesas (HYDRO)",
+        notinhas: "Notinhas / Despesas (NORAUTO)",
       };
       if (detected && detected !== kind) {
         toast.error(

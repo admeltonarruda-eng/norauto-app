@@ -209,7 +209,7 @@ const getWorkbookSheets = async (buffer: ArrayBuffer): Promise<WorkbookSheet[]> 
     .filter((sheet) => Boolean(sheet.name));
 };
 
-/** Lê o valor "R$ Aplicado SLA" da aba "Aplicação em SLA" do BM Hydro para a competência. */
+/** Lê o valor "R$ Aplicado SLA" da aba "Aplicação em SLA" do BM Norauto para a competência. */
 export const readHydroSla = (rows: unknown[][], competencia?: string | null) => {
   const { monthKey, year } = getCompetenciaParts(competencia);
   const month = monthKey ? monthKeys.indexOf(monthKey) + 1 : 0;
@@ -244,13 +244,13 @@ export const readHydroSla = (rows: unknown[][], competencia?: string | null) => 
   return { found: false, valor: 0 };
 };
 
-/** Registra o SLA do BM Hydro como avaliação da medição (o recálculo do banco usa o percentual). */
+/** Registra o SLA do BM Norauto como avaliação da medição (o recálculo do banco usa o percentual). */
 const applyHydroSla = async (measurementId: string, contractId: string, competencia: string, valor: number, sheet: string) => {
   const { data: items, error: e1 } = await supabase.from("measurement_items").select("valor").eq("measurement_id", measurementId);
   if (e1) throw e1;
   const base = round3((items ?? []).reduce((s, r) => s + Number(r.valor ?? 0), 0));
   const pct = base > 0 ? (valor / base) * 100 : 0;
-  const label = "BM Hydro · Aplicação em SLA";
+  const label = "BM Norauto · Aplicação em SLA";
   const { error: e2 } = await supabase.from("sla_evaluations").delete().eq("measurement_id", measurementId).eq("classificacao", label);
   if (e2) throw e2;
   if (valor <= 0) {
@@ -469,7 +469,7 @@ export function MedicaoCompletaImportDialog({
       if (error) throw error;
       if (slaHydro?.found) {
         setProgress(85);
-        setProgressLabel("Aplicando o SLA do BM Hydro");
+        setProgressLabel("Aplicando o SLA do BM Norauto");
         await applyHydroSla(measurementId, contractId, competencia ?? "", slaHydro.valor, slaHydro.sheet);
       }
       setProgress(92);
@@ -652,7 +652,7 @@ export function MedicaoCompletaImportDialog({
           )}
           {slaHydro && (
             <div className="rounded-md border bg-muted/30 p-3 text-sm">
-              <span className="font-medium">SLA do BM Hydro (aba “{slaHydro.sheet}”): </span>
+              <span className="font-medium">SLA do BM Norauto (aba “{slaHydro.sheet}”): </span>
               {slaHydro.found
                 ? <b className="tabular-nums text-destructive">R$ {slaHydro.valor.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</b>
                 : <span className="text-muted-foreground">competência não encontrada — SLA não será alterado.</span>}

@@ -216,7 +216,7 @@ export function RulesEditor({ rules, onChange }: { rules: MeasurementRules; onCh
               </Select>
               <p className="mt-1 text-[11px] text-muted-foreground">
                 {rules.sla.modelo === "hydro_ip"
-                  ? "Modelo Hydro/MPSA: cada indicador tem itens com tolerância. % NC define a nota (0–10), e a faixa correspondente aplica o fator de correção."
+                  ? "Modelo Norauto/MPSA: cada indicador tem itens com tolerância. % NC define a nota (0–10), e a faixa correspondente aplica o fator de correção."
                   : "Modelo simples: cada indicador recebe uma nota de 0–100, ponderada pelos pesos; o score final cai em uma faixa de glosa."}
               </p>
             </div>

@@ -1314,7 +1314,7 @@ export function BmFornImportDialog({
         if (error) throw error;
         await Promise.all(["mi", "m", "expenses", "measurements", "all-measurements"].map((key) => qc.invalidateQueries({ queryKey: [key, ...(["mi", "m", "expenses"].includes(key) ? [measurementId] : [])] })));
         onImported();
-        toast.success("Boletim, despesas e glosa do fornecedor lançados. SLA e Rateio Hydro preservados.");
+        toast.success("Boletim, despesas e glosa do fornecedor lançados. SLA e Rateio Norauto preservados.");
         setSupplierClosing(null); setOpen(false);
       } catch (error) { toast.error(error instanceof Error ? error.message : "Falha ao lançar a medição."); }
       finally { setBusy(false); }
@@ -1914,7 +1914,7 @@ export function BmFornImportDialog({
                 <div><dt className="text-xs text-muted-foreground">Despesas autorizadas</dt><dd className="font-semibold">{supplierClosing.expenses.length} · {round3(supplierClosing.expenses.reduce((s, r) => s + r.valor, 0)).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 3 })}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Glosa de diárias · fornecedor</dt><dd className="font-semibold text-destructive">{supplierClosing.glosa.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 3 })}</dd></div>
               </dl>
-              <p className="text-xs text-muted-foreground">SLA e Rateio: mantidos conforme o BM Hydro. Medição permanece aberta para conferência.</p>
+              <p className="text-xs text-muted-foreground">SLA e Rateio: mantidos conforme o BM Norauto. Medição permanece aberta para conferência.</p>
               <Button disabled={busy} onClick={() => importAll()}>
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{busy ? "Lançando…" : "Lançar boletim e despesas"}
               </Button>

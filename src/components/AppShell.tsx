@@ -1,3 +1,4 @@
+import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard,
@@ -120,12 +121,12 @@ function AppSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex items-center gap-3 px-2 py-2">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
-            <Truck className="h-5 w-5" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-background shadow-sm">
+            <img src={logoNorauto.url} alt="Norauto" className="h-full w-full object-contain" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <div className="font-display text-base leading-tight text-sidebar-foreground">Hydro · Gestão</div>
+              <div className="font-display text-base leading-tight text-sidebar-foreground">Norauto · Gestão</div>
               <div className="truncate text-[11px] uppercase tracking-wider text-sidebar-foreground/60">Medições & SLA</div>
             </div>
           )}
@@ -250,7 +251,7 @@ function TopBar() {
         {/* Breadcrumbs ocupam linha extra em mobile; ocultos abaixo de 360px reais */}
         <nav aria-label="breadcrumb" className="hidden items-center gap-1 text-[11px] text-muted-foreground sm:flex">
           <Link to="/dashboard" className="font-medium uppercase tracking-widest hover:text-foreground">
-            Hydro
+            Norauto
           </Link>
           {crumbs.map((c, i) => (
             <span key={c.to} className="flex items-center gap-1">
