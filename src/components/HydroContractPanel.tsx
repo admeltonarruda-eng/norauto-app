@@ -608,7 +608,7 @@ function HydroSelect({ label, value, onChange, options }: {
 
 function ChartCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <Card className="p-4 xl:p-6" style={{ background: "#FFFDFA", borderColor: HYDRO.sandDark }}>
+    <Card className="p-4 xl:p-6" style={{ background: "#FFFFFF", borderColor: HYDRO.sandDark }}>
       <div className="mb-3 flex items-center gap-2 xl:mb-4">
         <span className="h-5 w-1 rounded-sm xl:h-6" style={{ background: HYDRO.red }} />
         <div className="min-w-0 flex-1">
@@ -632,7 +632,7 @@ function HydroKpi({
   label: string; value: string; hint?: string; progress?: number; color: string; small?: boolean;
 }) {
   return (
-    <Card className="overflow-hidden p-4 xl:p-5" style={{ background: "#FFFDFA", borderColor: HYDRO.sandDark }}>
+    <Card className="overflow-hidden p-4 xl:p-5" style={{ background: "#FFFFFF", borderColor: HYDRO.sandDark }}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[11px] font-semibold uppercase tracking-wider xl:text-xs" style={{ color: HYDRO.mute }}>{label}</div>

@@ -1,11 +1,11 @@
 {
-  "asset_id": "04d2304a-a8bc-4ffb-b95b-de2a96b9274a",
-  "content_type": "image/png",
-  "created_at": "2026-11-02T00:03:02Z",
-  "original_filename": "logo_norauto.png",
+  "version": 1,
+  "asset_id": "31dcfa4c-0d11-4fb2-a8af-02754e238a8e",
   "project_id": "7442cb36-1478-4ad0-97b5-753fc009d390",
-  "r2_key": "a/v1/7442cb36-1478-4ad0-97b5-753fc009d390/04d2304a-a8bc-4ffb-b95b-de2a96b9274a/logo_norauto.png",
+  "url": "/__l5e/assets-v1/31dcfa4c-0d11-4fb2-a8af-02754e238a8e/logo_norauto.png",
+  "r2_key": "a/v1/7442cb36-1478-4ad0-97b5-753fc009d390/31dcfa4c-0d11-4fb2-a8af-02754e238a8e/logo_norauto.png",
+  "original_filename": "logo_norauto.png",
   "size": 17684,
-  "url": "/__l5e/assets-v1/04d2304a-a8bc-4ffb-b95b-de2a96b9274a/logo_norauto.png",
-  "version": 1
+  "content_type": "image/png",
+  "created_at": "2026-11-02T20:23:55Z"
 }
