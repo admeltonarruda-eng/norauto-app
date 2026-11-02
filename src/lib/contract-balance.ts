@@ -10,7 +10,7 @@
  *   baixo (disponível < 10% do valor atual) ou ok. Prazo encerrado/indeterminado não gera alerta de prazo.
  */
 import { diffDias } from "./billing-status";
-import { MES_MEDIO_DIAS } from "./contract-revenue";
+import { fimDoPrazo, MES_MEDIO_DIAS, valorContratado } from "./contract-revenue";
 
 export const SALDO_BAIXO_PCT = 0.1;
 
@@ -102,3 +102,42 @@ export const precisaAtencao = (a: AlertaSaldo) => a === "sem_saldo" || a === "in
 /** Soma os aditivos de valor (acréscimos positivos, supressões negativas). */
 export const somaAditivos = (aditivos: { valor_acrescimo: number | null }[]) =>
   r2(aditivos.reduce((s, a) => s + num(a.valor_acrescimo), 0));
+
+/** Linhas cruas da carteira para calcular o saldo de vários contratos de uma vez. */
+export interface CarteiraRows {
+  contracts: { id: string; numero_contrato: string; contratada: string; status: string; data_inicio: string; data_vencimento: string; termino_aditivo_vigente: string | null; prazo_indeterminado: boolean; vigencia_meses: number | null }[];
+  fronts: { contract_id: string; ativo: boolean; valor_mensal_medio: number | null; valor_contratual: number | null }[];
+  qqp: { contract_id: string; quantidade_contratada: number | null; quantidade_aditivo: number | null; preco_unitario: number | null; preco_unitario_aditivo: number | null }[];
+  meds: { contract_id: string; status: string; valor_liquido: number | null; valor_bruto: number | null }[];
+  aditivos: { contract_id: string; valor_acrescimo: number | null }[];
+}
+
+/** Saldo físico de cada contrato não vencido (faturado não entra no alerta). */
+export function saldosDaCarteira(rows: CarteiraRows, hoje: string) {
+  const by = <T extends { contract_id: string }>(xs: T[]) => {
+    const m = new Map<string, T[]>();
+    xs.forEach((x) => m.set(x.contract_id, [...(m.get(x.contract_id) ?? []), x]));
+    return m;
+  };
+  const fr = by(rows.fronts), qq = by(rows.qqp), md = by(rows.meds), ad = by(rows.aditivos);
+  return rows.contracts
+    .filter((c) => c.status !== "vencido")
+    .map((c) => {
+      const mensalRef = (fr.get(c.id) ?? []).filter((f) => f.ativo).reduce((s, f) => s + num(f.valor_mensal_medio ?? f.valor_contratual), 0);
+      const qqpTotal = (qq.get(c.id) ?? []).reduce((s, r) => s + num(r.quantidade_contratada) * num(r.preco_unitario) + num(r.quantidade_aditivo) * num(r.preco_unitario_aditivo ?? r.preco_unitario), 0);
+      const ms = md.get(c.id) ?? [];
+      const soma = (st: (s: string) => boolean, k: "valor_liquido" | "valor_bruto" = "valor_liquido") => ms.filter((m) => st(m.status)).reduce((s, m) => s + num(m[k]), 0);
+      const saldo = saldoDoContrato({
+        contratadoBase: valorContratado(c, qqpTotal, mensalRef).valor,
+        aditivosValor: somaAditivos(ad.get(c.id) ?? []),
+        aprovadoLiquido: soma((s) => s === "aprovado"),
+        emAprovacaoLiquido: soma((s) => s !== "aprovado" && s !== "rascunho" && s !== "rejeitado"),
+        provisionado: soma((s) => s === "rascunho", "valor_bruto"),
+        faturado: 0,
+        mensalRef,
+        fimPrazo: fimDoPrazo(c),
+        hoje,
+      });
+      return { contrato: c, saldo };
+    });
+}
