@@ -35,6 +35,7 @@ import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
 import { Route as ApiPublicN8nContractsExpiringRouteImport } from './routes/api/public/n8n/contracts.expiring'
 import { Route as ApiPublicN8nMeasurementsPendingRouteImport } from './routes/api/public/n8n/measurements.pending'
@@ -170,6 +171,12 @@ const ApiPublicJobsMedicoesAutomaticasRoute =
     path: '/api/public/jobs/medicoes-automaticas',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicN8nBillingDigestRoute =
   ApiPublicN8nBillingDigestRouteImport.update({
     id: '/api/public/n8n/billing/digest',
@@ -215,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
   '/api/public/n8n/measurements/pending': typeof ApiPublicN8nMeasurementsPendingRoute
@@ -245,6 +253,7 @@ export interface FileRoutesByTo {
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
   '/api/public/n8n/measurements/pending': typeof ApiPublicN8nMeasurementsPendingRoute
@@ -277,6 +286,7 @@ export interface FileRoutesById {
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
   '/api/public/n8n/measurements/pending': typeof ApiPublicN8nMeasurementsPendingRoute
@@ -309,6 +319,7 @@ export interface FileRouteTypes {
     | '/medicoes/'
     | '/orcamento/'
     | '/api/public/jobs/medicoes-automaticas'
+    | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
     | '/api/public/n8n/measurements/pending'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/medicoes'
     | '/orcamento'
     | '/api/public/jobs/medicoes-automaticas'
+    | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
     | '/api/public/n8n/measurements/pending'
@@ -370,6 +382,7 @@ export interface FileRouteTypes {
     | '/_app/medicoes/'
     | '/_app/orcamento/'
     | '/api/public/jobs/medicoes-automaticas'
+    | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
     | '/api/public/n8n/measurements/pending'
@@ -381,6 +394,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
   ApiPublicN8nContractsExpiringRoute: typeof ApiPublicN8nContractsExpiringRoute
   ApiPublicN8nMeasurementsPendingRoute: typeof ApiPublicN8nMeasurementsPendingRoute
@@ -570,6 +584,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsMedicoesAutomaticasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/n8n/billing/digest': {
       id: '/api/public/n8n/billing/digest'
       path: '/api/public/n8n/billing/digest'
@@ -650,6 +671,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ApiChatRoute: ApiChatRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,
   ApiPublicN8nContractsExpiringRoute: ApiPublicN8nContractsExpiringRoute,
   ApiPublicN8nMeasurementsPendingRoute: ApiPublicN8nMeasurementsPendingRoute,
