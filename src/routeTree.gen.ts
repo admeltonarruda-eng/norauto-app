@@ -26,6 +26,7 @@ import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
+import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
 import { Route as ApiPublicN8nContractsExpiringRouteImport } from './routes/api/public/n8n/contracts.expiring'
@@ -115,6 +116,11 @@ const AppMedicoesAndamentoRoute = AppMedicoesAndamentoRouteImport.update({
   path: '/medicoes/andamento',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMedicoesProcessoRoute = AppMedicoesProcessoRouteImport.update({
+  id: '/medicoes/processo',
+  path: '/medicoes/processo',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOrcamentoIndexRoute = AppOrcamentoIndexRouteImport.update({
   id: '/orcamento/',
   path: '/orcamento/',
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/contratos/$id': typeof AppContratosIdRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
+  '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/contratos/': typeof AppContratosIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/contratos/$id': typeof AppContratosIdRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
+  '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/contratos': typeof AppContratosIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/_app/contratos/$id': typeof AppContratosIdRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
+  '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/contratos/$id'
     | '/medicoes/$id'
     | '/medicoes/andamento'
+    | '/medicoes/processo'
     | '/orcamento/$id'
     | '/contratos/'
     | '/medicoes/'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/contratos/$id'
     | '/medicoes/$id'
     | '/medicoes/andamento'
+    | '/medicoes/processo'
     | '/orcamento/$id'
     | '/contratos'
     | '/medicoes'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/_app/contratos/$id'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
+    | '/_app/medicoes/processo'
     | '/_app/orcamento/$id'
     | '/_app/contratos/'
     | '/_app/medicoes/'
@@ -406,6 +418,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMedicoesAndamentoRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/medicoes/processo': {
+      id: '/_app/medicoes/processo'
+      path: '/medicoes/processo'
+      fullPath: '/medicoes/processo'
+      preLoaderRoute: typeof AppMedicoesProcessoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/orcamento/': {
       id: '/_app/orcamento/'
       path: '/orcamento'
@@ -449,6 +468,7 @@ interface AppRouteChildren {
   AppContratosIdRoute: typeof AppContratosIdRoute
   AppMedicoesIdRoute: typeof AppMedicoesIdRoute
   AppMedicoesAndamentoRoute: typeof AppMedicoesAndamentoRoute
+  AppMedicoesProcessoRoute: typeof AppMedicoesProcessoRoute
   AppOrcamentoIdRoute: typeof AppOrcamentoIdRoute
   AppContratosIndexRoute: typeof AppContratosIndexRoute
   AppMedicoesIndexRoute: typeof AppMedicoesIndexRoute
@@ -467,6 +487,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppContratosIdRoute: AppContratosIdRoute,
   AppMedicoesIdRoute: AppMedicoesIdRoute,
   AppMedicoesAndamentoRoute: AppMedicoesAndamentoRoute,
+  AppMedicoesProcessoRoute: AppMedicoesProcessoRoute,
   AppOrcamentoIdRoute: AppOrcamentoIdRoute,
   AppContratosIndexRoute: AppContratosIndexRoute,
   AppMedicoesIndexRoute: AppMedicoesIndexRoute,
