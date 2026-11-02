@@ -19,9 +19,9 @@ import {
 
 export const Route = createFileRoute("/_app/inteligencia")({
   head: () => ({ meta: [
-    { title: "Inteligência Operacional | Gestão MPSA" },
+    { title: "Inteligência Operacional | Gestão Norauto" },
     { name: "description", content: "Anomalias e acompanhamento dos processos de medições." },
-    { property: "og:title", content: "Inteligência Operacional | Gestão MPSA" },
+    { property: "og:title", content: "Inteligência Operacional | Gestão Norauto" },
     { property: "og:description", content: "Anomalias e acompanhamento dos processos de medições." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

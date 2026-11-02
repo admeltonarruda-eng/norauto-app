@@ -69,7 +69,7 @@ export const DEFAULT_RULES: MeasurementRules = {
   fluxo_aprovacao: { etapas: ["fiscal", "analista", "gestor"] },
 };
 
-/** Modelo Norauto/MPSA — REF_12.03.013 (Lotus) — IP de 0 a 10 com fator de correção.
+/** Modelo Norauto — REF_12.03.013 (Lotus) — IP de 0 a 10 com fator de correção.
  *  Itens, pesos, faixas e tolerâncias conforme planilha oficial do contrato 4600011880. */
 export const HYDRO_MPSA_RULES: MeasurementRules = {
   ...DEFAULT_RULES,
@@ -116,7 +116,7 @@ export const HYDRO_MPSA_RULES: MeasurementRules = {
           { codigo: "QS1", descricao: "Pontualidade no cumprimento dos horários de atendimentos as viagens.", tolerancia: 0.98, unidade: "percentual", direcao: "min" },
           { codigo: "QS2", descricao: "Aderência ao cronograma mensal de manutenções de veículos.",          tolerancia: 1.00, unidade: "percentual", direcao: "min" },
           { codigo: "QS3", descricao: "Mapeamento de comportamentos indevidos em viagens.",                  tolerancia: 0 },
-          { codigo: "QS4", descricao: "Satisfação da Hydro quanto a limpeza interna da frota de veículos.",  tolerancia: 1.00, unidade: "percentual", direcao: "min" },
+          { codigo: "QS4", descricao: "Satisfação da Norauto quanto a limpeza interna da frota de veículos.",  tolerancia: 1.00, unidade: "percentual", direcao: "min" },
         ],
       },
       {
@@ -132,9 +132,9 @@ export const HYDRO_MPSA_RULES: MeasurementRules = {
       {
         codigo: "IN", descricao: "Infra-Estrutura Operacional", peso: 20,
         items: [
-          { codigo: "IN1", descricao: "Veículos em desconformidade com normas internas da Hydro por responsabilidade da contratada.", tolerancia: 0 },
+          { codigo: "IN1", descricao: "Veículos em desconformidade com normas internas da Norauto por responsabilidade da contratada.", tolerancia: 0 },
           { codigo: "IN2", descricao: "Utilização dos recursos da contratante para fins pessoais.", tolerancia: 0 },
-          { codigo: "IN3", descricao: "Não preservação das instalações e dos equipamentos cedidos em comodato pela Hydro.", tolerancia: 0 },
+          { codigo: "IN3", descricao: "Não preservação das instalações e dos equipamentos cedidos em comodato pela Norauto.", tolerancia: 0 },
         ],
       },
     ],
@@ -153,14 +153,14 @@ export function mergeRules(partial: Partial<MeasurementRules> | null | undefined
 }
 
 export const FORMULA_LABELS: Record<ValorItemFormula, string> = {
-  min_total_fiscal: "MÍNIMO entre VALOR TOTAL e TOTAL FISCAL (padrão MPSA)",
+  min_total_fiscal: "MÍNIMO entre VALOR TOTAL e TOTAL FISCAL (padrão Norauto)",
   valor_total: "Apenas VALOR TOTAL",
   total_fiscal: "Apenas TOTAL FISCAL",
 };
 
 export const SLA_MODELO_LABELS: Record<SlaModelo, string> = {
   score_simples: "Score simples (0–100) com faixas de glosa",
-  hydro_ip: "Hydro / MPSA — Índice de Performance (IP 0–10) com itens e tolerância",
+  hydro_ip: "Norauto — Índice de Performance (IP 0–10) com itens e tolerância",
 };
 
 export function useContractRules(contractId: string | undefined) {

@@ -13,22 +13,22 @@ import { compareQqp } from "@/lib/compare-qqp";
 import { ChartScroller } from "@/components/ChartScroller";
 
 /**
- * Painel institucional padrão Hydro — aplicado a TODOS os contratos.
- * Paleta fiel ao dashboard corporativo Hydro (terracota + teal + areia + grafite).
+ * Painel institucional padrão Norauto — aplicado a TODOS os contratos.
+ * Paleta fiel ao identidade Norauto (azul marinho + amarelo).
  */
 
 const HYDRO = {
-  red: "#B5341E",
-  redDark: "#7E2414",
-  redSoft: "#E8B7A8",
-  teal: "#3E8C8C",
-  tealDark: "#2A6363",
-  sand: "#F6EFE6",
-  sandDark: "#E8DBC8",
-  graphite: "#2B2B2B",
-  ink: "#3F3A36",
-  mute: "#8A7F73",
-  gold: "#C9A24C",
+  red: "#25267A",
+  redDark: "#16174F",
+  redSoft: "#C9CAEB",
+  teal: "#E0A800",
+  tealDark: "#B38600",
+  sand: "#F3F4FB",
+  sandDark: "#DCDEF0",
+  graphite: "#1B1C3A",
+  ink: "#2E2F52",
+  mute: "#6B6E8F",
+  gold: "#FFD400",
 };
 
 const PIE_COLORS = [HYDRO.red, HYDRO.teal, HYDRO.gold, HYDRO.redDark, HYDRO.tealDark, HYDRO.sandDark, HYDRO.mute];
@@ -52,7 +52,7 @@ export function HydroContractPanel({
 }: { contract: any; qqp: any[]; ccs: any[]; measurements: any[]; execAgg: ExecAggT }) {
   const allMeasIds = measurements.map((m) => m.id);
 
-  // ===== Filtros padrão Hydro: Ano · Mês · GS · Descrição Linha =====
+  // ===== Filtros padrão Norauto: Ano · Mês · GS · Descrição Linha =====
   const MESES = ["01","02","03","04","05","06","07","08","09","10","11","12"];
   const MES_LABEL: Record<string, string> = {
     "01":"Janeiro","02":"Fevereiro","03":"Março","04":"Abril","05":"Maio","06":"Junho",
@@ -413,8 +413,8 @@ export function HydroContractPanel({
           </div>
         </div>
 
-        {/* ===== Barra de filtros padrão Hydro ===== */}
-        <div className="border-t px-6 py-3 pl-9" style={{ borderColor: HYDRO.sandDark, background: "#FBF6EE" }}>
+        {/* ===== Barra de filtros padrão Norauto ===== */}
+        <div className="border-t px-6 py-3 pl-9" style={{ borderColor: HYDRO.sandDark, background: "#F8F9FD" }}>
           <div className="mb-2 flex items-center gap-2">
             <Filter className="h-3.5 w-3.5" style={{ color: HYDRO.red }} />
             <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: HYDRO.red }}>
@@ -608,7 +608,7 @@ function HydroSelect({ label, value, onChange, options }: {
 
 function ChartCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <Card className="p-4 xl:p-6" style={{ background: "#FFFDFA", borderColor: HYDRO.sandDark }}>
+    <Card className="p-4 xl:p-6" style={{ background: "#FFFFFF", borderColor: HYDRO.sandDark }}>
       <div className="mb-3 flex items-center gap-2 xl:mb-4">
         <span className="h-5 w-1 rounded-sm xl:h-6" style={{ background: HYDRO.red }} />
         <div className="min-w-0 flex-1">
@@ -632,7 +632,7 @@ function HydroKpi({
   label: string; value: string; hint?: string; progress?: number; color: string; small?: boolean;
 }) {
   return (
-    <Card className="overflow-hidden p-4 xl:p-5" style={{ background: "#FFFDFA", borderColor: HYDRO.sandDark }}>
+    <Card className="overflow-hidden p-4 xl:p-5" style={{ background: "#FFFFFF", borderColor: HYDRO.sandDark }}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[11px] font-semibold uppercase tracking-wider xl:text-xs" style={{ color: HYDRO.mute }}>{label}</div>

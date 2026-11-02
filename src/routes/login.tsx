@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Truck } from "lucide-react";
+import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
@@ -72,9 +72,9 @@ function LoginPage() {
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       <div className="relative hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-md bg-gold text-gold-foreground"><Truck className="h-6 w-6" /></div>
+          <img src={logoNorauto.url} alt="Norauto Rent a Car" className="h-12 w-auto rounded-md" />
           <div>
-            <div className="font-display text-xl font-semibold">Gestao de Medições - MPSA</div>
+            <div className="font-display text-xl font-semibold">Gestão de Medições - Norauto</div>
             <div className="text-xs text-sidebar-foreground/60">Contratos de Transporte Executivo</div>
           </div>
         </div>
@@ -91,6 +91,7 @@ function LoginPage() {
       </div>
       <div className="flex items-center justify-center p-6">
         <Card className="w-full max-w-md p-8">
+          <img src={logoNorauto.url} alt="Norauto Rent a Car" className="mb-6 h-12 w-auto lg:hidden" />
           <h2 className="font-display text-2xl font-semibold">{mode === "signin" ? "Entrar" : "Criar conta"}</h2>
           <p className="mt-1 text-sm text-muted-foreground">Acesse o sistema com seu e-mail corporativo</p>
           <form onSubmit={submit} className="mt-6 space-y-4">

@@ -292,7 +292,7 @@ export function BmMpsaSummary({
           quantidade_pos_glosa: r.quantidade,
           preco_unitario: preco,
           subtotal: r.valor,
-          observacoes: "Rateio gerado automaticamente para fechar BM (sem CC). Ajustar CC quando informado pela MPSA.",
+          observacoes: "Rateio gerado automaticamente para fechar BM (sem CC). Ajustar CC quando informado pela Norauto.",
         };
       });
       const { error } = await supabase.from("allocations").insert(payload);

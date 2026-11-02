@@ -75,7 +75,7 @@ const compOf = (v: unknown): string => {
 
 const SPECS: Record<Kind, { title: string; cols: string[]; sample: any[]; helper: string }> = {
   measurements: {
-    title: "Boletins de Medição - MPSA",
+    title: "Boletins de Medição - Norauto",
     cols: ["contrato", "competencia", "periodo_inicio", "periodo_fim", "valor_bruto", "valor_glosa", "valor_glosa_sla"],
     sample: [
       { contrato: "CT-0001", competencia: "2025-01", periodo_inicio: "2025-01-01", periodo_fim: "2025-01-31", valor_bruto: 10000, valor_glosa: 0, valor_glosa_sla: 0 },
@@ -83,7 +83,7 @@ const SPECS: Record<Kind, { title: string; cols: string[]; sample: any[]; helper
     helper: "Use o nº de contrato (numero_contrato). Datas em AAAA-MM-DD ou DD/MM/AAAA.",
   },
   allocations: {
-    title: "Rateios de Medição - MPSA",
+    title: "Rateios de Medição - Norauto",
     cols: ["competencia", "contrato", "linha_qqp", "cc_codigo", "cc_descricao", "quantidade", "preco_unitario"],
     sample: [
       { competencia: "2025-01", contrato: "CT-0001", linha_qqp: "001", cc_codigo: "CC1000", cc_descricao: "Operações SP", quantidade: 100, preco_unitario: 25.5 },

@@ -131,7 +131,7 @@ export const Route = createFileRoute("/api/chat")({
         const result = streamText({
           model: gateway("google/gemini-3-flash-preview"),
           system:
-            "Você é o assistente da Gestão de Medições (Hydro). Responda em PT-BR de forma direta. Use as ferramentas para consultar dados reais — nunca invente números. Formate valores monetários em BRL (R$). Quando citar um contrato ou medição, inclua o id quando disponível para que o usuário possa abrir o detalhe.",
+            "Você é o assistente da Gestão de Medições (Norauto). Responda em PT-BR de forma direta. Use as ferramentas para consultar dados reais — nunca invente números. Formate valores monetários em BRL (R$). Quando citar um contrato ou medição, inclua o id quando disponível para que o usuário possa abrir o detalhe.",
           messages: await convertToModelMessages(messages as UIMessage[]),
           tools,
           stopWhen: stepCountIs(50),
