@@ -14,6 +14,8 @@ export type BmmItem = {
   placa: string | null;
   aplicacao: string;
   quantidade: number;
+  /** Quantidade escrita no PDF quando o sistema corrigiu as diárias para os dias reais do período. */
+  quantidadeInformada?: number;
   valorUnitario: number;
   total: number;
 };
@@ -203,6 +205,36 @@ export function parseNorautoBmm(lines: PdfLine[]): NorautoBmm | null {
       total,
     });
   }
+  corrigirDiarias(bmm);
+  return bmm;
+}
+
+/** Dias corridos entre duas datas ISO, contando o primeiro e o último dia. */
+export function diasNoPeriodo(inicio: string | null, fim: string | null): number | null {
+  if (!inicio || !fim) return null;
+  const d = (Date.parse(`${fim}T00:00:00Z`) - Date.parse(`${inicio}T00:00:00Z`)) / 86_400_000 + 1;
+  return Number.isFinite(d) && d > 0 ? Math.round(d) : null;
+}
+
+/**
+ * Locação mensal: o modelo do BMM costuma trazer 30 diárias mesmo em meses de 31 (ou 28/29) dias.
+ * Corrige a quantidade para os dias reais do período da linha (ou do boletim) e mantém o valor
+ * mensal fixo — o total da linha não muda, a diária passa a ser total ÷ dias.
+ */
+export function corrigirDiarias(bmm: NorautoBmm): NorautoBmm {
+  for (const it of bmm.itens) {
+    const datas = it.data.match(/\d{2}\/\d{2}\/\d{4}/g) ?? [];
+    const dias = datas.length >= 2 ? diasNoPeriodo(toIso(datas[0]!), toIso(datas[1]!))
+      : diasNoPeriodo(bmm.periodoInicio, bmm.periodoFim);
+    if (!dias || dias < 28 || dias > 31) continue;
+    if (it.quantidade < 28 || it.quantidade > 31 || it.quantidade === dias || it.total <= 0) continue;
+    it.quantidadeInformada = it.quantidade;
+    it.quantidade = dias;
+    it.valorUnitario = round2(it.total / dias);
+  }
+  if (bmm.totalQuantidade != null && bmm.itens.some((i) => i.quantidadeInformada != null)) {
+    bmm.totalQuantidade = bmm.itens.reduce((s, i) => s + i.quantidade, 0);
+  }
   return bmm;
 }
 
@@ -264,6 +296,11 @@ export function conferirBmm(bmm: NorautoBmm, ctx: BmmContext): BmmFinding[] {
       add("alerta", "linha_calculo", `Linha ${idx + 1} (${it.descricao || "sem descrição"}): ${it.quantidade} × ${brl(it.valorUnitario)} = ${brl(calc)}, mas o total é ${brl(it.total)}.`, "Confirme a quantidade ou o valor unitário da linha.");
     }
   });
+  const corrigidas = bmm.itens.filter((i) => i.quantidadeInformada != null);
+  if (corrigidas.length) {
+    const ex = corrigidas[0];
+    add("info", "dias_corrigidos", `${corrigidas.length} linha(s) vieram com ${ex.quantidadeInformada} diárias; o período tem ${ex.quantidade} dias. A quantidade foi corrigida e o valor mensal mantido (diária ${brl(ex.valorUnitario)}).`, "Ajuste o modelo do BMM para contar os dias reais do mês.");
+  }
   const placas = bmm.itens.map((i) => i.placa).filter(Boolean) as string[];
   const dup = [...new Set(placas.filter((p, i) => placas.indexOf(p) !== i))];
   if (dup.length) add("alerta", "placa_duplicada", `Placa repetida no boletim: ${dup.join(", ")}.`, "Confirme se o veículo foi cobrado duas vezes no mesmo mês.");

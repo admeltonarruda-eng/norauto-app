@@ -99,7 +99,7 @@ export const runMeasurementAutomationNow = createServerFn({ method: "POST" })
 
 const bmmItem = z.object({
   data: z.string().max(60), descricao: z.string().max(300), placa: z.string().max(10).nullable(),
-  aplicacao: z.string().max(80), quantidade: z.number().finite(), valorUnitario: z.number().finite(), total: z.number().finite(),
+  aplicacao: z.string().max(80), quantidade: z.number().finite(), quantidadeInformada: z.number().finite().optional(), valorUnitario: z.number().finite(), total: z.number().finite(),
 });
 const bmmSchema = z.object({
   cliente: z.string().max(200), numeroContrato: z.string().max(60), cnpj: z.string().max(30), bmNumero: z.string().max(30),
