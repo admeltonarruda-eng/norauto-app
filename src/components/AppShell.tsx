@@ -18,7 +18,7 @@ import {
   Gauge,
   Receipt,
 } from "lucide-react";
-import { Bot } from "lucide-react";
+import { Bot, FolderUp, MailCheck } from "lucide-react";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
@@ -73,9 +73,11 @@ const NAV: NavGroup[] = [
     label: "Medições",
     items: [
       { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
+      { to: "/medicoes/importar-lote", label: "Importar BMs em lote", icon: FolderUp, roles: ["admin", "gestor", "fiscal"] },
       { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
       { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
       { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
+      { to: "/medicoes/emails", label: "E-mails enviados", icon: MailCheck, roles: ["admin", "gestor", "gerente_geral"] },
     ],
   },
   {
@@ -107,6 +109,8 @@ const TITLES: Record<string, string> = {
   "/dashboard": "Painéis · Medições",
   "/contratos/painel": "Painel de contratos",
   "/medicoes/automacao": "Medições automáticas",
+  "/medicoes/importar-lote": "Importar BMs em lote",
+  "/medicoes/emails": "E-mails enviados",
   "/faturamento": "Faturamento",
   "/executivo": "Painéis · Visão executiva",
   "/receita": "Painéis · Receita por contrato",

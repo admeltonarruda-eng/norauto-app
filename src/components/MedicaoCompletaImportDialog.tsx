@@ -8,7 +8,7 @@
  *   • measurement_items (quantidades/valores por linha QQP)
  * Os totais da medição são recalculados pelos gatilhos do banco.
  */
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +38,8 @@ type Props = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
+  /** Arquivo já escolhido (importação em lote): a conferência começa ao abrir. */
+  initialFile?: File | null;
 };
 
 type ParsedRow = {
@@ -277,6 +279,7 @@ export function MedicaoCompletaImportDialog({
   open: controlledOpen,
   onOpenChange,
   hideTrigger = false,
+  initialFile = null,
 }: Props) {
   const qc = useQueryClient();
   const analyze = useServerFn(analyzeMeasurementImport);
@@ -693,6 +696,14 @@ export function MedicaoCompletaImportDialog({
       setBusy(false);
     }
   };
+
+  const initialStartedRef = useRef<File | null>(null);
+  useEffect(() => {
+    if (!open || !initialFile || qqpLoading || !pdfCtx || initialStartedRef.current === initialFile) return;
+    initialStartedRef.current = initialFile;
+    void onFile(initialFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialFile, qqpLoading, pdfCtx]);
 
   const preview = useMemo(
     () => [...matched].sort((a, b) => compareQqp(a.linha, b.linha) || a.cc.localeCompare(b.cc)).slice(0, 50),

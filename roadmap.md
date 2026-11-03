@@ -8,3 +8,5 @@
 - [ ] Confirmar com o usuário: "valor contratual" da planilha é mensal ou total; índice de reajuste padrão (4,5% provisório)
 - [x] Medições automáticas: importar BM (PDF/Excel) direto na medição, gerar rascunho repetindo o último aprovado, enviar por e-mail ao cliente (+ cópia interna) na data de fechamento só se aprovada
 - [x] Ativar envio de e-mail: aguardando o usuário configurar o domínio de envio (feito; aguardando verificação do domínio pelo provedor)
+- [x] Importar BMs em lote (vários PDFs/planilhas de contratos diferentes numa tela)
+- [x] Tela de e-mails enviados (data, destinatário, status) para acompanhar o BM chegando em ggom@norautorentacar.com.br
