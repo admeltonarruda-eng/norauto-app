@@ -170,6 +170,7 @@ export function lerColaboradores(linhas: Linha[], primeiraLinha = 2, empresaPadr
       else if (campo === "admissao") out.admissao = dataIso(valor);
       else if (campo === "cnh_ear") out.cnh_ear = /^(s|sim|x|1|true)$/i.test(String(valor ?? "").trim());
       else if (campo === "cnh_categoria") out.cnh_categoria = texto(valor)?.toUpperCase() ?? null;
+      else if (campo === "empresa") out.empresa = texto(valor) ?? empresaPadrao;
       else if (campo === "matricula") out.matricula = valor == null || valor === "" ? null : String(valor).trim();
       else (out as unknown as Record<string, string | null>)[campo] = texto(valor);
     }

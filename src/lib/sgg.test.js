@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { avaliar, conformidade, notaAuditoria, prazoAcao, situacaoValidade, validadeSugerida, acaoAtrasada } from "./sgg-requisitos";
-import { lerColaboradores, dataIso } from "./sgg-import";
+import { lerColaboradores, dataIso, casarTomador, empresaDaAba } from "./sgg-import";
 
 const hoje = "2026-11-03";
 
@@ -103,5 +103,32 @@ describe("planilha de colaboradores", () => {
   test("data inválida é apontada", () => {
     const { erros } = lerColaboradores([{ Nome: "Ana", "Data ASO": "31/02/xx" }]);
     expect(erros[0].msg).toContain("Data inválida");
+  });
+});
+
+describe("planilha de efetivo (abas NRT/LOG)", () => {
+  const linha = { "Situação": "Normal", Matricula: 10086, "Nome Completo": "Adelson Ferreira Barros ", CPF: 1980709262, "Nome do Cargo": "Motorista de Micro-ônibus -", "Valor do Salário": 3035.73, "Data Admissão": " 28/05/2018", "Venc. do Contrato": "27/05/2018", "Data Nascimento": "01/05/1992", Tomador: "HIDROVIAS DO BRASIL -" };
+  test("lê matrícula, cargo, admissão, tomador e empresa da aba; ignora salário e nascimento", () => {
+    const { colaboradores, erros } = lerColaboradores([linha], 2, empresaDaAba("NRT"));
+    expect(erros).toEqual([]);
+    const c = colaboradores[0];
+    expect(c).toMatchObject({ nome: "Adelson Ferreira Barros", cpf: "01980709262", matricula: "10086", funcao: "Motorista de Micro-ônibus", admissao: "2018-05-28", tomador: "HIDROVIAS DO BRASIL", empresa: "Norauto Rent a Car Ltda", ativo: true });
+    expect(c.docs).toEqual([]);
+    expect(JSON.stringify(c)).not.toContain("3035");
+  });
+  test("aba LOG = Norauto Logística & Navegação", () => expect(empresaDaAba("LOG")).toBe("Norauto Logística & Navegação Ltda"));
+  test("situação de demissão entra como inativo", () => {
+    expect(lerColaboradores([{ ...linha, "Situação": "DEMISSÃO" }]).colaboradores[0].ativo).toBe(false);
+    expect(lerColaboradores([{ ...linha, "Situação": "Afastado" }]).colaboradores[0].ativo).toBe(true);
+  });
+  test("tomador liga ao contrato só quando o cliente tem um único contrato", () => {
+    const contratos = [
+      { id: "h", contratada: "HIDROVIAS DO BRASIL - VILA DO CONDE S.A" },
+      { id: "a1", contratada: "ALCOA WORLD ALUMINA BRAZIL LTDA" },
+      { id: "a2", contratada: "ALCOA WORLD ALUMINA BRAZIL LTDA" },
+    ];
+    expect(casarTomador("HIDROVIAS DO BRASIL", contratos)).toBe("h");
+    expect(casarTomador("ALCOA WORLD ALUMINA", contratos)).toBe(null);
+    expect(casarTomador("ADM", contratos)).toBe(null);
   });
 });
