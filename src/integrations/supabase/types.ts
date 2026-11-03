@@ -2348,6 +2348,467 @@ export type Database = {
           },
         ]
       }
+      sgg_acoes: {
+        Row: {
+          auditoria_id: string | null
+          concluida_em: string | null
+          contract_id: string | null
+          created_at: string
+          created_by: string | null
+          descricao: string
+          evidencia: string | null
+          id: string
+          prazo: string | null
+          responsavel: string | null
+          resposta_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          auditoria_id?: string | null
+          concluida_em?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          descricao: string
+          evidencia?: string | null
+          id?: string
+          prazo?: string | null
+          responsavel?: string | null
+          resposta_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          auditoria_id?: string | null
+          concluida_em?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          descricao?: string
+          evidencia?: string | null
+          id?: string
+          prazo?: string | null
+          responsavel?: string | null
+          resposta_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_acoes_auditoria_id_fkey"
+            columns: ["auditoria_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_auditorias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_acoes_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_acoes_resposta_id_fkey"
+            columns: ["resposta_id"]
+            isOneToOne: true
+            referencedRelation: "sgg_auditoria_respostas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_auditoria_respostas: {
+        Row: {
+          auditoria_id: string
+          categoria: string
+          created_at: string
+          evidencia: string | null
+          id: string
+          item_id: string | null
+          obrigatorio: boolean
+          ordem: number
+          pergunta: string
+          peso: number
+          referencia: string | null
+          resultado: string | null
+          updated_at: string
+        }
+        Insert: {
+          auditoria_id: string
+          categoria?: string
+          created_at?: string
+          evidencia?: string | null
+          id?: string
+          item_id?: string | null
+          obrigatorio?: boolean
+          ordem?: number
+          pergunta: string
+          peso?: number
+          referencia?: string | null
+          resultado?: string | null
+          updated_at?: string
+        }
+        Update: {
+          auditoria_id?: string
+          categoria?: string
+          created_at?: string
+          evidencia?: string | null
+          id?: string
+          item_id?: string | null
+          obrigatorio?: boolean
+          ordem?: number
+          pergunta?: string
+          peso?: number
+          referencia?: string | null
+          resultado?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_auditoria_respostas_auditoria_id_fkey"
+            columns: ["auditoria_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_auditorias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_auditoria_respostas_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_checklist_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_auditorias: {
+        Row: {
+          auditor: string | null
+          concluida_em: string | null
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          data: string
+          id: string
+          modelo_id: string | null
+          modelo_nome: string | null
+          nota: number | null
+          observacoes: string | null
+          resultado: string | null
+          status: string
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          auditor?: string | null
+          concluida_em?: string | null
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          data?: string
+          id?: string
+          modelo_id?: string | null
+          modelo_nome?: string | null
+          nota?: number | null
+          observacoes?: string | null
+          resultado?: string | null
+          status?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Update: {
+          auditor?: string | null
+          concluida_em?: string | null
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          data?: string
+          id?: string
+          modelo_id?: string | null
+          modelo_nome?: string | null
+          nota?: number | null
+          observacoes?: string | null
+          resultado?: string | null
+          status?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_auditorias_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_auditorias_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_checklist_modelos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_checklist_itens: {
+        Row: {
+          categoria: string
+          created_at: string
+          id: string
+          modelo_id: string
+          obrigatorio: boolean
+          ordem: number
+          pergunta: string
+          peso: number
+          referencia: string | null
+        }
+        Insert: {
+          categoria?: string
+          created_at?: string
+          id?: string
+          modelo_id: string
+          obrigatorio?: boolean
+          ordem?: number
+          pergunta: string
+          peso?: number
+          referencia?: string | null
+        }
+        Update: {
+          categoria?: string
+          created_at?: string
+          id?: string
+          modelo_id?: string
+          obrigatorio?: boolean
+          ordem?: number
+          pergunta?: string
+          peso?: number
+          referencia?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_checklist_itens_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_checklist_modelos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_checklist_modelos: {
+        Row: {
+          ativo: boolean
+          cliente: string | null
+          created_at: string
+          descricao: string | null
+          id: string
+          nome: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          cliente?: string | null
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          nome: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          cliente?: string | null
+          created_at?: string
+          descricao?: string | null
+          id?: string
+          nome?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sgg_colaboradores: {
+        Row: {
+          admissao: string | null
+          ativo: boolean
+          cnh_categoria: string | null
+          cnh_ear: boolean
+          cnh_numero: string | null
+          contract_id: string | null
+          cpf: string | null
+          created_at: string
+          funcao: string | null
+          id: string
+          nome: string
+          observacoes: string | null
+          updated_at: string
+        }
+        Insert: {
+          admissao?: string | null
+          ativo?: boolean
+          cnh_categoria?: string | null
+          cnh_ear?: boolean
+          cnh_numero?: string | null
+          contract_id?: string | null
+          cpf?: string | null
+          created_at?: string
+          funcao?: string | null
+          id?: string
+          nome: string
+          observacoes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          admissao?: string | null
+          ativo?: boolean
+          cnh_categoria?: string | null
+          cnh_ear?: boolean
+          cnh_numero?: string | null
+          contract_id?: string | null
+          cpf?: string | null
+          created_at?: string
+          funcao?: string | null
+          id?: string
+          nome?: string
+          observacoes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_colaboradores_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_documentos: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          colaborador_id: string | null
+          contract_id: string | null
+          created_at: string
+          created_by: string | null
+          emissao: string | null
+          escopo: string
+          id: string
+          observacoes: string | null
+          resultado: string | null
+          tipo: string
+          updated_at: string
+          validade: string | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          colaborador_id?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          emissao?: string | null
+          escopo: string
+          id?: string
+          observacoes?: string | null
+          resultado?: string | null
+          tipo: string
+          updated_at?: string
+          validade?: string | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          colaborador_id?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          emissao?: string | null
+          escopo?: string
+          id?: string
+          observacoes?: string | null
+          resultado?: string | null
+          tipo?: string
+          updated_at?: string
+          validade?: string | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_documentos_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_documentos_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_documentos_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_veiculos: {
+        Row: {
+          ano: number | null
+          ativo: boolean
+          capacidade: number | null
+          contract_id: string | null
+          created_at: string
+          id: string
+          modelo: string | null
+          observacoes: string | null
+          placa: string
+          renavam: string | null
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          ano?: number | null
+          ativo?: boolean
+          capacidade?: number | null
+          contract_id?: string | null
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          observacoes?: string | null
+          placa: string
+          renavam?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Update: {
+          ano?: number | null
+          ativo?: boolean
+          capacidade?: number | null
+          contract_id?: string | null
+          created_at?: string
+          id?: string
+          modelo?: string | null
+          observacoes?: string | null
+          placa?: string
+          renavam?: string | null
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_veiculos_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sla_evaluations: {
         Row: {
           avaliado_por: string | null
@@ -2736,6 +3197,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      sgg_pode: { Args: { _user_id: string }; Returns: boolean }
       try_automation_lock: {
         Args: { _minutes: number; _name: string }
         Returns: boolean

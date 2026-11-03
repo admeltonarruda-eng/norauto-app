@@ -78,6 +78,13 @@
       "when": 1793661294570,
       "tag": "0010_preserve_imported_amendment_data",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793724688974,
+      "tag": "0011_sgg_seguranca_auditorias",
+      "breakpoints": true
     }
   ]
 }
