@@ -66,7 +66,7 @@ const NAV: NavGroup[] = [
   {
     label: "Visão geral",
     items: [
-      { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita"] },
+      { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita", "/por-filial"] },
       { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
     ],
   },
@@ -117,6 +117,7 @@ const TITLES: Record<string, string> = {
   "/faturamento": "Faturamento",
   "/executivo": "Painéis · Visão executiva",
   "/receita": "Painéis · Receita por contrato",
+  "/por-filial": "Painéis · Por filial",
   "/contratos": "Contratos",
   "/medicoes/andamento": "Acompanhamento · Em andamento",
   "/medicoes": "Acompanhamento · Kanban",

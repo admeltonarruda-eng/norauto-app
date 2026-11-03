@@ -38,6 +38,7 @@ const NAV_CMDS: NavCmd[] = [
   { to: "/dashboard", label: "Painéis · Medições", icon: LayoutDashboard },
   { to: "/executivo", label: "Painéis · Visão executiva", icon: LayoutDashboard },
   { to: "/receita", label: "Painéis · Receita por contrato", icon: LayoutDashboard },
+  { to: "/por-filial", label: "Painéis · Por filial", icon: LayoutDashboard },
   { to: "/medicoes", label: "Acompanhamento · Kanban", icon: KanbanSquare },
   { to: "/medicoes/andamento", label: "Acompanhamento · Em andamento", icon: KanbanSquare },
   { to: "/contratos", label: "Contratos", icon: FileText },
