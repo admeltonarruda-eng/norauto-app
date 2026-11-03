@@ -2634,10 +2634,14 @@ export type Database = {
           contract_id: string | null
           cpf: string | null
           created_at: string
+          empresa: string | null
           funcao: string | null
           id: string
+          matricula: string | null
           nome: string
           observacoes: string | null
+          situacao: string | null
+          tomador: string | null
           updated_at: string
         }
         Insert: {
@@ -2649,10 +2653,14 @@ export type Database = {
           contract_id?: string | null
           cpf?: string | null
           created_at?: string
+          empresa?: string | null
           funcao?: string | null
           id?: string
+          matricula?: string | null
           nome: string
           observacoes?: string | null
+          situacao?: string | null
+          tomador?: string | null
           updated_at?: string
         }
         Update: {
@@ -2664,10 +2672,14 @@ export type Database = {
           contract_id?: string | null
           cpf?: string | null
           created_at?: string
+          empresa?: string | null
           funcao?: string | null
           id?: string
+          matricula?: string | null
           nome?: string
           observacoes?: string | null
+          situacao?: string | null
+          tomador?: string | null
           updated_at?: string
         }
         Relationships: [
