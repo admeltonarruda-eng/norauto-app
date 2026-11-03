@@ -161,3 +161,28 @@ export function decidirEnvio(args: {
   if (!lib.liberado) return r("aguardando_liberacao", lib.motivo);
   return r("enviar", "Medição aprovada e liberada pelo gerente geral");
 }
+
+export interface EnvioManualDecisao { pode: boolean; motivo: string; destinatarios: string[] }
+
+/**
+ * Envio imediato ("Enviar agora") de um BM já liberado. Ignora data de fechamento e a chave de
+ * envio automático, mas exige medição aprovada, liberação válida do gerente geral, mês de faturamento
+ * vinculado ainda não enviado e e-mail do cliente — mesma liberação usada pelo robô.
+ */
+export function decidirEnvioManual(args: {
+  cycle: CycleLike | null;
+  front: Pick<FrontLike, "ativo" | "email_cliente" | "email_copia_interna"> | null;
+  medicao: Pick<MedLike, "status"> & { valor_liquido?: number | null };
+  liberacao: LiberacaoEnvio | null | undefined;
+}): EnvioManualDecisao {
+  const { cycle, front, medicao, liberacao } = args;
+  const dest = front ? destinatarios(front).todos : [];
+  const r = (pode: boolean, motivo: string): EnvioManualDecisao => ({ pode, motivo, destinatarios: dest });
+  const lib = situacaoLiberacao(medicao, liberacao);
+  if (!lib.liberado) return r(false, lib.motivo);
+  if (!cycle || !front) return r(false, "Vincule esta medição a um mês de faturamento do contrato");
+  if (cycle.bmm_enviado_em) return r(false, "Este BM já foi enviado ao cliente");
+  if (!front.ativo) return r(false, "A frente de faturamento deste mês está desativada");
+  if (destinatarios(front).cliente.length === 0) return r(false, "Cadastre o e-mail do cliente na frente de faturamento");
+  return r(true, "Liberado pelo gerente geral");
+}

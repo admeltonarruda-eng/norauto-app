@@ -33,7 +33,27 @@ const addMonths = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-const fmt = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—");
+export const fmt = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—");
+
+type CicloEmail = { documento_tipo: string | null; nf_prevista: string | null; contracts: { contratada: string | null; numero_contrato: string | null } | null };
+type MedEmail = { competencia: string | null; periodo_inicio: string; periodo_fim: string; valor_bruto: number | null; valor_glosa: number | null; valor_glosa_sla: number | null; valor_liquido: number | null };
+
+/** Dados do e-mail de fechamento (mesmo conteúdo no robô e no "Enviar agora"). */
+export function dadosFechamento(c: CicloEmail, frente: string | null, medicao: MedEmail) {
+  return {
+    cliente: c.contracts?.contratada ?? "",
+    contrato: c.contracts?.numero_contrato ?? "",
+    frente: frente ?? "",
+    competencia: medicao.competencia ?? competenciaDe(medicao.periodo_fim),
+    periodo: `${fmt(medicao.periodo_inicio)} a ${fmt(medicao.periodo_fim)}`,
+    valorBruto: Number(medicao.valor_bruto) || 0,
+    valorGlosa: Number(medicao.valor_glosa) || 0,
+    valorSla: Number(medicao.valor_glosa_sla) || 0,
+    valorLiquido: Number(medicao.valor_liquido) || 0,
+    documento: c.documento_tipo,
+    nfPrevista: c.nf_prevista ? fmt(c.nf_prevista) : null,
+  };
+}
 
 export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoje: string = hojeIso()): Promise<AutomationResult> {
   const res: AutomationResult = { executado: false, ciclosNovos: 0, geradas: 0, preenchidas: 0, enviadas: 0, retidas: 0, semDestinatario: 0, aguardandoEmail: 0, aguardandoLiberacao: 0, falhas: [] };
@@ -138,19 +158,7 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
       if (dec.acao !== "enviar" || !medicao) continue;
       if (pararEnvios || res.enviadas >= MAX_ENVIOS) continue;
 
-      const data = {
-        cliente: c.contracts?.contratada ?? "",
-        contrato: c.contracts?.numero_contrato ?? "",
-        frente: f.nome ?? "",
-        competencia: medicao.competencia ?? competenciaDe(medicao.periodo_fim),
-        periodo: `${fmt(medicao.periodo_inicio)} a ${fmt(medicao.periodo_fim)}`,
-        valorBruto: Number(medicao.valor_bruto) || 0,
-        valorGlosa: Number(medicao.valor_glosa) || 0,
-        valorSla: Number(medicao.valor_glosa_sla) || 0,
-        valorLiquido: Number(medicao.valor_liquido) || 0,
-        documento: c.documento_tipo,
-        nfPrevista: c.nf_prevista ? fmt(c.nf_prevista) : null,
-      };
+      const data = dadosFechamento(c, f.nome, medicao);
       try {
         let naoConfigurado = false;
         let entregues = 0;
