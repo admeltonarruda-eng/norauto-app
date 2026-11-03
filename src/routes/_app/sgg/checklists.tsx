@@ -114,13 +114,15 @@ function Page() {
             </div>
             <div className="space-y-2">
               {(itens.data ?? []).map((i) => (
-                <div key={i.id} className="grid gap-2 rounded-md border border-border p-2 md:grid-cols-[140px_1fr_160px_70px_auto_auto] md:items-center">
-                  <Input defaultValue={i.categoria} aria-label="Categoria" onBlur={(e) => e.target.value !== i.categoria && atualizarItem(i.id, { categoria: e.target.value || "Geral" })} />
-                  <Input defaultValue={i.pergunta} aria-label="Item" onBlur={(e) => e.target.value !== i.pergunta && e.target.value && atualizarItem(i.id, { pergunta: e.target.value })} />
-                  <Input defaultValue={i.referencia ?? ""} placeholder="Referência" aria-label="Referência" onBlur={(e) => e.target.value !== (i.referencia ?? "") && atualizarItem(i.id, { referencia: e.target.value || null })} />
-                  <Input type="number" min={1} defaultValue={i.peso} aria-label="Peso" onBlur={(e) => Number(e.target.value) > 0 && Number(e.target.value) !== Number(i.peso) && atualizarItem(i.id, { peso: Number(e.target.value) })} />
-                  <label className="flex items-center gap-1.5 whitespace-nowrap text-xs"><Switch checked={i.obrigatorio} onCheckedChange={(v) => atualizarItem(i.id, { obrigatorio: v })} />Obrigatório</label>
-                  <Button size="icon" variant="ghost" aria-label="Excluir item" onClick={() => delItem(i.id)}><Trash2 className="h-4 w-4" /></Button>
+                <div key={i.id} className="space-y-2 rounded-md border border-border p-2">
+                  <Input defaultValue={i.pergunta} aria-label="Item" className="font-medium" onBlur={(e) => e.target.value !== i.pergunta && e.target.value && atualizarItem(i.id, { pergunta: e.target.value })} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Input defaultValue={i.categoria} aria-label="Categoria" placeholder="Categoria" className="h-8 w-40" onBlur={(e) => e.target.value !== i.categoria && atualizarItem(i.id, { categoria: e.target.value || "Geral" })} />
+                    <Input defaultValue={i.referencia ?? ""} placeholder="Referência legal" aria-label="Referência" className="h-8 min-w-40 flex-1" onBlur={(e) => e.target.value !== (i.referencia ?? "") && atualizarItem(i.id, { referencia: e.target.value || null })} />
+                    <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Peso<Input type="number" min={1} defaultValue={i.peso} aria-label="Peso" className="h-8 w-16" onBlur={(e) => Number(e.target.value) > 0 && Number(e.target.value) !== Number(i.peso) && atualizarItem(i.id, { peso: Number(e.target.value) })} /></label>
+                    <label className="flex items-center gap-1.5 whitespace-nowrap text-xs"><Switch checked={i.obrigatorio} onCheckedChange={(v) => atualizarItem(i.id, { obrigatorio: v })} />Obrigatório</label>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Excluir item" onClick={() => delItem(i.id)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
                 </div>
               ))}
               {itens.data && itens.data.length === 0 && <p className="text-sm text-muted-foreground">Sem itens ainda.</p>}
