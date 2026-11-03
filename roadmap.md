@@ -9,4 +9,4 @@
 - [x] Medições automáticas: importar BM (PDF/Excel) direto na medição, gerar rascunho repetindo o último aprovado, enviar por e-mail ao cliente (+ cópia interna) na data de fechamento só se aprovada
 - [x] Ativar envio de e-mail: aguardando o usuário configurar o domínio de envio (feito; aguardando verificação do domínio pelo provedor)
 - [x] Importar BMs em lote (vários PDFs/planilhas de contratos diferentes numa tela)
-- [ ] Tela de e-mails enviados (data, destinatário, status) para acompanhar o BM chegando em ggom@norautorentacar.com.br
+- [x] Tela de e-mails enviados (data, destinatário, status) para acompanhar o BM chegando em ggom@norautorentacar.com.br
