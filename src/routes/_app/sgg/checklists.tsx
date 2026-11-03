@@ -1,0 +1,204 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { Copy, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { useContratos } from "@/components/sgg/shared";
+import { CHECKLIST_BASE } from "@/lib/sgg-requisitos";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_app/sgg/checklists")({
+  component: Page,
+  head: () => ({
+    meta: [
+      { title: "Checklists de auditoria por cliente — SGG | Norauto" },
+      { name: "description", content: "Critérios de auditoria de cada cliente com itens obrigatórios, pesos e referência legal." },
+      { property: "og:title", content: "Checklists por cliente — SGG Norauto" },
+      { property: "og:description", content: "Modelos de checklist obrigatório para auditorias de clientes." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
+
+type Item = { id: string; modelo_id: string; ordem: number; categoria: string; pergunta: string; obrigatorio: boolean; peso: number; referencia: string | null };
+
+function Page() {
+  const qc = useQueryClient();
+  const modelos = useQuery({
+    queryKey: ["sgg-modelos"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("sgg_checklist_modelos").select("*, sgg_checklist_itens(count)").order("cliente", { nullsFirst: true }).order("nome");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const [sel, setSel] = useState<string | null>(null);
+  const [novo, setNovo] = useState(false);
+  const atual = (modelos.data ?? []).find((m) => m.id === sel) ?? null;
+
+  const itens = useQuery({
+    queryKey: ["sgg-itens", sel],
+    enabled: !!sel,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("sgg_checklist_itens").select("*").eq("modelo_id", sel!).order("ordem");
+      if (error) throw error;
+      return (data ?? []) as Item[];
+    },
+  });
+
+  async function atualizarItem(id: string, patch: Partial<Item>) {
+    const { error } = await supabase.from("sgg_checklist_itens").update(patch).eq("id", id);
+    if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["sgg-itens", sel] });
+  }
+  async function addItem() {
+    if (!sel) return;
+    const ordem = (itens.data ?? []).reduce((m, i) => Math.max(m, i.ordem), 0) + 1;
+    const { error } = await supabase.from("sgg_checklist_itens").insert({ modelo_id: sel, ordem, categoria: "Geral", pergunta: "Novo item", peso: 1 });
+    if (error) toast.error(error.message); else { qc.invalidateQueries({ queryKey: ["sgg-itens", sel] }); qc.invalidateQueries({ queryKey: ["sgg-modelos"] }); }
+  }
+  async function delItem(id: string) {
+    const { error } = await supabase.from("sgg_checklist_itens").delete().eq("id", id);
+    if (error) toast.error(error.message); else { qc.invalidateQueries({ queryKey: ["sgg-itens", sel] }); qc.invalidateQueries({ queryKey: ["sgg-modelos"] }); }
+  }
+  async function alternarAtivo(ativo: boolean) {
+    if (!atual) return;
+    const { error } = await supabase.from("sgg_checklist_modelos").update({ ativo }).eq("id", atual.id);
+    if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["sgg-modelos"] });
+  }
+
+  if (modelos.error) return <QueryErrorCard error={modelos.error} onRetry={() => modelos.refetch()} />;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <Card className="p-3">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-semibold">Checklists</h2>
+          <Button size="sm" onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Novo</Button>
+        </div>
+        {(modelos.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">Nenhum checklist. Crie um para cada cliente — você pode partir do checklist base Norauto.</p>}
+        <ul className="space-y-1">
+          {(modelos.data ?? []).map((m) => (
+            <li key={m.id}>
+              <button onClick={() => setSel(m.id)} className={cn("w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted", sel === m.id && "bg-muted")}>
+                <div className="font-medium">{m.nome}</div>
+                <div className="text-xs text-muted-foreground">{m.cliente ?? "Modelo geral (todos os clientes)"} · {(m.sgg_checklist_itens as unknown as { count: number }[])?.[0]?.count ?? 0} itens{!m.ativo && " · inativo"}</div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card className="p-4">
+        {!atual ? <p className="text-sm text-muted-foreground">Escolha um checklist para editar os itens.</p> : (
+          <>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-semibold">{atual.nome}</h2>
+                <p className="text-sm text-muted-foreground">{atual.cliente ?? "Vale para todos os clientes"}. Itens obrigatórios não conformes reprovam a auditoria.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-2 text-sm"><Switch checked={atual.ativo} onCheckedChange={alternarAtivo} />Ativo</label>
+                <Button size="sm" variant="outline" onClick={addItem}><Plus className="mr-1 h-4 w-4" />Item</Button>
+              </div>
+            </div>
+            <div className="space-y-2">
+              {(itens.data ?? []).map((i) => (
+                <div key={i.id} className="grid gap-2 rounded-md border border-border p-2 md:grid-cols-[140px_1fr_160px_70px_auto_auto] md:items-center">
+                  <Input defaultValue={i.categoria} aria-label="Categoria" onBlur={(e) => e.target.value !== i.categoria && atualizarItem(i.id, { categoria: e.target.value || "Geral" })} />
+                  <Input defaultValue={i.pergunta} aria-label="Item" onBlur={(e) => e.target.value !== i.pergunta && e.target.value && atualizarItem(i.id, { pergunta: e.target.value })} />
+                  <Input defaultValue={i.referencia ?? ""} placeholder="Referência" aria-label="Referência" onBlur={(e) => e.target.value !== (i.referencia ?? "") && atualizarItem(i.id, { referencia: e.target.value || null })} />
+                  <Input type="number" min={1} defaultValue={i.peso} aria-label="Peso" onBlur={(e) => Number(e.target.value) > 0 && Number(e.target.value) !== Number(i.peso) && atualizarItem(i.id, { peso: Number(e.target.value) })} />
+                  <label className="flex items-center gap-1.5 whitespace-nowrap text-xs"><Switch checked={i.obrigatorio} onCheckedChange={(v) => atualizarItem(i.id, { obrigatorio: v })} />Obrigatório</label>
+                  <Button size="icon" variant="ghost" aria-label="Excluir item" onClick={() => delItem(i.id)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              ))}
+              {itens.data && itens.data.length === 0 && <p className="text-sm text-muted-foreground">Sem itens ainda.</p>}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">Mudanças nos itens valem para novas auditorias; auditorias já abertas guardam a versão do checklist usada.</p>
+          </>
+        )}
+      </Card>
+      {novo && <NovoModelo onClose={(id) => { setNovo(false); if (id) setSel(id); }} modelos={(modelos.data ?? []).map((m) => ({ id: m.id, nome: m.nome, cliente: m.cliente }))} />}
+    </div>
+  );
+}
+
+function NovoModelo({ onClose, modelos }: { onClose: (id?: string) => void; modelos: { id: string; nome: string; cliente: string | null }[] }) {
+  const qc = useQueryClient();
+  const contratos = useContratos();
+  const clientes = useMemo(() => Array.from(new Set((contratos.data ?? []).map((c) => c.contratada))).sort(), [contratos.data]);
+  const [cliente, setCliente] = useState("geral");
+  const [nome, setNome] = useState("");
+  const [origem, setOrigem] = useState("base");
+  const [salvando, setSalvando] = useState(false);
+
+  async function criar() {
+    const n = nome.trim() || (cliente === "geral" ? "Checklist geral Norauto" : `Auditoria SSMA — ${cliente}`);
+    setSalvando(true);
+    try {
+      const { data: m, error } = await supabase.from("sgg_checklist_modelos").insert({ nome: n, cliente: cliente === "geral" ? null : cliente }).select("id").single();
+      if (error) throw error;
+      let itens: { modelo_id: string; ordem: number; categoria: string; pergunta: string; obrigatorio: boolean; peso: number; referencia: string | null }[] = [];
+      if (origem === "base") itens = CHECKLIST_BASE.map((b, i) => ({ modelo_id: m.id, ordem: i + 1, ...b }));
+      else if (origem !== "vazio") {
+        const { data, error: e2 } = await supabase.from("sgg_checklist_itens").select("ordem,categoria,pergunta,obrigatorio,peso,referencia").eq("modelo_id", origem);
+        if (e2) throw e2;
+        itens = (data ?? []).map((i) => ({ ...i, modelo_id: m.id }));
+      }
+      if (itens.length) {
+        const { error: e3 } = await supabase.from("sgg_checklist_itens").insert(itens);
+        if (e3) throw e3;
+      }
+      toast.success("Checklist criado.");
+      qc.invalidateQueries({ queryKey: ["sgg-modelos"] });
+      onClose(m.id);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao criar checklist.");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader><DialogTitle>Novo checklist de auditoria</DialogTitle></DialogHeader>
+        <div className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label>Cliente</Label>
+            <Select value={cliente} onValueChange={setCliente}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="geral">Todos os clientes (modelo geral)</SelectItem>{clientes.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5"><Label>Nome</Label><Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Auditoria SSMA trimestral" /></div>
+          <div className="grid gap-1.5">
+            <Label>Começar com</Label>
+            <Select value={origem} onValueChange={setOrigem}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="base">Checklist base Norauto ({CHECKLIST_BASE.length} itens legais)</SelectItem>
+                <SelectItem value="vazio">Checklist vazio</SelectItem>
+                {modelos.map((m) => <SelectItem key={m.id} value={m.id}>Copiar de: {m.nome}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          {origem === "base" && <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Copy className="mt-0.5 h-3.5 w-3.5" />Inclui documentação legal, motoristas, veículos e operação. Depois ajuste os itens exigidos pelo cliente.</p>}
+          {cliente !== "geral" && <Badge variant="outline" className="w-fit">Aparece nas auditorias dos contratos de {cliente}</Badge>}
+        </div>
+        <DialogFooter><Button variant="outline" onClick={() => onClose()}>Cancelar</Button><Button onClick={criar} disabled={salvando}>Criar</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

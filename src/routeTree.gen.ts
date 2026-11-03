@@ -37,6 +37,7 @@ import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
 import { Route as AppSggIndexRouteImport } from './routes/_app/sgg/index'
+import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
@@ -183,6 +184,11 @@ const AppSggIndexRoute = AppSggIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSggRoute,
 } as any)
+const AppSggDocumentosRoute = AppSggDocumentosRouteImport.update({
+  id: '/documentos',
+  path: '/documentos',
+  getParentRoute: () => AppSggRoute,
+} as any)
 const ApiPublicJobsMedicoesAutomaticasRoute =
   ApiPublicJobsMedicoesAutomaticasRouteImport.update({
     id: '/api/public/jobs/medicoes-automaticas',
@@ -238,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/sgg/documentos': typeof AppSggDocumentosRoute
   '/contratos/': typeof AppContratosIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
@@ -271,6 +278,7 @@ export interface FileRoutesByTo {
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/sgg/documentos': typeof AppSggDocumentosRoute
   '/contratos': typeof AppContratosIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
@@ -307,6 +315,7 @@ export interface FileRoutesById {
   '/_app/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/_app/sgg/documentos': typeof AppSggDocumentosRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
@@ -343,6 +352,7 @@ export interface FileRouteTypes {
     | '/medicoes/importar-lote'
     | '/medicoes/processo'
     | '/orcamento/$id'
+    | '/sgg/documentos'
     | '/contratos/'
     | '/medicoes/'
     | '/orcamento/'
@@ -376,6 +386,7 @@ export interface FileRouteTypes {
     | '/medicoes/importar-lote'
     | '/medicoes/processo'
     | '/orcamento/$id'
+    | '/sgg/documentos'
     | '/contratos'
     | '/medicoes'
     | '/orcamento'
@@ -411,6 +422,7 @@ export interface FileRouteTypes {
     | '/_app/medicoes/importar-lote'
     | '/_app/medicoes/processo'
     | '/_app/orcamento/$id'
+    | '/_app/sgg/documentos'
     | '/_app/contratos/'
     | '/_app/medicoes/'
     | '/_app/orcamento/'
@@ -632,6 +644,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggIndexRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/_app/sgg/documentos': {
+      id: '/_app/sgg/documentos'
+      path: '/documentos'
+      fullPath: '/sgg/documentos'
+      preLoaderRoute: typeof AppSggDocumentosRouteImport
+      parentRoute: typeof AppSggRoute
+    }
     '/api/public/jobs/medicoes-automaticas': {
       id: '/api/public/jobs/medicoes-automaticas'
       path: '/api/public/jobs/medicoes-automaticas'
@@ -671,10 +690,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppSggRouteChildren {
+  AppSggDocumentosRoute: typeof AppSggDocumentosRoute
   AppSggIndexRoute: typeof AppSggIndexRoute
 }
 
 const AppSggRouteChildren: AppSggRouteChildren = {
+  AppSggDocumentosRoute: AppSggDocumentosRoute,
   AppSggIndexRoute: AppSggIndexRoute,
 }
 

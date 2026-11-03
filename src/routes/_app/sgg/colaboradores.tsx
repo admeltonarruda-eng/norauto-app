@@ -1,0 +1,368 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { Download, FileSpreadsheet, Pencil, Plus, Search } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { DocumentoDialog, PctBadge, RequisitosLista, useContratos, useSggDocs, type SggDoc } from "@/components/sgg/shared";
+import { avaliar, conformidade, ehPendencia } from "@/lib/sgg-requisitos";
+import { lerColaboradores, MODELO_COLUNAS, norm, type ColabImport, type Linha, type Celula } from "@/lib/sgg-import";
+import { hojeIso } from "@/lib/billing-status";
+
+export const Route = createFileRoute("/_app/sgg/colaboradores")({
+  component: Page,
+  head: () => ({
+    meta: [
+      { title: "Colaboradores — ASO e treinamentos | SGG Norauto" },
+      { name: "description", content: "Controle de ASO, CNH, exame toxicológico, curso de transporte coletivo e treinamentos obrigatórios por colaborador." },
+      { property: "og:title", content: "Colaboradores — ASO e treinamentos | SGG Norauto" },
+      { property: "og:description", content: "Gestão ocupacional dos motoristas e equipe, com importação por planilha." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
+
+type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null };
+
+function useColaboradores() {
+  return useQuery({
+    queryKey: ["sgg-colaboradores"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("sgg_colaboradores").select("*").order("nome");
+      if (error) throw error;
+      return (data ?? []) as Colab[];
+    },
+  });
+}
+
+function Page() {
+  const hoje = hojeIso();
+  const colabs = useColaboradores();
+  const docs = useSggDocs();
+  const contratos = useContratos();
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("ativos");
+  const [contrato, setContrato] = useState("todos");
+  const [sel, setSel] = useState<string | null>(null);
+  const [editar, setEditar] = useState<Colab | "novo" | null>(null);
+  const [importar, setImportar] = useState(false);
+  const [doc, setDoc] = useState<{ tipo: string | null } | null>(null);
+
+  const contratoLabel = useMemo(() => new Map((contratos.data ?? []).map((c) => [c.id, `${c.contratada} · ${c.numero_contrato}`])), [contratos.data]);
+  const linhas = useMemo(() => {
+    const porColab = new Map<string, SggDoc[]>();
+    for (const d of docs.data ?? []) if (d.colaborador_id) porColab.set(d.colaborador_id, [...(porColab.get(d.colaborador_id) ?? []), d]);
+    return (colabs.data ?? []).map((c) => {
+      const lista = porColab.get(c.id) ?? [];
+      const itens = avaliar("colaborador", c, lista, hoje);
+      return { c, lista, itens, conf: conformidade(itens) };
+    });
+  }, [colabs.data, docs.data, hoje]);
+
+  const q = norm(busca);
+  const visiveis = linhas.filter(({ c, conf }) =>
+    (filtro === "todos" || (filtro === "ativos" && c.ativo) || (filtro === "pendentes" && c.ativo && conf.pendencias > 0) || (filtro === "inativos" && !c.ativo)) &&
+    (contrato === "todos" || c.contract_id === contrato) &&
+    (!q || norm(`${c.nome} ${c.cpf ?? ""} ${c.funcao ?? ""}`).includes(q)),
+  );
+  const atual = linhas.find((l) => l.c.id === sel);
+
+  if (colabs.error || docs.error) return <QueryErrorCard error={colabs.error ?? docs.error} onRetry={() => { colabs.refetch(); docs.refetch(); }} />;
+
+  return (
+    <Card className="p-4">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="relative min-w-48 flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input className="pl-8" placeholder="Buscar por nome, CPF ou função" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+        <Select value={filtro} onValueChange={setFiltro}>
+          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ativos">Ativos</SelectItem><SelectItem value="pendentes">Com pendência</SelectItem>
+            <SelectItem value="inativos">Inativos</SelectItem><SelectItem value="todos">Todos</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={contrato} onValueChange={setContrato}>
+          <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos os contratos</SelectItem>
+            {(contratos.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Button variant="outline" onClick={() => setImportar(true)}><FileSpreadsheet className="mr-1 h-4 w-4" />Importar planilha</Button>
+        <Button onClick={() => setEditar("novo")}><Plus className="mr-1 h-4 w-4" />Novo</Button>
+      </div>
+
+      {colabs.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : linhas.length === 0 ? (
+        <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          Nenhum colaborador cadastrado. Use <b>Importar planilha</b> para trazer a equipe com datas de ASO, CNH e treinamentos.
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Função</TableHead><TableHead>Contrato</TableHead><TableHead>Conformidade</TableHead><TableHead>Pendências</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {visiveis.map(({ c, conf, itens }) => (
+                <TableRow key={c.id} className="cursor-pointer" onClick={() => setSel(c.id)}>
+                  <TableCell className="font-medium">{c.nome}{!c.ativo && <Badge variant="outline" className="ml-2">Inativo</Badge>}</TableCell>
+                  <TableCell>{c.funcao ?? "—"}</TableCell>
+                  <TableCell className="max-w-56 truncate">{c.contract_id ? contratoLabel.get(c.contract_id) : "—"}</TableCell>
+                  <TableCell><PctBadge pct={conf.pct} /></TableCell>
+                  <TableCell className="max-w-72 truncate text-xs text-muted-foreground">
+                    {itens.filter(ehPendencia).map((i) => i.alerta ?? i.req.label.split(" — ")[0].split(" (")[0]).join(", ") || (conf.aVencer ? `${conf.aVencer} a vencer` : "Em dia")}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <p className="mt-2 text-xs text-muted-foreground">{visiveis.length} de {linhas.length} colaboradores</p>
+        </div>
+      )}
+
+      <Sheet open={!!atual} onOpenChange={(v) => !v && setSel(null)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
+          {atual && (
+            <>
+              <SheetHeader>
+                <SheetTitle className="flex items-center gap-2">{atual.c.nome} <PctBadge pct={atual.conf.pct} /></SheetTitle>
+                <p className="text-sm text-muted-foreground">
+                  {atual.c.funcao ?? "Sem função"} · CPF {atual.c.cpf ?? "—"} · CNH {atual.c.cnh_numero ?? "—"} {atual.c.cnh_categoria && `cat. ${atual.c.cnh_categoria}`}{atual.c.cnh_ear && " EAR"}
+                </p>
+                <div><Button size="sm" variant="outline" onClick={() => setEditar(atual.c)}><Pencil className="mr-1 h-3.5 w-3.5" />Editar dados</Button></div>
+              </SheetHeader>
+              <div className="mt-4"><RequisitosLista itens={atual.itens} onAdicionar={(t) => setDoc({ tipo: t })} historico={atual.lista} /></div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <DocumentoDialog open={!!doc} onOpenChange={(v) => !v && setDoc(null)} escopo="colaborador" colaboradorId={sel} tipoInicial={doc?.tipo ?? null} titulo={`Documento — ${atual?.c.nome ?? ""}`} />
+      {editar && <ColabDialog colab={editar === "novo" ? null : editar} onClose={() => setEditar(null)} />}
+      {importar && <ImportDialog onClose={() => setImportar(false)} existentes={colabs.data ?? []} />}
+    </Card>
+  );
+}
+
+function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const contratos = useContratos();
+  const [f, setF] = useState({
+    nome: colab?.nome ?? "", cpf: colab?.cpf ?? "", funcao: colab?.funcao ?? "Motorista", contract_id: colab?.contract_id ?? "nenhum",
+    admissao: colab?.admissao ?? "", cnh_numero: colab?.cnh_numero ?? "", cnh_categoria: colab?.cnh_categoria ?? "", cnh_ear: colab?.cnh_ear ?? false, ativo: colab?.ativo ?? true,
+  });
+  const [salvando, setSalvando] = useState(false);
+  const set = (k: keyof typeof f, v: string | boolean) => setF((o) => ({ ...o, [k]: v }));
+
+  async function salvar() {
+    if (!f.nome.trim()) { toast.error("Informe o nome."); return; }
+    const cpf = f.cpf.replace(/\D/g, "");
+    if (cpf && cpf.length !== 11) { toast.error("CPF deve ter 11 dígitos."); return; }
+    setSalvando(true);
+    const row = {
+      nome: f.nome.trim(), cpf: cpf || null, funcao: f.funcao || null, contract_id: f.contract_id === "nenhum" ? null : f.contract_id,
+      admissao: f.admissao || null, cnh_numero: f.cnh_numero || null, cnh_categoria: f.cnh_categoria.toUpperCase() || null, cnh_ear: f.cnh_ear, ativo: f.ativo,
+    };
+    const { error } = colab ? await supabase.from("sgg_colaboradores").update(row).eq("id", colab.id) : await supabase.from("sgg_colaboradores").insert(row);
+    setSalvando(false);
+    if (error) { toast.error(error.code === "23505" ? "Já existe colaborador com esse CPF." : error.message); return; }
+    toast.success("Colaborador salvo.");
+    qc.invalidateQueries({ queryKey: ["sgg-colaboradores"] });
+    qc.invalidateQueries({ queryKey: ["sgg-painel"] });
+    onClose();
+  }
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader><DialogTitle>{colab ? "Editar colaborador" : "Novo colaborador"}</DialogTitle></DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2 grid gap-1.5"><Label>Nome</Label><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>CPF</Label><Input value={f.cpf} onChange={(e) => set("cpf", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Função</Label><Input value={f.funcao} onChange={(e) => set("funcao", e.target.value)} /></div>
+          <div className="col-span-2 grid gap-1.5">
+            <Label>Contrato / cliente</Label>
+            <Select value={f.contract_id} onValueChange={(v) => set("contract_id", v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="nenhum">Sem contrato</SelectItem>{(contratos.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5"><Label>Admissão</Label><Input type="date" value={f.admissao} onChange={(e) => set("admissao", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Nº CNH</Label><Input value={f.cnh_numero} onChange={(e) => set("cnh_numero", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Categoria CNH</Label><Input value={f.cnh_categoria} onChange={(e) => set("cnh_categoria", e.target.value)} placeholder="D" /></div>
+          <div className="flex items-end gap-4 pb-2">
+            <label className="flex items-center gap-2 text-sm"><Switch checked={f.cnh_ear} onCheckedChange={(v) => set("cnh_ear", v)} />EAR</label>
+            <label className="flex items-center gap-2 text-sm"><Switch checked={f.ativo} onCheckedChange={(v) => set("ativo", v)} />Ativo</label>
+          </div>
+        </div>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar} disabled={salvando}>Salvar</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function valorCelula(v: unknown): Celula {
+  if (v == null) return null;
+  if (v instanceof Date || typeof v === "number" || typeof v === "string") return v;
+  if (typeof v === "boolean") return v ? "sim" : "não";
+  const o = v as { result?: unknown; text?: unknown; richText?: { text: string }[] };
+  if (o.richText) return o.richText.map((r) => r.text).join("");
+  if (o.result !== undefined) return valorCelula(o.result);
+  if (o.text !== undefined) return valorCelula(o.text);
+  return String(v);
+}
+
+function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes: Colab[] }) {
+  const qc = useQueryClient();
+  const contratos = useContratos();
+  const [lido, setLido] = useState<{ nome: string; colaboradores: ColabImport[]; erros: { linha: number; msg: string }[] } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  async function baixarModelo() {
+    const ExcelJS = (await import("exceljs")).default;
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Colaboradores");
+    ws.addRow(MODELO_COLUNAS);
+    ws.addRow(["João da Silva", "123.456.789-01", "Motorista", "306.2025", "15/01/2025", "01234567890", "D", "Sim", "10/05/2029", "15/03/2026", "Apto", "20/01/2025", "05/02/2024", "10/02/2026", "15/01/2026", "", "15/01/2025"]);
+    ws.getRow(1).font = { bold: true };
+    ws.columns.forEach((c) => { c.width = 18; });
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    a.download = "modelo-colaboradores-sgg.xlsx";
+    a.click();
+  }
+
+  async function ler(file: File) {
+    try {
+      const ExcelJS = (await import("exceljs")).default;
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await file.arrayBuffer());
+      const ws = wb.worksheets[0];
+      if (!ws) throw new Error("Planilha vazia.");
+      let headerRow = 0;
+      const cab: string[] = [];
+      ws.eachRow((row, n) => {
+        if (headerRow) return;
+        const vals = (row.values as unknown[]).map((v) => String(valorCelula(v) ?? ""));
+        if (vals.some((v) => ["nome", "colaborador", "funcionario", "nome completo"].includes(norm(v)))) {
+          headerRow = n;
+          vals.forEach((v, i) => { cab[i] = v.trim(); });
+        }
+      });
+      if (!headerRow) throw new Error("Não encontrei a coluna \"Nome\". Use o modelo de planilha.");
+      const linhas: Linha[] = [];
+      ws.eachRow((row, n) => {
+        if (n <= headerRow) return;
+        const o: Linha = {};
+        cab.forEach((h, i) => { if (h) o[h] = valorCelula((row.values as unknown[])[i]); });
+        linhas.push(o);
+      });
+      setLido({ nome: file.name, ...lerColaboradores(linhas, headerRow + 1) });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível ler a planilha.");
+    }
+  }
+
+  async function confirmar() {
+    if (!lido) return;
+    setEnviando(true);
+    try {
+      const porRef = new Map<string, string>();
+      for (const c of contratos.data ?? []) {
+        porRef.set(norm(c.numero_contrato), c.id);
+        if (c.cod_sap) porRef.set(norm(c.cod_sap), c.id);
+      }
+      const porCpf = new Map(existentes.filter((e) => e.cpf).map((e) => [e.cpf!, e.id]));
+      const porNome = new Map(existentes.map((e) => [norm(e.nome), e.id]));
+      const { data: docsAtuais } = await supabase.from("sgg_documentos").select("colaborador_id,tipo,emissao,validade").eq("escopo", "colaborador");
+      const ja = new Set((docsAtuais ?? []).map((d) => `${d.colaborador_id}|${d.tipo}|${d.emissao}|${d.validade}`));
+      let novos = 0, atualizados = 0, nDocs = 0, semContrato = 0;
+      const docsRows: { escopo: string; tipo: string; colaborador_id: string; emissao: string | null; validade: string | null; resultado: string | null; observacoes: string }[] = [];
+      for (const c of lido.colaboradores) {
+        const contract_id = c.contrato ? porRef.get(norm(c.contrato)) ?? null : null;
+        if (c.contrato && !contract_id) semContrato++;
+        const row = { nome: c.nome, cpf: c.cpf, funcao: c.funcao, admissao: c.admissao, cnh_numero: c.cnh_numero, cnh_categoria: c.cnh_categoria, cnh_ear: c.cnh_ear, ...(contract_id ? { contract_id } : {}) };
+        let id = (c.cpf && porCpf.get(c.cpf)) || porNome.get(norm(c.nome)) || null;
+        if (id) {
+          const { error } = await supabase.from("sgg_colaboradores").update(row).eq("id", id);
+          if (error) throw error;
+          atualizados++;
+        } else {
+          const { data, error } = await supabase.from("sgg_colaboradores").insert(row).select("id").single();
+          if (error) throw error;
+          id = data.id; novos++;
+        }
+        for (const d of c.docs) {
+          const k = `${id}|${d.tipo}|${d.emissao}|${d.validade}`;
+          if (ja.has(k)) continue;
+          ja.add(k);
+          docsRows.push({ escopo: "colaborador", tipo: d.tipo, colaborador_id: id!, emissao: d.emissao, validade: d.validade, resultado: d.resultado ?? null, observacoes: `Importado de ${lido.nome}` });
+        }
+      }
+      for (let i = 0; i < docsRows.length; i += 500) {
+        const { error } = await supabase.from("sgg_documentos").insert(docsRows.slice(i, i + 500));
+        if (error) throw error;
+        nDocs += Math.min(500, docsRows.length - i);
+      }
+      toast.success(`${novos} novos, ${atualizados} atualizados, ${nDocs} documentos registrados.${semContrato ? ` ${semContrato} com contrato não encontrado.` : ""}`);
+      qc.invalidateQueries({ queryKey: ["sgg-colaboradores"] });
+      qc.invalidateQueries({ queryKey: ["sgg-docs"] });
+      qc.invalidateQueries({ queryKey: ["sgg-painel"] });
+      onClose();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro na importação.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const totalDocs = lido?.colaboradores.reduce((s, c) => s + c.docs.length, 0) ?? 0;
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader><DialogTitle>Importar colaboradores por planilha</DialogTitle></DialogHeader>
+        <div className="space-y-3 text-sm">
+          <p className="text-muted-foreground">
+            Colunas aceitas: Nome, CPF, Função, Contrato, Admissão, CNH, Categoria CNH, EAR, Validade CNH e as datas de ASO, toxicológico, curso coletivo, direção defensiva, NR 06, primeiros socorros e integração.
+            Coluna com "Validade"/"Vencimento" é lida como validade; as demais como data de realização (a validade é calculada). Quem já existe (mesmo CPF ou nome) é atualizado.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={baixarModelo}><Download className="mr-1 h-4 w-4" />Baixar modelo</Button>
+            <Input type="file" accept=".xlsx,.xlsm" className="max-w-xs" onChange={(e) => { const f = e.target.files?.[0]; if (f) ler(f); }} />
+          </div>
+          {lido && (
+            <div className="space-y-2 rounded-md border border-border p-3">
+              <div><b>{lido.colaboradores.length}</b> colaboradores e <b>{totalDocs}</b> documentos encontrados em {lido.nome}.</div>
+              <div className="max-h-48 overflow-y-auto text-xs">
+                {lido.colaboradores.slice(0, 50).map((c) => <div key={c.linha}>{c.nome} · {c.funcao ?? "—"} · {c.docs.map((d) => d.tipo).join(", ") || "sem datas"}</div>)}
+              </div>
+              {lido.erros.length > 0 && (
+                <div className="max-h-32 overflow-y-auto rounded bg-warning/15 p-2 text-xs">
+                  {lido.erros.map((e, i) => <div key={i}>Linha {e.linha}: {e.msg}</div>)}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancelar</Button>
+          <Button onClick={confirmar} disabled={!lido || !lido.colaboradores.length || enviando}>{enviando ? "Importando…" : "Importar"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
