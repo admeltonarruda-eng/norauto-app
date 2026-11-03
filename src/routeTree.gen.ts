@@ -30,6 +30,7 @@ import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
 import { Route as AppMedicoesAutomacaoRouteImport } from './routes/_app/medicoes/automacao'
 import { Route as AppMedicoesConferenciaIaRouteImport } from './routes/_app/medicoes/conferencia-ia'
+import { Route as AppMedicoesEmailsRouteImport } from './routes/_app/medicoes/emails'
 import { Route as AppMedicoesImportarLoteRouteImport } from './routes/_app/medicoes/importar-lote'
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
@@ -145,6 +146,11 @@ const AppMedicoesConferenciaIaRoute =
     path: '/medicoes/conferencia-ia',
     getParentRoute: () => AppRoute,
   } as any)
+const AppMedicoesEmailsRoute = AppMedicoesEmailsRouteImport.update({
+  id: '/medicoes/emails',
+  path: '/medicoes/emails',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMedicoesImportarLoteRoute = AppMedicoesImportarLoteRouteImport.update({
   id: '/medicoes/importar-lote',
   path: '/medicoes/importar-lote',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
   '/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
+  '/medicoes/emails': typeof AppMedicoesEmailsRoute
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
   '/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
+  '/medicoes/emails': typeof AppMedicoesEmailsRoute
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
@@ -279,6 +287,7 @@ export interface FileRoutesById {
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/_app/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
   '/_app/medicoes/conferencia-ia': typeof AppMedicoesConferenciaIaRoute
+  '/_app/medicoes/emails': typeof AppMedicoesEmailsRoute
   '/_app/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
@@ -312,6 +321,7 @@ export interface FileRouteTypes {
     | '/medicoes/andamento'
     | '/medicoes/automacao'
     | '/medicoes/conferencia-ia'
+    | '/medicoes/emails'
     | '/medicoes/importar-lote'
     | '/medicoes/processo'
     | '/orcamento/$id'
@@ -343,6 +353,7 @@ export interface FileRouteTypes {
     | '/medicoes/andamento'
     | '/medicoes/automacao'
     | '/medicoes/conferencia-ia'
+    | '/medicoes/emails'
     | '/medicoes/importar-lote'
     | '/medicoes/processo'
     | '/orcamento/$id'
@@ -375,6 +386,7 @@ export interface FileRouteTypes {
     | '/_app/medicoes/andamento'
     | '/_app/medicoes/automacao'
     | '/_app/medicoes/conferencia-ia'
+    | '/_app/medicoes/emails'
     | '/_app/medicoes/importar-lote'
     | '/_app/medicoes/processo'
     | '/_app/orcamento/$id'
@@ -549,6 +561,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMedicoesConferenciaIaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/medicoes/emails': {
+      id: '/_app/medicoes/emails'
+      path: '/medicoes/emails'
+      fullPath: '/medicoes/emails'
+      preLoaderRoute: typeof AppMedicoesEmailsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/medicoes/importar-lote': {
       id: '/_app/medicoes/importar-lote'
       path: '/medicoes/importar-lote'
@@ -631,6 +650,7 @@ interface AppRouteChildren {
   AppMedicoesAndamentoRoute: typeof AppMedicoesAndamentoRoute
   AppMedicoesAutomacaoRoute: typeof AppMedicoesAutomacaoRoute
   AppMedicoesConferenciaIaRoute: typeof AppMedicoesConferenciaIaRoute
+  AppMedicoesEmailsRoute: typeof AppMedicoesEmailsRoute
   AppMedicoesImportarLoteRoute: typeof AppMedicoesImportarLoteRoute
   AppMedicoesProcessoRoute: typeof AppMedicoesProcessoRoute
   AppOrcamentoIdRoute: typeof AppOrcamentoIdRoute
@@ -655,6 +675,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMedicoesAndamentoRoute: AppMedicoesAndamentoRoute,
   AppMedicoesAutomacaoRoute: AppMedicoesAutomacaoRoute,
   AppMedicoesConferenciaIaRoute: AppMedicoesConferenciaIaRoute,
+  AppMedicoesEmailsRoute: AppMedicoesEmailsRoute,
   AppMedicoesImportarLoteRoute: AppMedicoesImportarLoteRoute,
   AppMedicoesProcessoRoute: AppMedicoesProcessoRoute,
   AppOrcamentoIdRoute: AppOrcamentoIdRoute,
