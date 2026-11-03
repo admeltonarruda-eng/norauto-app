@@ -22,9 +22,29 @@ describe("BMM Norauto em PDF", () => {
 
   test("lê cada veículo com placa, quantidade, unitário e total", () => {
     expect(bmm.itens.map((i) => [i.placa, i.aplicacao, i.quantidade, i.valorUnitario, i.total])).toEqual([
-      ["TAF5J33", "LOCAÇÃO", 30, 333.33, 10000],
-      ["TAB7G63", "LOCAÇÃO", 30, 333.33, 10000],
+      ["TAF5J33", "LOCAÇÃO", 31, 322.58, 10000],
+      ["TAB7G63", "LOCAÇÃO", 31, 322.58, 10000],
     ]);
+  });
+
+  test("outubro tem 31 dias: corrige as 30 diárias do PDF e mantém o valor mensal", () => {
+    expect(bmm.itens.map((i) => i.quantidadeInformada)).toEqual([30, 30]);
+    expect(valorDoBmm(bmm)).toBe(20000);
+    expect(bmm.totalQuantidade).toBe(62);
+    expect(conferirBmm(bmm, {}).some((f) => f.tipo === "dias_corrigidos")).toBe(true);
+    expect(conferirBmm(bmm, {}).some((f) => f.tipo === "linha_calculo")).toBe(false);
+  });
+
+  test("fevereiro de 2026 tem 28 dias e mês já certo não muda", async () => {
+    const { corrigirDiarias, diasNoPeriodo } = await import("./norauto-bmm-pdf");
+    expect(diasNoPeriodo("2026-02-01", "2026-02-28")).toBe(28);
+    const fev = corrigirDiarias({ periodoInicio: "2026-02-01", periodoFim: "2026-02-28", totalQuantidade: null,
+      itens: [{ data: "01/02/2026 a 28/02/2026", quantidade: 30, valorUnitario: 333.33, total: 10000 }] });
+    expect(fev.itens[0].quantidade).toBe(28);
+    expect(fev.itens[0].total).toBe(10000);
+    const nov = corrigirDiarias({ periodoInicio: "2026-11-01", periodoFim: "2026-11-30", totalQuantidade: null,
+      itens: [{ data: "01/11/2026 a 30/11/2026", quantidade: 30, valorUnitario: 333.33, total: 10000 }] });
+    expect(nov.itens[0].quantidadeInformada).toBeUndefined();
   });
 
   test("CTR038.2024 e 38/2024 são o mesmo contrato", () => {
