@@ -17,8 +17,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { DocumentoDialog, PctBadge, RequisitosLista, useContratos, useSggDocs, type SggDoc } from "@/components/sgg/shared";
 import { avaliar, conformidade, ehPendencia } from "@/lib/sgg-requisitos";
-import { lerColaboradores, MODELO_COLUNAS, norm, type ColabImport, type Linha, type Celula } from "@/lib/sgg-import";
+import { casarTomador, empresaDaAba, lerColaboradores, MODELO_COLUNAS, norm, type ColabImport, type Linha, type Celula } from "@/lib/sgg-import";
 import { hojeIso } from "@/lib/billing-status";
+import type { TablesInsert } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_app/sgg/colaboradores")({
   component: Page,
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_app/sgg/colaboradores")({
   }),
 });
 
-type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null };
+type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null; empresa: string | null; matricula: string | null; situacao: string | null; tomador: string | null };
 
 function useColaboradores() {
   return useQuery({
@@ -55,6 +56,7 @@ function Page() {
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("ativos");
   const [contrato, setContrato] = useState("todos");
+  const [empresa, setEmpresa] = useState("todas");
   const [sel, setSel] = useState<string | null>(null);
   const [editar, setEditar] = useState<Colab | "novo" | null>(null);
   const [importar, setImportar] = useState(false);
@@ -75,9 +77,11 @@ function Page() {
   const visiveis = linhas.filter(({ c, conf }) =>
     (filtro === "todos" || (filtro === "ativos" && c.ativo) || (filtro === "pendentes" && c.ativo && conf.pendencias > 0) || (filtro === "inativos" && !c.ativo)) &&
     (contrato === "todos" || c.contract_id === contrato) &&
-    (!q || norm(`${c.nome} ${c.cpf ?? ""} ${c.funcao ?? ""}`).includes(q)),
+    (empresa === "todas" || c.empresa === empresa) &&
+    (!q || norm(`${c.nome} ${c.cpf ?? ""} ${c.funcao ?? ""} ${c.matricula ?? ""} ${c.tomador ?? ""}`).includes(q)),
   );
   const atual = linhas.find((l) => l.c.id === sel);
+  const empresas = Array.from(new Set((colabs.data ?? []).map((c) => c.empresa).filter(Boolean) as string[])).sort();
 
   if (colabs.error || docs.error) return <QueryErrorCard error={colabs.error ?? docs.error} onRetry={() => { colabs.refetch(); docs.refetch(); }} />;
 
@@ -95,6 +99,15 @@ function Page() {
             <SelectItem value="inativos">Inativos</SelectItem><SelectItem value="todos">Todos</SelectItem>
           </SelectContent>
         </Select>
+        {empresas.length > 0 && (
+          <Select value={empresa} onValueChange={setEmpresa}>
+            <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todas">Todas as empresas</SelectItem>
+              {empresas.map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
         <Select value={contrato} onValueChange={setContrato}>
           <SelectTrigger className="w-56"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -113,13 +126,18 @@ function Page() {
       ) : (
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Função</TableHead><TableHead>Contrato</TableHead><TableHead>Conformidade</TableHead><TableHead>Pendências</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Função</TableHead><TableHead>Empresa</TableHead><TableHead>Tomador / contrato</TableHead><TableHead>Conformidade</TableHead><TableHead>Pendências</TableHead></TableRow></TableHeader>
             <TableBody>
               {visiveis.map(({ c, conf, itens }) => (
                 <TableRow key={c.id} className="cursor-pointer" onClick={() => setSel(c.id)}>
-                  <TableCell className="font-medium">{c.nome}{!c.ativo && <Badge variant="outline" className="ml-2">Inativo</Badge>}</TableCell>
+                  <TableCell className="font-medium">
+                    {c.nome}
+                    {!c.ativo && <Badge variant="outline" className="ml-2">Inativo</Badge>}
+                    {c.ativo && c.situacao && !/normal/i.test(c.situacao) && <Badge variant="secondary" className="ml-2">{c.situacao}</Badge>}
+                  </TableCell>
                   <TableCell>{c.funcao ?? "—"}</TableCell>
-                  <TableCell className="max-w-56 truncate">{c.contract_id ? contratoLabel.get(c.contract_id) : "—"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{c.empresa?.replace(/ Ltda$/i, "") ?? "—"}</TableCell>
+                  <TableCell className="max-w-56 truncate">{c.contract_id ? contratoLabel.get(c.contract_id) : c.tomador ?? "—"}</TableCell>
                   <TableCell><PctBadge pct={conf.pct} /></TableCell>
                   <TableCell className="max-w-72 truncate text-xs text-muted-foreground">
                     {itens.filter(ehPendencia).map((i) => i.alerta ?? i.req.label.split(" — ")[0].split(" (")[0]).join(", ") || (conf.aVencer ? `${conf.aVencer} a vencer` : "Em dia")}
@@ -139,6 +157,7 @@ function Page() {
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2">{atual.c.nome} <PctBadge pct={atual.conf.pct} /></SheetTitle>
                 <p className="text-sm text-muted-foreground">
+                  {atual.c.empresa && <>{atual.c.empresa} · </>}{atual.c.matricula && <>Matrícula {atual.c.matricula} · </>}{atual.c.situacao && <>{atual.c.situacao} · </>}{atual.c.tomador && <>Tomador {atual.c.tomador} · </>}
                   {atual.c.funcao ?? "Sem função"} · CPF {atual.c.cpf ?? "—"} · CNH {atual.c.cnh_numero ?? "—"} {atual.c.cnh_categoria && `cat. ${atual.c.cnh_categoria}`}{atual.c.cnh_ear && " EAR"}
                 </p>
                 <div><Button size="sm" variant="outline" onClick={() => setEditar(atual.c)}><Pencil className="mr-1 h-3.5 w-3.5" />Editar dados</Button></div>
@@ -162,6 +181,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
   const [f, setF] = useState({
     nome: colab?.nome ?? "", cpf: colab?.cpf ?? "", funcao: colab?.funcao ?? "Motorista", contract_id: colab?.contract_id ?? "nenhum",
     admissao: colab?.admissao ?? "", cnh_numero: colab?.cnh_numero ?? "", cnh_categoria: colab?.cnh_categoria ?? "", cnh_ear: colab?.cnh_ear ?? false, ativo: colab?.ativo ?? true,
+    empresa: colab?.empresa ?? "", matricula: colab?.matricula ?? "", situacao: colab?.situacao ?? "", tomador: colab?.tomador ?? "",
   });
   const [salvando, setSalvando] = useState(false);
   const set = (k: keyof typeof f, v: string | boolean) => setF((o) => ({ ...o, [k]: v }));
@@ -174,6 +194,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
     const row = {
       nome: f.nome.trim(), cpf: cpf || null, funcao: f.funcao || null, contract_id: f.contract_id === "nenhum" ? null : f.contract_id,
       admissao: f.admissao || null, cnh_numero: f.cnh_numero || null, cnh_categoria: f.cnh_categoria.toUpperCase() || null, cnh_ear: f.cnh_ear, ativo: f.ativo,
+      empresa: f.empresa || null, matricula: f.matricula || null, situacao: f.situacao || null, tomador: f.tomador || null,
     };
     const { error } = colab ? await supabase.from("sgg_colaboradores").update(row).eq("id", colab.id) : await supabase.from("sgg_colaboradores").insert(row);
     setSalvando(false);
@@ -190,6 +211,10 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
         <DialogHeader><DialogTitle>{colab ? "Editar colaborador" : "Novo colaborador"}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2 grid gap-1.5"><Label>Nome</Label><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Empresa</Label><Input value={f.empresa} onChange={(e) => set("empresa", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Matrícula</Label><Input value={f.matricula} onChange={(e) => set("matricula", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Situação</Label><Input value={f.situacao} onChange={(e) => set("situacao", e.target.value)} placeholder="Normal, Férias, Afastado…" /></div>
+          <div className="grid gap-1.5"><Label>Tomador</Label><Input value={f.tomador} onChange={(e) => set("tomador", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>CPF</Label><Input value={f.cpf} onChange={(e) => set("cpf", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Função</Label><Input value={f.funcao} onChange={(e) => set("funcao", e.target.value)} /></div>
           <div className="col-span-2 grid gap-1.5">
@@ -227,7 +252,7 @@ function valorCelula(v: unknown): Celula {
 function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes: Colab[] }) {
   const qc = useQueryClient();
   const contratos = useContratos();
-  const [lido, setLido] = useState<{ nome: string; colaboradores: ColabImport[]; erros: { linha: number; msg: string }[] } | null>(null);
+  const [lido, setLido] = useState<{ nome: string; arquivo: string; colaboradores: ColabImport[]; erros: { linha: number; msg: string }[] } | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   async function baixarModelo() {
@@ -250,27 +275,45 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
       const ExcelJS = (await import("exceljs")).default;
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(await file.arrayBuffer());
-      const ws = wb.worksheets[0];
-      if (!ws) throw new Error("Planilha vazia.");
-      let headerRow = 0;
-      const cab: string[] = [];
-      ws.eachRow((row, n) => {
-        if (headerRow) return;
-        const vals = (row.values as unknown[]).map((v) => String(valorCelula(v) ?? ""));
-        if (vals.some((v) => ["nome", "colaborador", "funcionario", "nome completo"].includes(norm(v)))) {
-          headerRow = n;
-          vals.forEach((v, i) => { cab[i] = v.trim(); });
+      const colaboradores: ColabImport[] = [];
+      const erros: { linha: number; msg: string }[] = [];
+      const abas: string[] = [];
+      const vistos = new Set<string>();
+      const comDados = wb.worksheets.filter((w) => w.actualRowCount > 1);
+      for (const ws of comDados) {
+        let headerRow = 0;
+        const cab: string[] = [];
+        ws.eachRow((row, n) => {
+          if (headerRow) return;
+          const vals = (row.values as unknown[]).map((v) => String(valorCelula(v) ?? ""));
+          if (vals.some((v) => ["nome", "colaborador", "funcionario", "nome completo"].includes(norm(v)))) {
+            headerRow = n;
+            vals.forEach((v, i) => { cab[i] = v.trim(); });
+          }
+        });
+        if (!headerRow) continue;
+        const linhas: Linha[] = [];
+        ws.eachRow((row, n) => {
+          if (n <= headerRow) return;
+          const o: Linha = {};
+          cab.forEach((h, i) => { if (h) o[h] = valorCelula((row.values as unknown[])[i]); });
+          linhas.push(o);
+        });
+        // Aba com nome conhecido (NRT/LOG) ou planilha com várias abas → a aba indica a empresa.
+        const conhecida = empresaDaAba(ws.name) !== ws.name.trim();
+        const empresaAba = conhecida || comDados.length > 1 ? empresaDaAba(ws.name) : null;
+        const r = lerColaboradores(linhas, headerRow + 1, empresaAba);
+        abas.push(`${ws.name} (${r.colaboradores.length})`);
+        for (const e of r.erros) erros.push({ linha: e.linha, msg: `[${ws.name}] ${e.msg}` });
+        for (const c of r.colaboradores) {
+          const k = c.cpf ?? norm(c.nome);
+          if (vistos.has(k)) { erros.push({ linha: c.linha, msg: `[${ws.name}] ${c.nome} já aparece em outra aba — mantida a primeira` }); continue; }
+          vistos.add(k);
+          colaboradores.push(c);
         }
-      });
-      if (!headerRow) throw new Error("Não encontrei a coluna \"Nome\". Use o modelo de planilha.");
-      const linhas: Linha[] = [];
-      ws.eachRow((row, n) => {
-        if (n <= headerRow) return;
-        const o: Linha = {};
-        cab.forEach((h, i) => { if (h) o[h] = valorCelula((row.values as unknown[])[i]); });
-        linhas.push(o);
-      });
-      setLido({ nome: file.name, ...lerColaboradores(linhas, headerRow + 1) });
+      }
+      if (!abas.length) throw new Error("Não encontrei a coluna \"Nome\". Use o modelo de planilha.");
+      setLido({ nome: `${file.name} — abas ${abas.join(", ")}`, arquivo: file.name, colaboradores, erros });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível ler a planilha.");
     }
@@ -289,12 +332,16 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
       const porNome = new Map(existentes.map((e) => [norm(e.nome), e.id]));
       const { data: docsAtuais } = await supabase.from("sgg_documentos").select("colaborador_id,tipo,emissao,validade").eq("escopo", "colaborador");
       const ja = new Set((docsAtuais ?? []).map((d) => `${d.colaborador_id}|${d.tipo}|${d.emissao}|${d.validade}`));
-      let novos = 0, atualizados = 0, nDocs = 0, semContrato = 0;
+      let novos = 0, atualizados = 0, nDocs = 0, semContrato = 0, comContrato = 0;
       const docsRows: { escopo: string; tipo: string; colaborador_id: string; emissao: string | null; validade: string | null; resultado: string | null; observacoes: string }[] = [];
-      for (const c of lido.colaboradores) {
-        const contract_id = c.contrato ? porRef.get(norm(c.contrato)) ?? null : null;
-        if (c.contrato && !contract_id) semContrato++;
-        const row = { nome: c.nome, cpf: c.cpf, funcao: c.funcao, admissao: c.admissao, cnh_numero: c.cnh_numero, cnh_categoria: c.cnh_categoria, cnh_ear: c.cnh_ear, ...(contract_id ? { contract_id } : {}) };
+      const processar = async (c: ColabImport) => {
+        const contract_id = (c.contrato ? porRef.get(norm(c.contrato)) : null) ?? casarTomador(c.tomador, contratos.data ?? []);
+        if (contract_id) comContrato++;
+        else if (c.contrato || c.tomador) semContrato++;
+        // Só grava o que veio na planilha — não apaga CNH/contrato preenchidos à mão.
+        const cheio = { nome: c.nome, cpf: c.cpf, funcao: c.funcao, admissao: c.admissao, cnh_numero: c.cnh_numero, cnh_categoria: c.cnh_categoria,
+          empresa: c.empresa, matricula: c.matricula, situacao: c.situacao, tomador: c.tomador, contract_id };
+        const row = { ...Object.fromEntries(Object.entries(cheio).filter(([, v]) => v != null && v !== "")), ...(c.cnh_ear ? { cnh_ear: true } : {}), ativo: c.ativo } as TablesInsert<"sgg_colaboradores">;
         let id = (c.cpf && porCpf.get(c.cpf)) || porNome.get(norm(c.nome)) || null;
         if (id) {
           const { error } = await supabase.from("sgg_colaboradores").update(row).eq("id", id);
@@ -309,15 +356,17 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
           const k = `${id}|${d.tipo}|${d.emissao}|${d.validade}`;
           if (ja.has(k)) continue;
           ja.add(k);
-          docsRows.push({ escopo: "colaborador", tipo: d.tipo, colaborador_id: id!, emissao: d.emissao, validade: d.validade, resultado: d.resultado ?? null, observacoes: `Importado de ${lido.nome}` });
+          docsRows.push({ escopo: "colaborador", tipo: d.tipo, colaborador_id: id!, emissao: d.emissao, validade: d.validade, resultado: d.resultado ?? null, observacoes: `Importado de ${lido.arquivo}` });
         }
-      }
+      };
+      // 10 por vez: rápido sem sobrecarregar o servidor.
+      for (let i = 0; i < lido.colaboradores.length; i += 10) await Promise.all(lido.colaboradores.slice(i, i + 10).map(processar));
       for (let i = 0; i < docsRows.length; i += 500) {
         const { error } = await supabase.from("sgg_documentos").insert(docsRows.slice(i, i + 500));
         if (error) throw error;
         nDocs += Math.min(500, docsRows.length - i);
       }
-      toast.success(`${novos} novos, ${atualizados} atualizados, ${nDocs} documentos registrados.${semContrato ? ` ${semContrato} com contrato não encontrado.` : ""}`);
+      toast.success(`${novos} novos, ${atualizados} atualizados, ${nDocs} documentos. ${comContrato} ligados a contrato${semContrato ? `, ${semContrato} só com o nome do tomador` : ""}.`);
       qc.invalidateQueries({ queryKey: ["sgg-colaboradores"] });
       qc.invalidateQueries({ queryKey: ["sgg-docs"] });
       qc.invalidateQueries({ queryKey: ["sgg-painel"] });
@@ -337,7 +386,7 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
         <DialogHeader><DialogTitle>Importar colaboradores por planilha</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground">
-            Colunas aceitas: Nome, CPF, Função, Contrato, Admissão, CNH, Categoria CNH, EAR, Validade CNH e as datas de ASO, toxicológico, curso coletivo, direção defensiva, NR 06, primeiros socorros e integração.
+            Colunas aceitas: Nome, CPF, Função/Cargo, Matrícula, Situação, Empresa, Tomador, Contrato, Admissão, CNH, Categoria CNH, EAR, Validade CNH e as datas de ASO, toxicológico, curso coletivo, direção defensiva, NR 06, primeiros socorros e integração.
             Coluna com "Validade"/"Vencimento" é lida como validade; as demais como data de realização (a validade é calculada). Quem já existe (mesmo CPF ou nome) é atualizado.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -348,7 +397,7 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
             <div className="space-y-2 rounded-md border border-border p-3">
               <div><b>{lido.colaboradores.length}</b> colaboradores e <b>{totalDocs}</b> documentos encontrados em {lido.nome}.</div>
               <div className="max-h-48 overflow-y-auto text-xs">
-                {lido.colaboradores.slice(0, 50).map((c) => <div key={c.linha}>{c.nome} · {c.funcao ?? "—"} · {c.docs.map((d) => d.tipo).join(", ") || "sem datas"}</div>)}
+                {lido.colaboradores.slice(0, 200).map((c, i) => <div key={i}>{c.nome} · {c.funcao ?? "—"}{c.tomador && ` · ${c.tomador}`}{!c.ativo && " · inativo"} · {c.docs.map((d) => d.tipo).join(", ") || "sem datas de ASO/treinamento"}</div>)}
               </div>
               {lido.erros.length > 0 && (
                 <div className="max-h-32 overflow-y-auto rounded bg-warning/15 p-2 text-xs">

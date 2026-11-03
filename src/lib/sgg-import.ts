@@ -22,6 +22,12 @@ export interface ColabImport {
   cnh_numero: string | null;
   cnh_categoria: string | null;
   cnh_ear: boolean;
+  empresa: string | null;
+  matricula: string | null;
+  situacao: string | null;
+  tomador: string | null;
+  /** false quando a situação indica desligamento (demissão/demitido/desligado). */
+  ativo: boolean;
   docs: DocImport[];
 }
 
@@ -31,7 +37,11 @@ export const norm = (s: string) =>
 const CAMPOS: Record<string, string[]> = {
   nome: ["nome", "colaborador", "funcionario", "nome completo"],
   cpf: ["cpf"],
-  funcao: ["funcao", "cargo"],
+  funcao: ["funcao", "cargo", "nome do cargo"],
+  empresa: ["empresa", "empregador", "razao social"],
+  matricula: ["matricula", "registro"],
+  situacao: ["situacao", "status"],
+  tomador: ["tomador", "cliente", "tomador de servico"],
   contrato: ["contrato", "numero contrato", "n contrato", "cliente contrato"],
   admissao: ["admissao", "data admissao", "data de admissao"],
   cnh_numero: ["cnh", "numero cnh", "n cnh", "registro cnh"],
@@ -106,14 +116,35 @@ function achaDoc(cab: string): { tipo: string; ehValidade: boolean } | null {
   return null;
 }
 
-export function lerColaboradores(linhas: Linha[], primeiraLinha = 2): { colaboradores: ColabImport[]; erros: { linha: number; msg: string }[] } {
+/** Abas conhecidas da planilha de efetivo → razão social. */
+const EMPRESAS_ABA: Record<string, string> = {
+  nrt: "Norauto Rent a Car Ltda",
+  log: "Norauto Logística & Navegação Ltda",
+};
+export const empresaDaAba = (aba: string) => EMPRESAS_ABA[norm(aba)] ?? aba.trim();
+
+export const situacaoInativa = (s: string | null | undefined) => /demiss|demitid|deslig|rescis/i.test(s ?? "");
+
+/**
+ * Liga o tomador ao contrato só quando o nome bate com UM único contrato
+ * (prefixo do nome do cliente). Cliente com 2+ contratos fica sem vínculo,
+ * para não atribuir a pessoa ao contrato errado.
+ */
+export function casarTomador(tomador: string | null | undefined, contratos: { id: string; contratada: string }[]): string | null {
+  const t = norm(tomador ?? "");
+  if (t.length < 4) return null;
+  const achados = contratos.filter((c) => norm(c.contratada).startsWith(t));
+  return achados.length === 1 ? achados[0].id : null;
+}
+
+export function lerColaboradores(linhas: Linha[], primeiraLinha = 2, empresaPadrao: string | null = null): { colaboradores: ColabImport[]; erros: { linha: number; msg: string }[] } {
   const colaboradores: ColabImport[] = [];
   const erros: { linha: number; msg: string }[] = [];
   const vistos = new Set<string>();
 
   linhas.forEach((row, i) => {
     const linha = primeiraLinha + i;
-    const out: ColabImport = { linha, nome: "", cpf: null, funcao: null, contrato: null, admissao: null, cnh_numero: null, cnh_categoria: null, cnh_ear: false, docs: [] };
+    const out: ColabImport = { linha, nome: "", cpf: null, funcao: null, contrato: null, admissao: null, cnh_numero: null, cnh_categoria: null, cnh_ear: false, empresa: empresaPadrao, matricula: null, situacao: null, tomador: null, ativo: true, docs: [] };
     const docs = new Map<string, DocImport>();
 
     for (const [cab, valor] of Object.entries(row)) {
@@ -139,6 +170,8 @@ export function lerColaboradores(linhas: Linha[], primeiraLinha = 2): { colabora
       else if (campo === "admissao") out.admissao = dataIso(valor);
       else if (campo === "cnh_ear") out.cnh_ear = /^(s|sim|x|1|true)$/i.test(String(valor ?? "").trim());
       else if (campo === "cnh_categoria") out.cnh_categoria = texto(valor)?.toUpperCase() ?? null;
+      else if (campo === "empresa") out.empresa = texto(valor) ?? empresaPadrao;
+      else if (campo === "matricula") out.matricula = valor == null || valor === "" ? null : String(valor).trim();
       else (out as unknown as Record<string, string | null>)[campo] = texto(valor);
     }
 
@@ -146,6 +179,9 @@ export function lerColaboradores(linhas: Linha[], primeiraLinha = 2): { colabora
       if (Object.values(row).some((v) => v != null && String(v).trim() !== "")) erros.push({ linha, msg: "Linha sem nome — ignorada" });
       return;
     }
+    out.ativo = !situacaoInativa(out.situacao);
+    if (out.tomador) out.tomador = out.tomador.replace(/[\s-]+$/, "").trim() || null;
+    if (out.funcao) out.funcao = out.funcao.replace(/[\s-]+$/, "").replace(/\s{2,}/g, " ").trim();
     if (out.cpf && out.cpf.length !== 11) erros.push({ linha, msg: `CPF inválido: ${out.cpf}` });
     const chave = out.cpf ?? norm(out.nome);
     if (vistos.has(chave)) { erros.push({ linha, msg: `${out.nome} repetido na planilha — mantida a primeira linha` }); return; }

@@ -85,6 +85,13 @@
       "when": 1793724688974,
       "tag": "0011_sgg_seguranca_auditorias",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793726219001,
+      "tag": "0012_sgg_colaboradores_empresa_tomador",
+      "breakpoints": true
     }
   ]
 }
