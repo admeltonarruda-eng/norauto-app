@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { NorautoBmm } from "@/lib/norauto-bmm-pdf";
+import { corrigirDiarias, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
 
 const brl = (n: number | null | undefined) =>
   (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -26,7 +26,10 @@ export function BmPdfDemonstrativo({ measurementId }: { measurementId: string })
         const e = x.extracted as Partial<NorautoBmm> | null;
         return Array.isArray(e?.itens) && e!.itens.length > 0 && "bmNumero" in (e ?? {});
       });
-      return r ? { ...r, bmm: r.extracted as unknown as NorautoBmm } : null;
+      if (!r) return null;
+      // Boletins importados antes da correção das diárias também passam a contar os dias reais do mês.
+      const bmm = structuredClone(r.extracted as unknown as NorautoBmm);
+      return { ...r, bmm: corrigirDiarias(bmm) };
     },
   });
 
