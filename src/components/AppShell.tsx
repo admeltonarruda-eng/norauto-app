@@ -18,7 +18,8 @@ import {
   Gauge,
   Receipt,
 } from "lucide-react";
-import { Bot, FolderUp, HardHat, MailCheck } from "lucide-react";
+import { Bot, Building2, FolderUp, HardHat, MailCheck } from "lucide-react";
+import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
@@ -101,6 +102,7 @@ const NAV: NavGroup[] = [
     label: "Administração",
     items: [
       { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
+      { to: "/filiais", label: "Matriz e filiais", icon: Building2, roles: ["admin"] },
       { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
     ],
   },
@@ -124,6 +126,7 @@ const TITLES: Record<string, string> = {
   "/sgg": "SGG · Segurança e auditorias",
   "/regras": "Regras de Medição",
   "/admin": "Usuários",
+  "/filiais": "Matriz e filiais",
   "/assistente": "Assistente IA",
 };
 
@@ -334,6 +337,7 @@ function TopBar() {
           );
         })}
       </nav>
+      <FilialSwitcher />
       <NotificationCenter />
     </header>
 
