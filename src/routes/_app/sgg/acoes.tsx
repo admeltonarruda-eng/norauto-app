@@ -16,6 +16,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { fmtData, useContratos } from "@/components/sgg/shared";
 import { acaoAtrasada, diasAte } from "@/lib/sgg-requisitos";
 import { hojeIso } from "@/lib/billing-status";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_app/sgg/acoes")({
   component: Page,
@@ -49,7 +50,7 @@ function Page() {
     },
   });
 
-  async function atualizar(id: string, patch: Record<string, unknown>) {
+  async function atualizar(id: string, patch: TablesUpdate<"sgg_acoes">) {
     if (patch.status === "concluida") patch.concluida_em = new Date().toISOString();
     else if (patch.status) patch.concluida_em = null;
     const { error } = await supabase.from("sgg_acoes").update(patch).eq("id", id);
