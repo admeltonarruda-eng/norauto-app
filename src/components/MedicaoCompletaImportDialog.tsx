@@ -8,7 +8,7 @@
  *   • measurement_items (quantidades/valores por linha QQP)
  * Os totais da medição são recalculados pelos gatilhos do banco.
  */
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";

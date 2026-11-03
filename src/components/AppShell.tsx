@@ -73,6 +73,7 @@ const NAV: NavGroup[] = [
     label: "Medições",
     items: [
       { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
+      { to: "/medicoes/importar-lote", label: "Importar BMs em lote", icon: FolderUp, roles: ["admin", "gestor", "fiscal"] },
       { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
       { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
       { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
@@ -107,6 +108,7 @@ const TITLES: Record<string, string> = {
   "/dashboard": "Painéis · Medições",
   "/contratos/painel": "Painel de contratos",
   "/medicoes/automacao": "Medições automáticas",
+  "/medicoes/importar-lote": "Importar BMs em lote",
   "/faturamento": "Faturamento",
   "/executivo": "Painéis · Visão executiva",
   "/receita": "Painéis · Receita por contrato",
