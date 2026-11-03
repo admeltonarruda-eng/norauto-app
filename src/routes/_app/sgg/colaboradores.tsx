@@ -334,7 +334,7 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
       const ja = new Set((docsAtuais ?? []).map((d) => `${d.colaborador_id}|${d.tipo}|${d.emissao}|${d.validade}`));
       let novos = 0, atualizados = 0, nDocs = 0, semContrato = 0, comContrato = 0;
       const docsRows: { escopo: string; tipo: string; colaborador_id: string; emissao: string | null; validade: string | null; resultado: string | null; observacoes: string }[] = [];
-      for (const c of lido.colaboradores) {
+      const processar = async (c: ColabImport) => {
         const contract_id = (c.contrato ? porRef.get(norm(c.contrato)) : null) ?? casarTomador(c.tomador, contratos.data ?? []);
         if (contract_id) comContrato++;
         else if (c.contrato || c.tomador) semContrato++;
@@ -358,7 +358,9 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
           ja.add(k);
           docsRows.push({ escopo: "colaborador", tipo: d.tipo, colaborador_id: id!, emissao: d.emissao, validade: d.validade, resultado: d.resultado ?? null, observacoes: `Importado de ${lido.arquivo}` });
         }
-      }
+      };
+      // 10 por vez: rápido sem sobrecarregar o servidor.
+      for (let i = 0; i < lido.colaboradores.length; i += 10) await Promise.all(lido.colaboradores.slice(i, i + 10).map(processar));
       for (let i = 0; i < docsRows.length; i += 500) {
         const { error } = await supabase.from("sgg_documentos").insert(docsRows.slice(i, i + 500));
         if (error) throw error;
