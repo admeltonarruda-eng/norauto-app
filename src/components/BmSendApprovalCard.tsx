@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Loader2, MailCheck, MailX, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Loader2, MailCheck, MailX, Send, ShieldCheck } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -10,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { destinatarios, situacaoLiberacao } from "@/lib/auto-measurement";
 import { brl } from "@/lib/panel-filters";
+import { sendBmNow } from "@/lib/measurement-automation.functions";
 
 type Med = {
   id: string;
@@ -29,6 +31,8 @@ type Med = {
 export function BmSendApprovalCard({ medicao }: { medicao: Med }) {
   const { hasRole } = useAuth();
   const isGG = hasRole("gerente_geral");
+  const podeEnviar = isGG || hasRole("admin");
+  const enviarFn = useServerFn(sendBmNow);
   const qc = useQueryClient();
   const [recusando, setRecusando] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -63,6 +67,16 @@ export function BmSendApprovalCard({ medicao }: { medicao: Med }) {
       setMotivo("");
       qc.invalidateQueries({ queryKey: ["bm-send-approval", medicao.id] });
       qc.invalidateQueries({ queryKey: ["notif-counts"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const enviarAgora = useMutation({
+    mutationFn: () => enviarFn({ data: { measurementId: medicao.id } }),
+    onSuccess: (r) => {
+      if (r.enviado) toast.success(r.motivo);
+      else toast.warning(r.motivo);
+      qc.invalidateQueries({ queryKey: ["bm-send-approval", medicao.id] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -135,6 +149,11 @@ export function BmSendApprovalCard({ medicao }: { medicao: Med }) {
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
+            {sit.liberado && (
+              <Button disabled={enviarAgora.isPending} onClick={() => enviarAgora.mutate()}>
+                {enviarAgora.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />}Enviar agora
+              </Button>
+            )}
             {!sit.liberado && (
               <Button disabled={decidir.isPending} onClick={() => decidir.mutate(true)}>
                 {decidir.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <MailCheck className="mr-1.5 h-4 w-4" />}Aprovar envio do BM
@@ -147,6 +166,12 @@ export function BmSendApprovalCard({ medicao }: { medicao: Med }) {
             )}
           </div>
         )
+      ) : sit.liberado && podeEnviar ? (
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={enviarAgora.isPending} onClick={() => enviarAgora.mutate()}>
+            {enviarAgora.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />}Enviar agora
+          </Button>
+        </div>
       ) : (
         !sit.liberado && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decidirEnvio, decidirGeracao, destinatarios, parseEmails, ultimoAprovado } from "./auto-measurement";
+import { decidirEnvio, decidirEnvioManual, decidirGeracao, destinatarios, parseEmails, ultimoAprovado } from "./auto-measurement";
 
 const hoje = "2026-11-10";
 const aprovadoOut = { id: "m10", status: "aprovado", periodo_inicio: "2026-09-16", periodo_fim: "2026-10-15", valor_bruto: 138458, competencia: "OUT/2026" };
@@ -77,5 +77,29 @@ describe("e-mails", () => {
   });
   test("cópia interna não repete o cliente", () => {
     expect(destinatarios({ email_cliente: "a@x.com", email_copia_interna: "a@x.com, b@n.com" }).todos).toEqual(["a@x.com", "b@n.com"]);
+  });
+});
+
+describe("enviar agora (BM liberado)", () => {
+  const med = { status: "aprovado", valor_liquido: 20000 };
+  const lib = { decisao: "aprovado", valor_liquido_aprovado: 20000 };
+  const ciclo = { id: "c9", periodo_inicio: "2026-10-01", periodo_fim: "2026-10-31", bmm_previsto: "2026-11-01", bmm_enviado_em: null, measurement_id: "m1" };
+  const frente = { ativo: true, email_cliente: "ggom@norautorentacar.com.br", email_copia_interna: null };
+  test("envia mesmo com fechamento anterior à ativação do envio automático", () => {
+    const d = decidirEnvioManual({ cycle: ciclo, front: frente, medicao: med, liberacao: lib });
+    expect(d.pode).toBe(true);
+    expect(d.destinatarios).toEqual(["ggom@norautorentacar.com.br"]);
+  });
+  test("sem liberação do gerente geral não envia", () => {
+    expect(decidirEnvioManual({ cycle: ciclo, front: frente, medicao: med, liberacao: null }).pode).toBe(false);
+  });
+  test("valor mudou depois da liberação não envia", () => {
+    expect(decidirEnvioManual({ cycle: ciclo, front: frente, medicao: { ...med, valor_liquido: 21000 }, liberacao: lib }).pode).toBe(false);
+  });
+  test("BM já enviado não envia de novo", () => {
+    expect(decidirEnvioManual({ cycle: { ...ciclo, bmm_enviado_em: "2026-11-02" }, front: frente, medicao: med, liberacao: lib }).pode).toBe(false);
+  });
+  test("sem e-mail do cliente não envia", () => {
+    expect(decidirEnvioManual({ cycle: ciclo, front: { ...frente, email_cliente: null }, medicao: med, liberacao: lib }).pode).toBe(false);
   });
 });
