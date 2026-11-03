@@ -20,7 +20,7 @@ import { useFilial } from "@/hooks/use-filial";
 
 export type SggDoc = {
   id: string; escopo: string; tipo: string; contract_id: string | null; colaborador_id: string | null; veiculo_id: string | null;
-  emissao: string | null; validade: string | null; resultado: string | null; arquivo_path: string | null; arquivo_nome: string | null;
+  filial_id: string | null; emissao: string | null; validade: string | null; resultado: string | null; arquivo_path: string | null; arquivo_nome: string | null;
   observacoes: string | null; created_at: string;
 };
 
