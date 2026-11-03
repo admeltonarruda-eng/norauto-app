@@ -20,6 +20,7 @@ import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppReceitaRouteImport } from './routes/_app/receita'
 import { Route as AppRegrasRouteImport } from './routes/_app/regras'
+import { Route as AppSggRouteImport } from './routes/_app/sgg'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AppContratosIndexRouteImport } from './routes/_app/contratos/index'
@@ -35,6 +36,14 @@ import { Route as AppMedicoesImportarLoteRouteImport } from './routes/_app/medic
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
+import { Route as AppSggIndexRouteImport } from './routes/_app/sgg/index'
+import { Route as AppSggAcoesRouteImport } from './routes/_app/sgg/acoes'
+import { Route as AppSggAuditoriasRouteImport } from './routes/_app/sgg/auditorias'
+import { Route as AppSggChecklistsRouteImport } from './routes/_app/sgg/checklists'
+import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colaboradores'
+import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
+import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
+import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
@@ -93,6 +102,11 @@ const AppReceitaRoute = AppReceitaRouteImport.update({
 const AppRegrasRoute = AppRegrasRouteImport.update({
   id: '/regras',
   path: '/regras',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSggRoute = AppSggRouteImport.update({
+  id: '/sgg',
+  path: '/sgg',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSlaRoute = AppSlaRouteImport.update({
@@ -171,6 +185,46 @@ const AppOrcamentoIdRoute = AppOrcamentoIdRouteImport.update({
   path: '/orcamento/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSggIndexRoute = AppSggIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSggRoute,
+} as any)
+const AppSggAcoesRoute = AppSggAcoesRouteImport.update({
+  id: '/acoes',
+  path: '/acoes',
+  getParentRoute: () => AppSggRoute,
+} as any)
+const AppSggAuditoriasRoute = AppSggAuditoriasRouteImport.update({
+  id: '/auditorias',
+  path: '/auditorias',
+  getParentRoute: () => AppSggRoute,
+} as any)
+const AppSggChecklistsRoute = AppSggChecklistsRouteImport.update({
+  id: '/checklists',
+  path: '/checklists',
+  getParentRoute: () => AppSggRoute,
+} as any)
+const AppSggColaboradoresRoute = AppSggColaboradoresRouteImport.update({
+  id: '/colaboradores',
+  path: '/colaboradores',
+  getParentRoute: () => AppSggRoute,
+} as any)
+const AppSggDocumentosRoute = AppSggDocumentosRouteImport.update({
+  id: '/documentos',
+  path: '/documentos',
+  getParentRoute: () => AppSggRoute,
+} as any)
+const AppSggVeiculosRoute = AppSggVeiculosRouteImport.update({
+  id: '/veiculos',
+  path: '/veiculos',
+  getParentRoute: () => AppSggRoute,
+} as any)
+const AppSggAuditoriasIdRoute = AppSggAuditoriasIdRouteImport.update({
+  id: '/auditorias_/$id',
+  path: '/auditorias/$id',
+  getParentRoute: () => AppSggRoute,
+} as any)
 const ApiPublicJobsMedicoesAutomaticasRoute =
   ApiPublicJobsMedicoesAutomaticasRouteImport.update({
     id: '/api/public/jobs/medicoes-automaticas',
@@ -213,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/faturamento': typeof AppFaturamentoRoute
   '/receita': typeof AppReceitaRoute
   '/regras': typeof AppRegrasRoute
+  '/sgg': typeof AppSggRouteWithChildren
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/contratos/$id': typeof AppContratosIdRoute
@@ -225,9 +280,17 @@ export interface FileRoutesByFullPath {
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/sgg/acoes': typeof AppSggAcoesRoute
+  '/sgg/auditorias': typeof AppSggAuditoriasRoute
+  '/sgg/checklists': typeof AppSggChecklistsRoute
+  '/sgg/colaboradores': typeof AppSggColaboradoresRoute
+  '/sgg/documentos': typeof AppSggDocumentosRoute
+  '/sgg/veiculos': typeof AppSggVeiculosRoute
   '/contratos/': typeof AppContratosIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
+  '/sgg/': typeof AppSggIndexRoute
+  '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -257,9 +320,17 @@ export interface FileRoutesByTo {
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/sgg/acoes': typeof AppSggAcoesRoute
+  '/sgg/auditorias': typeof AppSggAuditoriasRoute
+  '/sgg/checklists': typeof AppSggChecklistsRoute
+  '/sgg/colaboradores': typeof AppSggColaboradoresRoute
+  '/sgg/documentos': typeof AppSggDocumentosRoute
+  '/sgg/veiculos': typeof AppSggVeiculosRoute
   '/contratos': typeof AppContratosIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
+  '/sgg': typeof AppSggIndexRoute
+  '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -279,6 +350,7 @@ export interface FileRoutesById {
   '/_app/faturamento': typeof AppFaturamentoRoute
   '/_app/receita': typeof AppReceitaRoute
   '/_app/regras': typeof AppRegrasRoute
+  '/_app/sgg': typeof AppSggRouteWithChildren
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/_app/contratos/$id': typeof AppContratosIdRoute
@@ -291,9 +363,17 @@ export interface FileRoutesById {
   '/_app/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/_app/sgg/acoes': typeof AppSggAcoesRoute
+  '/_app/sgg/auditorias': typeof AppSggAuditoriasRoute
+  '/_app/sgg/checklists': typeof AppSggChecklistsRoute
+  '/_app/sgg/colaboradores': typeof AppSggColaboradoresRoute
+  '/_app/sgg/documentos': typeof AppSggDocumentosRoute
+  '/_app/sgg/veiculos': typeof AppSggVeiculosRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
+  '/_app/sgg/': typeof AppSggIndexRoute
+  '/_app/sgg/auditorias_/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -313,6 +393,7 @@ export interface FileRouteTypes {
     | '/faturamento'
     | '/receita'
     | '/regras'
+    | '/sgg'
     | '/sla'
     | '/api/chat'
     | '/contratos/$id'
@@ -325,9 +406,17 @@ export interface FileRouteTypes {
     | '/medicoes/importar-lote'
     | '/medicoes/processo'
     | '/orcamento/$id'
+    | '/sgg/acoes'
+    | '/sgg/auditorias'
+    | '/sgg/checklists'
+    | '/sgg/colaboradores'
+    | '/sgg/documentos'
+    | '/sgg/veiculos'
     | '/contratos/'
     | '/medicoes/'
     | '/orcamento/'
+    | '/sgg/'
+    | '/sgg/auditorias/$id'
     | '/api/public/jobs/medicoes-automaticas'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -357,9 +446,17 @@ export interface FileRouteTypes {
     | '/medicoes/importar-lote'
     | '/medicoes/processo'
     | '/orcamento/$id'
+    | '/sgg/acoes'
+    | '/sgg/auditorias'
+    | '/sgg/checklists'
+    | '/sgg/colaboradores'
+    | '/sgg/documentos'
+    | '/sgg/veiculos'
     | '/contratos'
     | '/medicoes'
     | '/orcamento'
+    | '/sgg'
+    | '/sgg/auditorias/$id'
     | '/api/public/jobs/medicoes-automaticas'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -378,6 +475,7 @@ export interface FileRouteTypes {
     | '/_app/faturamento'
     | '/_app/receita'
     | '/_app/regras'
+    | '/_app/sgg'
     | '/_app/sla'
     | '/api/chat'
     | '/_app/contratos/$id'
@@ -390,9 +488,17 @@ export interface FileRouteTypes {
     | '/_app/medicoes/importar-lote'
     | '/_app/medicoes/processo'
     | '/_app/orcamento/$id'
+    | '/_app/sgg/acoes'
+    | '/_app/sgg/auditorias'
+    | '/_app/sgg/checklists'
+    | '/_app/sgg/colaboradores'
+    | '/_app/sgg/documentos'
+    | '/_app/sgg/veiculos'
     | '/_app/contratos/'
     | '/_app/medicoes/'
     | '/_app/orcamento/'
+    | '/_app/sgg/'
+    | '/_app/sgg/auditorias_/$id'
     | '/api/public/jobs/medicoes-automaticas'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -489,6 +595,13 @@ declare module '@tanstack/react-router' {
       path: '/regras'
       fullPath: '/regras'
       preLoaderRoute: typeof AppRegrasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sgg': {
+      id: '/_app/sgg'
+      path: '/sgg'
+      fullPath: '/sgg'
+      preLoaderRoute: typeof AppSggRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sla': {
@@ -596,6 +709,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrcamentoIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sgg/': {
+      id: '/_app/sgg/'
+      path: '/'
+      fullPath: '/sgg/'
+      preLoaderRoute: typeof AppSggIndexRouteImport
+      parentRoute: typeof AppSggRoute
+    }
+    '/_app/sgg/acoes': {
+      id: '/_app/sgg/acoes'
+      path: '/acoes'
+      fullPath: '/sgg/acoes'
+      preLoaderRoute: typeof AppSggAcoesRouteImport
+      parentRoute: typeof AppSggRoute
+    }
+    '/_app/sgg/auditorias': {
+      id: '/_app/sgg/auditorias'
+      path: '/auditorias'
+      fullPath: '/sgg/auditorias'
+      preLoaderRoute: typeof AppSggAuditoriasRouteImport
+      parentRoute: typeof AppSggRoute
+    }
+    '/_app/sgg/checklists': {
+      id: '/_app/sgg/checklists'
+      path: '/checklists'
+      fullPath: '/sgg/checklists'
+      preLoaderRoute: typeof AppSggChecklistsRouteImport
+      parentRoute: typeof AppSggRoute
+    }
+    '/_app/sgg/colaboradores': {
+      id: '/_app/sgg/colaboradores'
+      path: '/colaboradores'
+      fullPath: '/sgg/colaboradores'
+      preLoaderRoute: typeof AppSggColaboradoresRouteImport
+      parentRoute: typeof AppSggRoute
+    }
+    '/_app/sgg/documentos': {
+      id: '/_app/sgg/documentos'
+      path: '/documentos'
+      fullPath: '/sgg/documentos'
+      preLoaderRoute: typeof AppSggDocumentosRouteImport
+      parentRoute: typeof AppSggRoute
+    }
+    '/_app/sgg/veiculos': {
+      id: '/_app/sgg/veiculos'
+      path: '/veiculos'
+      fullPath: '/sgg/veiculos'
+      preLoaderRoute: typeof AppSggVeiculosRouteImport
+      parentRoute: typeof AppSggRoute
+    }
+    '/_app/sgg/auditorias_/$id': {
+      id: '/_app/sgg/auditorias_/$id'
+      path: '/auditorias/$id'
+      fullPath: '/sgg/auditorias/$id'
+      preLoaderRoute: typeof AppSggAuditoriasIdRouteImport
+      parentRoute: typeof AppSggRoute
+    }
     '/api/public/jobs/medicoes-automaticas': {
       id: '/api/public/jobs/medicoes-automaticas'
       path: '/api/public/jobs/medicoes-automaticas'
@@ -634,6 +803,31 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppSggRouteChildren {
+  AppSggAcoesRoute: typeof AppSggAcoesRoute
+  AppSggAuditoriasRoute: typeof AppSggAuditoriasRoute
+  AppSggChecklistsRoute: typeof AppSggChecklistsRoute
+  AppSggColaboradoresRoute: typeof AppSggColaboradoresRoute
+  AppSggDocumentosRoute: typeof AppSggDocumentosRoute
+  AppSggVeiculosRoute: typeof AppSggVeiculosRoute
+  AppSggIndexRoute: typeof AppSggIndexRoute
+  AppSggAuditoriasIdRoute: typeof AppSggAuditoriasIdRoute
+}
+
+const AppSggRouteChildren: AppSggRouteChildren = {
+  AppSggAcoesRoute: AppSggAcoesRoute,
+  AppSggAuditoriasRoute: AppSggAuditoriasRoute,
+  AppSggChecklistsRoute: AppSggChecklistsRoute,
+  AppSggColaboradoresRoute: AppSggColaboradoresRoute,
+  AppSggDocumentosRoute: AppSggDocumentosRoute,
+  AppSggVeiculosRoute: AppSggVeiculosRoute,
+  AppSggIndexRoute: AppSggIndexRoute,
+  AppSggAuditoriasIdRoute: AppSggAuditoriasIdRoute,
+}
+
+const AppSggRouteWithChildren =
+  AppSggRoute._addFileChildren(AppSggRouteChildren)
+
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAssistenteRoute: typeof AppAssistenteRoute
@@ -643,6 +837,7 @@ interface AppRouteChildren {
   AppFaturamentoRoute: typeof AppFaturamentoRoute
   AppReceitaRoute: typeof AppReceitaRoute
   AppRegrasRoute: typeof AppRegrasRoute
+  AppSggRoute: typeof AppSggRouteWithChildren
   AppSlaRoute: typeof AppSlaRoute
   AppContratosIdRoute: typeof AppContratosIdRoute
   AppContratosPainelRoute: typeof AppContratosPainelRoute
@@ -668,6 +863,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFaturamentoRoute: AppFaturamentoRoute,
   AppReceitaRoute: AppReceitaRoute,
   AppRegrasRoute: AppRegrasRoute,
+  AppSggRoute: AppSggRouteWithChildren,
   AppSlaRoute: AppSlaRoute,
   AppContratosIdRoute: AppContratosIdRoute,
   AppContratosPainelRoute: AppContratosPainelRoute,
