@@ -557,6 +557,7 @@ export function MedicaoCompletaImportDialog({
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["measurement", measurementId] }),
         qc.invalidateQueries({ queryKey: ["m", measurementId] }),
+        qc.invalidateQueries({ queryKey: ["bm-pdf-demonstrativo", measurementId] }),
         qc.invalidateQueries({ queryKey: ["measurement-import-reviews", measurementId] }),
       ]);
       await onImported?.();
