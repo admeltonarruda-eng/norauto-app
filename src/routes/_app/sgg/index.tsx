@@ -159,8 +159,8 @@ function Escopo({ titulo, to, c, extra, icon: Icon }: { titulo: string; to: stri
   return (
     <Link to={to} className="block">
       <Card className="p-4 transition-colors hover:border-primary">
-        <div className="flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><Icon className="h-4 w-4 text-primary" />{titulo}</span><PctBadge pct={c.pct} /></div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${c.pct}%` }} /></div>
+        <div className="flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><Icon className="h-4 w-4 text-primary" />{titulo}</span>{c.total ? <PctBadge pct={c.pct} /> : <Badge variant="outline">Sem cadastro</Badge>}</div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${c.total ? c.pct : 0}%` }} /></div>
         <div className="mt-2 text-xs text-muted-foreground">{extra} · {c.pendencias} pendências · {c.aVencer} a vencer</div>
       </Card>
     </Link>
