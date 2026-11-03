@@ -13,7 +13,7 @@ import { fmtData, RESULTADO_CLS } from "@/components/sgg/shared";
 import { notaAuditoria, prazoAcao, RESULTADO_LABEL, type RespostaAud, type ResultadoAud } from "@/lib/sgg-requisitos";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/_app/sgg/auditorias/$id")({
+export const Route = createFileRoute("/_app/sgg/auditorias_/$id")({
   component: Page,
   head: () => ({
     meta: [
