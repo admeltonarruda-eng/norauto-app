@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { isQqpVigente } from "@/lib/qqp-vigencia";
 import { compareQqp } from "@/lib/compare-qqp";
 import { MedicaoCompletaImportDialog } from "@/components/MedicaoCompletaImportDialog";
+import { BmPdfDemonstrativo } from "@/components/BmPdfDemonstrativo";
 
 const fmtMoney = (n: number) =>
   (n ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -1104,9 +1105,7 @@ export function BmMpsaSummary({
       {loading ? (
         <div className="animate-pulse p-6 text-center text-sm text-muted-foreground">Carregando…</div>
       ) : grouped.length === 0 ? (
-        <div className="p-6 text-center text-sm text-muted-foreground">
-          Sem rateios importados para esta medição.
-        </div>
+        <BmPdfDemonstrativo measurementId={measurementId} />
       ) : (
         <div className="overflow-x-auto">
           <Table>
