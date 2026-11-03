@@ -8,6 +8,7 @@ export const PAINEIS_TABS: PageTab[] = [
   { to: "/dashboard", label: "Medições" },
   { to: "/executivo", label: "Visão executiva" },
   { to: "/receita", label: "Receita por contrato" },
+  { to: "/por-filial", label: "Por filial" },
 ];
 
 export const MEDICOES_TABS: PageTab[] = [
