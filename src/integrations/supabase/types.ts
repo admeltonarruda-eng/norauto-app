@@ -1143,6 +1143,39 @@ export type Database = {
           },
         ]
       }
+      contract_filiais: {
+        Row: {
+          contract_id: string
+          created_at: string
+          filial_id: string
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          filial_id: string
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          filial_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_filiais_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contract_filiais_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_readjustments: {
         Row: {
           contract_id: string
@@ -1203,6 +1236,7 @@ export type Database = {
           data_inicio: string
           data_vencimento: string
           empresa_norauto: string | null
+          filial_id: string | null
           fiscal_id: string | null
           fornecedor_id: string | null
           gestor_id: string | null
@@ -1246,6 +1280,7 @@ export type Database = {
           data_inicio: string
           data_vencimento: string
           empresa_norauto?: string | null
+          filial_id?: string | null
           fiscal_id?: string | null
           fornecedor_id?: string | null
           gestor_id?: string | null
@@ -1289,6 +1324,7 @@ export type Database = {
           data_inicio?: string
           data_vencimento?: string
           empresa_norauto?: string | null
+          filial_id?: string | null
           fiscal_id?: string | null
           fornecedor_id?: string | null
           gestor_id?: string | null
@@ -1333,6 +1369,13 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contracts_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
             referencedColumns: ["id"]
           },
           {
@@ -1571,6 +1614,77 @@ export type Database = {
             columns: ["feedback_id"]
             isOneToOne: false
             referencedRelation: "feedback"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      filiais: {
+        Row: {
+          ativo: boolean
+          cidade: string | null
+          cnpj: string | null
+          codigo: string | null
+          created_at: string
+          id: string
+          is_matriz: boolean
+          nome: string
+          razao_social: string | null
+          uf: string | null
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          cidade?: string | null
+          cnpj?: string | null
+          codigo?: string | null
+          created_at?: string
+          id?: string
+          is_matriz?: boolean
+          nome: string
+          razao_social?: string | null
+          uf?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          cidade?: string | null
+          cnpj?: string | null
+          codigo?: string | null
+          created_at?: string
+          id?: string
+          is_matriz?: boolean
+          nome?: string
+          razao_social?: string | null
+          uf?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      filial_acessos: {
+        Row: {
+          created_at: string
+          filial_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          filial_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          filial_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "filial_acessos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
             referencedColumns: ["id"]
           },
         ]
@@ -2179,6 +2293,7 @@ export type Database = {
           created_at: string
           email: string
           empresa: string | null
+          filial_ativa: string | null
           full_name: string
           id: string
           matricula: string | null
@@ -2190,6 +2305,7 @@ export type Database = {
           created_at?: string
           email: string
           empresa?: string | null
+          filial_ativa?: string | null
           full_name: string
           id: string
           matricula?: string | null
@@ -2201,6 +2317,7 @@ export type Database = {
           created_at?: string
           email?: string
           empresa?: string | null
+          filial_ativa?: string | null
           full_name?: string
           id?: string
           matricula?: string | null
@@ -2209,6 +2326,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_filial_ativa_fkey"
+            columns: ["filial_ativa"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "profiles_organization_id_fkey"
             columns: ["organization_id"]
@@ -2357,6 +2481,7 @@ export type Database = {
           created_by: string | null
           descricao: string
           evidencia: string | null
+          filial_id: string | null
           id: string
           prazo: string | null
           responsavel: string | null
@@ -2372,6 +2497,7 @@ export type Database = {
           created_by?: string | null
           descricao: string
           evidencia?: string | null
+          filial_id?: string | null
           id?: string
           prazo?: string | null
           responsavel?: string | null
@@ -2387,6 +2513,7 @@ export type Database = {
           created_by?: string | null
           descricao?: string
           evidencia?: string | null
+          filial_id?: string | null
           id?: string
           prazo?: string | null
           responsavel?: string | null
@@ -2407,6 +2534,13 @@ export type Database = {
             columns: ["contract_id"]
             isOneToOne: false
             referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_acoes_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
             referencedColumns: ["id"]
           },
           {
@@ -2635,6 +2769,7 @@ export type Database = {
           cpf: string | null
           created_at: string
           empresa: string | null
+          filial_id: string | null
           funcao: string | null
           id: string
           matricula: string | null
@@ -2654,6 +2789,7 @@ export type Database = {
           cpf?: string | null
           created_at?: string
           empresa?: string | null
+          filial_id?: string | null
           funcao?: string | null
           id?: string
           matricula?: string | null
@@ -2673,6 +2809,7 @@ export type Database = {
           cpf?: string | null
           created_at?: string
           empresa?: string | null
+          filial_id?: string | null
           funcao?: string | null
           id?: string
           matricula?: string | null
@@ -2690,6 +2827,13 @@ export type Database = {
             referencedRelation: "contracts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "sgg_colaboradores_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
         ]
       }
       sgg_documentos: {
@@ -2702,6 +2846,7 @@ export type Database = {
           created_by: string | null
           emissao: string | null
           escopo: string
+          filial_id: string | null
           id: string
           observacoes: string | null
           resultado: string | null
@@ -2719,6 +2864,7 @@ export type Database = {
           created_by?: string | null
           emissao?: string | null
           escopo: string
+          filial_id?: string | null
           id?: string
           observacoes?: string | null
           resultado?: string | null
@@ -2736,6 +2882,7 @@ export type Database = {
           created_by?: string | null
           emissao?: string | null
           escopo?: string
+          filial_id?: string | null
           id?: string
           observacoes?: string | null
           resultado?: string | null
@@ -2760,6 +2907,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sgg_documentos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sgg_documentos_veiculo_id_fkey"
             columns: ["veiculo_id"]
             isOneToOne: false
@@ -2775,6 +2929,7 @@ export type Database = {
           capacidade: number | null
           contract_id: string | null
           created_at: string
+          filial_id: string | null
           id: string
           modelo: string | null
           observacoes: string | null
@@ -2789,6 +2944,7 @@ export type Database = {
           capacidade?: number | null
           contract_id?: string | null
           created_at?: string
+          filial_id?: string | null
           id?: string
           modelo?: string | null
           observacoes?: string | null
@@ -2803,6 +2959,7 @@ export type Database = {
           capacidade?: number | null
           contract_id?: string | null
           created_at?: string
+          filial_id?: string | null
           id?: string
           modelo?: string | null
           observacoes?: string | null
@@ -2817,6 +2974,13 @@ export type Database = {
             columns: ["contract_id"]
             isOneToOne: false
             referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_veiculos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
             referencedColumns: ["id"]
           },
         ]
@@ -3097,6 +3261,14 @@ export type Database = {
         Args: { _review_id: string }
         Returns: Json
       }
+      contrato_filial_ok: {
+        Args: { _contract: string; _filial: string; _u: string }
+        Returns: boolean
+      }
+      contrato_na_filial: {
+        Args: { _contract: string; _u: string }
+        Returns: boolean
+      }
       create_organization: {
         Args: { _branch_name?: string; _document?: string; _name: string }
         Returns: string
@@ -3115,6 +3287,15 @@ export type Database = {
       decide_bm_send: {
         Args: { _aprovar: boolean; _measurement_id: string; _motivo?: string }
         Returns: string
+      }
+      definir_filial_ativa: { Args: { _filial: string }; Returns: string }
+      filiais_efetivas: { Args: { _u: string }; Returns: string[] }
+      filiais_permitidas: { Args: { _u: string }; Returns: string[] }
+      filial_filtro: { Args: { _u: string }; Returns: string }
+      filial_padrao: { Args: { _u: string }; Returns: string }
+      filial_visivel: {
+        Args: { _filial: string; _u: string }
+        Returns: boolean
       }
       finance_monthly: {
         Args: never
@@ -3174,7 +3355,9 @@ export type Database = {
         }
         Returns: Json
       }
+      is_master: { Args: { _u: string }; Returns: boolean }
       is_org_admin: { Args: { _org: string }; Returns: boolean }
+      minha_visao_filial: { Args: never; Returns: Json }
       my_branch_ids: { Args: never; Returns: string[] }
       my_contract_ids: { Args: never; Returns: string[] }
       my_is_manager: { Args: never; Returns: boolean }
@@ -3222,6 +3405,7 @@ export type Database = {
         Args: { _measurement_id: string; _user_id: string }
         Returns: boolean
       }
+      ve_tudo: { Args: { _u: string }; Returns: boolean }
     }
     Enums: {
       app_role:

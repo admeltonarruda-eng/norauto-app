@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
-import { PctBadge, SituacaoBadge, fmtData, useSggDocs } from "@/components/sgg/shared";
+import { PctBadge, SituacaoBadge, fmtData, useFiliaisVisiveis, useSggDocs } from "@/components/sgg/shared";
 import { acaoAtrasada, avaliar, conformidade, ehPendencia, RESULTADO_LABEL, type ItemAvaliacao, type ResultadoAud } from "@/lib/sgg-requisitos";
 import { hojeIso } from "@/lib/billing-status";
 
@@ -30,6 +30,7 @@ type Pend = { quem: string; onde: string; to: string; item: ItemAvaliacao };
 function Painel() {
   const hoje = hojeIso();
   const docs = useSggDocs();
+  const { filiais } = useFiliaisVisiveis();
   const base = useQuery({
     queryKey: ["sgg-painel"],
     queryFn: async () => {
@@ -47,7 +48,9 @@ function Painel() {
   const r = useMemo(() => {
     if (!docs.data || !base.data) return null;
     const d = docs.data;
-    const empresa = avaliar("empresa", {}, d.filter((x) => x.escopo === "empresa"), hoje);
+    // Cada CNPJ tem os próprios programas/licenças.
+    const empresaPorFilial = filiais.map((f) => ({ f, itens: avaliar("empresa", {}, d.filter((x) => x.escopo === "empresa" && x.filial_id === f.id), hoje) }));
+    const empresa = empresaPorFilial.flatMap((x) => x.itens);
     const colab = base.data.colab.map((c) => ({ c, itens: avaliar("colaborador", c, d.filter((x) => x.colaborador_id === c.id), hoje) }));
     const veic = base.data.veic.map((v) => ({ v, itens: avaliar("veiculo", v, d.filter((x) => x.veiculo_id === v.id), hoje) }));
     const cEmp = conformidade(empresa);
@@ -56,12 +59,12 @@ function Painel() {
     const todos = [...empresa, ...colab.flatMap((x) => x.itens), ...veic.flatMap((x) => x.itens)];
     const geral = conformidade(todos);
     const pend: Pend[] = [
-      ...empresa.filter(ehPendencia).map((item) => ({ quem: "Empresa", onde: "Documentos", to: "/sgg/documentos", item })),
+      ...empresaPorFilial.flatMap((x) => x.itens.filter(ehPendencia).map((item) => ({ quem: x.f.nome, onde: "Documentos da empresa", to: "/sgg/documentos", item }))),
       ...colab.flatMap((x) => x.itens.filter(ehPendencia).map((item) => ({ quem: x.c.nome, onde: "Colaborador", to: "/sgg/colaboradores", item }))),
       ...veic.flatMap((x) => x.itens.filter(ehPendencia).map((item) => ({ quem: x.v.placa, onde: "Veículo", to: "/sgg/veiculos", item }))),
     ];
     const aVencer = [
-      ...empresa.filter((i) => i.situacao === "a_vencer").map((item) => ({ quem: "Empresa", onde: "Documentos", to: "/sgg/documentos", item })),
+      ...empresaPorFilial.flatMap((x) => x.itens.filter((i) => i.situacao === "a_vencer").map((item) => ({ quem: x.f.nome, onde: "Documentos da empresa", to: "/sgg/documentos", item }))),
       ...colab.flatMap((x) => x.itens.filter((i) => i.situacao === "a_vencer").map((item) => ({ quem: x.c.nome, onde: "Colaborador", to: "/sgg/colaboradores", item }))),
       ...veic.flatMap((x) => x.itens.filter((i) => i.situacao === "a_vencer").map((item) => ({ quem: x.v.placa, onde: "Veículo", to: "/sgg/veiculos", item }))),
     ].sort((a, b) => (a.item.doc?.validade ?? "").localeCompare(b.item.doc?.validade ?? ""));
@@ -82,7 +85,7 @@ function Painel() {
     const acoesAbertas = base.data.acoes.filter((a) => a.status !== "concluida").length;
     const acoesAtrasadas = base.data.acoes.filter((a) => acaoAtrasada(a, hoje)).length;
     return { cEmp, cCol, cVei, geral, pend, aVencer, grafico, mediaAud, acoesAbertas, acoesAtrasadas, nColab: colab.length, nVeic: veic.length };
-  }, [docs.data, base.data, hoje]);
+  }, [docs.data, base.data, hoje, filiais]);
 
   if (docs.error || base.error) return <QueryErrorCard error={docs.error ?? base.error} onRetry={() => { docs.refetch(); base.refetch(); }} />;
   if (!r) return <Card className="p-6 text-sm text-muted-foreground">Carregando indicadores…</Card>;
@@ -97,7 +100,7 @@ function Painel() {
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">
-        <Escopo titulo="Documentos da empresa" to="/sgg/documentos" c={r.cEmp} extra="PGR, PCMSO, LTCAT, licenças" icon={ClipboardCheck} />
+        <Escopo titulo="Documentos da empresa" to="/sgg/documentos" c={r.cEmp} extra={`${filiais.length} CNPJ${filiais.length === 1 ? "" : "s"} · PGR, PCMSO, LTCAT, licenças`} icon={ClipboardCheck} />
         <Escopo titulo="Colaboradores" to="/sgg/colaboradores" c={r.cCol} extra={`${r.nColab} ativos`} icon={Users} />
         <Escopo titulo="Veículos" to="/sgg/veiculos" c={r.cVei} extra={`${r.nVeic} ativos`} icon={Bus} />
       </div>

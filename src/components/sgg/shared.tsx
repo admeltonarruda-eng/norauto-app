@@ -16,10 +16,11 @@ import {
   type Escopo, type ItemAvaliacao, type SituacaoDoc,
 } from "@/lib/sgg-requisitos";
 import { hojeIso } from "@/lib/billing-status";
+import { useFilial } from "@/hooks/use-filial";
 
 export type SggDoc = {
   id: string; escopo: string; tipo: string; contract_id: string | null; colaborador_id: string | null; veiculo_id: string | null;
-  emissao: string | null; validade: string | null; resultado: string | null; arquivo_path: string | null; arquivo_nome: string | null;
+  filial_id: string | null; emissao: string | null; validade: string | null; resultado: string | null; arquivo_path: string | null; arquivo_nome: string | null;
   observacoes: string | null; created_at: string;
 };
 
@@ -80,17 +81,19 @@ interface DocDialogProps {
   veiculoId?: string | null;
   tipoInicial?: string | null;
   titulo?: string;
+  /** Documentos da empresa: CNPJ a que o documento pertence. */
+  filialId?: string | null;
 }
 
-export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, veiculoId, tipoInicial, titulo }: DocDialogProps) {
+export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, veiculoId, tipoInicial, titulo, filialId }: DocDialogProps) {
   const qc = useQueryClient();
-  const contratos = useContratos();
+  const { permitidas, ativa } = useFilial();
   const [tipo, setTipo] = useState(tipoInicial ?? "");
   const [emissao, setEmissao] = useState("");
   const [validade, setValidade] = useState("");
   const [validadeManual, setValidadeManual] = useState(false);
   const [resultado, setResultado] = useState("Apto");
-  const [contrato, setContrato] = useState("todos");
+  const [filial, setFilial] = useState(filialId ?? "");
   const [obs, setObs] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -99,10 +102,10 @@ export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, vei
 
   // Reinicia ao abrir para outro documento.
   const [chave, setChave] = useState("");
-  const chaveAtual = `${open}-${tipoInicial}-${colaboradorId}-${veiculoId}`;
+  const chaveAtual = `${open}-${tipoInicial}-${colaboradorId}-${veiculoId}-${filialId}`;
   if (chave !== chaveAtual) {
     setChave(chaveAtual);
-    if (open) { setTipo(tipoInicial ?? ""); setEmissao(""); setValidade(""); setValidadeManual(false); setResultado("Apto"); setObs(""); setArquivo(null); setContrato("todos"); }
+    if (open) { setTipo(tipoInicial ?? ""); setEmissao(""); setValidade(""); setValidadeManual(false); setResultado("Apto"); setObs(""); setArquivo(null); setFilial(filialId ?? ativa?.id ?? ""); }
   }
 
   const mudarEmissao = (v: string) => {
@@ -116,6 +119,7 @@ export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, vei
 
   async function salvar() {
     if (!tipo) { toast.error("Escolha o tipo de documento."); return; }
+    if (escopo === "empresa" && !filial) { toast.error("Escolha o CNPJ (filial) do documento."); return; }
     if (validade && emissao && validade < emissao) { toast.error("A validade não pode ser antes da emissão."); return; }
     setSalvando(true);
     try {
@@ -131,7 +135,8 @@ export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, vei
         escopo, tipo,
         colaborador_id: escopo === "colaborador" ? colaboradorId ?? null : null,
         veiculo_id: escopo === "veiculo" ? veiculoId ?? null : null,
-        contract_id: escopo === "empresa" && contrato !== "todos" ? contrato : null,
+        contract_id: null,
+        ...(escopo === "empresa" ? { filial_id: filial } : {}),
         emissao: emissao || null, validade: validade || null,
         resultado: tipo === "aso" ? resultado : null,
         arquivo_path, arquivo_nome: arquivo?.name ?? null,
@@ -179,13 +184,10 @@ export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, vei
           )}
           {escopo === "empresa" && (
             <div className="grid gap-1.5">
-              <Label>Vale para</Label>
-              <Select value={contrato} onValueChange={setContrato}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Toda a empresa</SelectItem>
-                  {(contratos.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}</SelectItem>)}
-                </SelectContent>
+              <Label>CNPJ / filial</Label>
+              <Select value={filial} onValueChange={setFilial}>
+                <SelectTrigger><SelectValue placeholder="Escolha…" /></SelectTrigger>
+                <SelectContent>{permitidas.map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}{f.cnpj ? ` · ${f.cnpj}` : ""}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           )}
@@ -275,3 +277,9 @@ export const RESULTADO_CLS: Record<string, string> = {
   aprovado_ressalvas: "bg-warning text-warning-foreground",
   reprovado: "bg-destructive text-destructive-foreground",
 };
+
+/** Filiais que a tela mostra: a escolhida no topo ou todas as liberadas. */
+export function useFiliaisVisiveis() {
+  const { ativa, permitidas, carregando } = useFilial();
+  return { filiais: ativa ? [ativa] : permitidas, carregando };
+}

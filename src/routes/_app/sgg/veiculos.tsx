@@ -19,6 +19,7 @@ import { DocumentoDialog, PctBadge, RequisitosLista, useContratos, useSggDocs, t
 import { avaliar, conformidade, ehPendencia } from "@/lib/sgg-requisitos";
 import { norm } from "@/lib/sgg-import";
 import { hojeIso } from "@/lib/billing-status";
+import { useFilial } from "@/hooks/use-filial";
 
 export const Route = createFileRoute("/_app/sgg/veiculos")({
   component: Page,
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_app/sgg/veiculos")({
   }),
 });
 
-type Veic = { id: string; placa: string; modelo: string | null; ano: number | null; tipo: string; capacidade: number | null; renavam: string | null; contract_id: string | null; ativo: boolean };
+type Veic = { id: string; placa: string; modelo: string | null; ano: number | null; tipo: string; capacidade: number | null; renavam: string | null; contract_id: string | null; ativo: boolean; filial_id: string | null };
 const TIPOS: Record<string, string> = { passageiros: "Transporte de passageiros", leve: "Leve (locação)", utilitario: "Utilitário", pesado: "Pesado / carga" };
 
 function Page() {
@@ -49,6 +50,8 @@ function Page() {
   });
   const docs = useSggDocs();
   const contratos = useContratos();
+  const { todas: filiaisTodas } = useFilial();
+  const nomeFilial = useMemo(() => new Map(filiaisTodas.map((f) => [f.id, f.nome])), [filiaisTodas]);
   const [busca, setBusca] = useState("");
   const [sel, setSel] = useState<string | null>(null);
   const [editar, setEditar] = useState<Veic | "novo" | null>(null);
@@ -84,13 +87,14 @@ function Page() {
       ) : (
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Tipo</TableHead><TableHead>Contrato</TableHead><TableHead>Conformidade</TableHead><TableHead>Pendências</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Tipo</TableHead><TableHead>Filial</TableHead><TableHead>Contrato</TableHead><TableHead>Conformidade</TableHead><TableHead>Pendências</TableHead></TableRow></TableHeader>
             <TableBody>
               {visiveis.map(({ v, conf, itens }) => (
                 <TableRow key={v.id} className="cursor-pointer" onClick={() => setSel(v.id)}>
                   <TableCell className="font-mono font-medium">{v.placa}{!v.ativo && <Badge variant="outline" className="ml-2">Inativo</Badge>}</TableCell>
                   <TableCell>{v.modelo ?? "—"}{v.ano && ` · ${v.ano}`}</TableCell>
                   <TableCell>{TIPOS[v.tipo]}{v.capacidade && ` · ${v.capacidade} lug.`}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{v.filial_id ? nomeFilial.get(v.filial_id) : "—"}</TableCell>
                   <TableCell className="max-w-56 truncate">{v.contract_id ? contratoLabel.get(v.contract_id) : "—"}</TableCell>
                   <TableCell><PctBadge pct={conf.pct} /></TableCell>
                   <TableCell className="max-w-72 truncate text-xs text-muted-foreground">{itens.filter(ehPendencia).map((i) => i.req.label.split(" — ")[0].split(" (")[0]).join(", ") || (conf.aVencer ? `${conf.aVencer} a vencer` : "Em dia")}</TableCell>
@@ -124,7 +128,9 @@ function Page() {
 function VeicDialog({ v, onClose }: { v: Veic | null; onClose: () => void }) {
   const qc = useQueryClient();
   const contratos = useContratos();
+  const { permitidas, ativa } = useFilial();
   const [f, setF] = useState({
+    filial_id: v?.filial_id ?? ativa?.id ?? "",
     placa: v?.placa ?? "", modelo: v?.modelo ?? "", ano: v?.ano ? String(v.ano) : "", tipo: v?.tipo ?? "passageiros",
     capacidade: v?.capacidade ? String(v.capacidade) : "", renavam: v?.renavam ?? "", contract_id: v?.contract_id ?? "nenhum", ativo: v?.ativo ?? true,
   });
@@ -134,6 +140,7 @@ function VeicDialog({ v, onClose }: { v: Veic | null; onClose: () => void }) {
     if (!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa)) { toast.error("Placa inválida (ex.: ABC1D23)."); return; }
     const row = {
       placa, modelo: f.modelo || null, ano: f.ano ? Number(f.ano) : null, tipo: f.tipo, capacidade: f.capacidade ? Number(f.capacidade) : null,
+      ...(f.filial_id ? { filial_id: f.filial_id } : {}),
       renavam: f.renavam || null, contract_id: f.contract_id === "nenhum" ? null : f.contract_id, ativo: f.ativo,
     };
     const { error } = v ? await supabase.from("sgg_veiculos").update(row).eq("id", v.id) : await supabase.from("sgg_veiculos").insert(row);
@@ -148,6 +155,13 @@ function VeicDialog({ v, onClose }: { v: Veic | null; onClose: () => void }) {
       <DialogContent className="max-w-lg">
         <DialogHeader><DialogTitle>{v ? "Editar veículo" : "Novo veículo"}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2 grid gap-1.5">
+            <Label>Filial (CNPJ)</Label>
+            <Select value={f.filial_id} onValueChange={(val) => set("filial_id", val)}>
+              <SelectTrigger><SelectValue placeholder="Filial padrão" /></SelectTrigger>
+              <SelectContent>{permitidas.map((x) => <SelectItem key={x.id} value={x.id}>{x.nome}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
           <div className="grid gap-1.5"><Label>Placa</Label><Input value={f.placa} onChange={(e) => set("placa", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Modelo</Label><Input value={f.modelo} onChange={(e) => set("modelo", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Ano</Label><Input type="number" value={f.ano} onChange={(e) => set("ano", e.target.value)} /></div>

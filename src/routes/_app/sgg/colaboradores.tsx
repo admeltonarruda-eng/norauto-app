@@ -19,6 +19,7 @@ import { DocumentoDialog, PctBadge, RequisitosLista, useContratos, useSggDocs, t
 import { avaliar, conformidade, ehPendencia } from "@/lib/sgg-requisitos";
 import { casarTomador, empresaDaAba, lerColaboradores, MODELO_COLUNAS, norm, type ColabImport, type Linha, type Celula } from "@/lib/sgg-import";
 import { hojeIso } from "@/lib/billing-status";
+import { useFilial } from "@/hooks/use-filial";
 import type { TablesInsert } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_app/sgg/colaboradores")({
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/_app/sgg/colaboradores")({
   }),
 });
 
-type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null; empresa: string | null; matricula: string | null; situacao: string | null; tomador: string | null };
+type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null; empresa: string | null; matricula: string | null; situacao: string | null; tomador: string | null; filial_id: string | null };
 
 function useColaboradores() {
   return useQuery({
@@ -53,6 +54,8 @@ function Page() {
   const colabs = useColaboradores();
   const docs = useSggDocs();
   const contratos = useContratos();
+  const { todas: filiaisTodas } = useFilial();
+  const nomeFilial = useMemo(() => new Map(filiaisTodas.map((f) => [f.id, f.nome])), [filiaisTodas]);
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("ativos");
   const [contrato, setContrato] = useState("todos");
@@ -126,7 +129,7 @@ function Page() {
       ) : (
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Função</TableHead><TableHead>Empresa</TableHead><TableHead>Tomador / contrato</TableHead><TableHead>Conformidade</TableHead><TableHead>Pendências</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Função</TableHead><TableHead>Filial</TableHead><TableHead>Tomador / contrato</TableHead><TableHead>Conformidade</TableHead><TableHead>Pendências</TableHead></TableRow></TableHeader>
             <TableBody>
               {visiveis.map(({ c, conf, itens }) => (
                 <TableRow key={c.id} className="cursor-pointer" onClick={() => setSel(c.id)}>
@@ -136,7 +139,7 @@ function Page() {
                     {c.ativo && c.situacao && !/normal/i.test(c.situacao) && <Badge variant="secondary" className="ml-2">{c.situacao}</Badge>}
                   </TableCell>
                   <TableCell>{c.funcao ?? "—"}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{c.empresa?.replace(/ Ltda$/i, "") ?? "—"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">{c.filial_id ? nomeFilial.get(c.filial_id) : "—"}</TableCell>
                   <TableCell className="max-w-56 truncate">{c.contract_id ? contratoLabel.get(c.contract_id) : c.tomador ?? "—"}</TableCell>
                   <TableCell><PctBadge pct={conf.pct} /></TableCell>
                   <TableCell className="max-w-72 truncate text-xs text-muted-foreground">
@@ -178,7 +181,9 @@ function Page() {
 function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => void }) {
   const qc = useQueryClient();
   const contratos = useContratos();
+  const { permitidas, ativa } = useFilial();
   const [f, setF] = useState({
+    filial_id: colab?.filial_id ?? ativa?.id ?? "",
     nome: colab?.nome ?? "", cpf: colab?.cpf ?? "", funcao: colab?.funcao ?? "Motorista", contract_id: colab?.contract_id ?? "nenhum",
     admissao: colab?.admissao ?? "", cnh_numero: colab?.cnh_numero ?? "", cnh_categoria: colab?.cnh_categoria ?? "", cnh_ear: colab?.cnh_ear ?? false, ativo: colab?.ativo ?? true,
     empresa: colab?.empresa ?? "", matricula: colab?.matricula ?? "", situacao: colab?.situacao ?? "", tomador: colab?.tomador ?? "",
@@ -194,6 +199,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
     const row = {
       nome: f.nome.trim(), cpf: cpf || null, funcao: f.funcao || null, contract_id: f.contract_id === "nenhum" ? null : f.contract_id,
       admissao: f.admissao || null, cnh_numero: f.cnh_numero || null, cnh_categoria: f.cnh_categoria.toUpperCase() || null, cnh_ear: f.cnh_ear, ativo: f.ativo,
+      ...(f.filial_id ? { filial_id: f.filial_id } : {}),
       empresa: f.empresa || null, matricula: f.matricula || null, situacao: f.situacao || null, tomador: f.tomador || null,
     };
     const { error } = colab ? await supabase.from("sgg_colaboradores").update(row).eq("id", colab.id) : await supabase.from("sgg_colaboradores").insert(row);
@@ -211,6 +217,13 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
         <DialogHeader><DialogTitle>{colab ? "Editar colaborador" : "Novo colaborador"}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2 grid gap-1.5"><Label>Nome</Label><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} /></div>
+          <div className="col-span-2 grid gap-1.5">
+            <Label>Filial (CNPJ)</Label>
+            <Select value={f.filial_id} onValueChange={(v) => set("filial_id", v)}>
+              <SelectTrigger><SelectValue placeholder="Filial padrão" /></SelectTrigger>
+              <SelectContent>{permitidas.map((x) => <SelectItem key={x.id} value={x.id}>{x.nome}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
           <div className="grid gap-1.5"><Label>Empresa</Label><Input value={f.empresa} onChange={(e) => set("empresa", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Matrícula</Label><Input value={f.matricula} onChange={(e) => set("matricula", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Situação</Label><Input value={f.situacao} onChange={(e) => set("situacao", e.target.value)} placeholder="Normal, Férias, Afastado…" /></div>
@@ -252,6 +265,7 @@ function valorCelula(v: unknown): Celula {
 function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes: Colab[] }) {
   const qc = useQueryClient();
   const contratos = useContratos();
+  const { permitidas, ativa } = useFilial();
   const [lido, setLido] = useState<{ nome: string; arquivo: string; colaboradores: ColabImport[]; erros: { linha: number; msg: string }[] } | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -334,13 +348,20 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
       const ja = new Set((docsAtuais ?? []).map((d) => `${d.colaborador_id}|${d.tipo}|${d.emissao}|${d.validade}`));
       let novos = 0, atualizados = 0, nDocs = 0, semContrato = 0, comContrato = 0;
       const docsRows: { escopo: string; tipo: string; colaborador_id: string; emissao: string | null; validade: string | null; resultado: string | null; observacoes: string }[] = [];
+      // Filial pela razão social quando só um CNPJ liberado bate; senão a escolhida no topo (ou a padrão).
+      const filialDe = (empresa: string | null) => {
+        const achadas = empresa ? permitidas.filter((x) => x.razao_social && norm(x.razao_social) === norm(empresa)) : [];
+        if (achadas.length === 1) return achadas[0].id;
+        if (ativa && (!achadas.length || achadas.some((x) => x.id === ativa.id))) return ativa.id;
+        return null;
+      };
       const processar = async (c: ColabImport) => {
         const contract_id = (c.contrato ? porRef.get(norm(c.contrato)) : null) ?? casarTomador(c.tomador, contratos.data ?? []);
         if (contract_id) comContrato++;
         else if (c.contrato || c.tomador) semContrato++;
         // Só grava o que veio na planilha — não apaga CNH/contrato preenchidos à mão.
         const cheio = { nome: c.nome, cpf: c.cpf, funcao: c.funcao, admissao: c.admissao, cnh_numero: c.cnh_numero, cnh_categoria: c.cnh_categoria,
-          empresa: c.empresa, matricula: c.matricula, situacao: c.situacao, tomador: c.tomador, contract_id };
+          empresa: c.empresa, matricula: c.matricula, situacao: c.situacao, tomador: c.tomador, contract_id, filial_id: filialDe(c.empresa) };
         const row = { ...Object.fromEntries(Object.entries(cheio).filter(([, v]) => v != null && v !== "")), ...(c.cnh_ear ? { cnh_ear: true } : {}), ativo: c.ativo } as TablesInsert<"sgg_colaboradores">;
         let id = (c.cpf && porCpf.get(c.cpf)) || porNome.get(norm(c.nome)) || null;
         if (id) {
