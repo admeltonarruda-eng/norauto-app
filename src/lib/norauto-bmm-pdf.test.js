@@ -51,8 +51,8 @@ describe("BMM Norauto em PDF", () => {
     expect(chaveContrato("CTR038.2024")).toBe(chaveContrato("38/2024"));
   });
 
-  test("boletim certo só alerta o valor do contrato vazio", () => {
-    expect(tipos(conferirBmm(bmm, ctx))).toEqual(["alerta:valor_contrato"]);
+  test("boletim certo só alerta o valor do contrato vazio (e informa a correção das diárias)", () => {
+    expect(tipos(conferirBmm(bmm, ctx))).toEqual(["alerta:valor_contrato", "info:dias_corrigidos"]);
   });
 
   test("contrato ou mês diferente da medição bloqueia (crítico)", () => {
