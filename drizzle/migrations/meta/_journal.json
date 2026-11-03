@@ -92,6 +92,13 @@
       "when": 1793726219001,
       "tag": "0012_sgg_colaboradores_empresa_tomador",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793727425639,
+      "tag": "0013_matriz_filiais_acesso",
+      "breakpoints": true
     }
   ]
 }
