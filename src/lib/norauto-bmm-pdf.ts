@@ -224,7 +224,7 @@ export function diasNoPeriodo(inicio: string | null, fim: string | null): number
 export function corrigirDiarias(bmm: NorautoBmm): NorautoBmm {
   for (const it of bmm.itens) {
     const datas = it.data.match(/\d{2}\/\d{2}\/\d{4}/g) ?? [];
-    const dias = datas.length >= 2 ? diasNoPeriodo(toIso(datas[0]), toIso(datas[1]))
+    const dias = datas.length >= 2 ? diasNoPeriodo(toIso(datas[0]!), toIso(datas[1]!))
       : diasNoPeriodo(bmm.periodoInicio, bmm.periodoFim);
     if (!dias || dias < 28 || dias > 31) continue;
     if (it.quantidade < 28 || it.quantidade > 31 || it.quantidade === dias || it.total <= 0) continue;
