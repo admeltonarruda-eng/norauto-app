@@ -9,10 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
-import { fmtData } from "@/components/sgg/shared";
+import { fmtData, RESULTADO_CLS } from "@/components/sgg/shared";
 import { notaAuditoria, prazoAcao, RESULTADO_LABEL, type RespostaAud, type ResultadoAud } from "@/lib/sgg-requisitos";
 import { cn } from "@/lib/utils";
-import { RESULTADO_CLS } from "./auditorias";
 
 export const Route = createFileRoute("/_app/sgg/auditorias/$id")({
   component: Page,

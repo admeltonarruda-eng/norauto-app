@@ -4,7 +4,7 @@ import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { useAuth } from "@/hooks/use-auth";
 import { PODE_SGG, SemPermissao } from "@/components/sgg/shared";
 
-export const SGG_TABS: PageTab[] = [
+const SGG_TABS: PageTab[] = [
   { to: "/sgg", label: "Painel" },
   { to: "/sgg/documentos", label: "Documentos da empresa" },
   { to: "/sgg/colaboradores", label: "Colaboradores (ASO e treinamentos)" },

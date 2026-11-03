@@ -269,3 +269,9 @@ export function SemPermissao() {
 }
 
 export const PODE_SGG = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
+
+export const RESULTADO_CLS: Record<string, string> = {
+  aprovado: "bg-success text-success-foreground",
+  aprovado_ressalvas: "bg-warning text-warning-foreground",
+  reprovado: "bg-destructive text-destructive-foreground",
+};

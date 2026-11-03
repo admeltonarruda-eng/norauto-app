@@ -18,7 +18,7 @@ import {
   Gauge,
   Receipt,
 } from "lucide-react";
-import { Bot, FolderUp, MailCheck } from "lucide-react";
+import { Bot, FolderUp, HardHat, MailCheck } from "lucide-react";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
@@ -93,6 +93,7 @@ const NAV: NavGroup[] = [
     items: [
       { to: "/sla", label: "SLA / Avaliação", icon: Award },
       { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
+      { to: "/sgg", label: "SGG — Segurança e auditorias", icon: HardHat, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/assistente", label: "Assistente IA", icon: Brain },
     ],
   },
@@ -120,6 +121,7 @@ const TITLES: Record<string, string> = {
   "/orcamento": "Orçamento (BP) · Orçado × Realizado",
   "/sla": "SLA · Avaliação de Desempenho",
   "/auditoria": "Auditoria de Medições",
+  "/sgg": "SGG · Segurança e auditorias",
   "/regras": "Regras de Medição",
   "/admin": "Usuários",
   "/assistente": "Assistente IA",

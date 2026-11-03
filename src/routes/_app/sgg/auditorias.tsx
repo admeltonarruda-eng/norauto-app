@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
-import { fmtData, useContratos } from "@/components/sgg/shared";
+import { fmtData, RESULTADO_CLS, useContratos } from "@/components/sgg/shared";
 import { RESULTADO_LABEL, type ResultadoAud } from "@/lib/sgg-requisitos";
 import { hojeIso } from "@/lib/billing-status";
 
@@ -30,12 +30,6 @@ export const Route = createFileRoute("/_app/sgg/auditorias")({
     ],
   }),
 });
-
-export const RESULTADO_CLS: Record<ResultadoAud, string> = {
-  aprovado: "bg-success text-success-foreground",
-  aprovado_ressalvas: "bg-warning text-warning-foreground",
-  reprovado: "bg-destructive text-destructive-foreground",
-};
 
 function Page() {
   const aud = useQuery({
