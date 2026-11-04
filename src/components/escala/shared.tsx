@@ -1,0 +1,311 @@
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Info, Plus, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useContratos } from "@/components/sgg/shared";
+import { hojeIso } from "@/lib/billing-status";
+import {
+  PADROES, SEMANA_CURTA, STATUS_LABEL, folgasPadrao, gerarDias, hhmm, jornada, regraDoPadrao, somarDias, validar, nivelMaximo,
+  type Alerta, type Ajuste, type EscalaBase, type Nivel, type Segmento, type Status,
+} from "@/lib/escala";
+
+export type Escala = {
+  id: string; contract_id: string; colaborador_id: string | null; motorista: string; funcao: string; veiculo: string | null; placa: string | null; rota: string | null;
+  tipo: string; padrao: string; data_base: string; folgas_semana: number[]; horarios: Segmento[]; convencao_coletiva: boolean;
+  inicio: string | null; fim: string | null; ativo: boolean; observacoes: string | null;
+};
+export type AjusteRow = Ajuste & { id: string; escala_id: string };
+
+export const TIPO_ESCALA: Record<string, string> = { turno: "Turno", adm: "Administrativo", eventual: "Eventual" };
+
+export function useEscalas() {
+  return useQuery({
+    queryKey: ["escalas"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("escalas").select("*").order("motorista");
+      if (error) throw error;
+      return (data ?? []).map((e) => ({ ...e, horarios: (Array.isArray(e.horarios) ? e.horarios : []) as Segmento[] })) as Escala[];
+    },
+  });
+}
+
+export function useAjustes(de: string, ate: string) {
+  return useQuery({
+    queryKey: ["escala-ajustes", de, ate],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("escala_ajustes").select("id,escala_id,data,tipo,observacao").gte("data", de).lte("data", ate);
+      if (error) throw error;
+      return (data ?? []) as AjusteRow[];
+    },
+  });
+}
+
+export const agruparAjustes = (lista: AjusteRow[] | undefined) => {
+  const m = new Map<string, AjusteRow[]>();
+  for (const a of lista ?? []) m.set(a.escala_id, [...(m.get(a.escala_id) ?? []), a]);
+  return m;
+};
+
+export const STATUS_CLASS: Record<Status, string> = {
+  T: "bg-success text-success-foreground",
+  EX: "bg-primary text-primary-foreground",
+  F: "bg-muted text-muted-foreground",
+  FE: "bg-accent/25 text-foreground",
+  AF: "bg-destructive/25 text-foreground",
+  TR: "bg-warning text-warning-foreground",
+  D: "bg-secondary text-secondary-foreground",
+};
+
+export function Legenda() {
+  return (
+    <div className="flex flex-wrap gap-2 text-xs">
+      {(Object.keys(STATUS_LABEL) as Status[]).map((s) => (
+        <span key={s} className="flex items-center gap-1"><span className={`inline-flex h-5 min-w-7 items-center justify-center rounded px-1 font-semibold ${STATUS_CLASS[s]}`}>{s}</span>{STATUS_LABEL[s]}</span>
+      ))}
+    </div>
+  );
+}
+
+/** Checa a escala no ano corrente inteiro (contagens de dias seguidos e domingos). */
+export function alertasDaEscala(e: EscalaBase, ajustes: Ajuste[] = [], ano = Number(hojeIso().slice(0, 4))): Alerta[] {
+  const de = `${ano}-01-01`;
+  return validar(e, gerarDias(e, somarDias(de, -7), `${ano}-12-31`, ajustes));
+}
+
+export function NivelBadge({ nivel, n }: { nivel: Nivel | null; n?: number }) {
+  if (nivel === "critico") return <Badge variant="destructive" className="gap-1"><ShieldAlert className="h-3 w-3" />Irregular{n ? ` · ${n}` : ""}</Badge>;
+  if (nivel === "atencao") return <Badge className="gap-1 bg-warning text-warning-foreground hover:bg-warning"><AlertTriangle className="h-3 w-3" />Atenção{n ? ` · ${n}` : ""}</Badge>;
+  return <Badge className="gap-1 bg-success text-success-foreground hover:bg-success"><ShieldCheck className="h-3 w-3" />Conforme</Badge>;
+}
+
+export function AlertasLista({ alertas }: { alertas: Alerta[] }) {
+  if (!alertas.length) return <p className="text-sm text-muted-foreground">Nenhum ponto de atenção na checagem legal.</p>;
+  const ordem: Record<Nivel, number> = { critico: 0, atencao: 1, info: 2 };
+  return (
+    <ul className="space-y-2">
+      {[...alertas].sort((a, b) => ordem[a.nivel] - ordem[b.nivel]).map((a) => (
+        <li key={a.codigo} className="flex gap-2 rounded-md border border-border p-2 text-sm">
+          {a.nivel === "critico" ? <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-destructive" /> : a.nivel === "atencao" ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" /> : <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
+          <div>
+            <p className="font-medium">{a.titulo}</p>
+            <p className="text-muted-foreground">{a.detalhe}</p>
+            <p className="text-xs text-muted-foreground">{a.base}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export const horarioTexto = (h: Segmento[]) => (h.length ? h.map((s) => `${s.inicio}–${s.fim}`).join(" · ") : "—");
+export const jornadaTexto = (h: Segmento[]) => {
+  const j = jornada(h);
+  return j ? hhmm(j.trabalhado) : "—";
+};
+
+export function HorariosEditor({ value, onChange }: { value: Segmento[]; onChange: (v: Segmento[]) => void }) {
+  const j = jornada(value);
+  return (
+    <div className="space-y-2">
+      {value.map((s, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <span className="w-16 text-xs text-muted-foreground">Trecho {i + 1}</span>
+          <Input type="time" className="w-32" value={s.inicio} onChange={(e) => onChange(value.map((x, k) => (k === i ? { ...x, inicio: e.target.value } : x)))} />
+          <span className="text-muted-foreground">até</span>
+          <Input type="time" className="w-32" value={s.fim} onChange={(e) => onChange(value.map((x, k) => (k === i ? { ...x, fim: e.target.value } : x)))} />
+          <Button type="button" variant="ghost" size="icon" aria-label="Remover trecho" onClick={() => onChange(value.filter((_, k) => k !== i))}><Trash2 className="h-4 w-4" /></Button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...value, { inicio: value.length ? "13:00" : "07:00", fim: value.length ? "17:00" : "11:00" }])}><Plus className="mr-1 h-3.5 w-3.5" />Trecho de viagem</Button>
+        {j && <span className="text-xs text-muted-foreground">Jornada {hhmm(j.trabalhado)} · das {hhmm(j.inicio % 1440)} às {hhmm(j.fim % 1440)}{j.maiorIntervalo ? ` · maior intervalo ${hhmm(j.maiorIntervalo)}` : ""}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function useColaboradores() {
+  return useQuery({
+    queryKey: ["escala-colaboradores"],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("sgg_colaboradores").select("id,nome,funcao,contract_id,ativo").eq("ativo", true).order("nome");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Escala | null; contratoInicial?: string | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const contratos = useContratos();
+  const colabs = useColaboradores();
+  const [f, setF] = useState({
+    contract_id: escala?.contract_id ?? contratoInicial ?? "",
+    colaborador_id: escala?.colaborador_id ?? "",
+    motorista: escala?.motorista ?? "",
+    funcao: escala?.funcao ?? "Motorista",
+    veiculo: escala?.veiculo ?? "",
+    placa: escala?.placa ?? "",
+    rota: escala?.rota ?? "",
+    tipo: escala?.tipo ?? "turno",
+    padrao: escala?.padrao ?? "6x1",
+    data_base: escala?.data_base ?? hojeIso(),
+    folgas_semana: escala?.folgas_semana ?? [0],
+    horarios: escala?.horarios ?? [],
+    convencao_coletiva: escala?.convencao_coletiva ?? false,
+    inicio: escala?.inicio ?? "",
+    fim: escala?.fim ?? "",
+    ativo: escala?.ativo ?? true,
+    observacoes: escala?.observacoes ?? "",
+  });
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((o) => ({ ...o, [k]: v }));
+  const regra = regraDoPadrao(f.padrao);
+  const base: EscalaBase = { ...f, inicio: f.inicio || null, fim: f.fim || null, folgas_semana: regra.tipo === "semanal" ? f.folgas_semana : [] };
+  const alertas = useMemo(() => alertasDaEscala(base), [JSON.stringify(base)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const proximos = useMemo(() => gerarDias(base, hojeIso(), somarDias(hojeIso(), 20)), [JSON.stringify(base)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const doContrato = (colabs.data ?? []).filter((c) => !f.contract_id || c.contract_id === f.contract_id || c.id === f.colaborador_id);
+
+  function trocarPadrao(p: string) {
+    const r = regraDoPadrao(p);
+    setF((o) => ({ ...o, padrao: p, folgas_semana: r.tipo === "semanal" ? folgasPadrao(r) : [], tipo: p === "5x2" ? "adm" : p === "sob_demanda" ? "eventual" : o.tipo === "adm" || o.tipo === "eventual" ? "turno" : o.tipo }));
+  }
+
+  async function salvar() {
+    if (!f.contract_id) return toast.error("Escolha o contrato.");
+    if (!f.motorista.trim()) return toast.error("Informe o motorista.");
+    if (regra.tipo === "semanal" && f.folgas_semana.length !== regra.folga) return toast.error(`Marque ${regra.folga} dia(s) de folga na semana.`);
+    const row = {
+      contract_id: f.contract_id, colaborador_id: f.colaborador_id || null, motorista: f.motorista.trim(), funcao: f.funcao || "Motorista",
+      veiculo: f.veiculo || null, placa: f.placa ? f.placa.toUpperCase() : null, rota: f.rota || null, tipo: f.tipo, padrao: f.padrao,
+      data_base: f.data_base, folgas_semana: base.folgas_semana, horarios: f.horarios.filter((s) => s.inicio && s.fim), convencao_coletiva: f.convencao_coletiva,
+      inicio: f.inicio || null, fim: f.fim || null, ativo: f.ativo, observacoes: f.observacoes || null,
+    };
+    const { error } = escala ? await supabase.from("escalas").update(row).eq("id", escala.id) : await supabase.from("escalas").insert(row);
+    if (error) return toast.error(error.message);
+    toast.success("Escala salva.");
+    qc.invalidateQueries({ queryKey: ["escalas"] });
+    onClose();
+  }
+  async function excluir() {
+    if (!escala || !confirm(`Excluir a escala de ${escala.motorista}?`)) return;
+    const { error } = await supabase.from("escalas").delete().eq("id", escala.id);
+    if (error) return toast.error(error.message);
+    toast.success("Escala excluída.");
+    qc.invalidateQueries({ queryKey: ["escalas"] });
+    onClose();
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
+        <DialogHeader><DialogTitle>{escala ? `Escala — ${escala.motorista}` : "Nova escala"}</DialogTitle></DialogHeader>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label>Contrato / cliente</Label>
+            <Select value={f.contract_id} onValueChange={(v) => set("contract_id", v)}>
+              <SelectTrigger><SelectValue placeholder="Escolha o contrato" /></SelectTrigger>
+              <SelectContent>{(contratos.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-1.5">
+            <Label>Motorista</Label>
+            <Input list="escala-colabs" value={f.motorista} onChange={(e) => {
+              const c = (colabs.data ?? []).find((x) => x.nome === e.target.value);
+              setF((o) => ({ ...o, motorista: e.target.value, colaborador_id: c?.id ?? "", funcao: c?.funcao || o.funcao }));
+            }} placeholder="Nome ou escolha da lista" />
+            <datalist id="escala-colabs">{doContrato.map((c) => <option key={c.id} value={c.nome}>{c.funcao ?? ""}</option>)}</datalist>
+            <span className="text-xs text-muted-foreground">{f.colaborador_id ? "Ligado ao cadastro do SGG." : "Escolha da lista para ligar ao cadastro do colaborador."}</span>
+          </div>
+          <div className="grid gap-1.5"><Label>Função</Label><Input value={f.funcao} onChange={(e) => set("funcao", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Veículo</Label><Input value={f.veiculo} onChange={(e) => set("veiculo", e.target.value)} placeholder="Ônibus, micro, van…" /></div>
+          <div className="grid gap-1.5"><Label>Placa</Label><Input value={f.placa} onChange={(e) => set("placa", e.target.value)} /></div>
+          <div className="grid gap-1.5 sm:col-span-2"><Label>Rota</Label><Input value={f.rota} onChange={(e) => set("rota", e.target.value)} /></div>
+          <div className="grid gap-1.5">
+            <Label>Padrão da escala</Label>
+            <Select value={PADROES.some((p) => p.padrao === f.padrao) ? f.padrao : "outro"} onValueChange={(v) => v !== "outro" && trocarPadrao(v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {PADROES.map((p) => <SelectItem key={p.padrao} value={p.padrao}>{p.padrao === "sob_demanda" ? "Sob demanda" : p.padrao} — {p.descricao}</SelectItem>)}
+                {!PADROES.some((p) => p.padrao === f.padrao) && <SelectItem value="outro">{f.padrao}</SelectItem>}
+              </SelectContent>
+            </Select>
+            <Input className="h-8 text-xs" placeholder="Outro padrão (ex.: 8x6)" onBlur={(e) => /^\d+x\d+$/i.test(e.target.value.trim()) && trocarPadrao(e.target.value.trim().toLowerCase())} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label>Tipo</Label>
+            <Select value={f.tipo} onValueChange={(v) => set("tipo", v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(TIPO_ESCALA).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          {regra.tipo === "semanal" ? (
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label>Folga(s) na semana — marque {regra.folga}</Label>
+              <div className="flex flex-wrap gap-1">
+                {SEMANA_CURTA.map((d, w) => {
+                  const on = f.folgas_semana.includes(w);
+                  return <Button key={d} type="button" size="sm" variant={on ? "default" : "outline"} onClick={() => set("folgas_semana", on ? f.folgas_semana.filter((x) => x !== w) : [...f.folgas_semana, w].sort())}>{d}</Button>;
+                })}
+              </div>
+            </div>
+          ) : regra.tipo === "ciclo" ? (
+            <div className="grid gap-1.5"><Label>Primeiro dia de trabalho do ciclo</Label><Input type="date" value={f.data_base} onChange={(e) => set("data_base", e.target.value)} /></div>
+          ) : null}
+          <div className="grid gap-1.5"><Label>Vigência — início</Label><Input type="date" value={f.inicio} onChange={(e) => set("inicio", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Vigência — fim</Label><Input type="date" value={f.fim} onChange={(e) => set("fim", e.target.value)} /></div>
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label>Horários (trechos de viagem/jornada no dia)</Label>
+            <HorariosEditor value={f.horarios} onChange={(v) => set("horarios", v)} />
+          </div>
+          <label className="flex items-start gap-2 text-sm sm:col-span-2"><Switch checked={f.convencao_coletiva} onCheckedChange={(v) => set("convencao_coletiva", v)} /><span>Regime autorizado na convenção/acordo coletivo da categoria<br /><span className="text-xs text-muted-foreground">Ex.: 12x36, revezamentos 10x4/15x15, intervalo fracionado. Guarde o documento no SGG.</span></span></label>
+          <div className="grid gap-1.5 sm:col-span-2"><Label>Observações</Label><Textarea rows={2} value={f.observacoes} onChange={(e) => set("observacoes", e.target.value)} /></div>
+          <label className="flex items-center gap-2 text-sm"><Switch checked={f.ativo} onCheckedChange={(v) => set("ativo", v)} />Ativa</label>
+        </div>
+
+        <div className="space-y-2 rounded-md border border-border p-3">
+          <p className="text-sm font-medium">Próximos 21 dias</p>
+          <div className="flex flex-wrap gap-1">
+            {proximos.map((d) => (
+              <div key={d.data} className="text-center">
+                <div className="text-[10px] text-muted-foreground">{SEMANA_CURTA[new Date(`${d.data}T12:00:00Z`).getUTCDay()].slice(0, 1)}{d.data.slice(8)}</div>
+                <div className={`flex h-6 w-8 items-center justify-center rounded text-xs font-semibold ${d.status ? STATUS_CLASS[d.status] : "bg-background"}`}>{d.status ?? "·"}</div>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 pt-1"><p className="text-sm font-medium">Checagem legal (ano todo)</p><NivelBadge nivel={nivelMaximo(alertas.filter((a) => a.nivel !== "info"))} /></div>
+          <AlertasLista alertas={alertas} />
+        </div>
+        <DialogFooter className="gap-2 sm:justify-between">
+          {escala ? <Button variant="ghost" className="text-destructive" onClick={excluir}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button> : <span />}
+          <div className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar}>Salvar escala</Button></div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function ContratoFiltro({ value, onChange, comTodos = true }: { value: string; onChange: (v: string) => void; comTodos?: boolean }) {
+  const contratos = useContratos();
+  const escalas = useEscalas();
+  const comEscala = new Set((escalas.data ?? []).map((e) => e.contract_id));
+  const lista = (contratos.data ?? []).filter((c) => comEscala.has(c.id));
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="w-72"><SelectValue placeholder="Contrato" /></SelectTrigger>
+      <SelectContent>
+        {comTodos && <SelectItem value="todos">Todos os contratos com escala</SelectItem>}
+        {lista.map((c) => <SelectItem key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
