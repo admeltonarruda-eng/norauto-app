@@ -1445,6 +1445,131 @@ export type Database = {
         }
         Relationships: []
       }
+      escala_ajustes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          data: string
+          escala_id: string
+          id: string
+          observacao: string | null
+          tipo: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          data: string
+          escala_id: string
+          id?: string
+          observacao?: string | null
+          tipo: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          data?: string
+          escala_id?: string
+          id?: string
+          observacao?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escala_ajustes_escala_id_fkey"
+            columns: ["escala_id"]
+            isOneToOne: false
+            referencedRelation: "escalas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      escalas: {
+        Row: {
+          ativo: boolean
+          colaborador_id: string | null
+          contract_id: string
+          convencao_coletiva: boolean
+          created_at: string
+          created_by: string | null
+          data_base: string
+          fim: string | null
+          folgas_semana: number[]
+          funcao: string
+          horarios: Json
+          id: string
+          inicio: string | null
+          motorista: string
+          observacoes: string | null
+          padrao: string
+          placa: string | null
+          rota: string | null
+          tipo: string
+          updated_at: string
+          veiculo: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          colaborador_id?: string | null
+          contract_id: string
+          convencao_coletiva?: boolean
+          created_at?: string
+          created_by?: string | null
+          data_base: string
+          fim?: string | null
+          folgas_semana?: number[]
+          funcao?: string
+          horarios?: Json
+          id?: string
+          inicio?: string | null
+          motorista: string
+          observacoes?: string | null
+          padrao: string
+          placa?: string | null
+          rota?: string | null
+          tipo?: string
+          updated_at?: string
+          veiculo?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          colaborador_id?: string | null
+          contract_id?: string
+          convencao_coletiva?: boolean
+          created_at?: string
+          created_by?: string | null
+          data_base?: string
+          fim?: string | null
+          folgas_semana?: number[]
+          funcao?: string
+          horarios?: Json
+          id?: string
+          inicio?: string | null
+          motorista?: string
+          observacoes?: string | null
+          padrao?: string
+          placa?: string | null
+          rota?: string | null
+          tipo?: string
+          updated_at?: string
+          veiculo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escalas_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "escalas_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expense_records: {
         Row: {
           aprovacao_status: string | null

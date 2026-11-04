@@ -1,0 +1,486 @@
+/**
+ * Escalas de motoristas (módulo puro, testável).
+ *
+ * - Padrões: semanais (5x2, 6x1 — folga em dias fixos da semana), ciclos
+ *   (4x4, 1x1, 5x1, 10x4, 15x15… — N dias de trabalho e M de folga a partir
+ *   da data-base), por horas (12x36, 24x48) e "sob demanda".
+ * - Geração do dia a dia (mês/ano) com ajustes manuais por data.
+ * - Checagem legal: CLT (Lei 13.103/2015 — motorista profissional), CTB
+ *   art. 67-C e TST OJ 410. São referências; a convenção coletiva da
+ *   categoria pode autorizar regimes especiais (marcar na escala).
+ * - Reconhecimento do padrão a partir de uma grade trabalho/folga.
+ * - Sugestão de escala legal para cobrir um posto.
+ */
+
+export type Status = "T" | "F" | "EX" | "FE" | "AF" | "TR" | "D";
+/** T trabalho · F folga · EX extra (trabalho em dia de folga) · FE férias · AF afastamento · TR treinamento/integração · D sob demanda */
+export const STATUS_LABEL: Record<Status, string> = {
+  T: "Trabalho",
+  F: "Folga",
+  EX: "Extra",
+  FE: "Férias",
+  AF: "Afastamento",
+  TR: "Treinamento",
+  D: "Sob demanda",
+};
+export const TRABALHA: Status[] = ["T", "EX", "TR"];
+export const TIPO_AJUSTE: Record<string, Status> = {
+  folga: "F",
+  trabalho: "EX",
+  ferias: "FE",
+  afastamento: "AF",
+  treinamento: "TR",
+};
+
+export interface Segmento { inicio: string; fim: string }
+export interface EscalaBase {
+  padrao: string;
+  data_base: string;
+  folgas_semana: number[];
+  horarios: Segmento[];
+  convencao_coletiva: boolean;
+  inicio?: string | null;
+  fim?: string | null;
+}
+export interface Ajuste { data: string; tipo: string; observacao?: string | null }
+export interface Dia { data: string; status: Status | null; ajuste: boolean }
+
+export type Regra =
+  | { tipo: "semanal"; trabalho: number; folga: number }
+  | { tipo: "ciclo"; trabalho: number; folga: number; horas: boolean }
+  | { tipo: "demanda" };
+
+export const PADROES = [
+  { padrao: "5x2", descricao: "Segunda a sexta (ADM), folga sábado e domingo" },
+  { padrao: "6x1", descricao: "Seis dias, folga em dia fixo da semana" },
+  { padrao: "5x1", descricao: "Cinco dias, uma folga — a folga gira e cai no domingo a cada 6 semanas" },
+  { padrao: "6x2", descricao: "Seis dias, duas folgas (ciclo de 8 dias)" },
+  { padrao: "4x2", descricao: "Quatro dias, duas folgas (ciclo de 6 dias)" },
+  { padrao: "12x36", descricao: "12 horas de trabalho, 36 de descanso (dia sim, dia não)" },
+  { padrao: "1x1", descricao: "Um dia de trabalho, um de folga" },
+  { padrao: "4x4", descricao: "Quatro dias, quatro folgas" },
+  { padrao: "7x7", descricao: "Revezamento 7x7 (exige convenção)" },
+  { padrao: "10x4", descricao: "Revezamento 10x4 (exige convenção)" },
+  { padrao: "14x14", descricao: "Revezamento 14x14 (exige convenção)" },
+  { padrao: "15x15", descricao: "Revezamento 15x15 (exige convenção)" },
+  { padrao: "sob_demanda", descricao: "Eventual — dias lançados um a um" },
+];
+
+export function regraDoPadrao(p: string): Regra {
+  const s = (p || "").trim().toLowerCase().replace(/\s/g, "");
+  if (s === "adm") return { tipo: "semanal", trabalho: 5, folga: 2 };
+  const m = s.match(/^(\d+)x(\d+)$/);
+  if (!m) return { tipo: "demanda" };
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  if (a === 12 && b === 36) return { tipo: "ciclo", trabalho: 1, folga: 1, horas: true };
+  if (a === 24 && b === 48) return { tipo: "ciclo", trabalho: 1, folga: 2, horas: true };
+  if (a === 24 && b === 72) return { tipo: "ciclo", trabalho: 1, folga: 3, horas: true };
+  if (a + b === 7 && b > 0) return { tipo: "semanal", trabalho: a, folga: b };
+  if (a > 0 && b > 0) return { tipo: "ciclo", trabalho: a, folga: b, horas: false };
+  return { tipo: "demanda" };
+}
+
+/** Folgas padrão (0 = domingo … 6 = sábado) quando a escala semanal não informa. */
+export function folgasPadrao(regra: Regra): number[] {
+  if (regra.tipo !== "semanal") return [];
+  if (regra.folga === 1) return [0];
+  if (regra.folga === 2) return [6, 0];
+  return [5, 6, 0].slice(-regra.folga);
+}
+
+// ---------- datas ----------
+const DIA_MS = 86_400_000;
+const toUtc = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+const pad = (n: number) => String(n).padStart(2, "0");
+export const isoDe = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+};
+export const somarDias = (iso: string, n: number) => isoDe(toUtc(iso) + n * DIA_MS);
+export const difDias = (a: string, b: string) => Math.round((toUtc(a) - toUtc(b)) / DIA_MS);
+export const diaSemana = (iso: string) => new Date(toUtc(iso)).getUTCDay();
+export const diasNoMes = (ano: number, mes: number) => new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+export const SEMANA_CURTA = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+
+// ---------- geração ----------
+export function statusPadrao(esc: EscalaBase, data: string): Status | null {
+  if (esc.inicio && data < esc.inicio) return null;
+  if (esc.fim && data > esc.fim) return null;
+  const r = regraDoPadrao(esc.padrao);
+  if (r.tipo === "demanda") return "D";
+  if (r.tipo === "semanal") {
+    const folgas = esc.folgas_semana?.length ? esc.folgas_semana : folgasPadrao(r);
+    return folgas.includes(diaSemana(data)) ? "F" : "T";
+  }
+  const p = r.trabalho + r.folga;
+  return mod(difDias(data, esc.data_base), p) < r.trabalho ? "T" : "F";
+}
+
+export function gerarDias(esc: EscalaBase, de: string, ate: string, ajustes: Ajuste[] = []): Dia[] {
+  const mapa = new Map(ajustes.map((a) => [a.data, a]));
+  const out: Dia[] = [];
+  for (let d = de; d <= ate; d = somarDias(d, 1)) {
+    const aj = mapa.get(d);
+    const st = aj ? (TIPO_AJUSTE[aj.tipo] ?? statusPadrao(esc, d)) : statusPadrao(esc, d);
+    out.push({ data: d, status: st, ajuste: !!aj });
+  }
+  return out;
+}
+
+export function gerarMes(esc: EscalaBase, ano: number, mes: number, ajustes: Ajuste[] = []): Dia[] {
+  const de = `${ano}-${pad(mes)}-01`;
+  return gerarDias(esc, de, `${ano}-${pad(mes)}-${pad(diasNoMes(ano, mes))}`, ajustes);
+}
+
+// ---------- jornada ----------
+export const minDe = (h: string) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(h || "");
+  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+};
+export const hhmm = (min: number) => `${pad(Math.floor(min / 60))}:${pad(Math.round(min % 60))}`;
+
+export interface Jornada {
+  inicio: number;
+  fim: number;
+  trabalhado: number;
+  amplitude: number;
+  intervalos: number[];
+  maiorIntervalo: number;
+  maiorSegmento: number;
+}
+
+/** Segmentos em ordem; um fim menor que o início passa da meia-noite. */
+export function jornada(horarios: Segmento[]): Jornada | null {
+  const segs = (horarios ?? []).filter((s) => !isNaN(minDe(s.inicio)) && !isNaN(minDe(s.fim)));
+  if (!segs.length) return null;
+  let base = 0;
+  let ultimo = -1;
+  const abs: [number, number][] = [];
+  for (const s of segs) {
+    let i = minDe(s.inicio) + base;
+    if (i < ultimo) { base += 1440; i += 1440; }
+    let f = minDe(s.fim) + base;
+    if (f < i) { base += 1440; f += 1440; }
+    abs.push([i, f]);
+    ultimo = f;
+  }
+  const intervalos = abs.slice(1).map(([i], k) => i - abs[k][1]);
+  const trabalhado = abs.reduce((t, [i, f]) => t + (f - i), 0);
+  return {
+    inicio: abs[0][0],
+    fim: abs[abs.length - 1][1],
+    trabalhado,
+    amplitude: abs[abs.length - 1][1] - abs[0][0],
+    intervalos,
+    maiorIntervalo: intervalos.length ? Math.max(...intervalos) : 0,
+    maiorSegmento: Math.max(...abs.map(([i, f]) => f - i)),
+  };
+}
+
+// ---------- resumo ----------
+export interface Resumo { trabalhados: number; folgas: number; ferias: number; afastamentos: number; domingosTrabalhados: number; domingosFolga: number; horas: number }
+export function resumir(dias: Dia[], horarios: Segmento[]): Resumo {
+  const j = jornada(horarios);
+  const r: Resumo = { trabalhados: 0, folgas: 0, ferias: 0, afastamentos: 0, domingosTrabalhados: 0, domingosFolga: 0, horas: 0 };
+  for (const d of dias) {
+    if (!d.status) continue;
+    const dom = diaSemana(d.data) === 0;
+    if (TRABALHA.includes(d.status)) {
+      r.trabalhados++;
+      if (dom) r.domingosTrabalhados++;
+    } else if (d.status === "F") {
+      r.folgas++;
+      if (dom) r.domingosFolga++;
+    } else if (d.status === "FE") r.ferias++;
+    else if (d.status === "AF") r.afastamentos++;
+  }
+  r.horas = j ? Math.round((r.trabalhados * j.trabalhado) / 6) / 10 : 0;
+  return r;
+}
+
+// ---------- checagem legal ----------
+export type Nivel = "critico" | "atencao" | "info";
+export interface Alerta { codigo: string; nivel: Nivel; titulo: string; detalhe: string; base: string }
+
+const fmtData = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/**
+ * Checa a escala num período (passe alguns dias antes do mês para a contagem
+ * de dias seguidos e ≥ 49 dias para a regra do domingo).
+ */
+export function validar(esc: EscalaBase, dias: Dia[]): Alerta[] {
+  const out: Alerta[] = [];
+  const r = regraDoPadrao(esc.padrao);
+  const conv = !!esc.convencao_coletiva;
+  const j = jornada(esc.horarios);
+
+  if (r.tipo === "demanda") {
+    out.push({ codigo: "demanda", nivel: "info", titulo: "Escala sob demanda", detalhe: "Lance cada dia trabalhado como ajuste para a checagem valer.", base: "—" });
+  }
+
+  // Dias seguidos sem folga
+  let corrida = 0;
+  let inicioCorrida = "";
+  const corridas: { de: string; n: number }[] = [];
+  for (const d of dias) {
+    if (d.status && TRABALHA.includes(d.status)) {
+      if (corrida === 0) inicioCorrida = d.data;
+      corrida++;
+    } else {
+      if (corrida > 6) corridas.push({ de: inicioCorrida, n: corrida });
+      corrida = 0;
+    }
+  }
+  if (corrida > 6) corridas.push({ de: inicioCorrida, n: corrida });
+  if (corridas.length) {
+    const maior = corridas.reduce((a, b) => (b.n > a.n ? b : a));
+    out.push({
+      codigo: "dsr",
+      nivel: conv ? "atencao" : "critico",
+      titulo: `${maior.n} dias seguidos sem folga`,
+      detalhe: conv
+        ? `A partir de ${fmtData(maior.de)}. Permitido só se a convenção coletiva prevê o revezamento (com folgas compensatórias equivalentes).`
+        : `A partir de ${fmtData(maior.de)}. O descanso semanal deve vir até o 7º dia; acima disso a folga é paga em dobro.`,
+      base: "CLT art. 67 · TST OJ 410",
+    });
+  }
+
+  // Domingo: ao menos uma folga em domingo a cada 7 semanas
+  const domingos = dias.filter((d) => diaSemana(d.data) === 0 && d.status);
+  if (domingos.length >= 7) {
+    for (let i = 0; i + 7 <= domingos.length; i++) {
+      const janela = domingos.slice(i, i + 7);
+      if (janela.every((d) => TRABALHA.includes(d.status as Status))) {
+        out.push({
+          codigo: "domingo",
+          nivel: "atencao",
+          titulo: "7 domingos seguidos sem folga",
+          detalhe: `De ${fmtData(janela[0].data)} a ${fmtData(janela[6].data)}. A folga deve coincidir com o domingo pelo menos uma vez a cada 7 semanas.`,
+          base: "Lei 605/1949 art. 1º · Portaria MTPS 417/1966",
+        });
+        break;
+      }
+    }
+  }
+
+  if (r.tipo === "ciclo" && r.horas && !conv) {
+    out.push({ codigo: "12x36", nivel: "atencao", titulo: `Regime ${esc.padrao} sem convenção marcada`, detalhe: "O 12x36 exige acordo individual escrito, acordo ou convenção coletiva.", base: "CLT art. 59-A" });
+  }
+
+  if (!j) {
+    if (r.tipo !== "demanda") out.push({ codigo: "sem_horario", nivel: "info", titulo: "Sem horário cadastrado", detalhe: "Cadastre os horários para checar jornada, intervalos e descanso entre jornadas.", base: "—" });
+    return out;
+  }
+
+  const limite = (r.tipo === "ciclo" && r.horas) || conv ? 12 * 60 : 10 * 60;
+  if (j.trabalhado > limite) {
+    out.push({ codigo: "jornada", nivel: "critico", titulo: `Jornada de ${hhmm(j.trabalhado)}`, detalhe: `Acima do limite de ${limite / 60}h por dia${limite === 600 ? " (8h + até 2h extras)" : ""}.`, base: "CLT art. 235-C" });
+  } else if (j.trabalhado > 8 * 60 && !(r.tipo === "ciclo" && r.horas)) {
+    out.push({ codigo: "extra_dia", nivel: "info", titulo: `${hhmm(j.trabalhado - 480)} de hora extra por dia`, detalhe: "Jornada normal de 8h; o excedente deve ser pago ou compensado.", base: "CLT art. 235-C" });
+  }
+
+  if (j.trabalhado > 360) {
+    const soma = j.intervalos.reduce((a, b) => a + b, 0);
+    if (j.maiorIntervalo < 60 && !(conv && soma >= 60)) {
+      out.push({ codigo: "intrajornada", nivel: "critico", titulo: "Intervalo de refeição menor que 1h", detalhe: "Jornada acima de 6h exige no mínimo 1h de intervalo (fracionável só por convenção no transporte coletivo).", base: "CLT art. 71 e §5º" });
+    }
+  } else if (j.trabalhado > 240 && j.maiorIntervalo < 15) {
+    out.push({ codigo: "intrajornada", nivel: "atencao", titulo: "Sem pausa de 15 min", detalhe: "Jornada entre 4h e 6h exige 15 min de intervalo.", base: "CLT art. 71 §1º" });
+  }
+  if (j.maiorIntervalo > 120 && !conv) {
+    out.push({ codigo: "dupla_pegada", nivel: "atencao", titulo: `Intervalo de ${hhmm(j.maiorIntervalo)} (dupla pegada)`, detalhe: "Intervalo acima de 2h só com acordo escrito ou convenção coletiva.", base: "CLT art. 71" });
+  }
+
+  const temSeguidos = dias.some((d, i) => i > 0 && d.status && TRABALHA.includes(d.status) && dias[i - 1].status && TRABALHA.includes(dias[i - 1].status as Status));
+  const descanso = 1440 - j.amplitude;
+  if (temSeguidos && descanso < 660) {
+    const fracionavel = descanso >= 480 && descanso + j.maiorIntervalo >= 660;
+    out.push({
+      codigo: "interjornada",
+      nivel: fracionavel ? "atencao" : "critico",
+      titulo: `Descanso entre jornadas de ${hhmm(Math.max(descanso, 0))}`,
+      detalhe: fracionavel
+        ? "Menos de 11h seguidas. O fracionamento é permitido ao motorista (mín. 8h seguidas + restante nas 16h seguintes); confira a convenção."
+        : `A jornada vai das ${hhmm(j.inicio % 1440)} às ${hhmm(j.fim % 1440)} e não sobram 11h de descanso. Divida em dois turnos.`,
+      base: "CLT art. 235-C §3º · art. 66",
+    });
+  }
+
+  if (j.maiorSegmento > 330) {
+    out.push({ codigo: "direcao", nivel: "critico", titulo: `Trecho contínuo de ${hhmm(j.maiorSegmento)}`, detalhe: "É proibido dirigir coletivo de passageiros por mais de 5h30 sem parar.", base: "CTB art. 67-C" });
+  } else if (j.maiorSegmento > 240) {
+    out.push({ codigo: "direcao", nivel: "atencao", titulo: `Trecho contínuo de ${hhmm(j.maiorSegmento)}`, detalhe: "No transporte rodoviário de passageiros, 30 min de descanso a cada 4h de direção.", base: "CTB art. 67-C §1º-A" });
+  }
+
+  // Horas na semana (segunda a domingo completas)
+  let maiorSemana = 0;
+  for (let i = 0; i < dias.length; i++) {
+    if (diaSemana(dias[i].data) !== 1 || i + 7 > dias.length) continue;
+    const n = dias.slice(i, i + 7).filter((d) => d.status && TRABALHA.includes(d.status)).length;
+    maiorSemana = Math.max(maiorSemana, n * j.trabalhado);
+  }
+  if (maiorSemana > 44 * 60 && !(r.tipo === "ciclo" && (r.horas || conv))) {
+    out.push({ codigo: "semana", nivel: "atencao", titulo: `${hhmm(maiorSemana)} numa semana`, detalhe: "Acima de 44h semanais: horas extras a pagar ou compensar em banco de horas.", base: "CF art. 7º XIII · CLT art. 59" });
+  }
+  return out;
+}
+
+export const nivelMaximo = (alertas: Alerta[]): Nivel | null =>
+  alertas.some((a) => a.nivel === "critico") ? "critico" : alertas.some((a) => a.nivel === "atencao") ? "atencao" : alertas.length ? "info" : null;
+
+// ---------- reconhecimento do padrão ----------
+export interface Reconhecido {
+  padrao: string;
+  data_base: string;
+  folgas_semana: number[];
+  aderencia: number;
+  divergencias: { data: string; esperado: "T" | "F"; real: "T" | "F" }[];
+}
+
+const CICLOS: [number, number][] = [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [7, 7], [4, 2], [5, 1], [6, 2], [1, 2], [10, 4], [14, 14], [15, 15]];
+
+/** Acha o padrão que melhor explica a grade; o declarado ganha empates. */
+export function reconhecerPadrao(seq: { data: string; s: "T" | "F" | null }[], declarado?: string | null): Reconhecido | null {
+  const v = seq.filter((x): x is { data: string; s: "T" | "F" } => x.s === "T" || x.s === "F");
+  if (v.length < 7) return null;
+  const inicio = v[0].data;
+  if (v.every((x) => x.s === "T")) {
+    return { padrao: "sob_demanda", data_base: inicio, folgas_semana: [], aderencia: 1, divergencias: [] };
+  }
+  const decl = declarado ? regraDoPadrao(declarado) : null;
+  type Cand = { padrao: string; data_base: string; folgas: number[]; erros: number; peso: number };
+  const cands: Cand[] = [];
+  const avaliar = (esc: EscalaBase) => v.reduce((e, x) => e + (statusPadrao(esc, x.data) === x.s ? 0 : 1), 0);
+
+  // semanal
+  const folgaPorDia = Array.from({ length: 7 }, () => ({ f: 0, n: 0 }));
+  for (const x of v) {
+    const w = diaSemana(x.data);
+    folgaPorDia[w].n++;
+    if (x.s === "F") folgaPorDia[w].f++;
+  }
+  const folgas = folgaPorDia.map((c, w) => ({ w, r: c.n ? c.f / c.n : 0 })).filter((c) => c.r >= 0.5).map((c) => c.w);
+  if (folgas.length >= 1 && folgas.length <= 3) {
+    const padrao = `${7 - folgas.length}x${folgas.length}`;
+    const esc: EscalaBase = { padrao, data_base: inicio, folgas_semana: folgas, horarios: [], convencao_coletiva: false };
+    const decl7 = decl?.tipo === "semanal";
+    cands.push({ padrao, data_base: inicio, folgas, erros: avaliar(esc), peso: decl7 ? 0 : 1 });
+  }
+  // ciclos
+  const lista = [...CICLOS];
+  if (decl?.tipo === "ciclo" && !lista.some(([a, b]) => a === decl.trabalho && b === decl.folga)) lista.unshift([decl.trabalho, decl.folga]);
+  for (const [a, b] of lista) {
+    const p = a + b;
+    if (p > v.length) continue;
+    const padrao = decl?.tipo === "ciclo" && decl.trabalho === a && decl.folga === b ? declarado!.trim().toLowerCase().replace(/\s/g, "") : `${a}x${b}`;
+    const ehDecl = decl?.tipo === "ciclo" && decl.trabalho === a && decl.folga === b;
+    let melhor: Cand | null = null;
+    for (let o = 0; o < p; o++) {
+      const base = somarDias(inicio, o - p);
+      const esc: EscalaBase = { padrao, data_base: base, folgas_semana: [], horarios: [], convencao_coletiva: false };
+      const e = avaliar(esc);
+      if (!melhor || e < melhor.erros) melhor = { padrao, data_base: somarDias(inicio, o), folgas: [], erros: e, peso: ehDecl ? 0 : 2 + p / 100 };
+    }
+    // ciclo não declarado precisa ganhar com folga de 2 erros do semanal
+    if (melhor) cands.push({ ...melhor, erros: melhor.erros + (ehDecl ? 0 : 0) });
+  }
+  if (!cands.length) return null;
+  const semanal = cands.find((c) => c.peso <= 1 && c.folgas.length);
+  cands.sort((x, y) => {
+    const ex = x.erros + (x.peso >= 2 && semanal ? 2 : 0);
+    const ey = y.erros + (y.peso >= 2 && semanal ? 2 : 0);
+    return ex - ey || x.peso - y.peso;
+  });
+  const best = cands[0];
+  const esc: EscalaBase = { padrao: best.padrao, data_base: best.data_base, folgas_semana: best.folgas, horarios: [], convencao_coletiva: false };
+  const divergencias = v
+    .map((x) => ({ data: x.data, esperado: statusPadrao(esc, x.data) as "T" | "F", real: x.s }))
+    .filter((d) => d.esperado !== d.real);
+  return { padrao: best.padrao, data_base: best.data_base, folgas_semana: best.folgas, aderencia: Math.round((1 - divergencias.length / v.length) * 1000) / 1000, divergencias };
+}
+
+// ---------- sugestão de escala legal ----------
+export type DiasOperacao = "seg_sex" | "seg_sab" | "todos";
+export interface PedidoSugestao { dias: DiasOperacao; horarios: Segmento[]; postos: number; convencao: boolean; inicio: string }
+export interface Opcao {
+  padrao: string;
+  titulo: string;
+  motoristas: number;
+  escalas: EscalaBase[];
+  coberturaMinima: number;
+  horasSemanaMedia: number;
+  alertas: Alerta[];
+  conforme: boolean;
+  nota: string;
+}
+
+function operaNoDia(dias: DiasOperacao, iso: string) {
+  const w = diaSemana(iso);
+  if (dias === "todos") return true;
+  if (dias === "seg_sab") return w !== 0;
+  return w !== 0 && w !== 6;
+}
+
+function montarOpcao(p: PedidoSugestao, padrao: string, titulo: string, nota: string): Opcao | null {
+  const r = regraDoPadrao(padrao);
+  if (r.tipo === "demanda") return null;
+  const j = jornada(p.horarios);
+  if (r.tipo === "ciclo" && r.horas && j && j.trabalhado > 720) return null;
+  const fim = somarDias(p.inicio, 83);
+  const montar = (n: number): EscalaBase[] =>
+    Array.from({ length: n }, (_, i) => {
+      if (r.tipo === "semanal") {
+        return { padrao, data_base: p.inicio, folgas_semana: folgasPadrao(r), horarios: p.horarios, convencao_coletiva: p.convencao };
+      }
+      const per = r.trabalho + r.folga;
+      return { padrao, data_base: somarDias(p.inicio, -Math.floor((i * per) / n)), folgas_semana: [], horarios: p.horarios, convencao_coletiva: p.convencao };
+    });
+  let n = r.tipo === "semanal" ? p.postos : Math.ceil((p.postos * (r.trabalho + r.folga)) / r.trabalho);
+  let escalas = montar(n);
+  const cobertura = (es: EscalaBase[]) => {
+    let min = Infinity;
+    for (let d = p.inicio; d <= fim; d = somarDias(d, 1)) {
+      if (!operaNoDia(p.dias, d)) continue;
+      min = Math.min(min, es.filter((e) => statusPadrao(e, d) === "T").length);
+    }
+    return min === Infinity ? 0 : min;
+  };
+  while (cobertura(escalas) < p.postos && n < p.postos * 4) {
+    n++;
+    escalas = montar(n);
+  }
+  const alertas = new Map<string, Alerta>();
+  let horas = 0;
+  for (const e of escalas) {
+    const dias = gerarDias(e, p.inicio, fim);
+    for (const a of validar(e, dias)) if (a.codigo !== "sem_horario") alertas.set(a.codigo, a);
+    horas += resumir(dias, e.horarios).horas;
+  }
+  const lista = [...alertas.values()];
+  return {
+    padrao,
+    titulo,
+    motoristas: n,
+    escalas,
+    coberturaMinima: cobertura(escalas),
+    horasSemanaMedia: Math.round((horas / escalas.length / 12) * 10) / 10,
+    alertas: lista,
+    conforme: !lista.some((a) => a.nivel === "critico"),
+    nota,
+  };
+}
+
+/** Opções de escala que cobrem os postos pedidos, já checadas na lei. */
+export function sugerirEscalas(p: PedidoSugestao): Opcao[] {
+  const ops: (Opcao | null)[] = [];
+  if (p.dias === "seg_sex") ops.push(montarOpcao(p, "5x2", "5x2 — segunda a sexta", "Folga fixa no sábado e domingo."));
+  if (p.dias === "seg_sab") ops.push(montarOpcao(p, "6x1", "6x1 — folga no domingo", "Folga fixa no domingo; jornada ideal até 7h20 para fechar 44h."));
+  if (p.dias === "todos") {
+    ops.push(montarOpcao(p, "5x1", "5x1 — folga que gira", "A folga anda um dia por semana e cai no domingo a cada 6 semanas."));
+    ops.push(montarOpcao(p, "6x2", "6x2 — duas folgas", "Mais folga, menos horas extras; precisa de mais motoristas."));
+    ops.push(montarOpcao(p, "12x36", "12x36 — dia sim, dia não", "Só com acordo ou convenção coletiva; jornada até 12h."));
+  }
+  return ops.filter((o): o is Opcao => !!o).sort((a, b) => Number(b.conforme) - Number(a.conforme) || a.motoristas - b.motoristas);
+}
