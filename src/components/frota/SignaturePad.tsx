@@ -54,7 +54,7 @@ export function SignaturePad({ nome, onChange }: { nome: string; onChange: (png:
     <div className="space-y-2">
       <div className="flex gap-1">
         {(["desenhar", "digitar"] as const).map((m) => (
-          <Button key={m} type="button" size="sm" variant={modo === m ? "default" : "outline"} onClick={() => { setModo(m); limpar(); }}>
+          <Button key={m} type="button" size="sm" variant={modo === m ? "default" : "outline"} onClick={() => { if (m === "digitar" && !texto.trim()) setTexto(nome); setModo(m); limpar(); }}>
             {m === "desenhar" ? "Desenhar" : "Digitar"}
           </Button>
         ))}
