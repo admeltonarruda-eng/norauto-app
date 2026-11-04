@@ -158,3 +158,35 @@ describe("contrato pelo nome do cliente", () => {
     expect([casarContrato("HIDROVIAS", cs)?.id, casarContrato("UNITAPAJÓS", cs)?.id, casarContrato("ARCC MINA IPX", cs)?.id]).toEqual(["h", "u", "a"]);
   });
 });
+
+import { dimensionarEquipe, CENARIOS_JORNADA } from "./escala";
+describe("dimensionamento de equipe 5x2 40h × 42h", () => {
+  const cen = (id) => CENARIOS_JORNADA.find((c) => c.id === id);
+  const um = (p, id) => dimensionarEquipe(p, [cen(id)])[0];
+  const base = { postos: 10, horasOperacaoDia: 8.4, diasOperacao: [1, 2, 3, 4, 5], equipeAtual: 12, reserva: 0 };
+  test("operação de 8h24/dia: 42h cabe num turno, 40h precisa de dois", () => {
+    expect(um(base, "5x2-42").motoristasBase).toBe(10);
+    expect(um(base, "5x2-40").motoristasBase).toBe(20);
+  });
+  test("equipe de 12 cobre 42h mas faltam 8 para 40h", () => {
+    expect(um(base, "5x2-42").saldo).toBe(2);
+    expect(um(base, "5x2-40").saldo).toBe(-8);
+    expect(um(base, "5x2-40").cobre).toBe(false);
+  });
+  test("operação 7 dias, 4 ônibus 16h: 5x2 pede 12 + 2 de reserva (12%) e o rodízio cobre todo dia", () => {
+    const r = um({ postos: 4, horasOperacaoDia: 16, diasOperacao: [0, 1, 2, 3, 4, 5, 6], equipeAtual: 13, reserva: 0.12 }, "5x2-40");
+    expect([r.vagasPorDia, r.motoristasBase, r.reservaMotoristas, r.necessarios, r.saldo]).toEqual([8, 12, 2, 14, -1]);
+    expect(r.coberturaDia.every((n) => n >= 8)).toBe(true);
+    expect(r.rodizio.every((f) => f.length === 2)).toBe(true);
+    expect(r.cobreSemReserva).toBe(true);
+  });
+  test("6x1 em 7 dias com 1 posto de 7h20 pede 2 motoristas", () => {
+    expect(um({ postos: 1, horasOperacaoDia: 7 + 1 / 3, diasOperacao: [0, 1, 2, 3, 4, 5, 6], equipeAtual: 0, reserva: 0 }, "6x1-44").motoristasBase).toBe(2);
+  });
+  test("déficit coberto com hora extra só até 2h por dia trabalhado", () => {
+    const r = um({ ...base, horasOperacaoDia: 8, equipeAtual: 9 }, "5x2-40");
+    expect(r.extraPorMotorista).toBe(4.4);
+    expect(r.cobreComExtra).toBe(true);
+    expect(um({ ...base, horasOperacaoDia: 8, equipeAtual: 7 }, "5x2-40").cobreComExtra).toBe(false);
+  });
+});
