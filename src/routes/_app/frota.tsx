@@ -7,7 +7,8 @@ import { PODE_VER } from "@/components/frota/shared";
 
 const TABS: PageTab[] = [
   { to: "/frota", label: "Modelos e vida útil" },
-  { to: "/frota/contratos", label: "Frota por contrato e documento" },
+  { to: "/frota/contratos", label: "Frota por contrato" },
+  { to: "/frota/emissao", label: "Emissão oficial (assinatura)" },
 ];
 
 export const Route = createFileRoute("/_app/frota")({

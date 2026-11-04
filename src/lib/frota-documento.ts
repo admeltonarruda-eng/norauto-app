@@ -71,6 +71,11 @@ export async function gerarPdfFrota(c: ConteudoDocumento): Promise<Blob> {
   doc.text("ANEXO — ESPECIFICAÇÃO TÉCNICA DA FROTA", W / 2, y, { align: "center" });
   y += 18;
   doc.text("E VIDA ÚTIL DE PEÇAS", W / 2, y, { align: "center" });
+  if (c.escopo) {
+    y += 18;
+    doc.setFontSize(12);
+    doc.text(c.escopo.modeloNome.toUpperCase(), W / 2, y, { align: "center" });
+  }
   y += 14;
   doc.setDrawColor(...YELLOW);
   doc.setLineWidth(2);
@@ -87,7 +92,9 @@ export async function gerarPdfFrota(c: ConteudoDocumento): Promise<Blob> {
     ["Contratada", c.empresaNorauto],
     ["Objeto", c.contrato.objeto ?? "—"],
     ["Vigência", `${fmtData(c.contrato.inicio)} a ${fmtData(c.contrato.fim)}${c.contrato.meses ? ` (${c.contrato.meses} meses)` : ""}`],
-    ["Emissão", `${fmtData(c.emitidoEm)} · versão ${String(c.versao).padStart(2, "0")}`],
+    ...(c.escopo ? [["Modelo de veículo", c.escopo.modeloNome]] : []),
+    ["Emissão", `${fmtData(c.emitidoEm)} · versão ${String(c.versao).padStart(2, "0")}${c.assinatura ? " · documento oficial assinado eletronicamente" : ""}`],
+    ...(c.assinatura ? [["Código de verificação", c.assinatura.codigo]] : []),
   ], { showHead: false, columnStyles: { 0: { cellWidth: 140, fontStyle: "bold", textColor: NAVY } } });
 
   // ── 1. Objetivo
@@ -175,23 +182,60 @@ export async function gerarPdfFrota(c: ConteudoDocumento): Promise<Blob> {
   titulo("5. Condições gerais");
   c.condicoes.forEach((t, k) => paragrafo(`5.${k + 1}  ${t}`, { size: 9.5 }));
 
-  // ── 6. Assinaturas
-  garantir(170);
-  titulo("6. Aceite");
-  paragrafo(`${c.local}, ${dataExtenso(c.emitidoEm)}.`, { gap: 40 });
-  const colW = (W - 2 * M - 40) / 2;
-  const assinatura = (x: number, linhas: string[]) => {
-    doc.setDrawColor(60);
-    doc.line(x, y, x + colW, y);
-    doc.setFontSize(9);
-    linhas.forEach((l, k) => {
-      doc.setFont("helvetica", k === 0 ? "bold" : "normal");
-      doc.text(l, x + colW / 2, y + 13 + k * 12, { align: "center" });
-    });
-  };
-  assinatura(M, [c.empresaNorauto, c.signatario.nome || "Representante legal", c.signatario.cargo || "CONTRATADA"]);
-  assinatura(M + colW + 40, [c.contrato.cliente, "Representante legal", "CONTRATANTE"]);
-  y += 60;
+  // ── 6. Assinatura (somente a CONTRATADA)
+  const a = c.assinatura;
+  garantir(a ? 260 : 170);
+  titulo("6. Assinatura");
+  paragrafo(`${c.local}, ${dataExtenso(c.emitidoEm)}.`, { gap: a ? 6 : 40 });
+  const colW = 240;
+  const x0 = W / 2 - colW / 2;
+  if (a?.imagem) {
+    try {
+      const p = doc.getImageProperties(a.imagem);
+      const h = 54;
+      const w = Math.min(colW, (p.width / p.height) * h);
+      doc.addImage(a.imagem, "PNG", W / 2 - w / 2, y, w, h);
+    } catch { /* imagem inválida: segue só com o carimbo */ }
+    y += 58;
+  }
+  doc.setDrawColor(60);
+  doc.line(x0, y, x0 + colW, y);
+  doc.setFontSize(9);
+  [c.empresaNorauto, c.signatario.nome || "Representante legal", c.signatario.cargo || "CONTRATADA"].forEach((l, k) => {
+    doc.setFont("helvetica", k === 0 ? "bold" : "normal");
+    doc.text(l, W / 2, y + 13 + k * 12, { align: "center" });
+  });
+  y += 52;
+  if (a) {
+    const QR = 78;
+    garantir(QR + 16);
+    const QRCode = (await import("qrcode")).default;
+    const qr = await QRCode.toDataURL(a.urlVerificacao, { margin: 0, width: 240, errorCorrectionLevel: "M" });
+    doc.setDrawColor(...NAVY);
+    doc.setFillColor(245, 246, 251);
+    doc.roundedRect(M, y, W - 2 * M, QR + 16, 4, 4, "FD");
+    doc.addImage(qr, "PNG", W - M - QR - 8, y + 8, QR, QR);
+    const quando = new Date(a.assinadoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "medium" });
+    let ty = y + 18;
+    doc.setTextColor(...NAVY);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.text("DOCUMENTO ASSINADO ELETRONICAMENTE", M + 10, ty);
+    doc.setTextColor(40);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const largura = W - 2 * M - QR - 30;
+    for (const l of [
+      `Assinado por ${a.nome} (${a.cargo}) · ${a.email}`,
+      `Em ${quando} (horário de Brasília), com confirmação de senha no sistema Norauto.`,
+      `Código de verificação: ${a.codigo} · Confira em ${a.urlVerificacao}`,
+      `Integridade (SHA-256): ${a.hash}`,
+    ]) {
+      for (const t of doc.splitTextToSize(l, largura)) { ty += 11; doc.text(t, M + 10, ty); }
+    }
+    doc.setTextColor(20);
+    y += QR + 24;
+  }
 
   // ── Cabeçalho, rodapé e marca d'água em todas as páginas
   const total = doc.getNumberOfPages();
@@ -204,6 +248,7 @@ export async function gerarPdfFrota(c: ConteudoDocumento): Promise<Blob> {
     doc.setFontSize(7.5);
     doc.setTextColor(120);
     doc.text(`${c.numero} · Contrato ${c.contrato.numero} · ${c.contrato.cliente}`, M, H - 26);
+    if (c.assinatura) doc.text(`Assinado eletronicamente · código ${c.assinatura.codigo}`, W / 2, H - 16, { align: "center" });
     doc.text(`Página ${pg} de ${total}`, W - M, H - 26, { align: "right" });
     if (c.minuta) {
       const d = doc as unknown as { GState: new (o: { opacity: number }) => unknown; setGState: (g: unknown) => void };
@@ -224,7 +269,7 @@ export async function baixarPdfFrota(c: ConteudoDocumento) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${c.numero}${c.minuta ? "-MINUTA" : ""}.pdf`;
+  a.download = `${c.numero}${c.assinatura ? "-ASSINADO" : c.minuta ? "-MINUTA" : ""}.pdf`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }

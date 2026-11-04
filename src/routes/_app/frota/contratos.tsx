@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Copy, Download, Eye, FileSignature, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -53,7 +53,6 @@ function Page() {
   const [soLocacao, setSoLocacao] = useState(true);
   const [editItem, setEditItem] = useState<ItemRow | "novo" | null>(null);
   const [copiar, setCopiar] = useState(false);
-  const [emitir, setEmitir] = useState(false);
 
   const mapaModelos = useMemo(() => new Map((modelos.data ?? []).map((m) => [m.id, m as ModeloFrota])), [modelos.data]);
   const pecasPorModelo = useMemo(() => agruparPorModelo(pecas.data ?? []), [pecas.data]);
@@ -152,9 +151,9 @@ function Page() {
                 <div className="flex flex-wrap gap-2">
                   {podeEditar && <Button variant="outline" size="sm" onClick={() => setCopiar(true)}><Copy className="mr-1 h-4 w-4" />Copiar frota de outro contrato</Button>}
                   {podeEditar && <Button variant="outline" size="sm" onClick={() => setEditItem("novo")}><Plus className="mr-1 h-4 w-4" />Item</Button>}
-                  {podeEditar && (
-                    <Button size="sm" onClick={() => setEmitir(true)} disabled={!atual.pr.podeEmitir}>
-                      <FileSignature className="mr-1 h-4 w-4" />Emitir anexo
+                  {atual.its.length > 0 && (
+                    <Button size="sm" asChild>
+                      <Link to="/frota/emissao" search={{ contrato: atual.c.id }}><FileSignature className="mr-1 h-4 w-4" />Emissão oficial</Link>
                     </Button>
                   )}
                 </div>
@@ -258,18 +257,6 @@ function Page() {
           jaTem={atual.its.length}
         />
       )}
-      {atual && (
-        <EmitirDialog
-          open={emitir}
-          onOpenChange={setEmitir}
-          contrato={atual.c}
-          itens={atual.its}
-          versoes={atual.ds.map((d) => d.versao)}
-          minuta={atual.pr.minuta}
-          modelos={mapaModelos}
-          pecasPorModelo={pecasPorModelo}
-        />
-      )}
     </div>
   );
 }
@@ -347,71 +334,6 @@ function CopiarDialog({ open, onOpenChange, destino, origens, jaTem }: {
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={copiar} disabled={!o}>Copiar</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function EmitirDialog({ open, onOpenChange, contrato, itens, versoes, minuta, modelos, pecasPorModelo }: {
-  open: boolean; onOpenChange: (v: boolean) => void; contrato: Contrato; itens: ItemRow[]; versoes: number[]; minuta: boolean;
-  modelos: Map<string, ModeloFrota>; pecasPorModelo: Map<string, ReturnType<typeof usePecas>["data"] & object>;
-}) {
-  const { user } = useAuth();
-  const inval = useInvalidarFrota();
-  const [f, setF] = useState({ nome: "", cargo: "", local: "Belém/PA", empresa: "", condicoes: "" });
-  const [salvando, setSalvando] = useState(false);
-  const versao = proximaVersao(versoes);
-  useEffect(() => {
-    if (!open) return;
-    setF((o) => ({ ...o, empresa: contrato.empresa_norauto || "NORAUTO RENT A CAR LTDA", condicoes: CONDICOES_PADRAO.join("\n\n") }));
-  }, [open, contrato.empresa_norauto]);
-
-  const conteudo = (): ConteudoDocumento => montarConteudo({
-    versao, minuta, emitidoEm: new Date().toISOString().slice(0, 10), local: f.local.trim() || "Belém/PA",
-    signatario: { nome: f.nome.trim(), cargo: f.cargo.trim() }, empresaNorauto: f.empresa.trim() || "NORAUTO RENT A CAR LTDA",
-    contrato: { id: contrato.id, numero: contrato.numero_contrato, cliente: contrato.contratada, cnpj: contrato.cnpj, objeto: contrato.objeto, inicio: contrato.data_inicio, fim: contrato.data_vencimento },
-    itens, modelos, pecasPorModelo, condicoes: f.condicoes.split(/\n\s*\n/),
-  });
-
-  async function emitirDoc() {
-    if (!f.nome.trim() || !f.cargo.trim()) return toast.error("Informe o nome e o cargo de quem assina pela Norauto.");
-    setSalvando(true);
-    const c = conteudo();
-    const { error } = await supabase.from("contrato_frota_documentos").insert({
-      contract_id: contrato.id, versao: c.versao, numero: c.numero, minuta: c.minuta, signatario_nome: c.signatario.nome,
-      signatario_cargo: c.signatario.cargo, local_emissao: c.local, conteudo: c as never, emitido_por: user?.id,
-    });
-    setSalvando(false);
-    if (error) return toast.error(error.message);
-    inval();
-    onOpenChange(false);
-    await baixar(c);
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Emitir anexo técnico — versão {String(versao).padStart(2, "0")}{minuta ? " (minuta)" : ""}</DialogTitle>
-          <DialogDescription>
-            {minuta
-              ? "Há tabela de vida útil ainda não aprovada: o documento sai com a marca MINUTA. Aprove as tabelas para emitir a versão final."
-              : "O documento fica registrado com número e versão; cada nova emissão gera a versão seguinte."}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Campo label="Assina pela Norauto (nome) *"><Input value={f.nome} onChange={(e) => setF((o) => ({ ...o, nome: e.target.value }))} /></Campo>
-          <Campo label="Cargo *"><Input value={f.cargo} onChange={(e) => setF((o) => ({ ...o, cargo: e.target.value }))} placeholder="Diretor comercial" /></Campo>
-          <Campo label="Empresa contratada"><Input value={f.empresa} onChange={(e) => setF((o) => ({ ...o, empresa: e.target.value }))} /></Campo>
-          <Campo label="Local de emissão"><Input value={f.local} onChange={(e) => setF((o) => ({ ...o, local: e.target.value }))} /></Campo>
-          <Campo label="Condições gerais (separe as cláusulas com uma linha em branco)" className="sm:col-span-2">
-            <Textarea rows={10} value={f.condicoes} onChange={(e) => setF((o) => ({ ...o, condicoes: e.target.value }))} />
-          </Campo>
-        </div>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => baixar({ ...conteudo(), minuta: true })}><Eye className="mr-1 h-4 w-4" />Pré-visualizar</Button>
-          <Button onClick={emitirDoc} disabled={salvando}><FileSignature className="mr-1 h-4 w-4" />{salvando ? "Emitindo…" : "Emitir e baixar PDF"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

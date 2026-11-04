@@ -28,6 +28,7 @@ import { Route as AppRegrasRouteImport } from './routes/_app/regras'
 import { Route as AppSggRouteImport } from './routes/_app/sgg'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as VerificarCodigoRouteImport } from './routes/verificar.$codigo'
 import { Route as AppContratosIndexRouteImport } from './routes/_app/contratos/index'
 import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
@@ -40,6 +41,7 @@ import { Route as AppEscalasMensalRouteImport } from './routes/_app/escalas/mens
 import { Route as AppEscalasMontarRouteImport } from './routes/_app/escalas/montar'
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
+import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
@@ -158,6 +160,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VerificarCodigoRoute = VerificarCodigoRouteImport.update({
+  id: '/verificar/$codigo',
+  path: '/verificar/$codigo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppContratosIndexRoute = AppContratosIndexRouteImport.update({
   id: '/contratos/',
   path: '/contratos/',
@@ -216,6 +223,11 @@ const AppFrotaIndexRoute = AppFrotaIndexRouteImport.update({
 const AppFrotaContratosRoute = AppFrotaContratosRouteImport.update({
   id: '/contratos',
   path: '/contratos',
+  getParentRoute: () => AppFrotaRoute,
+} as any)
+const AppFrotaEmissaoRoute = AppFrotaEmissaoRouteImport.update({
+  id: '/emissao',
+  path: '/emissao',
   getParentRoute: () => AppFrotaRoute,
 } as any)
 const AppMedicoesIndexRoute = AppMedicoesIndexRouteImport.update({
@@ -359,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/sgg': typeof AppSggRouteWithChildren
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
+  '/verificar/$codigo': typeof VerificarCodigoRoute
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
@@ -368,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/escalas/mensal': typeof AppEscalasMensalRoute
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
+  '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -411,6 +425,7 @@ export interface FileRoutesByTo {
   '/regras': typeof AppRegrasRoute
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
+  '/verificar/$codigo': typeof VerificarCodigoRoute
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
@@ -420,6 +435,7 @@ export interface FileRoutesByTo {
   '/escalas/mensal': typeof AppEscalasMensalRoute
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
+  '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -468,6 +484,7 @@ export interface FileRoutesById {
   '/_app/sgg': typeof AppSggRouteWithChildren
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
+  '/verificar/$codigo': typeof VerificarCodigoRoute
   '/_app/contratos/$id': typeof AppContratosIdRoute
   '/_app/contratos/painel': typeof AppContratosPainelRoute
   '/_app/escalas/anual': typeof AppEscalasAnualRoute
@@ -477,6 +494,7 @@ export interface FileRoutesById {
   '/_app/escalas/mensal': typeof AppEscalasMensalRoute
   '/_app/escalas/montar': typeof AppEscalasMontarRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
+  '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/_app/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -525,6 +543,7 @@ export interface FileRouteTypes {
     | '/sgg'
     | '/sla'
     | '/api/chat'
+    | '/verificar/$codigo'
     | '/contratos/$id'
     | '/contratos/painel'
     | '/escalas/anual'
@@ -534,6 +553,7 @@ export interface FileRouteTypes {
     | '/escalas/mensal'
     | '/escalas/montar'
     | '/frota/contratos'
+    | '/frota/emissao'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/automacao'
@@ -577,6 +597,7 @@ export interface FileRouteTypes {
     | '/regras'
     | '/sla'
     | '/api/chat'
+    | '/verificar/$codigo'
     | '/contratos/$id'
     | '/contratos/painel'
     | '/escalas/anual'
@@ -586,6 +607,7 @@ export interface FileRouteTypes {
     | '/escalas/mensal'
     | '/escalas/montar'
     | '/frota/contratos'
+    | '/frota/emissao'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/automacao'
@@ -633,6 +655,7 @@ export interface FileRouteTypes {
     | '/_app/sgg'
     | '/_app/sla'
     | '/api/chat'
+    | '/verificar/$codigo'
     | '/_app/contratos/$id'
     | '/_app/contratos/painel'
     | '/_app/escalas/anual'
@@ -642,6 +665,7 @@ export interface FileRouteTypes {
     | '/_app/escalas/mensal'
     | '/_app/escalas/montar'
     | '/_app/frota/contratos'
+    | '/_app/frota/emissao'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
     | '/_app/medicoes/automacao'
@@ -676,6 +700,7 @@ export interface RootRouteChildren {
   DefinirSenhaRoute: typeof DefinirSenhaRoute
   LoginRoute: typeof LoginRoute
   ApiChatRoute: typeof ApiChatRoute
+  VerificarCodigoRoute: typeof VerificarCodigoRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
@@ -818,6 +843,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/verificar/$codigo': {
+      id: '/verificar/$codigo'
+      path: '/verificar/$codigo'
+      fullPath: '/verificar/$codigo'
+      preLoaderRoute: typeof VerificarCodigoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/contratos/': {
       id: '/_app/contratos/'
       path: '/contratos'
@@ -900,6 +932,13 @@ declare module '@tanstack/react-router' {
       path: '/contratos'
       fullPath: '/frota/contratos'
       preLoaderRoute: typeof AppFrotaContratosRouteImport
+      parentRoute: typeof AppFrotaRoute
+    }
+    '/_app/frota/emissao': {
+      id: '/_app/frota/emissao'
+      path: '/emissao'
+      fullPath: '/frota/emissao'
+      preLoaderRoute: typeof AppFrotaEmissaoRouteImport
       parentRoute: typeof AppFrotaRoute
     }
     '/_app/medicoes/': {
@@ -1092,11 +1131,13 @@ const AppEscalasRouteWithChildren = AppEscalasRoute._addFileChildren(
 
 interface AppFrotaRouteChildren {
   AppFrotaContratosRoute: typeof AppFrotaContratosRoute
+  AppFrotaEmissaoRoute: typeof AppFrotaEmissaoRoute
   AppFrotaIndexRoute: typeof AppFrotaIndexRoute
 }
 
 const AppFrotaRouteChildren: AppFrotaRouteChildren = {
   AppFrotaContratosRoute: AppFrotaContratosRoute,
+  AppFrotaEmissaoRoute: AppFrotaEmissaoRoute,
   AppFrotaIndexRoute: AppFrotaIndexRoute,
 }
 
@@ -1197,6 +1238,7 @@ const rootRouteChildren: RootRouteChildren = {
   DefinirSenhaRoute: DefinirSenhaRoute,
   LoginRoute: LoginRoute,
   ApiChatRoute: ApiChatRoute,
+  VerificarCodigoRoute: VerificarCodigoRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,

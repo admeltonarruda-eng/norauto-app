@@ -19,6 +19,7 @@ import { conferirTabela, fichaModelo, fmtKm, fmtMeses, lerListaPecas, nivelMaxim
 
 export const Route = createFileRoute("/_app/frota/")({
   component: Page,
+  validateSearch: (s: Record<string, unknown>): { modelo?: string } => ({ modelo: typeof s.modelo === "string" ? s.modelo : undefined }),
   head: () => ({
     meta: [
       { title: "Vida útil de peças por modelo | Norauto" },
@@ -38,7 +39,8 @@ function Page() {
   const contratos = useContratosFrota();
   const podeEditar = usePodeEditar();
   const inval = useInvalidarFrota();
-  const [sel, setSel] = useState<string | null>(null);
+  const { modelo: modeloParam } = Route.useSearch();
+  const [sel, setSel] = useState<string | null>(modeloParam ?? null);
   const [editModelo, setEditModelo] = useState<"novo" | "atual" | null>(null);
   const [editPeca, setEditPeca] = useState<PecaRow | "nova" | null>(null);
   const [colar, setColar] = useState(false);

@@ -27,7 +27,7 @@ export function usePodeEditar() {
 export type PecaRow = PecaVidaUtil & { id: string; observacao: string | null; ordem: number };
 export type ItemRow = ItemFrota & { id: string; contract_id: string; observacoes: string | null };
 export type DocRow = {
-  id: string; contract_id: string; versao: number; numero: string; minuta: boolean; signatario_nome: string | null;
+  id: string; contract_id: string; modelo_id: string | null; oficial: boolean; versao: number; numero: string; minuta: boolean; signatario_nome: string | null;
   emitido_em: string; conteudo: unknown;
 };
 
@@ -70,7 +70,7 @@ export function useDocumentosFrota() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("contrato_frota_documentos")
-        .select("id,contract_id,versao,numero,minuta,signatario_nome,emitido_em,conteudo")
+        .select("id,contract_id,modelo_id,oficial,versao,numero,minuta,signatario_nome,emitido_em,conteudo")
         .order("versao", { ascending: false });
       if (error) throw error;
       return (data ?? []) as DocRow[];
