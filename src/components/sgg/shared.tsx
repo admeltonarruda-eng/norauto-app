@@ -49,7 +49,7 @@ export function useContratos() {
     queryKey: ["sgg-contratos"],
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("contracts").select("id,numero_contrato,cod_sap,contratada,status").order("contratada");
+      const { data, error } = await supabase.from("contracts").select("id,numero_contrato,cod_sap,contratada,cnpj,status").order("contratada");
       if (error) throw error;
       return data ?? [];
     },

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { ReportLogosHeader } from "@/components/ClientLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { corrigirDiarias, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
@@ -12,6 +13,13 @@ const brDate = (iso: string | null) => (iso ? iso.split("-").reverse().join("/")
  * quando a medição não tem rateio por linha QQP/centro de custo.
  */
 export function BmPdfDemonstrativo({ measurementId }: { measurementId: string }) {
+  const cliente = useQuery({
+    queryKey: ["bm-pdf-demonstrativo-cliente", measurementId],
+    queryFn: async () => {
+      const { data } = await supabase.from("measurements").select("contracts(cnpj, contratada)").eq("id", measurementId).maybeSingle();
+      return (data?.contracts ?? null) as { cnpj: string | null; contratada: string | null } | null;
+    },
+  });
   const { data, isLoading } = useQuery({
     queryKey: ["bm-pdf-demonstrativo", measurementId],
     queryFn: async () => {
@@ -54,6 +62,7 @@ export function BmPdfDemonstrativo({ measurementId }: { measurementId: string })
 
   return (
     <div className="space-y-4 p-4">
+      <ReportLogosHeader sempreVisivel cnpj={cliente.data?.cnpj} nome={cliente.data?.contratada ?? b.cliente} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Demonstrativo do BM (PDF)</div>

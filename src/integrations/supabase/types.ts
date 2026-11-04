@@ -1096,6 +1096,33 @@ export type Database = {
           },
         ]
       }
+      cliente_logos: {
+        Row: {
+          atualizado_por: string | null
+          cliente_nome: string
+          cnpj_raiz: string
+          fonte: string | null
+          logo_url: string
+          updated_at: string
+        }
+        Insert: {
+          atualizado_por?: string | null
+          cliente_nome: string
+          cnpj_raiz: string
+          fonte?: string | null
+          logo_url: string
+          updated_at?: string
+        }
+        Update: {
+          atualizado_por?: string | null
+          cliente_nome?: string
+          cnpj_raiz?: string
+          fonte?: string | null
+          logo_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       contract_amendments: {
         Row: {
           contract_id: string

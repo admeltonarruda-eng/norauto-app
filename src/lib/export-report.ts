@@ -20,6 +20,13 @@ async function loadExcel() {
 }
 
 export type ExportColumn = { header: string; key: string; align?: "left" | "right" };
+export type { ClienteRef } from "@/lib/client-logo";
+import type { ClienteRef } from "@/lib/client-logo";
+
+async function faixa(cliente?: ClienteRef | null) {
+  const m = await import("@/lib/client-logo");
+  return { f: await m.prepararFaixaLogos(cliente), draw: m.desenharFaixaLogos };
+}
 
 export async function exportToExcel(filename: string, columns: ExportColumn[], rows: any[]) {
   const ExcelJS = await loadExcel();
@@ -49,16 +56,27 @@ export async function exportToExcel(filename: string, columns: ExportColumn[], r
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function exportToPDF(filename: string, title: string, columns: ExportColumn[], rows: any[]) {
-  const { jsPDF, autoTable } = await loadPdf();
+export async function exportToPDF(
+  filename: string,
+  title: string,
+  columns: ExportColumn[],
+  rows: any[],
+  opts: { cliente?: ClienteRef | null } = {},
+) {
+  const [{ jsPDF, autoTable }, logos] = await Promise.all([loadPdf(), faixa(opts.cliente)]);
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+  const y0 = logos.draw(doc as any, logos.f, { top: 16, margin: 40 });
   doc.setFontSize(14);
-  doc.text(title, 40, 40);
+  doc.text(title, 40, y0 + 10);
   doc.setFontSize(9);
   doc.setTextColor(120);
-  doc.text(new Date().toLocaleString("pt-BR"), 40, 56);
+  doc.text(new Date().toLocaleString("pt-BR"), 40, y0 + 26);
   autoTable(doc, {
-    startY: 70,
+    startY: y0 + 38,
+    margin: { top: 80, left: 40, right: 40 },
+    didDrawPage: (d: any) => {
+      if (d.pageNumber > 1) logos.draw(doc as any, logos.f, { top: 16, margin: 40 });
+    },
     head: [columns.map((c) => c.header)],
     body: rows.map((r) => columns.map((c) => String(r[c.key] ?? ""))),
     styles: { fontSize: 8, cellPadding: 4 },
@@ -112,6 +130,8 @@ export type RateioPdfInput = {
   clienteNome?: string | null;
   /** Subtítulo do cliente (ex.: "Mineração Paragominas"). Quando ausente, usa gerência. */
   clienteSubtitulo?: string | null;
+  /** Cliente do contrato — define a logo do lado direito do cabeçalho. */
+  cliente?: ClienteRef | null;
   rows: RateioPdfRow[];
   totalGeral: number;
   signatures: {
@@ -167,13 +187,13 @@ function cardinal(n: number): string {
 }
 
 export async function exportRateioMpsaPDF(input: RateioPdfInput) {
-  const { jsPDF, autoTable } = await loadPdf();
+  const [{ jsPDF, autoTable }, logos] = await Promise.all([loadPdf(), faixa(input.cliente)]);
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const marginX = 24;
 
-  // ===== Cabeçalho — bloco com marca + título + info à direita =====
-  const headTop = 20;
+  // ===== Faixa de logos: Norauto à esquerda, cliente à direita =====
+  const headTop = logos.draw(doc as any, logos.f, { top: 12, margin: marginX });
   const headH = 78;
   doc.setDrawColor(180);
   doc.setLineWidth(0.5);
@@ -330,7 +350,10 @@ export async function exportRateioMpsaPDF(input: RateioPdfInput) {
       10: { halign: "center", cellWidth: 50 },
       11: { halign: "left", cellWidth: "auto" },
     },
-    margin: { left: marginX, right: marginX },
+    margin: { top: 64, left: marginX, right: marginX },
+    didDrawPage: (d: any) => {
+      if (d.pageNumber > 1) logos.draw(doc as any, logos.f, { top: 12, margin: marginX });
+    },
   });
 
   // ===== Valor por extenso =====

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ReportLogosHeader } from "@/components/ClientLogo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowLeft, CheckCircle2, Printer, RotateCcw } from "lucide-react";
@@ -43,7 +44,7 @@ function Page() {
     queryKey: ["sgg-auditoria", id],
     queryFn: async () => {
       const [a, r] = await Promise.all([
-        supabase.from("sgg_auditorias").select("*, contracts(contratada,numero_contrato)").eq("id", id).maybeSingle(),
+        supabase.from("sgg_auditorias").select("*, contracts(contratada,cnpj,numero_contrato)").eq("id", id).maybeSingle(),
         supabase.from("sgg_auditoria_respostas").select("*").eq("auditoria_id", id).order("ordem"),
       ]);
       if (a.error) throw a.error;
@@ -111,6 +112,7 @@ function Page() {
   return (
     <div className="space-y-4">
       <Card className="p-4">
+        <ReportLogosHeader cnpj={a.contracts?.cnpj} nome={a.contracts?.contratada} titulo="Relatório de auditoria" />
         <Link to="/sgg/auditorias" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary print:hidden"><ArrowLeft className="h-4 w-4" />Auditorias</Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

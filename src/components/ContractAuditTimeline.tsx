@@ -281,8 +281,11 @@ export function ContractAuditTimeline({ contractId, contractLabel }: { contractI
       return;
     }
     const { jsPDF, autoTable } = await loadPdf();
+    const { prepararFaixaLogos, desenharFaixaLogos } = await import("@/lib/client-logo");
+    const faixa = await prepararFaixaLogos({ contractId });
     const doc = new jsPDF({ unit: "pt", format: "a4" });
     const pageW = doc.internal.pageSize.getWidth();
+    const dy = desenharFaixaLogos(doc as any, faixa, { top: 16, margin: 40 }) - 30;
     const title = "Timeline de Auditoria";
     const subtitle = contractLabel ?? `Contrato ${contractId.slice(0, 8)}`;
     const filterLabel = FILTERS.find((f) => f.id === filter)?.label ?? "Tudo";
@@ -293,15 +296,15 @@ export function ContractAuditTimeline({ contractId, contractLabel }: { contractI
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(16);
-    doc.text(title, 40, 48);
+    doc.text(title, 40, 48 + dy);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.setTextColor(90);
-    doc.text(subtitle, 40, 66);
-    doc.text(`Filtro: ${filterLabel}   ·   ${periodLabel}`, 40, 80);
-    doc.text(`Gerado em ${new Date().toLocaleString("pt-BR")}   ·   ${filtered.length} evento(s)`, 40, 94);
+    doc.text(subtitle, 40, 66 + dy);
+    doc.text(`Filtro: ${filterLabel}   ·   ${periodLabel}`, 40, 80 + dy);
+    doc.text(`Gerado em ${new Date().toLocaleString("pt-BR")}   ·   ${filtered.length} evento(s)`, 40, 94 + dy);
     doc.setDrawColor(220);
-    doc.line(40, 102, pageW - 40, 102);
+    doc.line(40, 102 + dy, pageW - 40, 102 + dy);
 
     const rows = filtered.map((ev) => [
       fmtDt(ev.at),
@@ -313,8 +316,8 @@ export function ContractAuditTimeline({ contractId, contractLabel }: { contractI
     autoTable(doc, {
       head: [["Data/Hora", "Tipo", "Status", "Evento"]],
       body: rows,
-      startY: 112,
-      margin: { left: 40, right: 40 },
+      startY: 112 + dy,
+      margin: { top: 76, left: 40, right: 40 },
       styles: { fontSize: 9, cellPadding: 5, valign: "top", overflow: "linebreak" },
       headStyles: { fillColor: [30, 58, 95], textColor: 255, fontStyle: "bold" },
       alternateRowStyles: { fillColor: [245, 247, 250] },
@@ -324,7 +327,8 @@ export function ContractAuditTimeline({ contractId, contractLabel }: { contractI
         2: { cellWidth: 70 },
         3: { cellWidth: "auto" },
       },
-      didDrawPage: () => {
+      didDrawPage: (d: any) => {
+        if (d.pageNumber > 1) desenharFaixaLogos(doc as any, faixa, { top: 16, margin: 40 });
         const str = `Página ${doc.getNumberOfPages()}`;
         doc.setFontSize(8);
         doc.setTextColor(150);

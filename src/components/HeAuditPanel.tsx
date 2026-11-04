@@ -153,6 +153,7 @@ export function HeAuditPanel({ contractId }: { contractId: string }) {
                 </h4>
                 <div className="flex gap-2">
                   <ExportMenu
+                    cliente={{ contractId }}
                     filename="he-resumo-competencia"
                     title="Horas extras — divergências por competência"
                     columns={RESUMO_COLS}
@@ -168,6 +169,7 @@ export function HeAuditPanel({ contractId }: { contractId: string }) {
                     }))}
                   />
                   <ExportMenu
+                    cliente={{ contractId }}
                     filename="he-divergencias-detalhado"
                     title="Horas extras — divergências detalhadas"
                     columns={DETALHE_COLS}
