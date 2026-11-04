@@ -347,12 +347,14 @@ export function HeRevalidacao({ contractId, cobertura }: { contractId?: string; 
         {pendencias.length > 0 && (
           <div className="flex flex-wrap gap-2">
             <ExportMenu
+              cliente={{ contractId }}
               filename="he-revalidacao-completo"
               title="Horas extras — revalidação (comparativo completo)"
               columns={COLS}
               rows={linhas.map(toExport)}
             />
             <ExportMenu
+              cliente={{ contractId }}
               filename="he-revalidacao-pendencias"
               title="Horas extras — pendências para pagamento único"
               columns={PEND_COLS}

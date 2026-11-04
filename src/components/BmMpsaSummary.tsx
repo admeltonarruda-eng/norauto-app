@@ -161,7 +161,7 @@ export function BmMpsaSummary({
     queryFn: async () =>
       (await supabase
         .from("measurements")
-        .select("contract_id, competencia, status, periodo_inicio, periodo_fim, contracts(contratada, numero_contrato, unidade_negocio, analista:analista_id(full_name))")
+        .select("contract_id, competencia, status, periodo_inicio, periodo_fim, contracts(contratada, cnpj, numero_contrato, unidade_negocio, analista:analista_id(full_name))")
         .eq("id", measurementId)
         .single()).data as any,
   });
@@ -792,23 +792,9 @@ export function BmMpsaSummary({
     const fmtDate = (d?: string | null) =>
       d ? new Date(d).toLocaleDateString("pt-BR") : "—";
 
-    // Deriva marca/subtítulo do cliente a partir do contrato.
-    // Procura por palavras-chave conhecidas em unidade_negocio/objeto/contratada;
-    // se não encontrar, usa unidade_negocio como subtítulo e omite a marca.
+    // Logos (Norauto + cliente) saem na faixa do topo; aqui só o subtítulo da unidade.
     const unidade = String(measurement?.contracts?.unidade_negocio ?? "").trim();
-    const contratada = String(measurement?.contracts?.contratada ?? "").trim();
-    const hay = `${unidade} ${contratada}`.toLowerCase();
-    let clienteNome: string | null = null;
-    let clienteSubtitulo: string | null = unidade || null;
-    if (hay.includes("hydro") || hay.includes("paragominas")) {
-      clienteNome = "Norauto";
-      clienteSubtitulo = "Mineração Paragominas";
-    } else if (hay.includes("lotus")) {
-      clienteNome = "Lotus";
-      clienteSubtitulo = unidade || "Lotus";
-    } else if (unidade) {
-      clienteNome = unidade.split(/[\s\-—|/]+/)[0] || null;
-    }
+    const clienteSubtitulo: string | null = unidade || null;
 
     await exportRateioMpsaPDF({
       filename: fileBase,

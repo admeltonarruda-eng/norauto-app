@@ -275,6 +275,7 @@ export function HeCobrancaConfronto({
         </div>
         {rows.some((r) => r.cobPago != null) && (
           <ExportMenu
+            cliente={{ contractId }}
             filename="he-confronto-cobranca"
             title="Horas extras — confronto com a cobrança da contratada"
             columns={COLS}
@@ -335,6 +336,7 @@ export function HeCobrancaConfronto({
             Relatório de pendências ({pendencias.length})
           </h5>
           <ExportMenu
+            cliente={{ contractId }}
             filename="he-pendencias-tratativa"
             title="Horas extras — pendências e tratativa"
             columns={PEND_COLS}
