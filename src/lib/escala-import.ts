@@ -186,6 +186,7 @@ export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number): R
         const mes = mesGrade ?? mesPadrao;
         const ano = anoGrade ?? anoPadrao;
         const sequencia = statuses.map((s, i) => ({ data: `${ano}-${pad(mes)}-${pad(s.n && s.n >= 1 && s.n <= 31 ? s.n : i + 1)}`, s: s.s }));
+        if (sequencia.every((s) => !s.s) && !base.declarado && !base.placa) continue;
         grade.push({ ...base, sequencia });
       } else if (tipoCab === "mapa") {
         const horarios: Segmento[] = [];
@@ -251,7 +252,7 @@ export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number): R
   for (const g of grade) linhas.push(final(g, g.sequencia, acharMapa(g)?.horarios ?? []));
   mapa.forEach((m, k) => {
     if (usados.has(k)) return;
-    if (linhas.some((l) => chave(l) === chave(m))) return;
+    if (linhas.some((l) => chave(l) === chave(m) || norm(l.motorista) === norm(m.motorista))) return;
     usados.add(k);
     linhas.push(final(m, [], m.horarios));
   });
@@ -261,6 +262,7 @@ export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number): R
   }
   if (!linhas.length) avisos.push("Nenhuma escala encontrada. A planilha precisa de uma linha de cabeçalho com MOTORISTA e ESCALA (ou TURNO / REGIME).");
   if (grade.length && !mesGrade) avisos.push("Não achei o mês no nome da aba; usei o mês escolhido na tela.");
+  if (linhas.some((l) => l.padrao === "12x12")) avisos.push("Há escalas 12x12: entendi como 12 dias de trabalho e 12 de folga. Se forem turnos de 12 horas, troque o padrão antes de gravar.");
   return { linhas, mes, ano, avisos };
 }
 
