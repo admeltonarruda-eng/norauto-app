@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClientLogo } from "@/components/ClientLogo";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -164,6 +165,7 @@ function Page() {
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${vencido ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}>{vencido ? "vencido" : c.status}</span>
                   {c.uf && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{UF_NOME[c.uf] ?? c.uf}</span>}
                   {c.situacao_reajuste && <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">{c.situacao_reajuste}</span>}
+                  <ClientLogo cnpj={c.cnpj} nome={c.contratada} className="ml-auto h-8 max-w-[96px]" />
                 </div>
                 <h3 className="font-display text-lg font-semibold leading-tight">{c.contratada}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">Contrato {c.numero_contrato}{c.cnpj ? ` · CNPJ ${c.cnpj}` : ""}</p>

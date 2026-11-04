@@ -1,4 +1,5 @@
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
+import { ClientLogo, ClientLogoUpload } from "@/components/ClientLogo";
 import { useMemo, useState } from "react";
 import { round3 } from "@/lib/round";
 import { useQuery } from "@tanstack/react-query";
@@ -397,6 +398,10 @@ export function HydroContractPanel({
               Contrato {contract.numero_contrato} · SAP {contract.cod_sap}
               {contract.objeto ? ` · ${contract.objeto}` : ""}
             </div>
+          </div>
+          <div className="flex shrink-0 flex-col items-center gap-1 rounded-lg bg-background px-3 py-2">
+            <ClientLogo cnpj={contract.cnpj} nome={contract.contratada} className="h-12 max-w-[160px]" />
+            <ClientLogoUpload cnpj={contract.cnpj} nome={contract.contratada} />
           </div>
           <div className="text-right">
             <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: HYDRO.mute }}>
