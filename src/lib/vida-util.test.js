@@ -112,7 +112,7 @@ describe("lista colada", () => {
   });
 });
 
-import { numeroDocumentoModelo, podeEmitirOficial, conteudoCanonico, codigoVerificacao, montarConteudo } from "./vida-util";
+import { numeroDocumentoModelo, podeEmitirOficial, conteudoCanonico, codigoVerificacao } from "./vida-util";
 describe("anexo oficial por modelo", () => {
   const hilux = { id: "h", marca: "Toyota", modelo: "Hilux", versao: "STD", categoria: "Picape", combustivel: null, cambio: "automatico", tracao: null, motorizacao: null, potencia_cv: null, lugares: null, especificacoes: [], situacao: "aprovado" };
   const pecas = [{ sistema: "Freios", peca: "Pastilhas de freio dianteiras", km: 15000, meses: null }];
