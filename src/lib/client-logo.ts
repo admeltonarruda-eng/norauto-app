@@ -127,5 +127,6 @@ export function desenharFaixaLogos(doc: Doc, faixa: FaixaLogos, opts: { top?: nu
   doc.line(margin, top + altura + 6, pageW - margin, top + altura + 6);
   doc.setLineWidth(0.5);
   doc.setTextColor(20);
+  doc.setFont("helvetica", "normal");
   return top + altura + 14;
 }
