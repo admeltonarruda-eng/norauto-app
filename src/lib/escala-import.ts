@@ -100,7 +100,7 @@ function linhaVazia(l: Celula[]) {
 /** Título de seção: única célula preenchida na linha (ex.: "HIDROVIAS DO BRASIL"). */
 function tituloSecao(l: Celula[]) {
   // células mescladas repetem o mesmo valor; conta valores distintos
-  const cheias = [...new Set(l.map((c) => (typeof c.v === "string" ? texto(c.v) : c.v == null || c.v === "" ? "" : "#")).filter(Boolean))];
+  const cheias = [...new Set(l.map((c) => (typeof c.v === "string" ? texto(c.v) : c.v == null ? "" : "#")).filter(Boolean))];
   return cheias.length === 1 && cheias[0] !== "#" ? cheias[0] : null;
 }
 
@@ -209,8 +209,8 @@ export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number): R
 
   const mes = mesGrade ?? mesPadrao;
   const ano = anoGrade ?? anoPadrao;
-  const chave = (b: Base) => `${norm(b.motorista)}|${norm(b.placa)}`;
-  const chaveNome = (b: Base) => norm(b.motorista);
+  const chave = (b: { motorista: string; placa: string | null }) => `${norm(b.motorista)}|${norm(b.placa)}`;
+  const chaveNome = (b: { motorista: string }) => norm(b.motorista);
   const usados = new Set<number>();
   const acharMapa = (b: Base) => {
     let i = mapa.findIndex((m, k) => !usados.has(k) && chave(m) === chave(b) && m.horarios.length);
