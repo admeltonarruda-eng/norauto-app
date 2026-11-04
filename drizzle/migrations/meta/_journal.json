@@ -120,6 +120,13 @@
       "when": 1793796213765,
       "tag": "0016_cliente_logos",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793796255334,
+      "tag": "0017_drop_unused_client_logo_storage_policies",
+      "breakpoints": true
     }
   ]
 }
