@@ -243,6 +243,21 @@ export type ConteudoDocumento = {
   }[];
   tabelas: { modeloId: string; nome: string; aprovado: boolean; kmMes: number | null; pecas: { sistema: string; peca: string; vida: string; previsao: string; trocas: string }[] }[];
   condicoes: string[];
+  /** Presente quando o anexo é de um único modelo de veículo. */
+  escopo?: { modeloId: string; modeloNome: string };
+  /** Presente só no documento oficial assinado. Fica fora do hash. */
+  assinatura?: AssinaturaDocumento;
+};
+
+export type AssinaturaDocumento = {
+  nome: string;
+  cargo: string;
+  email: string;
+  assinadoEm: string; // ISO com hora
+  codigo: string;
+  hash: string;
+  imagem: string | null; // PNG data URL
+  urlVerificacao: string;
 };
 
 /** Ficha resumida do modelo (linhas "Rótulo: valor"). */
@@ -271,9 +286,13 @@ export function montarConteudo(args: {
   modelos: Map<string, ModeloFrota>;
   pecasPorModelo: Map<string, PecaVidaUtil[]>;
   condicoes: string[];
+  /** Restringe o anexo a um modelo de veículo (um documento por modelo). */
+  modeloId?: string;
+  numero?: string;
 }): ConteudoDocumento {
   const meses = mesesEntre(args.contrato.inicio, args.contrato.fim);
-  const itens = [...args.itens].sort((a, b) => a.item - b.item);
+  const itens = [...args.itens].filter((i) => !args.modeloId || i.modelo_id === args.modeloId).sort((a, b) => a.item - b.item);
+  const mEscopo = args.modeloId ? args.modelos.get(args.modeloId) : undefined;
   const tabelas: ConteudoDocumento["tabelas"] = [];
   const vistos = new Set<string>();
   for (const it of itens) {
@@ -301,7 +320,7 @@ export function montarConteudo(args: {
     });
   }
   return {
-    numero: numeroDocumento(args.contrato.numero, args.versao),
+    numero: args.numero ?? numeroDocumento(args.contrato.numero, args.versao),
     versao: args.versao,
     minuta: args.minuta,
     emitidoEm: args.emitidoEm,
@@ -319,8 +338,60 @@ export function montarConteudo(args: {
     }),
     tabelas,
     condicoes: args.condicoes.map((c) => c.trim()).filter(Boolean),
+    ...(mEscopo ? { escopo: { modeloId: mEscopo.id, modeloNome: nomeModelo(mEscopo) } } : {}),
   };
 }
+
+// ───────────────────────── Anexo oficial por modelo
+
+const slug = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+/** Número formal do anexo de um modelo: ANX-VU-<contrato>-<MARCA-MODELO>-V01. */
+export function numeroDocumentoModelo(
+  numeroContrato: string | null | undefined,
+  modelo: Pick<ModeloFrota, "marca" | "modelo">,
+  versao: number,
+): string {
+  const c = (numeroContrato ?? "SN").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9.]+/g, "") || "SN";
+  const m = slug(`${modelo.marca} ${modelo.modelo}`).slice(0, 28).replace(/-+$/, "");
+  return `ANX-VU-${c}-${m}-V${String(versao).padStart(2, "0")}`;
+}
+
+/** Regra para emitir a versão OFICIAL (assinada) do anexo de um modelo. */
+export function podeEmitirOficial(
+  modelo: ModeloFrota | undefined,
+  pecas: PecaVidaUtil[],
+  itensDoModelo: ItemFrota[],
+): { pode: boolean; motivo: string | null } {
+  if (!modelo) return { pode: false, motivo: "Modelo não encontrado." };
+  if (!itensDoModelo.length) return { pode: false, motivo: "Este modelo não está na frota do contrato." };
+  if (itensDoModelo.some((i) => i.quantidade <= 0)) return { pode: false, motivo: "Há item com quantidade inválida." };
+  if (!pecas.length) return { pode: false, motivo: "A tabela de vida útil está vazia." };
+  if (conferirTabela(modelo, pecas).some((a) => a.nivel === "critico")) return { pode: false, motivo: "A tabela de vida útil tem erros a corrigir." };
+  if (modelo.situacao !== "aprovado") return { pode: false, motivo: "A tabela de vida útil ainda não foi aprovada." };
+  return { pode: true, motivo: null };
+}
+
+/** JSON com chaves em ordem fixa, sem a assinatura — é o que entra no hash. */
+export function conteudoCanonico(c: ConteudoDocumento): string {
+  const { assinatura: _a, ...resto } = c;
+  const ordenar = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(ordenar)
+      : v && typeof v === "object" ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, ordenar((v as Record<string, unknown>)[k])]))
+      : v;
+  return JSON.stringify(ordenar(resto));
+}
+
+/** Código de verificação legível (sem 0/O/1/I): XXXX-XXXX-XXXX. */
+export function codigoVerificacao(bytes: Uint8Array): string {
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const ch = Array.from(bytes.slice(0, 12), (b) => A[b % A.length]).join("");
+  if (ch.length < 12) throw new Error("São necessários 12 bytes aleatórios.");
+  return `${ch.slice(0, 4)}-${ch.slice(4, 8)}-${ch.slice(8, 12)}`;
+}
+
+/** Endereço público fixo para conferir a autenticidade do anexo. */
+export const URL_VERIFICACAO_BASE = "https://norauto-comercial.lovable.app/verificar";
 
 /**
  * Lê uma lista colada (Word, Excel ou texto): uma peça por linha, com a quilometragem

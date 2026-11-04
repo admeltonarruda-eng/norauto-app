@@ -111,3 +111,41 @@ describe("lista colada", () => {
     ]);
   });
 });
+
+import { numeroDocumentoModelo, podeEmitirOficial, conteudoCanonico, codigoVerificacao, montarConteudo } from "./vida-util";
+describe("anexo oficial por modelo", () => {
+  const hilux = { id: "h", marca: "Toyota", modelo: "Hilux", versao: "STD", categoria: "Picape", combustivel: null, cambio: "automatico", tracao: null, motorizacao: null, potencia_cv: null, lugares: null, especificacoes: [], situacao: "aprovado" };
+  const pecas = [{ sistema: "Freios", peca: "Pastilhas de freio dianteiras", km: 15000, meses: null }];
+  const item = { modelo_id: "h", item: 4, descricao: "Pick-up", quantidade: 2, condicao: "zero_km", km_mes_estimado: 2500, requisitos: [] };
+  test("número do anexo por contrato e modelo", () => {
+    expect(numeroDocumentoModelo("CTR47103", hilux, 1)).toBe("ANX-VU-CTR47103-TOYOTA-HILUX-V01");
+    expect(numeroDocumentoModelo("CTR 471/03", { marca: "Renault", modelo: "Master Vitré" }, 12)).toBe("ANX-VU-CTR47103-RENAULT-MASTER-VITRE-V12");
+  });
+  test("só emite oficial com tabela aprovada", () => {
+    expect(podeEmitirOficial(hilux, pecas, [item]).pode).toBe(true);
+    expect(podeEmitirOficial({ ...hilux, situacao: "em_revisao" }, pecas, [item])).toEqual({ pode: false, motivo: "A tabela de vida útil ainda não foi aprovada." });
+    expect(podeEmitirOficial(hilux, [], [item]).pode).toBe(false);
+    expect(podeEmitirOficial(hilux, pecas, []).pode).toBe(false);
+  });
+  test("anexo de um modelo traz só os itens dele", () => {
+    const outro = { ...hilux, id: "p", modelo: "Polo" };
+    const c = montarConteudo({
+      versao: 1, minuta: false, emitidoEm: "2026-11-04", local: "Belém/PA", signatario: { nome: "A", cargo: "B" }, empresaNorauto: "N",
+      contrato: { id: "c", numero: "CTR47103", cliente: "Albras", cnpj: null, objeto: null, inicio: "2026-05-15", fim: "2030-05-15" },
+      itens: [item, { ...item, modelo_id: "p", item: 1 }], modelos: new Map([["h", hilux], ["p", outro]]),
+      pecasPorModelo: new Map([["h", pecas], ["p", pecas]]), condicoes: ["x"], modeloId: "h", numero: "ANX-1",
+    });
+    expect(c.itens.map((i) => i.item)).toEqual([4]);
+    expect(c.tabelas.map((t) => t.modeloId)).toEqual(["h"]);
+    expect(c.escopo).toEqual({ modeloId: "h", modeloNome: "Toyota Hilux STD" });
+    expect(c.numero).toBe("ANX-1");
+  });
+  test("hash não depende da ordem das chaves nem da assinatura", () => {
+    const a = { numero: "1", versao: 1, condicoes: ["a"] };
+    const b = { condicoes: ["a"], versao: 1, numero: "1", assinatura: { nome: "x" } };
+    expect(conteudoCanonico(a)).toBe(conteudoCanonico(b));
+  });
+  test("código de verificação", () => {
+    expect(codigoVerificacao(new Uint8Array([0,1,2,3,4,5,6,7,8,9,10,31]))).toBe("ABCD-EFGH-JKL9");
+  });
+});
