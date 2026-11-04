@@ -350,7 +350,10 @@ export async function exportRateioMpsaPDF(input: RateioPdfInput) {
       10: { halign: "center", cellWidth: 50 },
       11: { halign: "left", cellWidth: "auto" },
     },
-    margin: { left: marginX, right: marginX },
+    margin: { top: 64, left: marginX, right: marginX },
+    didDrawPage: (d: any) => {
+      if (d.pageNumber > 1) logos.draw(doc as any, logos.f, { top: 12, margin: marginX });
+    },
   });
 
   // ===== Valor por extenso =====

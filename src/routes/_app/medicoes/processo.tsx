@@ -166,6 +166,7 @@ function Page() {
         { header: "Qtd", key: "qtd", align: "right" }, { header: "Valor", key: "valor", align: "right" }, { header: "Glosa", key: "glosa", align: "right" },
       ],
       rows,
+      { cliente: { contractId: (m as any)?.contract_id ?? null, cnpj: c?.cnpj ?? null, nome: c?.contratada ?? null } },
     );
   };
 
