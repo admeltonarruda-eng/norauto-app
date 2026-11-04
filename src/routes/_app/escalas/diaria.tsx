@@ -153,7 +153,7 @@ function Page() {
                         <td className="p-1 font-semibold">{l.escala.rota || "—"}</td>
                         <td className="p-1">{[l.escala.veiculo, l.escala.placa].filter(Boolean).join(" · ") || "—"}</td>
                         <td className="p-1 font-medium">{l.escala.motorista}{l.status === "EX" && <span className="block text-[11px] font-normal text-primary">{l.cobre ? `cobrindo ${l.cobre.motorista}` : "extra"}</span>}</td>
-                        <td className="p-1">{l.escala.horarios.length ? l.escala.horarios.map((s, i) => <span key={i} className="mr-3 inline-block">{s.inicio}–{s.fim}</span>) : <span className="text-muted-foreground">sem horário</span>}{l.escala.observacoes && <span className="block text-xs text-muted-foreground">{l.escala.observacoes}</span>}</td>
+                        <td className="p-1">{l.escala.horarios.length ? l.escala.horarios.map((s, i) => <span key={i} className="mr-3 inline-block">{s.inicio}–{s.fim}</span>) : <span className="text-muted-foreground">sem horário</span>}{l.escala.observacoes && !l.escala.observacoes.startsWith("Importada de") && <span className="block text-xs text-muted-foreground">{l.escala.observacoes}</span>}</td>
                         <td className="p-1 text-xs">{j ? `${hhmm(j.inicio % 1440)} às ${hhmm(j.fim % 1440)}` : "—"}{j && <span className="block text-muted-foreground">{hhmm(j.trabalhado)} trab.</span>}</td>
                         <td className="p-1 print:hidden">
                           <Popover>
