@@ -63,8 +63,18 @@ function Page() {
         <span className="text-sm text-muted-foreground">{linhas.length} escala(s) · {Math.round(totalHoras).toLocaleString("pt-BR")} h no ano</span>
         <Button variant="outline" className="ml-auto" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
       </div>
-      {(() => { const c = (contratos.data ?? []).find((x) => x.id === contrato); return <ReportLogosHeader cnpj={c?.cnpj} nome={c?.contratada} />; })()}
-      <h2 className="mb-2 hidden text-lg font-bold print:block">Escalas {ano}{contrato !== "todos" ? ` — ${nomeContrato.get(contrato)}` : ""}</h2>
+      {(() => {
+        const c = (contratos.data ?? []).find((x) => x.id === contrato);
+        return (
+          <ReportLogosHeader
+            sempreVisivel
+            cnpj={c?.cnpj}
+            nome={c?.contratada}
+            titulo={`Escalas ${ano}`}
+            subtitulo={contrato !== "todos" ? nomeContrato.get(contrato) : "Todos os contratos"}
+          />
+        );
+      })()}
       <p className="mb-2 text-xs text-muted-foreground">Cada mês mostra dias trabalhados / folgas. Clique no motorista para ver a checagem legal do ano.</p>
       {!linhas.length ? <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nenhuma escala ativa.</div> : (
         <div className="overflow-x-auto">

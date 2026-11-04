@@ -87,7 +87,6 @@ function Page() {
         <ContratoFiltro value={contrato} onChange={setContrato} />
         <Button variant="outline" className="ml-auto" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
       </div>
-      {(() => { const c = (contratos.data ?? []).find((x) => x.id === contrato); return <ReportLogosHeader cnpj={c?.cnpj} nome={c?.contratada} />; })()}
 
       <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
         <span className="text-sm font-semibold">{SEMANA[diaSemana(data)]}, {brData(data)}</span>
@@ -100,10 +99,18 @@ function Page() {
         <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nenhuma escala ativa neste dia.</div>
       ) : grupos.map(({ id, todas, quadro }) => (
         <section key={id} className="mb-6 break-after-page">
-          <div className="mb-2 border-b-2 border-primary pb-1">
-            <h2 className="text-base font-bold">Escala diária de serviço — {nomeContrato.get(id)}</h2>
-            <p className="text-sm text-muted-foreground">{SEMANA[diaSemana(data)]}, {brData(data)}</p>
-          </div>
+          {(() => {
+            const c = (contratos.data ?? []).find((x) => x.id === id);
+            return (
+              <ReportLogosHeader
+                sempreVisivel
+                cnpj={c?.cnpj}
+                nome={c?.contratada}
+                titulo={`Escala diária de serviço — ${nomeContrato.get(id) ?? ""}`}
+                subtitulo={`${SEMANA[diaSemana(data)]}, ${brData(data)}`}
+              />
+            );
+          })()}
 
           {quadro.descobertas.length > 0 && (
             <div className="mb-3 space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 print:hidden">

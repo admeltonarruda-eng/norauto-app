@@ -59,7 +59,9 @@ export function ReportLogosHeader({
         className,
       )}
     >
-      <img src={NORAUTO_LOGO_URL} alt="Norauto Rent a Car" className="h-10 w-auto shrink-0 object-contain sm:h-12" />
+      <div className="flex w-[120px] shrink-0 justify-start sm:w-[180px]">
+        <img src={NORAUTO_LOGO_URL} alt="Norauto Rent a Car" className="h-10 w-auto max-w-full object-contain sm:h-12" />
+      </div>
       <div className="min-w-0 flex-1 text-center">
         {titulo && <div className="text-sm font-bold leading-tight text-foreground sm:text-base">{titulo}</div>}
         {subtitulo && <div className="text-xs text-muted-foreground sm:text-sm">{subtitulo}</div>}

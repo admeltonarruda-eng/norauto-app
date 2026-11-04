@@ -92,8 +92,18 @@ function Page() {
         <ContratoFiltro value={contrato} onChange={setContrato} />
         <Button variant="outline" className="ml-auto" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
       </div>
-      {(() => { const c = (contratos.data ?? []).find((x) => x.id === contrato); return <ReportLogosHeader cnpj={c?.cnpj} nome={c?.contratada} />; })()}
-      <h2 className="mb-2 hidden text-lg font-bold print:block">Escala {MESES[mes - 1]}/{ano}{contrato !== "todos" ? ` — ${nomeContrato.get(contrato)}` : ""}</h2>
+      {(() => {
+        const c = (contratos.data ?? []).find((x) => x.id === contrato);
+        return (
+          <ReportLogosHeader
+            sempreVisivel
+            cnpj={c?.cnpj}
+            nome={c?.contratada}
+            titulo={`Escala ${MESES[mes - 1]}/${ano}`}
+            subtitulo={contrato !== "todos" ? nomeContrato.get(contrato) : "Todos os contratos"}
+          />
+        );
+      })()}
       <div className="mb-3"><Legenda /></div>
       <p className="mb-2 text-xs text-muted-foreground print:hidden">Clique num dia para lançar folga, extra, férias, afastamento ou treinamento.</p>
       {!linhas.length ? <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nenhuma escala ativa neste mês.</div> : (
