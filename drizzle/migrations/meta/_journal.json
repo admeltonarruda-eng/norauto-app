@@ -99,6 +99,13 @@
       "when": 1793727425639,
       "tag": "0013_matriz_filiais_acesso",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793752831588,
+      "tag": "0014_escalas_motoristas",
+      "breakpoints": true
     }
   ]
 }
