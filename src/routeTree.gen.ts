@@ -30,6 +30,8 @@ import { Route as AppContratosIndexRouteImport } from './routes/_app/contratos/i
 import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
 import { Route as AppEscalasIndexRouteImport } from './routes/_app/escalas/index'
+import { Route as AppEscalasAnualRouteImport } from './routes/_app/escalas/anual'
+import { Route as AppEscalasMensalRouteImport } from './routes/_app/escalas/mensal'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
@@ -156,6 +158,16 @@ const AppContratosPainelRoute = AppContratosPainelRouteImport.update({
 const AppEscalasIndexRoute = AppEscalasIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppEscalasRoute,
+} as any)
+const AppEscalasAnualRoute = AppEscalasAnualRouteImport.update({
+  id: '/anual',
+  path: '/anual',
+  getParentRoute: () => AppEscalasRoute,
+} as any)
+const AppEscalasMensalRoute = AppEscalasMensalRouteImport.update({
+  id: '/mensal',
+  path: '/mensal',
   getParentRoute: () => AppEscalasRoute,
 } as any)
 const AppMedicoesIndexRoute = AppMedicoesIndexRouteImport.update({
@@ -299,6 +311,8 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/painel': typeof AppContratosPainelRoute
+  '/escalas/anual': typeof AppEscalasAnualRoute
+  '/escalas/mensal': typeof AppEscalasMensalRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -342,6 +356,8 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/painel': typeof AppContratosPainelRoute
+  '/escalas/anual': typeof AppEscalasAnualRoute
+  '/escalas/mensal': typeof AppEscalasMensalRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -389,6 +405,8 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/_app/contratos/$id': typeof AppContratosIdRoute
   '/_app/contratos/painel': typeof AppContratosPainelRoute
+  '/_app/escalas/anual': typeof AppEscalasAnualRoute
+  '/_app/escalas/mensal': typeof AppEscalasMensalRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/_app/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -436,6 +454,8 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/contratos/$id'
     | '/contratos/painel'
+    | '/escalas/anual'
+    | '/escalas/mensal'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/automacao'
@@ -479,6 +499,8 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/contratos/$id'
     | '/contratos/painel'
+    | '/escalas/anual'
+    | '/escalas/mensal'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/automacao'
@@ -525,6 +547,8 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/_app/contratos/$id'
     | '/_app/contratos/painel'
+    | '/_app/escalas/anual'
+    | '/_app/escalas/mensal'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
     | '/_app/medicoes/automacao'
@@ -713,6 +737,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEscalasIndexRouteImport
       parentRoute: typeof AppEscalasRoute
     }
+    '/_app/escalas/anual': {
+      id: '/_app/escalas/anual'
+      path: '/anual'
+      fullPath: '/escalas/anual'
+      preLoaderRoute: typeof AppEscalasAnualRouteImport
+      parentRoute: typeof AppEscalasRoute
+    }
+    '/_app/escalas/mensal': {
+      id: '/_app/escalas/mensal'
+      path: '/mensal'
+      fullPath: '/escalas/mensal'
+      preLoaderRoute: typeof AppEscalasMensalRouteImport
+      parentRoute: typeof AppEscalasRoute
+    }
     '/_app/medicoes/': {
       id: '/_app/medicoes/'
       path: '/medicoes'
@@ -878,10 +916,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppEscalasRouteChildren {
+  AppEscalasAnualRoute: typeof AppEscalasAnualRoute
+  AppEscalasMensalRoute: typeof AppEscalasMensalRoute
   AppEscalasIndexRoute: typeof AppEscalasIndexRoute
 }
 
 const AppEscalasRouteChildren: AppEscalasRouteChildren = {
+  AppEscalasAnualRoute: AppEscalasAnualRoute,
+  AppEscalasMensalRoute: AppEscalasMensalRoute,
   AppEscalasIndexRoute: AppEscalasIndexRoute,
 }
 
