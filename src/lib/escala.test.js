@@ -1,0 +1,160 @@
+import { describe, expect, test } from "bun:test";
+import ExcelJS from "exceljs";
+import { gerarMes, gerarDias, reconhecerPadrao, resumir, statusPadrao, sugerirEscalas, validar, jornada, somarDias } from "./escala";
+import { lerEscalas, casarContrato, statusDaCor, padraoDeclarado } from "./escala-import";
+import { abasDoExcel } from "./escala-excel";
+
+const esc = (o) => ({ padrao: "6x1", data_base: "2026-01-05", folgas_semana: [], horarios: [], convencao_coletiva: false, ...o });
+const codigos = (al) => al.map((a) => `${a.nivel}:${a.codigo}`);
+const ano = (e) => gerarDias(e, "2026-01-01", "2026-12-31");
+
+describe("geração da escala", () => {
+  test("5x2 em outubro/2026 tem 22 dias de trabalho", () => {
+    expect(resumir(gerarMes(esc({ padrao: "5x2" }), 2026, 10), []).trabalhados).toBe(22);
+  });
+  test("4x4 a partir da data-base: 4 dias trabalha, 4 folga", () => {
+    const e = esc({ padrao: "4x4", data_base: "2026-09-05" });
+    expect(["2026-09-05", "2026-09-08", "2026-09-09", "2026-09-12", "2026-09-13"].map((d) => statusPadrao(e, d))).toEqual(["T", "T", "F", "F", "T"]);
+  });
+  test("12x36 é dia sim, dia não", () => {
+    const e = esc({ padrao: "12x36", data_base: "2026-11-01" });
+    expect(gerarDias(e, "2026-11-01", "2026-11-04").map((d) => d.status)).toEqual(["T", "F", "T", "F"]);
+  });
+  test("ajuste de folga troca o dia e fica marcado", () => {
+    const d = gerarDias(esc({ padrao: "5x2" }), "2026-11-03", "2026-11-03", [{ data: "2026-11-03", tipo: "folga" }]);
+    expect(d[0]).toEqual({ data: "2026-11-03", status: "F", ajuste: true });
+  });
+  test("fora da vigência não gera dia", () => {
+    expect(statusPadrao(esc({ inicio: "2026-11-10" }), "2026-11-09")).toBeNull();
+  });
+});
+
+describe("checagem legal", () => {
+  test("15x15 sem convenção = mais de 6 dias seguidos (crítico)", () => {
+    expect(codigos(validar(esc({ padrao: "15x15" }), ano(esc({ padrao: "15x15" }))))).toContain("critico:dsr");
+  });
+  test("15x15 com convenção vira atenção", () => {
+    const e = esc({ padrao: "15x15", convencao_coletiva: true });
+    expect(codigos(validar(e, ano(e)))).toContain("atencao:dsr");
+  });
+  test("jornada de 11h trabalhadas é crítica", () => {
+    const e = esc({ padrao: "5x2", horarios: [{ inicio: "06:00", fim: "11:00" }, { inicio: "12:00", fim: "18:00" }] });
+    expect(codigos(validar(e, ano(e)))).toContain("critico:jornada");
+  });
+  test("8h sem intervalo: intervalo e direção contínua críticos", () => {
+    const e = esc({ padrao: "5x2", horarios: [{ inicio: "07:00", fim: "15:00" }] });
+    const c = codigos(validar(e, ano(e)));
+    expect(c).toContain("critico:intrajornada");
+    expect(c).toContain("critico:direcao");
+  });
+  test("6x1 de 8h passa de 44h na semana", () => {
+    const e = esc({ horarios: [{ inicio: "07:00", fim: "11:00" }, { inicio: "12:00", fim: "16:00" }] });
+    expect(codigos(validar(e, ano(e)))).toContain("atencao:semana");
+  });
+  test("6x1 com folga fixa no sábado: 7 domingos sem folga", () => {
+    const e = esc({ folgas_semana: [6] });
+    expect(codigos(validar(e, ano(e)))).toContain("atencao:domingo");
+  });
+  test("5x1 garante folga em domingo", () => {
+    const e = esc({ padrao: "5x1" });
+    expect(codigos(validar(e, ano(e)))).not.toContain("atencao:domingo");
+  });
+  test("descanso de 9h com intervalo longo = fracionamento (atenção)", () => {
+    const e = esc({ horarios: [{ inicio: "05:30", fim: "09:00" }, { inicio: "17:30", fim: "20:30" }] });
+    const c = codigos(validar(e, ano(e)));
+    expect(c).toContain("atencao:interjornada");
+    expect(c).toContain("atencao:dupla_pegada");
+  });
+  test("12x36 sem convenção pede acordo", () => {
+    const e = esc({ padrao: "12x36", horarios: [{ inicio: "06:00", fim: "12:00" }, { inicio: "13:00", fim: "18:00" }] });
+    expect(codigos(validar(e, ano(e)))).toContain("atencao:12x36");
+  });
+  test("jornada que passa da meia-noite", () => {
+    expect(jornada([{ inicio: "22:00", fim: "02:00" }, { inicio: "03:00", fim: "06:00" }]).trabalhado).toBe(420);
+  });
+});
+
+describe("reconhecimento do padrão", () => {
+  const seq = (txt, de = "2026-09-01") => [...txt].map((s, i) => ({ data: somarDias(de, i), s }));
+  test("1x1 alternado", () => {
+    const r = reconhecerPadrao(seq("FTFTFTFTFTFTFTFT"), "1x1");
+    expect(r.padrao).toBe("1x1");
+    expect(r.data_base).toBe("2026-09-02");
+    expect(r.aderencia).toBe(1);
+  });
+  test("6x1 com folga no sábado e um domingo extra", () => {
+    const r = reconhecerPadrao(seq("TTTTFFTTTTTFTTTTTTFTTTTTTFTTTT"), "6x1");
+    expect(r.padrao).toBe("6x1");
+    expect(r.folgas_semana).toEqual([6]);
+    expect(r.divergencias).toEqual([{ data: "2026-09-06", esperado: "T", real: "F" }]);
+  });
+});
+
+describe("sugestão de escala", () => {
+  test("posto de domingo a domingo com 8h: 5x1 com 2 motoristas cobre todo dia", () => {
+    const ops = sugerirEscalas({ dias: "todos", postos: 1, convencao: false, inicio: "2026-11-02", horarios: [{ inicio: "06:00", fim: "10:00" }, { inicio: "11:00", fim: "15:00" }] });
+    const o = ops.find((x) => x.padrao === "5x1");
+    expect(o.motoristas).toBe(2);
+    expect(o.coberturaMinima).toBeGreaterThanOrEqual(1);
+    expect(o.conforme).toBe(true);
+  });
+  test("segunda a sexta: 5x2 com 1 motorista por posto", () => {
+    const ops = sugerirEscalas({ dias: "seg_sex", postos: 3, convencao: false, inicio: "2026-11-02", horarios: [] });
+    expect(ops[0].padrao).toBe("5x2");
+    expect(ops[0].motoristas).toBe(3);
+  });
+});
+
+describe("leitura da planilha de Barcarena", async () => {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(new URL("./__fixtures__/escala-barcarena.xlsx", import.meta.url).pathname);
+  const r = lerEscalas(abasDoExcel(wb), 2026, 11);
+  const de = (nome) => r.linhas.find((l) => l.motorista.startsWith(nome));
+
+  test("mês e ano pela aba e pelo dia da semana", () => {
+    expect([r.mes, r.ano]).toEqual([9, 2026]);
+  });
+  test("ADM 5x2 com folga sábado e domingo e horários do mapa", () => {
+    const l = de("REGINALDO BARBOSA");
+    expect(l.grupo).toBe("HIDROVIAS");
+    expect(l.padrao).toBe("5x2");
+    expect(l.folgas_semana.sort()).toEqual([0, 6]);
+    expect(l.horarios).toEqual([{ inicio: "06:30", fim: "08:30" }, { inicio: "10:45", fim: "13:45" }, { inicio: "16:00", fim: "18:20" }]);
+  });
+  test("4x4 reconhecido com a data de início do ciclo", () => {
+    const l = de("JONAS MUNIS");
+    expect(l.padrao).toBe("4x4");
+    expect(l.data_base).toBe("2026-09-05");
+    expect(l.reconhecido.aderencia).toBe(1);
+  });
+  test("eventual vira sob demanda", () => {
+    expect(de("MARCELO").padrao).toBe("sob_demanda");
+  });
+  test("cores e padrões declarados", () => {
+    expect([statusDaCor("FF00B050"), statusDaCor("FFFF0000"), statusDaCor("FF00B0F0"), statusDaCor("FFFFFF00")]).toEqual(["T", "F", "F", null]);
+    expect([padraoDeclarado("Turno 10x4"), padraoDeclarado("ADM")]).toEqual(["10x4", "5x2"]);
+  });
+});
+
+describe("leitura do quadro operacional", async () => {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(new URL("./__fixtures__/quadro-operacional.xlsx", import.meta.url).pathname);
+  const r = lerEscalas(abasDoExcel(wb), 2026, 11);
+  test("lista com regime 10x4 e 15x15 por polo", () => {
+    const joel = r.linhas.find((l) => l.motorista.startsWith("JOEL"));
+    expect(joel.padrao).toBe("15x15");
+    expect(joel.grupo).toBe("ARCC MINA IPX");
+    expect(r.linhas.some((l) => l.padrao === "10x4")).toBe(true);
+  });
+});
+
+describe("contrato pelo nome do cliente", () => {
+  const cs = [
+    { id: "h", contratada: "HIDROVIAS DO BRASIL - VILA DO CONDE S.A", status: "vencido" },
+    { id: "u", contratada: "NAVEGAÇÕES UNIDAS TAPAJOS S/A", status: "ativo" },
+    { id: "a", contratada: "ARTEMYN RIO CAPIM CAULIM LTDA", status: "ativo" },
+  ];
+  test("HIDROVIAS, UNITAPAJÓS e ARCC", () => {
+    expect([casarContrato("HIDROVIAS", cs)?.id, casarContrato("UNITAPAJÓS", cs)?.id, casarContrato("ARCC MINA IPX", cs)?.id]).toEqual(["h", "u", "a"]);
+  });
+});
