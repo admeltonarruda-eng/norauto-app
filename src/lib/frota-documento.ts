@@ -155,9 +155,10 @@ export async function gerarPdfFrota(c: ConteudoDocumento): Promise<Blob> {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(110);
-    doc.text(`${t.kmMes ? `Rodagem estimada: ${t.kmMes.toLocaleString("pt-BR")} km/mês` : "Rodagem não informada — previsão apenas por tempo"}${t.aprovado ? "" : " · tabela em revisão"}`, W - M, y, { align: "right" });
+    y += 11;
+    doc.text(`${t.kmMes ? `Rodagem estimada: ${t.kmMes.toLocaleString("pt-BR")} km/mês` : "Rodagem não informada — previsão apenas por tempo"}${t.aprovado ? "" : " · tabela em revisão"}`, M, y);
     doc.setTextColor(20);
-    y += 8;
+    y += 6;
     let ultimo = "";
     tabela(
       ["Sistema", "Peça / componente", "Vida útil de referência", "Previsão de troca", "Trocas na vigência"],
