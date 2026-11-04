@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ReportLogosHeader } from "@/components/ClientLogo";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Printer } from "lucide-react";
@@ -91,6 +92,7 @@ function Page() {
         <ContratoFiltro value={contrato} onChange={setContrato} />
         <Button variant="outline" className="ml-auto" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
       </div>
+      {(() => { const c = (contratos.data ?? []).find((x) => x.id === contrato); return <ReportLogosHeader cnpj={c?.cnpj} nome={c?.contratada} />; })()}
       <h2 className="mb-2 hidden text-lg font-bold print:block">Escala {MESES[mes - 1]}/{ano}{contrato !== "todos" ? ` — ${nomeContrato.get(contrato)}` : ""}</h2>
       <div className="mb-3"><Legenda /></div>
       <p className="mb-2 text-xs text-muted-foreground print:hidden">Clique num dia para lançar folga, extra, férias, afastamento ou treinamento.</p>

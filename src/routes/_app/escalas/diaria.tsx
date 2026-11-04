@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ReportLogosHeader } from "@/components/ClientLogo";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Printer, UserPlus, X } from "lucide-react";
@@ -86,6 +87,7 @@ function Page() {
         <ContratoFiltro value={contrato} onChange={setContrato} />
         <Button variant="outline" className="ml-auto" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
       </div>
+      {(() => { const c = (contratos.data ?? []).find((x) => x.id === contrato); return <ReportLogosHeader cnpj={c?.cnpj} nome={c?.contratada} />; })()}
 
       <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
         <span className="text-sm font-semibold">{SEMANA[diaSemana(data)]}, {brData(data)}</span>
