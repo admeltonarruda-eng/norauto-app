@@ -1442,6 +1442,119 @@ export type Database = {
           },
         ]
       }
+      contrato_frota: {
+        Row: {
+          condicao: string
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          descricao: string
+          id: string
+          item: number
+          km_mes_estimado: number | null
+          modelo_id: string
+          observacoes: string | null
+          quantidade: number
+          requisitos: string[]
+          updated_at: string
+        }
+        Insert: {
+          condicao?: string
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          descricao: string
+          id?: string
+          item?: number
+          km_mes_estimado?: number | null
+          modelo_id: string
+          observacoes?: string | null
+          quantidade?: number
+          requisitos?: string[]
+          updated_at?: string
+        }
+        Update: {
+          condicao?: string
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          descricao?: string
+          id?: string
+          item?: number
+          km_mes_estimado?: number | null
+          modelo_id?: string
+          observacoes?: string | null
+          quantidade?: number
+          requisitos?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contrato_frota_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contrato_frota_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "frota_modelos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contrato_frota_documentos: {
+        Row: {
+          conteudo: Json
+          contract_id: string
+          emitido_em: string
+          emitido_por: string | null
+          id: string
+          local_emissao: string | null
+          minuta: boolean
+          numero: string
+          signatario_cargo: string | null
+          signatario_nome: string | null
+          versao: number
+        }
+        Insert: {
+          conteudo: Json
+          contract_id: string
+          emitido_em?: string
+          emitido_por?: string | null
+          id?: string
+          local_emissao?: string | null
+          minuta?: boolean
+          numero: string
+          signatario_cargo?: string | null
+          signatario_nome?: string | null
+          versao: number
+        }
+        Update: {
+          conteudo?: Json
+          contract_id?: string
+          emitido_em?: string
+          emitido_por?: string | null
+          id?: string
+          local_emissao?: string | null
+          minuta?: boolean
+          numero?: string
+          signatario_cargo?: string | null
+          signatario_nome?: string | null
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contrato_frota_documentos_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cost_centers: {
         Row: {
           ativo: boolean
@@ -1837,6 +1950,122 @@ export type Database = {
             columns: ["filial_id"]
             isOneToOne: false
             referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_modelos: {
+        Row: {
+          aprovado_em: string | null
+          aprovado_por: string | null
+          ativo: boolean
+          cambio: string | null
+          categoria: string
+          combustivel: string | null
+          created_at: string
+          created_by: string | null
+          especificacoes: string[]
+          id: string
+          lugares: number | null
+          marca: string
+          modelo: string
+          motorizacao: string | null
+          observacoes: string | null
+          potencia_cv: number | null
+          situacao: string
+          tracao: string | null
+          updated_at: string
+          versao: string | null
+        }
+        Insert: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          ativo?: boolean
+          cambio?: string | null
+          categoria: string
+          combustivel?: string | null
+          created_at?: string
+          created_by?: string | null
+          especificacoes?: string[]
+          id?: string
+          lugares?: number | null
+          marca: string
+          modelo: string
+          motorizacao?: string | null
+          observacoes?: string | null
+          potencia_cv?: number | null
+          situacao?: string
+          tracao?: string | null
+          updated_at?: string
+          versao?: string | null
+        }
+        Update: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          ativo?: boolean
+          cambio?: string | null
+          categoria?: string
+          combustivel?: string | null
+          created_at?: string
+          created_by?: string | null
+          especificacoes?: string[]
+          id?: string
+          lugares?: number | null
+          marca?: string
+          modelo?: string
+          motorizacao?: string | null
+          observacoes?: string | null
+          potencia_cv?: number | null
+          situacao?: string
+          tracao?: string | null
+          updated_at?: string
+          versao?: string | null
+        }
+        Relationships: []
+      }
+      frota_vida_util: {
+        Row: {
+          created_at: string
+          id: string
+          km: number | null
+          meses: number | null
+          modelo_id: string
+          observacao: string | null
+          ordem: number
+          peca: string
+          sistema: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          km?: number | null
+          meses?: number | null
+          modelo_id: string
+          observacao?: string | null
+          ordem?: number
+          peca: string
+          sistema: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          km?: number | null
+          meses?: number | null
+          modelo_id?: string
+          observacao?: string | null
+          ordem?: number
+          peca?: string
+          sistema?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_vida_util_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "frota_modelos"
             referencedColumns: ["id"]
           },
         ]
@@ -3462,6 +3691,7 @@ export type Database = {
           status: Database["public"]["Enums"]["measurement_status"]
         }[]
       }
+      frota_pode_editar: { Args: { _user_id: string }; Returns: boolean }
       generate_billing_cycles: {
         Args: { _competencia: string }
         Returns: number

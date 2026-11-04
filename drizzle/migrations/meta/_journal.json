@@ -127,6 +127,13 @@
       "when": 1793796255334,
       "tag": "0017_drop_unused_client_logo_storage_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793798621073,
+      "tag": "0018_frota_vida_util_pecas",
+      "breakpoints": true
     }
   ]
 }
