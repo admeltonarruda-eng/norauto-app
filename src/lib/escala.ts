@@ -484,3 +484,150 @@ export function sugerirEscalas(p: PedidoSugestao): Opcao[] {
   }
   return ops.filter((o): o is Opcao => !!o).sort((a, b) => Number(b.conforme) - Number(a.conforme) || a.motoristas - b.motoristas);
 }
+
+// ---------- dimensionamento de equipe (cenários de jornada semanal) ----------
+export interface CenarioJornada {
+  id: string;
+  titulo: string;
+  padrao: string;
+  /** Horas semanais contratadas por motorista. */
+  horasSemana: number;
+  /** Dias trabalhados por semana (12x36 = 3,5 em média). */
+  diasTrabalho: number;
+  /** Jornada diária em minutos. */
+  jornadaMin: number;
+  nota: string;
+  exigeConvencao?: boolean;
+}
+
+export const CENARIOS_JORNADA: CenarioJornada[] = [
+  { id: "5x2-40", titulo: "5x2 · 40h semanais", padrao: "5x2", horasSemana: 40, diasTrabalho: 5, jornadaMin: 480, nota: "8h por dia, 5 dias, 2 folgas na semana." },
+  { id: "5x2-42", titulo: "5x2 · 42h semanais", padrao: "5x2", horasSemana: 42, diasTrabalho: 5, jornadaMin: 504, nota: "8h24 por dia, 5 dias. Passa de 8h/dia: precisa de acordo de compensação (individual escrito ou coletivo), senão os 24 min diários viram hora extra." },
+  { id: "6x1-44", titulo: "6x1 · 44h semanais (referência)", padrao: "6x1", horasSemana: 44, diasTrabalho: 6, jornadaMin: 440, nota: "7h20 por dia, 6 dias, 1 folga — limite da CF/CLT." },
+  { id: "12x36", titulo: "12x36 · média 42h", padrao: "12x36", horasSemana: 42, diasTrabalho: 3.5, jornadaMin: 720, nota: "Dia sim, dia não. Só com acordo/convenção coletiva.", exigeConvencao: true },
+];
+
+export interface PedidoDimensionamento {
+  /** Veículos/postos rodando ao mesmo tempo. */
+  postos: number;
+  /** Horas de operação de cada posto por dia. */
+  horasOperacaoDia: number;
+  /** Dias da semana com operação (0 = domingo … 6 = sábado). */
+  diasOperacao: number[];
+  /** Motoristas disponíveis hoje. */
+  equipeAtual: number;
+  /** Reserva para férias, faltas e afastamentos (0,12 = 12%). */
+  reserva: number;
+}
+
+export interface ResultadoCenario {
+  cenario: CenarioJornada;
+  turnosPorDia: number;
+  vagasPorDia: number;
+  motoristasBase: number;
+  reservaMotoristas: number;
+  necessarios: number;
+  saldo: number;
+  /** Equipe atual cobre a escala (com reserva). */
+  cobre: boolean;
+  /** Equipe atual cobre só sem reserva (qualquer falta descobre um posto). */
+  cobreSemReserva: boolean;
+  /** Folgas semanais de cada motorista no rodízio base (dias 0–6). */
+  rodizio: number[][];
+  /** Motoristas trabalhando por dia da semana no rodízio base. */
+  coberturaDia: number[];
+  horasDemandadas: number;
+  horasContratadas: number;
+  ociosidadeSemanal: number;
+  /** Horas extras/semana por motorista para cobrir o déficit com a equipe atual. */
+  extraPorMotorista: number;
+  /** Teto legal de hora extra por motorista na semana (2h/dia trabalhado). */
+  extraMaxPorMotorista: number;
+  cobreComExtra: boolean;
+}
+
+/** Rodízio semanal: distribui as folgas onde há mais sobra, preferindo dias sem operação. */
+export function montarRodizio(n: number, folgasPorMotorista: number, diasOperacao: number[], vagasPorDia: number) {
+  const opera = new Set(diasOperacao);
+  const trabalhando = Array.from({ length: 7 }, () => n);
+  const rodizio: number[][] = [];
+  for (let i = 0; i < n; i++) {
+    const folgas: number[] = [];
+    for (let k = 0; k < folgasPorMotorista; k++) {
+      const livres = [0, 1, 2, 3, 4, 5, 6].filter((w) => !folgas.includes(w));
+      const sem = livres.filter((w) => !opera.has(w));
+      let escolha: number;
+      if (sem.length) {
+        escolha = sem.sort((a, b) => trabalhando[b] - trabalhando[a])[0];
+      } else {
+        // dia com mais sobra; empate → começa a rodar pelo motorista (espalha as folgas)
+        escolha = livres.sort((a, b) => (trabalhando[b] - vagasPorDia) - (trabalhando[a] - vagasPorDia) || mod(a - i, 7) - mod(b - i, 7))[0];
+      }
+      folgas.push(escolha);
+      trabalhando[escolha]--;
+    }
+    rodizio.push(folgas.sort((a, b) => a - b));
+  }
+  return { rodizio, coberturaDia: trabalhando.map((t, w) => (opera.has(w) ? t : 0)) };
+}
+
+export function dimensionarCenario(p: PedidoDimensionamento, c: CenarioJornada): ResultadoCenario {
+  const postos = Math.max(0, Math.floor(p.postos));
+  const horasDia = Math.max(0, p.horasOperacaoDia);
+  const diasOp = [...new Set(p.diasOperacao)].filter((w) => w >= 0 && w <= 6);
+  const turnosPorDia = horasDia > 0 ? Math.ceil((horasDia * 60 - 1e-6) / c.jornadaMin) : 0;
+  const vagasPorDia = postos * turnosPorDia;
+  let base = 0;
+  let rodizio: number[][] = [];
+  let coberturaDia = Array(7).fill(0);
+  if (vagasPorDia > 0 && diasOp.length) {
+    if (c.diasTrabalho % 1 !== 0) {
+      // 12x36: cada vaga precisa de 2 motoristas alternando dias
+      base = vagasPorDia * 2;
+      coberturaDia = Array.from({ length: 7 }, (_, w) => (diasOp.includes(w) ? vagasPorDia : 0));
+    } else {
+      const folgas = 7 - c.diasTrabalho;
+      base = Math.max(vagasPorDia, Math.ceil((vagasPorDia * diasOp.length) / c.diasTrabalho));
+      for (;;) {
+        const r = montarRodizio(base, folgas, diasOp, vagasPorDia);
+        if (diasOp.every((w) => r.coberturaDia[w] >= vagasPorDia) || base > vagasPorDia * 7) {
+          rodizio = r.rodizio;
+          coberturaDia = r.coberturaDia;
+          break;
+        }
+        base++;
+      }
+    }
+  }
+  const reservaMotoristas = base ? Math.ceil(base * Math.max(0, p.reserva) - 1e-9) : 0;
+  const necessarios = base + reservaMotoristas;
+  const equipe = Math.max(0, Math.floor(p.equipeAtual));
+  const horasDemandadas = Math.round(postos * horasDia * diasOp.length * 10) / 10;
+  const horasContratadas = base * c.horasSemana;
+  const deficitBase = Math.max(0, base - equipe);
+  const extraMaxPorMotorista = c.exigeConvencao ? 0 : 2 * c.diasTrabalho;
+  const extraPorMotorista = deficitBase && equipe ? Math.round(((deficitBase * c.horasSemana) / equipe) * 10) / 10 : deficitBase ? Infinity : 0;
+  return {
+    cenario: c,
+    turnosPorDia,
+    vagasPorDia,
+    motoristasBase: base,
+    reservaMotoristas,
+    necessarios,
+    saldo: equipe - necessarios,
+    cobre: equipe >= necessarios,
+    cobreSemReserva: equipe >= base,
+    rodizio,
+    coberturaDia,
+    horasDemandadas,
+    horasContratadas,
+    ociosidadeSemanal: Math.max(0, Math.round((postos * turnosPorDia * c.jornadaMin * diasOp.length / 60 - horasDemandadas) * 10) / 10),
+    extraPorMotorista,
+    extraMaxPorMotorista,
+    cobreComExtra: deficitBase === 0 || extraPorMotorista <= extraMaxPorMotorista,
+  };
+}
+
+export function dimensionarEquipe(p: PedidoDimensionamento, cenarios: CenarioJornada[] = CENARIOS_JORNADA): ResultadoCenario[] {
+  return cenarios.map((c) => dimensionarCenario(p, c));
+}
