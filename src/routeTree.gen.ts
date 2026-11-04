@@ -40,6 +40,7 @@ import { Route as AppEscalasMensalRouteImport } from './routes/_app/escalas/mens
 import { Route as AppEscalasMontarRouteImport } from './routes/_app/escalas/montar'
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
+import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
@@ -218,6 +219,11 @@ const AppFrotaContratosRoute = AppFrotaContratosRouteImport.update({
   path: '/contratos',
   getParentRoute: () => AppFrotaRoute,
 } as any)
+const AppFrotaEmissaoRoute = AppFrotaEmissaoRouteImport.update({
+  id: '/emissao',
+  path: '/emissao',
+  getParentRoute: () => AppFrotaRoute,
+} as any)
 const AppMedicoesIndexRoute = AppMedicoesIndexRouteImport.update({
   id: '/medicoes/',
   path: '/medicoes/',
@@ -368,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/escalas/mensal': typeof AppEscalasMensalRoute
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
+  '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -420,6 +427,7 @@ export interface FileRoutesByTo {
   '/escalas/mensal': typeof AppEscalasMensalRoute
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
+  '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -477,6 +485,7 @@ export interface FileRoutesById {
   '/_app/escalas/mensal': typeof AppEscalasMensalRoute
   '/_app/escalas/montar': typeof AppEscalasMontarRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
+  '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/_app/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -534,6 +543,7 @@ export interface FileRouteTypes {
     | '/escalas/mensal'
     | '/escalas/montar'
     | '/frota/contratos'
+    | '/frota/emissao'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/automacao'
@@ -586,6 +596,7 @@ export interface FileRouteTypes {
     | '/escalas/mensal'
     | '/escalas/montar'
     | '/frota/contratos'
+    | '/frota/emissao'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/automacao'
@@ -642,6 +653,7 @@ export interface FileRouteTypes {
     | '/_app/escalas/mensal'
     | '/_app/escalas/montar'
     | '/_app/frota/contratos'
+    | '/_app/frota/emissao'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
     | '/_app/medicoes/automacao'
@@ -902,6 +914,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFrotaContratosRouteImport
       parentRoute: typeof AppFrotaRoute
     }
+    '/_app/frota/emissao': {
+      id: '/_app/frota/emissao'
+      path: '/emissao'
+      fullPath: '/frota/emissao'
+      preLoaderRoute: typeof AppFrotaEmissaoRouteImport
+      parentRoute: typeof AppFrotaRoute
+    }
     '/_app/medicoes/': {
       id: '/_app/medicoes/'
       path: '/medicoes'
@@ -1092,11 +1111,13 @@ const AppEscalasRouteWithChildren = AppEscalasRoute._addFileChildren(
 
 interface AppFrotaRouteChildren {
   AppFrotaContratosRoute: typeof AppFrotaContratosRoute
+  AppFrotaEmissaoRoute: typeof AppFrotaEmissaoRoute
   AppFrotaIndexRoute: typeof AppFrotaIndexRoute
 }
 
 const AppFrotaRouteChildren: AppFrotaRouteChildren = {
   AppFrotaContratosRoute: AppFrotaContratosRoute,
+  AppFrotaEmissaoRoute: AppFrotaEmissaoRoute,
   AppFrotaIndexRoute: AppFrotaIndexRoute,
 }
 
