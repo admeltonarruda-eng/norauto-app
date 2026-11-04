@@ -18,7 +18,7 @@ import {
   Gauge,
   Receipt,
 } from "lucide-react";
-import { Bot, Building2, CalendarClock, FolderUp, HardHat, MailCheck } from "lucide-react";
+import { Bot, Building2, CalendarClock, FolderUp, HardHat, MailCheck, Wrench } from "lucide-react";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -87,6 +87,7 @@ const NAV: NavGroup[] = [
       { to: "/contratos", label: "Contratos", icon: FileText },
       { to: "/faturamento", label: "Faturamento", icon: Receipt },
       { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
+      { to: "/frota", label: "Frota e vida útil de peças", icon: Wrench, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },
   {
@@ -127,6 +128,7 @@ const TITLES: Record<string, string> = {
   "/auditoria": "Auditoria de Medições",
   "/sgg": "SGG · Segurança e auditorias",
   "/escalas": "Escalas de motoristas",
+  "/frota": "Frota e vida útil de peças",
   "/regras": "Regras de Medição",
   "/admin": "Usuários",
   "/filiais": "Matriz e filiais",
