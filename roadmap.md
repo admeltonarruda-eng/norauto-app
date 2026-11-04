@@ -10,3 +10,5 @@
 - [x] Ativar envio de e-mail: aguardando o usuário configurar o domínio de envio (feito; aguardando verificação do domínio pelo provedor)
 - [x] Importar BMs em lote (vários PDFs/planilhas de contratos diferentes numa tela)
 - [x] Tela de e-mails enviados (data, destinatário, status) para acompanhar o BM chegando em ggom@norautorentacar.com.br
+- [x] Módulo de escalas de motoristas por contrato (importar planilha, reconhecer padrão, quadro mensal/anual, montar escala legal)
+- [ ] Escalas: confirmar com o usuário se 12x12 do quadro operacional é dias ou horas e quais convenções coletivas valem por cliente
