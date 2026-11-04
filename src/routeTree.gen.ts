@@ -16,6 +16,7 @@ import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppEscalasRouteImport } from './routes/_app/escalas'
 import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppFiliaisRouteImport } from './routes/_app/filiais'
@@ -28,6 +29,7 @@ import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as AppContratosIndexRouteImport } from './routes/_app/contratos/index'
 import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
+import { Route as AppEscalasIndexRouteImport } from './routes/_app/escalas/index'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
@@ -84,6 +86,11 @@ const AppAuditoriaRoute = AppAuditoriaRouteImport.update({
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEscalasRoute = AppEscalasRouteImport.update({
+  id: '/escalas',
+  path: '/escalas',
   getParentRoute: () => AppRoute,
 } as any)
 const AppExecutivoRoute = AppExecutivoRouteImport.update({
@@ -145,6 +152,11 @@ const AppContratosPainelRoute = AppContratosPainelRouteImport.update({
   id: '/contratos/painel',
   path: '/contratos/painel',
   getParentRoute: () => AppRoute,
+} as any)
+const AppEscalasIndexRoute = AppEscalasIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppEscalasRoute,
 } as any)
 const AppMedicoesIndexRoute = AppMedicoesIndexRouteImport.update({
   id: '/medicoes/',
@@ -275,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/assistente': typeof AppAssistenteRoute
   '/auditoria': typeof AppAuditoriaRoute
   '/dashboard': typeof AppDashboardRoute
+  '/escalas': typeof AppEscalasRouteWithChildren
   '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
   '/filiais': typeof AppFiliaisRoute
@@ -301,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
   '/contratos/': typeof AppContratosIndexRoute
+  '/escalas/': typeof AppEscalasIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
   '/sgg/': typeof AppSggIndexRoute
@@ -343,6 +357,7 @@ export interface FileRoutesByTo {
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
   '/contratos': typeof AppContratosIndexRoute
+  '/escalas': typeof AppEscalasIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
   '/sgg': typeof AppSggIndexRoute
@@ -362,6 +377,7 @@ export interface FileRoutesById {
   '/_app/assistente': typeof AppAssistenteRoute
   '/_app/auditoria': typeof AppAuditoriaRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/escalas': typeof AppEscalasRouteWithChildren
   '/_app/executivo': typeof AppExecutivoRoute
   '/_app/faturamento': typeof AppFaturamentoRoute
   '/_app/filiais': typeof AppFiliaisRoute
@@ -388,6 +404,7 @@ export interface FileRoutesById {
   '/_app/sgg/documentos': typeof AppSggDocumentosRoute
   '/_app/sgg/veiculos': typeof AppSggVeiculosRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
+  '/_app/escalas/': typeof AppEscalasIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
   '/_app/sgg/': typeof AppSggIndexRoute
@@ -407,6 +424,7 @@ export interface FileRouteTypes {
     | '/assistente'
     | '/auditoria'
     | '/dashboard'
+    | '/escalas'
     | '/executivo'
     | '/faturamento'
     | '/filiais'
@@ -433,6 +451,7 @@ export interface FileRouteTypes {
     | '/sgg/documentos'
     | '/sgg/veiculos'
     | '/contratos/'
+    | '/escalas/'
     | '/medicoes/'
     | '/orcamento/'
     | '/sgg/'
@@ -475,6 +494,7 @@ export interface FileRouteTypes {
     | '/sgg/documentos'
     | '/sgg/veiculos'
     | '/contratos'
+    | '/escalas'
     | '/medicoes'
     | '/orcamento'
     | '/sgg'
@@ -493,6 +513,7 @@ export interface FileRouteTypes {
     | '/_app/assistente'
     | '/_app/auditoria'
     | '/_app/dashboard'
+    | '/_app/escalas'
     | '/_app/executivo'
     | '/_app/faturamento'
     | '/_app/filiais'
@@ -519,6 +540,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/documentos'
     | '/_app/sgg/veiculos'
     | '/_app/contratos/'
+    | '/_app/escalas/'
     | '/_app/medicoes/'
     | '/_app/orcamento/'
     | '/_app/sgg/'
@@ -591,6 +613,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/escalas': {
+      id: '/_app/escalas'
+      path: '/escalas'
+      fullPath: '/escalas'
+      preLoaderRoute: typeof AppEscalasRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/executivo': {
@@ -676,6 +705,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/contratos/painel'
       preLoaderRoute: typeof AppContratosPainelRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/escalas/': {
+      id: '/_app/escalas/'
+      path: '/'
+      fullPath: '/escalas/'
+      preLoaderRoute: typeof AppEscalasIndexRouteImport
+      parentRoute: typeof AppEscalasRoute
     }
     '/_app/medicoes/': {
       id: '/_app/medicoes/'
@@ -841,6 +877,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppEscalasRouteChildren {
+  AppEscalasIndexRoute: typeof AppEscalasIndexRoute
+}
+
+const AppEscalasRouteChildren: AppEscalasRouteChildren = {
+  AppEscalasIndexRoute: AppEscalasIndexRoute,
+}
+
+const AppEscalasRouteWithChildren = AppEscalasRoute._addFileChildren(
+  AppEscalasRouteChildren,
+)
+
 interface AppSggRouteChildren {
   AppSggAcoesRoute: typeof AppSggAcoesRoute
   AppSggAuditoriasRoute: typeof AppSggAuditoriasRoute
@@ -871,6 +919,7 @@ interface AppRouteChildren {
   AppAssistenteRoute: typeof AppAssistenteRoute
   AppAuditoriaRoute: typeof AppAuditoriaRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppEscalasRoute: typeof AppEscalasRouteWithChildren
   AppExecutivoRoute: typeof AppExecutivoRoute
   AppFaturamentoRoute: typeof AppFaturamentoRoute
   AppFiliaisRoute: typeof AppFiliaisRoute
@@ -899,6 +948,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAssistenteRoute: AppAssistenteRoute,
   AppAuditoriaRoute: AppAuditoriaRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppEscalasRoute: AppEscalasRouteWithChildren,
   AppExecutivoRoute: AppExecutivoRoute,
   AppFaturamentoRoute: AppFaturamentoRoute,
   AppFiliaisRoute: AppFiliaisRoute,
