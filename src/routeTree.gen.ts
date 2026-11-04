@@ -28,6 +28,7 @@ import { Route as AppRegrasRouteImport } from './routes/_app/regras'
 import { Route as AppSggRouteImport } from './routes/_app/sgg'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as VerificarCodigoRouteImport } from './routes/verificar.$codigo'
 import { Route as AppContratosIndexRouteImport } from './routes/_app/contratos/index'
 import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
@@ -157,6 +158,11 @@ const AppSlaRoute = AppSlaRouteImport.update({
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerificarCodigoRoute = VerificarCodigoRouteImport.update({
+  id: '/verificar/$codigo',
+  path: '/verificar/$codigo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppContratosIndexRoute = AppContratosIndexRouteImport.update({
@@ -365,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/sgg': typeof AppSggRouteWithChildren
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
+  '/verificar/$codigo': typeof VerificarCodigoRoute
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
@@ -418,6 +425,7 @@ export interface FileRoutesByTo {
   '/regras': typeof AppRegrasRoute
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
+  '/verificar/$codigo': typeof VerificarCodigoRoute
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
@@ -476,6 +484,7 @@ export interface FileRoutesById {
   '/_app/sgg': typeof AppSggRouteWithChildren
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
+  '/verificar/$codigo': typeof VerificarCodigoRoute
   '/_app/contratos/$id': typeof AppContratosIdRoute
   '/_app/contratos/painel': typeof AppContratosPainelRoute
   '/_app/escalas/anual': typeof AppEscalasAnualRoute
@@ -534,6 +543,7 @@ export interface FileRouteTypes {
     | '/sgg'
     | '/sla'
     | '/api/chat'
+    | '/verificar/$codigo'
     | '/contratos/$id'
     | '/contratos/painel'
     | '/escalas/anual'
@@ -587,6 +597,7 @@ export interface FileRouteTypes {
     | '/regras'
     | '/sla'
     | '/api/chat'
+    | '/verificar/$codigo'
     | '/contratos/$id'
     | '/contratos/painel'
     | '/escalas/anual'
@@ -644,6 +655,7 @@ export interface FileRouteTypes {
     | '/_app/sgg'
     | '/_app/sla'
     | '/api/chat'
+    | '/verificar/$codigo'
     | '/_app/contratos/$id'
     | '/_app/contratos/painel'
     | '/_app/escalas/anual'
@@ -688,6 +700,7 @@ export interface RootRouteChildren {
   DefinirSenhaRoute: typeof DefinirSenhaRoute
   LoginRoute: typeof LoginRoute
   ApiChatRoute: typeof ApiChatRoute
+  VerificarCodigoRoute: typeof VerificarCodigoRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
@@ -828,6 +841,13 @@ declare module '@tanstack/react-router' {
       path: '/api/chat'
       fullPath: '/api/chat'
       preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verificar/$codigo': {
+      id: '/verificar/$codigo'
+      path: '/verificar/$codigo'
+      fullPath: '/verificar/$codigo'
+      preLoaderRoute: typeof VerificarCodigoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/contratos/': {
@@ -1218,6 +1238,7 @@ const rootRouteChildren: RootRouteChildren = {
   DefinirSenhaRoute: DefinirSenhaRoute,
   LoginRoute: LoginRoute,
   ApiChatRoute: ApiChatRoute,
+  VerificarCodigoRoute: VerificarCodigoRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,
