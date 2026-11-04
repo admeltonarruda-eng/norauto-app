@@ -225,7 +225,7 @@ describe("escala diária de serviço", () => {
   });
   test("substituto: sob demanda primeiro, nunca quem está de férias ou com 6 dias seguidos", () => {
     const ausente = e("a");
-    const lista = [ausente, e("folga", { folgas_semana: [3] }), e("res", { padrao: "sob_demanda" }), e("fer", { folgas_semana: [3] }), e("trab")];
+    const lista = [ausente, e("folga", { padrao: "5x2", folgas_semana: [2, 3] }), e("cansado", { folgas_semana: [3] }), e("res", { padrao: "sob_demanda" }), e("fer", { folgas_semana: [3] }), e("trab")];
     const r = substitutos(lista, ajustes({ fer: [{ data: D, tipo: "ferias" }] }), D, ausente);
     expect(r.map((s) => s.escala.id)).toEqual(["res", "folga"]);
   });
