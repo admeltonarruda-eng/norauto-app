@@ -321,3 +321,26 @@ export function montarConteudo(args: {
     condicoes: args.condicoes.map((c) => c.trim()).filter(Boolean),
   };
 }
+
+/**
+ * Lê uma lista colada (Word, Excel ou texto): uma peça por linha, com a quilometragem
+ * no fim ("Pastilhas de freio dianteiras   15.000") e, opcionalmente, meses ("Bateria  36 meses").
+ */
+export function lerListaPecas(texto: string): { peca: string; km: number | null; meses: number | null; sistema: Sistema }[] {
+  const out: { peca: string; km: number | null; meses: number | null; sistema: Sistema }[] = [];
+  for (const bruta of texto.split(/\r?\n/)) {
+    const linha = bruta.replace(/\s+/g, " ").trim();
+    if (!linha) continue;
+    let resto = linha;
+    let meses: number | null = null;
+    let km: number | null = null;
+    const mm = resto.match(/[\s;|]+(\d{1,3})\s*(meses|mes|mês|m)\s*$/i);
+    if (mm) { meses = Number(mm[1]); resto = resto.slice(0, mm.index).trim(); }
+    const mk = resto.match(/[\s;|]+(\d{1,3}(?:[.\s]\d{3})+|\d{4,7})\s*(km)?\s*$/i);
+    if (mk) { km = Number(mk[1].replace(/[.\s]/g, "")); resto = resto.slice(0, mk.index).trim(); }
+    resto = resto.replace(/[\s;|:\-–]+$/, "").trim();
+    if (!resto || (km == null && meses == null)) continue;
+    out.push({ peca: resto, km, meses, sistema: sistemaSugerido(resto) });
+  }
+  return out;
+}

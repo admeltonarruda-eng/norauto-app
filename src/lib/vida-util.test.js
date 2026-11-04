@@ -98,3 +98,16 @@ describe("documento formal", () => {
     expect(c.condicoes).toEqual(["a"]);
   });
 });
+
+import { lerListaPecas } from "./vida-util";
+describe("lista colada", () => {
+  test("lê peça e km do anexo da Hilux", () => {
+    const r = lerListaPecas("Pastilhas de freio dianteiras\t15.000\nKit embreagem 80.000\nBateria 36 meses\nTítulo sem número\n\nPneus;36000 km");
+    expect(r).toEqual([
+      { peca: "Pastilhas de freio dianteiras", km: 15000, meses: null, sistema: "Freios" },
+      { peca: "Kit embreagem", km: 80000, meses: null, sistema: "Transmissão" },
+      { peca: "Bateria", km: null, meses: 36, sistema: "Elétrica" },
+      { peca: "Pneus", km: 36000, meses: null, sistema: "Pneus e rodas" },
+    ]);
+  });
+});
