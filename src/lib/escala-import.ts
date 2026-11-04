@@ -149,7 +149,10 @@ export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number): R
       }
       const tit = tituloSecao(l);
       if (tit && !cab) { tituloAba = `${aba.nome} ${tit}`; secao = tit; continue; }
-      if (tit && cab && idx.mot >= 0 && texto(l[idx.mot]?.v) !== tit) { secao = tit; cab = null; continue; }
+      if (tit && cab) {
+        if (tit.length <= 40) { secao = tit; ultimoGrupo = ""; }
+        continue;
+      }
       if (!cab || idx.mot < 0) continue;
 
       const motorista = texto(l[idx.mot]?.v);
@@ -158,13 +161,14 @@ export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number): R
       if (grupo) ultimoGrupo = grupo;
       else grupo = ultimoGrupo || secao;
       if (!motorista && !placa) continue;
+      if (/^in[a-z]*gra[cç][aã]o\b/i.test(norm(motorista)) || motorista.length > 60) continue;
       const base: Base = {
         grupo: grupo || aba.nome,
         motorista: motorista || "A definir",
         veiculo: idx.veic >= 0 ? texto(l[idx.veic]?.v) || null : null,
         placa,
         rota: idx.rota >= 0 ? texto(l[idx.rota]?.v) || null : null,
-        declarado: idx.esc >= 0 ? padraoDeclarado(l[idx.esc]?.v) : null,
+        declarado: padraoDeclarado(motorista) ?? (idx.esc >= 0 ? padraoDeclarado(l[idx.esc]?.v) : null),
         tipoTxt: `${idx.rota >= 0 ? texto(l[idx.rota]?.v) : ""} ${idx.esc >= 0 ? texto(l[idx.esc]?.v) : ""}`,
       };
 
