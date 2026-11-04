@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { LoginsFiliais } from "@/components/filiais/LoginsFiliais";
 
 export const Route = createFileRoute("/_app/filiais")({
   component: Page,
@@ -51,10 +52,12 @@ function Page() {
       <Tabs defaultValue="filiais">
         <TabsList>
           <TabsTrigger value="filiais">CNPJs</TabsTrigger>
+          <TabsTrigger value="logins">Logins das filiais</TabsTrigger>
           <TabsTrigger value="acessos">Acessos dos usuários</TabsTrigger>
           <TabsTrigger value="contratos">Contratos por filial</TabsTrigger>
         </TabsList>
         <TabsContent value="filiais"><AbaFiliais /></TabsContent>
+        <TabsContent value="logins"><LoginsFiliais /></TabsContent>
         <TabsContent value="acessos"><AbaAcessos /></TabsContent>
         <TabsContent value="contratos"><AbaContratos /></TabsContent>
       </Tabs>
