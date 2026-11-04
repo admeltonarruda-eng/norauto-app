@@ -99,8 +99,9 @@ function linhaVazia(l: Celula[]) {
 
 /** Título de seção: única célula preenchida na linha (ex.: "HIDROVIAS DO BRASIL"). */
 function tituloSecao(l: Celula[]) {
-  const cheias = l.filter((c) => texto(c.v) !== "");
-  return cheias.length === 1 && typeof cheias[0].v === "string" ? texto(cheias[0].v) : null;
+  // células mescladas repetem o mesmo valor; conta valores distintos
+  const cheias = [...new Set(l.map((c) => (typeof c.v === "string" ? texto(c.v) : c.v == null || c.v === "" ? "" : "#")).filter(Boolean))];
+  return cheias.length === 1 && cheias[0] !== "#" ? cheias[0] : null;
 }
 
 export interface ResultadoImport { linhas: EscalaImport[]; mes: number; ano: number; avisos: string[] }
