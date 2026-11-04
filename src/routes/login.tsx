@@ -68,6 +68,13 @@ function LoginPage() {
     if (r.error) toast.error("Falha no Google login");
   }
 
+  async function esqueci() {
+    if (!email) { toast.error("Digite seu e-mail acima primeiro."); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/definir-senha` });
+    if (error) toast.error(error.message);
+    else toast.success("Enviamos um link para definir sua senha. Confira seu e-mail.");
+  }
+
   return (
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       <div className="relative hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
@@ -101,6 +108,9 @@ function LoginPage() {
             <div><Label>E-mail</Label><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
             <div><Label>Senha</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required /></div>
             <Button type="submit" disabled={loading} className="w-full">{loading ? "..." : mode === "signin" ? "Entrar" : "Criar conta"}</Button>
+            {mode === "signin" && (
+              <button type="button" onClick={esqueci} className="w-full text-center text-xs text-muted-foreground hover:text-foreground">Esqueci minha senha / primeiro acesso</button>
+            )}
           </form>
           <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border" />ou<div className="h-px flex-1 bg-border" /></div>
           <Button variant="outline" className="w-full" onClick={google}>Entrar com Google</Button>
