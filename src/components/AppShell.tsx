@@ -287,7 +287,7 @@ function TopBar() {
   const title = getPageTitle(pathname);
   const crumbs = buildCrumbs(pathname);
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-background/85 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:gap-3 sm:px-4">
+    <header className="sticky top-0 z-20 flex h-14 print:hidden items-center gap-2 border-b border-border bg-background/85 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 sm:gap-3 sm:px-4">
       {/* Touch target 44x44 garantido em mobile via media query global */}
       <SidebarTrigger className="-ml-1 h-10 w-10 sm:h-9 sm:w-9" />
       <div className="hidden h-5 w-px bg-border sm:block" />

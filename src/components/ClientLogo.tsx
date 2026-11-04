@@ -43,28 +43,36 @@ export function ClientLogo({
   );
 }
 
-/** Cabeçalho de relatório para impressão: Norauto à esquerda, cliente à direita. */
+/** Cabeçalho de relatório: Norauto à esquerda, título no meio e logo do cliente à direita, na mesma linha. */
 export function ReportLogosHeader({
-  cnpj, nome, titulo, className, sempreVisivel = false,
-}: { cnpj?: string | null; nome?: string | null; titulo?: string; className?: string; sempreVisivel?: boolean }) {
+  cnpj, nome, titulo, subtitulo, className, sempreVisivel = false,
+}: {
+  cnpj?: string | null; nome?: string | null; titulo?: string; subtitulo?: string;
+  className?: string; sempreVisivel?: boolean;
+}) {
   const url = useClientLogoUrl(cnpj);
   return (
     <div
       className={cn(
-        "items-center justify-between gap-4 border-b-2 border-accent pb-2 mb-3",
+        "items-center gap-4 border-b-2 border-accent pb-2 mb-3",
         sempreVisivel ? "flex" : "hidden print:flex",
         className,
       )}
     >
-      <img src={NORAUTO_LOGO_URL} alt="Norauto Rent a Car" className="h-10 w-auto object-contain" />
-      {titulo && <div className="text-center text-sm font-bold text-foreground">{titulo}</div>}
-      {url ? (
-        <img src={url} alt={nome ? `Logo ${nome}` : "Logo do cliente"} className="h-10 w-auto max-w-[180px] object-contain" />
-      ) : nome ? (
-        <span className="max-w-[220px] text-right text-xs font-bold text-primary">{nome}</span>
-      ) : (
-        <span />
-      )}
+      <div className="flex w-[120px] shrink-0 justify-start sm:w-[180px]">
+        <img src={NORAUTO_LOGO_URL} alt="Norauto Rent a Car" className="h-10 w-auto max-w-full object-contain sm:h-12" />
+      </div>
+      <div className="min-w-0 flex-1 text-center">
+        {titulo && <div className="text-sm font-bold leading-tight text-foreground sm:text-base">{titulo}</div>}
+        {subtitulo && <div className="text-xs text-muted-foreground sm:text-sm">{subtitulo}</div>}
+      </div>
+      <div className="flex w-[120px] shrink-0 justify-end sm:w-[180px]">
+        {url ? (
+          <img src={url} alt={nome ? `Logo ${nome}` : "Logo do cliente"} className="h-10 w-auto max-w-full object-contain sm:h-12" />
+        ) : nome ? (
+          <span className="text-right text-xs font-bold text-primary">{nome}</span>
+        ) : null}
+      </div>
     </div>
   );
 }
