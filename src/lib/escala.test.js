@@ -190,3 +190,47 @@ describe("dimensionamento de equipe 5x2 40h × 42h", () => {
     expect(um({ ...base, horasOperacaoDia: 8, equipeAtual: 7 }, "5x2-40").cobreComExtra).toBe(false);
   });
 });
+
+import { montarDia, substitutos, turnoDe, marcaCobertura, lerCobertura, seguidosAntes } from "./escala";
+
+describe("escala diária de serviço", () => {
+  const D = "2026-11-04"; // quarta
+  const e = (id, o) => ({ id, contract_id: "c1", motorista: id.toUpperCase(), padrao: "6x1", data_base: "2026-01-05", folgas_semana: [0], horarios: [{ inicio: "06:00", fim: "10:00" }, { inicio: "15:00", fim: "18:00" }], convencao_coletiva: false, ...o });
+  const ajustes = (lista) => new Map(Object.entries(lista));
+
+  test("turno pelo horário de início", () => {
+    expect([turnoDe([{ inicio: "05:30", fim: "09:00" }]), turnoDe([{ inicio: "14:00", fim: "22:00" }]), turnoDe([{ inicio: "23:00", fim: "02:00" }]), turnoDe([])]).toEqual(["manha", "tarde", "noite", "sem_horario"]);
+  });
+  test("marca de cobertura vai e volta", () => {
+    expect(lerCobertura(marcaCobertura("abc", "Cobre rota 2"))).toBe("abc");
+    expect(lerCobertura("texto livre")).toBeNull();
+  });
+  test("atestado num dia de trabalho descobre a rota; folga do padrão não", () => {
+    const q = montarDia([e("a"), e("b", { folgas_semana: [3] })], ajustes({ a: [{ data: D, tipo: "afastamento" }] }), D);
+    expect(q.descobertas.map((d) => d.escala.id)).toEqual(["a"]);
+    expect(q.diversos.afastamento.map((x) => x.id)).toEqual(["a"]);
+    expect(q.diversos.folga.map((x) => x.id)).toEqual(["b"]);
+    expect(q.total).toEqual({ trabalhando: 0, descobertas: 1, cobertas: 0 });
+  });
+  test("extra marcado como cobertura fecha a rota descoberta", () => {
+    const q = montarDia([e("a"), e("b", { folgas_semana: [3] })], ajustes({ a: [{ data: D, tipo: "afastamento" }], b: [{ data: D, tipo: "trabalho", observacao: marcaCobertura("a", "Cobre A") }] }), D);
+    expect(q.descobertas[0].cobertoPor.id).toBe("b");
+    expect(q.turnos[0].linhas[0].cobre.id).toBe("a");
+    expect(q.total).toEqual({ trabalhando: 1, descobertas: 0, cobertas: 1 });
+  });
+  test("separa manhã e noite e manda sob demanda para à disposição", () => {
+    const q = montarDia([e("a"), e("n", { horarios: [{ inicio: "23:00", fim: "02:00" }] }), e("r", { padrao: "sob_demanda" })], new Map(), D);
+    expect(q.turnos.map((t) => t.turno)).toEqual(["manha", "noite"]);
+    expect(q.diversos.disposicao.map((x) => x.id)).toEqual(["r"]);
+  });
+  test("substituto: sob demanda primeiro, nunca quem está de férias ou com 6 dias seguidos", () => {
+    const ausente = e("a");
+    const lista = [ausente, e("folga", { padrao: "5x2", folgas_semana: [2, 3] }), e("cansado", { folgas_semana: [3] }), e("res", { padrao: "sob_demanda" }), e("fer", { folgas_semana: [3] }), e("trab")];
+    const r = substitutos(lista, ajustes({ fer: [{ data: D, tipo: "ferias" }] }), D, ausente);
+    expect(r.map((s) => s.escala.id)).toEqual(["res", "folga"]);
+  });
+  test("conta dias seguidos trabalhados antes da data", () => {
+    expect(seguidosAntes(e("a"), "2026-11-07")).toBe(5); // seg..sex após folga de domingo
+    expect(seguidosAntes(e("a", { padrao: "sob_demanda" }), "2026-11-07")).toBe(0);
+  });
+});

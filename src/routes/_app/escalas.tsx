@@ -6,6 +6,7 @@ import { PODE_SGG, SemPermissao } from "@/components/sgg/shared";
 
 const TABS: PageTab[] = [
   { to: "/escalas", label: "Escalas" },
+  { to: "/escalas/diaria", label: "Escala do dia" },
   { to: "/escalas/mensal", label: "Quadro mensal" },
   { to: "/escalas/anual", label: "Visão anual" },
   { to: "/escalas/montar", label: "Montar escala legal" },

@@ -31,6 +31,7 @@ import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
 import { Route as AppEscalasIndexRouteImport } from './routes/_app/escalas/index'
 import { Route as AppEscalasAnualRouteImport } from './routes/_app/escalas/anual'
+import { Route as AppEscalasDiariaRouteImport } from './routes/_app/escalas/diaria'
 import { Route as AppEscalasDimensionarRouteImport } from './routes/_app/escalas/dimensionar'
 import { Route as AppEscalasImportarRouteImport } from './routes/_app/escalas/importar'
 import { Route as AppEscalasMensalRouteImport } from './routes/_app/escalas/mensal'
@@ -166,6 +167,11 @@ const AppEscalasIndexRoute = AppEscalasIndexRouteImport.update({
 const AppEscalasAnualRoute = AppEscalasAnualRouteImport.update({
   id: '/anual',
   path: '/anual',
+  getParentRoute: () => AppEscalasRoute,
+} as any)
+const AppEscalasDiariaRoute = AppEscalasDiariaRouteImport.update({
+  id: '/diaria',
+  path: '/diaria',
   getParentRoute: () => AppEscalasRoute,
 } as any)
 const AppEscalasDimensionarRoute = AppEscalasDimensionarRouteImport.update({
@@ -330,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
+  '/escalas/diaria': typeof AppEscalasDiariaRoute
   '/escalas/dimensionar': typeof AppEscalasDimensionarRoute
   '/escalas/importar': typeof AppEscalasImportarRoute
   '/escalas/mensal': typeof AppEscalasMensalRoute
@@ -378,6 +385,7 @@ export interface FileRoutesByTo {
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
+  '/escalas/diaria': typeof AppEscalasDiariaRoute
   '/escalas/dimensionar': typeof AppEscalasDimensionarRoute
   '/escalas/importar': typeof AppEscalasImportarRoute
   '/escalas/mensal': typeof AppEscalasMensalRoute
@@ -430,6 +438,7 @@ export interface FileRoutesById {
   '/_app/contratos/$id': typeof AppContratosIdRoute
   '/_app/contratos/painel': typeof AppContratosPainelRoute
   '/_app/escalas/anual': typeof AppEscalasAnualRoute
+  '/_app/escalas/diaria': typeof AppEscalasDiariaRoute
   '/_app/escalas/dimensionar': typeof AppEscalasDimensionarRoute
   '/_app/escalas/importar': typeof AppEscalasImportarRoute
   '/_app/escalas/mensal': typeof AppEscalasMensalRoute
@@ -482,6 +491,7 @@ export interface FileRouteTypes {
     | '/contratos/$id'
     | '/contratos/painel'
     | '/escalas/anual'
+    | '/escalas/diaria'
     | '/escalas/dimensionar'
     | '/escalas/importar'
     | '/escalas/mensal'
@@ -530,6 +540,7 @@ export interface FileRouteTypes {
     | '/contratos/$id'
     | '/contratos/painel'
     | '/escalas/anual'
+    | '/escalas/diaria'
     | '/escalas/dimensionar'
     | '/escalas/importar'
     | '/escalas/mensal'
@@ -581,6 +592,7 @@ export interface FileRouteTypes {
     | '/_app/contratos/$id'
     | '/_app/contratos/painel'
     | '/_app/escalas/anual'
+    | '/_app/escalas/diaria'
     | '/_app/escalas/dimensionar'
     | '/_app/escalas/importar'
     | '/_app/escalas/mensal'
@@ -780,6 +792,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEscalasAnualRouteImport
       parentRoute: typeof AppEscalasRoute
     }
+    '/_app/escalas/diaria': {
+      id: '/_app/escalas/diaria'
+      path: '/diaria'
+      fullPath: '/escalas/diaria'
+      preLoaderRoute: typeof AppEscalasDiariaRouteImport
+      parentRoute: typeof AppEscalasRoute
+    }
     '/_app/escalas/dimensionar': {
       id: '/_app/escalas/dimensionar'
       path: '/dimensionar'
@@ -974,6 +993,7 @@ declare module '@tanstack/react-router' {
 
 interface AppEscalasRouteChildren {
   AppEscalasAnualRoute: typeof AppEscalasAnualRoute
+  AppEscalasDiariaRoute: typeof AppEscalasDiariaRoute
   AppEscalasDimensionarRoute: typeof AppEscalasDimensionarRoute
   AppEscalasImportarRoute: typeof AppEscalasImportarRoute
   AppEscalasMensalRoute: typeof AppEscalasMensalRoute
@@ -983,6 +1003,7 @@ interface AppEscalasRouteChildren {
 
 const AppEscalasRouteChildren: AppEscalasRouteChildren = {
   AppEscalasAnualRoute: AppEscalasAnualRoute,
+  AppEscalasDiariaRoute: AppEscalasDiariaRoute,
   AppEscalasDimensionarRoute: AppEscalasDimensionarRoute,
   AppEscalasImportarRoute: AppEscalasImportarRoute,
   AppEscalasMensalRoute: AppEscalasMensalRoute,

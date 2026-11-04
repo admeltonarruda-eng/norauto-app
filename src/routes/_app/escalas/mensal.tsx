@@ -101,7 +101,7 @@ function Page() {
               <tr>
                 <th className="sticky left-0 z-10 min-w-48 bg-card p-1 text-left">Motorista</th>
                 {dias.map((d) => <th key={d} className={`min-w-7 p-0.5 text-center font-normal ${diaSemana(d) === 0 ? "text-destructive" : "text-muted-foreground"}`}><div>{SEMANA_CURTA[diaSemana(d)].slice(0, 1)}</div><div className="font-semibold">{d.slice(8)}</div></th>)}
-                <th className="p-1">Trab.</th><th className="p-1">Folgas</th><th className="p-1">Horas</th><th className="p-1 print:hidden">Lei</th>
+                <th className="p-1">Trab.</th><th className="p-1">Folgas</th><th className="p-1" title="Sábados + domingos trabalhados no mês (rodízio de fim de semana)">Fins sem.</th><th className="p-1">Horas</th><th className="p-1 print:hidden">Lei</th>
               </tr>
             </thead>
             <tbody>
@@ -114,7 +114,7 @@ function Page() {
                     <tr key={`g-${e.contract_id}`} className="border-t-2 border-border">
                       <td className="sticky left-0 z-10 bg-secondary p-1 font-semibold">{nomeContrato.get(e.contract_id)}</td>
                       {cobertura!.map((n, i) => <td key={i} className="bg-secondary p-0.5 text-center text-muted-foreground" title="Motoristas trabalhando">{n}</td>)}
-                      <td colSpan={4} className="bg-secondary p-1 text-[10px] text-muted-foreground">trabalhando no dia</td>
+                      <td colSpan={5} className="bg-secondary p-1 text-[10px] text-muted-foreground">trabalhando no dia</td>
                     </tr>
                   ),
                   <tr key={e.id} className="border-t border-border">
@@ -141,6 +141,7 @@ function Page() {
                     ))}
                     <td className="p-1 text-center font-semibold">{res.trabalhados}</td>
                     <td className="p-1 text-center">{res.folgas}</td>
+                    <td className="p-1 text-center" title={`${res.sabadosTrabalhados} sábado(s) · ${res.domingosTrabalhados} domingo(s)`}>{res.sabadosTrabalhados + res.domingosTrabalhados}</td>
                     <td className="p-1 text-center">{res.horas ? `${res.horas}h` : "—"}</td>
                     <td className="p-1 print:hidden" title={al.map((a) => a.titulo).join("\n")}><NivelBadge nivel={nivelMaximo(al)} /></td>
                   </tr>,
