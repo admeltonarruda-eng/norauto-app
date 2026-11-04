@@ -74,7 +74,7 @@ function Page() {
     const { id: _id, situacao: _s, aprovado_em: _a, ...resto } = atual as typeof atual & Record<string, unknown>;
     const base = Object.fromEntries(Object.entries(resto).filter(([k]) => !["aprovado_por", "created_at", "updated_at", "created_by"].includes(k)));
     const { data, error } = await supabase.from("frota_modelos")
-      .insert({ ...(base as never), versao: `${atual.versao ?? ""} (cópia)`.trim() })
+      .insert({ ...(base as Record<string, unknown>), versao: `${atual.versao ?? ""} (cópia)`.trim() } as never)
       .select("id").single();
     if (error) return toast.error(error.message);
     if (pecasAtual.length) {
