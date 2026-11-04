@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -77,6 +77,20 @@ function Page() {
       setLendo(false);
     }
   }
+
+  // casa grupos com contratos também quando a lista de contratos chega depois da leitura
+  useEffect(() => {
+    if (!contratos.data || !linhas.length) return;
+    setMapaContrato((m) => {
+      const n = { ...m };
+      for (const g of new Set(linhas.map((l) => l.grupo))) {
+        if (n[g]) continue;
+        const c = casarContrato(g, contratos.data);
+        if (c) n[g] = c.id;
+      }
+      return n;
+    });
+  }, [contratos.data, linhas]);
 
   const grupos = useMemo(() => {
     const m = new Map<string, { l: Linha; i: number }[]>();
