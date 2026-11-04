@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,7 +56,7 @@ function Page() {
     setSalvando(o.padrao);
     const rows = o.escalas.map((e, i) => ({
       contract_id: contrato, motorista: `Motorista ${i + 1} — a definir`, funcao: "Motorista", veiculo: veiculo || null, rota: rota || null,
-      tipo: o.padrao === "5x2" ? "adm" : "turno", padrao: e.padrao, data_base: e.data_base, folgas_semana: e.folgas_semana, horarios: e.horarios,
+      tipo: o.padrao === "5x2" ? "adm" : "turno", padrao: e.padrao, data_base: e.data_base, folgas_semana: e.folgas_semana, horarios: e.horarios as unknown as Json,
       convencao_coletiva: e.convencao_coletiva, inicio, observacoes: `Gerada em "Montar escala legal" (${DIAS[dias]}, ${postos} posto(s)).`,
     }));
     const { error } = await supabase.from("escalas").insert(rows);

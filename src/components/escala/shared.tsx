@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Info, Plus, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +34,7 @@ export function useEscalas() {
     queryFn: async () => {
       const { data, error } = await supabase.from("escalas").select("*").order("motorista");
       if (error) throw error;
-      return (data ?? []).map((e) => ({ ...e, horarios: (Array.isArray(e.horarios) ? e.horarios : []) as Segmento[] })) as Escala[];
+      return (data ?? []).map((e) => ({ ...e, horarios: (Array.isArray(e.horarios) ? e.horarios : []) as unknown as Segmento[] })) as Escala[];
     },
   });
 }
@@ -187,7 +188,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
     const row = {
       contract_id: f.contract_id, colaborador_id: f.colaborador_id || null, motorista: f.motorista.trim(), funcao: f.funcao || "Motorista",
       veiculo: f.veiculo || null, placa: f.placa ? f.placa.toUpperCase() : null, rota: f.rota || null, tipo: f.tipo, padrao: f.padrao,
-      data_base: f.data_base, folgas_semana: base.folgas_semana, horarios: f.horarios.filter((s) => s.inicio && s.fim), convencao_coletiva: f.convencao_coletiva,
+      data_base: f.data_base, folgas_semana: base.folgas_semana, horarios: f.horarios.filter((s) => s.inicio && s.fim) as unknown as Json, convencao_coletiva: f.convencao_coletiva,
       inicio: f.inicio || null, fim: f.fim || null, ativo: f.ativo, observacoes: f.observacoes || null,
     };
     const { error } = escala ? await supabase.from("escalas").update(row).eq("id", escala.id) : await supabase.from("escalas").insert(row);

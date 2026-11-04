@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,7 +116,7 @@ function Page() {
       return {
         contract_id: mapaContrato[l.grupo], colaborador_id: c?.id ?? null, motorista: l.motorista, funcao: c?.funcao || "Motorista",
         veiculo: l.veiculo, placa: l.placa, rota: l.rota, tipo: l.tipo, padrao: l.padrao, data_base: l.data_base, folgas_semana: l.folgas_semana,
-        horarios: l.horarios, convencao_coletiva: false, inicio, observacoes: `Importada de ${arquivo}${l.declarado && l.declarado !== l.padrao ? ` (planilha dizia ${l.declarado.toUpperCase()})` : ""}.`,
+        horarios: l.horarios as unknown as Json, convencao_coletiva: false, inicio, observacoes: `Importada de ${arquivo}${l.declarado && l.declarado !== l.padrao ? ` (planilha dizia ${l.declarado.toUpperCase()})` : ""}.`,
       };
     });
     const { error } = await supabase.from("escalas").insert(rows);
