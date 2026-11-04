@@ -134,6 +134,13 @@
       "when": 1793798621073,
       "tag": "0018_frota_vida_util_pecas",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793799942070,
+      "tag": "0019_frota_anexo_oficial_assinatura",
+      "breakpoints": true
     }
   ]
 }

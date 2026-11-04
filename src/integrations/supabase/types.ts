@@ -1507,40 +1507,67 @@ export type Database = {
       }
       contrato_frota_documentos: {
         Row: {
+          assinado_em: string | null
+          assinado_por: string | null
+          assinatura_imagem: string | null
+          assinatura_ip: string | null
+          assinatura_user_agent: string | null
+          codigo_verificacao: string | null
           conteudo: Json
           contract_id: string
           emitido_em: string
           emitido_por: string | null
+          hash_sha256: string | null
           id: string
           local_emissao: string | null
           minuta: boolean
+          modelo_id: string | null
           numero: string
+          oficial: boolean
           signatario_cargo: string | null
           signatario_nome: string | null
           versao: number
         }
         Insert: {
+          assinado_em?: string | null
+          assinado_por?: string | null
+          assinatura_imagem?: string | null
+          assinatura_ip?: string | null
+          assinatura_user_agent?: string | null
+          codigo_verificacao?: string | null
           conteudo: Json
           contract_id: string
           emitido_em?: string
           emitido_por?: string | null
+          hash_sha256?: string | null
           id?: string
           local_emissao?: string | null
           minuta?: boolean
+          modelo_id?: string | null
           numero: string
+          oficial?: boolean
           signatario_cargo?: string | null
           signatario_nome?: string | null
           versao: number
         }
         Update: {
+          assinado_em?: string | null
+          assinado_por?: string | null
+          assinatura_imagem?: string | null
+          assinatura_ip?: string | null
+          assinatura_user_agent?: string | null
+          codigo_verificacao?: string | null
           conteudo?: Json
           contract_id?: string
           emitido_em?: string
           emitido_por?: string | null
+          hash_sha256?: string | null
           id?: string
           local_emissao?: string | null
           minuta?: boolean
+          modelo_id?: string | null
           numero?: string
+          oficial?: boolean
           signatario_cargo?: string | null
           signatario_nome?: string | null
           versao?: number
@@ -1551,6 +1578,13 @@ export type Database = {
             columns: ["contract_id"]
             isOneToOne: false
             referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contrato_frota_documentos_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "frota_modelos"
             referencedColumns: ["id"]
           },
         ]
