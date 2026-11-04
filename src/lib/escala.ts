@@ -180,16 +180,17 @@ export function jornada(horarios: Segmento[]): Jornada | null {
 }
 
 // ---------- resumo ----------
-export interface Resumo { trabalhados: number; folgas: number; ferias: number; afastamentos: number; domingosTrabalhados: number; domingosFolga: number; horas: number }
+export interface Resumo { trabalhados: number; folgas: number; ferias: number; afastamentos: number; domingosTrabalhados: number; domingosFolga: number; sabadosTrabalhados: number; horas: number }
 export function resumir(dias: Dia[], horarios: Segmento[]): Resumo {
   const j = jornada(horarios);
-  const r: Resumo = { trabalhados: 0, folgas: 0, ferias: 0, afastamentos: 0, domingosTrabalhados: 0, domingosFolga: 0, horas: 0 };
+  const r: Resumo = { trabalhados: 0, folgas: 0, ferias: 0, afastamentos: 0, domingosTrabalhados: 0, domingosFolga: 0, sabadosTrabalhados: 0, horas: 0 };
   for (const d of dias) {
     if (!d.status) continue;
     const dom = diaSemana(d.data) === 0;
     if (TRABALHA.includes(d.status)) {
       r.trabalhados++;
       if (dom) r.domingosTrabalhados++;
+      if (diaSemana(d.data) === 6) r.sabadosTrabalhados++;
     } else if (d.status === "F") {
       r.folgas++;
       if (dom) r.domingosFolga++;
@@ -630,4 +631,121 @@ export function dimensionarCenario(p: PedidoDimensionamento, c: CenarioJornada):
 
 export function dimensionarEquipe(p: PedidoDimensionamento, cenarios: CenarioJornada[] = CENARIOS_JORNADA): ResultadoCenario[] {
   return cenarios.map((c) => dimensionarCenario(p, c));
+}
+
+// ---------- escala diária de serviço (quadro do dia, turnos, coberturas) ----------
+export type Turno = "manha" | "tarde" | "noite" | "sem_horario";
+export const TURNO_LABEL: Record<Turno, string> = { manha: "1º turno · manhã", tarde: "2º turno · tarde", noite: "3º turno · noite", sem_horario: "Sem horário definido" };
+const ORDEM_TURNO: Turno[] = ["manha", "tarde", "noite", "sem_horario"];
+
+/** Turno pelo horário de início: 04h–11h59 manhã, 12h–17h59 tarde, resto noite. */
+export function turnoDe(h: Segmento[]): Turno {
+  const j = jornada(h);
+  if (!j) return "sem_horario";
+  const m = j.inicio % 1440;
+  if (m >= 240 && m < 720) return "manha";
+  if (m >= 720 && m < 1080) return "tarde";
+  return "noite";
+}
+
+/** Marca no ajuste "trabalho extra" qual escala o substituto está cobrindo. */
+export const marcaCobertura = (escalaId: string, texto: string) => `[cobre:${escalaId}] ${texto}`.trim();
+export const lerCobertura = (obs?: string | null) => /^\[cobre:([^\]]+)\]/.exec(obs ?? "")?.[1] ?? null;
+
+export interface EscalaDia extends EscalaBase {
+  id: string;
+  contract_id: string;
+  motorista: string;
+  rota?: string | null;
+  placa?: string | null;
+  veiculo?: string | null;
+  ativo?: boolean;
+}
+export interface LinhaDia<E extends EscalaDia = EscalaDia> { escala: E; status: Status; ajuste: Ajuste | null; cobre: E | null }
+export interface Descoberta<E extends EscalaDia = EscalaDia> { escala: E; status: Status; motivo: string; cobertoPor: E | null }
+export interface QuadroDia<E extends EscalaDia = EscalaDia> {
+  data: string;
+  turnos: { turno: Turno; linhas: LinhaDia<E>[] }[];
+  descobertas: Descoberta<E>[];
+  diversos: { folga: E[]; ferias: E[]; afastamento: E[]; treinamento: E[]; disposicao: E[] };
+  total: { trabalhando: number; descobertas: number; cobertas: number };
+}
+
+const statusNoDia = (e: EscalaBase, data: string, aj: Ajuste[]) => gerarDias(e, data, data, aj)[0];
+
+/** Monta a escala do dia a partir das escalas cadastradas e dos ajustes. */
+export function montarDia<E extends EscalaDia>(escalas: E[], ajustesPor: Map<string, Ajuste[]>, data: string): QuadroDia<E> {
+  const porId = new Map(escalas.map((e) => [e.id, e]));
+  const linhas: LinhaDia<E>[] = [];
+  const diversos: QuadroDia<E>["diversos"] = { folga: [], ferias: [], afastamento: [], treinamento: [], disposicao: [] };
+  const cobertoPor = new Map<string, E>();
+  const ausentes: { e: E; s: Status }[] = [];
+  for (const e of escalas) {
+    if (e.ativo === false) continue;
+    const aj = ajustesPor.get(e.id) ?? [];
+    const dia = statusNoDia(e, data, aj);
+    if (!dia.status) continue;
+    const ajuste = aj.find((a) => a.data === data) ?? null;
+    const s = dia.status;
+    if (s === "T" || s === "EX") {
+      const alvo = lerCobertura(ajuste?.observacao);
+      const cobre = alvo ? porId.get(alvo) ?? null : null;
+      if (cobre) cobertoPor.set(cobre.id, e);
+      linhas.push({ escala: e, status: s, ajuste, cobre });
+    } else if (s === "D") diversos.disposicao.push(e);
+    else {
+      if (s === "F") diversos.folga.push(e);
+      else if (s === "FE") diversos.ferias.push(e);
+      else if (s === "AF") diversos.afastamento.push(e);
+      else if (s === "TR") diversos.treinamento.push(e);
+      // Só descobre a rota quem deveria trabalhar pelo padrão e saiu por ajuste.
+      if (dia.ajuste && statusPadrao(e, data) === "T") ausentes.push({ e, s });
+    }
+  }
+  const descobertas = ausentes.map(({ e, s }) => ({ escala: e, status: s, motivo: STATUS_LABEL[s], cobertoPor: cobertoPor.get(e.id) ?? null }));
+  const chave = (l: LinhaDia<E>) => {
+    const j = jornada(l.escala.horarios);
+    return `${pad(j ? Math.floor((j.inicio % 1440) / 60) : 99)}${(l.escala.rota ?? "").padStart(6, "0")}${l.escala.motorista}`;
+  };
+  const turnos = ORDEM_TURNO.map((turno) => ({
+    turno,
+    linhas: linhas.filter((l) => turnoDe(l.escala.horarios) === turno).sort((a, b) => chave(a).localeCompare(chave(b), "pt-BR", { numeric: true })),
+  })).filter((t) => t.linhas.length);
+  const ord = (l: E[]) => l.sort((a, b) => a.motorista.localeCompare(b.motorista));
+  (Object.values(diversos) as E[][]).forEach(ord);
+  return {
+    data,
+    turnos,
+    descobertas,
+    diversos,
+    total: { trabalhando: linhas.length, descobertas: descobertas.filter((d) => !d.cobertoPor).length, cobertas: descobertas.filter((d) => d.cobertoPor).length },
+  };
+}
+
+/** Dias trabalhados seguidos imediatamente antes da data. */
+export function seguidosAntes(e: EscalaBase, data: string, aj: Ajuste[] = []): number {
+  const dias = gerarDias(e, somarDias(data, -7), somarDias(data, -1), aj);
+  let n = 0;
+  for (let i = dias.length - 1; i >= 0 && dias[i].status && TRABALHA.includes(dias[i].status as Status); i--) n++;
+  return n;
+}
+
+export interface Substituto<E extends EscalaDia = EscalaDia> { escala: E; status: Status; seguidos: number; mesmoTurno: boolean }
+
+/**
+ * Quem pode cobrir a escala ausente no dia: mesmo contrato, de folga pelo
+ * padrão ou sob demanda (nunca férias/afastamento/treinamento), sem passar de
+ * 6 dias seguidos (CLT art. 67). Sob demanda primeiro, depois quem trabalhou menos.
+ */
+export function substitutos<E extends EscalaDia>(escalas: E[], ajustesPor: Map<string, Ajuste[]>, data: string, ausente: E): Substituto<E>[] {
+  const turno = turnoDe(ausente.horarios);
+  return escalas
+    .filter((e) => e.id !== ausente.id && e.contract_id === ausente.contract_id && e.ativo !== false)
+    .map((e) => {
+      const aj = ajustesPor.get(e.id) ?? [];
+      const s = statusNoDia(e, data, aj).status;
+      return { escala: e, status: s as Status, seguidos: seguidosAntes(e, data, aj), mesmoTurno: turnoDe(e.horarios) === turno };
+    })
+    .filter((c) => (c.status === "F" || c.status === "D") && c.seguidos < 6)
+    .sort((a, b) => Number(b.status === "D") - Number(a.status === "D") || Number(b.mesmoTurno) - Number(a.mesmoTurno) || a.seguidos - b.seguidos || a.escala.motorista.localeCompare(b.escala.motorista));
 }
