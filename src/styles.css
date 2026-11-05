@@ -283,4 +283,8 @@
   .peer[data-side][data-variant] {
     display: none !important;
   }
+  /* Selo "Edit with Lovable" e outros iframes não pertencem ao documento impresso. */
+  iframe {
+    display: none !important;
+  }
 }
