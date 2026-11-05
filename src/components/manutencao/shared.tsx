@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useContratos } from "@/components/sgg/shared";
 import { useFilial } from "@/hooks/use-filial";
 import { cn } from "@/lib/utils";
-import { SITUACAO_LABEL, type Plano, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
+import { SITUACAO_LABEL, textoNorauto, type Plano, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
 
 export const PODE_VER = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
 
@@ -35,7 +35,13 @@ export function usePlanos() {
     queryFn: async () => {
       const { data, error } = await supabase.from("manut_planos").select("*, itens:manut_plano_itens(*)").order("ordem");
       if (error) throw error;
-      return ((data ?? []) as unknown as PlanoRow[]).map((p) => ({ ...p, itens: [...p.itens].sort((a, b) => a.ordem - b.ordem) }));
+      return ((data ?? []) as unknown as PlanoRow[]).map((p) => ({
+        ...p,
+        nome: textoNorauto(p.nome),
+        fonte: p.fonte ? textoNorauto(p.fonte) : null,
+        observacoes: p.observacoes ? textoNorauto(p.observacoes) : null,
+        itens: [...p.itens].sort((a, b) => a.ordem - b.ordem).map((i) => ({ ...i, descricao: textoNorauto(i.descricao) })),
+      }));
     },
   });
 }
@@ -77,18 +83,19 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
   const qc = useQueryClient();
   const contratos = useContratos();
   const { permitidas } = useFilial();
+  const filialPadraoId = permitidas[0]?.id ?? "";
   const [f, setF] = useState<VeicForm | null>(null);
   const [salvando, setSalvando] = useState(false);
   useEffect(() => {
     if (!open) return;
     setF({
       placa: veiculo?.placa ?? "", modelo: veiculo?.modelo ?? "", tipo: veiculo?.tipo ?? "Ônibus",
-      contract_id: veiculo?.contract_id ?? "", filial_id: veiculo?.filial_id ?? permitidas[0]?.id ?? "",
+      contract_id: veiculo?.contract_id ?? "", filial_id: veiculo?.filial_id ?? filialPadraoId,
       km_inicial: String(veiculo?.km_inicial ?? 0), km_atual: String(veiculo?.km_atual ?? 0),
       zero_km: veiculo?.zero_km ?? false, cambio: veiculo?.cambio ?? "mineral",
       acessibilidade: veiculo?.acessibilidade ?? false, padrao_cattani: veiculo?.padrao_cattani ?? false,
     });
-  }, [open, veiculo, permitidas]);
+  }, [open, veiculo, filialPadraoId]);
   if (!f) return null;
   const set = (p: Partial<VeicForm>) => setF({ ...f, ...p });
   const salvar = async () => {
@@ -132,7 +139,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
           <div><Label>Hodômetro atual</Label><Input type="number" value={f.km_atual} onChange={(e) => set({ km_atual: e.target.value })} /></div>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.zero_km} onCheckedChange={(v) => set({ zero_km: !!v })} />Chegou 0 km (faz MA)</label>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.acessibilidade} onCheckedChange={(v) => set({ acessibilidade: !!v })} />Tem acessibilidade</label>
-          <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.padrao_cattani} onCheckedChange={(v) => set({ padrao_cattani: !!v })} />Padrão Cattani</label>
+          <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.padrao_cattani} onCheckedChange={(v) => set({ padrao_cattani: !!v })} />Padrão Norauto</label>
         </div>
         <DialogFooter><Button onClick={salvar} disabled={salvando}>Salvar</Button></DialogFooter>
       </DialogContent>

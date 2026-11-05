@@ -1,5 +1,10 @@
 // Regras do plano de manutenção (browser-safe, sem dependências).
 
+/** Identidade exibida; os registros e arquivos originais permanecem intactos. */
+export function textoNorauto(texto: string): string {
+  return texto.replace(/cattani/gi, "Norauto");
+}
+
 export type Condicao = "todos" | "zero_km" | "cambio_mineral" | "cambio_zf" | "acessibilidade" | "cattani";
 
 export type Plano = {
@@ -111,7 +116,7 @@ export const SITUACAO_LABEL: Record<SituacaoPlano, string> = {
 
 export const CONDICAO_LABEL: Record<Condicao, string> = {
   todos: "Todos os veículos", zero_km: "Veículos 0 km (uma vez)", cambio_mineral: "Câmbio com óleo mineral",
-  cambio_zf: "Câmbio ZF (sintético)", acessibilidade: "Com sistema de acessibilidade", cattani: "Padrão Cattani",
+  cambio_zf: "Câmbio ZF (sintético)", acessibilidade: "Com sistema de acessibilidade", cattani: "Padrão Norauto",
 };
 
 export const fmtKm = (n: number | null | undefined) => (n == null ? "—" : `${n.toLocaleString("pt-BR")} km`);

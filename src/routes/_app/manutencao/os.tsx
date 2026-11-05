@@ -17,7 +17,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { useContratos } from "@/components/sgg/shared";
 import { STATUS_OS, useOrdens, useVeiculos, type OsRow, type VeiculoRow } from "@/components/manutencao/shared";
-import { fmtKm } from "@/lib/manutencao";
+import { fmtKm, textoNorauto } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/_app/manutencao/os")({
   component: Page,
@@ -79,7 +79,8 @@ function OsDialog({ os, veiculo, onClose }: { os: OsRow | null; veiculo: Veiculo
     queryKey: ["manut-os-itens", os?.id],
     enabled: !!os,
     queryFn: async () => {
-      const { data, error } = await supabase.from("manut_os_itens").select("*").eq("os_id", os!.id).order("ordem");
+      if (!os) return [];
+      const { data, error } = await supabase.from("manut_os_itens").select("*").eq("os_id", os.id).order("ordem");
       if (error) throw error;
       return (data ?? []) as ItemOs[];
     },
@@ -128,14 +129,14 @@ function OsDialog({ os, veiculo, onClose }: { os: OsRow | null; veiculo: Veiculo
           <div><span className="text-muted-foreground">Km abertura:</span> {fmtKm(os.km_abertura)}</div>
           <div><span className="text-muted-foreground">Checklist:</span> {feitos}/{lista.length}</div>
         </div>
-        {os.descricao && <p className="text-sm"><b>Serviço:</b> {os.descricao}</p>}
+        {os.descricao && <p className="text-sm"><b>Serviço:</b> {textoNorauto(os.descricao)}</p>}
         <div className="space-y-1">
           {lista.map((i, idx) => (
             <div key={i.id}>
               {(idx === 0 || lista[idx - 1].plano_codigo !== i.plano_codigo) && <div className="mt-2 text-xs font-bold uppercase text-primary">{i.plano_codigo}</div>}
               <label className="flex items-start gap-2 text-sm">
                 <Checkbox checked={i.feito} disabled={fechada} onCheckedChange={(v) => marcar(i, !!v)} className="mt-0.5" />
-                <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span><span>{i.descricao}</span>
+                <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span><span>{textoNorauto(i.descricao)}</span>
               </label>
             </div>
           ))}

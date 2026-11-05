@@ -62,7 +62,7 @@ function Page() {
               <TableCell className="text-sm">{v.modelo ?? "—"}</TableCell>
               <TableCell className="text-sm">{nomeContrato.get(v.contract_id ?? "") ?? "—"}</TableCell>
               <TableCell className="text-xs text-muted-foreground">
-                {[v.cambio === "zf" ? "Câmbio ZF" : v.cambio === "mineral" ? "Câmbio mineral" : "Câmbio outro", v.zero_km && "0 km", v.acessibilidade && "Acessibilidade", v.padrao_cattani && "Cattani"].filter(Boolean).join(" · ")}
+                {[v.cambio === "zf" ? "Câmbio ZF" : v.cambio === "mineral" ? "Câmbio mineral" : "Câmbio outro", v.zero_km && "0 km", v.acessibilidade && "Acessibilidade", v.padrao_cattani && "Norauto"].filter(Boolean).join(" · ")}
               </TableCell>
               <TableCell className="text-sm">{fmtKm(v.km_atual)}</TableCell>
               <TableCell>

@@ -1,6 +1,7 @@
 # Project engineering rules
 
 - Maintenance plan imports retain source filenames and technical discrepancies in `manut_planos.fonte`/`observacoes`; ambiguous or overlapping variants remain inactive until validated — receiving a checklist must not automatically change vehicle schedules.
+- Maintenance screens and printouts normalize legacy branding through `textoNorauto` without renaming database keys or modifying imported provenance and historical snapshots — presentation changes must not change maintenance applicability or audit evidence.
 
 - `src/lib/` has its own `AGENTS.md` (import, BM, revenue, balance and SGG module rules) — read it before changing files there.
 
