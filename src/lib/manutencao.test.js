@@ -42,4 +42,11 @@ describe("plano de manutenção", () => {
     expect(preverVeiculo([ZF], V({ cambio: "mineral" }), []).length).toBe(0);
     expect(preverVeiculo([ZF], V({ cambio: "zf" }), []).length).toBe(1);
   });
+  for (const [codigo, km] of [["CTT25", 25000], ["CTT1500", 1500], ["LUB5", 5000], ["LUBMIC", 20000], ["M1MIC", 25000], ["M2MIC", 75000], ["LAMIC", 45000]]) {
+    test(`${codigo}: intervalo recebido de ${km} km, inativo não gera previsão`, () => {
+      const plano = P(codigo, km, { ativo: false });
+      expect(preverVeiculo([plano], V({ km_atual: 100000 }), [])).toEqual([]);
+      expect(preverPlano({ ...plano, ativo: true }, V(), []).proximoKm).toBe(km);
+    });
+  }
 });

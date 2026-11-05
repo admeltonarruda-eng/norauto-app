@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Cadastrar planos de manutenção 303–309, conferir divergências e validar a consulta no sistema.
+
 - [x] Etapa 1: cadastro completo (campos de contrato, frentes de faturamento, importação das 62 linhas, divergências)
 - [x] Etapa 2: controle mensal de faturamento (ciclos, status automático, ligação com medição aprovada)
 - [x] Etapa 3: confiabilidade (aprovações travadas no banco, histórico de status, regra financeira única, erros visíveis, troca de perfil atômica)

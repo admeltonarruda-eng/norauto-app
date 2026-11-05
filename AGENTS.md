@@ -1,5 +1,7 @@
 # Project engineering rules
 
+- Maintenance plan imports retain source filenames and technical discrepancies in `manut_planos.fonte`/`observacoes`; ambiguous or overlapping variants remain inactive until validated — receiving a checklist must not automatically change vehicle schedules.
+
 - `src/lib/` has its own `AGENTS.md` (import, BM, revenue, balance and SGG module rules) — read it before changing files there.
 
 - Contracts store the client company in `contratada`/`cnpj` and the signing Norauto entity in `empresa_norauto`; indeterminate-term contracts use `prazo_indeterminado` with a far-future `data_vencimento` and are excluded from timelines — keeps every screen showing the client name without breaking the required end date.

@@ -17,7 +17,7 @@ import { SITUACAO_LABEL, type Plano, type SituacaoPlano, type VeiculoManut } fro
 
 export const PODE_VER = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
 
-export type PlanoRow = Plano & { id: string; numero_plano: number | null; ordem: number; itens: ItemPlano[] };
+export type PlanoRow = Plano & { id: string; numero_plano: number | null; ordem: number; fonte: string | null; observacoes: string | null; itens: ItemPlano[] };
 export type ItemPlano = { id: string; ordem: number; codigo: string | null; descricao: string; acao: string; exige_hodometro: boolean };
 export type VeiculoRow = VeiculoManut & {
   id: string; placa: string; modelo: string | null; tipo: string | null; contract_id: string | null; filial_id: string | null;

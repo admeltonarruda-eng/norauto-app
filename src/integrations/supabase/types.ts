@@ -2261,10 +2261,12 @@ export type Database = {
           codigo: string
           condicao: string
           created_at: string
+          fonte: string | null
           id: string
           intervalo_km: number
           nome: string
           numero_plano: number | null
+          observacoes: string | null
           ordem: number
           unica_vez: boolean
           updated_at: string
@@ -2275,10 +2277,12 @@ export type Database = {
           codigo: string
           condicao?: string
           created_at?: string
+          fonte?: string | null
           id?: string
           intervalo_km: number
           nome: string
           numero_plano?: number | null
+          observacoes?: string | null
           ordem?: number
           unica_vez?: boolean
           updated_at?: string
@@ -2289,10 +2293,12 @@ export type Database = {
           codigo?: string
           condicao?: string
           created_at?: string
+          fonte?: string | null
           id?: string
           intervalo_km?: number
           nome?: string
           numero_plano?: number | null
+          observacoes?: string | null
           ordem?: number
           unica_vez?: boolean
           updated_at?: string

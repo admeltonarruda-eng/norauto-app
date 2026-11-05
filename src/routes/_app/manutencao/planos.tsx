@@ -63,8 +63,13 @@ function Page() {
                   {p.abre_junto_com ? ` · na mesma O.S. do ${p.abre_junto_com}` : ""}
                 </div>
               </div>
-              {podeEditar ? <Switch checked={p.ativo} onCheckedChange={(v) => toggle(p.id, v)} /> : !p.ativo && <Badge variant="outline">Inativo</Badge>}
+              <div className="flex shrink-0 items-center gap-2">
+                {!p.ativo && <Badge variant="outline">Inativo</Badge>}
+                {podeEditar && <Switch aria-label={`Ativar plano ${p.codigo}`} checked={p.ativo} onCheckedChange={(v) => toggle(p.id, v)} />}
+              </div>
             </div>
+            {p.fonte && <p className="break-words text-xs text-muted-foreground">Origem: {p.fonte}</p>}
+            {p.observacoes && <p className="text-sm text-warning">{p.observacoes}</p>}
             <ol className="space-y-1 text-sm">
               {p.itens.map((i) => (
                 <li key={i.id} className="flex gap-2">
