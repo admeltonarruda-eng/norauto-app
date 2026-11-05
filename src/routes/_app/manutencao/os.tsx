@@ -119,7 +119,7 @@ function OsDialog({ os, veiculo, onClose }: { os: OsRow | null; veiculo: Veiculo
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto print:max-h-none print:max-w-none print:border-0 print:shadow-none">
+      <DialogContent className="max-h-[90vh] max-w-3xl sm:max-w-3xl overflow-y-auto print:max-h-none print:max-w-none print:border-0 print:shadow-none">
         <ReportLogosHeader sempreVisivel cnpj={contrato?.cnpj} nome={contrato?.contratada} titulo={`Ordem de serviço nº ${os.numero}`}
           subtitulo={`${veiculo?.placa ?? ""} ${veiculo?.modelo ?? ""} · ${os.planos.join(" + ") || "Corretiva"} · ${STATUS_OS[os.status]}`} />
         <DialogHeader className="print:hidden"><DialogTitle className="sr-only">O.S. {os.numero}</DialogTitle></DialogHeader>
