@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, Printer } from "lucide-react";
+import { ReportLogosHeader } from "@/components/ClientLogo";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -37,6 +38,12 @@ function Page() {
   const podeEditar = usePodeEditar();
   const qc = useQueryClient();
   const [novo, setNovo] = useState(false);
+  const [soAtivos, setSoAtivos] = useState(false);
+  const [soPlano, setSoPlano] = useState<string | null>(null);
+  const imprimir = (id: string | null, ativos = false) => {
+    setSoPlano(id); setSoAtivos(ativos);
+    setTimeout(() => { window.print(); setSoPlano(null); setSoAtivos(false); }, 50);
+  };
   if (planos.error) return <QueryErrorCard error={planos.error} onRetry={() => planos.refetch()} />;
 
   const toggle = async (id: string, ativo: boolean) => {
@@ -47,15 +54,21 @@ function Page() {
 
   return (
     <div className="space-y-3">
-      <Card className="p-4 text-sm text-muted-foreground">
+      <ReportLogosHeader titulo="Planos de manutenção preventiva"
+        subtitulo={`Emitido em ${new Date().toLocaleDateString("pt-BR")}${soAtivos ? " · somente planos ativos" : ""}`} />
+      <Card className="p-4 text-sm text-muted-foreground print:border-0 print:p-0">
         Uso severo misto (plano geral Norauto): MA uma única vez aos 10.000 km no veículo 0 km; M1 a cada 25.000 km; M2 a cada 75.000 km,
         executado na mesma visita do M1. Óleo de diferencial (OT): planos de 60.000 km e 20.000 km (micro-ônibus) cadastrados,
         desativados até validar aplicação e intervalo no manual do fabricante.
       </Card>
-      {podeEditar && <div className="flex justify-end"><Button onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Novo plano</Button></div>}
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="flex flex-wrap justify-end gap-2 print:hidden">
+        <Button variant="outline" onClick={() => imprimir(null)}><Printer className="mr-1 h-4 w-4" />Imprimir todos</Button>
+        <Button variant="outline" onClick={() => imprimir(null, true)}><Printer className="mr-1 h-4 w-4" />Imprimir ativos</Button>
+        {podeEditar && <Button onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Novo plano</Button>}
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2 print:block print:space-y-3">
         {(planos.data ?? []).map((p) => (
-          <Card key={p.id} className="p-4 space-y-2">
+          <Card key={p.id} className={`p-4 space-y-2 print:break-inside-avoid print:shadow-none ${(soPlano && soPlano !== p.id) || (soAtivos && !p.ativo) ? "print:hidden" : ""}`}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="font-bold">{p.codigo} — {p.nome}</div>
@@ -66,7 +79,8 @@ function Page() {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {!p.ativo && <Badge variant="outline">Inativo</Badge>}
-                {podeEditar && <Switch aria-label={`Ativar plano ${p.codigo}`} checked={p.ativo} onCheckedChange={(v) => toggle(p.id, v)} />}
+                <Button size="icon" variant="ghost" className="h-8 w-8 print:hidden" aria-label={`Imprimir plano ${p.codigo}`} onClick={() => imprimir(p.id)}><Printer className="h-4 w-4" /></Button>
+                {podeEditar && <Switch className="print:hidden" aria-label={`Ativar plano ${p.codigo}`} checked={p.ativo} onCheckedChange={(v) => toggle(p.id, v)} />}
               </div>
             </div>
             {p.fonte && <p className="break-words text-xs text-muted-foreground">Origem: {p.fonte}</p>}
