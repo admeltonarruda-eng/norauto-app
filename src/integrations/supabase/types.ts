@@ -2104,6 +2104,276 @@ export type Database = {
           },
         ]
       }
+      manut_os: {
+        Row: {
+          aberta_em: string
+          concluida_em: string | null
+          created_at: string
+          created_by: string | null
+          descricao: string | null
+          id: string
+          km_abertura: number | null
+          km_fechamento: number | null
+          lider: string | null
+          mecanico: string | null
+          numero: number
+          observacoes: string | null
+          planos: string[]
+          status: string
+          tipo: string
+          updated_at: string
+          veiculo_id: string
+        }
+        Insert: {
+          aberta_em?: string
+          concluida_em?: string | null
+          created_at?: string
+          created_by?: string | null
+          descricao?: string | null
+          id?: string
+          km_abertura?: number | null
+          km_fechamento?: number | null
+          lider?: string | null
+          mecanico?: string | null
+          numero?: never
+          observacoes?: string | null
+          planos?: string[]
+          status?: string
+          tipo?: string
+          updated_at?: string
+          veiculo_id: string
+        }
+        Update: {
+          aberta_em?: string
+          concluida_em?: string | null
+          created_at?: string
+          created_by?: string | null
+          descricao?: string | null
+          id?: string
+          km_abertura?: number | null
+          km_fechamento?: number | null
+          lider?: string | null
+          mecanico?: string | null
+          numero?: never
+          observacoes?: string | null
+          planos?: string[]
+          status?: string
+          tipo?: string
+          updated_at?: string
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_os_itens: {
+        Row: {
+          acao: string
+          codigo: string | null
+          descricao: string
+          feito: boolean
+          id: string
+          observacao: string | null
+          ordem: number
+          os_id: string
+          plano_codigo: string | null
+        }
+        Insert: {
+          acao?: string
+          codigo?: string | null
+          descricao: string
+          feito?: boolean
+          id?: string
+          observacao?: string | null
+          ordem?: number
+          os_id: string
+          plano_codigo?: string | null
+        }
+        Update: {
+          acao?: string
+          codigo?: string | null
+          descricao?: string
+          feito?: boolean
+          id?: string
+          observacao?: string | null
+          ordem?: number
+          os_id?: string
+          plano_codigo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_itens_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_plano_itens: {
+        Row: {
+          acao: string
+          codigo: string | null
+          descricao: string
+          exige_hodometro: boolean
+          id: string
+          ordem: number
+          plano_id: string
+        }
+        Insert: {
+          acao?: string
+          codigo?: string | null
+          descricao: string
+          exige_hodometro?: boolean
+          id?: string
+          ordem?: number
+          plano_id: string
+        }
+        Update: {
+          acao?: string
+          codigo?: string | null
+          descricao?: string
+          exige_hodometro?: boolean
+          id?: string
+          ordem?: number
+          plano_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_plano_itens_plano_id_fkey"
+            columns: ["plano_id"]
+            isOneToOne: false
+            referencedRelation: "manut_planos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_planos: {
+        Row: {
+          abre_junto_com: string | null
+          ativo: boolean
+          codigo: string
+          condicao: string
+          created_at: string
+          id: string
+          intervalo_km: number
+          nome: string
+          numero_plano: number | null
+          ordem: number
+          unica_vez: boolean
+          updated_at: string
+        }
+        Insert: {
+          abre_junto_com?: string | null
+          ativo?: boolean
+          codigo: string
+          condicao?: string
+          created_at?: string
+          id?: string
+          intervalo_km: number
+          nome: string
+          numero_plano?: number | null
+          ordem?: number
+          unica_vez?: boolean
+          updated_at?: string
+        }
+        Update: {
+          abre_junto_com?: string | null
+          ativo?: boolean
+          codigo?: string
+          condicao?: string
+          created_at?: string
+          id?: string
+          intervalo_km?: number
+          nome?: string
+          numero_plano?: number | null
+          ordem?: number
+          unica_vez?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      manut_veiculos: {
+        Row: {
+          acessibilidade: boolean
+          ativo: boolean
+          cambio: string
+          contract_id: string | null
+          created_at: string
+          filial_id: string | null
+          id: string
+          km_atual: number
+          km_atualizado_em: string | null
+          km_inicial: number
+          modelo: string | null
+          observacoes: string | null
+          padrao_cattani: boolean
+          placa: string
+          tipo: string | null
+          updated_at: string
+          zero_km: boolean
+        }
+        Insert: {
+          acessibilidade?: boolean
+          ativo?: boolean
+          cambio?: string
+          contract_id?: string | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          km_atual?: number
+          km_atualizado_em?: string | null
+          km_inicial?: number
+          modelo?: string | null
+          observacoes?: string | null
+          padrao_cattani?: boolean
+          placa: string
+          tipo?: string | null
+          updated_at?: string
+          zero_km?: boolean
+        }
+        Update: {
+          acessibilidade?: boolean
+          ativo?: boolean
+          cambio?: string
+          contract_id?: string | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          km_atual?: number
+          km_atualizado_em?: string | null
+          km_inicial?: number
+          modelo?: string | null
+          observacoes?: string | null
+          padrao_cattani?: boolean
+          placa?: string
+          tipo?: string | null
+          updated_at?: string
+          zero_km?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_veiculos_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_veiculos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       measurement_dispatches: {
         Row: {
           billing_cycle_id: string
