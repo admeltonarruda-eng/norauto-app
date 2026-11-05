@@ -141,6 +141,13 @@
       "when": 1793799942070,
       "tag": "0019_frota_anexo_oficial_assinatura",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793885062158,
+      "tag": "0020_manutencao_planos_os",
+      "breakpoints": true
     }
   ]
 }

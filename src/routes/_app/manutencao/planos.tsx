@@ -1,0 +1,128 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { usePodeEditar } from "@/components/frota/shared";
+import { usePlanos } from "@/components/manutencao/shared";
+import { CONDICAO_LABEL, fmtKm, type Condicao } from "@/lib/manutencao";
+
+export const Route = createFileRoute("/_app/manutencao/planos")({
+  component: Page,
+  head: () => ({
+    meta: [
+      { title: "Planos de manutenção | Norauto" },
+      { name: "description", content: "Planos preventivos MA, M1, M2, LUB, LA, ZF e específicos, com intervalos e checklist." },
+      { property: "og:title", content: "Planos de manutenção | Norauto" },
+      { property: "og:description", content: "Intervalos de quilometragem e itens de cada plano preventivo." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
+
+function Page() {
+  const planos = usePlanos();
+  const podeEditar = usePodeEditar();
+  const qc = useQueryClient();
+  const [novo, setNovo] = useState(false);
+  if (planos.error) return <QueryErrorCard error={planos.error} onRetry={() => planos.refetch()} />;
+
+  const toggle = async (id: string, ativo: boolean) => {
+    const { error } = await supabase.from("manut_planos").update({ ativo }).eq("id", id);
+    if (error) return toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["manut-planos"] });
+  };
+
+  return (
+    <div className="space-y-3">
+      <Card className="p-4 text-sm text-muted-foreground">
+        Uso severo misto (plano geral Norauto): MA uma única vez aos 10.000 km no veículo 0 km; M1 a cada 25.000 km; M2 a cada 75.000 km,
+        executado na mesma visita do M1. Óleo de diferencial (OT) segue o manual do fabricante — ainda sem plano cadastrado.
+      </Card>
+      {podeEditar && <div className="flex justify-end"><Button onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Novo plano</Button></div>}
+      <div className="grid gap-3 lg:grid-cols-2">
+        {(planos.data ?? []).map((p) => (
+          <Card key={p.id} className="p-4 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-bold">{p.codigo} — {p.nome}</div>
+                <div className="text-xs text-muted-foreground">
+                  {p.numero_plano ? `Plano ${p.numero_plano} · ` : ""}{p.unica_vez ? `Uma vez aos ${fmtKm(p.intervalo_km)}` : `A cada ${fmtKm(p.intervalo_km)}`} · {CONDICAO_LABEL[p.condicao]}
+                  {p.abre_junto_com ? ` · na mesma O.S. do ${p.abre_junto_com}` : ""}
+                </div>
+              </div>
+              {podeEditar ? <Switch checked={p.ativo} onCheckedChange={(v) => toggle(p.id, v)} /> : !p.ativo && <Badge variant="outline">Inativo</Badge>}
+            </div>
+            <ol className="space-y-1 text-sm">
+              {p.itens.map((i) => (
+                <li key={i.id} className="flex gap-2">
+                  <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span>
+                  <span className="flex-1">{i.descricao}</span>
+                  {i.acao === "substituir" && <Badge variant="secondary" className="h-5 shrink-0">Troca</Badge>}
+                </li>
+              ))}
+            </ol>
+          </Card>
+        ))}
+      </div>
+      <NovoPlano open={novo} onOpenChange={setNovo} />
+    </div>
+  );
+}
+
+function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const qc = useQueryClient();
+  const [f, setF] = useState({ codigo: "", nome: "", numero: "", km: "", unica: false, condicao: "todos" as Condicao, junto: "", itens: "" });
+  const salvar = async () => {
+    const linhas = f.itens.split("\n").map((l) => l.replace(/^\s*\[\s*\]\s*/, "").trim()).filter(Boolean);
+    if (!f.codigo || !f.nome || !Number(f.km) || !linhas.length) return toast.error("Preencha código, nome, intervalo e ao menos um item.");
+    const { data, error } = await supabase.from("manut_planos").insert({
+      codigo: f.codigo.trim().toUpperCase(), nome: f.nome, numero_plano: Number(f.numero) || null, intervalo_km: Number(f.km),
+      unica_vez: f.unica, condicao: f.condicao, abre_junto_com: f.junto.trim().toUpperCase() || null, ordem: 100,
+    }).select("id").single();
+    if (error || !data) return toast.error(error?.message.includes("duplicate") ? "Já existe um plano com esse código." : error?.message);
+    const itens = linhas.map((l, idx) => {
+      const m = l.match(/^([\d.]+)\s*-\s*(.*)$/);
+      const desc = m ? m[2] : l;
+      return { plano_id: data.id, ordem: idx, codigo: m ? m[1] : String(idx + 1), descricao: desc, acao: /SUBSTITU|TROCA/i.test(desc) ? "substituir" : "verificar" };
+    });
+    const r = await supabase.from("manut_plano_itens").insert(itens);
+    if (r.error) return toast.error(r.error.message);
+    toast.success("Plano cadastrado.");
+    qc.invalidateQueries({ queryKey: ["manut-planos"] });
+    onOpenChange(false);
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-xl">
+        <DialogHeader><DialogTitle>Novo plano de manutenção</DialogTitle>
+          <DialogDescription>Cole os itens do plano, um por linha (ex.: "1.1 - Substituir filtro…").</DialogDescription></DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          <div><Label>Código</Label><Input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} placeholder="OT" /></div>
+          <div><Label>Nº do plano</Label><Input value={f.numero} onChange={(e) => setF({ ...f, numero: e.target.value })} /></div>
+          <div className="col-span-2"><Label>Nome</Label><Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></div>
+          <div><Label>Intervalo (km)</Label><Input type="number" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
+          <div><Label>Aplica a</Label>
+            <Select value={f.condicao} onValueChange={(v) => setF({ ...f, condicao: v as Condicao })}><SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(CONDICAO_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>
+          <div><Label>Abrir junto com (código)</Label><Input value={f.junto} onChange={(e) => setF({ ...f, junto: e.target.value })} placeholder="M1" /></div>
+          <label className="flex items-center gap-2 pt-6 text-sm"><Switch checked={f.unica} onCheckedChange={(v) => setF({ ...f, unica: v })} />Executa uma única vez</label>
+          <div className="col-span-2"><Label>Itens</Label><Textarea rows={8} value={f.itens} onChange={(e) => setF({ ...f, itens: e.target.value })} /></div>
+        </div>
+        <DialogFooter><Button onClick={salvar}>Salvar plano</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

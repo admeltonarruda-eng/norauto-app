@@ -22,6 +22,7 @@ import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppFiliaisRouteImport } from './routes/_app/filiais'
 import { Route as AppFrotaRouteImport } from './routes/_app/frota'
+import { Route as AppManutencaoRouteImport } from './routes/_app/manutencao'
 import { Route as AppPorFilialRouteImport } from './routes/_app/por-filial'
 import { Route as AppReceitaRouteImport } from './routes/_app/receita'
 import { Route as AppRegrasRouteImport } from './routes/_app/regras'
@@ -42,6 +43,10 @@ import { Route as AppEscalasMontarRouteImport } from './routes/_app/escalas/mont
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
+import { Route as AppManutencaoIndexRouteImport } from './routes/_app/manutencao/index'
+import { Route as AppManutencaoOsRouteImport } from './routes/_app/manutencao/os'
+import { Route as AppManutencaoPlanosRouteImport } from './routes/_app/manutencao/planos'
+import { Route as AppManutencaoVeiculosRouteImport } from './routes/_app/manutencao/veiculos'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
 import { Route as AppMedicoesAndamentoRouteImport } from './routes/_app/medicoes/andamento'
@@ -128,6 +133,11 @@ const AppFiliaisRoute = AppFiliaisRouteImport.update({
 const AppFrotaRoute = AppFrotaRouteImport.update({
   id: '/frota',
   path: '/frota',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppManutencaoRoute = AppManutencaoRouteImport.update({
+  id: '/manutencao',
+  path: '/manutencao',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPorFilialRoute = AppPorFilialRouteImport.update({
@@ -229,6 +239,26 @@ const AppFrotaEmissaoRoute = AppFrotaEmissaoRouteImport.update({
   id: '/emissao',
   path: '/emissao',
   getParentRoute: () => AppFrotaRoute,
+} as any)
+const AppManutencaoIndexRoute = AppManutencaoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
+const AppManutencaoOsRoute = AppManutencaoOsRouteImport.update({
+  id: '/os',
+  path: '/os',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
+const AppManutencaoPlanosRoute = AppManutencaoPlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
+const AppManutencaoVeiculosRoute = AppManutencaoVeiculosRouteImport.update({
+  id: '/veiculos',
+  path: '/veiculos',
+  getParentRoute: () => AppManutencaoRoute,
 } as any)
 const AppMedicoesIndexRoute = AppMedicoesIndexRouteImport.update({
   id: '/medicoes/',
@@ -365,6 +395,7 @@ export interface FileRoutesByFullPath {
   '/faturamento': typeof AppFaturamentoRoute
   '/filiais': typeof AppFiliaisRoute
   '/frota': typeof AppFrotaRouteWithChildren
+  '/manutencao': typeof AppManutencaoRouteWithChildren
   '/por-filial': typeof AppPorFilialRoute
   '/receita': typeof AppReceitaRoute
   '/regras': typeof AppRegrasRoute
@@ -382,6 +413,9 @@ export interface FileRoutesByFullPath {
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/manutencao/os': typeof AppManutencaoOsRoute
+  '/manutencao/planos': typeof AppManutencaoPlanosRoute
+  '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -399,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/contratos/': typeof AppContratosIndexRoute
   '/escalas/': typeof AppEscalasIndexRoute
   '/frota/': typeof AppFrotaIndexRoute
+  '/manutencao/': typeof AppManutencaoIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
   '/sgg/': typeof AppSggIndexRoute
@@ -436,6 +471,9 @@ export interface FileRoutesByTo {
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/manutencao/os': typeof AppManutencaoOsRoute
+  '/manutencao/planos': typeof AppManutencaoPlanosRoute
+  '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -453,6 +491,7 @@ export interface FileRoutesByTo {
   '/contratos': typeof AppContratosIndexRoute
   '/escalas': typeof AppEscalasIndexRoute
   '/frota': typeof AppFrotaIndexRoute
+  '/manutencao': typeof AppManutencaoIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
   '/sgg': typeof AppSggIndexRoute
@@ -478,6 +517,7 @@ export interface FileRoutesById {
   '/_app/faturamento': typeof AppFaturamentoRoute
   '/_app/filiais': typeof AppFiliaisRoute
   '/_app/frota': typeof AppFrotaRouteWithChildren
+  '/_app/manutencao': typeof AppManutencaoRouteWithChildren
   '/_app/por-filial': typeof AppPorFilialRoute
   '/_app/receita': typeof AppReceitaRoute
   '/_app/regras': typeof AppRegrasRoute
@@ -495,6 +535,9 @@ export interface FileRoutesById {
   '/_app/escalas/montar': typeof AppEscalasMontarRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/_app/manutencao/os': typeof AppManutencaoOsRoute
+  '/_app/manutencao/planos': typeof AppManutencaoPlanosRoute
+  '/_app/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
   '/_app/medicoes/automacao': typeof AppMedicoesAutomacaoRoute
@@ -512,6 +555,7 @@ export interface FileRoutesById {
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/escalas/': typeof AppEscalasIndexRoute
   '/_app/frota/': typeof AppFrotaIndexRoute
+  '/_app/manutencao/': typeof AppManutencaoIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
   '/_app/sgg/': typeof AppSggIndexRoute
@@ -537,6 +581,7 @@ export interface FileRouteTypes {
     | '/faturamento'
     | '/filiais'
     | '/frota'
+    | '/manutencao'
     | '/por-filial'
     | '/receita'
     | '/regras'
@@ -554,6 +599,9 @@ export interface FileRouteTypes {
     | '/escalas/montar'
     | '/frota/contratos'
     | '/frota/emissao'
+    | '/manutencao/os'
+    | '/manutencao/planos'
+    | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/automacao'
@@ -571,6 +619,7 @@ export interface FileRouteTypes {
     | '/contratos/'
     | '/escalas/'
     | '/frota/'
+    | '/manutencao/'
     | '/medicoes/'
     | '/orcamento/'
     | '/sgg/'
@@ -608,6 +657,9 @@ export interface FileRouteTypes {
     | '/escalas/montar'
     | '/frota/contratos'
     | '/frota/emissao'
+    | '/manutencao/os'
+    | '/manutencao/planos'
+    | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
     | '/medicoes/automacao'
@@ -625,6 +677,7 @@ export interface FileRouteTypes {
     | '/contratos'
     | '/escalas'
     | '/frota'
+    | '/manutencao'
     | '/medicoes'
     | '/orcamento'
     | '/sgg'
@@ -649,6 +702,7 @@ export interface FileRouteTypes {
     | '/_app/faturamento'
     | '/_app/filiais'
     | '/_app/frota'
+    | '/_app/manutencao'
     | '/_app/por-filial'
     | '/_app/receita'
     | '/_app/regras'
@@ -666,6 +720,9 @@ export interface FileRouteTypes {
     | '/_app/escalas/montar'
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
+    | '/_app/manutencao/os'
+    | '/_app/manutencao/planos'
+    | '/_app/manutencao/veiculos'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
     | '/_app/medicoes/automacao'
@@ -683,6 +740,7 @@ export interface FileRouteTypes {
     | '/_app/contratos/'
     | '/_app/escalas/'
     | '/_app/frota/'
+    | '/_app/manutencao/'
     | '/_app/medicoes/'
     | '/_app/orcamento/'
     | '/_app/sgg/'
@@ -799,6 +857,13 @@ declare module '@tanstack/react-router' {
       path: '/frota'
       fullPath: '/frota'
       preLoaderRoute: typeof AppFrotaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/manutencao': {
+      id: '/_app/manutencao'
+      path: '/manutencao'
+      fullPath: '/manutencao'
+      preLoaderRoute: typeof AppManutencaoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/por-filial': {
@@ -940,6 +1005,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/frota/emissao'
       preLoaderRoute: typeof AppFrotaEmissaoRouteImport
       parentRoute: typeof AppFrotaRoute
+    }
+    '/_app/manutencao/': {
+      id: '/_app/manutencao/'
+      path: '/'
+      fullPath: '/manutencao/'
+      preLoaderRoute: typeof AppManutencaoIndexRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
+    '/_app/manutencao/os': {
+      id: '/_app/manutencao/os'
+      path: '/os'
+      fullPath: '/manutencao/os'
+      preLoaderRoute: typeof AppManutencaoOsRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
+    '/_app/manutencao/planos': {
+      id: '/_app/manutencao/planos'
+      path: '/planos'
+      fullPath: '/manutencao/planos'
+      preLoaderRoute: typeof AppManutencaoPlanosRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
+    '/_app/manutencao/veiculos': {
+      id: '/_app/manutencao/veiculos'
+      path: '/veiculos'
+      fullPath: '/manutencao/veiculos'
+      preLoaderRoute: typeof AppManutencaoVeiculosRouteImport
+      parentRoute: typeof AppManutencaoRoute
     }
     '/_app/medicoes/': {
       id: '/_app/medicoes/'
@@ -1145,6 +1238,24 @@ const AppFrotaRouteWithChildren = AppFrotaRoute._addFileChildren(
   AppFrotaRouteChildren,
 )
 
+interface AppManutencaoRouteChildren {
+  AppManutencaoOsRoute: typeof AppManutencaoOsRoute
+  AppManutencaoPlanosRoute: typeof AppManutencaoPlanosRoute
+  AppManutencaoVeiculosRoute: typeof AppManutencaoVeiculosRoute
+  AppManutencaoIndexRoute: typeof AppManutencaoIndexRoute
+}
+
+const AppManutencaoRouteChildren: AppManutencaoRouteChildren = {
+  AppManutencaoOsRoute: AppManutencaoOsRoute,
+  AppManutencaoPlanosRoute: AppManutencaoPlanosRoute,
+  AppManutencaoVeiculosRoute: AppManutencaoVeiculosRoute,
+  AppManutencaoIndexRoute: AppManutencaoIndexRoute,
+}
+
+const AppManutencaoRouteWithChildren = AppManutencaoRoute._addFileChildren(
+  AppManutencaoRouteChildren,
+)
+
 interface AppSggRouteChildren {
   AppSggAcoesRoute: typeof AppSggAcoesRoute
   AppSggAuditoriasRoute: typeof AppSggAuditoriasRoute
@@ -1180,6 +1291,7 @@ interface AppRouteChildren {
   AppFaturamentoRoute: typeof AppFaturamentoRoute
   AppFiliaisRoute: typeof AppFiliaisRoute
   AppFrotaRoute: typeof AppFrotaRouteWithChildren
+  AppManutencaoRoute: typeof AppManutencaoRouteWithChildren
   AppPorFilialRoute: typeof AppPorFilialRoute
   AppReceitaRoute: typeof AppReceitaRoute
   AppRegrasRoute: typeof AppRegrasRoute
@@ -1210,6 +1322,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFaturamentoRoute: AppFaturamentoRoute,
   AppFiliaisRoute: AppFiliaisRoute,
   AppFrotaRoute: AppFrotaRouteWithChildren,
+  AppManutencaoRoute: AppManutencaoRouteWithChildren,
   AppPorFilialRoute: AppPorFilialRoute,
   AppReceitaRoute: AppReceitaRoute,
   AppRegrasRoute: AppRegrasRoute,
