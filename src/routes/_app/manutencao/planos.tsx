@@ -49,7 +49,8 @@ function Page() {
     <div className="space-y-3">
       <Card className="p-4 text-sm text-muted-foreground">
         Uso severo misto (plano geral Norauto): MA uma única vez aos 10.000 km no veículo 0 km; M1 a cada 25.000 km; M2 a cada 75.000 km,
-        executado na mesma visita do M1. Óleo de diferencial (OT) segue o manual do fabricante — ainda sem plano cadastrado.
+        executado na mesma visita do M1. Óleo de diferencial (OT): planos de 60.000 km e 20.000 km (micro-ônibus) cadastrados,
+        desativados até validar aplicação e intervalo no manual do fabricante.
       </Card>
       {podeEditar && <div className="flex justify-end"><Button onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Novo plano</Button></div>}
       <div className="grid gap-3 lg:grid-cols-2">

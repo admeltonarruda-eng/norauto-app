@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Cadastrar planos 310, 313–316 e 319; desconsiderar duplicata 309 e validar cadastro.
+
 - [x] Cadastrar planos de manutenção 303–309, conferir divergências e validar a consulta no sistema.
 
 - [x] Etapa 1: cadastro completo (campos de contrato, frentes de faturamento, importação das 62 linhas, divergências)
