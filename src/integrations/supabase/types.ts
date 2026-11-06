@@ -2263,7 +2263,8 @@ export type Database = {
           created_at: string
           fonte: string | null
           id: string
-          intervalo_km: number
+          intervalo_km: number | null
+          intervalo_meses: number | null
           nome: string
           numero_plano: number | null
           observacoes: string | null
@@ -2279,7 +2280,8 @@ export type Database = {
           created_at?: string
           fonte?: string | null
           id?: string
-          intervalo_km: number
+          intervalo_km?: number | null
+          intervalo_meses?: number | null
           nome: string
           numero_plano?: number | null
           observacoes?: string | null
@@ -2295,7 +2297,8 @@ export type Database = {
           created_at?: string
           fonte?: string | null
           id?: string
-          intervalo_km?: number
+          intervalo_km?: number | null
+          intervalo_meses?: number | null
           nome?: string
           numero_plano?: number | null
           observacoes?: string | null
@@ -2312,6 +2315,7 @@ export type Database = {
           cambio: string
           contract_id: string | null
           created_at: string
+          data_entrada: string | null
           filial_id: string | null
           id: string
           km_atual: number
@@ -2331,6 +2335,7 @@ export type Database = {
           cambio?: string
           contract_id?: string | null
           created_at?: string
+          data_entrada?: string | null
           filial_id?: string | null
           id?: string
           km_atual?: number
@@ -2350,6 +2355,7 @@ export type Database = {
           cambio?: string
           contract_id?: string | null
           created_at?: string
+          data_entrada?: string | null
           filial_id?: string | null
           id?: string
           km_atual?: number

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { preverPlano, planosParaOs, preverVeiculo, planoAplica } from "./manutencao";
+import { preverPlano, planosParaOs, preverVeiculo, planoAplica, addMeses, intervaloLabel } from "./manutencao";
 
-const P = (codigo, intervalo_km, extra = {}) => ({ codigo, nome: codigo, intervalo_km, unica_vez: false, condicao: "todos", abre_junto_com: null, ativo: true, ...extra });
+const P = (codigo, intervalo_km, extra = {}) => ({ codigo, nome: codigo, intervalo_km, intervalo_meses: null, unica_vez: false, condicao: "todos", abre_junto_com: null, ativo: true, ...extra });
 const MA = P("MA", 10000, { unica_vez: true, condicao: "zero_km" });
 const M1 = P("M1", 25000);
 const M2 = P("M2", 75000, { abre_junto_com: "M1" });
@@ -49,4 +49,49 @@ describe("plano de manutenção", () => {
       expect(preverPlano({ ...plano, ativo: true }, V(), []).proximoKm).toBe(km);
     });
   }
+});
+
+describe("manutenção por tempo (6 ou 12 meses)", () => {
+  const REV6 = P("REV6", null, { intervalo_meses: 6 });
+  const REV12 = P("REV12", null, { intervalo_meses: 12 });
+  const HOJE = "2026-06-15";
+
+  test("plano só por tempo não tem previsão em km", () => {
+    const prev = preverPlano(REV6, V({ data_entrada: "2026-01-10" }), [], 2000, HOJE);
+    expect(prev.proximoKm).toBeNull();
+    expect(prev.proximaData).toBe("2026-07-10");
+  });
+  test("6 meses a partir da entrada na frota: em dia, próximo (30 dias) e vencido", () => {
+    const v = V({ data_entrada: "2026-01-10" });
+    expect(preverPlano(REV6, v, [], 2000, "2026-03-01").situacao).toBe("em_dia");
+    expect(preverPlano(REV6, v, [], 2000, "2026-06-15").situacao).toBe("proximo");
+    expect(preverPlano(REV6, v, [], 2000, "2026-07-11").situacao).toBe("vencido");
+  });
+  test("12 meses a partir da última execução, não da entrada", () => {
+    const h = [{ status: "concluida", km_fechamento: 40000, concluida_em: "2026-04-01", planos: ["REV12"] }];
+    const prev = preverPlano(REV12, V({ data_entrada: "2025-01-05" }), h, 2000, HOJE);
+    expect(prev.proximaData).toBe("2027-04-01");
+    expect(prev.situacao).toBe("em_dia");
+  });
+  test("sem data de entrada e sem histórico, não penaliza o veículo", () => {
+    expect(preverPlano(REV6, V(), [], 2000, HOJE).situacao).toBe("em_dia");
+    expect(preverPlano(REV6, V(), [], 2000, HOJE).proximaData).toBeNull();
+  });
+  test("com km e tempo, vence o que ocorrer primeiro", () => {
+    const ambos = P("OLEO", 25000, { intervalo_meses: 6 });
+    const v = V({ km_atual: 5000, data_entrada: "2025-11-01" }); // km em dia, tempo vencido
+    const prev = preverPlano(ambos, v, [], 2000, HOJE);
+    expect(prev.proximoKm).toBe(25000);
+    expect(prev.proximaData).toBe("2026-05-01");
+    expect(prev.situacao).toBe("vencido");
+  });
+  test("O.S. cancelada não reinicia o prazo por tempo", () => {
+    const h = [{ status: "cancelada", km_fechamento: 10000, concluida_em: "2026-06-01", planos: ["REV6"] }];
+    expect(preverPlano(REV6, V({ data_entrada: "2025-12-01" }), h, 2000, HOJE).proximaData).toBe("2026-06-01");
+  });
+  test("addMeses e intervaloLabel", () => {
+    expect(addMeses("2026-01-31", 6)).toBe("2026-07-31");
+    expect(intervaloLabel(REV12)).toBe("A cada 12 meses");
+    expect(intervaloLabel(P("OLEO", 25000, { intervalo_meses: 6 }))).toBe("A cada 25.000 km ou 6 meses");
+  });
 });

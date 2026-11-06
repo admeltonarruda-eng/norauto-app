@@ -21,7 +21,7 @@ export type PlanoRow = Plano & { id: string; numero_plano: number | null; ordem:
 export type ItemPlano = { id: string; ordem: number; codigo: string | null; descricao: string; acao: string; exige_hodometro: boolean };
 export type VeiculoRow = VeiculoManut & {
   id: string; placa: string; modelo: string | null; tipo: string | null; contract_id: string | null; filial_id: string | null;
-  km_atualizado_em: string | null; ativo: boolean; observacoes: string | null;
+  km_atualizado_em: string | null; ativo: boolean; observacoes: string | null; data_entrada: string | null;
 };
 export type OsRow = {
   id: string; numero: number; veiculo_id: string; planos: string[]; tipo: string; status: string;
@@ -77,7 +77,7 @@ export function SituacaoBadge({ s }: { s: SituacaoPlano }) {
 }
 export const STATUS_OS: Record<string, string> = { aberta: "Aberta", em_execucao: "Em execução", concluida: "Concluída", cancelada: "Cancelada" };
 
-type VeicForm = { placa: string; modelo: string; tipo: string; contract_id: string; filial_id: string; km_inicial: string; km_atual: string; zero_km: boolean; cambio: string; acessibilidade: boolean; padrao_cattani: boolean };
+type VeicForm = { placa: string; modelo: string; tipo: string; contract_id: string; filial_id: string; km_inicial: string; km_atual: string; zero_km: boolean; cambio: string; acessibilidade: boolean; padrao_cattani: boolean; data_entrada: string };
 
 export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: VeiculoRow | null; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
@@ -94,6 +94,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
       km_inicial: String(veiculo?.km_inicial ?? 0), km_atual: String(veiculo?.km_atual ?? 0),
       zero_km: veiculo?.zero_km ?? false, cambio: veiculo?.cambio ?? "mineral",
       acessibilidade: veiculo?.acessibilidade ?? false, padrao_cattani: veiculo?.padrao_cattani ?? false,
+      data_entrada: veiculo?.data_entrada ?? "",
     });
   }, [open, veiculo, filialPadraoId]);
   if (!f) return null;
@@ -107,6 +108,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
       km_inicial: Number(f.km_inicial) || 0, km_atual: Math.max(Number(f.km_atual) || 0, Number(f.km_inicial) || 0),
       km_atualizado_em: new Date().toISOString().slice(0, 10),
       zero_km: f.zero_km, cambio: f.cambio, acessibilidade: f.acessibilidade, padrao_cattani: f.padrao_cattani,
+      data_entrada: f.data_entrada || null,
     };
     const { error } = veiculo
       ? await supabase.from("manut_veiculos").update(payload).eq("id", veiculo.id)
@@ -137,6 +139,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
               <SelectContent>{permitidas.map((fi) => <SelectItem key={fi.id} value={fi.id}>{fi.nome}</SelectItem>)}</SelectContent></Select></div>
           <div><Label>Km na entrada</Label><Input type="number" value={f.km_inicial} onChange={(e) => set({ km_inicial: e.target.value })} /></div>
           <div><Label>Hodômetro atual</Label><Input type="number" value={f.km_atual} onChange={(e) => set({ km_atual: e.target.value })} /></div>
+          <div className="col-span-2"><Label>Entrada na frota (base dos planos por tempo)</Label><Input type="date" value={f.data_entrada} onChange={(e) => set({ data_entrada: e.target.value })} /></div>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.zero_km} onCheckedChange={(v) => set({ zero_km: !!v })} />Chegou 0 km (faz MA)</label>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.acessibilidade} onCheckedChange={(v) => set({ acessibilidade: !!v })} />Tem acessibilidade</label>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.padrao_cattani} onCheckedChange={(v) => set({ padrao_cattani: !!v })} />Padrão Norauto</label>

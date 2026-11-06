@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useContratos } from "@/components/sgg/shared";
 import { AbrirOsDialog, SituacaoBadge, useOrdens, usePlanos, useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
-import { fmtKm, planosParaOs, preverVeiculo, situacaoVeiculo, type SituacaoPlano } from "@/lib/manutencao";
+import { fmtData, fmtKm, planosParaOs, preverVeiculo, situacaoVeiculo, type SituacaoPlano } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/_app/manutencao/")({
   component: Page,
@@ -67,7 +67,7 @@ function Page() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi k="todos" label="Veículos ativos" valor={linhas.length} cls="" />
         <Kpi k="vencido" label="Com revisão vencida" valor={cont.vencido} cls="text-destructive" />
-        <Kpi k="proximo" label="Vencem em até 2.000 km" valor={cont.proximo} cls="text-warning" />
+        <Kpi k="proximo" label="Vencem em até 2.000 km ou 30 dias" valor={cont.proximo} cls="text-warning" />
         <Kpi k="em_dia" label="Em dia" valor={cont.em_dia} cls="text-success" />
         <div className="rounded-lg border p-4"><div className="text-xs text-muted-foreground">O.S. em aberto</div><div className="text-2xl font-bold">{abertas}</div></div>
       </div>
@@ -89,9 +89,14 @@ function Page() {
                   <TableCell className="text-sm">{fmtKm(v.km_atual)}{v.km_atualizado_em && <div className="text-xs text-muted-foreground">em {new Date(v.km_atualizado_em + "T12:00").toLocaleDateString("pt-BR")}</div>}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
-                      {prev.filter((p) => p.situacao !== "concluido").sort((a, b) => (a.faltamKm ?? 0) - (b.faltamKm ?? 0)).map((p) => (
+                      {prev.filter((p) => p.situacao !== "concluido")
+                        .sort((a, b) => Math.min(a.faltamKm ?? Infinity, a.faltamDias ?? Infinity) - Math.min(b.faltamKm ?? Infinity, b.faltamDias ?? Infinity))
+                        .map((p) => (
                         <span key={p.codigo} className={`rounded border px-1.5 py-0.5 text-xs ${p.situacao === "vencido" ? "border-destructive text-destructive" : p.situacao === "proximo" ? "border-warning text-warning" : "text-muted-foreground"}`}>
-                          {p.codigo} {fmtKm(p.proximoKm)}{p.faltamKm != null && p.faltamKm <= 0 ? ` (+${Math.abs(p.faltamKm).toLocaleString("pt-BR")})` : ""}
+                          {p.codigo} {[
+                            p.proximoKm != null ? `${fmtKm(p.proximoKm)}${p.faltamKm != null && p.faltamKm <= 0 ? ` (+${Math.abs(p.faltamKm).toLocaleString("pt-BR")})` : ""}` : null,
+                            p.proximaData != null ? `${fmtData(p.proximaData)}${p.faltamDias != null && p.faltamDias <= 0 ? ` (${Math.abs(p.faltamDias)}d)` : ""}` : null,
+                          ].filter(Boolean).join(" ou ")}
                         </span>
                       ))}
                     </div>

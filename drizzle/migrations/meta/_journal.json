@@ -155,6 +155,13 @@
       "when": 1793893520319,
       "tag": "0021_manut_planos_origem_observacoes",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793970443046,
+      "tag": "0022_manut_planos_intervalo_meses",
+      "breakpoints": true
     }
   ]
 }

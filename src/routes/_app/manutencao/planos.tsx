@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { usePodeEditar } from "@/components/frota/shared";
 import { usePlanos } from "@/components/manutencao/shared";
-import { CONDICAO_LABEL, fmtKm, type Condicao } from "@/lib/manutencao";
+import { CONDICAO_LABEL, intervaloLabel, type Condicao } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/_app/manutencao/planos")({
   component: Page,
@@ -59,7 +59,8 @@ function Page() {
       <Card className="p-4 text-sm text-muted-foreground print:border-0 print:p-0">
         Uso severo misto (plano geral Norauto): MA uma única vez aos 10.000 km no veículo 0 km; M1 a cada 25.000 km; M2 a cada 75.000 km,
         executado na mesma visita do M1. Óleo de diferencial (OT): planos de 60.000 km e 20.000 km (micro-ônibus) cadastrados,
-        desativados até validar aplicação e intervalo no manual do fabricante.
+        desativados até validar aplicação e intervalo no manual do fabricante. Os planos podem vencer por quilometragem,
+        por tempo (6 ou 12 meses) ou pelos dois — vale o que ocorrer primeiro.
       </Card>
       <div className="flex flex-wrap justify-end gap-2 print:hidden">
         <Button variant="outline" onClick={() => imprimir(null)}><Printer className="mr-1 h-4 w-4" />Imprimir todos</Button>
@@ -73,7 +74,7 @@ function Page() {
               <div>
                 <div className="font-bold">{p.codigo} — {p.nome}</div>
                 <div className="text-xs text-muted-foreground">
-                  {p.numero_plano ? `Plano ${p.numero_plano} · ` : ""}{p.unica_vez ? `Uma vez aos ${fmtKm(p.intervalo_km)}` : `A cada ${fmtKm(p.intervalo_km)}`} · {CONDICAO_LABEL[p.condicao]}
+                  {p.numero_plano ? `Plano ${p.numero_plano} · ` : ""}{intervaloLabel(p)} · {CONDICAO_LABEL[p.condicao]}
                   {p.abre_junto_com ? ` · na mesma O.S. do ${p.abre_junto_com}` : ""}
                 </div>
               </div>
@@ -102,14 +103,23 @@ function Page() {
   );
 }
 
+type TipoIntervalo = "km" | "tempo" | "ambos";
+
 function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
-  const [f, setF] = useState({ codigo: "", nome: "", numero: "", km: "", unica: false, condicao: "todos" as Condicao, junto: "", itens: "" });
+  const [f, setF] = useState({ codigo: "", nome: "", numero: "", km: "", unica: false, condicao: "todos" as Condicao, junto: "", itens: "", tipo: "km" as TipoIntervalo, meses: "6", mesesOutro: "" });
+  const mesesNum = f.meses === "outro" ? Number(f.mesesOutro) : Number(f.meses);
   const salvar = async () => {
     const linhas = f.itens.split("\n").map((l) => l.replace(/^\s*\[\s*\]\s*/, "").trim()).filter(Boolean);
-    if (!f.codigo || !f.nome || !Number(f.km) || !linhas.length) return toast.error("Preencha código, nome, intervalo e ao menos um item.");
+    const precisaKm = f.tipo !== "tempo";
+    const precisaTempo = f.tipo !== "km";
+    if (!f.codigo || !f.nome || !linhas.length) return toast.error("Preencha código, nome e ao menos um item.");
+    if (precisaKm && !Number(f.km)) return toast.error("Informe o intervalo em km.");
+    if (precisaTempo && !mesesNum) return toast.error("Informe o intervalo em meses.");
     const { data, error } = await supabase.from("manut_planos").insert({
-      codigo: f.codigo.trim().toUpperCase(), nome: f.nome, numero_plano: Number(f.numero) || null, intervalo_km: Number(f.km),
+      codigo: f.codigo.trim().toUpperCase(), nome: f.nome, numero_plano: Number(f.numero) || null,
+      intervalo_km: precisaKm ? Number(f.km) : null,
+      intervalo_meses: precisaTempo ? mesesNum : null,
       unica_vez: f.unica, condicao: f.condicao, abre_junto_com: f.junto.trim().toUpperCase() || null, ordem: 100,
     }).select("id").single();
     if (error || !data) return toast.error(error?.message.includes("duplicate") ? "Já existe um plano com esse código." : error?.message);
@@ -133,7 +143,25 @@ function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
           <div><Label>Código</Label><Input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} placeholder="OT" /></div>
           <div><Label>Nº do plano</Label><Input value={f.numero} onChange={(e) => setF({ ...f, numero: e.target.value })} /></div>
           <div className="col-span-2"><Label>Nome</Label><Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></div>
-          <div><Label>Intervalo (km)</Label><Input type="number" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
+          <div className="col-span-2"><Label>Controle do vencimento</Label>
+            <Select value={f.tipo} onValueChange={(v) => setF({ ...f, tipo: v as TipoIntervalo })}><SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="km">Por quilometragem</SelectItem>
+                <SelectItem value="tempo">Por tempo (meses)</SelectItem>
+                <SelectItem value="ambos">Km ou tempo — o que ocorrer primeiro</SelectItem>
+              </SelectContent></Select></div>
+          {f.tipo !== "tempo" && <div><Label>Intervalo (km)</Label><Input type="number" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>}
+          {f.tipo !== "km" && (
+            <div><Label>Intervalo (meses)</Label>
+              <Select value={f.meses} onValueChange={(v) => setF({ ...f, meses: v })}><SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="6">6 meses</SelectItem>
+                  <SelectItem value="12">12 meses</SelectItem>
+                  <SelectItem value="outro">Outro período…</SelectItem>
+                </SelectContent></Select>
+              {f.meses === "outro" && <Input className="mt-1" type="number" min={1} value={f.mesesOutro} onChange={(e) => setF({ ...f, mesesOutro: e.target.value })} placeholder="Meses" />}
+            </div>
+          )}
           <div><Label>Aplica a</Label>
             <Select value={f.condicao} onValueChange={(v) => setF({ ...f, condicao: v as Condicao })}><SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{Object.entries(CONDICAO_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>
