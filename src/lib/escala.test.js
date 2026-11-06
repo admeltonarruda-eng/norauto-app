@@ -234,3 +234,29 @@ describe("escala diária de serviço", () => {
     expect(seguidosAntes(e("a", { padrao: "sob_demanda" }), "2026-11-07")).toBe(0);
   });
 });
+
+describe("grade mensal por data (planilhas por cliente)", () => {
+  const c = (v, cor) => ({ v, cor });
+  const datas = (ano, mes, n) => Array.from({ length: n }, (_, i) => c(new Date(Date.UTC(ano, mes - 1, i + 1))));
+  test("usa o mês mais recente, S/FO como trabalho/folga e o cliente pelo nome do arquivo", () => {
+    const antigo = { nome: "Março", linhas: [[c("PLACAS"), c("MOTORISTAS"), ...datas(2026, 3, 14)], [c("AAA1B23"), c("JOÃO"), ...Array(14).fill(c("FO"))]] };
+    const seq = Array.from({ length: 14 }, (_, i) => c(i % 7 === 3 ? "FO" : "S")); // folga às quartas (abr/2026 começa na quarta)
+    const novo = { nome: "Abril", linhas: [[c("PLACAS"), c("MOTORISTAS"), ...datas(2026, 4, 14)], [c("AAA1B23"), c("JOÃO"), ...seq.map((x, i) => c(i % 7 === 0 ? "FO" : "S"))]] };
+    const r = lerEscalas([antigo, novo], 2026, 11, "ESCALA_DE_TRABALHO_MOTORISTAS_VOTORANTIM.xlsx");
+    expect(r.mes).toBe(4);
+    expect(r.linhas).toHaveLength(1);
+    expect(r.linhas[0].grupo).toBe("VOTORANTIM");
+    expect(r.linhas[0].padrao).toBe("6x1");
+    expect(r.linhas[0].folgas_semana).toEqual([3]);
+  });
+  test("dias numerados com linha de semana e cor verde/vermelha", () => {
+    const dias = Array.from({ length: 8 }, (_, i) => c(i + 1));
+    const semana = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB", "DOM"].map((d) => c(d));
+    const cores = ["FFFF0000", "FF00B050", "FF00B050", "FF00B050", "FF00B050", "FF00B050", "FFFF0000", "FFFF0000"];
+    const aba = { nome: "Escala Março", linhas: [[c("TIPO VEÍCULO"), c("MOTORISTA"), ...dias], [c("TIPO VEÍCULO"), c("MOTORISTA"), ...semana], [c("MICRO ADM"), c("PABLO"), ...semana.map((s, i) => c(s.v, cores[i]))]] };
+    const r = lerEscalas([aba], 2026, 11, "ESCALA_X.xlsx");
+    expect(r.ano).toBe(2026);
+    expect(r.linhas[0].padrao).toBe("5x2");
+    expect(r.linhas[0].tipo).toBe("adm");
+  });
+});

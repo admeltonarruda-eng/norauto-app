@@ -60,7 +60,7 @@ function Page() {
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(await file.arrayBuffer());
       const hoje = hojeIso();
-      const r = lerEscalas(abasDoExcel(wb as never), Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)));
+      const r = lerEscalas(abasDoExcel(wb as never), Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)), file.name);
       setArquivo(file.name);
       setLinhas(r.linhas.map((l) => ({ ...l, ok: l.motorista !== "A definir" || !!l.placa })));
       setAvisos(r.avisos);

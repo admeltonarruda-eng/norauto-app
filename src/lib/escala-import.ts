@@ -76,7 +76,8 @@ export function statusDoTexto(v: Valor): "T" | "F" | null {
   const n = norm(v);
   if (!n) return null;
   if (["f", "fg", "folga", "dsr", "off"].includes(n)) return "F";
-  if (["t", "x", "trab", "trabalho", "tb"].includes(n)) return "T";
+  if (["fo", "fol"].includes(n)) return "F";
+  if (["t", "x", "trab", "trabalho", "tb", "s", "sv"].includes(n)) return "T";
   return null;
 }
 
@@ -106,7 +107,103 @@ function tituloSecao(l: Celula[]) {
 
 export interface ResultadoImport { linhas: EscalaImport[]; mes: number; ano: number; avisos: string[] }
 
-export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number): ResultadoImport {
+/** "ESCALA_DE_TRABALHO_MOTORISTAS_DOW.xlsx" → "DOW". */
+export function clienteDoArquivo(nome?: string | null): string {
+  if (!nome) return "";
+  const base = nome.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ");
+  const fora = new Set(["escala", "escalas", "de", "do", "da", "trabalho", "motorista", "motoristas", "operacao", "atualizada"]);
+  return base.split(/\s+/).filter((p) => p && !fora.has(norm(p)) && !/^\d+$/.test(p)).join(" ").trim();
+}
+
+/** Coluna de dia: data do Excel ou número 1–31. */
+function diaDaCelula(v: Valor): { iso: string } | { n: number } | null {
+  if (v instanceof Date && !isNaN(v.getTime())) return { iso: `${v.getUTCFullYear()}-${pad(v.getUTCMonth() + 1)}-${pad(v.getUTCDate())}` };
+  if (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 31) return { n: v };
+  if (typeof v === "string" && /^\d{1,2}$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 31) return { n: Number(v) };
+  return null;
+}
+
+/**
+ * Grade mensal por data (planilhas de escala por cliente): cabeçalho com
+ * MOTORISTA(S) ou DATA seguido de ≥ 7 colunas de dia (data ou 1–31); linha
+ * opcional de dias da semana logo abaixo; dia como texto (T/F, S/FO) ou cor.
+ * Cada aba é um mês; o importador fica só com o mês mais recente.
+ */
+function lerGradePorData(abas: Aba[], anoPadrao: number, mesPadrao: number, cliente: string) {
+  const out: (Base & { sequencia: EscalaImport["sequencia"]; mesRef: string })[] = [];
+  for (const aba of abas) {
+    let clienteTit = "";
+    let ctx: null | { cols: { col: number; data: string }[]; mot: number; placa: number; veic: number; rota: number; esc: number; livres: number[]; cab: string[] } = null;
+    let ultimoGrupo = "";
+    for (let li = 0; li < aba.linhas.length; li++) {
+      const l = aba.linhas[li];
+      if (linhaVazia(l)) continue;
+      const nl = l.map((c) => norm(c.v));
+      const tit = tituloSecao(l);
+      if (tit) { if (norm(tit).startsWith("cliente ")) clienteTit = tit.replace(/^cliente\s*/i, ""); continue; }
+      // cabeçalho?
+      const dias = l.map((c, col) => ({ col, d: diaDaCelula(c.v) })).filter((x) => x.d);
+      if (dias.length >= 7 && (nl.some((c) => c === "motorista" || c === "motoristas" || c === "data"))) {
+        const d0 = dias[0].col;
+        let mes = mesDoTexto(aba.nome) ?? mesPadrao;
+        let ano = anoPadrao;
+        const prim = dias[0].d!;
+        if ("iso" in prim) { ano = Number(prim.iso.slice(0, 4)); mes = Number(prim.iso.slice(5, 7)); }
+        else {
+          const prox = aba.linhas[li + 1]?.map((c) => norm(c.v)) ?? [];
+          const w = SEMANA.indexOf((prox[d0] ?? "").slice(0, 3));
+          if (w >= 0) for (const a of [anoPadrao, anoPadrao - 1, anoPadrao + 1]) {
+            if (diaSemana(`${a}-${pad(mes)}-${pad(prim.n)}`) === w) { ano = a; break; }
+          }
+        }
+        const cols = dias.map(({ col, d }) => ({ col, data: "iso" in d! ? d!.iso : `${ano}-${pad(mes)}-${pad(d!.n)}` }));
+        const rot = nl.slice(0, d0);
+        const ix = (...k: string[]) => rot.findIndex((c) => k.some((x) => c === x || c.startsWith(x)));
+        let mot = ix("motorista");
+        let placa = ix("placa");
+        if (mot < 0) { mot = d0 - 1; if (placa < 0 && d0 >= 2) placa = d0 - 2; }
+        const veic = ix("tipo veiculo", "veiculo");
+        const rota = ix("rota");
+        const esc = ix("escala", "turno");
+        const usados = new Set([mot, placa, veic, rota, esc]);
+        const livres = rot.map((_, i) => i).filter((i) => !usados.has(i) && (!rot[i] || rot[i] === "data" || rot[i] === "semana"));
+        ctx = { cols, mot, placa, veic, rota, esc, livres, cab: rot };
+        ultimoGrupo = "";
+        continue;
+      }
+      if (!ctx) continue;
+      const motorista = texto(l[ctx.mot]?.v);
+      const nm = norm(motorista);
+      if (["semana", "motorista", "motoristas", "data", "dia"].includes(nm) || nm === ctx.cab[ctx.mot]) continue;
+      const veicTxt = ctx.veic >= 0 ? texto(l[ctx.veic]?.v) || null : null;
+      const placaVeic = /\b([A-Z]{3}\s?-?\d[A-Z0-9]\d{2})\b/i.exec(veicTxt ?? "")?.[1]?.replace(/[\s-]/g, "").toUpperCase() ?? null;
+      const placa = (ctx.placa >= 0 ? texto(l[ctx.placa]?.v) || null : null) ?? placaVeic;
+      if (!motorista && !placa) continue;
+      const extras = ctx.livres.filter((i) => i !== ctx!.mot && i !== ctx!.placa).map((i) => texto(l[i]?.v)).filter(Boolean);
+      const rotaTxt = [ctx.rota >= 0 ? texto(l[ctx.rota]?.v) : "", ...extras].filter(Boolean).join(" · ") || null;
+      const escTxt = ctx.esc >= 0 ? texto(l[ctx.esc]?.v) : "";
+      const sequencia = ctx.cols.map(({ col, data }) => ({ data, s: statusDoTexto(l[col]?.v) ?? statusDaCor(l[col]?.cor) }));
+      if (sequencia.every((s) => !s.s)) continue;
+      const grupo = cliente || clienteTit || ultimoGrupo || aba.nome;
+      ultimoGrupo = grupo;
+      out.push({
+        grupo,
+        motorista: motorista || "A definir",
+        veiculo: veicTxt,
+        placa,
+        rota: rotaTxt,
+        declarado: padraoDeclarado(motorista) ?? padraoDeclarado(escTxt) ?? (extras.some((e) => norm(e) === "adm") ? "5x2" : null),
+        tipoTxt: `${rotaTxt ?? ""} ${escTxt} ${veicTxt ?? ""}`,
+        sequencia,
+        mesRef: ctx.cols[0].data.slice(0, 7),
+      });
+    }
+  }
+  const ultimo = out.reduce((m, r) => (r.mesRef > m ? r.mesRef : m), "");
+  return out.filter((r) => r.mesRef === ultimo);
+}
+
+export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number, arquivo?: string): ResultadoImport {
   const avisos: string[] = [];
   const grade: (Base & { sequencia: EscalaImport["sequencia"] })[] = [];
   const mapa: (Base & { horarios: Segmento[]; diasTxt: string })[] = [];
@@ -207,6 +304,19 @@ export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number): R
     }
   }
 
+  let porData = 0;
+  let mesesDescartados = false;
+  if (!grade.length && !mapa.length && !lista.length) {
+    const g = lerGradePorData(abas, anoPadrao, mesPadrao, clienteDoArquivo(arquivo));
+    if (g.length) {
+      porData = g.length;
+      const ref = g[0].mesRef;
+      anoGrade = Number(ref.slice(0, 4));
+      mesGrade = Number(ref.slice(5, 7));
+      mesesDescartados = abas.length > 1;
+      for (const { mesRef: _m, ...r } of g) grade.push(r);
+    }
+  }
   const mes = mesGrade ?? mesPadrao;
   const ano = anoGrade ?? anoPadrao;
   const chave = (b: { motorista: string; placa: string | null }) => `${norm(b.motorista)}|${norm(b.placa)}`;
@@ -262,6 +372,8 @@ export function lerEscalas(abas: Aba[], anoPadrao: number, mesPadrao: number): R
     linhas.push(final(b, [], []));
   }
   if (!linhas.length) avisos.push("Nenhuma escala encontrada. A planilha precisa de uma linha de cabeçalho com MOTORISTA e ESCALA (ou TURNO / REGIME).");
+  if (porData && mesesDescartados) avisos.push(`A planilha tem vários meses; usei o mais recente (${pad(mes)}/${ano}) para reconhecer o padrão de cada motorista.`);
+  if (linhas.some((l) => l.motorista.includes("/"))) avisos.push("Há linhas com dois motoristas no mesmo veículo (nome com \"/\"). Elas entram como uma escala só; separe depois, se precisar.");
   if (grade.length && !mesGrade) avisos.push("Não achei o mês no nome da aba; usei o mês escolhido na tela.");
   if (linhas.some((l) => l.padrao === "12x12")) avisos.push("Há escalas 12x12: entendi como 12 dias de trabalho e 12 de folga. Se forem turnos de 12 horas, troque o padrão antes de gravar.");
   return { linhas, mes, ano, avisos };
