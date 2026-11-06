@@ -2318,6 +2318,7 @@ export type Database = {
           data_entrada: string | null
           filial_id: string | null
           id: string
+          intervalo_meses: number | null
           km_atual: number
           km_atualizado_em: string | null
           km_inicial: number
@@ -2338,6 +2339,7 @@ export type Database = {
           data_entrada?: string | null
           filial_id?: string | null
           id?: string
+          intervalo_meses?: number | null
           km_atual?: number
           km_atualizado_em?: string | null
           km_inicial?: number
@@ -2358,6 +2360,7 @@ export type Database = {
           data_entrada?: string | null
           filial_id?: string | null
           id?: string
+          intervalo_meses?: number | null
           km_atual?: number
           km_atualizado_em?: string | null
           km_inicial?: number

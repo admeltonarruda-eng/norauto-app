@@ -1,0 +1,2 @@
+ALTER TABLE public.manut_veiculos ADD COLUMN intervalo_meses int CHECK (intervalo_meses IS NULL OR intervalo_meses IN (6, 12));
+COMMENT ON COLUMN public.manut_veiculos.intervalo_meses IS 'Prazo de manutenção por tempo escolhido para o veículo (6 ou 12 meses); vale para todos os planos recorrentes junto com o km do plano — vence o que ocorrer primeiro.';

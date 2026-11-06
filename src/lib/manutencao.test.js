@@ -95,3 +95,23 @@ describe("manutenção por tempo (6 ou 12 meses)", () => {
     expect(intervaloLabel(P("OLEO", 25000, { intervalo_meses: 6 }))).toBe("A cada 25.000 km ou 6 meses");
   });
 });
+
+describe("prazo por tempo escolhido no veículo", () => {
+  const HOJE2 = "2026-11-06";
+  const OLEO = { codigo: "OLEO", nome: "OLEO", intervalo_km: 20000, intervalo_meses: null, unica_vez: false, condicao: "todos", abre_junto_com: null, ativo: true };
+  const VV = (x) => ({ km_inicial: 0, km_atual: 1000, zero_km: false, cambio: "mineral", acessibilidade: false, padrao_cattani: false, ...x });
+  test("6 meses vence por tempo mesmo com km em dia", () => {
+    const p = preverPlano(OLEO, VV({ data_entrada: "2026-04-01", intervalo_meses: 6 }), [], 2000, HOJE2);
+    expect(p.proximaData).toBe("2026-10-01");
+    expect(p.situacao).toBe("vencido");
+  });
+  test("12 meses ainda em dia", () => {
+    const p = preverPlano(OLEO, VV({ data_entrada: "2026-04-01", intervalo_meses: 12 }), [], 2000, HOJE2);
+    expect(p.proximaData).toBe("2027-04-01");
+    expect(p.situacao).toBe("em_dia");
+  });
+  test("km do plano continua gerando alerta", () => {
+    const p = preverPlano(OLEO, VV({ km_atual: 20500, data_entrada: "2026-10-01", intervalo_meses: 12 }), [], 2000, HOJE2);
+    expect(p.situacao).toBe("vencido");
+  });
+});

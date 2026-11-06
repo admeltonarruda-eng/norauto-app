@@ -162,6 +162,13 @@
       "when": 1793970443046,
       "tag": "0022_manut_planos_intervalo_meses",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793970934954,
+      "tag": "0023_manut_veiculos_intervalo_meses",
+      "breakpoints": true
     }
   ]
 }

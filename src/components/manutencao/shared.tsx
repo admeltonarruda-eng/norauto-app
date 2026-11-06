@@ -77,7 +77,7 @@ export function SituacaoBadge({ s }: { s: SituacaoPlano }) {
 }
 export const STATUS_OS: Record<string, string> = { aberta: "Aberta", em_execucao: "Em execução", concluida: "Concluída", cancelada: "Cancelada" };
 
-type VeicForm = { placa: string; modelo: string; tipo: string; contract_id: string; filial_id: string; km_inicial: string; km_atual: string; zero_km: boolean; cambio: string; acessibilidade: boolean; padrao_cattani: boolean; data_entrada: string };
+type VeicForm = { placa: string; modelo: string; tipo: string; contract_id: string; filial_id: string; km_inicial: string; km_atual: string; zero_km: boolean; cambio: string; acessibilidade: boolean; padrao_cattani: boolean; data_entrada: string; intervalo_meses: string };
 
 export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: VeiculoRow | null; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
@@ -95,6 +95,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
       zero_km: veiculo?.zero_km ?? false, cambio: veiculo?.cambio ?? "mineral",
       acessibilidade: veiculo?.acessibilidade ?? false, padrao_cattani: veiculo?.padrao_cattani ?? false,
       data_entrada: veiculo?.data_entrada ?? "",
+      intervalo_meses: veiculo?.intervalo_meses ? String(veiculo.intervalo_meses) : "nenhum",
     });
   }, [open, veiculo, filialPadraoId]);
   if (!f) return null;
@@ -109,7 +110,9 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
       km_atualizado_em: new Date().toISOString().slice(0, 10),
       zero_km: f.zero_km, cambio: f.cambio, acessibilidade: f.acessibilidade, padrao_cattani: f.padrao_cattani,
       data_entrada: f.data_entrada || null,
+      intervalo_meses: f.intervalo_meses === "6" || f.intervalo_meses === "12" ? Number(f.intervalo_meses) : null,
     };
+    if (payload.intervalo_meses && !payload.data_entrada) { setSalvando(false); return toast.error("Informe a data de entrada na frota para o alerta por tempo."); }
     const { error } = veiculo
       ? await supabase.from("manut_veiculos").update(payload).eq("id", veiculo.id)
       : await supabase.from("manut_veiculos").insert(payload);
@@ -139,7 +142,11 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
               <SelectContent>{permitidas.map((fi) => <SelectItem key={fi.id} value={fi.id}>{fi.nome}</SelectItem>)}</SelectContent></Select></div>
           <div><Label>Km na entrada</Label><Input type="number" value={f.km_inicial} onChange={(e) => set({ km_inicial: e.target.value })} /></div>
           <div><Label>Hodômetro atual</Label><Input type="number" value={f.km_atual} onChange={(e) => set({ km_atual: e.target.value })} /></div>
-          <div className="col-span-2"><Label>Entrada na frota (base dos planos por tempo)</Label><Input type="date" value={f.data_entrada} onChange={(e) => set({ data_entrada: e.target.value })} /></div>
+          <div><Label>Entrada na frota</Label><Input type="date" value={f.data_entrada} onChange={(e) => set({ data_entrada: e.target.value })} /></div>
+          <div><Label>Manutenção por tempo</Label>
+            <Select value={f.intervalo_meses} onValueChange={(v) => set({ intervalo_meses: v })}><SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="nenhum">Só por km</SelectItem><SelectItem value="6">A cada 6 meses</SelectItem><SelectItem value="12">A cada 12 meses</SelectItem></SelectContent></Select></div>
+          <p className="col-span-2 -mt-1 text-xs text-muted-foreground">O alerta sai pelo km do plano ou pelo prazo escolhido — o que vencer primeiro.</p>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.zero_km} onCheckedChange={(v) => set({ zero_km: !!v })} />Chegou 0 km (faz MA)</label>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.acessibilidade} onCheckedChange={(v) => set({ acessibilidade: !!v })} />Tem acessibilidade</label>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.padrao_cattani} onCheckedChange={(v) => set({ padrao_cattani: !!v })} />Padrão Norauto</label>

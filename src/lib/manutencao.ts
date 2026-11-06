@@ -27,6 +27,8 @@ export type VeiculoManut = {
   padrao_cattani: boolean;
   /** Entrada na frota (AAAA-MM-DD); base do cálculo por tempo quando não há histórico. */
   data_entrada?: string | null;
+  /** Prazo por tempo escolhido para o veículo (6 ou 12 meses); vale para todo plano recorrente, junto com o km do plano. */
+  intervalo_meses?: number | null;
 };
 
 /** O.S. concluída: km de fechamento, data de conclusão e os planos executados nela. */
@@ -131,10 +133,12 @@ export function preverPlano(
   let proximaData: string | null = null;
   let faltamDias: number | null = null;
   let sitTempo: SituacaoPlano | null = null;
-  if (plano.intervalo_meses != null && !(plano.unica_vez && ultimaData != null)) {
+  // Prazo do veículo (6/12 meses) vale para planos recorrentes; senão usa o prazo do próprio plano.
+  const meses = !plano.unica_vez && v.intervalo_meses ? v.intervalo_meses : plano.intervalo_meses;
+  if (meses != null && !(plano.unica_vez && ultimaData != null)) {
     const base = ultimaData ?? v.data_entrada ?? null;
     if (base) {
-      proximaData = addMeses(base, plano.intervalo_meses);
+      proximaData = addMeses(base, meses);
       faltamDias = diffDias(hoje, proximaData);
       sitTempo = faltamDias <= 0 ? "vencido" : faltamDias <= TOLERANCIA_PADRAO_DIAS ? "proximo" : "em_dia";
     }
