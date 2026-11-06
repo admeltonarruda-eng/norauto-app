@@ -1589,6 +1589,66 @@ export type Database = {
           },
         ]
       }
+      contrato_frota_vida_util: {
+        Row: {
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          km: number | null
+          meses: number | null
+          modelo_id: string
+          observacao: string | null
+          ordem: number
+          peca: string
+          sistema: string
+          updated_at: string
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          km?: number | null
+          meses?: number | null
+          modelo_id: string
+          observacao?: string | null
+          ordem?: number
+          peca: string
+          sistema: string
+          updated_at?: string
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          km?: number | null
+          meses?: number | null
+          modelo_id?: string
+          observacao?: string | null
+          ordem?: number
+          peca?: string
+          sistema?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contrato_frota_vida_util_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contrato_frota_vida_util_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "frota_modelos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cost_centers: {
         Row: {
           ativo: boolean

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   conferirTabela, previsaoTroca, trocasNaVigencia, mesesEntre, prontidaoDocumento, numeroDocumento,
-  proximaVersao, sistemaSugerido, vidaUtilTexto, montarConteudo, ordenarPecas,
+  proximaVersao, sistemaSugerido, vidaUtilTexto, montarConteudo, ordenarPecas, pecasEfetivas,
 } from "./vida-util";
 
 const p = (peca, km, meses = null, sistema = "Outros") => ({ modelo_id: "m1", peca, km, meses, sistema });
@@ -147,5 +147,18 @@ describe("anexo oficial por modelo", () => {
   });
   test("código de verificação", () => {
     expect(codigoVerificacao(new Uint8Array([0,1,2,3,4,5,6,7,8,9,10,31]))).toBe("ABCD-EFGH-JKL9");
+  });
+});
+
+describe("pecasEfetivas", () => {
+  const padrao = new Map([["m1", [{ modelo_id: "m1", peca: "Pastilha", km: 30000 }]], ["m2", [{ modelo_id: "m2", peca: "Disco", km: 60000 }]]]);
+  test("usa a tabela do contrato quando existe, senão o padrão do modelo", () => {
+    const r = pecasEfetivas(padrao, [{ contract_id: "c1", modelo_id: "m1", peca: "Pastilha", km: 20000 }], "c1");
+    expect(r.get("m1")[0].km).toBe(20000);
+    expect(r.get("m2")[0].km).toBe(60000);
+  });
+  test("ignora alterações de outro contrato", () => {
+    const r = pecasEfetivas(padrao, [{ contract_id: "c2", modelo_id: "m1", peca: "Pastilha", km: 20000 }], "c1");
+    expect(r.get("m1")[0].km).toBe(30000);
   });
 });

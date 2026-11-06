@@ -16,12 +16,13 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { SignaturePad } from "@/components/frota/SignaturePad";
 import {
   Campo, SituacaoModelo, agruparPorModelo, useContratosFrota, useDocumentosFrota, useInvalidarFrota, useItensFrota, useModelos,
-  usePecas, usePodeEditar, type ItemRow,
+  usePecas, usePecasContrato, usePodeEditar, type ItemRow,
 } from "@/components/frota/shared";
 import { emitirAnexoOficial } from "@/lib/frota-anexo.functions";
 import {
   CONDICOES_PADRAO, montarConteudo, nomeModelo, numeroDocumentoModelo, podeEmitirOficial, proximaVersao,
   type ConteudoDocumento, type ModeloFrota, type PecaVidaUtil,
+  pecasEfetivas,
 } from "@/lib/vida-util";
 
 type Search = { contrato?: string };
@@ -63,19 +64,21 @@ function Page() {
   const contratos = useContratosFrota();
   const modelos = useModelos();
   const pecas = usePecas();
+  const pecasContrato = usePecasContrato();
   const itens = useItensFrota();
   const docs = useDocumentosFrota();
   const podeEditar = usePodeEditar();
   const [emitir, setEmitir] = useState<ModeloFrota | null>(null);
 
   const mapaModelos = useMemo(() => new Map((modelos.data ?? []).map((m) => [m.id, m as ModeloFrota])), [modelos.data]);
-  const pecasPorModelo = useMemo(() => agruparPorModelo(pecas.data ?? []), [pecas.data]);
+  const pecasPadrao = useMemo(() => agruparPorModelo(pecas.data ?? []), [pecas.data]);
   const comFrota = useMemo(() => {
     const ids = new Set((itens.data ?? []).map((i) => i.contract_id));
     return (contratos.data ?? []).filter((c) => ids.has(c.id));
   }, [contratos.data, itens.data]);
   const contrato = comFrota.find((c) => c.id === contratoParam) ?? comFrota[0] ?? null;
   const its = (itens.data ?? []).filter((i) => i.contract_id === contrato?.id);
+  const pecasPorModelo = pecasEfetivas(pecasPadrao, pecasContrato.data ?? [], contrato?.id ?? "");
   const docsContrato = (docs.data ?? []).filter((d) => d.contract_id === contrato?.id && (d as { oficial?: boolean }).oficial);
 
   const porModelo = useMemo(() => {

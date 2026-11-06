@@ -169,6 +169,13 @@
       "when": 1793970934954,
       "tag": "0023_manut_veiculos_intervalo_meses",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793980368144,
+      "tag": "0024_contrato_frota_vida_util",
+      "breakpoints": true
     }
   ]
 }

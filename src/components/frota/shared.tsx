@@ -53,6 +53,18 @@ export function usePecas() {
   });
 }
 
+export type PecaContratoRow = PecaRow & { contract_id: string };
+export function usePecasContrato() {
+  return useQuery({
+    queryKey: ["frota-pecas-contrato"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("contrato_frota_vida_util").select("*").order("ordem");
+      if (error) throw error;
+      return (data ?? []) as unknown as PecaContratoRow[];
+    },
+  });
+}
+
 export function useItensFrota() {
   return useQuery({
     queryKey: ["frota-itens"],
@@ -102,7 +114,7 @@ export function agruparPorModelo<T extends { modelo_id: string }>(rows: T[]): Ma
 export function useInvalidarFrota() {
   const qc = useQueryClient();
   return () => {
-    for (const k of ["frota-modelos", "frota-pecas", "frota-itens", "frota-docs"]) qc.invalidateQueries({ queryKey: [k] });
+    for (const k of ["frota-modelos", "frota-pecas", "frota-itens", "frota-docs", "frota-pecas-contrato"]) qc.invalidateQueries({ queryKey: [k] });
   };
 }
 

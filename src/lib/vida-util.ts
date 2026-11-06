@@ -415,3 +415,19 @@ export function lerListaPecas(texto: string): { peca: string; km: number | null;
   }
   return out;
 }
+
+/**
+ * Tabela de vida útil efetiva de um contrato: para cada modelo, usa a tabela própria do contrato
+ * quando ela existe (alteração conforme contrato); senão, o padrão do modelo.
+ */
+export function pecasEfetivas<T extends { modelo_id: string }>(
+  padrao: Map<string, T[]>,
+  doContrato: (T & { contract_id: string })[],
+  contractId: string,
+): Map<string, T[]> {
+  const out = new Map(padrao);
+  const proprias = new Map<string, T[]>();
+  for (const p of doContrato) if (p.contract_id === contractId) proprias.set(p.modelo_id, [...(proprias.get(p.modelo_id) ?? []), p]);
+  for (const [m, ps] of proprias) out.set(m, ps);
+  return out;
+}

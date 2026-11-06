@@ -18,10 +18,10 @@ import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import {
   Campo, ItemDialog, ListaAchados, agruparPorModelo, useContratosFrota, useDocumentosFrota, useInvalidarFrota, useItensFrota,
-  useModelos, usePecas, usePodeEditar, type ItemRow,
+  useModelos, usePecas, usePecasContrato, usePodeEditar, type ItemRow, type PecaContratoRow, type PecaRow,
 } from "@/components/frota/shared";
 import {
-  CONDICOES_PADRAO, montarConteudo, nomeModelo, norm, prontidaoDocumento, proximaVersao, type ConteudoDocumento, type ModeloFrota,
+  CONDICOES_PADRAO, montarConteudo, pecasEfetivas, vidaUtilTexto, SISTEMAS, nomeModelo, norm, prontidaoDocumento, proximaVersao, type ConteudoDocumento, type ModeloFrota,
 } from "@/lib/vida-util";
 
 export const Route = createFileRoute("/_app/frota/contratos")({
@@ -44,6 +44,7 @@ function Page() {
   const contratos = useContratosFrota();
   const modelos = useModelos();
   const pecas = usePecas();
+  const pecasContrato = usePecasContrato();
   const itens = useItensFrota();
   const docs = useDocumentosFrota();
   const podeEditar = usePodeEditar();
@@ -70,11 +71,11 @@ function Page() {
   const linhas = useMemo(() => (contratos.data ?? []).map((c) => {
     const its = itensPorContrato.get(c.id) ?? [];
     const ds = docsPorContrato.get(c.id) ?? [];
-    const pr = prontidaoDocumento(its, mapaModelos, pecasPorModelo);
+    const pr = prontidaoDocumento(its, mapaModelos, pecasEfetivas(pecasPorModelo, pecasContrato.data ?? [], c.id));
     const ultimo = ds[0] ?? null;
     const situacao = !its.length ? "sem_frota" : ultimo && !ultimo.minuta ? "emitido" : ultimo ? "minuta" : pr.podeEmitir ? "pronto" : "pendente";
     return { c, its, ds, pr, ultimo, situacao, veiculos: its.reduce((s, i) => s + i.quantidade, 0) };
-  }), [contratos.data, itensPorContrato, docsPorContrato, mapaModelos, pecasPorModelo]);
+  }), [contratos.data, itensPorContrato, docsPorContrato, mapaModelos, pecasPorModelo, pecasContrato.data]);
 
   const q = norm(busca);
   const visiveis = linhas
@@ -208,6 +209,17 @@ function Page() {
               </div>
             </Card>
 
+            {atual.its.length > 0 && (
+              <VidaUtilContrato
+                contractId={atual.c.id}
+                modeloIds={[...new Set([...atual.its].sort((a, b) => a.item - b.item).map((i) => i.modelo_id))]}
+                mapaModelos={mapaModelos}
+                padrao={pecasPorModelo}
+                proprias={(pecasContrato.data ?? []).filter((p) => p.contract_id === atual.c.id)}
+                podeEditar={podeEditar}
+              />
+            )}
+
             <Card className="p-4">
               <h3 className="mb-2 font-semibold">Pronto para emitir?</h3>
               <ListaAchados achados={atual.pr.pendencias} vazio="Tudo certo: o anexo sai como versão final." />
@@ -337,5 +349,133 @@ function CopiarDialog({ open, onOpenChange, destino, origens, jaTem }: {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function VidaUtilContrato({ contractId, modeloIds, mapaModelos, padrao, proprias, podeEditar }: {
+  contractId: string; modeloIds: string[]; mapaModelos: Map<string, ModeloFrota>; padrao: Map<string, PecaRow[]>;
+  proprias: PecaContratoRow[]; podeEditar: boolean;
+}) {
+  const inval = useInvalidarFrota();
+  const [abertos, setAbertos] = useState<Record<string, boolean>>({});
+
+  async function usarPadrao(modeloId: string) {
+    if (!confirm("Voltar ao padrão do modelo? As alterações feitas para este contrato serão descartadas.")) return;
+    const { error } = await supabase.from("contrato_frota_vida_util").delete().eq("contract_id", contractId).eq("modelo_id", modeloId);
+    if (error) return toast.error(error.message);
+    toast.success("Contrato usando o padrão do modelo.");
+    inval();
+  }
+  async function personalizar(modeloId: string) {
+    const base = padrao.get(modeloId) ?? [];
+    if (!base.length) return toast.error("O modelo ainda não tem tabela padrão. Cadastre as peças em Modelos e vida útil.");
+    const { error } = await supabase.from("contrato_frota_vida_util").insert(base.map((p, i) => ({
+      contract_id: contractId, modelo_id: modeloId, sistema: p.sistema, peca: p.peca, km: p.km, meses: p.meses, observacao: p.observacao, ordem: i + 1,
+    })));
+    if (error) return toast.error(error.message);
+    toast.success("Tabela copiada do padrão. Ajuste o que for diferente neste contrato.");
+    setAbertos((a) => ({ ...a, [modeloId]: true }));
+    inval();
+  }
+  async function salvar(p: PecaContratoRow, campo: "km" | "meses", valor: string) {
+    const n = valor.trim() ? Math.round(Number(valor.replace(/\D/g, ""))) : null;
+    if (n === p[campo]) return;
+    const outro = campo === "km" ? p.meses : p.km;
+    if (n == null && outro == null) return toast.error("Informe km ou meses.");
+    const { error } = await supabase.from("contrato_frota_vida_util").update({ [campo]: n }).eq("id", p.id);
+    if (error) return toast.error(error.message);
+    inval();
+  }
+  async function remover(p: PecaContratoRow) {
+    if (!confirm(`Retirar "${p.peca}" da tabela deste contrato?`)) return;
+    const { error } = await supabase.from("contrato_frota_vida_util").delete().eq("id", p.id);
+    if (error) return toast.error(error.message);
+    inval();
+  }
+  async function adicionar(modeloId: string, peca: string, sistema: string, km: string, meses: string, ordem: number) {
+    const k = km.trim() ? Number(km.replace(/\D/g, "")) : null;
+    const m = meses.trim() ? Number(meses.replace(/\D/g, "")) : null;
+    if (!peca.trim() || (k == null && m == null)) return toast.error("Informe a peça e o km ou os meses.");
+    const { error } = await supabase.from("contrato_frota_vida_util").insert({ contract_id: contractId, modelo_id: modeloId, peca: peca.trim(), sistema, km: k, meses: m, ordem });
+    if (error) return toast.error(error.message);
+    inval();
+  }
+
+  return (
+    <Card className="p-4">
+      <h3 className="font-semibold">Vida útil das peças neste contrato</h3>
+      <p className="mb-3 text-sm text-muted-foreground">Para cada modelo, escolha usar o padrão já cadastrado ou fazer alterações conforme este contrato. O anexo oficial sai com a tabela escolhida.</p>
+      <div className="space-y-3">
+        {modeloIds.map((id) => {
+          const m = mapaModelos.get(id);
+          const minhas = proprias.filter((p) => p.modelo_id === id).sort((a, b) => a.ordem - b.ordem);
+          const custom = minhas.length > 0;
+          const lista = custom ? minhas : padrao.get(id) ?? [];
+          const aberto = abertos[id] ?? false;
+          const diferentes = custom ? minhas.filter((p) => {
+            const b = (padrao.get(id) ?? []).find((x) => norm(x.peca) === norm(p.peca));
+            return !b || b.km !== p.km || b.meses !== p.meses;
+          }).length : 0;
+          return (
+            <div key={id} className="rounded-md border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="font-medium">{m ? nomeModelo(m) : "Modelo"}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {custom ? `Conforme contrato · ${lista.length} peça(s)${diferentes ? ` · ${diferentes} diferente(s) do padrão` : ""}` : `Padrão do modelo · ${lista.length} peça(s)`}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex rounded-md border p-0.5 text-xs">
+                    <button disabled={!podeEditar} onClick={() => custom && usarPadrao(id)} className={cn("rounded px-2 py-1", !custom ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>Padrão do modelo</button>
+                    <button disabled={!podeEditar} onClick={() => !custom && personalizar(id)} className={cn("rounded px-2 py-1", custom ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>Conforme contrato</button>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={() => setAbertos((a) => ({ ...a, [id]: !aberto }))}><Eye className="mr-1 h-4 w-4" />{aberto ? "Ocultar" : "Ver tabela"}</Button>
+                </div>
+              </div>
+              {aberto && (
+                <Table className="mt-2">
+                  <TableHeader><TableRow><TableHead>Sistema</TableHead><TableHead>Peça</TableHead><TableHead className="w-32">km</TableHead><TableHead className="w-28">Meses</TableHead>{custom && podeEditar && <TableHead className="w-10" />}</TableRow></TableHeader>
+                  <TableBody>
+                    {lista.map((p) => (
+                      <TableRow key={p.id}>
+                        <TableCell className="text-xs">{p.sistema}</TableCell>
+                        <TableCell>{p.peca}</TableCell>
+                        {custom && podeEditar ? (
+                          <>
+                            <TableCell><Input className="h-8" inputMode="numeric" defaultValue={p.km ?? ""} onBlur={(e) => salvar(p as PecaContratoRow, "km", e.target.value)} /></TableCell>
+                            <TableCell><Input className="h-8" inputMode="numeric" defaultValue={p.meses ?? ""} onBlur={(e) => salvar(p as PecaContratoRow, "meses", e.target.value)} /></TableCell>
+                            <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remover(p as PecaContratoRow)} aria-label="Retirar"><Trash2 className="h-3.5 w-3.5" /></Button></TableCell>
+                          </>
+                        ) : (
+                          <TableCell colSpan={2} className="text-sm">{vidaUtilTexto(p)}</TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                    {custom && podeEditar && <NovaPeca onAdd={(peca, sis, km, me) => adicionar(id, peca, sis, km, me, lista.length + 1)} />}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+function NovaPeca({ onAdd }: { onAdd: (peca: string, sistema: string, km: string, meses: string) => Promise<unknown> }) {
+  const [peca, setPeca] = useState(""); const [sis, setSis] = useState<string>("Outros"); const [km, setKm] = useState(""); const [me, setMe] = useState("");
+  return (
+    <TableRow>
+      <TableCell>
+        <Select value={sis} onValueChange={setSis}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>{SISTEMAS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+      </TableCell>
+      <TableCell><Input className="h-8" placeholder="Nova peça" value={peca} onChange={(e) => setPeca(e.target.value)} /></TableCell>
+      <TableCell><Input className="h-8" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} /></TableCell>
+      <TableCell><Input className="h-8" inputMode="numeric" value={me} onChange={(e) => setMe(e.target.value)} /></TableCell>
+      <TableCell><Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Adicionar" onClick={async () => { await onAdd(peca, sis, km, me); setPeca(""); setKm(""); setMe(""); }}><Plus className="h-3.5 w-3.5" /></Button></TableCell>
+    </TableRow>
   );
 }

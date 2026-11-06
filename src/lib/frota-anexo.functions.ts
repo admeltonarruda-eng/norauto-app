@@ -65,10 +65,13 @@ export const emitirAnexoOficial = createServerFn({ method: "POST" })
       supabase.from("frota_modelos").select("*").eq("id", data.modeloId).maybeSingle(),
       supabase.from("frota_vida_util").select("*").eq("modelo_id", data.modeloId),
     ]);
+    // Tabela própria do contrato (alteração conforme contrato) prevalece sobre o padrão do modelo.
+    const { data: proprias } = await supabase.from("contrato_frota_vida_util").select("*")
+      .eq("contract_id", data.contractId).eq("modelo_id", data.modeloId);
     if (!contrato) throw new Error("Contrato não encontrado ou sem acesso.");
     const m = modelo as unknown as ModeloFrota | null;
     const its = ((itens ?? []) as unknown as ItemFrota[]).filter((i) => i.modelo_id === data.modeloId);
-    const ps = (pecas ?? []) as unknown as PecaVidaUtil[];
+    const ps = (proprias?.length ? proprias : pecas ?? []) as unknown as PecaVidaUtil[];
     const regra = podeEmitirOficial(m ?? undefined, ps, its);
     if (!regra.pode || !m) throw new Error(regra.motivo ?? "Não é possível emitir.");
 
