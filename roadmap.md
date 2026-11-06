@@ -19,3 +19,4 @@
 - [x] Módulo de vida útil de peças por modelo + frota por contrato + anexo formal (Albras CTR47103 primeiro)
 - [x] Tela de emissão oficial do anexo por modelo com assinatura eletrônica, número e verificação
 - [ ] Vida útil: usuário revisar/aprovar as tabelas da Albras e emitir os 6 anexos oficiais (aguardando o usuário)
+- [ ] Monday.com: conectar API (quadro abastecimento 9537741302, manutenção 18402504714) e importar abastecimentos, manutenções e checklists dos veículos
