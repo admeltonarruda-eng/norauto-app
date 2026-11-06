@@ -382,7 +382,7 @@ function VidaUtilContrato({ contractId, modeloIds, mapaModelos, padrao, proprias
     if (n === p[campo]) return;
     const outro = campo === "km" ? p.meses : p.km;
     if (n == null && outro == null) return toast.error("Informe km ou meses.");
-    const { error } = await supabase.from("contrato_frota_vida_util").update({ [campo]: n }).eq("id", p.id);
+    const { error } = await supabase.from("contrato_frota_vida_util").update(campo === "km" ? { km: n } : { meses: n }).eq("id", p.id);
     if (error) return toast.error(error.message);
     inval();
   }
