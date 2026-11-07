@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useContratos } from "@/components/sgg/shared";
 import { hojeIso } from "@/lib/billing-status";
+import { copiarModelo, modelosDoSistema, validarModelo, type ModeloEscala } from "@/lib/escala-modelos";
 import {
   PADROES, SEMANA_CURTA, STATUS_LABEL, folgasPadrao, gerarDias, hhmm, jornada, regraDoPadrao, somarDias, validar, nivelMaximo,
   type Alerta, type Ajuste, type EscalaBase, type Nivel, type Segmento, type Status,
@@ -22,11 +23,22 @@ import {
 export type Escala = {
   id: string; contract_id: string; colaborador_id: string | null; motorista: string; funcao: string; veiculo: string | null; placa: string | null; rota: string | null;
   tipo: string; padrao: string; data_base: string; folgas_semana: number[]; horarios: Segmento[]; convencao_coletiva: boolean;
-  inicio: string | null; fim: string | null; ativo: boolean; observacoes: string | null;
+  inicio: string | null; fim: string | null; ativo: boolean; observacoes: string | null; modelo_nome?: string | null;
 };
 export type AjusteRow = Ajuste & { id: string; escala_id: string };
 
 export const TIPO_ESCALA: Record<string, string> = { turno: "Turno", adm: "Administrativo", eventual: "Eventual" };
+
+function useModelosEscala() {
+  return useQuery({
+    queryKey: ["escala-modelos"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("escala_modelos").select("*").order("nome");
+      if (error) throw error;
+      return (data ?? []).map((m) => ({ ...m, horarios: m.horarios as unknown as Segmento[] })) as ModeloEscala[];
+    },
+  });
+}
 
 export function useEscalas() {
   return useQuery({
@@ -150,6 +162,12 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
   const qc = useQueryClient();
   const contratos = useContratos();
   const colabs = useColaboradores();
+  const modelos = useModelosEscala();
+  const existentes = useEscalas();
+  const [criandoModelo, setCriandoModelo] = useState(false);
+  const [nomeModelo, setNomeModelo] = useState("");
+  const [salvandoModelo, setSalvandoModelo] = useState(false);
+  const [modeloSelecionado, setModeloSelecionado] = useState("");
   const [f, setF] = useState({
     contract_id: escala?.contract_id ?? contratoInicial ?? "",
     colaborador_id: escala?.colaborador_id ?? "",
@@ -168,6 +186,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
     fim: escala?.fim ?? "",
     ativo: escala?.ativo ?? true,
     observacoes: escala?.observacoes ?? "",
+    modelo_nome: escala?.modelo_nome ?? "",
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((o) => ({ ...o, [k]: v }));
   const regra = regraDoPadrao(f.padrao);
@@ -175,10 +194,38 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
   const alertas = useMemo(() => alertasDaEscala(base), [JSON.stringify(base)]); // eslint-disable-line react-hooks/exhaustive-deps
   const proximos = useMemo(() => gerarDias(base, hojeIso(), somarDias(hojeIso(), 20)), [JSON.stringify(base)]); // eslint-disable-line react-hooks/exhaustive-deps
   const doContrato = (colabs.data ?? []).filter((c) => !f.contract_id || c.contract_id === f.contract_id || c.id === f.colaborador_id);
+  const opcoesModelo = [...modelosDoSistema(existentes.data ?? []), ...(modelos.data ?? []).filter((m) => m.contract_id === f.contract_id)];
+
+  function escolherModelo(id: string) {
+    const m = opcoesModelo.find((m) => m.id === id);
+    if (!m) return;
+    setModeloSelecionado(id);
+    setF((o) => ({ ...o, ...copiarModelo(m), modelo_nome: m.nome }));
+  }
+
+  async function salvarModelo() {
+    if (!f.contract_id) return toast.error("Escolha o contrato.");
+    const erro = validarModelo(nomeModelo, f);
+    if (erro) return toast.error(erro);
+    setSalvandoModelo(true);
+    const { data, error } = await supabase.from("escala_modelos").insert({
+      contract_id: f.contract_id, nome: nomeModelo.trim(), ...copiarModelo(f),
+      horarios: f.horarios as unknown as Json,
+    }).select("id").single();
+    setSalvandoModelo(false);
+    if (error) return toast.error(error.code === "23505" ? "Já existe um modelo com esse nome neste contrato." : error.message);
+    await qc.invalidateQueries({ queryKey: ["escala-modelos"] });
+    setModeloSelecionado(data.id);
+    set("modelo_nome", nomeModelo.trim());
+    setCriandoModelo(false);
+    setNomeModelo("");
+    toast.success("Modelo salvo para este contrato.");
+  }
 
   function trocarPadrao(p: string) {
+    setModeloSelecionado("");
     const r = regraDoPadrao(p);
-    setF((o) => ({ ...o, padrao: p, folgas_semana: r.tipo === "semanal" ? folgasPadrao(r) : [], tipo: p === "5x2" ? "adm" : p === "sob_demanda" ? "eventual" : o.tipo === "adm" || o.tipo === "eventual" ? "turno" : o.tipo }));
+    setF((o) => ({ ...o, modelo_nome: "", padrao: p, folgas_semana: r.tipo === "semanal" ? folgasPadrao(r) : [], tipo: p === "5x2" ? "adm" : p === "sob_demanda" ? "eventual" : o.tipo === "adm" || o.tipo === "eventual" ? "turno" : o.tipo }));
   }
 
   async function salvar() {
@@ -189,7 +236,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
       contract_id: f.contract_id, colaborador_id: f.colaborador_id || null, motorista: f.motorista.trim(), funcao: f.funcao || "Motorista",
       veiculo: f.veiculo || null, placa: f.placa ? f.placa.toUpperCase() : null, rota: f.rota || null, tipo: f.tipo, padrao: f.padrao,
       data_base: f.data_base, folgas_semana: base.folgas_semana, horarios: f.horarios.filter((s) => s.inicio && s.fim) as unknown as Json, convencao_coletiva: f.convencao_coletiva,
-      inicio: f.inicio || null, fim: f.fim || null, ativo: f.ativo, observacoes: f.observacoes || null,
+      inicio: f.inicio || null, fim: f.fim || null, ativo: f.ativo, observacoes: f.observacoes || null, modelo_nome: f.modelo_nome || null,
     };
     const { error } = escala ? await supabase.from("escalas").update(row).eq("id", escala.id) : await supabase.from("escalas").insert(row);
     if (error) return toast.error(error.message);
@@ -210,13 +257,28 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
         <DialogHeader><DialogTitle>{escala ? `Escala — ${escala.motorista}` : "Nova escala"}</DialogTitle></DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 [&>div]:min-w-0 [&_[role=combobox]]:w-full [&_[role=combobox]]:min-w-0 [&_[role=combobox]>span]:truncate">
           <div className="grid gap-1.5 sm:col-span-2">
             <Label>Contrato / cliente</Label>
-            <Select value={f.contract_id} onValueChange={(v) => set("contract_id", v)}>
+            <Select value={f.contract_id} onValueChange={(v) => { setModeloSelecionado(""); setF((o) => ({ ...o, contract_id: v, modelo_nome: "" })); }}>
               <SelectTrigger><SelectValue placeholder="Escolha o contrato" /></SelectTrigger>
               <SelectContent>{(contratos.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}</SelectItem>)}</SelectContent>
             </Select>
+          </div>
+          <div className="grid gap-1.5 sm:col-span-2">
+            <Label>Modelo de escala</Label>
+            <div className="flex flex-wrap gap-2">
+              <Select value={modeloSelecionado} onValueChange={escolherModelo}>
+                <SelectTrigger className="min-w-0 flex-1" aria-label="Modelo de escala"><SelectValue placeholder={f.modelo_nome || "Escolha um modelo"} /></SelectTrigger>
+                <SelectContent>{opcoesModelo.map((m) => <SelectItem key={m.id} value={m.id}>{m.nome}{m.contract_id ? ` · ${m.padrao} · contrato` : " · padrão"}</SelectItem>)}</SelectContent>
+              </Select>
+              <Button type="button" variant="outline" disabled={!f.contract_id} onClick={() => setCriandoModelo((v) => !v)}><Plus className="mr-1 h-4 w-4" />Criar modelo</Button>
+            </div>
+            {modelos.error && <p className="text-xs text-destructive">Não foi possível carregar os modelos do contrato. <Button type="button" variant="link" size="sm" onClick={() => modelos.refetch()}>Tentar novamente</Button></p>}
+            {criandoModelo && <div className="flex flex-wrap items-end gap-2">
+              <div className="grid min-w-48 flex-1 gap-1.5"><Label htmlFor="nome-modelo-escala">Nome do novo modelo</Label><Input id="nome-modelo-escala" maxLength={100} value={nomeModelo} onChange={(e) => setNomeModelo(e.target.value)} placeholder="Ex.: Administrativo manhã" /></div>
+              <Button type="button" variant="secondary" disabled={salvandoModelo} onClick={salvarModelo}>{salvandoModelo ? "Salvando…" : "Salvar modelo"}</Button>
+            </div>}
           </div>
           <div className="grid gap-1.5">
             <Label>Motorista</Label>

@@ -98,7 +98,8 @@ function Page() {
                             <TableCell className="whitespace-nowrap text-xs">{e.veiculo ?? "—"}{e.placa && <span className="ml-1 font-mono">{e.placa}</span>}</TableCell>
                             <TableCell className="max-w-56 truncate text-xs">{e.rota ?? "—"}</TableCell>
                             <TableCell className="whitespace-nowrap">
-                              <span className="font-semibold">{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}</span>
+                              <span className="font-semibold">{e.modelo_nome || (e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase())}</span>
+                              {e.modelo_nome && <span className="ml-1 text-xs text-muted-foreground">{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}</span>}
                               <span className="ml-1 text-xs text-muted-foreground">{TIPO_ESCALA[e.tipo]}{r.tipo === "semanal" && e.folgas_semana.length ? ` · folga ${e.folgas_semana.map((w) => SEMANA_CURTA[w]).join("/")}` : ""}{e.convencao_coletiva ? " · convenção" : ""}</span>
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-xs">{horarioTexto(e.horarios)}</TableCell>

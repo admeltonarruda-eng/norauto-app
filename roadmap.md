@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Escalas: selecionar modelos existentes e criar modelos reutilizáveis por contrato, sem alterar escalas já cadastradas; validar criação e seleção.
+
 - [x] Cadastrar planos 310, 313–316 e 319; desconsiderar duplicata 309 e validar cadastro.
 
 - [x] Cadastrar planos de manutenção 303–309, conferir divergências e validar a consulta no sistema.

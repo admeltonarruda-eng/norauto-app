@@ -1717,6 +1717,50 @@ export type Database = {
           },
         ]
       }
+      escala_modelos: {
+        Row: {
+          contract_id: string
+          convencao_coletiva: boolean
+          created_at: string
+          folgas_semana: number[]
+          horarios: Json
+          id: string
+          nome: string
+          padrao: string
+          tipo: string
+        }
+        Insert: {
+          contract_id: string
+          convencao_coletiva?: boolean
+          created_at?: string
+          folgas_semana?: number[]
+          horarios?: Json
+          id?: string
+          nome: string
+          padrao: string
+          tipo?: string
+        }
+        Update: {
+          contract_id?: string
+          convencao_coletiva?: boolean
+          created_at?: string
+          folgas_semana?: number[]
+          horarios?: Json
+          id?: string
+          nome?: string
+          padrao?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escala_modelos_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       escalas: {
         Row: {
           ativo: boolean
@@ -1732,6 +1776,7 @@ export type Database = {
           horarios: Json
           id: string
           inicio: string | null
+          modelo_nome: string | null
           motorista: string
           observacoes: string | null
           padrao: string
@@ -1755,6 +1800,7 @@ export type Database = {
           horarios?: Json
           id?: string
           inicio?: string | null
+          modelo_nome?: string | null
           motorista: string
           observacoes?: string | null
           padrao: string
@@ -1778,6 +1824,7 @@ export type Database = {
           horarios?: Json
           id?: string
           inicio?: string | null
+          modelo_nome?: string | null
           motorista?: string
           observacoes?: string | null
           padrao?: string

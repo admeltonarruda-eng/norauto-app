@@ -4,6 +4,7 @@
 - Maintenance screens and printouts normalize legacy branding through `textoNorauto` without renaming database keys or modifying imported provenance and historical snapshots — presentation changes must not change maintenance applicability or audit evidence.
 
 - `src/lib/` has its own `AGENTS.md` (import, BM, revenue, balance and SGG module rules) — read it before changing files there.
+- Driver schedule models combine built-in and existing patterns with contract-scoped `escala_modelos` under the same schedule RLS; choosing a model copies configuration and its display name into the schedule, never driver/vehicle/dates, and model creation never updates existing schedules — keeps templates reusable without changing reviewed schedules.
 
 - Contracts store the client company in `contratada`/`cnpj` and the signing Norauto entity in `empresa_norauto`; indeterminate-term contracts use `prazo_indeterminado` with a far-future `data_vencimento` and are excluded from timelines — keeps every screen showing the client name without breaking the required end date.
 - Measurement status changes go only through the `advance_measurement_status` RPC (one step forward per role; reopen/reject need a reason); a trigger blocks direct status updates from app users and logs every change to `measurement_status_history` — keeps approvals auditable and impossible to skip from any screen.

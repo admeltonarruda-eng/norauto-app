@@ -176,6 +176,13 @@
       "when": 1793980368144,
       "tag": "0024_contrato_frota_vida_util",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794059841216,
+      "tag": "0025_escala_modelos_por_contrato",
+      "breakpoints": true
     }
   ]
 }
