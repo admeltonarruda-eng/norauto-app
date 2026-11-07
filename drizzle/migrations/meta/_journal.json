@@ -218,6 +218,13 @@
       "when": 1794064359355,
       "tag": "0030_pneus_catalogo_nf_oc",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794064693971,
+      "tag": "0031_pneus_codigo_filial_alinhamento",
+      "breakpoints": true
     }
   ]
 }

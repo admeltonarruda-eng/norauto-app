@@ -42,6 +42,8 @@ type Pneu = {
   vida: number; sulco_inicial: number; sulco_atual: number; km_acumulado: number; custo_total: number; status: string;
   veiculo_id: string | null; posicao: string | null; km_montagem: number | null; filial_id: string | null; data_compra: string | null; fornecedor?: string | null;
 };
+/** Alerta de alinhamento após esta quilometragem desde o último registro. */
+const KM_ALINHAMENTO = 10000;
 const STATUS: Record<string, string> = { estoque: "Em estoque", montado: "Montado", recapagem: "Na recapagem", sucata: "Sucata" };
 
 function usePneus() {
@@ -102,6 +104,99 @@ function ListaSelect({ tipo, value, onChange, placeholder }: { tipo: TipoLista; 
         <SelectItem value="__novo">+ Cadastrar novo item…</SelectItem>
       </SelectContent>
     </Select>
+  );
+}
+
+function useFiliaisPneu() {
+  return useQuery({
+    queryKey: ["filiais-pneu-codigo"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("filiais").select("id,nome,is_matriz,pneu_codigo,pneu_seq").order("pneu_codigo");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+function CodigosFilial() {
+  const fil = useFiliaisPneu();
+  const qc = useQueryClient();
+  const salvar = async (id: string, v: string) => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n <= 0) return toast.error("Código inválido.");
+    const { error } = await supabase.from("filiais").update({ pneu_codigo: n }).eq("id", id);
+    if (error) return toast.error(error.message.includes("pneu_codigo") ? "Código já usado por outra filial." : "Só o administrador altera os códigos.");
+    toast.success("Código atualizado."); qc.invalidateQueries({ queryKey: ["filiais-pneu-codigo"] });
+  };
+  return (
+    <Card className="space-y-2 p-3">
+      <div className="font-semibold">Numeração de fogo por filial</div>
+      <p className="text-xs text-muted-foreground">Padrão: código da filial + sequência da filial (ex.: 10-01, 10-02… 20-01). O sistema gera sozinho ao cadastrar. Em transferências o pneu mantém o número original.</p>
+      <Table><TableHeader><TableRow><TableHead>Filial</TableHead><TableHead className="w-28">Código</TableHead><TableHead className="text-right">Último</TableHead><TableHead className="text-right">Próximo</TableHead></TableRow></TableHeader>
+        <TableBody>{(fil.data ?? []).map((f) => (
+          <TableRow key={f.id}><TableCell className="text-xs">{f.nome}{f.is_matriz && " (matriz)"}</TableCell>
+            <TableCell><Input type="number" defaultValue={f.pneu_codigo ?? ""} onBlur={(e) => e.target.value !== String(f.pneu_codigo ?? "") && salvar(f.id, e.target.value)} /></TableCell>
+            <TableCell className="text-right text-xs">{f.pneu_seq ? `${f.pneu_codigo}-${String(f.pneu_seq).padStart(2, "0")}` : "—"}</TableCell>
+            <TableCell className="text-right text-xs font-semibold">{f.pneu_codigo}-{String(f.pneu_seq + 1).padStart(2, "0")}</TableCell></TableRow>
+        ))}</TableBody></Table>
+    </Card>
+  );
+}
+
+const EIXOS: { nome: string; pos: string[] }[] = [
+  { nome: "Eixo dianteiro", pos: ["DE", "DD"] },
+  { nome: "Eixo de tração", pos: ["TEE", "TEI", "TDI", "TDE"] },
+  { nome: "2º eixo traseiro", pos: ["T2EE", "T2EI", "T2DI", "T2DE"] },
+  { nome: "Estepe", pos: ["ESTEPE"] },
+];
+
+function useAlinhamentos() {
+  return useQuery({
+    queryKey: ["frota-alinhamentos"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("frota_alinhamentos").select("veiculo_id,data,km_veiculo").order("data", { ascending: false }).limit(5000);
+      if (error) throw error;
+      const m = new Map<string, { data: string; km: number | null }>();
+      for (const a of data) if (!m.has(a.veiculo_id)) m.set(a.veiculo_id, { data: a.data, km: a.km_veiculo });
+      return m;
+    },
+  });
+}
+
+function Alinhamento({ veiculo, onClose }: { veiculo: { id: string; placa: string; km_atual: number; filial_id: string | null } | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [f, setF] = useState({ data: hojeISO(), km: "", custo: "", fornecedor: "", nf: "", oc: "", obs: "" });
+  if (!veiculo) return null;
+  const salvar = async () => {
+    const custo = Number(f.custo) || 0;
+    const err = validarDocumentoValor(custo, f.nf, f.oc);
+    if (err) return toast.error(err);
+    if (custo > 0 && !f.fornecedor) return toast.error("Escolha o fornecedor.");
+    const { data: u } = await supabase.auth.getUser();
+    const { error } = await supabase.from("frota_alinhamentos").insert({
+      veiculo_id: veiculo.id, filial_id: veiculo.filial_id, data: f.data, km_veiculo: f.km ? Number(f.km) : veiculo.km_atual, custo,
+      fornecedor: f.fornecedor || null, nf_numero: f.nf.trim() || null, oc_numero: f.oc.trim() || null, observacao: f.obs.trim() || null, usuario_id: u.user?.id,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Alinhamento registrado."); qc.invalidateQueries({ queryKey: ["frota-alinhamentos"] });
+    setF({ data: hojeISO(), km: "", custo: "", fornecedor: "", nf: "", oc: "", obs: "" }); onClose();
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader><DialogTitle>Alinhamento — {veiculo.placa}</DialogTitle></DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          <div><Label>Data</Label><Input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} /></div>
+          <div><Label>Km do veículo</Label><Input type="number" placeholder={String(veiculo.km_atual)} value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
+          <div><Label>Custo (R$)</Label><Input type="number" value={f.custo} onChange={(e) => setF({ ...f, custo: e.target.value })} /></div>
+          <div><Label>Fornecedor</Label><ListaSelect tipo="fornecedor" value={f.fornecedor} onChange={(v) => setF({ ...f, fornecedor: v })} /></div>
+          <div><Label>Nº da NF {Number(f.custo) > 0 && "*"}</Label><Input maxLength={30} value={f.nf} onChange={(e) => setF({ ...f, nf: e.target.value })} /></div>
+          <div><Label>Nº da OC {Number(f.custo) > 0 && "*"}</Label><Input maxLength={30} value={f.oc} onChange={(e) => setF({ ...f, oc: e.target.value })} /></div>
+          <div className="col-span-2"><Label>Observação</Label><Textarea maxLength={300} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
+        </div>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar}>Registrar</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -194,6 +289,8 @@ function Page() {
   const [novo, setNovo] = useState(false);
   const [mov, setMov] = useState<Pneu | null>(null);
   const [busca, setBusca] = useState("");
+  const [alinhar, setAlinhar] = useState<string | null>(null);
+  const alin = useAlinhamentos();
   const veic = useMemo(() => new Map((veiculos.data ?? []).map((v) => [v.id, v])), [veiculos.data]);
   if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
   if (pneus.error) return <QueryErrorCard error={pneus.error} onRetry={() => pneus.refetch()} />;
@@ -285,25 +382,41 @@ function Page() {
         </TabsContent>
 
         <TabsContent value="veiculos" className="grid gap-3 md:grid-cols-2">
-          {[...porVeiculo].map(([vid, ps]) => (
-            <Card key={vid} className="p-3">
-              <div className="mb-2 font-semibold">{veic.get(vid)?.placa} <span className="text-xs text-muted-foreground">{veic.get(vid)?.modelo}</span></div>
-              <div className="grid grid-cols-2 gap-1 text-xs">
-                {ps.sort((a, b) => POSICOES.indexOf(a.posicao as never) - POSICOES.indexOf(b.posicao as never)).map((p) => (
-                  <button key={p.id} onClick={() => setMov(p)} className={`rounded border p-1 text-left ${situacaoPneu(p) !== "ok" ? "border-destructive" : ""}`}>
-                    <b>{POSICAO_LABEL[p.posicao ?? ""] ?? p.posicao}</b>: {p.numero_fogo} · {num(p.sulco_atual, 1)} mm
-                  </button>
+          {[...porVeiculo].map(([vid, ps]) => {
+            const v = veic.get(vid); const a = alin.data?.get(vid);
+            const kmDesde = a?.km != null && v ? v.km_atual - a.km : null;
+            return (
+              <Card key={vid} className="space-y-2 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold">{v?.placa} <span className="text-xs text-muted-foreground">{v?.modelo}</span></div>
+                  <Button size="sm" variant="outline" onClick={() => setAlinhar(vid)}>Registrar alinhamento</Button>
+                </div>
+                <p className={`text-xs ${!a || (kmDesde ?? 0) > KM_ALINHAMENTO ? "text-destructive" : "text-muted-foreground"}`}>
+                  Último alinhamento: {a ? `${a.data.split("-").reverse().join("/")}${kmDesde != null ? ` · ${num(kmDesde)} km atrás` : ""}` : "não registrado"}
+                </p>
+                {EIXOS.map((e) => (
+                  <div key={e.nome}>
+                    <div className="text-xs font-semibold text-muted-foreground">{e.nome}</div>
+                    <div className="grid grid-cols-2 gap-1 text-xs">
+                      {e.pos.map((pos) => { const p = ps.find((x) => x.posicao === pos); return p ? (
+                        <button key={pos} onClick={() => setMov(p)} className={`rounded border p-1 text-left ${situacaoPneu(p) !== "ok" ? "border-destructive" : ""}`}>
+                          <b>{POSICAO_LABEL[pos]}</b>: {p.numero_fogo} · {num(p.sulco_atual, 1)} mm
+                        </button>
+                      ) : (e.pos.length <= 2 || ps.some((x) => e.pos.includes(x.posicao ?? ""))) ? <div key={pos} className="rounded border border-dashed p-1 text-muted-foreground">{POSICAO_LABEL[pos]}: vazio</div> : null; })}
+                    </div>
+                  </div>
                 ))}
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
           {porVeiculo.size === 0 && <Card className="p-4 text-sm text-muted-foreground">Nenhum pneu montado.</Card>}
         </TabsContent>
         <TabsContent value="indicadores"><Indicadores lista={lista} kmV={kmV} /></TabsContent>
-        <TabsContent value="listas"><Listas /></TabsContent>
+        <TabsContent value="listas" className="space-y-3"><CodigosFilial /><Listas /></TabsContent>
       </Tabs>
 
       <NovoPneu open={novo} onClose={() => setNovo(false)} />
+      <Alinhamento veiculo={alinhar ? (veiculos.data ?? []).find((v) => v.id === alinhar) ?? null : null} onClose={() => setAlinhar(null)} />
       <Movimentar pneu={mov} onClose={() => setMov(null)} veiculos={(veiculos.data ?? []).filter((v) => v.ativo)} montadosNoVeiculo={porVeiculo} />
     </div>
   );
@@ -334,7 +447,6 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { permitidas, ativa } = useFilial();
   const [f, setF] = useState({ numero_fogo: "", marca: "", modelo: "", medida: "275/80 R22.5", dot: "", sulco: "16", custo: "", filial_id: "", fornecedor: "", nf: "", oc: "" });
   const salvar = async () => {
-    if (!f.numero_fogo.trim()) return toast.error("Informe o número de fogo.");
     if (!f.marca || !f.modelo || !f.medida) return toast.error("Escolha marca, modelo e medida nas listas.");
     const errDoc = validarDocumentoValor(Number(f.custo) || 0, f.nf, f.oc);
     if (errDoc) return toast.error(errDoc);
@@ -342,14 +454,15 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
     const filial = f.filial_id || ativa?.id || permitidas[0]?.id;
     const doc = { fornecedor: f.fornecedor || null, nf_numero: f.nf.trim() || null, oc_numero: f.oc.trim() || null };
     const sulco = Number(f.sulco) || 16;
+    if (!filial) return toast.error("Escolha a filial.");
     const { data, error } = await supabase.from("frota_pneus").insert({
       numero_fogo: f.numero_fogo.trim().toUpperCase(), marca: f.marca || null, modelo: f.modelo || null, medida: f.medida || null, dot: f.dot || null,
       sulco_inicial: sulco, sulco_atual: sulco, custo_total: Number(f.custo) || 0, filial_id: filial ?? null, data_compra: hojeISO(), ...doc,
-    }).select("id").single();
+    }).select("id,numero_fogo").single();
     if (error) return toast.error(error.message.includes("duplicate") ? "Já existe pneu com esse número de fogo." : error.message);
     const { data: u } = await supabase.auth.getUser();
     await supabase.from("frota_pneu_movimentos").insert({ pneu_id: data.id, tipo: "cadastro", sulco, custo: Number(f.custo) || 0, filial_id: filial ?? null, usuario_id: u.user?.id, ...doc });
-    toast.success("Pneu cadastrado em estoque.");
+    toast.success(`Pneu ${data.numero_fogo} cadastrado em estoque.`);
     qc.invalidateQueries({ queryKey: ["frota-pneus"] });
     setF({ ...f, numero_fogo: "", dot: "", nf: "", oc: "", custo: "" });
     onClose();
@@ -359,7 +472,7 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
       <DialogContent className="max-w-lg">
         <DialogHeader><DialogTitle>Cadastrar pneu</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
-          <div><Label>Nº de fogo</Label><Input maxLength={30} value={f.numero_fogo} onChange={(e) => setF({ ...f, numero_fogo: e.target.value })} /></div>
+          <div><Label>Nº de fogo</Label><Input maxLength={30} value={f.numero_fogo} placeholder="Automático pela filial" onChange={(e) => setF({ ...f, numero_fogo: e.target.value })} /><p className="mt-1 text-[11px] text-muted-foreground">Deixe vazio para gerar (ex.: 10-01). Preencha só para pneu já numerado.</p></div>
           <div><Label>DOT</Label><Input maxLength={10} value={f.dot} onChange={(e) => setF({ ...f, dot: e.target.value })} placeholder="Ex.: 2526" /></div>
           <div><Label>Marca</Label><ListaSelect tipo="marca" value={f.marca} onChange={(v) => setF({ ...f, marca: v })} /></div>
           <div><Label>Modelo</Label><ListaSelect tipo="modelo" value={f.modelo} onChange={(v) => setF({ ...f, modelo: v })} /></div>
@@ -388,6 +501,9 @@ const ACOES: Record<string, { label: string; quando: string[] }> = {
   desmontagem: { label: "Desmontar para estoque", quando: ["montado"] },
   recapagem: { label: "Enviar para recapagem", quando: ["montado", "estoque"] },
   retorno: { label: "Retorno da recapagem", quando: ["recapagem"] },
+  calibragem: { label: "Calibragem", quando: ["montado", "estoque"] },
+  balanceamento: { label: "Balanceamento", quando: ["montado", "estoque"] },
+  transferencia: { label: "Transferir para outra filial", quando: ["estoque"] },
   sucata: { label: "Baixar como sucata", quando: ["montado", "estoque", "recapagem"] },
 };
 
@@ -395,6 +511,8 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
   pneu: Pneu | null; onClose: () => void; veiculos: { id: string; placa: string; km_atual: number; filial_id: string | null }[]; montadosNoVeiculo: Map<string, Pneu[]>;
 }) {
   const qc = useQueryClient();
+  const { permitidas } = useFilial();
+  const [destino, setDestino] = useState("");
   const [acao, setAcao] = useState("");
   const [veiculo, setVeiculo] = useState("");
   const [posicao, setPosicao] = useState("");
@@ -412,7 +530,7 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
   const acoes = Object.entries(ACOES).filter(([, a]) => a.quando.includes(pneu.status));
   const vAtual = veiculos.find((v) => v.id === (acao === "montagem" ? veiculo : pneu.veiculo_id));
   const ocupadas = new Set((montadosNoVeiculo.get(veiculo) ?? []).map((p) => p.posicao));
-  const fechar = () => { setAcao(""); setVeiculo(""); setPosicao(""); setKm(""); setSulco(""); setCalib(""); setCusto(""); setMotivo(""); setObs(""); setFornecedor(""); setNf(""); setOc(""); onClose(); };
+  const fechar = () => { setAcao(""); setVeiculo(""); setPosicao(""); setKm(""); setSulco(""); setCalib(""); setCusto(""); setMotivo(""); setObs(""); setFornecedor(""); setNf(""); setOc(""); setDestino(""); onClose(); };
 
   const salvar = async () => {
     if (!acao) return toast.error("Escolha a movimentação.");
@@ -435,6 +553,13 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
       if (sulcoN == null) return toast.error("Informe o sulco medido.");
       if (sulcoN > pneu.sulco_atual) return toast.error("O sulco não pode ser maior que o da última medição.");
       Object.assign(upd, { sulco_atual: sulcoN });
+    } else if (acao === "calibragem") {
+      if (!calib) return toast.error("Informe a calibragem (psi).");
+    } else if (acao === "balanceamento") {
+      // só registra o serviço; custo opcional
+    } else if (acao === "transferencia") {
+      if (!destino || destino === pneu.filial_id) return toast.error("Escolha a filial de destino.");
+      Object.assign(upd, { filial_id: destino });
     } else if (acao === "retorno") {
       if (sulcoN == null) return toast.error("Informe o sulco após a recapagem.");
       Object.assign(upd, { status: "estoque", vida: pneu.vida + 1, sulco_inicial: sulcoN, sulco_atual: sulcoN });
@@ -480,14 +605,21 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
               <Select value={posicao} onValueChange={setPosicao}><SelectTrigger><SelectValue placeholder="Posição" /></SelectTrigger>
                 <SelectContent>{POSICOES.map((p) => <SelectItem key={p} value={p} disabled={acao === "montagem" && ocupadas.has(p)}>{POSICAO_LABEL[p]}</SelectItem>)}</SelectContent></Select></div>
           )}
-          {acao && acao !== "retorno" && <div><Label>Km do veículo</Label><Input type="number" value={km} placeholder={vAtual ? String(vAtual.km_atual) : ""} onChange={(e) => setKm(e.target.value)} /></div>}
+          {acao === "calibragem" && <div><Label>Calibragem (psi) *</Label><Input type="number" value={calib} onChange={(e) => setCalib(e.target.value)} /></div>}
+          {acao === "transferencia" && (
+            <div><Label>Filial de destino</Label>
+              <Select value={destino} onValueChange={setDestino}><SelectTrigger><SelectValue placeholder="Filial" /></SelectTrigger>
+                <SelectContent>{permitidas.filter((f) => f.id !== pneu.filial_id).map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent></Select>
+              <p className="mt-1 text-[11px] text-muted-foreground">O número de fogo {pneu.numero_fogo} é mantido.</p></div>
+          )}
+          {acao && !["retorno", "transferencia"].includes(acao) && <div><Label>Km do veículo</Label><Input type="number" value={km} placeholder={vAtual ? String(vAtual.km_atual) : ""} onChange={(e) => setKm(e.target.value)} /></div>}
           {["inspecao", "desmontagem", "recapagem", "retorno", "sucata"].includes(acao) && (
             <div className="grid grid-cols-2 gap-3">
               <div><Label>Sulco medido (mm)</Label><Input type="number" step="0.1" value={sulco} onChange={(e) => setSulco(e.target.value)} /></div>
               {acao === "inspecao" && <div><Label>Calibragem (psi)</Label><Input type="number" value={calib} onChange={(e) => setCalib(e.target.value)} /></div>}
             </div>
           )}
-          {["recapagem", "retorno", "montagem", "rodizio"].includes(acao) && <div><Label>Custo do serviço (R$)</Label><Input type="number" value={custo} onChange={(e) => setCusto(e.target.value)} /></div>}
+          {["recapagem", "retorno", "montagem", "rodizio", "balanceamento", "calibragem"].includes(acao) && <div><Label>Custo do serviço (R$)</Label><Input type="number" value={custo} onChange={(e) => setCusto(e.target.value)} /></div>}
           {Number(custo) > 0 && (
             <div className="grid grid-cols-3 gap-3">
               <div><Label>{acao === "recapagem" || acao === "retorno" ? "Recapadora" : "Fornecedor"} *</Label><ListaSelect tipo={acao === "recapagem" || acao === "retorno" ? "recapadora" : "fornecedor"} value={fornecedor} onChange={setFornecedor} /></div>

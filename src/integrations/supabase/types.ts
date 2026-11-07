@@ -2034,6 +2034,8 @@ export type Database = {
           id: string
           is_matriz: boolean
           nome: string
+          pneu_codigo: number | null
+          pneu_seq: number
           razao_social: string | null
           uf: string | null
           updated_at: string
@@ -2047,6 +2049,8 @@ export type Database = {
           id?: string
           is_matriz?: boolean
           nome: string
+          pneu_codigo?: number | null
+          pneu_seq?: number
           razao_social?: string | null
           uf?: string | null
           updated_at?: string
@@ -2060,6 +2064,8 @@ export type Database = {
           id?: string
           is_matriz?: boolean
           nome?: string
+          pneu_codigo?: number | null
+          pneu_seq?: number
           razao_social?: string | null
           uf?: string | null
           updated_at?: string
@@ -2174,6 +2180,66 @@ export type Database = {
           },
           {
             foreignKeyName: "frota_abastecimentos_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_alinhamentos: {
+        Row: {
+          created_at: string
+          custo: number
+          data: string
+          filial_id: string | null
+          fornecedor: string | null
+          id: string
+          km_veiculo: number | null
+          nf_numero: string | null
+          observacao: string | null
+          oc_numero: string | null
+          usuario_id: string | null
+          veiculo_id: string
+        }
+        Insert: {
+          created_at?: string
+          custo?: number
+          data?: string
+          filial_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          km_veiculo?: number | null
+          nf_numero?: string | null
+          observacao?: string | null
+          oc_numero?: string | null
+          usuario_id?: string | null
+          veiculo_id: string
+        }
+        Update: {
+          created_at?: string
+          custo?: number
+          data?: string
+          filial_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          km_veiculo?: number | null
+          nf_numero?: string | null
+          observacao?: string | null
+          oc_numero?: string | null
+          usuario_id?: string | null
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_alinhamentos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_alinhamentos_veiculo_id_fkey"
             columns: ["veiculo_id"]
             isOneToOne: false
             referencedRelation: "manut_veiculos"
