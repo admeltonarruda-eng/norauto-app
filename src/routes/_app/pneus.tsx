@@ -21,7 +21,7 @@ import { PODE_VER } from "@/components/manutencao/shared";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
 import { brl, hojeISO, num, useFrotaVeiculos } from "@/components/frota/data";
-import { DIAS_INSPECAO, POSICAO_LABEL, POSICOES, SULCO_LEGAL, SULCO_RECAPAGEM, cpk, kmRestante, situacaoPneu } from "@/lib/pneus";
+import { DIAS_INSPECAO, POSICAO_LABEL, POSICOES, SULCO_LEGAL, SULCO_RECAPAGEM, cpk, kmRestante, situacaoPneu, validarDocumentoValor } from "@/lib/pneus";
 
 export const Route = createFileRoute("/_app/pneus")({
   component: Page,
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_app/pneus")({
 type Pneu = {
   id: string; numero_fogo: string; marca: string | null; modelo: string | null; medida: string | null; dot: string | null;
   vida: number; sulco_inicial: number; sulco_atual: number; km_acumulado: number; custo_total: number; status: string;
-  veiculo_id: string | null; posicao: string | null; km_montagem: number | null; filial_id: string | null; data_compra: string | null;
+  veiculo_id: string | null; posicao: string | null; km_montagem: number | null; filial_id: string | null; data_compra: string | null; fornecedor?: string | null;
 };
 const STATUS: Record<string, string> = { estoque: "Em estoque", montado: "Montado", recapagem: "Na recapagem", sucata: "Sucata" };
 
@@ -64,6 +64,126 @@ function useUltimasInspecoes() {
       return m;
     },
   });
+}
+
+type TipoLista = "marca" | "modelo" | "medida" | "fornecedor" | "recapadora" | "motivo";
+const TIPOS_LISTA: Record<TipoLista, string> = { marca: "Marcas", modelo: "Modelos", medida: "Medidas", fornecedor: "Fornecedores", recapadora: "Recapadoras", motivo: "Motivos de baixa/movimentação" };
+
+function useCatalogo() {
+  return useQuery({
+    queryKey: ["frota-pneu-catalogo"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("frota_pneu_catalogo").select("id,tipo,valor,ativo").order("valor");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Campo de escolha a partir da lista cadastrada, com opção de incluir item novo na lista. */
+function ListaSelect({ tipo, value, onChange, placeholder }: { tipo: TipoLista; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  const cat = useCatalogo();
+  const qc = useQueryClient();
+  const itens = (cat.data ?? []).filter((c) => c.tipo === tipo && c.ativo);
+  const novo = async () => {
+    const v = window.prompt(`Novo item em ${TIPOS_LISTA[tipo]}:`)?.trim();
+    if (!v) return;
+    const { error } = await supabase.from("frota_pneu_catalogo").insert({ tipo, valor: v.slice(0, 80) });
+    if (error && !error.message.includes("duplicate")) return toast.error(error.message);
+    await qc.invalidateQueries({ queryKey: ["frota-pneu-catalogo"] });
+    onChange(v.slice(0, 80));
+  };
+  return (
+    <Select value={value || undefined} onValueChange={(v) => (v === "__novo" ? novo() : onChange(v))}>
+      <SelectTrigger><SelectValue placeholder={placeholder ?? "Selecione"} /></SelectTrigger>
+      <SelectContent>
+        {itens.map((i) => <SelectItem key={i.id} value={i.valor}>{i.valor}</SelectItem>)}
+        {value && !itens.some((i) => i.valor === value) && <SelectItem value={value}>{value}</SelectItem>}
+        <SelectItem value="__novo">+ Cadastrar novo item…</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
+
+function Listas() {
+  const cat = useCatalogo();
+  const qc = useQueryClient();
+  const [tipo, setTipo] = useState<TipoLista>("marca");
+  const [valor, setValor] = useState("");
+  const itens = (cat.data ?? []).filter((c) => c.tipo === tipo);
+  const add = async () => {
+    if (!valor.trim()) return;
+    const { error } = await supabase.from("frota_pneu_catalogo").insert({ tipo, valor: valor.trim().slice(0, 80) });
+    if (error) return toast.error(error.message.includes("duplicate") ? "Item já cadastrado." : error.message);
+    setValor(""); qc.invalidateQueries({ queryKey: ["frota-pneu-catalogo"] });
+  };
+  const alternar = async (id: string, ativo: boolean) => {
+    const { error } = await supabase.from("frota_pneu_catalogo").update({ ativo: !ativo }).eq("id", id);
+    if (error) return toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["frota-pneu-catalogo"] });
+  };
+  return (
+    <Card className="space-y-3 p-3">
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(TIPOS_LISTA) as TipoLista[]).map((t) => <Button key={t} size="sm" variant={t === tipo ? "default" : "outline"} onClick={() => setTipo(t)}>{TIPOS_LISTA[t]}</Button>)}
+      </div>
+      <div className="flex gap-2"><Input maxLength={80} placeholder={`Novo item em ${TIPOS_LISTA[tipo]}`} value={valor} onChange={(e) => setValor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} /><Button onClick={add}>Incluir</Button></div>
+      <div className="flex flex-wrap gap-2">
+        {itens.map((i) => <Badge key={i.id} variant={i.ativo ? "secondary" : "outline"} className="cursor-pointer" onClick={() => alternar(i.id, i.ativo)} title={i.ativo ? "Clique para desativar" : "Clique para reativar"}>{i.valor}{!i.ativo && " (inativo)"}</Badge>)}
+        {!itens.length && <span className="text-sm text-muted-foreground">Nenhum item.</span>}
+      </div>
+      <p className="text-xs text-muted-foreground">Itens desativados deixam de aparecer nas escolhas, mas continuam nos históricos.</p>
+    </Card>
+  );
+}
+
+function Indicadores({ lista, kmV }: { lista: Pneu[]; kmV: (p: Pneu) => number | null | undefined }) {
+  const mov = useQuery({
+    queryKey: ["frota-pneus-mov-valores"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("frota_pneu_movimentos").select("tipo,custo,motivo,fornecedor,nf_numero,oc_numero").limit(5000);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const agrupar = (chave: (p: Pneu) => string) => {
+    const m = new Map<string, { qtd: number; custo: number; cpks: number[] }>();
+    for (const p of lista) {
+      const k = chave(p) || "Não informado";
+      const g = m.get(k) ?? { qtd: 0, custo: 0, cpks: [] };
+      g.qtd++; g.custo += Number(p.custo_total); const c = cpk(p, kmV(p)); if (c != null) g.cpks.push(c);
+      m.set(k, g);
+    }
+    return [...m].sort((a, b) => b[1].custo - a[1].custo);
+  };
+  const ms = mov.data ?? [];
+  const semDoc = ms.filter((x) => Number(x.custo) > 0 && (!x.nf_numero || !x.oc_numero));
+  const porForn = new Map<string, number>();
+  for (const x of ms) if (Number(x.custo) > 0) porForn.set(x.fornecedor || "Não informado", (porForn.get(x.fornecedor || "Não informado") ?? 0) + Number(x.custo));
+  const motivos = new Map<string, number>();
+  for (const x of ms) if (x.tipo === "sucata") motivos.set(x.motivo || "Não informado", (motivos.get(x.motivo || "Não informado") ?? 0) + 1);
+  const Tab = ({ t, rows }: { t: string; rows: [string, { qtd: number; custo: number; cpks: number[] }][] }) => (
+    <Card className="p-3"><div className="mb-2 font-semibold">{t}</div>
+      <Table><TableHeader><TableRow><TableHead>Item</TableHead><TableHead className="text-right">Pneus</TableHead><TableHead className="text-right">Custo</TableHead><TableHead className="text-right">CPK médio</TableHead></TableRow></TableHeader>
+        <TableBody>{rows.map(([k, g]) => <TableRow key={k}><TableCell className="text-xs">{k}</TableCell><TableCell className="text-right text-xs">{num(g.qtd)}</TableCell><TableCell className="text-right text-xs">{brl(g.custo)}</TableCell><TableCell className="text-right text-xs">{g.cpks.length ? `R$ ${(g.cpks.reduce((s, x) => s + x, 0) / g.cpks.length).toFixed(3)}` : "—"}</TableCell></TableRow>)}
+          {!rows.length && <TableRow><TableCell colSpan={4} className="text-xs text-muted-foreground">Sem dados.</TableCell></TableRow>}</TableBody></Table></Card>
+  );
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      <Tab t="Por marca" rows={agrupar((p) => p.marca ?? "")} />
+      <Tab t="Por medida" rows={agrupar((p) => p.medida ?? "")} />
+      <Tab t="Por modelo" rows={agrupar((p) => [p.marca, p.modelo].filter(Boolean).join(" "))} />
+      <Tab t="Por fornecedor de compra" rows={agrupar((p) => p.fornecedor ?? "")} />
+      <Card className="p-3"><div className="mb-2 font-semibold">Gasto por fornecedor (compras e serviços)</div>
+        {[...porForn].sort((a, b) => b[1] - a[1]).map(([k, v]) => <div key={k} className="flex justify-between text-xs"><span>{k}</span><b>{brl(v)}</b></div>)}
+        {!porForn.size && <p className="text-xs text-muted-foreground">Sem valores lançados.</p>}</Card>
+      <Card className="p-3"><div className="mb-2 font-semibold">Motivos de sucata</div>
+        {[...motivos].sort((a, b) => b[1] - a[1]).map(([k, v]) => <div key={k} className="flex justify-between text-xs"><span>{k}</span><b>{num(v)}</b></div>)}
+        {!motivos.size && <p className="text-xs text-muted-foreground">Nenhuma baixa.</p>}</Card>
+      <Card className={`p-3 md:col-span-2 ${semDoc.length ? "border-destructive" : ""}`}><div className="font-semibold">Valores sem NF/OC: {num(semDoc.length)}</div>
+        <p className="text-xs text-muted-foreground">Lançamentos antigos com valor e sem nota fiscal ou ordem de compra. Novos lançamentos só são aceitos com NF e OC.</p></Card>
+    </div>
+  );
 }
 
 function Page() {
@@ -119,6 +239,8 @@ function Page() {
           <TabsTrigger value="alertas">Alertas</TabsTrigger>
           <TabsTrigger value="pneus">Pneus</TabsTrigger>
           <TabsTrigger value="veiculos">Por veículo</TabsTrigger>
+          <TabsTrigger value="indicadores">Indicadores</TabsTrigger>
+          <TabsTrigger value="listas">Listas cadastradas</TabsTrigger>
         </TabsList>
 
         <TabsContent value="alertas" className="space-y-3">
@@ -177,6 +299,8 @@ function Page() {
           ))}
           {porVeiculo.size === 0 && <Card className="p-4 text-sm text-muted-foreground">Nenhum pneu montado.</Card>}
         </TabsContent>
+        <TabsContent value="indicadores"><Indicadores lista={lista} kmV={kmV} /></TabsContent>
+        <TabsContent value="listas"><Listas /></TabsContent>
       </Tabs>
 
       <NovoPneu open={novo} onClose={() => setNovo(false)} />
@@ -208,21 +332,26 @@ function Alerta({ titulo, lista, veic, onClick, destrutivo }: { titulo: string; 
 function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const { permitidas, ativa } = useFilial();
-  const [f, setF] = useState({ numero_fogo: "", marca: "", modelo: "", medida: "275/80 R22.5", dot: "", sulco: "16", custo: "", filial_id: "" });
+  const [f, setF] = useState({ numero_fogo: "", marca: "", modelo: "", medida: "275/80 R22.5", dot: "", sulco: "16", custo: "", filial_id: "", fornecedor: "", nf: "", oc: "" });
   const salvar = async () => {
     if (!f.numero_fogo.trim()) return toast.error("Informe o número de fogo.");
+    if (!f.marca || !f.modelo || !f.medida) return toast.error("Escolha marca, modelo e medida nas listas.");
+    const errDoc = validarDocumentoValor(Number(f.custo) || 0, f.nf, f.oc);
+    if (errDoc) return toast.error(errDoc);
+    if (Number(f.custo) > 0 && !f.fornecedor) return toast.error("Escolha o fornecedor.");
     const filial = f.filial_id || ativa?.id || permitidas[0]?.id;
+    const doc = { fornecedor: f.fornecedor || null, nf_numero: f.nf.trim() || null, oc_numero: f.oc.trim() || null };
     const sulco = Number(f.sulco) || 16;
     const { data, error } = await supabase.from("frota_pneus").insert({
       numero_fogo: f.numero_fogo.trim().toUpperCase(), marca: f.marca || null, modelo: f.modelo || null, medida: f.medida || null, dot: f.dot || null,
-      sulco_inicial: sulco, sulco_atual: sulco, custo_total: Number(f.custo) || 0, filial_id: filial ?? null, data_compra: hojeISO(),
+      sulco_inicial: sulco, sulco_atual: sulco, custo_total: Number(f.custo) || 0, filial_id: filial ?? null, data_compra: hojeISO(), ...doc,
     }).select("id").single();
     if (error) return toast.error(error.message.includes("duplicate") ? "Já existe pneu com esse número de fogo." : error.message);
     const { data: u } = await supabase.auth.getUser();
-    await supabase.from("frota_pneu_movimentos").insert({ pneu_id: data.id, tipo: "cadastro", sulco, custo: Number(f.custo) || 0, filial_id: filial ?? null, usuario_id: u.user?.id });
+    await supabase.from("frota_pneu_movimentos").insert({ pneu_id: data.id, tipo: "cadastro", sulco, custo: Number(f.custo) || 0, filial_id: filial ?? null, usuario_id: u.user?.id, ...doc });
     toast.success("Pneu cadastrado em estoque.");
     qc.invalidateQueries({ queryKey: ["frota-pneus"] });
-    setF({ ...f, numero_fogo: "", dot: "" });
+    setF({ ...f, numero_fogo: "", dot: "", nf: "", oc: "", custo: "" });
     onClose();
   };
   return (
@@ -232,11 +361,14 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
         <div className="grid grid-cols-2 gap-3">
           <div><Label>Nº de fogo</Label><Input maxLength={30} value={f.numero_fogo} onChange={(e) => setF({ ...f, numero_fogo: e.target.value })} /></div>
           <div><Label>DOT</Label><Input maxLength={10} value={f.dot} onChange={(e) => setF({ ...f, dot: e.target.value })} placeholder="Ex.: 2526" /></div>
-          <div><Label>Marca</Label><Input value={f.marca} onChange={(e) => setF({ ...f, marca: e.target.value })} /></div>
-          <div><Label>Modelo</Label><Input value={f.modelo} onChange={(e) => setF({ ...f, modelo: e.target.value })} /></div>
-          <div><Label>Medida</Label><Input value={f.medida} onChange={(e) => setF({ ...f, medida: e.target.value })} /></div>
+          <div><Label>Marca</Label><ListaSelect tipo="marca" value={f.marca} onChange={(v) => setF({ ...f, marca: v })} /></div>
+          <div><Label>Modelo</Label><ListaSelect tipo="modelo" value={f.modelo} onChange={(v) => setF({ ...f, modelo: v })} /></div>
+          <div><Label>Medida</Label><ListaSelect tipo="medida" value={f.medida} onChange={(v) => setF({ ...f, medida: v })} /></div>
           <div><Label>Sulco inicial (mm)</Label><Input type="number" step="0.1" value={f.sulco} onChange={(e) => setF({ ...f, sulco: e.target.value })} /></div>
           <div><Label>Custo de compra (R$)</Label><Input type="number" value={f.custo} onChange={(e) => setF({ ...f, custo: e.target.value })} /></div>
+          <div><Label>Fornecedor</Label><ListaSelect tipo="fornecedor" value={f.fornecedor} onChange={(v) => setF({ ...f, fornecedor: v })} /></div>
+          <div><Label>Nº da NF {Number(f.custo) > 0 && "*"}</Label><Input maxLength={30} value={f.nf} onChange={(e) => setF({ ...f, nf: e.target.value })} /></div>
+          <div><Label>Nº da OC {Number(f.custo) > 0 && "*"}</Label><Input maxLength={30} value={f.oc} onChange={(e) => setF({ ...f, oc: e.target.value })} /></div>
           <div><Label>Filial</Label>
             <Select value={f.filial_id} onValueChange={(v) => setF({ ...f, filial_id: v })}>
               <SelectTrigger><SelectValue placeholder="Filial atual" /></SelectTrigger>
@@ -271,18 +403,25 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
   const [calib, setCalib] = useState("");
   const [custo, setCusto] = useState("");
   const [motivo, setMotivo] = useState("");
+  const [obs, setObs] = useState("");
+  const [fornecedor, setFornecedor] = useState("");
+  const [nf, setNf] = useState("");
+  const [oc, setOc] = useState("");
   const [salvando, setSalvando] = useState(false);
   if (!pneu) return null;
   const acoes = Object.entries(ACOES).filter(([, a]) => a.quando.includes(pneu.status));
   const vAtual = veiculos.find((v) => v.id === (acao === "montagem" ? veiculo : pneu.veiculo_id));
   const ocupadas = new Set((montadosNoVeiculo.get(veiculo) ?? []).map((p) => p.posicao));
-  const fechar = () => { setAcao(""); setVeiculo(""); setPosicao(""); setKm(""); setSulco(""); setCalib(""); setCusto(""); setMotivo(""); onClose(); };
+  const fechar = () => { setAcao(""); setVeiculo(""); setPosicao(""); setKm(""); setSulco(""); setCalib(""); setCusto(""); setMotivo(""); setObs(""); setFornecedor(""); setNf(""); setOc(""); onClose(); };
 
   const salvar = async () => {
     if (!acao) return toast.error("Escolha a movimentação.");
     const kmN = km ? Number(km) : vAtual?.km_atual ?? null;
     const sulcoN = sulco ? Number(sulco) : null;
     const custoN = Number(custo) || 0;
+    const errDoc = validarDocumentoValor(custoN, nf, oc);
+    if (errDoc) return toast.error(errDoc);
+    if (custoN > 0 && !fornecedor) return toast.error("Escolha o fornecedor/recapadora do serviço.");
     const upd: TablesUpdate<"frota_pneus"> = { custo_total: Number(pneu.custo_total) + custoN };
     const rodado = pneu.status === "montado" && pneu.km_montagem != null && kmN != null ? Math.max(0, kmN - pneu.km_montagem) : 0;
     if (acao === "montagem") {
@@ -300,7 +439,7 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
       if (sulcoN == null) return toast.error("Informe o sulco após a recapagem.");
       Object.assign(upd, { status: "estoque", vida: pneu.vida + 1, sulco_inicial: sulcoN, sulco_atual: sulcoN });
     } else {
-      if (acao === "sucata" && !motivo.trim()) return toast.error("Informe o motivo da baixa.");
+      if (acao === "sucata" && !motivo) return toast.error("Informe o motivo da baixa.");
       Object.assign(upd, {
         status: acao === "desmontagem" ? "estoque" : acao, veiculo_id: null, posicao: null, km_montagem: null,
         km_acumulado: pneu.km_acumulado + rodado, ...(sulcoN != null ? { sulco_atual: sulcoN } : {}),
@@ -313,7 +452,8 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
     await supabase.from("frota_pneu_movimentos").insert({
       pneu_id: pneu.id, tipo: acao, veiculo_id: acao === "montagem" ? veiculo : pneu.veiculo_id,
       posicao: posicao || pneu.posicao, km_veiculo: kmN, sulco: sulcoN, calibragem: calib ? Number(calib) : null,
-      custo: custoN, motivo: motivo.trim() || null, filial_id: (upd.filial_id as string) ?? pneu.filial_id, usuario_id: u.user?.id,
+      custo: custoN, motivo: [motivo, obs.trim()].filter(Boolean).join(" — ") || null,
+      fornecedor: fornecedor || null, nf_numero: nf.trim() || null, oc_numero: oc.trim() || null, filial_id: (upd.filial_id as string) ?? pneu.filial_id, usuario_id: u.user?.id,
     });
     setSalvando(false);
     toast.success("Movimentação registrada.");
@@ -348,7 +488,15 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
             </div>
           )}
           {["recapagem", "retorno", "montagem", "rodizio"].includes(acao) && <div><Label>Custo do serviço (R$)</Label><Input type="number" value={custo} onChange={(e) => setCusto(e.target.value)} /></div>}
-          {acao && <div><Label>Observação / motivo</Label><Textarea maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>}
+          {Number(custo) > 0 && (
+            <div className="grid grid-cols-3 gap-3">
+              <div><Label>{acao === "recapagem" || acao === "retorno" ? "Recapadora" : "Fornecedor"} *</Label><ListaSelect tipo={acao === "recapagem" || acao === "retorno" ? "recapadora" : "fornecedor"} value={fornecedor} onChange={setFornecedor} /></div>
+              <div><Label>Nº da NF *</Label><Input maxLength={30} value={nf} onChange={(e) => setNf(e.target.value)} /></div>
+              <div><Label>Nº da OC *</Label><Input maxLength={30} value={oc} onChange={(e) => setOc(e.target.value)} /></div>
+            </div>
+          )}
+          {acao && <div><Label>Motivo{acao === "sucata" && " *"}</Label><ListaSelect tipo="motivo" value={motivo} onChange={setMotivo} /></div>}
+          {acao && <div><Label>Observação</Label><Textarea maxLength={300} value={obs} onChange={(e) => setObs(e.target.value)} /></div>}
           <p className="text-xs text-muted-foreground">Custo acumulado: {brl(Number(pneu.custo_total))} · Vida: {pneu.vida === 0 ? "novo" : `${pneu.vida}ª recapagem`}</p>
         </div>
         <DialogFooter><Button variant="outline" onClick={fechar}>Cancelar</Button><Button onClick={salvar} disabled={salvando}>Registrar</Button></DialogFooter>

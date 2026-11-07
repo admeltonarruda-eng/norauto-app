@@ -46,3 +46,11 @@ export const POSICAO_LABEL: Record<string, string> = {
   T2EE: "2º eixo esq. externo", T2EI: "2º eixo esq. interno", T2DI: "2º eixo dir. interno", T2DE: "2º eixo dir. externo",
   ESTEPE: "Estepe",
 };
+
+/** Todo valor lançado em pneu precisa de NF e OC. Retorna a mensagem de erro ou null. */
+export function validarDocumentoValor(valor: number, nf: string, oc: string): string | null {
+  if (!(valor > 0)) return null;
+  if (!nf.trim()) return "Informe o número da NF para lançar o valor.";
+  if (!oc.trim()) return "Informe o número da OC para lançar o valor.";
+  return null;
+}

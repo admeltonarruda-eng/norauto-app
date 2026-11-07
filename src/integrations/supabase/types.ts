@@ -2271,6 +2271,30 @@ export type Database = {
         }
         Relationships: []
       }
+      frota_pneu_catalogo: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          tipo: string
+          valor: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          tipo: string
+          valor: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          tipo?: string
+          valor?: string
+        }
+        Relationships: []
+      }
       frota_pneu_movimentos: {
         Row: {
           calibragem: number | null
@@ -2278,9 +2302,12 @@ export type Database = {
           custo: number
           data: string
           filial_id: string | null
+          fornecedor: string | null
           id: string
           km_veiculo: number | null
           motivo: string | null
+          nf_numero: string | null
+          oc_numero: string | null
           pneu_id: string
           posicao: string | null
           sulco: number | null
@@ -2294,9 +2321,12 @@ export type Database = {
           custo?: number
           data?: string
           filial_id?: string | null
+          fornecedor?: string | null
           id?: string
           km_veiculo?: number | null
           motivo?: string | null
+          nf_numero?: string | null
+          oc_numero?: string | null
           pneu_id: string
           posicao?: string | null
           sulco?: number | null
@@ -2310,9 +2340,12 @@ export type Database = {
           custo?: number
           data?: string
           filial_id?: string | null
+          fornecedor?: string | null
           id?: string
           km_veiculo?: number | null
           motivo?: string | null
+          nf_numero?: string | null
+          oc_numero?: string | null
           pneu_id?: string
           posicao?: string | null
           sulco?: number | null
@@ -2351,14 +2384,17 @@ export type Database = {
           data_compra: string | null
           dot: string | null
           filial_id: string | null
+          fornecedor: string | null
           id: string
           km_acumulado: number
           km_montagem: number | null
           marca: string | null
           medida: string | null
           modelo: string | null
+          nf_numero: string | null
           numero_fogo: string
           observacoes: string | null
+          oc_numero: string | null
           posicao: string | null
           status: string
           sulco_atual: number
@@ -2373,14 +2409,17 @@ export type Database = {
           data_compra?: string | null
           dot?: string | null
           filial_id?: string | null
+          fornecedor?: string | null
           id?: string
           km_acumulado?: number
           km_montagem?: number | null
           marca?: string | null
           medida?: string | null
           modelo?: string | null
+          nf_numero?: string | null
           numero_fogo: string
           observacoes?: string | null
+          oc_numero?: string | null
           posicao?: string | null
           status?: string
           sulco_atual?: number
@@ -2395,14 +2434,17 @@ export type Database = {
           data_compra?: string | null
           dot?: string | null
           filial_id?: string | null
+          fornecedor?: string | null
           id?: string
           km_acumulado?: number
           km_montagem?: number | null
           marca?: string | null
           medida?: string | null
           modelo?: string | null
+          nf_numero?: string | null
           numero_fogo?: string
           observacoes?: string | null
+          oc_numero?: string | null
           posicao?: string | null
           status?: string
           sulco_atual?: number
