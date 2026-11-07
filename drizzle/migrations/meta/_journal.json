@@ -183,6 +183,13 @@
       "when": 1794059841216,
       "tag": "0025_escala_modelos_por_contrato",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794061276048,
+      "tag": "0026_transferencia_veiculos_filiais",
+      "breakpoints": true
     }
   ]
 }

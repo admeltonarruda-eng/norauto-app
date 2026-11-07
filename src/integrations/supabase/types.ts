@@ -2415,6 +2415,74 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_transferencias: {
+        Row: {
+          contrato_anterior: string | null
+          created_at: string
+          data_transferencia: string
+          filial_destino: string
+          filial_origem: string | null
+          id: string
+          km: number
+          motivo: string
+          usuario_id: string | null
+          veiculo_id: string
+        }
+        Insert: {
+          contrato_anterior?: string | null
+          created_at?: string
+          data_transferencia?: string
+          filial_destino: string
+          filial_origem?: string | null
+          id?: string
+          km?: number
+          motivo: string
+          usuario_id?: string | null
+          veiculo_id: string
+        }
+        Update: {
+          contrato_anterior?: string | null
+          created_at?: string
+          data_transferencia?: string
+          filial_destino?: string
+          filial_origem?: string | null
+          id?: string
+          km?: number
+          motivo?: string
+          usuario_id?: string | null
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_transferencias_contrato_anterior_fkey"
+            columns: ["contrato_anterior"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_transferencias_filial_destino_fkey"
+            columns: ["filial_destino"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_transferencias_filial_origem_fkey"
+            columns: ["filial_origem"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_transferencias_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_veiculos: {
         Row: {
           acessibilidade: boolean
@@ -4201,6 +4269,16 @@ export type Database = {
         Returns: undefined
       }
       sgg_pode: { Args: { _user_id: string }; Returns: boolean }
+      transferir_veiculo: {
+        Args: {
+          _destino: string
+          _km: number
+          _manter_contrato?: boolean
+          _motivo: string
+          _veiculo: string
+        }
+        Returns: string
+      }
       try_automation_lock: {
         Args: { _minutes: number; _name: string }
         Returns: boolean

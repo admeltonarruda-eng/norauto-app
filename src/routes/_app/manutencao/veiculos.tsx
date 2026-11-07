@@ -12,6 +12,8 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useContratos } from "@/components/sgg/shared";
 import { VeiculoDialog, useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
 import { fmtKm } from "@/lib/manutencao";
+import { TransferirDialog } from "@/components/manutencao/TransferirDialog";
+import { useFiliais } from "@/hooks/use-filial";
 
 export const Route = createFileRoute("/_app/manutencao/veiculos")({
   component: Page,
@@ -32,6 +34,9 @@ function Page() {
   const contratos = useContratos();
   const qc = useQueryClient();
   const [editar, setEditar] = useState<VeiculoRow | "novo" | null>(null);
+  const [transferir, setTransferir] = useState<VeiculoRow | null>(null);
+  const filiais = useFiliais();
+  const nomeFilial = useMemo(() => new Map((filiais.data ?? []).map((f) => [f.id, f.nome])), [filiais.data]);
   const [km, setKm] = useState<Record<string, string>>({});
   const nomeContrato = useMemo(() => new Map((contratos.data ?? []).map((c) => [c.id, c.contratada])), [contratos.data]);
   if (veiculos.error) return <QueryErrorCard error={veiculos.error} onRetry={() => veiculos.refetch()} />;
@@ -52,7 +57,7 @@ function Page() {
       <div className="flex justify-end"><Button onClick={() => setEditar("novo")}><Plus className="mr-1 h-4 w-4" />Novo veículo</Button></div>
       <Table>
         <TableHeader><TableRow>
-          <TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Cliente</TableHead><TableHead>Configuração</TableHead>
+          <TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Filial</TableHead><TableHead>Cliente</TableHead><TableHead>Configuração</TableHead>
           <TableHead>Hodômetro</TableHead><TableHead>Atualizar km</TableHead><TableHead></TableHead>
         </TableRow></TableHeader>
         <TableBody>
@@ -60,6 +65,7 @@ function Page() {
             <TableRow key={v.id}>
               <TableCell className="font-semibold">{v.placa}</TableCell>
               <TableCell className="text-sm">{v.modelo ?? "—"}</TableCell>
+              <TableCell className="text-sm">{nomeFilial.get(v.filial_id ?? "") ?? "—"}</TableCell>
               <TableCell className="text-sm">{nomeContrato.get(v.contract_id ?? "") ?? "—"}</TableCell>
               <TableCell className="text-xs text-muted-foreground">
                 {[v.cambio === "zf" ? "Câmbio ZF" : v.cambio === "mineral" ? "Câmbio mineral" : "Câmbio outro", v.zero_km && "0 km", v.acessibilidade && "Acessibilidade", v.padrao_cattani && "Norauto"].filter(Boolean).join(" · ")}
@@ -71,12 +77,13 @@ function Page() {
                   <Button size="sm" variant="outline" onClick={() => salvarKm(v)}>OK</Button>
                 </div>
               </TableCell>
-              <TableCell><Button size="sm" variant="ghost" onClick={() => setEditar(v)}>Editar</Button></TableCell>
+              <TableCell className="whitespace-nowrap"><Button size="sm" variant="ghost" onClick={() => setEditar(v)}>Editar</Button>{v.ativo && <Button size="sm" variant="ghost" onClick={() => setTransferir(v)}>Transferir</Button>}</TableCell>
             </TableRow>
           ))}
-          {!veiculos.data?.length && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Nenhum veículo cadastrado.</TableCell></TableRow>}
+          {!veiculos.data?.length && <TableRow><TableCell colSpan={8} className="text-sm text-muted-foreground">Nenhum veículo cadastrado.</TableCell></TableRow>}
         </TableBody>
       </Table>
+      <TransferirDialog veiculo={transferir} onClose={() => setTransferir(null)} />
       <VeiculoDialog open={!!editar} onOpenChange={(o) => !o && setEditar(null)} veiculo={editar === "novo" ? null : editar} />
     </Card>
   );
