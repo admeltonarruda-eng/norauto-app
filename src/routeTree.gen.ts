@@ -26,6 +26,7 @@ import { Route as AppManutencaoRouteImport } from './routes/_app/manutencao'
 import { Route as AppPorFilialRouteImport } from './routes/_app/por-filial'
 import { Route as AppReceitaRouteImport } from './routes/_app/receita'
 import { Route as AppRegrasRouteImport } from './routes/_app/regras'
+import { Route as AppRelatoriosRouteImport } from './routes/_app/relatorios'
 import { Route as AppSggRouteImport } from './routes/_app/sgg'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -153,6 +154,11 @@ const AppReceitaRoute = AppReceitaRouteImport.update({
 const AppRegrasRoute = AppRegrasRouteImport.update({
   id: '/regras',
   path: '/regras',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRelatoriosRoute = AppRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSggRoute = AppSggRouteImport.update({
@@ -399,6 +405,7 @@ export interface FileRoutesByFullPath {
   '/por-filial': typeof AppPorFilialRoute
   '/receita': typeof AppReceitaRoute
   '/regras': typeof AppRegrasRoute
+  '/relatorios': typeof AppRelatoriosRoute
   '/sgg': typeof AppSggRouteWithChildren
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
@@ -458,6 +465,7 @@ export interface FileRoutesByTo {
   '/por-filial': typeof AppPorFilialRoute
   '/receita': typeof AppReceitaRoute
   '/regras': typeof AppRegrasRoute
+  '/relatorios': typeof AppRelatoriosRoute
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
@@ -521,6 +529,7 @@ export interface FileRoutesById {
   '/_app/por-filial': typeof AppPorFilialRoute
   '/_app/receita': typeof AppReceitaRoute
   '/_app/regras': typeof AppRegrasRoute
+  '/_app/relatorios': typeof AppRelatoriosRoute
   '/_app/sgg': typeof AppSggRouteWithChildren
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
@@ -585,6 +594,7 @@ export interface FileRouteTypes {
     | '/por-filial'
     | '/receita'
     | '/regras'
+    | '/relatorios'
     | '/sgg'
     | '/sla'
     | '/api/chat'
@@ -644,6 +654,7 @@ export interface FileRouteTypes {
     | '/por-filial'
     | '/receita'
     | '/regras'
+    | '/relatorios'
     | '/sla'
     | '/api/chat'
     | '/verificar/$codigo'
@@ -706,6 +717,7 @@ export interface FileRouteTypes {
     | '/_app/por-filial'
     | '/_app/receita'
     | '/_app/regras'
+    | '/_app/relatorios'
     | '/_app/sgg'
     | '/_app/sla'
     | '/api/chat'
@@ -885,6 +897,13 @@ declare module '@tanstack/react-router' {
       path: '/regras'
       fullPath: '/regras'
       preLoaderRoute: typeof AppRegrasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/relatorios': {
+      id: '/_app/relatorios'
+      path: '/relatorios'
+      fullPath: '/relatorios'
+      preLoaderRoute: typeof AppRelatoriosRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sgg': {
@@ -1295,6 +1314,7 @@ interface AppRouteChildren {
   AppPorFilialRoute: typeof AppPorFilialRoute
   AppReceitaRoute: typeof AppReceitaRoute
   AppRegrasRoute: typeof AppRegrasRoute
+  AppRelatoriosRoute: typeof AppRelatoriosRoute
   AppSggRoute: typeof AppSggRouteWithChildren
   AppSlaRoute: typeof AppSlaRoute
   AppContratosIdRoute: typeof AppContratosIdRoute
@@ -1326,6 +1346,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPorFilialRoute: AppPorFilialRoute,
   AppReceitaRoute: AppReceitaRoute,
   AppRegrasRoute: AppRegrasRoute,
+  AppRelatoriosRoute: AppRelatoriosRoute,
   AppSggRoute: AppSggRouteWithChildren,
   AppSlaRoute: AppSlaRoute,
   AppContratosIdRoute: AppContratosIdRoute,
