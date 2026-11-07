@@ -2095,6 +2095,69 @@ export type Database = {
           },
         ]
       }
+      frota_abastecimentos: {
+        Row: {
+          combustivel: string | null
+          created_at: string
+          data: string
+          filial_id: string | null
+          id: string
+          km: number | null
+          litros: number
+          origem: string
+          origem_id: string | null
+          placa: string
+          posto: string | null
+          valor_total: number
+          veiculo_id: string | null
+        }
+        Insert: {
+          combustivel?: string | null
+          created_at?: string
+          data: string
+          filial_id?: string | null
+          id?: string
+          km?: number | null
+          litros: number
+          origem?: string
+          origem_id?: string | null
+          placa: string
+          posto?: string | null
+          valor_total?: number
+          veiculo_id?: string | null
+        }
+        Update: {
+          combustivel?: string | null
+          created_at?: string
+          data?: string
+          filial_id?: string | null
+          id?: string
+          km?: number | null
+          litros?: number
+          origem?: string
+          origem_id?: string | null
+          placa?: string
+          posto?: string | null
+          valor_total?: number
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_abastecimentos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_abastecimentos_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       frota_modelos: {
         Row: {
           aprovado_em: string | null
@@ -2490,6 +2553,7 @@ export type Database = {
           cambio: string
           contract_id: string | null
           created_at: string
+          data_compra: string | null
           data_entrada: string | null
           filial_id: string | null
           id: string
@@ -2503,6 +2567,8 @@ export type Database = {
           placa: string
           tipo: string | null
           updated_at: string
+          valor_compra: number | null
+          valor_fipe: number | null
           zero_km: boolean
         }
         Insert: {
@@ -2511,6 +2577,7 @@ export type Database = {
           cambio?: string
           contract_id?: string | null
           created_at?: string
+          data_compra?: string | null
           data_entrada?: string | null
           filial_id?: string | null
           id?: string
@@ -2524,6 +2591,8 @@ export type Database = {
           placa: string
           tipo?: string | null
           updated_at?: string
+          valor_compra?: number | null
+          valor_fipe?: number | null
           zero_km?: boolean
         }
         Update: {
@@ -2532,6 +2601,7 @@ export type Database = {
           cambio?: string
           contract_id?: string | null
           created_at?: string
+          data_compra?: string | null
           data_entrada?: string | null
           filial_id?: string | null
           id?: string
@@ -2545,6 +2615,8 @@ export type Database = {
           placa?: string
           tipo?: string | null
           updated_at?: string
+          valor_compra?: number | null
+          valor_fipe?: number | null
           zero_km?: boolean
         }
         Relationships: [
