@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as DefinirSenhaRouteImport } from './routes/definir-senha'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as AppAbastecimentoRouteImport } from './routes/_app/abastecimento'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
@@ -22,7 +23,9 @@ import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppFiliaisRouteImport } from './routes/_app/filiais'
 import { Route as AppFrotaRouteImport } from './routes/_app/frota'
+import { Route as AppGestaoFrotaRouteImport } from './routes/_app/gestao-frota'
 import { Route as AppManutencaoRouteImport } from './routes/_app/manutencao'
+import { Route as AppPneusRouteImport } from './routes/_app/pneus'
 import { Route as AppPorFilialRouteImport } from './routes/_app/por-filial'
 import { Route as AppReceitaRouteImport } from './routes/_app/receita'
 import { Route as AppRegrasRouteImport } from './routes/_app/regras'
@@ -91,6 +94,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAbastecimentoRoute = AppAbastecimentoRouteImport.update({
+  id: '/abastecimento',
+  path: '/abastecimento',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminRoute = AppAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -136,9 +144,19 @@ const AppFrotaRoute = AppFrotaRouteImport.update({
   path: '/frota',
   getParentRoute: () => AppRoute,
 } as any)
+const AppGestaoFrotaRoute = AppGestaoFrotaRouteImport.update({
+  id: '/gestao-frota',
+  path: '/gestao-frota',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppManutencaoRoute = AppManutencaoRouteImport.update({
   id: '/manutencao',
   path: '/manutencao',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPneusRoute = AppPneusRouteImport.update({
+  id: '/pneus',
+  path: '/pneus',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPorFilialRoute = AppPorFilialRouteImport.update({
@@ -392,6 +410,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
+  '/abastecimento': typeof AppAbastecimentoRoute
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
   '/auditoria': typeof AppAuditoriaRoute
@@ -401,7 +420,9 @@ export interface FileRoutesByFullPath {
   '/faturamento': typeof AppFaturamentoRoute
   '/filiais': typeof AppFiliaisRoute
   '/frota': typeof AppFrotaRouteWithChildren
+  '/gestao-frota': typeof AppGestaoFrotaRoute
   '/manutencao': typeof AppManutencaoRouteWithChildren
+  '/pneus': typeof AppPneusRoute
   '/por-filial': typeof AppPorFilialRoute
   '/receita': typeof AppReceitaRoute
   '/regras': typeof AppRegrasRoute
@@ -455,6 +476,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
+  '/abastecimento': typeof AppAbastecimentoRoute
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
   '/auditoria': typeof AppAuditoriaRoute
@@ -462,6 +484,8 @@ export interface FileRoutesByTo {
   '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
   '/filiais': typeof AppFiliaisRoute
+  '/gestao-frota': typeof AppGestaoFrotaRoute
+  '/pneus': typeof AppPneusRoute
   '/por-filial': typeof AppPorFilialRoute
   '/receita': typeof AppReceitaRoute
   '/regras': typeof AppRegrasRoute
@@ -516,6 +540,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
+  '/_app/abastecimento': typeof AppAbastecimentoRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/assistente': typeof AppAssistenteRoute
   '/_app/auditoria': typeof AppAuditoriaRoute
@@ -525,7 +550,9 @@ export interface FileRoutesById {
   '/_app/faturamento': typeof AppFaturamentoRoute
   '/_app/filiais': typeof AppFiliaisRoute
   '/_app/frota': typeof AppFrotaRouteWithChildren
+  '/_app/gestao-frota': typeof AppGestaoFrotaRoute
   '/_app/manutencao': typeof AppManutencaoRouteWithChildren
+  '/_app/pneus': typeof AppPneusRoute
   '/_app/por-filial': typeof AppPorFilialRoute
   '/_app/receita': typeof AppReceitaRoute
   '/_app/regras': typeof AppRegrasRoute
@@ -581,6 +608,7 @@ export interface FileRouteTypes {
     | '/'
     | '/definir-senha'
     | '/login'
+    | '/abastecimento'
     | '/admin'
     | '/assistente'
     | '/auditoria'
@@ -590,7 +618,9 @@ export interface FileRouteTypes {
     | '/faturamento'
     | '/filiais'
     | '/frota'
+    | '/gestao-frota'
     | '/manutencao'
+    | '/pneus'
     | '/por-filial'
     | '/receita'
     | '/regras'
@@ -644,6 +674,7 @@ export interface FileRouteTypes {
     | '/'
     | '/definir-senha'
     | '/login'
+    | '/abastecimento'
     | '/admin'
     | '/assistente'
     | '/auditoria'
@@ -651,6 +682,8 @@ export interface FileRouteTypes {
     | '/executivo'
     | '/faturamento'
     | '/filiais'
+    | '/gestao-frota'
+    | '/pneus'
     | '/por-filial'
     | '/receita'
     | '/regras'
@@ -704,6 +737,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/definir-senha'
     | '/login'
+    | '/_app/abastecimento'
     | '/_app/admin'
     | '/_app/assistente'
     | '/_app/auditoria'
@@ -713,7 +747,9 @@ export interface FileRouteTypes {
     | '/_app/faturamento'
     | '/_app/filiais'
     | '/_app/frota'
+    | '/_app/gestao-frota'
     | '/_app/manutencao'
+    | '/_app/pneus'
     | '/_app/por-filial'
     | '/_app/receita'
     | '/_app/regras'
@@ -808,6 +844,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/abastecimento': {
+      id: '/_app/abastecimento'
+      path: '/abastecimento'
+      fullPath: '/abastecimento'
+      preLoaderRoute: typeof AppAbastecimentoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin': {
       id: '/_app/admin'
       path: '/admin'
@@ -871,11 +914,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFrotaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/gestao-frota': {
+      id: '/_app/gestao-frota'
+      path: '/gestao-frota'
+      fullPath: '/gestao-frota'
+      preLoaderRoute: typeof AppGestaoFrotaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/manutencao': {
       id: '/_app/manutencao'
       path: '/manutencao'
       fullPath: '/manutencao'
       preLoaderRoute: typeof AppManutencaoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pneus': {
+      id: '/_app/pneus'
+      path: '/pneus'
+      fullPath: '/pneus'
+      preLoaderRoute: typeof AppPneusRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/por-filial': {
@@ -1301,6 +1358,7 @@ const AppSggRouteWithChildren =
   AppSggRoute._addFileChildren(AppSggRouteChildren)
 
 interface AppRouteChildren {
+  AppAbastecimentoRoute: typeof AppAbastecimentoRoute
   AppAdminRoute: typeof AppAdminRoute
   AppAssistenteRoute: typeof AppAssistenteRoute
   AppAuditoriaRoute: typeof AppAuditoriaRoute
@@ -1310,7 +1368,9 @@ interface AppRouteChildren {
   AppFaturamentoRoute: typeof AppFaturamentoRoute
   AppFiliaisRoute: typeof AppFiliaisRoute
   AppFrotaRoute: typeof AppFrotaRouteWithChildren
+  AppGestaoFrotaRoute: typeof AppGestaoFrotaRoute
   AppManutencaoRoute: typeof AppManutencaoRouteWithChildren
+  AppPneusRoute: typeof AppPneusRoute
   AppPorFilialRoute: typeof AppPorFilialRoute
   AppReceitaRoute: typeof AppReceitaRoute
   AppRegrasRoute: typeof AppRegrasRoute
@@ -1333,6 +1393,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAbastecimentoRoute: AppAbastecimentoRoute,
   AppAdminRoute: AppAdminRoute,
   AppAssistenteRoute: AppAssistenteRoute,
   AppAuditoriaRoute: AppAuditoriaRoute,
@@ -1342,7 +1403,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppFaturamentoRoute: AppFaturamentoRoute,
   AppFiliaisRoute: AppFiliaisRoute,
   AppFrotaRoute: AppFrotaRouteWithChildren,
+  AppGestaoFrotaRoute: AppGestaoFrotaRoute,
   AppManutencaoRoute: AppManutencaoRouteWithChildren,
+  AppPneusRoute: AppPneusRoute,
   AppPorFilialRoute: AppPorFilialRoute,
   AppReceitaRoute: AppReceitaRoute,
   AppRegrasRoute: AppRegrasRoute,

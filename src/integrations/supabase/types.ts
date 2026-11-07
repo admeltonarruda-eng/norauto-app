@@ -2104,10 +2104,13 @@ export type Database = {
           id: string
           km: number | null
           litros: number
+          motorista: string | null
           origem: string
           origem_id: string | null
           placa: string
           posto: string | null
+          posto_id: string | null
+          turno_id: string | null
           valor_total: number
           veiculo_id: string | null
         }
@@ -2119,10 +2122,13 @@ export type Database = {
           id?: string
           km?: number | null
           litros: number
+          motorista?: string | null
           origem?: string
           origem_id?: string | null
           placa: string
           posto?: string | null
+          posto_id?: string | null
+          turno_id?: string | null
           valor_total?: number
           veiculo_id?: string | null
         }
@@ -2134,10 +2140,13 @@ export type Database = {
           id?: string
           km?: number | null
           litros?: number
+          motorista?: string | null
           origem?: string
           origem_id?: string | null
           placa?: string
           posto?: string | null
+          posto_id?: string | null
+          turno_id?: string | null
           valor_total?: number
           veiculo_id?: string | null
         }
@@ -2150,6 +2159,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "frota_abastecimentos_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "frota_postos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_abastecimentos_turno_id_fkey"
+            columns: ["turno_id"]
+            isOneToOne: false
+            referencedRelation: "frota_posto_turnos"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "frota_abastecimentos_veiculo_id_fkey"
             columns: ["veiculo_id"]
             isOneToOne: false
@@ -2157,6 +2180,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      frota_import_valores: {
+        Row: {
+          data_compra: string | null
+          placa: string
+          valor_compra: number | null
+          valor_fipe: number | null
+        }
+        Insert: {
+          data_compra?: string | null
+          placa: string
+          valor_compra?: number | null
+          valor_fipe?: number | null
+        }
+        Update: {
+          data_compra?: string | null
+          placa?: string
+          valor_compra?: number | null
+          valor_fipe?: number | null
+        }
+        Relationships: []
       }
       frota_modelos: {
         Row: {
@@ -2226,6 +2270,363 @@ export type Database = {
           versao?: string | null
         }
         Relationships: []
+      }
+      frota_pneu_movimentos: {
+        Row: {
+          calibragem: number | null
+          created_at: string
+          custo: number
+          data: string
+          filial_id: string | null
+          id: string
+          km_veiculo: number | null
+          motivo: string | null
+          pneu_id: string
+          posicao: string | null
+          sulco: number | null
+          tipo: string
+          usuario_id: string | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          calibragem?: number | null
+          created_at?: string
+          custo?: number
+          data?: string
+          filial_id?: string | null
+          id?: string
+          km_veiculo?: number | null
+          motivo?: string | null
+          pneu_id: string
+          posicao?: string | null
+          sulco?: number | null
+          tipo: string
+          usuario_id?: string | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          calibragem?: number | null
+          created_at?: string
+          custo?: number
+          data?: string
+          filial_id?: string | null
+          id?: string
+          km_veiculo?: number | null
+          motivo?: string | null
+          pneu_id?: string
+          posicao?: string | null
+          sulco?: number | null
+          tipo?: string
+          usuario_id?: string | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_pneu_movimentos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_pneu_movimentos_pneu_id_fkey"
+            columns: ["pneu_id"]
+            isOneToOne: false
+            referencedRelation: "frota_pneus"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_pneu_movimentos_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_pneus: {
+        Row: {
+          created_at: string
+          custo_total: number
+          data_compra: string | null
+          dot: string | null
+          filial_id: string | null
+          id: string
+          km_acumulado: number
+          km_montagem: number | null
+          marca: string | null
+          medida: string | null
+          modelo: string | null
+          numero_fogo: string
+          observacoes: string | null
+          posicao: string | null
+          status: string
+          sulco_atual: number
+          sulco_inicial: number
+          updated_at: string
+          veiculo_id: string | null
+          vida: number
+        }
+        Insert: {
+          created_at?: string
+          custo_total?: number
+          data_compra?: string | null
+          dot?: string | null
+          filial_id?: string | null
+          id?: string
+          km_acumulado?: number
+          km_montagem?: number | null
+          marca?: string | null
+          medida?: string | null
+          modelo?: string | null
+          numero_fogo: string
+          observacoes?: string | null
+          posicao?: string | null
+          status?: string
+          sulco_atual?: number
+          sulco_inicial?: number
+          updated_at?: string
+          veiculo_id?: string | null
+          vida?: number
+        }
+        Update: {
+          created_at?: string
+          custo_total?: number
+          data_compra?: string | null
+          dot?: string | null
+          filial_id?: string | null
+          id?: string
+          km_acumulado?: number
+          km_montagem?: number | null
+          marca?: string | null
+          medida?: string | null
+          modelo?: string | null
+          numero_fogo?: string
+          observacoes?: string | null
+          posicao?: string | null
+          status?: string
+          sulco_atual?: number
+          sulco_inicial?: number
+          updated_at?: string
+          veiculo_id?: string | null
+          vida?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_pneus_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_pneus_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_posto_medicoes: {
+        Row: {
+          competencia: string
+          conferido_em: string | null
+          conferido_por: string | null
+          created_at: string
+          filial_id: string | null
+          id: string
+          litros_fornecedor: number | null
+          litros_sistema: number
+          nota_fiscal: string | null
+          observacoes: string | null
+          posto_id: string
+          status: string
+          valor_fornecedor: number | null
+          valor_sistema: number
+        }
+        Insert: {
+          competencia: string
+          conferido_em?: string | null
+          conferido_por?: string | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          litros_fornecedor?: number | null
+          litros_sistema?: number
+          nota_fiscal?: string | null
+          observacoes?: string | null
+          posto_id: string
+          status?: string
+          valor_fornecedor?: number | null
+          valor_sistema?: number
+        }
+        Update: {
+          competencia?: string
+          conferido_em?: string | null
+          conferido_por?: string | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          litros_fornecedor?: number | null
+          litros_sistema?: number
+          nota_fiscal?: string | null
+          observacoes?: string | null
+          posto_id?: string
+          status?: string
+          valor_fornecedor?: number | null
+          valor_sistema?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_posto_medicoes_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_posto_medicoes_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "frota_postos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_posto_turnos: {
+        Row: {
+          aberto_por: string | null
+          created_at: string
+          data: string
+          encerrante_abertura: number | null
+          encerrante_fechamento: number | null
+          entradas_litros: number
+          estoque_abertura: number
+          estoque_fechamento: number | null
+          fechado_em: string | null
+          fechado_por: string | null
+          filial_id: string | null
+          id: string
+          nota_entrada: string | null
+          observacoes: string | null
+          posto_id: string
+          status: string
+        }
+        Insert: {
+          aberto_por?: string | null
+          created_at?: string
+          data: string
+          encerrante_abertura?: number | null
+          encerrante_fechamento?: number | null
+          entradas_litros?: number
+          estoque_abertura: number
+          estoque_fechamento?: number | null
+          fechado_em?: string | null
+          fechado_por?: string | null
+          filial_id?: string | null
+          id?: string
+          nota_entrada?: string | null
+          observacoes?: string | null
+          posto_id: string
+          status?: string
+        }
+        Update: {
+          aberto_por?: string | null
+          created_at?: string
+          data?: string
+          encerrante_abertura?: number | null
+          encerrante_fechamento?: number | null
+          entradas_litros?: number
+          estoque_abertura?: number
+          estoque_fechamento?: number | null
+          fechado_em?: string | null
+          fechado_por?: string | null
+          filial_id?: string | null
+          id?: string
+          nota_entrada?: string | null
+          observacoes?: string | null
+          posto_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_posto_turnos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_posto_turnos_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "frota_postos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_postos: {
+        Row: {
+          ativo: boolean
+          capacidade_litros: number | null
+          cnpj: string | null
+          combustivel: string
+          contrato_numero: string | null
+          created_at: string
+          dia_fechamento: number | null
+          filial_id: string | null
+          fornecedor: string | null
+          id: string
+          nome: string
+          preco_litro: number | null
+          tipo: string
+          vigencia_fim: string | null
+          vigencia_inicio: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          capacidade_litros?: number | null
+          cnpj?: string | null
+          combustivel?: string
+          contrato_numero?: string | null
+          created_at?: string
+          dia_fechamento?: number | null
+          filial_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          nome: string
+          preco_litro?: number | null
+          tipo: string
+          vigencia_fim?: string | null
+          vigencia_inicio?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          capacidade_litros?: number | null
+          cnpj?: string | null
+          combustivel?: string
+          contrato_numero?: string | null
+          created_at?: string
+          dia_fechamento?: number | null
+          filial_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          nome?: string
+          preco_litro?: number | null
+          tipo?: string
+          vigencia_fim?: string | null
+          vigencia_inicio?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_postos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       frota_vida_util: {
         Row: {

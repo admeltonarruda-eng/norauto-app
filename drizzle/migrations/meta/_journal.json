@@ -197,6 +197,20 @@
       "when": 1794062286352,
       "tag": "0027_manut_veiculos_valores_abastecimentos",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794063260502,
+      "tag": "0028_frota_importacao_valores_staging",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794063320249,
+      "tag": "0029_pneus_postos_abastecimento",
+      "breakpoints": true
     }
   ]
 }

@@ -22,3 +22,9 @@
 - [x] Tela de emissão oficial do anexo por modelo com assinatura eletrônica, número e verificação
 - [ ] Vida útil: usuário revisar/aprovar as tabelas da Albras e emitir os 6 anexos oficiais (aguardando o usuário)
 - [ ] Monday.com: conectar API (quadro abastecimento 9537741302, manutenção 18402504714) e importar abastecimentos, manutenções e checklists dos veículos
+- [x] Frota × faturamento: custo (depreciação) e receita por veículo
+- [x] Alerta: contrato com menos veículos alocados que o previsto
+- [ ] Monday: conectar (token recebido no chat — colar no cartão de conexão) e importar abastecimentos
+- [x] Módulo Gestão da frota: cadastro, transferências e alocação
+- [x] Módulo Gestão de pneus (estoque, montagem, rodízio, inspeção de sulco, recapagem, sucata, custo por km)
+- [x] Módulo Abastecimento: posto interno por filial (abertura/fechamento diário, apuração mensal de médias) e postos externos (contrato, medição mensal)
