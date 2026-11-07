@@ -1,30 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Download, Printer } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Download, Lightbulb, Link2, Printer } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { ReportLogosHeader } from "@/components/ClientLogo";
+import { PageTabs, PAINEIS_TABS } from "@/components/PageTabs";
 import { useContratos } from "@/components/sgg/shared";
 import { useFiliais } from "@/hooks/use-filial";
 import { textoNorauto } from "@/lib/manutencao";
 import {
-  agrupar, clienteDe, ehReservaDisponivel, ehSemContrato, paraCsv, situacaoDe, type VeiculoRel,
+  agrupar, CLASSE_LABEL, classeDe, clienteDe, ehAlocadoSemVinculo, ehReservaDisponivel, paraCsv, situacaoDe,
+  sugestoesFrota, type VeiculoRel,
 } from "@/lib/relatorios-frota";
 
 export const Route = createFileRoute("/_app/relatorios")({
   component: Page,
   head: () => ({
     meta: [
-      { title: "Relatórios executivos | Norauto" },
-      { name: "description", content: "Relatórios executivos e de análise da frota: veículos sem contrato, reservas por filial e veículos por contrato." },
-      { property: "og:title", content: "Relatórios executivos | Norauto" },
-      { property: "og:description", content: "Análise da frota por contrato, filial e situação." },
+      { title: "Relatórios executivos da frota | Norauto" },
+      { name: "description", content: "Frota alocada por cliente e contrato, reservas por filial, pendências de contrato e sugestões de redução de custo." },
+      { property: "og:title", content: "Relatórios executivos da frota | Norauto" },
+      { property: "og:description", content: "Análise inteligente da frota com sugestões de melhoria e redução de custo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -37,12 +41,12 @@ function useFrota() {
   return useQuery({
     queryKey: ["relatorios-frota"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("manut_veiculos")
-        .select("id,placa,modelo,tipo,contract_id,filial_id,km_atual,ativo,observacoes")
-        .order("placa");
-      if (error) throw error;
-      return (data ?? []) as VeiculoRel[];
+      const [v, d] = await Promise.all([
+        supabase.from("manut_veiculos").select("id,placa,modelo,tipo,contract_id,filial_id,km_atual,km_atualizado_em,ativo,observacoes").order("placa"),
+        supabase.from("contrato_frota").select("contract_id,quantidade"),
+      ]);
+      if (v.error) throw v.error;
+      return { veiculos: (v.data ?? []) as VeiculoRel[], frotaPrevista: d.data ?? [] };
     },
   });
 }
@@ -67,64 +71,90 @@ function Page() {
   const fil = (id: string | null) => (id && nomeFilial.get(id)) || "Sem filial";
   const ctr = (id: string | null) => {
     const c = id ? contrato.get(id) : null;
-    return c ? `${c.contratada}${c.numero_contrato ? ` · ${c.numero_contrato}` : ""}` : "Sem contrato";
+    return c ? `${c.contratada}${c.numero_contrato ? ` · ${c.numero_contrato}` : ""}` : "Contrato a vincular";
   };
+  const clienteAlocado = (v: VeiculoRel) => (v.contract_id && contrato.get(v.contract_id)?.contratada) || clienteDe(v) || "Cliente não informado";
 
   if (frota.error) return <QueryErrorCard error={frota.error} onRetry={() => frota.refetch()} />;
-  const todos = frota.data ?? [];
+  const todos = frota.data?.veiculos ?? [];
   const ativos = todos.filter((v) => v.ativo);
-  const semContrato = ativos.filter(ehSemContrato);
+  const alocados = ativos.filter((v) => classeDe(v) === "alocado");
+  const semVinculo = ativos.filter(ehAlocadoSemVinculo);
   const reservas = ativos.filter(ehReservaDisponivel);
-  const comContrato = ativos.filter((v) => v.contract_id);
+  const demandaMap = new Map<string, number>();
+  for (const d of frota.data?.frotaPrevista ?? []) demandaMap.set(d.contract_id, (demandaMap.get(d.contract_id) ?? 0) + Number(d.quantidade ?? 0));
+  const demanda = [...demandaMap].map(([contract_id, quantidade]) => ({ contract_id, quantidade, nome: ctr(contract_id) }));
+  const sugestoes = sugestoesFrota(todos, new Date().toISOString().slice(0, 10), demanda);
+  const ocupacao = ativos.length ? Math.round((alocados.length / ativos.length) * 100) : 0;
+
   const titulos: Record<string, string> = {
-    resumo: "Resumo executivo da frota",
-    sem: "Veículos sem contrato",
+    resumo: "Resumo executivo e sugestões",
+    vincular: "Veículos locados com contrato a vincular",
     reservas: "Veículos reserva à disposição por filial",
-    contratos: "Veículos por contrato",
+    clientes: "Veículos alocados por cliente e contrato",
     situacao: "Veículos por situação e filial",
   };
-
-  const linhaV = (v: VeiculoRel) => [v.placa, textoNorauto(v.modelo ?? ""), situacaoDe(v), fil(v.filial_id), ctr(v.contract_id), clienteDe(v), v.km_atual];
-  const cab = ["Placa", "Modelo", "Situação", "Filial", "Contrato", "Cliente (base)", "Km"];
+  const linhaV = (v: VeiculoRel) => [v.placa, textoNorauto(v.modelo ?? ""), situacaoDe(v), fil(v.filial_id), ctr(v.contract_id), clienteAlocado(v), v.km_atual];
+  const cab = ["Placa", "Modelo", "Situação", "Filial", "Contrato", "Cliente", "Km"];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 p-4 sm:p-6">
+      <div className="print:hidden"><PageTabs tabs={PAINEIS_TABS} /></div>
       <ReportLogosHeader titulo={titulos[aba]} subtitulo={`Emitido em ${new Date().toLocaleDateString("pt-BR")}`} />
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <p className="text-sm text-muted-foreground">Análise da frota por contrato, filial e situação. Imprima ou baixe cada relatório.</p>
+        <p className="text-sm text-muted-foreground">Veículo locado ou com contrato está alocado no cliente. Imprima ou baixe cada relatório.</p>
         <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" /> Imprimir</Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi label="Frota ativa" valor={ativos.length} />
-        <Kpi label="Com contrato" valor={comContrato.length} />
-        <Kpi label="Sem contrato" valor={semContrato.length} destaque />
+        <Kpi label="Alocados em clientes" valor={alocados.length} sub={`${ocupacao}% de ocupação`} />
+        <Kpi label="Contrato a vincular" valor={semVinculo.length} destaque />
         <Kpi label="Reservas à disposição" valor={reservas.length} />
+        <Kpi label="Para venda / uso interno" valor={ativos.filter((v) => ["venda", "uso_interno"].includes(classeDe(v))).length} />
         <Kpi label="Vendidos / baixados" valor={todos.length - ativos.length} />
       </div>
 
       <Tabs value={aba} onValueChange={setAba}>
         <TabsList className="flex h-auto flex-wrap print:hidden">
-          <TabsTrigger value="resumo">Resumo</TabsTrigger>
-          <TabsTrigger value="sem">Sem contrato</TabsTrigger>
+          <TabsTrigger value="resumo">Resumo e sugestões</TabsTrigger>
+          <TabsTrigger value="vincular">Contrato a vincular ({semVinculo.length})</TabsTrigger>
           <TabsTrigger value="reservas">Reservas por filial</TabsTrigger>
-          <TabsTrigger value="contratos">Por contrato</TabsTrigger>
+          <TabsTrigger value="clientes">Por cliente / contrato</TabsTrigger>
           <TabsTrigger value="situacao">Por situação</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="resumo" className="grid gap-4 md:grid-cols-2">
-          <Resumo titulo="Frota ativa por filial" grupos={agrupar(ativos, (v) => fil(v.filial_id))} total={ativos.length} />
-          <Resumo titulo="Frota ativa por situação" grupos={agrupar(ativos, situacaoDe)} total={ativos.length} />
-          <Resumo titulo="Maiores contratos (veículos)" grupos={agrupar(comContrato, (v) => ctr(v.contract_id)).slice(0, 10)} total={comContrato.length} />
-          <Resumo titulo="Frota ativa por tipo" grupos={agrupar(ativos, (v) => v.tipo ?? "Não informado")} total={ativos.length} />
+        <TabsContent value="resumo" className="space-y-4">
+          <Card className="p-4">
+            <h3 className="mb-3 flex items-center gap-2 font-semibold"><Lightbulb className="h-4 w-4 text-accent-foreground" /> Sugestões de melhoria e redução de custo</h3>
+            {sugestoes.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma pendência encontrada na frota.</p>}
+            <div className="space-y-2">
+              {sugestoes.map((s) => (
+                <div key={s.id} className="flex gap-3 rounded border p-3 print:break-inside-avoid">
+                  <Badge variant={s.nivel === "alta" ? "destructive" : "secondary"} className="h-fit shrink-0">{s.nivel === "alta" ? "Prioridade" : s.nivel === "media" ? "Atenção" : "Melhoria"}</Badge>
+                  <div className="min-w-0">
+                    <div className="font-medium">{s.titulo}: {nf.format(s.qtd)}</div>
+                    <p className="text-sm text-muted-foreground">{s.detalhe}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Resumo titulo="Frota ativa por situação" grupos={agrupar(ativos, (v) => CLASSE_LABEL[classeDe(v)])} total={ativos.length} />
+            <Resumo titulo="Frota ativa por filial" grupos={agrupar(ativos, (v) => fil(v.filial_id))} total={ativos.length} />
+            <Resumo titulo="Maiores clientes (veículos alocados)" grupos={agrupar(alocados, clienteAlocado).slice(0, 10)} total={alocados.length} />
+            <Resumo titulo="Reservas por filial" grupos={agrupar(reservas, (v) => fil(v.filial_id))} total={reservas.length} />
+          </div>
         </TabsContent>
 
-        <TabsContent value="sem">
+        <TabsContent value="vincular">
           <Lista
-            titulo={`${semContrato.length} veículos ativos sem contrato no sistema`}
-            onCsv={() => baixar("veiculos-sem-contrato", [cab, ...semContrato.map(linhaV)])}
-            grupos={agrupar(semContrato, (v) => clienteDe(v) ?? "Sem cliente na base (reserva / pátio)")}
+            titulo={`${semVinculo.length} veículos locados no cliente, sem contrato vinculado no sistema`}
+            onCsv={() => baixar("contrato-a-vincular", [cab, ...semVinculo.map(linhaV)])}
+            grupos={agrupar(semVinculo, clienteAlocado)}
             linha={linhaV} cab={cab}
+            acao={(k, vs) => <VincularGrupo cliente={k} veiculos={vs} contratos={contratos.data ?? []} />}
           />
         </TabsContent>
 
@@ -137,11 +167,11 @@ function Page() {
           />
         </TabsContent>
 
-        <TabsContent value="contratos">
+        <TabsContent value="clientes">
           <Lista
-            titulo={`${comContrato.length} veículos em ${new Set(comContrato.map((v) => v.contract_id)).size} contratos`}
-            onCsv={() => baixar("veiculos-por-contrato", [cab, ...comContrato.map(linhaV)])}
-            grupos={agrupar(comContrato, (v) => ctr(v.contract_id))}
+            titulo={`${alocados.length} veículos alocados em ${new Set(alocados.map(clienteAlocado)).size} clientes`}
+            onCsv={() => baixar("veiculos-por-cliente", [cab, ...alocados.map(linhaV)])}
+            grupos={agrupar(alocados, (v) => `${clienteAlocado(v)} — ${v.contract_id ? ctr(v.contract_id).split(" · ")[1] ?? "contrato" : "contrato a vincular"}`)}
             linha={linhaV} cab={cab}
           />
         </TabsContent>
@@ -150,7 +180,7 @@ function Page() {
           <Lista
             titulo="Frota ativa por situação"
             onCsv={() => baixar("veiculos-por-situacao", [cab, ...ativos.map(linhaV)])}
-            grupos={agrupar(ativos, (v) => `${situacaoDe(v)} — ${fil(v.filial_id)}`)}
+            grupos={agrupar(ativos, (v) => `${CLASSE_LABEL[classeDe(v)]} — ${fil(v.filial_id)}`)}
             linha={linhaV} cab={cab}
           />
         </TabsContent>
@@ -159,11 +189,47 @@ function Page() {
   );
 }
 
-function Kpi({ label, valor, destaque }: { label: string; valor: number; destaque?: boolean }) {
+function VincularGrupo({ cliente, veiculos, contratos }: {
+  cliente: string; veiculos: VeiculoRel[];
+  contratos: { id: string; contratada: string; numero_contrato: string | null; status: string | null }[];
+}) {
+  const qc = useQueryClient();
+  const [sel, setSel] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const primeira = cliente.split(/\s+/)[0]?.toUpperCase().slice(0, 4) ?? "";
+  const ativos = contratos.filter((c) => c.status === "ativo");
+  const sugeridos = ativos.filter((c) => c.contratada.toUpperCase().includes(primeira));
+  const lista = sugeridos.length ? [...sugeridos, ...ativos.filter((c) => !sugeridos.includes(c))] : ativos;
+  const vincular = async () => {
+    if (!sel) return toast.error("Escolha o contrato.");
+    setSalvando(true);
+    const { error } = await supabase.from("manut_veiculos").update({ contract_id: sel }).in("id", veiculos.map((v) => v.id));
+    setSalvando(false);
+    if (error) return toast.error(error.message);
+    toast.success(`${veiculos.length} veículo(s) vinculados ao contrato.`);
+    qc.invalidateQueries({ queryKey: ["relatorios-frota"] });
+    qc.invalidateQueries({ queryKey: ["manut-veiculos"] });
+    qc.invalidateQueries({ queryKey: ["visao-geral-sistema"] });
+  };
   return (
-    <Card className={`p-3 ${destaque ? "border-accent border-2" : ""}`}>
+    <div className="flex flex-wrap items-center gap-2 print:hidden">
+      <Select value={sel} onValueChange={setSel}>
+        <SelectTrigger className="h-8 w-64"><SelectValue placeholder="Escolher contrato" /></SelectTrigger>
+        <SelectContent>
+          {lista.map((c) => <SelectItem key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato ?? "s/ nº"}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <Button size="sm" onClick={vincular} disabled={salvando}><Link2 className="mr-1 h-4 w-4" />Vincular {veiculos.length}</Button>
+    </div>
+  );
+}
+
+function Kpi({ label, valor, destaque, sub }: { label: string; valor: number; destaque?: boolean; sub?: string }) {
+  return (
+    <Card className={`p-3 ${destaque && valor > 0 ? "border-2 border-destructive" : ""}`}>
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="text-2xl font-bold text-primary">{nf.format(valor)}</div>
+      {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
     </Card>
   );
 }
@@ -190,9 +256,10 @@ function Resumo({ titulo, grupos, total }: { titulo: string; grupos: [string, un
   );
 }
 
-function Lista({ titulo, grupos, linha, cab, onCsv }: {
+function Lista({ titulo, grupos, linha, cab, onCsv, acao }: {
   titulo: string; grupos: [string, VeiculoRel[]][]; cab: string[];
   linha: (v: VeiculoRel) => (string | number | null)[]; onCsv: () => void;
+  acao?: (k: string, vs: VeiculoRel[]) => ReactNode;
 }) {
   return (
     <div className="space-y-3">
@@ -203,8 +270,9 @@ function Lista({ titulo, grupos, linha, cab, onCsv }: {
       {grupos.length === 0 && <Card className="p-4 text-sm text-muted-foreground">Nenhum veículo neste relatório.</Card>}
       {grupos.map(([k, vs]) => (
         <Card key={k} className="overflow-x-auto p-3 print:break-inside-avoid">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="font-medium">{k}</span><Badge variant="secondary">{vs.length}</Badge>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2"><span className="font-medium">{k}</span><Badge variant="secondary">{vs.length}</Badge></div>
+            {acao?.(k, vs)}
           </div>
           <Table>
             <TableHeader><TableRow>{cab.map((c) => <TableHead key={c}>{c}</TableHead>)}</TableRow></TableHeader>
