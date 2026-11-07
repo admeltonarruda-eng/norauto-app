@@ -113,7 +113,7 @@ const NAV: NavGroup[] = [
 ];
 
 const TITLES: Record<string, string> = {
-  "/dashboard": "Painéis · Medições",
+  "/dashboard": "Painéis · Visão geral",
   "/contratos/painel": "Painel de contratos",
   "/medicoes/automacao": "Medições automáticas",
   "/medicoes/importar-lote": "Importar BMs em lote",

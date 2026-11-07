@@ -12,15 +12,16 @@ import { ChartScroller } from "@/components/ChartScroller";
 import { round3 } from "@/lib/round";
 import { isEmAprovacao } from "@/lib/measurement-finance";
 import { PageTabs, PAINEIS_TABS } from "@/components/PageTabs";
+import { VisaoGeralSistema } from "@/components/VisaoGeralSistema";
 
 export const Route = createFileRoute("/_app/dashboard")({
   component: Page,
   head: () => ({
     meta: [
-      { title: "Dashboard de Medições | Gestão Norauto" },
-      { name: "description", content: "Indicadores e evolução histórica das medições e contratos." },
-      { property: "og:title", content: "Dashboard de Medições | Gestão Norauto" },
-      { property: "og:description", content: "Indicadores e evolução histórica das medições e contratos." },
+      { title: "Dashboard geral | Gestão Norauto" },
+      { name: "description", content: "Indicadores de todos os módulos: contratos, medições, faturamento, frota, manutenção, SGG e escalas." },
+      { property: "og:title", content: "Dashboard geral | Gestão Norauto" },
+      { property: "og:description", content: "Indicadores de todos os módulos: contratos, medições, faturamento, frota, manutenção, SGG e escalas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -288,7 +289,7 @@ function Page() {
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Dashboard</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Visão geral de medições e contratos</p>
+          <p className="text-xs text-muted-foreground sm:text-sm">Visão geral de todos os módulos, medições e contratos</p>
         </div>
         <div className="col-span-2 flex flex-col gap-1 sm:col-span-1 sm:flex-row sm:items-center sm:gap-2">
           <label className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">Contrato</label>
@@ -305,6 +306,7 @@ function Page() {
           </Select>
         </div>
       </header>
+      <VisaoGeralSistema />
       {dashboardPending && <p className="text-sm text-muted-foreground" role="status">Carregando indicadores…</p>}
       {dashboardError && <p className="text-sm text-destructive" role="alert">Não foi possível carregar os indicadores. Tente atualizar a página.</p>}
       {data && <>

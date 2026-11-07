@@ -5,10 +5,11 @@ export type PageTab = { to: string; label: string };
 
 /** Abas que unem telas irmãs (ex.: Painel executivo + Dashboard) em uma única entrada do menu. */
 export const PAINEIS_TABS: PageTab[] = [
-  { to: "/dashboard", label: "Medições" },
+  { to: "/dashboard", label: "Visão geral" },
   { to: "/executivo", label: "Visão executiva" },
   { to: "/receita", label: "Receita por contrato" },
   { to: "/por-filial", label: "Por filial" },
+  { to: "/relatorios", label: "Relatórios da frota" },
 ];
 
 export const MEDICOES_TABS: PageTab[] = [
