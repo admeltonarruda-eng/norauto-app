@@ -28,3 +28,4 @@
 - [x] Módulo Gestão da frota: cadastro, transferências e alocação
 - [x] Módulo Gestão de pneus (estoque, montagem, rodízio, inspeção de sulco, recapagem, sucata, custo por km)
 - [x] Módulo Abastecimento: posto interno por filial (abertura/fechamento diário, apuração mensal de médias) e postos externos (contrato, medição mensal)
+- [x] Cadastrar medidas de pneus da frota atual
