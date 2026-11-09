@@ -239,6 +239,13 @@
       "when": 1794232406195,
       "tag": "0033_permissoes_modulos",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794247205651,
+      "tag": "0034_pneus_insert_filiais_permitidas",
+      "breakpoints": true
     }
   ]
 }
