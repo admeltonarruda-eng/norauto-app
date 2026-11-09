@@ -23,6 +23,8 @@ import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
+import { usePermissoes } from "@/hooks/use-permissoes";
+import { moduloDoCaminho } from "@/lib/permissoes";
 import {
   Sidebar,
   SidebarContent,
@@ -155,6 +157,7 @@ function getPageTitle(pathname: string): string {
 function AppSidebar() {
   const { user, roles, signOut, isAnyRole } = useAuth();
   const { state } = useSidebar();
+  const { pode, ready: permReady } = usePermissoes();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // Acende só o item mais específico (ex.: "Nova medição guiada" não acende "Acompanhamento").
@@ -184,7 +187,11 @@ function AppSidebar() {
 
       <SidebarContent>
         {NAV.map((group) => {
-          const visible = group.items.filter((i) => !i.roles || isAnyRole(i.roles));
+          const visible = group.items.filter((i) => {
+            const m = moduloDoCaminho(i.to);
+            if (m && permReady) return pode(m, "ver");
+            return !i.roles || isAnyRole(i.roles);
+          });
           if (visible.length === 0) return null;
           return (
             <SidebarGroup key={group.label}>
@@ -359,6 +366,19 @@ function TopBar() {
   );
 }
 
+function GuardaModulo({ children }: { children: React.ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { pode, ready } = usePermissoes();
+  const modulo = moduloDoCaminho(pathname);
+  if (!modulo || !ready || pode(modulo, "ver")) return <>{children}</>;
+  return (
+    <div className="p-8">
+      <h1 className="font-display text-2xl font-semibold">Acesso não liberado</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Seu perfil não tem permissão para este módulo. Peça a liberação ao administrador.</p>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
@@ -366,7 +386,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         <SidebarInset className="flex min-w-0 flex-1 flex-col">
           <TopBar />
-          <main className="flex-1 overflow-x-hidden">{children}</main>
+          <main className="flex-1 overflow-x-hidden"><GuardaModulo>{children}</GuardaModulo></main>
         </SidebarInset>
         <CommandPalette />
       </div>

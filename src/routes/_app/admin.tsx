@@ -6,6 +6,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PermissoesPerfil, ExcecoesUsuario, HistoricoPermissoes } from "@/components/admin/Permissoes";
 
 const ROLES = ["admin", "gerente_geral", "gestor", "fiscal", "analista", "fornecedor"] as const;
 const ROLE_LABEL: Record<string, string> = {
@@ -16,6 +20,7 @@ export const Route = createFileRoute("/_app/admin")({ component: Page });
 
 function Page() {
   const qc = useQueryClient();
+  const [excecao, setExcecao] = useState<{ id: string; nome: string } | null>(null);
   const { data = [], error: usersError, refetch } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
@@ -40,10 +45,20 @@ function Page() {
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <header className="min-w-0"><h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Usuários e Permissões</h1><p className="text-xs text-muted-foreground sm:text-sm">Gerencie perfis de acesso (acesso restrito a admins)</p></header>
       {usersError && <QueryErrorCard error={usersError} onRetry={() => refetch()} />}
+      <Tabs defaultValue="usuarios">
+        <TabsList>
+          <TabsTrigger value="usuarios">Usuários</TabsTrigger>
+          <TabsTrigger value="perfis">Permissões por perfil</TabsTrigger>
+          <TabsTrigger value="historico">Histórico de liberações</TabsTrigger>
+        </TabsList>
+        <TabsContent value="perfis"><PermissoesPerfil /></TabsContent>
+        <TabsContent value="historico"><HistoricoPermissoes nomes={Object.fromEntries(data.map((u) => [u.id, u.full_name || u.email]))} /></TabsContent>
+        <TabsContent value="usuarios">
+      {excecao && <ExcecoesUsuario userId={excecao.id} nome={excecao.nome} onClose={() => setExcecao(null)} />}
       <Card className="overflow-x-auto p-4">
 
         <Table>
-          <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>E-mail</TableHead><TableHead>Perfil atual</TableHead><TableHead className="w-48">Alterar</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>E-mail</TableHead><TableHead>Perfil atual</TableHead><TableHead className="w-48">Alterar</TableHead><TableHead>Exceções</TableHead></TableRow></TableHeader>
           <TableBody>
             {data.map(u => (
               <TableRow key={u.id}>
@@ -56,11 +71,14 @@ function Page() {
                     <SelectContent>{ROLES.map(r => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}</SelectContent>
                   </Select>
                 </TableCell>
+                <TableCell><Button size="sm" variant="outline" className="h-8" onClick={() => setExcecao({ id: u.id, nome: u.full_name || u.email })}>Liberações</Button></TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

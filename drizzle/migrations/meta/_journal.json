@@ -232,6 +232,13 @@
       "when": 1794225154723,
       "tag": "0032_pneus_catalogo_mais_tipos",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794232406195,
+      "tag": "0033_permissoes_modulos",
+      "breakpoints": true
     }
   ]
 }

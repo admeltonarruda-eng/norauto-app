@@ -3675,6 +3675,102 @@ export type Database = {
           },
         ]
       }
+      permissoes_log: {
+        Row: {
+          alterado_por: string | null
+          alvo: string
+          antes: Json | null
+          created_at: string
+          depois: Json | null
+          id: string
+          modulo: string
+        }
+        Insert: {
+          alterado_por?: string | null
+          alvo: string
+          antes?: Json | null
+          created_at?: string
+          depois?: Json | null
+          id?: string
+          modulo: string
+        }
+        Update: {
+          alterado_por?: string | null
+          alvo?: string
+          antes?: Json | null
+          created_at?: string
+          depois?: Json | null
+          id?: string
+          modulo?: string
+        }
+        Relationships: []
+      }
+      permissoes_perfil: {
+        Row: {
+          aprovar: boolean
+          editar: boolean
+          excluir: boolean
+          modulo: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+          updated_by: string | null
+          ver: boolean
+        }
+        Insert: {
+          aprovar?: boolean
+          editar?: boolean
+          excluir?: boolean
+          modulo: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          updated_by?: string | null
+          ver?: boolean
+        }
+        Update: {
+          aprovar?: boolean
+          editar?: boolean
+          excluir?: boolean
+          modulo?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          updated_by?: string | null
+          ver?: boolean
+        }
+        Relationships: []
+      }
+      permissoes_usuario: {
+        Row: {
+          aprovar: boolean | null
+          editar: boolean | null
+          excluir: boolean | null
+          modulo: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+          ver: boolean | null
+        }
+        Insert: {
+          aprovar?: boolean | null
+          editar?: boolean | null
+          excluir?: boolean | null
+          modulo: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+          ver?: boolean | null
+        }
+        Update: {
+          aprovar?: boolean | null
+          editar?: boolean | null
+          excluir?: boolean | null
+          modulo?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+          ver?: boolean | null
+        }
+        Relationships: []
+      }
       plans: {
         Row: {
           created_at: string
@@ -4850,6 +4946,10 @@ export type Database = {
         Returns: undefined
       }
       sgg_pode: { Args: { _user_id: string }; Returns: boolean }
+      tem_permissao: {
+        Args: { _acao: string; _modulo: string; _uid: string }
+        Returns: boolean
+      }
       transferir_veiculo: {
         Args: {
           _destino: string

@@ -1,0 +1,20 @@
+import { describe, it, expect } from "vitest";
+import { podeFazer, moduloDoCaminho } from "./permissoes";
+
+const perfil = [{ modulo: "pneus", ver: true, editar: true, excluir: false, aprovar: false }];
+
+describe("permissões", () => {
+  it("admin pode tudo", () => expect(podeFazer(true, [], [], "pneus", "excluir")).toBe(true));
+  it("perfil libera", () => expect(podeFazer(false, perfil, [], "pneus", "editar")).toBe(true));
+  it("exceção do usuário bloqueia mesmo com perfil", () =>
+    expect(podeFazer(false, perfil, [{ modulo: "pneus", ver: null, editar: false, excluir: null, aprovar: null }], "pneus", "editar")).toBe(false));
+  it("exceção do usuário libera além do perfil", () =>
+    expect(podeFazer(false, perfil, [{ modulo: "pneus", ver: null, editar: null, excluir: true, aprovar: null }], "pneus", "excluir")).toBe(true));
+  it("exceção nula segue o perfil", () =>
+    expect(podeFazer(false, perfil, [{ modulo: "pneus", ver: null, editar: null, excluir: null, aprovar: null }], "pneus", "excluir")).toBe(false));
+  it("caminho mais específico", () => {
+    expect(moduloDoCaminho("/medicoes/emails")).toBe("medicoes_emails");
+    expect(moduloDoCaminho("/medicoes/processo")).toBe("medicoes");
+    expect(moduloDoCaminho("/receita")).toBe("dashboard");
+  });
+});
