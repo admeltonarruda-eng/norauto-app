@@ -502,7 +502,8 @@ function Alerta({ titulo, lista, veic, onClick, destrutivo }: { titulo: string; 
 function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const { permitidas, ativa } = useFilial();
-  const [f, setF] = useState({ numero_fogo: "", marca: "", modelo: "", medida: "275/80 R22.5", dot: "", sulco: "16", custo: "", filial_id: "", fornecedor: "", nf: "", oc: "" });
+  const [f, setF] = useState({ numero_fogo: "", marca: "", modelo: "", medida: "275/80 R22.5", dot: "", sulco: "16", custo: "", filial_id: "", fornecedor: "", nf: "", oc: "", qtd: "1" });
+  const qtd = Math.max(1, Math.floor(Number(f.qtd) || 1));
   const salvar = async () => {
     if (!f.marca || !f.modelo || !f.medida) return toast.error("Escolha marca, modelo e medida nas listas.");
     const errDoc = validarDocumentoValor(Number(f.custo) || 0, f.nf, f.oc);
@@ -512,30 +513,36 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
     const doc = { fornecedor: f.fornecedor || null, nf_numero: f.nf.trim() || null, oc_numero: f.oc.trim() || null };
     const sulco = Number(f.sulco) || 16;
     if (!filial) return toast.error("Escolha a filial.");
-    const { data, error } = await supabase.from("frota_pneus").insert({
-      numero_fogo: f.numero_fogo.trim().toUpperCase(), marca: f.marca || null, modelo: f.modelo || null, medida: f.medida || null, dot: f.dot || null,
+    if (qtd > 200) return toast.error("Máximo de 200 pneus por vez.");
+    if (qtd > 1 && f.numero_fogo.trim()) return toast.error("No cadastro em massa deixe o nº de fogo vazio — o sistema numera em sequência.");
+    const base = {
+      marca: f.marca || null, modelo: f.modelo || null, medida: f.medida || null, dot: f.dot || null,
       sulco_inicial: sulco, sulco_atual: sulco, custo_total: Number(f.custo) || 0, filial_id: filial ?? null, data_compra: hojeISO(), ...doc,
-    }).select("id,numero_fogo").single();
-    if (error) return toast.error(error.message.includes("duplicate") ? "Já existe pneu com esse número de fogo." : error.message);
+    };
+    const linhas = Array.from({ length: qtd }, () => ({ ...base, numero_fogo: qtd > 1 ? "" : f.numero_fogo.trim().toUpperCase() }));
+    const { data, error } = await supabase.from("frota_pneus").insert(linhas).select("id,numero_fogo");
+    if (error || !data) return toast.error(error?.message.includes("duplicate") ? "Já existe pneu com esse número de fogo." : error?.message ?? "Erro ao salvar.");
     const { data: u } = await supabase.auth.getUser();
-    await supabase.from("frota_pneu_movimentos").insert({ pneu_id: data.id, tipo: "cadastro", sulco, custo: Number(f.custo) || 0, filial_id: filial ?? null, usuario_id: u.user?.id, ...doc });
-    toast.success(`Pneu ${data.numero_fogo} cadastrado em estoque.`);
+    await supabase.from("frota_pneu_movimentos").insert(data.map((d) => ({ pneu_id: d.id, tipo: "cadastro", sulco, custo: Number(f.custo) || 0, filial_id: filial ?? null, usuario_id: u.user?.id, ...doc })));
+    const nums = data.map((d) => d.numero_fogo).sort();
+    toast.success(data.length === 1 ? `Pneu ${nums[0]} cadastrado em estoque.` : `${data.length} pneus cadastrados em estoque (${nums[0]} a ${nums[nums.length - 1]}).`);
     qc.invalidateQueries({ queryKey: ["frota-pneus"] });
-    setF({ ...f, numero_fogo: "", dot: "", nf: "", oc: "", custo: "" });
+    setF({ ...f, numero_fogo: "", dot: "", nf: "", oc: "", custo: "", qtd: "1" });
     onClose();
   };
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg">
-        <DialogHeader><DialogTitle>Cadastrar pneu</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{qtd > 1 ? `Cadastrar ${qtd} pneus` : "Cadastrar pneu"}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
-          <div><Label>Nº de fogo</Label><Input maxLength={30} value={f.numero_fogo} placeholder="Automático pela filial" onChange={(e) => setF({ ...f, numero_fogo: e.target.value })} /><p className="mt-1 text-[11px] text-muted-foreground">Deixe vazio para gerar (ex.: 10-01). Preencha só para pneu já numerado.</p></div>
+          <div className="col-span-2 rounded-md border bg-muted/40 p-3"><Label>Quantidade de pneus (cadastro em massa)</Label><Input type="number" min={1} max={200} value={f.qtd} onChange={(e) => setF({ ...f, qtd: e.target.value })} /><p className="mt-1 text-[11px] text-muted-foreground">Todos recebem os mesmos dados abaixo e números de fogo em sequência da filial. O custo é por pneu.</p></div>
+          <div><Label>Nº de fogo</Label><Input maxLength={30} disabled={qtd > 1} value={qtd > 1 ? "" : f.numero_fogo} placeholder="Automático pela filial" onChange={(e) => setF({ ...f, numero_fogo: e.target.value })} /><p className="mt-1 text-[11px] text-muted-foreground">Deixe vazio para gerar (ex.: 10-01). Preencha só para pneu já numerado.</p></div>
           <div><Label>DOT</Label><Input maxLength={10} value={f.dot} onChange={(e) => setF({ ...f, dot: e.target.value })} placeholder="Ex.: 2526" /></div>
           <div><Label>Marca</Label><ListaSelect tipo="marca" value={f.marca} onChange={(v) => setF({ ...f, marca: v })} /></div>
           <div><Label>Modelo</Label><ListaSelect tipo="modelo" value={f.modelo} onChange={(v) => setF({ ...f, modelo: v })} /></div>
           <div><Label>Medida</Label><ListaSelect tipo="medida" value={f.medida} onChange={(v) => setF({ ...f, medida: v })} /></div>
           <div><Label>Sulco inicial (mm)</Label><Input type="number" step="0.1" value={f.sulco} onChange={(e) => setF({ ...f, sulco: e.target.value })} /></div>
-          <div><Label>Custo de compra (R$)</Label><Input type="number" value={f.custo} onChange={(e) => setF({ ...f, custo: e.target.value })} /></div>
+          <div><Label>Custo de compra por pneu (R$)</Label><Input type="number" value={f.custo} onChange={(e) => setF({ ...f, custo: e.target.value })} /></div>
           <div><Label>Fornecedor</Label><ListaSelect tipo="fornecedor" value={f.fornecedor} onChange={(v) => setF({ ...f, fornecedor: v })} /></div>
           <div><Label>Nº da NF {Number(f.custo) > 0 && "*"}</Label><Input maxLength={30} value={f.nf} onChange={(e) => setF({ ...f, nf: e.target.value })} /></div>
           <div><Label>Nº da OC {Number(f.custo) > 0 && "*"}</Label><Input maxLength={30} value={f.oc} onChange={(e) => setF({ ...f, oc: e.target.value })} /></div>
@@ -545,7 +552,7 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
               <SelectContent>{permitidas.map((p) => <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>)}</SelectContent>
             </Select></div>
         </div>
-        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar}>Salvar</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar}>{qtd > 1 ? `Salvar ${qtd} pneus` : "Salvar"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
