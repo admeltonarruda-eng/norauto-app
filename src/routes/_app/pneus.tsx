@@ -20,6 +20,7 @@ import { SemPermissao } from "@/components/sgg/shared";
 import { PODE_VER } from "@/components/manutencao/shared";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
+import { Montagem } from "@/components/pneus/Montagem";
 import { brl, hojeISO, num, useFrotaVeiculos } from "@/components/frota/data";
 import { DIAS_INSPECAO, POSICAO_LABEL, POSICOES, SULCO_LEGAL, SULCO_RECAPAGEM, cpk, kmRestante, situacaoPneu, validarDocumentoValor } from "@/lib/pneus";
 
@@ -189,7 +190,7 @@ const EIXOS: { nome: string; pos: string[] }[] = [
   { nome: "Eixo dianteiro", pos: ["DE", "DD"] },
   { nome: "Eixo de tração", pos: ["TEE", "TEI", "TDI", "TDE"] },
   { nome: "2º eixo traseiro", pos: ["T2EE", "T2EI", "T2DI", "T2DE"] },
-  { nome: "Estepe", pos: ["ESTEPE"] },
+  { nome: "Estepe", pos: ["ESTEPE", "ESTEPE2"] },
 ];
 
 function useAlinhamentos() {
@@ -389,6 +390,7 @@ function Page() {
         <TabsList className="flex h-auto flex-wrap">
           <TabsTrigger value="alertas">Alertas</TabsTrigger>
           <TabsTrigger value="pneus">Pneus</TabsTrigger>
+          <TabsTrigger value="montagem">Montagem</TabsTrigger>
           <TabsTrigger value="veiculos">Por veículo</TabsTrigger>
           <TabsTrigger value="indicadores">Indicadores</TabsTrigger>
           <TabsTrigger value="listas">Listas cadastradas</TabsTrigger>
@@ -465,6 +467,7 @@ function Page() {
           })}
           {porVeiculo.size === 0 && <Card className="p-4 text-sm text-muted-foreground">Nenhum pneu montado.</Card>}
         </TabsContent>
+        <TabsContent value="montagem"><Montagem lista={lista} veiculos={(veiculos.data ?? []).filter((x) => x.ativo !== false)} onServico={(p) => setMov(lista.find((x) => x.id === p.id) ?? null)} onAlinhar={setAlinhar} /></TabsContent>
         <TabsContent value="indicadores"><Indicadores lista={lista} kmV={kmV} /></TabsContent>
         <TabsContent value="listas" className="space-y-3"><CodigosFilial /><Listas /></TabsContent>
       </Tabs>
