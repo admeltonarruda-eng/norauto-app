@@ -68,8 +68,13 @@ function useUltimasInspecoes() {
   });
 }
 
-type TipoLista = "marca" | "modelo" | "medida" | "fornecedor" | "recapadora" | "motivo";
-const TIPOS_LISTA: Record<TipoLista, string> = { marca: "Marcas", modelo: "Modelos", medida: "Medidas", fornecedor: "Fornecedores", recapadora: "Recapadoras", motivo: "Motivos de baixa/movimentação" };
+type TipoLista = "marca" | "modelo" | "medida" | "construcao" | "aplicacao" | "indice_carga" | "banda" | "fornecedor" | "recapadora" | "borracharia" | "responsavel" | "local_estoque" | "servico" | "avaria" | "motivo" | "motivo_sucata";
+const TIPOS_LISTA: Record<TipoLista, string> = {
+  marca: "Marcas", modelo: "Modelos", medida: "Medidas", construcao: "Construção (radial/diagonal)", aplicacao: "Aplicação / posição",
+  indice_carga: "Índice de carga/velocidade", banda: "Bandas de recapagem", fornecedor: "Fornecedores", recapadora: "Recapadoras",
+  borracharia: "Borracharias", responsavel: "Responsáveis / borracheiros", local_estoque: "Locais de estoque", servico: "Tipos de serviço",
+  avaria: "Avarias", motivo: "Motivos de movimentação", motivo_sucata: "Motivos de sucata",
+};
 
 function useCatalogo() {
   return useQuery({
@@ -217,6 +222,13 @@ function Listas() {
     if (error) return toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["frota-pneu-catalogo"] });
   };
+  const renomear = async (id: string, atual: string) => {
+    const v = window.prompt("Corrigir nome do item:", atual)?.trim();
+    if (!v || v === atual) return;
+    const { error } = await supabase.from("frota_pneu_catalogo").update({ valor: v.slice(0, 80) }).eq("id", id);
+    if (error) return toast.error(error.message.includes("duplicate") ? "Item já cadastrado." : error.message);
+    qc.invalidateQueries({ queryKey: ["frota-pneu-catalogo"] });
+  };
   return (
     <Card className="space-y-3 p-3">
       <div className="flex flex-wrap gap-2">
@@ -224,7 +236,12 @@ function Listas() {
       </div>
       <div className="flex gap-2"><Input maxLength={80} placeholder={`Novo item em ${TIPOS_LISTA[tipo]}`} value={valor} onChange={(e) => setValor(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} /><Button onClick={add}>Incluir</Button></div>
       <div className="flex flex-wrap gap-2">
-        {itens.map((i) => <Badge key={i.id} variant={i.ativo ? "secondary" : "outline"} className="cursor-pointer" onClick={() => alternar(i.id, i.ativo)} title={i.ativo ? "Clique para desativar" : "Clique para reativar"}>{i.valor}{!i.ativo && " (inativo)"}</Badge>)}
+        {itens.map((i) => (
+          <Badge key={i.id} variant={i.ativo ? "secondary" : "outline"} className="gap-1">
+            <span className="cursor-pointer" onClick={() => renomear(i.id, i.valor)} title="Clique para corrigir o nome">{i.valor}{!i.ativo && " (inativo)"}</span>
+            <button type="button" className="ml-1 text-xs underline" onClick={() => alternar(i.id, i.ativo)}>{i.ativo ? "desativar" : "reativar"}</button>
+          </Badge>
+        ))}
         {!itens.length && <span className="text-sm text-muted-foreground">Nenhum item.</span>}
       </div>
       <p className="text-xs text-muted-foreground">Itens desativados deixam de aparecer nas escolhas, mas continuam nos históricos.</p>

@@ -225,6 +225,13 @@
       "when": 1794064693971,
       "tag": "0031_pneus_codigo_filial_alinhamento",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794225154723,
+      "tag": "0032_pneus_catalogo_mais_tipos",
+      "breakpoints": true
     }
   ]
 }
