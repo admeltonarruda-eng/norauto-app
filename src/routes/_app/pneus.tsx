@@ -133,17 +133,54 @@ function CodigosFilial() {
     if (error) return toast.error(error.message.includes("pneu_codigo") ? "Código já usado por outra filial." : "Só o administrador altera os códigos.");
     toast.success("Código atualizado."); qc.invalidateQueries({ queryKey: ["filiais-pneu-codigo"] });
   };
+  const usoPneus = useQuery({
+    queryKey: ["frota-pneus-por-filial"],
+    queryFn: async () => {
+      const { data } = await supabase.from("frota_pneus").select("filial_id").limit(10000);
+      const m = new Map<string, number>();
+      for (const r of data ?? []) if (r.filial_id) m.set(r.filial_id, (m.get(r.filial_id) ?? 0) + 1);
+      return m;
+    },
+  });
+  const [nova, setNova] = useState("");
+  const todas = fil.data ?? [];
+  const ativas = todas.filter((f) => f.pneu_codigo != null);
+  const disponiveis = todas.filter((f) => f.pneu_codigo == null);
+  const incluir = async () => {
+    if (!nova) return;
+    const prox = Math.max(0, ...ativas.map((f) => f.pneu_codigo ?? 0)) + 10;
+    const { error } = await supabase.from("filiais").update({ pneu_codigo: prox, pneu_seq: 0 }).eq("id", nova);
+    if (error) return toast.error("Só o administrador inclui filiais.");
+    setNova(""); toast.success(`Filial incluída com código ${prox}.`); qc.invalidateQueries({ queryKey: ["filiais-pneu-codigo"] });
+  };
+  const excluir = async (id: string, nome: string) => {
+    if ((usoPneus.data?.get(id) ?? 0) > 0) return toast.error("Filial com pneus cadastrados não pode ser excluída.");
+    if (!window.confirm(`Excluir ${nome} da numeração de pneus?`)) return;
+    const { error } = await supabase.from("filiais").update({ pneu_codigo: null, pneu_seq: 0 }).eq("id", id);
+    if (error) return toast.error("Só o administrador exclui filiais.");
+    toast.success("Filial excluída da numeração."); qc.invalidateQueries({ queryKey: ["filiais-pneu-codigo"] });
+  };
   return (
     <Card className="space-y-2 p-3">
       <div className="font-semibold">Numeração de fogo por filial</div>
       <p className="text-xs text-muted-foreground">Padrão: código da filial + sequência da filial (ex.: 10-01, 10-02… 20-01). O sistema gera sozinho ao cadastrar. Em transferências o pneu mantém o número original.</p>
-      <Table><TableHeader><TableRow><TableHead>Filial</TableHead><TableHead className="w-28">Código</TableHead><TableHead className="text-right">Último</TableHead><TableHead className="text-right">Próximo</TableHead></TableRow></TableHeader>
-        <TableBody>{(fil.data ?? []).map((f) => (
+      <Table><TableHeader><TableRow><TableHead>Filial</TableHead><TableHead className="w-28">Código</TableHead><TableHead className="text-right">Último</TableHead><TableHead className="text-right">Próximo</TableHead><TableHead className="text-right">Pneus</TableHead><TableHead /></TableRow></TableHeader>
+        <TableBody>{ativas.map((f) => (
           <TableRow key={f.id}><TableCell className="text-xs">{f.nome}{f.is_matriz && " (matriz)"}</TableCell>
             <TableCell><Input type="number" defaultValue={f.pneu_codigo ?? ""} onBlur={(e) => e.target.value !== String(f.pneu_codigo ?? "") && salvar(f.id, e.target.value)} /></TableCell>
             <TableCell className="text-right text-xs">{f.pneu_seq ? `${f.pneu_codigo}-${String(f.pneu_seq).padStart(2, "0")}` : "—"}</TableCell>
-            <TableCell className="text-right text-xs font-semibold">{f.pneu_codigo}-{String(f.pneu_seq + 1).padStart(2, "0")}</TableCell></TableRow>
+            <TableCell className="text-right text-xs font-semibold">{f.pneu_codigo}-{String(f.pneu_seq + 1).padStart(2, "0")}</TableCell>
+            <TableCell className="text-right text-xs">{usoPneus.data?.get(f.id) ?? 0}</TableCell>
+            <TableCell className="text-right">{(usoPneus.data?.get(f.id) ?? 0) === 0 && <Button size="sm" variant="ghost" onClick={() => excluir(f.id, f.nome)}>Excluir</Button>}</TableCell></TableRow>
         ))}</TableBody></Table>
+      <div className="flex gap-2">
+        <Select value={nova || undefined} onValueChange={setNova}>
+          <SelectTrigger className="max-w-sm"><SelectValue placeholder={disponiveis.length ? "Incluir filial…" : "Todas as filiais já incluídas"} /></SelectTrigger>
+          <SelectContent>{disponiveis.map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent>
+        </Select>
+        <Button onClick={incluir} disabled={!nova}>Incluir</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">Só é possível excluir filiais sem pneus cadastrados. A filial recebe o próximo código livre (de 10 em 10), que pode ser alterado.</p>
     </Card>
   );
 }
