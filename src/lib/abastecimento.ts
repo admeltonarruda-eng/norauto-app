@@ -62,3 +62,26 @@ export function compararMedicao(sistema: { litros: number; valor: number }, forn
   const ok = Math.abs(difValor) <= Math.max(sistema.valor, 1) * TOLERANCIA_MEDICAO;
   return { status: ok ? ("confere" as const) : ("divergente" as const), difValor, difLitros };
 }
+
+export type LinhaFatura = { data: string | null; placa: string | null; litros: number | null; valor: number | null; km: number | null; motorista: string | null };
+export const normPlaca = (p: string | null | undefined) => (p ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/** Classifica cada linha da fatura do posto: pronta para lançar, placa fora da frota, já lançada (mesma placa+data+litros) ou incompleta. */
+export function prepararImportacaoFatura(
+  linhas: LinhaFatura[],
+  veiculos: { id: string; placa: string }[],
+  existentes: { placa: string; data: string; litros: number }[],
+) {
+  const porPlaca = new Map(veiculos.map((v) => [normPlaca(v.placa), v]));
+  const chave = (p: string, d: string, l: number) => `${normPlaca(p)}|${d}|${Number(l).toFixed(2)}`;
+  const ja = new Set(existentes.map((e) => chave(e.placa, e.data, e.litros)));
+  return linhas.map((l) => {
+    const v = porPlaca.get(normPlaca(l.placa));
+    let situacao: "ok" | "incompleta" | "sem_veiculo" | "duplicada" = "ok";
+    if (!l.data || !/^\d{4}-\d{2}-\d{2}$/.test(l.data) || !(Number(l.litros) > 0)) situacao = "incompleta";
+    else if (!v) situacao = "sem_veiculo";
+    else if (ja.has(chave(l.placa!, l.data, l.litros!))) situacao = "duplicada";
+    else ja.add(chave(l.placa!, l.data, l.litros!));
+    return { ...l, veiculo_id: v?.id ?? null, placaFrota: v?.placa ?? null, situacao };
+  });
+}
