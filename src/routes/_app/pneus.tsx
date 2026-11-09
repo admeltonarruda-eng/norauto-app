@@ -504,12 +504,19 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { permitidas, ativa } = useFilial();
   const [f, setF] = useState({ numero_fogo: "", marca: "", modelo: "", medida: "275/80 R22.5", dot: "", sulco: "16", custo: "", filial_id: "", fornecedor: "", nf: "", oc: "", qtd: "1" });
   const qtd = Math.max(1, Math.floor(Number(f.qtd) || 1));
+  const filPneu = useFiliaisPneu();
+  const idsPermitidos = new Set(permitidas.map((p) => p.id));
+  const opcoesFilial = (filPneu.data ?? []).filter((x) => x.pneu_codigo != null && idsPermitidos.has(x.id));
+  const filialSel = f.filial_id || (opcoesFilial.some((x) => x.id === ativa?.id) ? ativa!.id : opcoesFilial.length === 1 ? opcoesFilial[0].id : "");
+  const filSel = opcoesFilial.find((x) => x.id === filialSel);
+  const prox = (x: { pneu_codigo: number | null; pneu_seq: number | null }, n: number) => `${x.pneu_codigo}-${String((x.pneu_seq ?? 0) + n).padStart(2, "0")}`;
   const salvar = async () => {
     if (!f.marca || !f.modelo || !f.medida) return toast.error("Escolha marca, modelo e medida nas listas.");
     const errDoc = validarDocumentoValor(Number(f.custo) || 0, f.nf, f.oc);
     if (errDoc) return toast.error(errDoc);
     if (Number(f.custo) > 0 && !f.fornecedor) return toast.error("Escolha o fornecedor.");
-    const filial = f.filial_id || ativa?.id || permitidas[0]?.id;
+    const filial = filialSel;
+    if (!filSel) return toast.error("Escolha a filial — ela define o código inicial do nº de fogo.");
     const doc = { fornecedor: f.fornecedor || null, nf_numero: f.nf.trim() || null, oc_numero: f.oc.trim() || null };
     const sulco = Number(f.sulco) || 16;
     if (!filial) return toast.error("Escolha a filial.");
@@ -527,6 +534,8 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
     const nums = data.map((d) => d.numero_fogo).sort();
     toast.success(data.length === 1 ? `Pneu ${nums[0]} cadastrado em estoque.` : `${data.length} pneus cadastrados em estoque (${nums[0]} a ${nums[nums.length - 1]}).`);
     qc.invalidateQueries({ queryKey: ["frota-pneus"] });
+    qc.invalidateQueries({ queryKey: ["filiais-pneu-codigo"] });
+    qc.invalidateQueries({ queryKey: ["frota-pneus-por-filial"] });
     setF({ ...f, numero_fogo: "", dot: "", nf: "", oc: "", custo: "", qtd: "1" });
     onClose();
   };
@@ -546,11 +555,17 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
           <div><Label>Fornecedor</Label><ListaSelect tipo="fornecedor" value={f.fornecedor} onChange={(v) => setF({ ...f, fornecedor: v })} /></div>
           <div><Label>Nº da NF {Number(f.custo) > 0 && "*"}</Label><Input maxLength={30} value={f.nf} onChange={(e) => setF({ ...f, nf: e.target.value })} /></div>
           <div><Label>Nº da OC {Number(f.custo) > 0 && "*"}</Label><Input maxLength={30} value={f.oc} onChange={(e) => setF({ ...f, oc: e.target.value })} /></div>
-          <div><Label>Filial</Label>
-            <Select value={f.filial_id} onValueChange={(v) => setF({ ...f, filial_id: v })}>
-              <SelectTrigger><SelectValue placeholder="Filial atual" /></SelectTrigger>
-              <SelectContent>{permitidas.map((p) => <SelectItem key={p.id} value={p.id}>{p.nome}</SelectItem>)}</SelectContent>
-            </Select></div>
+          <div className="col-span-2"><Label>Filial *</Label>
+            <Select value={filialSel} onValueChange={(v) => setF({ ...f, filial_id: v })}>
+              <SelectTrigger><SelectValue placeholder={opcoesFilial.length ? "Escolha a filial" : "Nenhuma filial com código de fogo"} /></SelectTrigger>
+              <SelectContent>{opcoesFilial.map((p) => <SelectItem key={p.id} value={p.id}>{p.pneu_codigo} — {p.nome}</SelectItem>)}</SelectContent>
+            </Select>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {filSel ? (qtd > 1
+                ? `Números: ${prox(filSel, 1)} a ${prox(filSel, qtd)} (código inicial ${filSel.pneu_codigo}).`
+                : `Próximo número: ${prox(filSel, 1)} (código inicial ${filSel.pneu_codigo}).`)
+                : "Só aparecem filiais com código inicial em Listas cadastradas › Numeração de fogo por filial."}
+            </p></div>
         </div>
         <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar}>{qtd > 1 ? `Salvar ${qtd} pneus` : "Salvar"}</Button></DialogFooter>
       </DialogContent>
