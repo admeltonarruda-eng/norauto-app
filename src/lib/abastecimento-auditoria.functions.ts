@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checarAbastecimentos, type Achado, type RegAbast } from "./abastecimento-auditoria";
 import { compararCupom, type CupomPosto, type ItemComparacao } from "./alerta-abastecimento";
@@ -164,7 +165,7 @@ export const conferirCupomAbastecimento = createServerFn({ method: "POST" })
     const comparacao = compararCupom(cupom, { data: reg.data, placa: reg.placa, litros: Number(reg.litros), valor_total: Number(reg.valor_total), km: reg.km, combustivel: reg.combustivel, posto });
     if (posto || cupom.posto) comparacao.push({ campo: "Posto", cupom: cupom.posto ?? "—", lancamento: posto ?? "—", status: "sem_dado", detalhe: "conferir visualmente" });
     const conf: ConferenciaCupom = { arquivo: data.fileName, cupom, comparacao, divergencias: comparacao.filter((c) => c.status === "divergente").length, legivel, observacoes, conferido_em: new Date().toISOString() };
-    const { error: e3 } = await sb.rpc("alerta_abastecimento_cupom", { _alerta: data.alertaId, _conferencia: conf as unknown as never });
+    const { error: e3 } = await sb.rpc("alerta_abastecimento_cupom", { _alerta: data.alertaId, _conferencia: conf as unknown as Json });
     if (e3) throw new Error(e3.message);
     return conf;
   });
