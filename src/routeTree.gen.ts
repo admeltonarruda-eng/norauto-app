@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as DefinirSenhaRouteImport } from './routes/definir-senha'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MotoristaRouteImport } from './routes/motorista'
 import { Route as AppAbastecimentoRouteImport } from './routes/_app/abastecimento'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
@@ -48,8 +49,10 @@ import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
 import { Route as AppManutencaoIndexRouteImport } from './routes/_app/manutencao/index'
+import { Route as AppManutencaoEsteiraRouteImport } from './routes/_app/manutencao/esteira'
 import { Route as AppManutencaoOsRouteImport } from './routes/_app/manutencao/os'
 import { Route as AppManutencaoPlanosRouteImport } from './routes/_app/manutencao/planos'
+import { Route as AppManutencaoQrCodesRouteImport } from './routes/_app/manutencao/qr-codes'
 import { Route as AppManutencaoVeiculosRouteImport } from './routes/_app/manutencao/veiculos'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
@@ -68,6 +71,8 @@ import { Route as AppSggChecklistsRouteImport } from './routes/_app/sgg/checklis
 import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colaboradores'
 import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
 import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
+import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
+import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
@@ -93,6 +98,11 @@ const DefinirSenhaRoute = DefinirSenhaRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MotoristaRoute = MotoristaRouteImport.update({
+  id: '/motorista',
+  path: '/motorista',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAbastecimentoRoute = AppAbastecimentoRouteImport.update({
@@ -270,6 +280,11 @@ const AppManutencaoIndexRoute = AppManutencaoIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
+const AppManutencaoEsteiraRoute = AppManutencaoEsteiraRouteImport.update({
+  id: '/esteira',
+  path: '/esteira',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
 const AppManutencaoOsRoute = AppManutencaoOsRouteImport.update({
   id: '/os',
   path: '/os',
@@ -278,6 +293,11 @@ const AppManutencaoOsRoute = AppManutencaoOsRouteImport.update({
 const AppManutencaoPlanosRoute = AppManutencaoPlanosRouteImport.update({
   id: '/planos',
   path: '/planos',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
+const AppManutencaoQrCodesRoute = AppManutencaoQrCodesRouteImport.update({
+  id: '/qr-codes',
+  path: '/qr-codes',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
 const AppManutencaoVeiculosRoute = AppManutencaoVeiculosRouteImport.update({
@@ -371,6 +391,16 @@ const AppSggVeiculosRoute = AppSggVeiculosRouteImport.update({
   path: '/veiculos',
   getParentRoute: () => AppSggRoute,
 } as any)
+const QrAbastecerPlacaRoute = QrAbastecerPlacaRouteImport.update({
+  id: '/qr/abastecer/$placa',
+  path: '/qr/abastecer/$placa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QrManutencaoPlacaRoute = QrManutencaoPlacaRouteImport.update({
+  id: '/qr/manutencao/$placa',
+  path: '/qr/manutencao/$placa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppSggAuditoriasIdRoute = AppSggAuditoriasIdRouteImport.update({
   id: '/auditorias_/$id',
   path: '/auditorias/$id',
@@ -417,6 +447,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
+  '/motorista': typeof MotoristaRoute
   '/abastecimento': typeof AppAbastecimentoRoute
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
@@ -448,8 +479,10 @@ export interface FileRoutesByFullPath {
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
+  '/manutencao/qr-codes': typeof AppManutencaoQrCodesRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -465,6 +498,8 @@ export interface FileRoutesByFullPath {
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
+  '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/contratos/': typeof AppContratosIndexRoute
   '/escalas/': typeof AppEscalasIndexRoute
   '/frota/': typeof AppFrotaIndexRoute
@@ -484,6 +519,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
+  '/motorista': typeof MotoristaRoute
   '/abastecimento': typeof AppAbastecimentoRoute
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
@@ -511,8 +547,10 @@ export interface FileRoutesByTo {
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
+  '/manutencao/qr-codes': typeof AppManutencaoQrCodesRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -528,6 +566,8 @@ export interface FileRoutesByTo {
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
+  '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/contratos': typeof AppContratosIndexRoute
   '/escalas': typeof AppEscalasIndexRoute
   '/frota': typeof AppFrotaIndexRoute
@@ -549,6 +589,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
+  '/motorista': typeof MotoristaRoute
   '/_app/abastecimento': typeof AppAbastecimentoRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/assistente': typeof AppAssistenteRoute
@@ -580,8 +621,10 @@ export interface FileRoutesById {
   '/_app/escalas/montar': typeof AppEscalasMontarRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/_app/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/_app/manutencao/os': typeof AppManutencaoOsRoute
   '/_app/manutencao/planos': typeof AppManutencaoPlanosRoute
+  '/_app/manutencao/qr-codes': typeof AppManutencaoQrCodesRoute
   '/_app/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -597,6 +640,8 @@ export interface FileRoutesById {
   '/_app/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/_app/sgg/documentos': typeof AppSggDocumentosRoute
   '/_app/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
+  '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/escalas/': typeof AppEscalasIndexRoute
   '/_app/frota/': typeof AppFrotaIndexRoute
@@ -618,6 +663,7 @@ export interface FileRouteTypes {
     | '/'
     | '/definir-senha'
     | '/login'
+    | '/motorista'
     | '/abastecimento'
     | '/admin'
     | '/assistente'
@@ -649,8 +695,10 @@ export interface FileRouteTypes {
     | '/escalas/montar'
     | '/frota/contratos'
     | '/frota/emissao'
+    | '/manutencao/esteira'
     | '/manutencao/os'
     | '/manutencao/planos'
+    | '/manutencao/qr-codes'
     | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
@@ -666,6 +714,8 @@ export interface FileRouteTypes {
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/veiculos'
+    | '/qr/abastecer/$placa'
+    | '/qr/manutencao/$placa'
     | '/contratos/'
     | '/escalas/'
     | '/frota/'
@@ -685,6 +735,7 @@ export interface FileRouteTypes {
     | '/'
     | '/definir-senha'
     | '/login'
+    | '/motorista'
     | '/abastecimento'
     | '/admin'
     | '/assistente'
@@ -712,8 +763,10 @@ export interface FileRouteTypes {
     | '/escalas/montar'
     | '/frota/contratos'
     | '/frota/emissao'
+    | '/manutencao/esteira'
     | '/manutencao/os'
     | '/manutencao/planos'
+    | '/manutencao/qr-codes'
     | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
@@ -729,6 +782,8 @@ export interface FileRouteTypes {
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/veiculos'
+    | '/qr/abastecer/$placa'
+    | '/qr/manutencao/$placa'
     | '/contratos'
     | '/escalas'
     | '/frota'
@@ -749,6 +804,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/definir-senha'
     | '/login'
+    | '/motorista'
     | '/_app/abastecimento'
     | '/_app/admin'
     | '/_app/assistente'
@@ -780,8 +836,10 @@ export interface FileRouteTypes {
     | '/_app/escalas/montar'
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
+    | '/_app/manutencao/esteira'
     | '/_app/manutencao/os'
     | '/_app/manutencao/planos'
+    | '/_app/manutencao/qr-codes'
     | '/_app/manutencao/veiculos'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
@@ -797,6 +855,8 @@ export interface FileRouteTypes {
     | '/_app/sgg/colaboradores'
     | '/_app/sgg/documentos'
     | '/_app/sgg/veiculos'
+    | '/qr/abastecer/$placa'
+    | '/qr/manutencao/$placa'
     | '/_app/contratos/'
     | '/_app/escalas/'
     | '/_app/frota/'
@@ -818,8 +878,11 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DefinirSenhaRoute: typeof DefinirSenhaRoute
   LoginRoute: typeof LoginRoute
+  MotoristaRoute: typeof MotoristaRoute
   ApiChatRoute: typeof ApiChatRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
+  QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
+  QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -856,6 +919,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/motorista': {
+      id: '/motorista'
+      path: '/motorista'
+      fullPath: '/motorista'
+      preLoaderRoute: typeof MotoristaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/abastecimento': {
@@ -1103,6 +1173,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManutencaoIndexRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
+    '/_app/manutencao/esteira': {
+      id: '/_app/manutencao/esteira'
+      path: '/esteira'
+      fullPath: '/manutencao/esteira'
+      preLoaderRoute: typeof AppManutencaoEsteiraRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
     '/_app/manutencao/os': {
       id: '/_app/manutencao/os'
       path: '/os'
@@ -1115,6 +1192,13 @@ declare module '@tanstack/react-router' {
       path: '/planos'
       fullPath: '/manutencao/planos'
       preLoaderRoute: typeof AppManutencaoPlanosRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
+    '/_app/manutencao/qr-codes': {
+      id: '/_app/manutencao/qr-codes'
+      path: '/qr-codes'
+      fullPath: '/manutencao/qr-codes'
+      preLoaderRoute: typeof AppManutencaoQrCodesRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
     '/_app/manutencao/veiculos': {
@@ -1243,6 +1327,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggVeiculosRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/qr/abastecer/$placa': {
+      id: '/qr/abastecer/$placa'
+      path: '/qr/abastecer/$placa'
+      fullPath: '/qr/abastecer/$placa'
+      preLoaderRoute: typeof QrAbastecerPlacaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qr/manutencao/$placa': {
+      id: '/qr/manutencao/$placa'
+      path: '/qr/manutencao/$placa'
+      fullPath: '/qr/manutencao/$placa'
+      preLoaderRoute: typeof QrManutencaoPlacaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/sgg/auditorias_/$id': {
       id: '/_app/sgg/auditorias_/$id'
       path: '/auditorias/$id'
@@ -1336,15 +1434,19 @@ const AppFrotaRouteWithChildren = AppFrotaRoute._addFileChildren(
 )
 
 interface AppManutencaoRouteChildren {
+  AppManutencaoEsteiraRoute: typeof AppManutencaoEsteiraRoute
   AppManutencaoOsRoute: typeof AppManutencaoOsRoute
   AppManutencaoPlanosRoute: typeof AppManutencaoPlanosRoute
+  AppManutencaoQrCodesRoute: typeof AppManutencaoQrCodesRoute
   AppManutencaoVeiculosRoute: typeof AppManutencaoVeiculosRoute
   AppManutencaoIndexRoute: typeof AppManutencaoIndexRoute
 }
 
 const AppManutencaoRouteChildren: AppManutencaoRouteChildren = {
+  AppManutencaoEsteiraRoute: AppManutencaoEsteiraRoute,
   AppManutencaoOsRoute: AppManutencaoOsRoute,
   AppManutencaoPlanosRoute: AppManutencaoPlanosRoute,
+  AppManutencaoQrCodesRoute: AppManutencaoQrCodesRoute,
   AppManutencaoVeiculosRoute: AppManutencaoVeiculosRoute,
   AppManutencaoIndexRoute: AppManutencaoIndexRoute,
 }
@@ -1455,8 +1557,11 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DefinirSenhaRoute: DefinirSenhaRoute,
   LoginRoute: LoginRoute,
+  MotoristaRoute: MotoristaRoute,
   ApiChatRoute: ApiChatRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
+  QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,
+  QrManutencaoPlacaRoute: QrManutencaoPlacaRoute,
   ApiPublicJobsAbastecimentoPlanilhaRoute:
     ApiPublicJobsAbastecimentoPlanilhaRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
