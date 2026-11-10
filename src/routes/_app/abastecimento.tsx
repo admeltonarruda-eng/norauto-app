@@ -24,6 +24,7 @@ import { lerFaturaPosto, type FaturaPosto } from "@/lib/fatura-posto.functions";
 import { readBmFile } from "@/lib/bm-file-reader";
 import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
 import { CupomDialog } from "@/components/abastecimento/CupomConferencia";
+import { PlanilhaSync } from "@/components/abastecimento/PlanilhaSync";
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
 
 export const Route = createFileRoute("/_app/abastecimento")({
@@ -157,7 +158,8 @@ function Page() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="lancamentos">
+        <TabsContent value="lancamentos" className="space-y-3">
+          <PlanilhaSync />
           <Lancamentos itens={doMes} postos={postos.data ?? []} />
         </TabsContent>
 
