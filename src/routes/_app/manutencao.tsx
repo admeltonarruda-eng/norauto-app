@@ -7,9 +7,11 @@ import { PODE_VER } from "@/components/manutencao/shared";
 
 const TABS: PageTab[] = [
   { to: "/manutencao", label: "Painel da frota" },
+  { to: "/manutencao/esteira", label: "Esteira (kanban)" },
   { to: "/manutencao/os", label: "Ordens de serviço" },
   { to: "/manutencao/veiculos", label: "Veículos e hodômetro" },
   { to: "/manutencao/planos", label: "Planos de manutenção" },
+  { to: "/manutencao/qr-codes", label: "QR codes" },
 ];
 
 export const Route = createFileRoute("/_app/manutencao")({
@@ -31,14 +33,14 @@ function Layout() {
   if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 print:hidden">
         <Cog className="h-6 w-6 text-primary" />
         <div>
           <h1 className="text-xl font-bold">Manutenção da frota</h1>
           <p className="text-sm text-muted-foreground">Revisões por quilometragem, vencimentos de cada veículo e ordens de serviço com checklist.</p>
         </div>
       </div>
-      <PageTabs tabs={TABS} />
+      <PageTabs tabs={TABS} className="print:hidden" />
       <Outlet />
     </div>
   );
