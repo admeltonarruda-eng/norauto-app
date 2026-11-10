@@ -49,6 +49,7 @@ import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
 import { Route as AppManutencaoIndexRouteImport } from './routes/_app/manutencao/index'
+import { Route as AppManutencaoEsteiraRouteImport } from './routes/_app/manutencao/esteira'
 import { Route as AppManutencaoOsRouteImport } from './routes/_app/manutencao/os'
 import { Route as AppManutencaoPlanosRouteImport } from './routes/_app/manutencao/planos'
 import { Route as AppManutencaoVeiculosRouteImport } from './routes/_app/manutencao/veiculos'
@@ -278,6 +279,11 @@ const AppManutencaoIndexRoute = AppManutencaoIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
+const AppManutencaoEsteiraRoute = AppManutencaoEsteiraRouteImport.update({
+  id: '/esteira',
+  path: '/esteira',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
 const AppManutencaoOsRoute = AppManutencaoOsRouteImport.update({
   id: '/os',
   path: '/os',
@@ -467,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
@@ -533,6 +540,7 @@ export interface FileRoutesByTo {
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
@@ -605,6 +613,7 @@ export interface FileRoutesById {
   '/_app/escalas/montar': typeof AppEscalasMontarRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/_app/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/_app/manutencao/os': typeof AppManutencaoOsRoute
   '/_app/manutencao/planos': typeof AppManutencaoPlanosRoute
   '/_app/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
@@ -677,6 +686,7 @@ export interface FileRouteTypes {
     | '/escalas/montar'
     | '/frota/contratos'
     | '/frota/emissao'
+    | '/manutencao/esteira'
     | '/manutencao/os'
     | '/manutencao/planos'
     | '/manutencao/veiculos'
@@ -743,6 +753,7 @@ export interface FileRouteTypes {
     | '/escalas/montar'
     | '/frota/contratos'
     | '/frota/emissao'
+    | '/manutencao/esteira'
     | '/manutencao/os'
     | '/manutencao/planos'
     | '/manutencao/veiculos'
@@ -814,6 +825,7 @@ export interface FileRouteTypes {
     | '/_app/escalas/montar'
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
+    | '/_app/manutencao/esteira'
     | '/_app/manutencao/os'
     | '/_app/manutencao/planos'
     | '/_app/manutencao/veiculos'
@@ -1149,6 +1161,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManutencaoIndexRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
+    '/_app/manutencao/esteira': {
+      id: '/_app/manutencao/esteira'
+      path: '/esteira'
+      fullPath: '/manutencao/esteira'
+      preLoaderRoute: typeof AppManutencaoEsteiraRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
     '/_app/manutencao/os': {
       id: '/_app/manutencao/os'
       path: '/os'
@@ -1396,6 +1415,7 @@ const AppFrotaRouteWithChildren = AppFrotaRoute._addFileChildren(
 )
 
 interface AppManutencaoRouteChildren {
+  AppManutencaoEsteiraRoute: typeof AppManutencaoEsteiraRoute
   AppManutencaoOsRoute: typeof AppManutencaoOsRoute
   AppManutencaoPlanosRoute: typeof AppManutencaoPlanosRoute
   AppManutencaoVeiculosRoute: typeof AppManutencaoVeiculosRoute
@@ -1403,6 +1423,7 @@ interface AppManutencaoRouteChildren {
 }
 
 const AppManutencaoRouteChildren: AppManutencaoRouteChildren = {
+  AppManutencaoEsteiraRoute: AppManutencaoEsteiraRoute,
   AppManutencaoOsRoute: AppManutencaoOsRoute,
   AppManutencaoPlanosRoute: AppManutencaoPlanosRoute,
   AppManutencaoVeiculosRoute: AppManutencaoVeiculosRoute,
