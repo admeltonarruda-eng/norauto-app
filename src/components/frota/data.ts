@@ -63,8 +63,8 @@ export function useFrotaPrevista() {
 export function useAbastecimentos(desde: string) {
   return useQuery({
     queryKey: ["frota-abastecimentos", desde],
-    queryFn: () => todas<{ id: string; veiculo_id: string | null; placa: string; data: string; litros: number; valor_total: number; km: number | null; posto_id: string | null; turno_id: string | null; motorista: string | null; filial_id: string | null; combustivel: string | null; posto: string | null }>(
-      (a, b) => supabase.from("frota_abastecimentos").select("id,veiculo_id,placa,data,litros,valor_total,km,posto_id,turno_id,motorista,filial_id,combustivel,posto")
+    queryFn: () => todas<{ id: string; veiculo_id: string | null; placa: string; data: string; litros: number; valor_total: number; km: number | null; posto_id: string | null; turno_id: string | null; motorista: string | null; filial_id: string | null; combustivel: string | null; posto: string | null; origem: string; foto_bomba: string | null; foto_hodometro: string | null; foto_cupom: string | null }>(
+      (a, b) => supabase.from("frota_abastecimentos").select("id,veiculo_id,placa,data,litros,valor_total,km,posto_id,turno_id,motorista,filial_id,combustivel,posto,origem,foto_bomba,foto_hodometro,foto_cupom")
         .gte("data", desde).order("data", { ascending: false }).range(a, b)),
   });
 }

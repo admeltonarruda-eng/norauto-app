@@ -25,6 +25,7 @@ import { readBmFile } from "@/lib/bm-file-reader";
 import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
 import { CupomDialog } from "@/components/abastecimento/CupomConferencia";
 import { PlanilhaSync } from "@/components/abastecimento/PlanilhaSync";
+import { FotosDialog, type FotosLanc } from "@/components/abastecimento/FotosDialog";
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
 
 export const Route = createFileRoute("/_app/abastecimento")({
@@ -173,7 +174,7 @@ function Page() {
   );
 }
 
-function Lancamentos({ itens, postos }: { itens: { id: string; data: string; placa: string | null; posto_id: string | null; posto?: string | null; litros: number | string; valor_total: number | string; km: number | null; motorista: string | null }[]; postos: Posto[] }) {
+function Lancamentos({ itens, postos }: { itens: { id: string; data: string; placa: string | null; posto_id: string | null; posto?: string | null; foto_bomba?: string | null; foto_hodometro?: string | null; foto_cupom?: string | null; litros: number | string; valor_total: number | string; km: number | null; motorista: string | null }[]; postos: Posto[] }) {
   const analisar = useServerFn(analisarAbastecimentos);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [res, setRes] = useState<ResultadoAuditoria | null>(null);
@@ -182,6 +183,7 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
   const [analisados, setAnalisados] = useState<string[]>([]);
   const [aberto, setAberto] = useState<string | null>(null);
   const [cupomDe, setCupomDe] = useState<{ id: string; placa: string | null; data: string } | null>(null);
+  const [fotosDe, setFotosDe] = useState<FotosLanc | null>(null);
   const alertasQ = useAlertas({ abastecimentoIds: analisados });
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const todos = itens.length > 0 && itens.every((a) => sel.has(a.id));
@@ -213,6 +215,7 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
       )}
       <AlertaDialog id={aberto} onClose={() => setAberto(null)} />
       <CupomDialog lancamento={cupomDe} onClose={() => setCupomDe(null)} />
+      <FotosDialog lanc={fotosDe} onClose={() => setFotosDe(null)} />
       <Card className="overflow-x-auto p-3">
         <Table>
           <TableHeader><TableRow><TableHead><input type="checkbox" aria-label="Selecionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(itens.map((a) => a.id)))} /></TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead><TableHead /></TableRow></TableHeader>
@@ -227,7 +230,10 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
                 <TableCell className="text-right text-xs">{brl(Number(a.valor_total))}</TableCell>
                 <TableCell className="text-right text-xs">{a.km == null ? "—" : num(a.km)}</TableCell>
                 <TableCell className="text-xs">{a.motorista ?? "—"}</TableCell>
-                <TableCell><Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setCupomDe({ id: a.id, placa: a.placa, data: a.data })}>Conferir cupom</Button></TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {a.foto_bomba && <Button size="sm" variant="outline" className="mr-1 h-7 px-2 text-xs" onClick={() => setFotosDe({ id: a.id, placa: a.placa, data: a.data, motorista: a.motorista, foto_bomba: a.foto_bomba ?? null, foto_hodometro: a.foto_hodometro ?? null, foto_cupom: a.foto_cupom ?? null })}>Fotos</Button>}
+                  <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setCupomDe({ id: a.id, placa: a.placa, data: a.data })}>Conferir cupom</Button>
+                </TableCell>
               </TableRow>
             ))}
             {!itens.length && <TableRow><TableCell colSpan={9} className="text-sm text-muted-foreground">Sem lançamentos no mês.</TableCell></TableRow>}

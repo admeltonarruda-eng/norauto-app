@@ -52,6 +52,7 @@ import { Route as AppManutencaoIndexRouteImport } from './routes/_app/manutencao
 import { Route as AppManutencaoEsteiraRouteImport } from './routes/_app/manutencao/esteira'
 import { Route as AppManutencaoOsRouteImport } from './routes/_app/manutencao/os'
 import { Route as AppManutencaoPlanosRouteImport } from './routes/_app/manutencao/planos'
+import { Route as AppManutencaoQrCodesRouteImport } from './routes/_app/manutencao/qr-codes'
 import { Route as AppManutencaoVeiculosRouteImport } from './routes/_app/manutencao/veiculos'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
@@ -294,6 +295,11 @@ const AppManutencaoPlanosRoute = AppManutencaoPlanosRouteImport.update({
   path: '/planos',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
+const AppManutencaoQrCodesRoute = AppManutencaoQrCodesRouteImport.update({
+  id: '/qr-codes',
+  path: '/qr-codes',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
 const AppManutencaoVeiculosRoute = AppManutencaoVeiculosRouteImport.update({
   id: '/veiculos',
   path: '/veiculos',
@@ -476,6 +482,7 @@ export interface FileRoutesByFullPath {
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
+  '/manutencao/qr-codes': typeof AppManutencaoQrCodesRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -543,6 +550,7 @@ export interface FileRoutesByTo {
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
+  '/manutencao/qr-codes': typeof AppManutencaoQrCodesRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -616,6 +624,7 @@ export interface FileRoutesById {
   '/_app/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/_app/manutencao/os': typeof AppManutencaoOsRoute
   '/_app/manutencao/planos': typeof AppManutencaoPlanosRoute
+  '/_app/manutencao/qr-codes': typeof AppManutencaoQrCodesRoute
   '/_app/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -689,6 +698,7 @@ export interface FileRouteTypes {
     | '/manutencao/esteira'
     | '/manutencao/os'
     | '/manutencao/planos'
+    | '/manutencao/qr-codes'
     | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
@@ -756,6 +766,7 @@ export interface FileRouteTypes {
     | '/manutencao/esteira'
     | '/manutencao/os'
     | '/manutencao/planos'
+    | '/manutencao/qr-codes'
     | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
@@ -828,6 +839,7 @@ export interface FileRouteTypes {
     | '/_app/manutencao/esteira'
     | '/_app/manutencao/os'
     | '/_app/manutencao/planos'
+    | '/_app/manutencao/qr-codes'
     | '/_app/manutencao/veiculos'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
@@ -1182,6 +1194,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManutencaoPlanosRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
+    '/_app/manutencao/qr-codes': {
+      id: '/_app/manutencao/qr-codes'
+      path: '/qr-codes'
+      fullPath: '/manutencao/qr-codes'
+      preLoaderRoute: typeof AppManutencaoQrCodesRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
     '/_app/manutencao/veiculos': {
       id: '/_app/manutencao/veiculos'
       path: '/veiculos'
@@ -1418,6 +1437,7 @@ interface AppManutencaoRouteChildren {
   AppManutencaoEsteiraRoute: typeof AppManutencaoEsteiraRoute
   AppManutencaoOsRoute: typeof AppManutencaoOsRoute
   AppManutencaoPlanosRoute: typeof AppManutencaoPlanosRoute
+  AppManutencaoQrCodesRoute: typeof AppManutencaoQrCodesRoute
   AppManutencaoVeiculosRoute: typeof AppManutencaoVeiculosRoute
   AppManutencaoIndexRoute: typeof AppManutencaoIndexRoute
 }
@@ -1426,6 +1446,7 @@ const AppManutencaoRouteChildren: AppManutencaoRouteChildren = {
   AppManutencaoEsteiraRoute: AppManutencaoEsteiraRoute,
   AppManutencaoOsRoute: AppManutencaoOsRoute,
   AppManutencaoPlanosRoute: AppManutencaoPlanosRoute,
+  AppManutencaoQrCodesRoute: AppManutencaoQrCodesRoute,
   AppManutencaoVeiculosRoute: AppManutencaoVeiculosRoute,
   AppManutencaoIndexRoute: AppManutencaoIndexRoute,
 }
