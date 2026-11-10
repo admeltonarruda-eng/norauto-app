@@ -74,7 +74,7 @@ export function lerBaseAbastecimento(valores: unknown[][]): { linhas: LinhaPlani
     const n = (vistos.get(base) ?? 0) + 1;
     vistos.set(base, n);
     linhas.push({
-      chave: `${base}|${n}`, linha, data, placa: placaRaw.toUpperCase(), motorista: texto(get(r, "motorista")), km, litros: Math.round(litros * 1000) / 1000,
+      chave: `${base}|${n}`, linha, data, placa: placaRaw.toUpperCase(), motorista: texto(get(r, "motorista")), km, litros: Math.round(litros * 100) / 100,
       valor_total, combustivel: texto(get(r, "combustivel"))?.toUpperCase() ?? null, posto: texto(get(r, "posto")),
       contrato_ref: texto(get(r, "contrato")), nf_numero: texto(get(r, "nota")), local_ref: texto(get(r, "local")),
     });
@@ -87,5 +87,5 @@ type Comparavel = Pick<LinhaPlanilha, "data" | "placa" | "motorista" | "km" | "l
 export function mesmoConteudo(a: Comparavel, b: Partial<Record<keyof Comparavel, unknown>>): boolean {
   const k: (keyof Comparavel)[] = ["data", "placa", "motorista", "km", "combustivel", "posto", "contrato_ref", "nf_numero", "local_ref"];
   return k.every((c) => (a[c] ?? null) === (b[c] ?? null))
-    && Math.abs(a.litros - Number(b.litros ?? 0)) < 0.0005 && Math.abs(a.valor_total - Number(b.valor_total ?? 0)) < 0.005;
+    && Math.abs(a.litros - Number(b.litros ?? 0)) < 0.005 && Math.abs(a.valor_total - Number(b.valor_total ?? 0)) < 0.005;
 }
