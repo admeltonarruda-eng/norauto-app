@@ -5195,6 +5195,7 @@ export type Database = {
         | "analista"
         | "fornecedor"
         | "gerente_geral"
+        | "motorista"
       measurement_status:
         | "rascunho"
         | "enviado_fornecedor"
@@ -5338,6 +5339,7 @@ export const Constants = {
         "analista",
         "fornecedor",
         "gerente_geral",
+        "motorista",
       ],
       measurement_status: [
         "rascunho",

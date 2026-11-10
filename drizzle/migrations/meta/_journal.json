@@ -15,6 +15,13 @@
       "when": 1794351743410,
       "tag": "0001_abastecimento_planilha_sharepoint",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794352557507,
+      "tag": "0002_perfil_motorista",
+      "breakpoints": true
     }
   ]
 }
