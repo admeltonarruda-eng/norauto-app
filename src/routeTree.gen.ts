@@ -68,6 +68,7 @@ import { Route as AppSggChecklistsRouteImport } from './routes/_app/sgg/checklis
 import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colaboradores'
 import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
 import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
+import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
@@ -371,6 +372,11 @@ const AppSggVeiculosRoute = AppSggVeiculosRouteImport.update({
   path: '/veiculos',
   getParentRoute: () => AppSggRoute,
 } as any)
+const QrAbastecerPlacaRoute = QrAbastecerPlacaRouteImport.update({
+  id: '/qr/abastecer/$placa',
+  path: '/qr/abastecer/$placa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppSggAuditoriasIdRoute = AppSggAuditoriasIdRouteImport.update({
   id: '/auditorias_/$id',
   path: '/auditorias/$id',
@@ -465,6 +471,7 @@ export interface FileRoutesByFullPath {
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/contratos/': typeof AppContratosIndexRoute
   '/escalas/': typeof AppEscalasIndexRoute
   '/frota/': typeof AppFrotaIndexRoute
@@ -528,6 +535,7 @@ export interface FileRoutesByTo {
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/contratos': typeof AppContratosIndexRoute
   '/escalas': typeof AppEscalasIndexRoute
   '/frota': typeof AppFrotaIndexRoute
@@ -597,6 +605,7 @@ export interface FileRoutesById {
   '/_app/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/_app/sgg/documentos': typeof AppSggDocumentosRoute
   '/_app/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/escalas/': typeof AppEscalasIndexRoute
   '/_app/frota/': typeof AppFrotaIndexRoute
@@ -666,6 +675,7 @@ export interface FileRouteTypes {
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/veiculos'
+    | '/qr/abastecer/$placa'
     | '/contratos/'
     | '/escalas/'
     | '/frota/'
@@ -729,6 +739,7 @@ export interface FileRouteTypes {
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/veiculos'
+    | '/qr/abastecer/$placa'
     | '/contratos'
     | '/escalas'
     | '/frota'
@@ -797,6 +808,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/colaboradores'
     | '/_app/sgg/documentos'
     | '/_app/sgg/veiculos'
+    | '/qr/abastecer/$placa'
     | '/_app/contratos/'
     | '/_app/escalas/'
     | '/_app/frota/'
@@ -820,6 +832,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ApiChatRoute: typeof ApiChatRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
+  QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -1243,6 +1256,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggVeiculosRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/qr/abastecer/$placa': {
+      id: '/qr/abastecer/$placa'
+      path: '/qr/abastecer/$placa'
+      fullPath: '/qr/abastecer/$placa'
+      preLoaderRoute: typeof QrAbastecerPlacaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/sgg/auditorias_/$id': {
       id: '/_app/sgg/auditorias_/$id'
       path: '/auditorias/$id'
@@ -1457,6 +1477,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ApiChatRoute: ApiChatRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
+  QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,
   ApiPublicJobsAbastecimentoPlanilhaRoute:
     ApiPublicJobsAbastecimentoPlanilhaRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
