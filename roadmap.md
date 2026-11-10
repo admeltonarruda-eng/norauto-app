@@ -40,6 +40,10 @@
 
 - [x] QR code por placa para agendar manutenção + acompanhamento em esteira/kanban (etapas cadastráveis)
 - [x] QR code por placa para o motorista lançar o abastecimento (3 fotos: bomba, hodômetro, cupom), fluxo simples e didático
-- [ ] Remix: perfis de permissão por módulo vazios nesta cópia (só o administrador vê os módulos) — confirmar com o usuário se recria o padrão
+- [x] Remix: perfis de permissão por módulo restaurados pela base do sistema antigo
 - [ ] Remix: robô diário de medições automáticas sem agendamento nesta cópia — confirmar com o usuário antes de religar (envia e-mails a clientes)
-- [ ] Cadastrar/importar a frota (aguardando o usuário) para gerar os QR codes; criar logins dos motoristas
+- [x] Frota importada da base do sistema antigo (578 veículos)
+- [ ] Criar logins dos motoristas (aguardando o usuário)
+
+- [x] Importação única da base do sistema antigo (filiais, contratos, faturamento, medições, frota, pneus, planos, SGG, escalas, permissões)
+- [ ] Reconvidar asmt@ e manutencao@ (analistas, acesso matriz) — contas não existem nesta cópia (aguardando o administrador)
