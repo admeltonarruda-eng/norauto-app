@@ -38,5 +38,8 @@
 - [x] Abastecimento: status de investigação, notas do analista e histórico de auditoria em cada alerta
 - [x] Tornar ggom@norautorentacar.com.br administrador
 
-- [ ] QR code por placa para agendar manutenção + acompanhamento em esteira/kanban
-- [ ] QR code por placa para o motorista lançar o abastecimento (3 fotos: bomba, hodômetro, cupom), fluxo simples e didático
+- [x] QR code por placa para agendar manutenção + acompanhamento em esteira/kanban (etapas cadastráveis)
+- [x] QR code por placa para o motorista lançar o abastecimento (3 fotos: bomba, hodômetro, cupom), fluxo simples e didático
+- [ ] Remix: perfis de permissão por módulo vazios nesta cópia (só o administrador vê os módulos) — confirmar com o usuário se recria o padrão
+- [ ] Remix: robô diário de medições automáticas sem agendamento nesta cópia — confirmar com o usuário antes de religar (envia e-mails a clientes)
+- [ ] Cadastrar/importar a frota (aguardando o usuário) para gerar os QR codes; criar logins dos motoristas
