@@ -14,6 +14,145 @@ export type Database = {
   }
   public: {
     Tables: {
+      abastecimento_alerta_historico: {
+        Row: {
+          acao: string
+          alerta_id: string
+          autor: string | null
+          created_at: string
+          de: string | null
+          detalhe: Json | null
+          id: string
+          nota: string | null
+          para: string | null
+        }
+        Insert: {
+          acao: string
+          alerta_id: string
+          autor?: string | null
+          created_at?: string
+          de?: string | null
+          detalhe?: Json | null
+          id?: string
+          nota?: string | null
+          para?: string | null
+        }
+        Update: {
+          acao?: string
+          alerta_id?: string
+          autor?: string | null
+          created_at?: string
+          de?: string | null
+          detalhe?: Json | null
+          id?: string
+          nota?: string | null
+          para?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "abastecimento_alerta_historico_alerta_id_fkey"
+            columns: ["alerta_id"]
+            isOneToOne: false
+            referencedRelation: "abastecimento_alertas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      abastecimento_alerta_notas: {
+        Row: {
+          alerta_id: string
+          autor: string
+          created_at: string
+          id: string
+          texto: string
+        }
+        Insert: {
+          alerta_id: string
+          autor?: string
+          created_at?: string
+          id?: string
+          texto: string
+        }
+        Update: {
+          alerta_id?: string
+          autor?: string
+          created_at?: string
+          id?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "abastecimento_alerta_notas_alerta_id_fkey"
+            columns: ["alerta_id"]
+            isOneToOne: false
+            referencedRelation: "abastecimento_alertas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      abastecimento_alertas: {
+        Row: {
+          abastecimento_id: string
+          created_at: string
+          criado_por: string | null
+          cupom_conferencia: Json | null
+          cupom_conferido_em: string | null
+          filial_id: string | null
+          fonte: string
+          id: string
+          motivo: string
+          severidade: string
+          status: string
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          abastecimento_id: string
+          created_at?: string
+          criado_por?: string | null
+          cupom_conferencia?: Json | null
+          cupom_conferido_em?: string | null
+          filial_id?: string | null
+          fonte: string
+          id?: string
+          motivo: string
+          severidade: string
+          status?: string
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          abastecimento_id?: string
+          created_at?: string
+          criado_por?: string | null
+          cupom_conferencia?: Json | null
+          cupom_conferido_em?: string | null
+          filial_id?: string | null
+          fonte?: string
+          id?: string
+          motivo?: string
+          severidade?: string
+          status?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "abastecimento_alertas_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "frota_abastecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "abastecimento_alertas_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       allocations: {
         Row: {
           aprovado_fiscal_em: string | null
@@ -4771,6 +4910,14 @@ export type Database = {
           _to: Database["public"]["Enums"]["measurement_status"]
         }
         Returns: Database["public"]["Enums"]["measurement_status"]
+      }
+      alerta_abastecimento_cupom: {
+        Args: { _alerta: string; _conferencia: Json }
+        Returns: undefined
+      }
+      alerta_abastecimento_status: {
+        Args: { _alerta: string; _nota: string; _status: string }
+        Returns: string
       }
       apply_contract_readjustment: {
         Args: {
