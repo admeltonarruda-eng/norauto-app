@@ -1,5 +1,5 @@
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   FileText,
@@ -368,6 +368,9 @@ function TopBar() {
 
 function GuardaModulo({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { roles, rolesLoading } = useAuth();
+  // Motorista não usa o painel administrativo: vai para a área simples dele.
+  if (!rolesLoading && roles.length > 0 && roles.every((r) => r === "motorista")) return <Navigate to="/motorista" />;
   const { pode, ready } = usePermissoes();
   const modulo = moduloDoCaminho(pathname);
   if (!modulo || !ready || pode(modulo, "ver")) return <>{children}</>;
