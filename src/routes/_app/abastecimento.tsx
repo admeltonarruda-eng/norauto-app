@@ -22,7 +22,8 @@ import { compararMedicao, conciliarTurno, consumoForaDaMedia, mediasPorVeiculo, 
 import { useServerFn } from "@tanstack/react-start";
 import { lerFaturaPosto, type FaturaPosto } from "@/lib/fatura-posto.functions";
 import { readBmFile } from "@/lib/bm-file-reader";
-import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
+import { analisarAbastecimentos, explicarAlertaAbastecimento, type ExplicacaoAlerta, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
+import type { Achado } from "@/lib/abastecimento-auditoria";
 
 export const Route = createFileRoute("/_app/abastecimento")({
   component: Page,
@@ -169,6 +170,16 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [res, setRes] = useState<ResultadoAuditoria | null>(null);
   const [rodando, setRodando] = useState(false);
+  const explicar = useServerFn(explicarAlertaAbastecimento);
+  const [alerta, setAlerta] = useState<(Achado & { fonte: string }) | null>(null);
+  const [expl, setExpl] = useState<ExplicacaoAlerta | null>(null);
+  const [explicando, setExplicando] = useState(false);
+  const abrirAlerta = async (a: Achado & { fonte: string }) => {
+    setAlerta(a); setExpl(null); setExplicando(true);
+    try { setExpl(await explicar({ data: { id: a.id, tipo: a.tipo, motivo: a.motivo } })); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao explicar o alerta."); }
+    finally { setExplicando(false); }
+  };
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const todos = itens.length > 0 && itens.every((a) => sel.has(a.id));
   const rodar = async () => {
@@ -198,11 +209,30 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
                 <Badge variant="outline">{a.fonte}</Badge>
                 <span className="font-semibold">{r?.placa ?? "—"} {r ? new Date(r.data + "T12:00").toLocaleDateString("pt-BR") : ""}</span>
                 <span>{a.motivo}</span>
+                <Button size="sm" variant="outline" className="h-7" onClick={() => abrirAlerta(a)}>Explicar e sugerir verificação</Button>
               </li>); })}</ul>
           )}
           <p className="text-xs text-muted-foreground">A análise só aponta; nenhum lançamento é alterado.</p>
         </Card>
       )}
+      <Dialog open={!!alerta} onOpenChange={(o) => { if (!o) { setAlerta(null); setExpl(null); } }}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader><DialogTitle>Alerta: {alerta?.tipo} — {itens.find((x) => x.id === alerta?.id)?.placa ?? ""}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">{alerta?.motivo}</p>
+          {explicando && <p className="text-sm">Analisando os dados do veículo…</p>}
+          {expl && (
+            <div className="space-y-3 text-sm">
+              <p>{expl.explicacao}</p>
+              <div><div className="font-semibold">Dados que sustentam a suspeita</div>
+                <ul className="list-disc pl-5">{expl.dados.map((d, i) => <li key={i}>{d}</li>)}</ul></div>
+              <div><div className="font-semibold">Como verificar</div>
+                <ol className="list-decimal pl-5">{expl.verificacao.map((d, i) => <li key={i}>{d}</li>)}</ol></div>
+              <p className="text-xs text-muted-foreground">Explicação gerada por IA a partir do lançamento e dos últimos 180 dias do veículo; confira antes de agir.</p>
+            </div>
+          )}
+          <DialogFooter><Button variant="outline" onClick={() => setAlerta(null)}>Fechar</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Card className="overflow-x-auto p-3">
         <Table>
           <TableHeader><TableRow><TableHead><input type="checkbox" aria-label="Selecionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(itens.map((a) => a.id)))} /></TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead></TableRow></TableHeader>

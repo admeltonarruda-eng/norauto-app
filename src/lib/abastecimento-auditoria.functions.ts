@@ -51,3 +51,49 @@ export const analisarAbastecimentos = createServerFn({ method: "POST" })
     }
     return { regras, ia, resumo, iaErro };
   });
+
+const EXPLICA_SCHEMA = {
+  type: "object", additionalProperties: false, required: ["explicacao", "dados", "verificacao"],
+  properties: {
+    explicacao: { type: "string" },
+    dados: { type: "array", items: { type: "string" } },
+    verificacao: { type: "array", items: { type: "string" } },
+  },
+};
+export type ExplicacaoAlerta = { explicacao: string; dados: string[]; verificacao: string[] };
+
+/** Explica um alerta de abastecimento com os dados do lançamento e do histórico do veículo e sugere como verificar. Não altera nada. */
+export const explicarAlertaAbastecimento = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({
+    id: z.string().uuid(),
+    tipo: z.enum(["duplicidade", "valor", "litros", "km", "preco"]),
+    motivo: z.string().min(1).max(1000),
+  }).parse(i))
+  .handler(async ({ data, context }): Promise<ExplicacaoAlerta> => {
+    const sb = context.supabase;
+    const cols = "id,placa,data,litros,valor_total,km,posto_id,posto,motorista,origem,combustivel";
+    const { data: reg, error } = await sb.from("frota_abastecimentos").select(cols).eq("id", data.id).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!reg) throw new Error("Lançamento não encontrado ou sem acesso.");
+    const desde = new Date(new Date(reg.data + "T12:00").getTime() - 180 * 864e5).toISOString().slice(0, 10);
+    const { data: hist } = reg.placa
+      ? await sb.from("frota_abastecimentos").select(cols).eq("placa", reg.placa).gte("data", desde).neq("id", data.id).order("data").limit(500)
+      : { data: [] };
+    try {
+      const { generateResponse } = await import("@lovable.dev/ai-gateway");
+      const response = await generateResponse({
+        model: MODEL,
+        instructions: "Você ajuda um analista de frota a entender um alerta de abastecimento. Em português e só com os dados fornecidos (nunca invente números): 'explicacao' = por que o lançamento é suspeito, em até 4 frases; 'dados' = 3 a 6 fatos concretos que sustentam a suspeita, citando datas, litros, valores, preço por litro, km e comparação com o histórico (mediana, anterior/posterior); 'verificacao' = 3 a 5 passos práticos para confirmar ou descartar (ex.: conferir cupom/NF do posto, hodômetro, motorista, capacidade do tanque, extrato do cartão). Se os dados não sustentarem bem o alerta, diga isso.",
+        input: [{ role: "user", content: [{ type: "input_text", text: JSON.stringify({ alerta: { tipo: data.tipo, motivo: data.motivo }, lancamento: reg, historico_veiculo_180_dias: hist ?? [] }) }] }],
+        reasoning: { effort: "low" },
+        text: { format: { type: "json_schema", name: "explicacao_alerta", strict: true, schema: EXPLICA_SCHEMA as unknown as Record<string, unknown> } },
+      });
+      const out = (response.output ?? []).flatMap((i) => (i.type === "message" ? i.content : [])).map((c) => (c.type === "output_text" ? c.text : "")).join("");
+      if (!out) throw new Error("empty");
+      return JSON.parse(out) as ExplicacaoAlerta;
+    } catch (e) {
+      console.error("explicarAlertaAbastecimento", e);
+      throw new Error("A IA não conseguiu explicar o alerta agora. Tente novamente em instantes.");
+    }
+  });
