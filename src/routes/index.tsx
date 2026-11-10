@@ -11,9 +11,9 @@ function GateFallback() {
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
-    { title: "Início | Gestão de Medições Norauto" },
+    { title: "Início | Norauto Gestão" },
     { name: "description", content: "Acesso aos painéis de contratos e medições da Gestão Norauto." },
-    { property: "og:title", content: "Início | Gestão de Medições Norauto" },
+    { property: "og:title", content: "Início | Norauto Gestão" },
     { property: "og:description", content: "Acesso aos painéis de contratos e medições da Gestão Norauto." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

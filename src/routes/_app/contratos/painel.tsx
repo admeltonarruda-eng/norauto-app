@@ -12,7 +12,7 @@ import { resumoCarteira, hojeUtc, type ContratoAnalise, type PrazoSituacao, type
 export const Route = createFileRoute("/_app/contratos/painel")({
   head: () => ({
     meta: [
-      { title: "Painel de contratos · Gestão de Medições - Norauto" },
+      { title: "Painel de contratos · Norauto Gestão" },
       { name: "description", content: "Indicadores dos contratos: no prazo, vencidos, atenção, reajustes e aditivos." },
       { property: "og:title", content: "Painel de contratos · Norauto" },
       { property: "og:description", content: "Indicadores dos contratos: no prazo, vencidos, atenção, reajustes e aditivos." },

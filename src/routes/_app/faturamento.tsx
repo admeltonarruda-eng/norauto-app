@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_app/faturamento")({
   validateSearch: (s: Record<string, unknown>) => validatePanelFilters(s),
   head: () => ({
     meta: [
-      { title: "Faturamento · Gestão de Medições - Norauto" },
+      { title: "Faturamento · Norauto Gestão" },
       { name: "description", content: "Controle mensal de BMM, notas fiscais, vencimentos e recebimentos por frente de contrato." },
       { property: "og:title", content: "Faturamento · Norauto" },
       { property: "og:description", content: "Controle mensal de BMM, notas fiscais, vencimentos e recebimentos." },

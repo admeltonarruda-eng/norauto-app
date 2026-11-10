@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_app/por-filial")({
   },
   head: () => ({
     meta: [
-      { title: "Painel por filial · Gestão de Medições - Norauto" },
+      { title: "Painel por filial · Norauto Gestão" },
       { name: "description", content: "Plano da receita, medido e faturado de cada filial Norauto, com as pendências de faturamento, contratos e SGG." },
       { property: "og:title", content: "Painel por filial · Norauto" },
       { property: "og:description", content: "Total de cada unidade comparado com o plano da receita e os demais processos." },

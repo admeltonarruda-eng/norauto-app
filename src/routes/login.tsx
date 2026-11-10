@@ -81,7 +81,7 @@ function LoginPage() {
         <div className="flex items-center gap-3">
           <img src={logoNorauto.url} alt="Norauto Rent a Car" className="h-12 w-auto rounded-md" />
           <div>
-            <div className="font-display text-xl font-semibold">Gestão de Medições - Norauto</div>
+            <div className="font-display text-xl font-semibold">Norauto Gestão</div>
             <div className="text-xs text-sidebar-foreground/60">Contratos de Transporte Executivo</div>
           </div>
         </div>

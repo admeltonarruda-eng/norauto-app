@@ -151,7 +151,7 @@ function getPageTitle(pathname: string): string {
   const match = Object.keys(TITLES)
     .sort((a, b) => b.length - a.length)
     .find((p) => pathname.startsWith(p));
-  return match ? TITLES[match] : "Gestão de Medições";
+  return match ? TITLES[match] : "Norauto Gestão";
 }
 
 function AppSidebar() {
