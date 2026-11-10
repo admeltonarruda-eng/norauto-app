@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checarAbastecimentos, type Achado, type RegAbast } from "./abastecimento-auditoria";
+import { compararCupom, type CupomPosto, type ItemComparacao } from "./alerta-abastecimento";
 
 const MODEL = "openai/gpt-6-astra" as const;
 const SCHEMA = {
@@ -13,7 +14,7 @@ const SCHEMA = {
   },
 };
 
-export type ResultadoAuditoria = { regras: Achado[]; ia: Achado[]; resumo: string; iaErro: string | null };
+export type ResultadoAuditoria = { regras: Achado[]; ia: Achado[]; resumo: string; iaErro: string | null; salvarErro: string | null };
 
 /** Analisa abastecimentos selecionados: regras objetivas + IA contra o histórico de 180 dias. Não altera nada. */
 export const analisarAbastecimentos = createServerFn({ method: "POST" })
@@ -49,7 +50,15 @@ export const analisarAbastecimentos = createServerFn({ method: "POST" })
       console.error("analisarAbastecimentos", e);
       iaErro = "A análise por IA não respondeu agora; as checagens automáticas abaixo continuam válidas.";
     }
-    return { regras, ia, resumo, iaErro };
+    // Cada achado vira um alerta acompanhável (um por lançamento × tipo × fonte; reanálise não duplica nem reabre).
+    const rows = [...regras.map((a) => ({ ...a, fonte: "regra" })), ...ia.map((a) => ({ ...a, fonte: "ia" }))]
+      .map((a) => ({ abastecimento_id: a.id, tipo: a.tipo, severidade: a.severidade, fonte: a.fonte, motivo: a.motivo.slice(0, 2000) }));
+    let salvarErro: string | null = null;
+    if (rows.length) {
+      const { error: e2 } = await sb.from("abastecimento_alertas").upsert(rows, { onConflict: "abastecimento_id,tipo,fonte", ignoreDuplicates: true });
+      if (e2) { console.error("salvar alertas", e2); salvarErro = "Os alertas não puderam ser salvos para acompanhamento."; }
+    }
+    return { regras, ia, resumo, iaErro, salvarErro };
   });
 
 const EXPLICA_SCHEMA = {
@@ -96,4 +105,66 @@ export const explicarAlertaAbastecimento = createServerFn({ method: "POST" })
       console.error("explicarAlertaAbastecimento", e);
       throw new Error("A IA não conseguiu explicar o alerta agora. Tente novamente em instantes.");
     }
+  });
+
+const CUPOM_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["data", "hora", "placa", "litros", "preco_litro", "valor_total", "km", "combustivel", "posto", "cnpj_posto", "numero_cupom", "legivel", "observacoes"],
+  properties: {
+    data: { type: ["string", "null"] }, hora: { type: ["string", "null"] }, placa: { type: ["string", "null"] },
+    litros: { type: ["number", "null"] }, preco_litro: { type: ["number", "null"] }, valor_total: { type: ["number", "null"] },
+    km: { type: ["number", "null"] }, combustivel: { type: ["string", "null"] }, posto: { type: ["string", "null"] },
+    cnpj_posto: { type: ["string", "null"] }, numero_cupom: { type: ["string", "null"] },
+    legivel: { type: "boolean" }, observacoes: { type: "array", items: { type: "string" } },
+  },
+};
+export type ConferenciaCupom = { arquivo: string; cupom: CupomPosto; comparacao: ItemComparacao[]; divergencias: number; legivel: boolean; observacoes: string[]; conferido_em: string };
+
+/** Lê o cupom/comprovante do posto (foto ou PDF), compara com o lançamento do alerta e grava a conferência no alerta (com histórico). Não altera o lançamento. */
+export const conferirCupomAbastecimento = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({
+    alertaId: z.string().uuid(),
+    fileName: z.string().min(1).max(255),
+    text: z.string().max(100_000).nullable(),
+    images: z.array(z.string().startsWith("data:image/").max(6_000_000)).max(4),
+  }).parse(i))
+  .handler(async ({ data, context }): Promise<ConferenciaCupom> => {
+    const sb = context.supabase;
+    if (!data.text?.trim() && !data.images.length) throw new Error("O arquivo não tem conteúdo legível.");
+    const { data: al, error } = await sb.from("abastecimento_alertas").select("id,abastecimento_id").eq("id", data.alertaId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!al) throw new Error("Alerta não encontrado ou sem acesso.");
+    const { data: reg } = await sb.from("frota_abastecimentos").select("data,placa,litros,valor_total,km,combustivel,posto,posto_id").eq("id", al.abastecimento_id).maybeSingle();
+    if (!reg) throw new Error("Lançamento não encontrado ou sem acesso.");
+    let posto = reg.posto;
+    if (!posto && reg.posto_id) posto = (await sb.from("frota_postos").select("nome").eq("id", reg.posto_id).maybeSingle()).data?.nome ?? null;
+
+    let lido: CupomPosto & { legivel: boolean; observacoes: string[] };
+    try {
+      const { generateResponse } = await import("@lovable.dev/ai-gateway");
+      const response = await generateResponse({
+        model: MODEL,
+        instructions: "Extraia fielmente os dados de um cupom fiscal/comprovante de abastecimento de posto de combustível: data (AAAA-MM-DD), hora (HH:MM), placa do veículo, litros, preço por litro, valor total em reais, km/hodômetro, combustível, nome e CNPJ do posto, número do cupom/NFC-e. Use null para o que não aparecer; nunca invente nem complete. 'legivel' = false se o documento estiver ilegível ou não for um cupom de abastecimento. 'observacoes' = sinais de rasura, emenda, valores escritos à mão, data/placa ilegível ou outro ponto de atenção (lista vazia se nada).",
+        input: [{ role: "user", content: [
+          { type: "input_text", text: `CUPOM DO POSTO — arquivo "${data.fileName}":\n${data.text?.slice(0, 50_000) ?? "(ver imagens)"}` },
+          ...data.images.map((url) => ({ type: "input_image" as const, image_url: url, detail: "high" as const })),
+        ] }],
+        reasoning: { effort: "low" },
+        text: { format: { type: "json_schema", name: "cupom_posto", strict: true, schema: CUPOM_SCHEMA as unknown as Record<string, unknown> } },
+      });
+      const out = (response.output ?? []).flatMap((i) => (i.type === "message" ? i.content : [])).map((c) => (c.type === "output_text" ? c.text : "")).join("");
+      if (!out) throw new Error("empty");
+      lido = JSON.parse(out);
+    } catch (e) {
+      console.error("conferirCupomAbastecimento", e);
+      throw new Error("Não foi possível ler o cupom agora. Tente uma foto mais nítida ou mais tarde.");
+    }
+    const { legivel, observacoes, ...cupom } = lido;
+    const comparacao = compararCupom(cupom, { data: reg.data, placa: reg.placa, litros: Number(reg.litros), valor_total: Number(reg.valor_total), km: reg.km, combustivel: reg.combustivel, posto });
+    if (posto || cupom.posto) comparacao.push({ campo: "Posto", cupom: cupom.posto ?? "—", lancamento: posto ?? "—", status: "sem_dado", detalhe: "conferir visualmente" });
+    const conf: ConferenciaCupom = { arquivo: data.fileName, cupom, comparacao, divergencias: comparacao.filter((c) => c.status === "divergente").length, legivel, observacoes, conferido_em: new Date().toISOString() };
+    const { error: e3 } = await sb.rpc("alerta_abastecimento_cupom", { _alerta: data.alertaId, _conferencia: conf as unknown as never });
+    if (e3) throw new Error(e3.message);
+    return conf;
   });
