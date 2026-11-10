@@ -31,7 +31,7 @@
 - [x] Cadastrar medidas de pneus da frota atual
 - [ ] Remix: atualizar o segredo N8N_WEBHOOK_SECRET (aguardando o usuário no formulário seguro)
 - [x] Remix: histórico de migrações limpo e conjunto vazio criado
-- [ ] Abastecimento: vincular planilha SharePoint controle_combustivel_periodo_revisado.xlsx (aba BASE_ABASTECIMENTO) com atualização automática (aguardando conexão SharePoint)
+- [x] Abastecimento: vincular planilha SharePoint controle_combustivel_periodo_revisado.xlsx (aba BASE_ABASTECIMENTO) com atualização automática a cada hora (somente leitura)
 
 - [x] Abastecimento: enviar cupom do posto num alerta, IA extrai e compara com o lançamento (divergências destacadas)
 - [x] Tela de entrada mostrando todos os módulos da plataforma (Norauto Gestão)
