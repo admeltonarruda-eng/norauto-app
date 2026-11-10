@@ -1,0 +1,121 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { ORIGEM_PLANILHA, lerBaseAbastecimento, mesmoConteudo, placaNorm, type Ignorada } from "./abastecimento-planilha";
+
+/** Planilha controle_combustivel_periodo_revisado.xlsx (SharePoint NORAUTO RENT A CAR › 01 - Manutencao › RELATÓRIO DE ABASTECIMENTO - GERAL).
+ *  Só leitura (GET no Microsoft Graph); a planilha nunca é alterada. */
+const DRIVE = "b!TI2akWpcjkqlrax0se3fjiIBbn7zDe9JjOVu7zLTI3cz71Sbb1PsQrM_DghlkSTt";
+const ITEM = "01SPMO7ASV4J74UQXQIRA22WMDTHCLWNT4";
+const ABA = "BASE_ABASTECIMENTO";
+const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
+const LOCK = "abastecimento_planilha_sharepoint";
+const BLOCO = 1000;
+
+type Db = SupabaseClient<Database>;
+export type ResultadoSync = {
+  status: "ok" | "erro" | "ignorado"; linhas_lidas: number; inseridos: number; atualizados: number; sem_mudanca: number;
+  ignorados: number; fora_da_planilha: number; sem_veiculo: number; erro?: string;
+};
+
+async function graph<T>(path: string): Promise<T> {
+  const lov = process.env["LOVABLE_API_KEY"];
+  const key = process.env["MICROSOFT_SHAREPOINT_API_KEY"];
+  if (!lov || !key) throw new Error("Conexão com o SharePoint não configurada.");
+  const r = await fetch(`${GATEWAY}${path}`, { headers: { Authorization: `Bearer ${lov}`, "X-Connection-Api-Key": key } });
+  if (!r.ok) {
+    const body = await r.text();
+    console.error(`SharePoint [${r.status}]: ${body.slice(0, 500)}`);
+    throw new Error(r.status === 401 || r.status === 403 ? "O SharePoint recusou o acesso à planilha (conexão expirada ou sem permissão)." : r.status === 404 ? "Planilha ou aba BASE_ABASTECIMENTO não encontrada no SharePoint." : `Falha ao ler a planilha no SharePoint (${r.status}).`);
+  }
+  return (await r.json()) as T;
+}
+
+/** Lê toda a aba em blocos (somente leitura). */
+async function lerAba(): Promise<unknown[][]> {
+  const base = `/drives/${DRIVE}/items/${ITEM}/workbook/worksheets/${encodeURIComponent(ABA)}`;
+  const used = await graph<{ address: string; rowCount: number; columnCount: number }>(`${base}/usedRange(valuesOnly=true)?$select=address,rowCount,columnCount`);
+  const m = /!([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(used.address);
+  if (!m) return [];
+  const [, c1, r1s, c2, r2s] = m;
+  const r1 = Number(r1s), r2 = Number(r2s);
+  const out: unknown[][] = [];
+  for (let ini = r1; ini <= r2; ini += BLOCO) {
+    const fim = Math.min(r2, ini + BLOCO - 1);
+    const pg = await graph<{ values: unknown[][] }>(`${base}/range(address='${c1}${ini}:${c2}${fim}')?$select=values`);
+    out.push(...pg.values);
+  }
+  return out;
+}
+
+/** Sincroniza a aba BASE_ABASTECIMENTO com frota_abastecimentos (origem planilha_sharepoint): insere linhas novas, atualiza linhas corrigidas,
+ *  nunca apaga (linhas que saíram da planilha só são contadas, pois podem ter alertas). Usa o cliente administrativo; quem chama já verificou o acesso. */
+export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automatico" | "manual", usuario: string | null): Promise<ResultadoSync> {
+  const { data: got, error: lockErr } = await db.rpc("try_automation_lock", { _name: LOCK, _minutes: 10 });
+  if (lockErr) throw new Error(lockErr.message);
+  const vazio: ResultadoSync = { status: "ignorado", linhas_lidas: 0, inseridos: 0, atualizados: 0, sem_mudanca: 0, ignorados: 0, fora_da_planilha: 0, sem_veiculo: 0 };
+  if (!got) return { ...vazio, erro: "Já existe uma sincronização em andamento." };
+
+  const { data: exec } = await db.from("abastecimento_sync_execucoes").insert({ gatilho, usuario }).select("id").single();
+  const res: ResultadoSync = { ...vazio, status: "ok" };
+  let amostra: Ignorada[] = [];
+  try {
+    const valores = await lerAba();
+    const { linhas, ignoradas, faltando } = lerBaseAbastecimento(valores);
+    if (faltando.length) throw new Error(`A aba ${ABA} não tem a(s) coluna(s): ${faltando.join(", ")}.`);
+    res.linhas_lidas = Math.max(0, valores.length - 1);
+    res.ignorados = ignoradas.length;
+    amostra = ignoradas.slice(0, 50);
+
+    const veiculos = new Map<string, { id: string; filial_id: string | null; km_atual: number }>();
+    for (let from = 0; ; from += 1000) {
+      const { data } = await db.from("manut_veiculos").select("id,placa,filial_id,km_atual").range(from, from + 999);
+      (data ?? []).forEach((v) => veiculos.set(placaNorm(v.placa), { id: v.id, filial_id: v.filial_id, km_atual: v.km_atual }));
+      if (!data || data.length < 1000) break;
+    }
+    const existentes = new Map<string, Record<string, unknown>>();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from("frota_abastecimentos")
+        .select("id,origem_id,data,placa,motorista,km,litros,valor_total,combustivel,posto,contrato_ref,nf_numero,local_ref,veiculo_id")
+        .eq("origem", ORIGEM_PLANILHA).range(from, from + 999);
+      if (error) throw new Error(error.message);
+      (data ?? []).forEach((r) => r.origem_id && existentes.set(r.origem_id, r));
+      if (!data || data.length < 1000) break;
+    }
+
+    const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
+    const kmMax = new Map<string, number>();
+    const chaves = new Set<string>();
+    for (const l of linhas) {
+      chaves.add(l.chave);
+      const v = veiculos.get(placaNorm(l.placa)) ?? null;
+      if (!v) res.sem_veiculo++;
+      if (v && l.km != null) kmMax.set(v.id, Math.max(kmMax.get(v.id) ?? 0, l.km));
+      const atual = existentes.get(l.chave);
+      if (atual && mesmoConteudo(l, atual) && (atual.veiculo_id ?? null) === (v?.id ?? null)) { res.sem_mudanca++; continue; }
+      if (atual) res.atualizados++; else res.inseridos++;
+      gravar.push({
+        origem: ORIGEM_PLANILHA, origem_id: l.chave, data: l.data, placa: l.placa, motorista: l.motorista, km: l.km, litros: l.litros,
+        valor_total: l.valor_total, combustivel: l.combustivel, posto: l.posto, contrato_ref: l.contrato_ref, nf_numero: l.nf_numero, local_ref: l.local_ref,
+        veiculo_id: v?.id ?? null, filial_id: v?.filial_id ?? null,
+      });
+    }
+    res.fora_da_planilha = [...existentes.keys()].filter((k) => !chaves.has(k)).length;
+    for (let i = 0; i < gravar.length; i += 500) {
+      const { error } = await db.from("frota_abastecimentos").upsert(gravar.slice(i, i + 500), { onConflict: "origem,origem_id" });
+      if (error) throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
+    }
+    // Hodômetro do veículo só sobe.
+    for (const [id, km] of kmMax) {
+      await db.from("manut_veiculos").update({ km_atual: km, km_atualizado_em: new Date().toISOString() }).eq("id", id).lt("km_atual", km);
+    }
+  } catch (e) {
+    res.status = "erro";
+    res.erro = e instanceof Error ? e.message : String(e);
+    console.error("sincronizarPlanilhaAbastecimento", e);
+  } finally {
+    const { status, erro, ...cont } = res;
+    if (exec) await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString() }).eq("id", exec.id);
+    await db.from("automation_locks").update({ locked_until: new Date().toISOString(), last_run_at: new Date().toISOString(), last_result: res as never }).eq("name", LOCK);
+  }
+  return res;
+}
