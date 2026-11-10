@@ -134,7 +134,7 @@ function Abastecer() {
           <CartaoVeiculo v={v} />
           <Card className="space-y-2 p-4 text-sm">
             <div className="font-semibold">Você vai precisar de 3 fotos:</div>
-            <ol className="list-decimal space-y-1 pl-5">{FOTOS_ABASTECIMENTO.map((f) => <li key={f.key}><span className="font-medium">{f.titulo.replace("Foto d", "D").replace("Da ", "Da ").replace(/^D[oa] /, (m) => m)}</span> — {f.dica}</li>)}</ol>
+            <ol className="list-decimal space-y-1 pl-5">{FOTOS_ABASTECIMENTO.map((f) => <li key={f.key}><span className="font-medium">{f.titulo}</span> — {f.dica}</li>)}</ol>
           </Card>
           <Button className="h-14 w-full text-lg" onClick={() => setPasso(2)}>Sim, começar</Button>
         </>
