@@ -24,6 +24,7 @@ import { lerFaturaPosto, type FaturaPosto } from "@/lib/fatura-posto.functions";
 import { readBmFile } from "@/lib/bm-file-reader";
 import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
 import { CupomDialog } from "@/components/abastecimento/CupomConferencia";
+import { PlanilhaSync } from "@/components/abastecimento/PlanilhaSync";
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
 
 export const Route = createFileRoute("/_app/abastecimento")({
@@ -157,7 +158,8 @@ function Page() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="lancamentos">
+        <TabsContent value="lancamentos" className="space-y-3">
+          <PlanilhaSync />
           <Lancamentos itens={doMes} postos={postos.data ?? []} />
         </TabsContent>
 
@@ -171,7 +173,7 @@ function Page() {
   );
 }
 
-function Lancamentos({ itens, postos }: { itens: { id: string; data: string; placa: string | null; posto_id: string | null; litros: number | string; valor_total: number | string; km: number | null; motorista: string | null }[]; postos: Posto[] }) {
+function Lancamentos({ itens, postos }: { itens: { id: string; data: string; placa: string | null; posto_id: string | null; posto?: string | null; litros: number | string; valor_total: number | string; km: number | null; motorista: string | null }[]; postos: Posto[] }) {
   const analisar = useServerFn(analisarAbastecimentos);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [res, setRes] = useState<ResultadoAuditoria | null>(null);
@@ -220,7 +222,7 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
                 <TableCell><input type="checkbox" aria-label={`Selecionar ${a.placa}`} checked={sel.has(a.id)} onChange={() => toggle(a.id)} /></TableCell>
                 <TableCell className="text-xs">{new Date(a.data + "T12:00").toLocaleDateString("pt-BR")}</TableCell>
                 <TableCell className="font-semibold">{a.placa}</TableCell>
-                <TableCell className="text-xs">{postos.find((p) => p.id === a.posto_id)?.nome ?? "—"}</TableCell>
+                <TableCell className="text-xs">{postos.find((p) => p.id === a.posto_id)?.nome ?? a.posto ?? "—"}</TableCell>
                 <TableCell className="text-right text-xs">{num(Number(a.litros), 1)}</TableCell>
                 <TableCell className="text-right text-xs">{brl(Number(a.valor_total))}</TableCell>
                 <TableCell className="text-right text-xs">{a.km == null ? "—" : num(a.km)}</TableCell>

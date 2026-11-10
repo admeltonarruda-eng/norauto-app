@@ -153,6 +153,63 @@ export type Database = {
           },
         ]
       }
+      abastecimento_sync_execucoes: {
+        Row: {
+          amostra_ignorados: Json
+          atualizados: number
+          concluido_em: string | null
+          erro: string | null
+          fonte: string
+          fora_da_planilha: number
+          gatilho: string
+          id: string
+          ignorados: number
+          iniciado_em: string
+          inseridos: number
+          linhas_lidas: number
+          sem_mudanca: number
+          sem_veiculo: number
+          status: string
+          usuario: string | null
+        }
+        Insert: {
+          amostra_ignorados?: Json
+          atualizados?: number
+          concluido_em?: string | null
+          erro?: string | null
+          fonte?: string
+          fora_da_planilha?: number
+          gatilho: string
+          id?: string
+          ignorados?: number
+          iniciado_em?: string
+          inseridos?: number
+          linhas_lidas?: number
+          sem_mudanca?: number
+          sem_veiculo?: number
+          status?: string
+          usuario?: string | null
+        }
+        Update: {
+          amostra_ignorados?: Json
+          atualizados?: number
+          concluido_em?: string | null
+          erro?: string | null
+          fonte?: string
+          fora_da_planilha?: number
+          gatilho?: string
+          id?: string
+          ignorados?: number
+          iniciado_em?: string
+          inseridos?: number
+          linhas_lidas?: number
+          sem_mudanca?: number
+          sem_veiculo?: number
+          status?: string
+          usuario?: string | null
+        }
+        Relationships: []
+      }
       allocations: {
         Row: {
           aprovado_fiscal_em: string | null
@@ -2243,13 +2300,16 @@ export type Database = {
       frota_abastecimentos: {
         Row: {
           combustivel: string | null
+          contrato_ref: string | null
           created_at: string
           data: string
           filial_id: string | null
           id: string
           km: number | null
           litros: number
+          local_ref: string | null
           motorista: string | null
+          nf_numero: string | null
           origem: string
           origem_id: string | null
           placa: string
@@ -2261,13 +2321,16 @@ export type Database = {
         }
         Insert: {
           combustivel?: string | null
+          contrato_ref?: string | null
           created_at?: string
           data: string
           filial_id?: string | null
           id?: string
           km?: number | null
           litros: number
+          local_ref?: string | null
           motorista?: string | null
+          nf_numero?: string | null
           origem?: string
           origem_id?: string | null
           placa: string
@@ -2279,13 +2342,16 @@ export type Database = {
         }
         Update: {
           combustivel?: string | null
+          contrato_ref?: string | null
           created_at?: string
           data?: string
           filial_id?: string | null
           id?: string
           km?: number | null
           litros?: number
+          local_ref?: string | null
           motorista?: string | null
+          nf_numero?: string | null
           origem?: string
           origem_id?: string | null
           placa?: string

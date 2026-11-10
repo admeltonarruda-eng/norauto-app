@@ -69,6 +69,7 @@ import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colab
 import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
 import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
+import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
@@ -375,6 +376,12 @@ const AppSggAuditoriasIdRoute = AppSggAuditoriasIdRouteImport.update({
   path: '/auditorias/$id',
   getParentRoute: () => AppSggRoute,
 } as any)
+const ApiPublicJobsAbastecimentoPlanilhaRoute =
+  ApiPublicJobsAbastecimentoPlanilhaRouteImport.update({
+    id: '/api/public/jobs/abastecimento-planilha',
+    path: '/api/public/jobs/abastecimento-planilha',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsMedicoesAutomaticasRoute =
   ApiPublicJobsMedicoesAutomaticasRouteImport.update({
     id: '/api/public/jobs/medicoes-automaticas',
@@ -466,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/orcamento/': typeof AppOrcamentoIndexRoute
   '/sgg/': typeof AppSggIndexRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
+  '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -528,6 +536,7 @@ export interface FileRoutesByTo {
   '/orcamento': typeof AppOrcamentoIndexRoute
   '/sgg': typeof AppSggIndexRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
+  '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -596,6 +605,7 @@ export interface FileRoutesById {
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
   '/_app/sgg/': typeof AppSggIndexRoute
   '/_app/sgg/auditorias_/$id': typeof AppSggAuditoriasIdRoute
+  '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -664,6 +674,7 @@ export interface FileRouteTypes {
     | '/orcamento/'
     | '/sgg/'
     | '/sgg/auditorias/$id'
+    | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/medicoes-automaticas'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -726,6 +737,7 @@ export interface FileRouteTypes {
     | '/orcamento'
     | '/sgg'
     | '/sgg/auditorias/$id'
+    | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/medicoes-automaticas'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -793,6 +805,7 @@ export interface FileRouteTypes {
     | '/_app/orcamento/'
     | '/_app/sgg/'
     | '/_app/sgg/auditorias_/$id'
+    | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/medicoes-automaticas'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -807,6 +820,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ApiChatRoute: typeof ApiChatRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
+  ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
@@ -1236,6 +1250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggAuditoriasIdRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/api/public/jobs/abastecimento-planilha': {
+      id: '/api/public/jobs/abastecimento-planilha'
+      path: '/api/public/jobs/abastecimento-planilha'
+      fullPath: '/api/public/jobs/abastecimento-planilha'
+      preLoaderRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/medicoes-automaticas': {
       id: '/api/public/jobs/medicoes-automaticas'
       path: '/api/public/jobs/medicoes-automaticas'
@@ -1436,6 +1457,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ApiChatRoute: ApiChatRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
+  ApiPublicJobsAbastecimentoPlanilhaRoute:
+    ApiPublicJobsAbastecimentoPlanilhaRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,
