@@ -32,3 +32,8 @@
 - [ ] Remix: atualizar o segredo N8N_WEBHOOK_SECRET (aguardando o usuário no formulário seguro)
 - [x] Remix: histórico de migrações limpo e conjunto vazio criado
 - [ ] Abastecimento: vincular planilha SharePoint controle_combustivel_periodo_revisado.xlsx (aba BASE_ABASTECIMENTO) com atualização automática (aguardando conexão SharePoint)
+
+- [x] Abastecimento: enviar cupom do posto num alerta, IA extrai e compara com o lançamento (divergências destacadas)
+- [x] Tela de entrada mostrando todos os módulos da plataforma (Norauto Gestão)
+- [x] Abastecimento: status de investigação, notas do analista e histórico de auditoria em cada alerta
+- [x] Tornar ggom@norautorentacar.com.br administrador

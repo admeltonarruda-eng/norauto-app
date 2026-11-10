@@ -148,7 +148,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
 
   const ExcelJS = await loadExcel();
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Gestão de Medições";
+  wb.creator = "Norauto Gestão";
   wb.created = new Date();
 
   const comp = String((meas as any).competencia ?? "").replace(/[\\/*?:[\]]/g, "-");

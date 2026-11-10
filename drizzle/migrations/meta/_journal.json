@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794347204082,
+      "tag": "0000_abastecimento_alertas_investigacao",
+      "breakpoints": true
+    }
+  ]
 }

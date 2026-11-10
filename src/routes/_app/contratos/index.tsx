@@ -16,9 +16,9 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_app/contratos/")({
   head: () => ({
     meta: [
-      { title: "Contratos · Gestão de Medições - Norauto" },
+      { title: "Contratos · Norauto Gestão" },
       { name: "description", content: "Cadastro de empresas, contratos e vigências da Norauto Rent a Car." },
-      { property: "og:title", content: "Contratos · Gestão de Medições - Norauto" },
+      { property: "og:title", content: "Contratos · Norauto Gestão" },
       { property: "og:description", content: "Cadastro de empresas, contratos e vigências da Norauto Rent a Car." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

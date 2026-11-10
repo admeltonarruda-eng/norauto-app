@@ -34,9 +34,9 @@ import { PageTabs, MEDICOES_TABS } from "@/components/PageTabs";
 export const Route = createFileRoute("/_app/medicoes/andamento")({
   head: () => ({
     meta: [
-      { title: "Medições em Andamento · Gestão de Medições" },
+      { title: "Medições em Andamento · Norauto Gestão" },
       { name: "description", content: "Acompanhe etapas, prazos, responsáveis e pendências das medições ainda não encerradas." },
-      { property: "og:title", content: "Medições em Andamento · Gestão de Medições" },
+      { property: "og:title", content: "Medições em Andamento · Norauto Gestão" },
       { property: "og:description", content: "Acompanhe etapas, prazos, responsáveis e pendências das medições ainda não encerradas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

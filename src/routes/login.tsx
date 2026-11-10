@@ -9,8 +9,30 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
+import { BarChart3, CalendarClock, Disc3, FileSignature, Fuel, Receipt, ShieldCheck, Truck, Users, Wrench } from "lucide-react";
+
+const MODULOS = [
+  { icon: FileSignature, nome: "Contratos e medições", desc: "BM, aprovações, SLA e glosas" },
+  { icon: Receipt, nome: "Faturamento e receita", desc: "Ciclos, NF, saldo e envio automático" },
+  { icon: Truck, nome: "Gestão da frota", desc: "Alocação, custo × receita, transferências" },
+  { icon: Wrench, nome: "Manutenção", desc: "Planos, O.S., hodômetro e vida útil" },
+  { icon: Disc3, nome: "Pneus", desc: "Fogo por filial, montagem, CPK" },
+  { icon: Fuel, nome: "Abastecimento", desc: "Postos, faturas e auditoria com IA" },
+  { icon: CalendarClock, nome: "Escalas de motoristas", desc: "5x2, 6x1, reservas e coberturas" },
+  { icon: ShieldCheck, nome: "SGG", desc: "Segurança, documentos e auditorias" },
+  { icon: BarChart3, nome: "Painéis executivos", desc: "Indicadores gerais e por filial" },
+  { icon: Users, nome: "Filiais e permissões", desc: "Acesso por CNPJ e por módulo" },
+];
 
 export const Route = createFileRoute("/login")({
+  head: () => ({ meta: [
+    { title: "Entrar | Norauto Gestão" },
+    { name: "description", content: "Acesse a Norauto Gestão: contratos, faturamento, frota, manutenção, pneus, abastecimento, escalas e SGG em uma só plataforma." },
+    { property: "og:title", content: "Entrar | Norauto Gestão" },
+    { property: "og:description", content: "Contratos, faturamento, frota, manutenção, pneus, abastecimento, escalas e SGG em uma só plataforma." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   ssr: false,
   beforeLoad: async () => {
     const session = await getSessionSafe();
@@ -81,26 +103,32 @@ function LoginPage() {
         <div className="flex items-center gap-3">
           <img src={logoNorauto.url} alt="Norauto Rent a Car" className="h-12 w-auto rounded-md" />
           <div>
-            <div className="font-display text-xl font-semibold">Gestão de Medições - Norauto</div>
-            <div className="text-xs text-sidebar-foreground/60">Contratos de Transporte Executivo</div>
+            <div className="font-display text-xl font-semibold">Norauto Gestão</div>
+            <div className="text-xs text-sidebar-foreground/60">Plataforma integrada de contratos, frota e operação</div>
           </div>
         </div>
         <div>
-          <h1 className="font-display text-4xl font-bold leading-tight">Gestão completa do ciclo de medição.</h1>
-          <p className="mt-4 max-w-md text-sidebar-foreground/70">Do relatório do fornecedor à validação fiscal, rateio por centro de custo e aprovação do gestor — com SLA e glosas automáticas.</p>
-          <div className="mt-8 grid grid-cols-3 gap-4 text-xs">
-            {["Fornecedor", "Fiscal", "Analista CGC", "Gestor", "SLA", "Auditoria"].map(t => (
-              <div key={t} className="rounded border border-sidebar-border/50 bg-sidebar-accent/40 px-3 py-2 text-sidebar-foreground/80">{t}</div>
+          <h1 className="font-display text-4xl font-bold leading-tight">Toda a operação da Norauto em uma só plataforma.</h1>
+          <p className="mt-4 max-w-lg text-sidebar-foreground/70">Do contrato ao faturamento, da frota ao pneu e ao abastecimento — com cada filial vendo só os seus CNPJs e cada usuário só os módulos liberados.</p>
+          <div className="mt-8 grid max-w-xl grid-cols-2 gap-3">
+            {MODULOS.map(({ icon: Icon, nome, desc }) => (
+              <div key={nome} className="flex items-start gap-3 rounded-md border border-sidebar-border/50 bg-sidebar-accent/40 px-3 py-2.5">
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-sidebar-primary" />
+                <div>
+                  <div className="text-sm font-semibold text-sidebar-foreground">{nome}</div>
+                  <div className="text-xs text-sidebar-foreground/60">{desc}</div>
+                </div>
+              </div>
             ))}
           </div>
         </div>
-        <div className="text-xs text-sidebar-foreground/50">© 2026 — uso interno</div>
+        <div className="text-xs text-sidebar-foreground/50">© 2026 Norauto Rent a Car — uso interno</div>
       </div>
       <div className="flex items-center justify-center p-6">
         <Card className="w-full max-w-md p-8">
           <img src={logoNorauto.url} alt="Norauto Rent a Car" className="mb-6 h-12 w-auto lg:hidden" />
           <h2 className="font-display text-2xl font-semibold">{mode === "signin" ? "Entrar" : "Criar conta"}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Acesse o sistema com seu e-mail corporativo</p>
+          <p className="mt-1 text-sm text-muted-foreground">Acesse a Norauto Gestão com seu e-mail corporativo</p>
           <form onSubmit={submit} className="mt-6 space-y-4">
             {mode === "signup" && (
               <div><Label>Nome completo</Label><Input value={name} onChange={e => setName(e.target.value)} required /></div>

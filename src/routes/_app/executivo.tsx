@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_app/executivo")({
   validateSearch: (s: Record<string, unknown>) => validatePanelFilters(s),
   head: () => ({
     meta: [
-      { title: "Painel executivo · Gestão de Medições - Norauto" },
+      { title: "Painel executivo · Norauto Gestão" },
       { name: "description", content: "Caminho do dinheiro: contratado, medido, aprovado, faturado e recebido, com carteira, concentração e reajustes." },
       { property: "og:title", content: "Painel executivo · Norauto" },
       { property: "og:description", content: "Contratado, medido, aprovado, faturado e recebido em um só lugar." },

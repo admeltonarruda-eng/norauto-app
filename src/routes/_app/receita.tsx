@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_app/receita")({
   }),
   head: () => ({
     meta: [
-      { title: "Receita por contrato · Gestão de Medições - Norauto" },
+      { title: "Receita por contrato · Norauto Gestão" },
       { name: "description", content: "Valor contratual, faturamento acumulado, saldo a faturar e tempo restante de cada contrato." },
       { property: "og:title", content: "Receita por contrato · Norauto" },
       { property: "og:description", content: "Quanto cada contrato vale, quanto já foi faturado e o que falta até o fim do prazo." },

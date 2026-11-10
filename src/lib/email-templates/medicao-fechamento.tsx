@@ -54,7 +54,7 @@ const MedicaoFechamento = ({ cliente, contrato, frente, competencia, periodo, va
           )}
           <Text style={text}>Caso haja alguma divergência, responda a este e-mail ou fale com o responsável pelo faturamento antes da emissão do documento fiscal.</Text>
           <Hr style={{ borderColor: '#e6e7f0', margin: '24px 0' }} />
-          <Text style={small}>Gestão de Medições — Norauto Rent a Car</Text>
+          <Text style={small}>Norauto Gestão — Norauto Rent a Car</Text>
         </Section>
       </Container>
     </Body>
