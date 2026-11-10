@@ -35,3 +35,4 @@
 
 - [ ] Abastecimento: enviar cupom do posto num alerta, IA extrai e compara com o lançamento (divergências destacadas)
 - [x] Tela de entrada mostrando todos os módulos da plataforma (Norauto Gestão)
+- [ ] Abastecimento: status de investigação, notas do analista e histórico de auditoria em cada alerta
