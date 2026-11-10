@@ -179,7 +179,7 @@ function AppSidebar() {
           {!collapsed && (
             <div className="min-w-0">
               <div className="font-display text-base leading-tight text-sidebar-foreground">Norauto · Gestão</div>
-              <div className="truncate text-[11px] uppercase tracking-wider text-sidebar-foreground/60">Medições & SLA</div>
+              <div className="truncate text-[11px] uppercase tracking-wider text-sidebar-foreground/60">Contratos · Frota · Operação</div>
             </div>
           )}
         </div>
