@@ -37,3 +37,6 @@
 - [x] Tela de entrada mostrando todos os módulos da plataforma (Norauto Gestão)
 - [x] Abastecimento: status de investigação, notas do analista e histórico de auditoria em cada alerta
 - [x] Tornar ggom@norautorentacar.com.br administrador
+
+- [ ] QR code por placa para agendar manutenção + acompanhamento em esteira/kanban
+- [ ] QR code por placa para o motorista lançar o abastecimento (3 fotos: bomba, hodômetro, cupom), fluxo simples e didático
