@@ -8,6 +8,13 @@
       "when": 1794347204082,
       "tag": "0000_abastecimento_alertas_investigacao",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794351743410,
+      "tag": "0001_abastecimento_planilha_sharepoint",
+      "breakpoints": true
     }
   ]
 }
