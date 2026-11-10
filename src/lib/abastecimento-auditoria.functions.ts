@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { checarAbastecimentos, type Achado, type RegAbast } from "./abastecimento-auditoria";
-import { compararCupom, type CupomPosto, type ItemComparacao } from "./alerta-abastecimento";
+import { compararCupom, pontosDeConferencia, type CupomPosto, type ItemComparacao, type PontoConferencia } from "./alerta-abastecimento";
 
 const MODEL = "openai/gpt-6-astra" as const;
 const SCHEMA = {
@@ -119,31 +119,55 @@ const CUPOM_SCHEMA = {
     legivel: { type: "boolean" }, observacoes: { type: "array", items: { type: "string" } },
   },
 };
-export type ConferenciaCupom = { arquivo: string; cupom: CupomPosto; comparacao: ItemComparacao[]; divergencias: number; legivel: boolean; observacoes: string[]; conferido_em: string };
+const DIVERG_SCHEMA = {
+  type: "object", additionalProperties: false, required: ["resumo", "itens"],
+  properties: {
+    resumo: { type: "string" },
+    itens: { type: "array", items: { type: "object", additionalProperties: false, required: ["campo", "explicacao", "causas", "como_conferir"],
+      properties: { campo: { type: "string" }, explicacao: { type: "string" }, causas: { type: "array", items: { type: "string" } }, como_conferir: { type: "string" } } } },
+  },
+};
+export type ItemDivergencia = PontoConferencia & { explicacao: string; causas: string[]; como_conferir: string };
+export type AnaliseCupom = { resumo: string; itens: ItemDivergencia[] };
+export type ConferenciaCupom = {
+  arquivo: string; cupom: CupomPosto; comparacao: ItemComparacao[]; divergencias: number; legivel: boolean; observacoes: string[]; conferido_em: string;
+  /** Dados que precisam de conferência (regra) com a explicação da IA; null se a IA falhou. */
+  analise?: AnaliseCupom | null; analiseErro?: string | null; salvo?: boolean;
+};
 
-/** Lê o cupom/comprovante do posto (foto ou PDF), compara com o lançamento do alerta e grava a conferência no alerta (com histórico). Não altera o lançamento. */
+/** Lê o cupom/comprovante do posto (foto ou PDF), compara com o lançamento, pede à IA a explicação das divergências e dos dados a conferir.
+ *  Com alertaId grava a conferência no alerta (com histórico); só com abastecimentoId apenas consulta. Nunca altera o lançamento. */
 export const conferirCupomAbastecimento = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({
-    alertaId: z.string().uuid(),
+    alertaId: z.string().uuid().optional(),
+    abastecimentoId: z.string().uuid().optional(),
     fileName: z.string().min(1).max(255),
     text: z.string().max(100_000).nullable(),
     images: z.array(z.string().startsWith("data:image/").max(6_000_000)).max(4),
-  }).parse(i))
+  }).refine((v) => !!v.alertaId || !!v.abastecimentoId, "Informe o alerta ou o abastecimento.").parse(i))
   .handler(async ({ data, context }): Promise<ConferenciaCupom> => {
     const sb = context.supabase;
     if (!data.text?.trim() && !data.images.length) throw new Error("O arquivo não tem conteúdo legível.");
-    const { data: al, error } = await sb.from("abastecimento_alertas").select("id,abastecimento_id").eq("id", data.alertaId).maybeSingle();
-    if (error) throw new Error(error.message);
-    if (!al) throw new Error("Alerta não encontrado ou sem acesso.");
-    const { data: reg } = await sb.from("frota_abastecimentos").select("data,placa,litros,valor_total,km,combustivel,posto,posto_id").eq("id", al.abastecimento_id).maybeSingle();
+    let abastId = data.abastecimentoId ?? null;
+    let alerta: { tipo: string; motivo: string } | null = null;
+    if (data.alertaId) {
+      const { data: al, error } = await sb.from("abastecimento_alertas").select("id,abastecimento_id,tipo,motivo").eq("id", data.alertaId).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!al) throw new Error("Alerta não encontrado ou sem acesso.");
+      abastId = al.abastecimento_id; alerta = { tipo: al.tipo, motivo: al.motivo };
+    }
+    const { data: reg } = await sb.from("frota_abastecimentos").select("id,data,placa,litros,valor_total,km,combustivel,posto,posto_id,motorista").eq("id", abastId!).maybeSingle();
     if (!reg) throw new Error("Lançamento não encontrado ou sem acesso.");
     let posto = reg.posto;
     if (!posto && reg.posto_id) posto = (await sb.from("frota_postos").select("nome").eq("id", reg.posto_id).maybeSingle()).data?.nome ?? null;
 
+    const { generateResponse } = await import("@lovable.dev/ai-gateway");
+    const textoSaida = (r: { output?: unknown[] | null }) => ((r.output ?? []) as { type: string; content?: { type: string; text?: string }[] }[])
+      .flatMap((i) => (i.type === "message" ? i.content ?? [] : [])).map((c) => (c.type === "output_text" ? c.text ?? "" : "")).join("");
+
     let lido: CupomPosto & { legivel: boolean; observacoes: string[] };
     try {
-      const { generateResponse } = await import("@lovable.dev/ai-gateway");
       const response = await generateResponse({
         model: MODEL,
         instructions: "Extraia fielmente os dados de um cupom fiscal/comprovante de abastecimento de posto de combustível: data (AAAA-MM-DD), hora (HH:MM), placa do veículo, litros, preço por litro, valor total em reais, km/hodômetro, combustível, nome e CNPJ do posto, número do cupom/NFC-e. Use null para o que não aparecer; nunca invente nem complete. 'legivel' = false se o documento estiver ilegível ou não for um cupom de abastecimento. 'observacoes' = sinais de rasura, emenda, valores escritos à mão, data/placa ilegível ou outro ponto de atenção (lista vazia se nada).",
@@ -154,7 +178,7 @@ export const conferirCupomAbastecimento = createServerFn({ method: "POST" })
         reasoning: { effort: "low" },
         text: { format: { type: "json_schema", name: "cupom_posto", strict: true, schema: CUPOM_SCHEMA as unknown as Record<string, unknown> } },
       });
-      const out = (response.output ?? []).flatMap((i) => (i.type === "message" ? i.content : [])).map((c) => (c.type === "output_text" ? c.text : "")).join("");
+      const out = textoSaida(response);
       if (!out) throw new Error("empty");
       lido = JSON.parse(out);
     } catch (e) {
@@ -164,8 +188,47 @@ export const conferirCupomAbastecimento = createServerFn({ method: "POST" })
     const { legivel, observacoes, ...cupom } = lido;
     const comparacao = compararCupom(cupom, { data: reg.data, placa: reg.placa, litros: Number(reg.litros), valor_total: Number(reg.valor_total), km: reg.km, combustivel: reg.combustivel, posto });
     if (posto || cupom.posto) comparacao.push({ campo: "Posto", cupom: cupom.posto ?? "—", lancamento: posto ?? "—", status: "sem_dado", detalhe: "conferir visualmente" });
-    const conf: ConferenciaCupom = { arquivo: data.fileName, cupom, comparacao, divergencias: comparacao.filter((c) => c.status === "divergente").length, legivel, observacoes, conferido_em: new Date().toISOString() };
-    const { error: e3 } = await sb.rpc("alerta_abastecimento_cupom", { _alerta: data.alertaId, _conferencia: conf as unknown as Json });
-    if (e3) throw new Error(e3.message);
+    const pontos = pontosDeConferencia(comparacao, legivel);
+
+    // Explicação das divergências: a lista de campos é a regra; a IA só explica cada um e diz como conferir.
+    let analise: AnaliseCupom | null = null;
+    let analiseErro: string | null = null;
+    if (pontos.length || observacoes.length) {
+      const vizinhos = reg.placa
+        ? (await sb.from("frota_abastecimentos").select("data,litros,valor_total,km,posto").eq("placa", reg.placa).neq("id", reg.id)
+            .gte("data", new Date(new Date(reg.data + "T12:00").getTime() - 60 * 864e5).toISOString().slice(0, 10))
+            .lte("data", new Date(new Date(reg.data + "T12:00").getTime() + 30 * 864e5).toISOString().slice(0, 10)).order("data").limit(20)).data ?? []
+        : [];
+      try {
+        const response = await generateResponse({
+          model: MODEL,
+          instructions: "Você ajuda um analista de frota a conferir um cupom de posto contra o lançamento de abastecimento. Em português, só com os dados fornecidos (nunca invente números). Para CADA campo em 'pontos_de_conferencia', na mesma ordem e com o mesmo nome de campo: 'explicacao' = o que diverge ou falta, citando os valores do cupom e do lançamento, em 1 a 2 frases; 'causas' = 1 a 3 causas prováveis (ex.: erro de digitação, cupom de outro veículo, abastecimento parcial lançado como total, hodômetro anotado errado, preço de outra bomba, cupom duplicado); 'como_conferir' = o passo prático para confirmar (ex.: conferir NFC-e na SEFAZ pelo número do cupom, foto do hodômetro, extrato do cartão frota, falar com o motorista, encerrante da bomba). Use os abastecimentos próximos do mesmo veículo para avaliar o km e os litros. 'resumo' = em até 3 frases, se o cupom sustenta ou não o lançamento e o que é mais urgente conferir. Considere também as observações de leitura (rasura, ilegível).",
+          input: [{ role: "user", content: [{ type: "input_text", text: JSON.stringify({ lancamento: { ...reg, posto }, cupom, legivel, observacoes_de_leitura: observacoes, comparacao, pontos_de_conferencia: pontos, alerta, abastecimentos_proximos_do_veiculo: vizinhos }) }] }],
+          reasoning: { effort: "low" },
+          text: { format: { type: "json_schema", name: "divergencias_cupom", strict: true, schema: DIVERG_SCHEMA as unknown as Record<string, unknown> } },
+        });
+        const out = textoSaida(response);
+        if (!out) throw new Error("empty");
+        const r = JSON.parse(out) as { resumo: string; itens: { campo: string; explicacao: string; causas: string[]; como_conferir: string }[] };
+        const porCampo = new Map(r.itens.map((x) => [x.campo, x]));
+        analise = {
+          resumo: r.resumo,
+          itens: pontos.map((p) => { const x = porCampo.get(p.campo); return { ...p, explicacao: x?.explicacao ?? p.motivo, causas: x?.causas ?? [], como_conferir: x?.como_conferir ?? "" }; }),
+        };
+      } catch (e) {
+        console.error("explicar divergencias cupom", e);
+        analiseErro = "A IA não conseguiu explicar as divergências agora; a comparação abaixo continua válida.";
+        analise = { resumo: "", itens: pontos.map((p) => ({ ...p, explicacao: p.motivo, causas: [], como_conferir: "" })) };
+      }
+    } else {
+      analise = { resumo: "O cupom confere com o lançamento em todos os campos lidos.", itens: [] };
+    }
+
+    const conf: ConferenciaCupom = { arquivo: data.fileName, cupom, comparacao, divergencias: comparacao.filter((c) => c.status === "divergente").length, legivel, observacoes, conferido_em: new Date().toISOString(), analise, analiseErro, salvo: false };
+    if (data.alertaId) {
+      conf.salvo = true;
+      const { error: e3 } = await sb.rpc("alerta_abastecimento_cupom", { _alerta: data.alertaId, _conferencia: conf as unknown as Json });
+      if (e3) throw new Error(e3.message);
+    }
     return conf;
   });

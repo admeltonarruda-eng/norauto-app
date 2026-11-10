@@ -12,8 +12,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { brl, num } from "@/components/frota/data";
-import { readBmFile } from "@/lib/bm-file-reader";
-import { conferirCupomAbastecimento, explicarAlertaAbastecimento, type ConferenciaCupom, type ExplicacaoAlerta } from "@/lib/abastecimento-auditoria.functions";
+import { CupomConferencia } from "./CupomConferencia";
+import { explicarAlertaAbastecimento, type ConferenciaCupom, type ExplicacaoAlerta } from "@/lib/abastecimento-auditoria.functions";
 import { STATUS_ALERTA, exigeJustificativa, proximosStatus, rotuloStatus, statusEncerrado, validarMudanca, type StatusAlerta } from "@/lib/alerta-abastecimento";
 
 export const ALERTAS_KEY = ["abast-alertas"] as const;
@@ -107,7 +107,6 @@ export function PainelAlertas() {
 export function AlertaDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
   const qc = useQueryClient();
   const explicar = useServerFn(explicarAlertaAbastecimento);
-  const conferir = useServerFn(conferirCupomAbastecimento);
   const [novo, setNovo] = useState<StatusAlerta | "">("");
   const [just, setJust] = useState("");
   const [nota, setNota] = useState("");
@@ -161,17 +160,6 @@ export function AlertaDialog({ id, onClose }: { id: string | null; onClose: () =
     catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao explicar o alerta."); }
     finally { setBusy(null); }
   };
-  const enviarCupom = async (file?: File) => {
-    if (!a || !file) return;
-    setBusy("cupom");
-    try {
-      const c = await readBmFile(file);
-      const r = await conferir({ data: { alertaId: a.id, fileName: file.name, text: c.text, images: c.images } });
-      toast[r.divergencias ? "warning" : "success"](r.divergencias ? `${r.divergencias} divergência(s) entre cupom e lançamento` : "Cupom confere com o lançamento");
-      recarregar();
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao ler o cupom."); }
-    finally { setBusy(null); }
-  };
 
   const r = a?.frota_abastecimentos;
   const opcoes = a ? proximosStatus(a.status as StatusAlerta) : [];
@@ -204,33 +192,7 @@ export function AlertaDialog({ id, onClose }: { id: string | null; onClose: () =
               )}
             </Card>
 
-            <Card className="space-y-2 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-semibold">Cupom do posto</div>
-                <label className="inline-flex cursor-pointer items-center">
-                  <input type="file" accept="image/*,application/pdf" className="hidden" disabled={busy === "cupom"} onChange={(e) => { enviarCupom(e.target.files?.[0]); e.target.value = ""; }} />
-                  <span className="rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-accent">{busy === "cupom" ? "Lendo cupom…" : conf ? "Enviar outro cupom" : "Enviar cupom (foto ou PDF)"}</span>
-                </label>
-              </div>
-              {!conf ? <p className="text-xs text-muted-foreground">A IA lê o cupom e compara placa, data, litros, valor, preço por litro, km e combustível com o lançamento. O lançamento não é alterado.</p> : (
-                <>
-                  <p className="text-xs text-muted-foreground">Arquivo {conf.arquivo} · conferido em {dataHoraBR(conf.conferido_em)} · {conf.divergencias ? <span className="font-semibold text-destructive">{conf.divergencias} divergência(s)</span> : "sem divergências"}</p>
-                  {!conf.legivel && <p className="text-xs font-semibold text-destructive">A IA indicou que o documento está ilegível ou não parece um cupom de abastecimento.</p>}
-                  <Table>
-                    <TableHeader><TableRow><TableHead>Campo</TableHead><TableHead>Cupom</TableHead><TableHead>Lançamento</TableHead><TableHead>Resultado</TableHead></TableRow></TableHeader>
-                    <TableBody>{conf.comparacao.map((c) => (
-                      <TableRow key={c.campo} className={c.status === "divergente" ? "bg-destructive/10" : ""}>
-                        <TableCell className="text-xs font-medium">{c.campo}</TableCell>
-                        <TableCell className="text-xs">{c.cupom}</TableCell>
-                        <TableCell className="text-xs">{c.lancamento}</TableCell>
-                        <TableCell className="text-xs">{c.status === "divergente" ? <span className="font-semibold text-destructive">Diverge{c.detalhe ? ` — ${c.detalhe}` : ""}</span> : c.status === "ok" ? "Confere" : c.detalhe ?? "Sem dado"}</TableCell>
-                      </TableRow>))}</TableBody>
-                  </Table>
-                  {conf.observacoes.length > 0 && <ul className="list-disc pl-5 text-xs">{conf.observacoes.map((o, i) => <li key={i}>{o}</li>)}</ul>}
-                  <p className="text-xs text-muted-foreground">Tolerâncias: litros 0,05 L; valor R$ 0,10; preço R$ 0,01/L; km exato.</p>
-                </>
-              )}
-            </Card>
+            <CupomConferencia alertaId={a.id} conf={conf} onResultado={() => recarregar()} />
 
             <Card className="space-y-2 p-3">
               <div className="flex items-center justify-between gap-2">

@@ -23,6 +23,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { lerFaturaPosto, type FaturaPosto } from "@/lib/fatura-posto.functions";
 import { readBmFile } from "@/lib/bm-file-reader";
 import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
+import { CupomDialog } from "@/components/abastecimento/CupomConferencia";
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
 
 export const Route = createFileRoute("/_app/abastecimento")({
@@ -178,6 +179,7 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
   const qc = useQueryClient();
   const [analisados, setAnalisados] = useState<string[]>([]);
   const [aberto, setAberto] = useState<string | null>(null);
+  const [cupomDe, setCupomDe] = useState<{ id: string; placa: string | null; data: string } | null>(null);
   const alertasQ = useAlertas({ abastecimentoIds: analisados });
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const todos = itens.length > 0 && itens.every((a) => sel.has(a.id));
@@ -208,9 +210,10 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
         </Card>
       )}
       <AlertaDialog id={aberto} onClose={() => setAberto(null)} />
+      <CupomDialog lancamento={cupomDe} onClose={() => setCupomDe(null)} />
       <Card className="overflow-x-auto p-3">
         <Table>
-          <TableHeader><TableRow><TableHead><input type="checkbox" aria-label="Selecionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(itens.map((a) => a.id)))} /></TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead><input type="checkbox" aria-label="Selecionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(itens.map((a) => a.id)))} /></TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead><TableHead /></TableRow></TableHeader>
           <TableBody>
             {itens.map((a) => (
               <TableRow key={a.id} className={porId.has(a.id) ? "bg-destructive/10" : ""}>
@@ -222,9 +225,10 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
                 <TableCell className="text-right text-xs">{brl(Number(a.valor_total))}</TableCell>
                 <TableCell className="text-right text-xs">{a.km == null ? "—" : num(a.km)}</TableCell>
                 <TableCell className="text-xs">{a.motorista ?? "—"}</TableCell>
+                <TableCell><Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setCupomDe({ id: a.id, placa: a.placa, data: a.data })}>Conferir cupom</Button></TableCell>
               </TableRow>
             ))}
-            {!itens.length && <TableRow><TableCell colSpan={8} className="text-sm text-muted-foreground">Sem lançamentos no mês.</TableCell></TableRow>}
+            {!itens.length && <TableRow><TableCell colSpan={9} className="text-sm text-muted-foreground">Sem lançamentos no mês.</TableCell></TableRow>}
           </TableBody>
         </Table>
       </Card>

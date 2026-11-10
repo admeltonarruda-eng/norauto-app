@@ -36,3 +36,22 @@ describe("cupom do posto × lançamento", () => {
     expect(r.find((x) => x.campo === "Km / hodômetro").status).toBe("sem_dado");
   });
 });
+
+import { pontosDeConferencia } from "./alerta-abastecimento";
+describe("dados que precisam de conferência", () => {
+  it("campo divergente entra com prioridade alta, antes dos campos sem dado", () => {
+    const comp = compararCupom({ ...cupom, litros: 80, km: null }, lanc);
+    const p = pontosDeConferencia(comp, true);
+    expect(p[0]).toMatchObject({ campo: "Litros", prioridade: "alta" });
+    expect(p.find((x) => x.campo === "Km / hodômetro")).toMatchObject({ prioridade: "media", motivo: "não aparece no cupom" });
+  });
+  it("cupom que confere não pede conferência de nenhum campo", () => {
+    expect(pontosDeConferencia(compararCupom(cupom, lanc), true)).toEqual([]);
+  });
+  it("documento ilegível pede conferência de todos os campos", () => {
+    const comp = compararCupom(cupom, lanc);
+    const p = pontosDeConferencia(comp, false);
+    expect(p).toHaveLength(comp.length);
+    expect(p.every((x) => x.prioridade === "alta")).toBe(true);
+  });
+});
