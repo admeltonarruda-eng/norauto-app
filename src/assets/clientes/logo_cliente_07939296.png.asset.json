@@ -1,11 +1,11 @@
 {
-  "version": 1,
   "asset_id": "0d388d9a-8a65-478d-a397-5be87b36f052",
-  "project_id": "7442cb36-1478-4ad0-97b5-753fc009d390",
-  "url": "/__l5e/assets-v1/0d388d9a-8a65-478d-a397-5be87b36f052/logo_cliente_07939296.png",
-  "r2_key": "a/v1/7442cb36-1478-4ad0-97b5-753fc009d390/0d388d9a-8a65-478d-a397-5be87b36f052/logo_cliente_07939296.png",
-  "original_filename": "logo_cliente_07939296.png",
-  "size": 18489,
   "content_type": "image/png",
-  "created_at": "2026-11-04T12:41:53Z"
+  "created_at": "2026-11-04T12:41:53Z",
+  "original_filename": "logo_cliente_07939296.png",
+  "project_id": "12c91827-3ae2-4d3e-8ab6-342cd2fc8cc8",
+  "r2_key": "a/v1/12c91827-3ae2-4d3e-8ab6-342cd2fc8cc8/0d388d9a-8a65-478d-a397-5be87b36f052/logo_cliente_07939296.png",
+  "size": 18489,
+  "url": "/__l5e/assets-v1/0d388d9a-8a65-478d-a397-5be87b36f052/logo_cliente_07939296.png",
+  "version": 1
 }
