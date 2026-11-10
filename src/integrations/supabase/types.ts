@@ -2304,8 +2304,12 @@ export type Database = {
           created_at: string
           data: string
           filial_id: string | null
+          foto_bomba: string | null
+          foto_cupom: string | null
+          foto_hodometro: string | null
           id: string
           km: number | null
+          lancado_por: string | null
           litros: number
           local_ref: string | null
           motorista: string | null
@@ -2325,8 +2329,12 @@ export type Database = {
           created_at?: string
           data: string
           filial_id?: string | null
+          foto_bomba?: string | null
+          foto_cupom?: string | null
+          foto_hodometro?: string | null
           id?: string
           km?: number | null
+          lancado_por?: string | null
           litros: number
           local_ref?: string | null
           motorista?: string | null
@@ -2346,8 +2354,12 @@ export type Database = {
           created_at?: string
           data?: string
           filial_id?: string | null
+          foto_bomba?: string | null
+          foto_cupom?: string | null
+          foto_hodometro?: string | null
           id?: string
           km?: number | null
+          lancado_por?: string | null
           litros?: number
           local_ref?: string | null
           motorista?: string | null
@@ -2988,6 +3000,33 @@ export type Database = {
           },
         ]
       }
+      manut_etapas: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          nome: string
+          ordem: number
+          tipo: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome: string
+          ordem?: number
+          tipo?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome?: string
+          ordem?: number
+          tipo?: string
+        }
+        Relationships: []
+      }
       manut_os: {
         Row: {
           aberta_em: string
@@ -3191,6 +3230,145 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      manut_solicitacao_historico: {
+        Row: {
+          acao: string
+          autor: string | null
+          created_at: string
+          de_etapa: string | null
+          id: string
+          nota: string | null
+          para_etapa: string | null
+          solicitacao_id: string
+        }
+        Insert: {
+          acao: string
+          autor?: string | null
+          created_at?: string
+          de_etapa?: string | null
+          id?: string
+          nota?: string | null
+          para_etapa?: string | null
+          solicitacao_id: string
+        }
+        Update: {
+          acao?: string
+          autor?: string | null
+          created_at?: string
+          de_etapa?: string | null
+          id?: string
+          nota?: string | null
+          para_etapa?: string | null
+          solicitacao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_solicitacao_historico_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "manut_solicitacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_solicitacoes: {
+        Row: {
+          categoria: string
+          concluida_em: string | null
+          created_at: string
+          data_agendada: string | null
+          descricao: string
+          etapa_id: string
+          filial_id: string | null
+          foto: string | null
+          id: string
+          km: number | null
+          numero: number
+          oficina: string | null
+          os_id: string | null
+          placa: string
+          prioridade: string
+          responsavel: string | null
+          solicitante: string | null
+          solicitante_nome: string | null
+          updated_at: string
+          veiculo_id: string
+        }
+        Insert: {
+          categoria?: string
+          concluida_em?: string | null
+          created_at?: string
+          data_agendada?: string | null
+          descricao: string
+          etapa_id: string
+          filial_id?: string | null
+          foto?: string | null
+          id?: string
+          km?: number | null
+          numero?: never
+          oficina?: string | null
+          os_id?: string | null
+          placa: string
+          prioridade?: string
+          responsavel?: string | null
+          solicitante?: string | null
+          solicitante_nome?: string | null
+          updated_at?: string
+          veiculo_id: string
+        }
+        Update: {
+          categoria?: string
+          concluida_em?: string | null
+          created_at?: string
+          data_agendada?: string | null
+          descricao?: string
+          etapa_id?: string
+          filial_id?: string | null
+          foto?: string | null
+          id?: string
+          km?: number | null
+          numero?: never
+          oficina?: string | null
+          os_id?: string | null
+          placa?: string
+          prioridade?: string
+          responsavel?: string | null
+          solicitante?: string | null
+          solicitante_nome?: string | null
+          updated_at?: string
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_solicitacoes_etapa_id_fkey"
+            columns: ["etapa_id"]
+            isOneToOne: false
+            referencedRelation: "manut_etapas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_solicitacoes_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_solicitacoes_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_solicitacoes_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       manut_transferencias: {
         Row: {
@@ -5054,6 +5232,7 @@ export type Database = {
         Returns: string
       }
       definir_filial_ativa: { Args: { _filial: string }; Returns: string }
+      e_motorista: { Args: { _u: string }; Returns: boolean }
       filiais_efetivas: { Args: { _u: string }; Returns: string[] }
       filiais_permitidas: { Args: { _u: string }; Returns: string[] }
       filial_filtro: { Args: { _u: string }; Returns: string }
@@ -5123,13 +5302,45 @@ export type Database = {
       }
       is_master: { Args: { _u: string }; Returns: boolean }
       is_org_admin: { Args: { _org: string }; Returns: boolean }
+      manut_mover_solicitacao: {
+        Args: { _etapa: string; _id: string; _nota: string }
+        Returns: undefined
+      }
+      manut_nota_solicitacao: {
+        Args: { _id: string; _nota: string }
+        Returns: undefined
+      }
       minha_visao_filial: { Args: never; Returns: Json }
+      motorista_lancar_abastecimento: {
+        Args: {
+          _combustivel: string
+          _data: string
+          _fotos: string[]
+          _km: number
+          _litros: number
+          _placa: string
+          _posto: string
+          _valor: number
+        }
+        Returns: string
+      }
+      motorista_solicitar_manutencao: {
+        Args: {
+          _categoria: string
+          _descricao: string
+          _foto: string
+          _km: number
+          _placa: string
+        }
+        Returns: string
+      }
       my_branch_ids: { Args: never; Returns: string[] }
       my_contract_ids: { Args: never; Returns: string[] }
       my_is_manager: { Args: never; Returns: boolean }
       my_measurement_ids: { Args: never; Returns: string[] }
       my_org_id: { Args: never; Returns: string }
       my_org_ids: { Args: never; Returns: string[] }
+      placa_norm: { Args: { _p: string }; Returns: string }
       qqp_exec_agg: {
         Args: { _contract: string }
         Returns: {
@@ -5186,6 +5397,17 @@ export type Database = {
         Returns: boolean
       }
       ve_tudo: { Args: { _u: string }; Returns: boolean }
+      veiculo_qr: {
+        Args: { _placa: string }
+        Returns: {
+          filial: string
+          id: string
+          km_atual: number
+          modelo: string
+          placa: string
+        }[]
+      }
+      veiculo_qr_ok: { Args: { _filial: string; _u: string }; Returns: boolean }
     }
     Enums: {
       app_role:
