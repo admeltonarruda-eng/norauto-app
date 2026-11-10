@@ -22,6 +22,7 @@ import { compararMedicao, conciliarTurno, consumoForaDaMedia, mediasPorVeiculo, 
 import { useServerFn } from "@tanstack/react-start";
 import { lerFaturaPosto, type FaturaPosto } from "@/lib/fatura-posto.functions";
 import { readBmFile } from "@/lib/bm-file-reader";
+import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
 
 export const Route = createFileRoute("/_app/abastecimento")({
   component: Page,
@@ -154,29 +155,74 @@ function Page() {
         </TabsContent>
 
         <TabsContent value="lancamentos">
-          <Card className="overflow-x-auto p-3">
-            <Table>
-              <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {doMes.map((a) => (
-                  <TableRow key={a.id}>
-                    <TableCell className="text-xs">{new Date(a.data + "T12:00").toLocaleDateString("pt-BR")}</TableCell>
-                    <TableCell className="font-semibold">{a.placa}</TableCell>
-                    <TableCell className="text-xs">{postos.data?.find((p) => p.id === a.posto_id)?.nome ?? "—"}</TableCell>
-                    <TableCell className="text-right text-xs">{num(Number(a.litros), 1)}</TableCell>
-                    <TableCell className="text-right text-xs">{brl(Number(a.valor_total))}</TableCell>
-                    <TableCell className="text-right text-xs">{a.km == null ? "—" : num(a.km)}</TableCell>
-                    <TableCell className="text-xs">{a.motorista ?? "—"}</TableCell>
-                  </TableRow>
-                ))}
-                {!doMes.length && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Sem lançamentos no mês.</TableCell></TableRow>}
-              </TableBody>
-            </Table>
-          </Card>
+          <Lancamentos itens={doMes} postos={postos.data ?? []} />
         </TabsContent>
       </Tabs>
 
       <PostoDialog tipo={novoPosto} onClose={() => setNovoPosto(null)} />
+    </div>
+  );
+}
+
+function Lancamentos({ itens, postos }: { itens: { id: string; data: string; placa: string | null; posto_id: string | null; litros: number | string; valor_total: number | string; km: number | null; motorista: string | null }[]; postos: Posto[] }) {
+  const analisar = useServerFn(analisarAbastecimentos);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [res, setRes] = useState<ResultadoAuditoria | null>(null);
+  const [rodando, setRodando] = useState(false);
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const todos = itens.length > 0 && itens.every((a) => sel.has(a.id));
+  const rodar = async () => {
+    if (!sel.size) return toast.error("Selecione ao menos um abastecimento.");
+    if (sel.size > 200) return toast.error("Selecione no máximo 200 por análise.");
+    setRodando(true); setRes(null);
+    try { setRes(await analisar({ data: { ids: [...sel] } })); } catch (e) { toast.error(e instanceof Error ? e.message : "Falha na análise."); }
+    finally { setRodando(false); }
+  };
+  const achados = res ? [...res.regras.map((a) => ({ ...a, fonte: "Regra" })), ...res.ia.map((a) => ({ ...a, fonte: "IA" }))] : [];
+  const porId = new Map<string, number>(); achados.forEach((a) => porId.set(a.id, (porId.get(a.id) ?? 0) + 1));
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">{sel.size} selecionado(s)</span>
+        <Button size="sm" onClick={rodar} disabled={rodando || !sel.size}>{rodando ? "Analisando…" : "Verificar duplicidades e valores (IA)"}</Button>
+        {sel.size > 0 && <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>Limpar seleção</Button>}
+      </div>
+      {res && (
+        <Card className="space-y-2 p-3">
+          {res.iaErro && <p className="text-sm text-destructive">{res.iaErro}</p>}
+          {res.resumo && <p className="text-sm">{res.resumo}</p>}
+          {!achados.length ? <p className="text-sm text-muted-foreground">Nenhuma duplicidade ou inconsistência encontrada.</p> : (
+            <ul className="space-y-1 text-sm">{achados.map((a, i) => { const r = itens.find((x) => x.id === a.id); return (
+              <li key={i} className="flex flex-wrap items-center gap-2">
+                <Badge variant={a.severidade === "alta" ? "destructive" : "secondary"}>{a.tipo}</Badge>
+                <Badge variant="outline">{a.fonte}</Badge>
+                <span className="font-semibold">{r?.placa ?? "—"} {r ? new Date(r.data + "T12:00").toLocaleDateString("pt-BR") : ""}</span>
+                <span>{a.motivo}</span>
+              </li>); })}</ul>
+          )}
+          <p className="text-xs text-muted-foreground">A análise só aponta; nenhum lançamento é alterado.</p>
+        </Card>
+      )}
+      <Card className="overflow-x-auto p-3">
+        <Table>
+          <TableHeader><TableRow><TableHead><input type="checkbox" aria-label="Selecionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(itens.map((a) => a.id)))} /></TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {itens.map((a) => (
+              <TableRow key={a.id} className={porId.has(a.id) ? "bg-destructive/10" : ""}>
+                <TableCell><input type="checkbox" aria-label={`Selecionar ${a.placa}`} checked={sel.has(a.id)} onChange={() => toggle(a.id)} /></TableCell>
+                <TableCell className="text-xs">{new Date(a.data + "T12:00").toLocaleDateString("pt-BR")}</TableCell>
+                <TableCell className="font-semibold">{a.placa}</TableCell>
+                <TableCell className="text-xs">{postos.find((p) => p.id === a.posto_id)?.nome ?? "—"}</TableCell>
+                <TableCell className="text-right text-xs">{num(Number(a.litros), 1)}</TableCell>
+                <TableCell className="text-right text-xs">{brl(Number(a.valor_total))}</TableCell>
+                <TableCell className="text-right text-xs">{a.km == null ? "—" : num(a.km)}</TableCell>
+                <TableCell className="text-xs">{a.motorista ?? "—"}</TableCell>
+              </TableRow>
+            ))}
+            {!itens.length && <TableRow><TableCell colSpan={8} className="text-sm text-muted-foreground">Sem lançamentos no mês.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   );
 }
