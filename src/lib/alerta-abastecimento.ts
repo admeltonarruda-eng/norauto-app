@@ -75,3 +75,18 @@ export function compararCupom(c: CupomPosto, l: LancamentoCupom): ItemComparacao
   add("Combustível", c.combustivel, l.combustivel, c.combustivel && l.combustivel ? combNorm(c.combustivel) === combNorm(l.combustivel) : null);
   return out;
 }
+
+// ---------- O que precisa de conferência ----------
+export type PontoConferencia = { campo: string; prioridade: "alta" | "media"; motivo: string };
+
+/** Campos que o analista precisa conferir: divergentes = alta; sem dado no cupom ou no lançamento = média (Posto é sempre visual);
+ *  documento ilegível = todos os campos em alta. A IA só explica estes pontos; esta lista é a regra. */
+export function pontosDeConferencia(comparacao: ItemComparacao[], legivel: boolean): PontoConferencia[] {
+  if (!legivel) return comparacao.map((c) => ({ campo: c.campo, prioridade: "alta", motivo: "documento ilegível ou não reconhecido como cupom" }));
+  const out: PontoConferencia[] = [];
+  for (const c of comparacao) {
+    if (c.status === "divergente") out.push({ campo: c.campo, prioridade: "alta", motivo: c.detalhe ?? "cupom e lançamento não batem" });
+    else if (c.status === "sem_dado") out.push({ campo: c.campo, prioridade: "media", motivo: c.campo === "Posto" ? "conferir visualmente o nome do posto" : c.cupom === "—" ? "não aparece no cupom" : "não informado no lançamento" });
+  }
+  return out.sort((a, b) => (a.prioridade === b.prioridade ? 0 : a.prioridade === "alta" ? -1 : 1));
+}
