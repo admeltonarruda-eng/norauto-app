@@ -68,7 +68,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
 
     const veiculos = new Map<string, { id: string; filial_id: string | null; km_atual: number }>();
     for (let from = 0; ; from += 1000) {
-      const { data } = await db.from("manut_veiculos").select("id,placa,filial_id,km_atual").range(from, from + 999);
+      const { data } = await db.from("manut_veiculos").select("id,placa,filial_id,km_atual").order("id").range(from, from + 999);
       (data ?? []).forEach((v) => veiculos.set(placaNorm(v.placa), { id: v.id, filial_id: v.filial_id, km_atual: v.km_atual }));
       if (!data || data.length < 1000) break;
     }
@@ -76,7 +76,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     for (let from = 0; ; from += 1000) {
       const { data, error } = await db.from("frota_abastecimentos")
         .select("id,origem_id,data,placa,motorista,km,litros,valor_total,combustivel,posto,contrato_ref,nf_numero,local_ref,veiculo_id")
-        .eq("origem", ORIGEM_PLANILHA).range(from, from + 999);
+        .eq("origem", ORIGEM_PLANILHA).order("id").range(from, from + 999);
       if (error) throw new Error(error.message);
       (data ?? []).forEach((r) => r.origem_id && existentes.set(r.origem_id, r));
       if (!data || data.length < 1000) break;
