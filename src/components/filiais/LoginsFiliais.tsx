@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 
-const NOME_PERFIL: Record<string, string> = { gestor: "Gestor", fiscal: "Fiscal", analista: "Analista" };
+const NOME_PERFIL: Record<string, string> = { gestor: "Gestor", fiscal: "Fiscal", analista: "Analista", motorista: "Motorista (lança abastecimento e pede manutenção pelo QR code)" };
 type Perfil = (typeof PERFIS_CONVITE)[number];
 
 export function LoginsFiliais() {

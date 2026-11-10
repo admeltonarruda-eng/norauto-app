@@ -24,7 +24,13 @@ const MODULOS = [
   { icon: Users, nome: "Filiais e permissões", desc: "Acesso por CNPJ e por módulo" },
 ];
 
+/** Volta para a tela pedida (ex.: QR code do veículo) só se for um caminho deste site. */
+function destino(r: unknown): string {
+  return typeof r === "string" && r.startsWith("/") && !r.startsWith("//") ? r : "/dashboard";
+}
+
 export const Route = createFileRoute("/login")({
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => (typeof s.redirect === "string" ? { redirect: s.redirect } : {}),
   head: () => ({ meta: [
     { title: "Entrar | Norauto Gestão" },
     { name: "description", content: "Acesse a Norauto Gestão: contratos, faturamento, frota, manutenção, pneus, abastecimento, escalas e SGG em uma só plataforma." },
@@ -34,9 +40,9 @@ export const Route = createFileRoute("/login")({
     { name: "twitter:card", content: "summary" },
   ] }),
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ search }) => {
     const session = await getSessionSafe();
-    if (session) throw redirect({ to: "/dashboard" });
+    if (session) throw redirect({ href: destino(search.redirect) });
   },
   pendingMs: 0,
   pendingComponent: () => (
@@ -51,6 +57,8 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const nav = useNavigate();
+  const { redirect: voltar } = Route.useSearch();
+  const ir = () => nav({ href: destino(voltar) });
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -59,10 +67,11 @@ function LoginPage() {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) nav({ to: "/dashboard" });
+      if (session) ir();
     });
     return () => subscription.unsubscribe();
-  }, [nav]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nav, voltar]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,7 +88,7 @@ function LoginPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      nav({ to: "/dashboard" });
+      ir();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro");
     } finally { setLoading(false); }

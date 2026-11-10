@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /** Perfis que podem ser convidados para uma filial (admin/gerente geral ficam fora: veem tudo). */
-export const PERFIS_CONVITE = ["gestor", "fiscal", "analista"] as const;
+export const PERFIS_CONVITE = ["gestor", "fiscal", "analista", "motorista"] as const;
 
 async function exigirAdmin(supabase: { from: (t: "user_roles") => any }, userId: string) {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
