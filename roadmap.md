@@ -29,3 +29,6 @@
 - [x] Módulo Gestão de pneus (estoque, montagem, rodízio, inspeção de sulco, recapagem, sucata, custo por km)
 - [x] Módulo Abastecimento: posto interno por filial (abertura/fechamento diário, apuração mensal de médias) e postos externos (contrato, medição mensal)
 - [x] Cadastrar medidas de pneus da frota atual
+- [ ] Remix: atualizar o segredo N8N_WEBHOOK_SECRET (aguardando o usuário no formulário seguro)
+- [x] Remix: histórico de migrações limpo e conjunto vazio criado
+- [ ] Abastecimento: vincular planilha SharePoint controle_combustivel_periodo_revisado.xlsx (aba BASE_ABASTECIMENTO) com atualização automática (aguardando conexão SharePoint)
