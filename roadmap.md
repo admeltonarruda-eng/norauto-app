@@ -34,3 +34,4 @@
 - [ ] Abastecimento: vincular planilha SharePoint controle_combustivel_periodo_revisado.xlsx (aba BASE_ABASTECIMENTO) com atualização automática (aguardando conexão SharePoint)
 
 - [ ] Abastecimento: enviar cupom do posto num alerta, IA extrai e compara com o lançamento (divergências destacadas)
+- [x] Tela de entrada mostrando todos os módulos da plataforma (Norauto Gestão)
