@@ -34,7 +34,7 @@ function baixar(blob: Blob, nome: string) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-/** Faturas de posto importadas: conferência fatura × planilha × motorista e aprovação de pagamento assinada pelo gerente geral. */
+/** Faturas de posto importadas: conferência fatura × planilha × motorista e aprovação de pagamento assinada pelo gerente geral ou admin. */
 export function AprovacaoPagamento() {
   const [aberta, setAberta] = useState<string | null>(null);
   const lista = useQuery({
@@ -56,7 +56,7 @@ export function AprovacaoPagamento() {
         <h3 className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4 text-primary" />Conferência e aprovação de pagamento dos postos</h3>
         <p className="text-sm text-muted-foreground">
           Cada fatura importada é comparada linha a linha com a planilha do SharePoint e com os lançamentos dos motoristas. As inconsistências mostram o valor a contestar
-          e o valor sugerido para pagar. O gerente geral assina o relatório de aprovação, que fica guardado sem possibilidade de alteração.
+          e o valor sugerido para pagar. O gerente geral ou o administrador assina o relatório de aprovação, que fica guardado sem possibilidade de alteração.
         </p>
       </div>
       {lista.error && <p className="text-sm text-destructive">{(lista.error as Error).message}</p>}
@@ -73,7 +73,7 @@ export function AprovacaoPagamento() {
                 <TableCell className="text-right text-xs">{f.qtd_linhas}</TableCell>
                 <TableCell className="text-xs">{f.aprovacao
                   ? <Badge variant={f.aprovacao.decisao === "reprovado" ? "destructive" : "secondary"}>{DECISAO_LABEL[f.aprovacao.decisao as Decisao]} · {brl(Number(f.aprovacao.valor_aprovado))}</Badge>
-                  : <Badge variant="outline">Aguardando gerente geral</Badge>}</TableCell>
+                  : <Badge variant="outline">Aguardando assinatura</Badge>}</TableCell>
                 <TableCell><Button size="sm" variant="outline" onClick={() => setAberta(f.id)}>{f.aprovacao ? "Ver relatório" : "Conferir e aprovar"}</Button></TableCell>
               </TableRow>
             ))}
@@ -120,7 +120,7 @@ function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | null; onC
   const conteudoAssinado = ap?.conteudo as unknown as ConteudoAprovacao | undefined;
   const mostrar = (conteudoAssinado?.analise ?? a);
   const linhas = useMemo(() => (mostrar?.linhas ?? []).filter((l) => filtro === "todas" || l.status !== "confere" || l.inconsistencias.length), [mostrar, filtro]);
-  const gerente = hasRole("gerente_geral");
+  const gerente = hasRole("gerente_geral") || hasRole("admin");
 
   const escolher = (d: Decisao) => {
     setDecisao(d);
@@ -248,10 +248,10 @@ function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | null; onC
                 <div className="break-all text-xs text-muted-foreground">SHA-256: {ap.hash_sha256}</div>
               </Card>
             ) : !gerente ? (
-              <Card className="p-3 text-sm text-muted-foreground">Aguardando a assinatura do gerente geral. Só o gerente geral pode aprovar o pagamento.</Card>
+              <Card className="p-3 text-sm text-muted-foreground">Aguardando a assinatura. Só o gerente geral ou o administrador pode aprovar o pagamento.</Card>
             ) : (
               <Card className="space-y-3 p-4">
-                <h4 className="font-semibold">Aprovação do pagamento (gerente geral)</h4>
+                <h4 className="font-semibold">Aprovação do pagamento (gerente geral / admin)</h4>
                 <div className="flex flex-wrap gap-2">
                   {(["aprovado", "aprovado_parcial", "reprovado"] as Decisao[]).map((d) => (
                     <Button key={d} size="sm" variant={decisao === d ? "default" : "outline"} onClick={() => escolher(d)}>{DECISAO_LABEL[d]}</Button>

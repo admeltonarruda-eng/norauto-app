@@ -1,6 +1,6 @@
 // Conferência da fatura do posto × lançamentos internos e relatório de aprovação de pagamento (browser-safe).
 // Fontes comparadas: fatura/extrato enviado pelo posto, planilha do SharePoint (sincronização) e lançamentos
-// dos motoristas pelo QR. O mesmo cálculo roda na tela e no servidor no ato da assinatura do gerente geral.
+// dos motoristas pelo QR. O mesmo cálculo roda na tela e no servidor no ato da assinatura do gerente geral ou administrador.
 import { categoriaProduto, ehCombustivel } from "./fatura-posto";
 import { normPlaca } from "./placa";
 
@@ -211,10 +211,16 @@ export function analisarFaturaPosto(p: {
   };
 }
 
+/** Quem assina a aprovação de pagamento ao posto: gerente geral ou administrador. */
+export const PERFIS_ASSINAM_PAGAMENTO = ["gerente_geral", "admin"] as const;
+export function podeAssinarPagamento(roles: readonly string[]): boolean {
+  return roles.some((r) => (PERFIS_ASSINAM_PAGAMENTO as readonly string[]).includes(r));
+}
+
 export type Decisao = "aprovado" | "aprovado_parcial" | "reprovado";
 export const DECISAO_LABEL: Record<Decisao, string> = { aprovado: "Aprovado integralmente", aprovado_parcial: "Aprovado com glosa", reprovado: "Reprovado" };
 
-/** Regras da decisão do gerente geral: valor entre 0 e o total; justificativa obrigatória se reprovar ou aprovar diferente do sugerido. */
+/** Regras da decisão do gerente geral/admin: valor entre 0 e o total; justificativa obrigatória se reprovar ou aprovar diferente do sugerido. */
 export function validarDecisao(d: { decisao: Decisao; valorAprovado: number; justificativa: string }, t: Pick<Analise["totais"], "fatura" | "sugeridoAprovar">): string | null {
   const v = r2(d.valorAprovado);
   const just = d.justificativa.trim().length >= 10;

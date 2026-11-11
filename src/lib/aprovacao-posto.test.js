@@ -96,3 +96,10 @@ describe("placa corrigida na fatura", () => {
     expect(a.linhas[0].inconsistencias[0].tipo).toBe("placa_corrigida");
   });
 });
+
+import { podeAssinarPagamento } from "./aprovacao-posto";
+describe("quem assina o pagamento do posto", () => {
+  test("gerente geral assina", () => expect(podeAssinarPagamento(["gerente_geral"])).toBe(true));
+  test("admin assina", () => expect(podeAssinarPagamento(["admin"])).toBe(true));
+  test("analista não assina", () => expect(podeAssinarPagamento(["analista", "motorista"])).toBe(false));
+});
