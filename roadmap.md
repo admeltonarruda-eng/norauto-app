@@ -48,3 +48,8 @@
 - [x] Importação única da base do sistema antigo (filiais, contratos, faturamento, medições, frota, pneus, planos, SGG, escalas, permissões)
 - [ ] Reconvidar asmt@ e manutencao@ (analistas, acesso matriz) — contas não existem nesta cópia (aguardando o administrador)
 - [x] Auditoria geral: telas, ligações entre módulos, segurança das funções e desempenho do acesso por filial
+
+- [ ] Frota: importar relatório "Veículos por contrato de locação" da locadora (primeira carga + tela para as próximas, com vínculo de contrato lembrado)
+- [ ] Placas: padrão único sem "-" em todo o sistema (cadastro, manutenção, abastecimento, pneus, SGG); limpar as existentes
+- [ ] Abastecimento: revisar os 22 lançamentos sem veículo da planilha SharePoint (placa com "-" / fora do padrão)
+- [ ] Abastecimento: conferência completa fatura do posto × sincronização SharePoint × lançamentos dos motoristas, com inconsistências e relatório de aprovação de pagamento assinado pelo gerente geral
