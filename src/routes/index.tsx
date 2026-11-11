@@ -9,6 +9,14 @@ function GateFallback() {
   );
 }
 
+function GatePending() {
+  return <GateFallback />;
+}
+
+function GateError() {
+  return <GateFallback />;
+}
+
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
     { title: "Início | Norauto Gestão" },
@@ -29,7 +37,7 @@ export const Route = createFileRoute("/")({
     throw redirect({ to: "/login" });
   },
   pendingMs: 0,
-  pendingComponent: GateFallback,
-  errorComponent: GateFallback,
+  pendingComponent: GatePending,
+  errorComponent: GateError,
   component: GateFallback,
 });
