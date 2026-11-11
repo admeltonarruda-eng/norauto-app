@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { SemPermissao } from "@/components/sgg/shared";
 import { PODE_VER } from "@/components/manutencao/shared";
 import { buscaTemPlaca } from "@/lib/placa";
+import { AprovacaoPagamento } from "@/components/abastecimento/AprovacaoPagamento";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
 import { brl, hojeISO, inicioMes, num, useAbastecimentos, useFrotaVeiculos } from "@/components/frota/data";
@@ -130,6 +131,7 @@ function Page() {
           <TabsTrigger value="medias">Médias por veículo</TabsTrigger>
           <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
           <TabsTrigger value="alertas">Alertas</TabsTrigger>
+          <TabsTrigger value="aprovacao">Aprovação de pagamento</TabsTrigger>
         </TabsList>
 
         <TabsContent value="interno" className="space-y-3">
@@ -189,6 +191,10 @@ function Page() {
 
         <TabsContent value="alertas">
           <PainelAlertas />
+        </TabsContent>
+
+        <TabsContent value="aprovacao">
+          <AprovacaoPagamento />
         </TabsContent>
       </Tabs>
 

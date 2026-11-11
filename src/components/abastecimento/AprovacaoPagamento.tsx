@@ -1,0 +1,292 @@
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { FileDown, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { SignaturePad } from "@/components/frota/SignaturePad";
+import { useAuth } from "@/hooks/use-auth";
+import { useFilial } from "@/hooks/use-filial";
+import { DECISAO_LABEL, ORIGEM_LABEL, STATUS_LABEL, validarDecisao, type Decisao, type StatusLinha } from "@/lib/aprovacao-posto";
+import { carregarFatura, carregarFontes, montarAnalise } from "@/lib/aprovacao-posto-dados";
+import { aprovarPagamentoPosto } from "@/lib/aprovacao-posto.functions";
+import { gerarPdfAprovacao, type ConteudoAprovacao } from "@/lib/aprovacao-posto-pdf";
+
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const fd = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—");
+const COR: Record<StatusLinha, "outline" | "secondary" | "destructive" | "default"> = {
+  confere: "outline", divergente: "destructive", so_fatura: "destructive", fora_frota: "destructive", repetida: "destructive", incompleta: "secondary",
+};
+
+function baixar(blob: Blob, nome: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = nome; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/** Faturas de posto importadas: conferência fatura × planilha × motorista e aprovação de pagamento assinada pelo gerente geral. */
+export function AprovacaoPagamento() {
+  const [aberta, setAberta] = useState<string | null>(null);
+  const lista = useQuery({
+    queryKey: ["aprovacoes-posto"],
+    queryFn: async () => {
+      const [{ data: fs, error }, { data: aps, error: e2 }] = await Promise.all([
+        supabase.from("frota_faturas_posto").select("id,emitente_nome,emitente_cnpj,nota_fiscal,periodo_inicio,periodo_fim,total_valor,soma_linhas,qtd_linhas,created_at").order("created_at", { ascending: false }).limit(100),
+        supabase.from("frota_fatura_aprovacoes").select("fatura_id,decisao,valor_aprovado,assinante_nome,assinado_em"),
+      ]);
+      if (error) throw error;
+      if (e2) throw e2;
+      const ap = new Map((aps ?? []).map((a) => [a.fatura_id, a]));
+      return (fs ?? []).map((f) => ({ ...f, aprovacao: ap.get(f.id) ?? null }));
+    },
+  });
+  return (
+    <Card className="space-y-3 p-4">
+      <div>
+        <h3 className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4 text-primary" />Conferência e aprovação de pagamento dos postos</h3>
+        <p className="text-sm text-muted-foreground">
+          Cada fatura importada é comparada linha a linha com a planilha do SharePoint e com os lançamentos dos motoristas. As inconsistências mostram o valor a contestar
+          e o valor sugerido para pagar. O gerente geral assina o relatório de aprovação, que fica guardado sem possibilidade de alteração.
+        </p>
+      </div>
+      {lista.error && <p className="text-sm text-destructive">{(lista.error as Error).message}</p>}
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader><TableRow><TableHead>Posto</TableHead><TableHead>Período</TableHead><TableHead>NF</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="text-right">Linhas</TableHead><TableHead>Situação</TableHead><TableHead /></TableRow></TableHeader>
+          <TableBody>
+            {(lista.data ?? []).map((f) => (
+              <TableRow key={f.id}>
+                <TableCell className="text-sm font-medium">{f.emitente_nome ?? "—"}</TableCell>
+                <TableCell className="text-xs">{fd(f.periodo_inicio)} a {fd(f.periodo_fim)}</TableCell>
+                <TableCell className="text-xs">{f.nota_fiscal ?? "—"}</TableCell>
+                <TableCell className="text-right text-xs">{brl(Number(f.total_valor ?? f.soma_linhas ?? 0))}</TableCell>
+                <TableCell className="text-right text-xs">{f.qtd_linhas}</TableCell>
+                <TableCell className="text-xs">{f.aprovacao
+                  ? <Badge variant={f.aprovacao.decisao === "reprovado" ? "destructive" : "secondary"}>{DECISAO_LABEL[f.aprovacao.decisao as Decisao]} · {brl(Number(f.aprovacao.valor_aprovado))}</Badge>
+                  : <Badge variant="outline">Aguardando gerente geral</Badge>}</TableCell>
+                <TableCell><Button size="sm" variant="outline" onClick={() => setAberta(f.id)}>{f.aprovacao ? "Ver relatório" : "Conferir e aprovar"}</Button></TableCell>
+              </TableRow>
+            ))}
+            {!lista.isLoading && !lista.data?.length && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Nenhuma fatura importada. Importe a fatura ou extrato do posto na aba Lançamentos.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </div>
+      <ConferenciaDialog faturaId={aberta} onClose={() => setAberta(null)} />
+    </Card>
+  );
+}
+
+function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const { hasRole, user } = useAuth();
+  const { ativa, trocar } = useFilial();
+  const assinar = useServerFn(aprovarPagamentoPosto);
+  const [filtro, setFiltro] = useState<"problemas" | "todas">("problemas");
+  const [decisao, setDecisao] = useState<Decisao | "">("");
+  const [valor, setValor] = useState("");
+  const [just, setJust] = useState("");
+  const [nome, setNome] = useState("");
+  const [cargo, setCargo] = useState("Gerente geral");
+  const [senha, setSenha] = useState("");
+  const [declaro, setDeclaro] = useState(false);
+  const [assinatura, setAssinatura] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  const q = useQuery({
+    queryKey: ["aprovacao-posto", faturaId],
+    enabled: !!faturaId,
+    queryFn: async () => {
+      const fat = await carregarFatura(supabase, faturaId!);
+      const [fontes, { data: ap, error }] = await Promise.all([
+        carregarFontes(supabase, fat.fatura, fat.itens),
+        supabase.from("frota_fatura_aprovacoes").select("*").eq("fatura_id", faturaId!).maybeSingle(),
+      ]);
+      if (error) throw error;
+      return { fat, analise: montarAnalise({ ...fat, ...fontes }), aprovacao: ap };
+    },
+  });
+  const a = q.data?.analise;
+  const ap = q.data?.aprovacao;
+  const conteudoAssinado = ap?.conteudo as unknown as ConteudoAprovacao | undefined;
+  const mostrar = (conteudoAssinado?.analise ?? a);
+  const linhas = useMemo(() => (mostrar?.linhas ?? []).filter((l) => filtro === "todas" || l.status !== "confere" || l.inconsistencias.length), [mostrar, filtro]);
+  const gerente = hasRole("gerente_geral");
+
+  const escolher = (d: Decisao) => {
+    setDecisao(d);
+    if (!a) return;
+    setValor(d === "reprovado" ? "0" : d === "aprovado" ? a.totais.fatura.toFixed(2) : a.totais.sugeridoAprovar.toFixed(2));
+  };
+  const v = Number(valor.replace(",", "."));
+  const erroDecisao = decisao && a ? validarDecisao({ decisao, valorAprovado: v, justificativa: just }, a.totais) : null;
+
+  const enviar = async () => {
+    if (!a || !q.data || !decisao) return;
+    if (erroDecisao) return toast.error(erroDecisao);
+    if (!assinatura) return toast.error("Assine no quadro.");
+    if (!declaro) return toast.error("Confirme a declaração.");
+    setEnviando(true);
+    try {
+      const r = await assinar({ data: {
+        faturaId: q.data.fat.fatura.id, decisao, valorAprovado: v, sugeridoVisto: a.totais.sugeridoAprovar, justificativa: just.trim(),
+        nome: nome.trim(), cargo: cargo.trim(), assinatura, senha, declaracao: true,
+      } });
+      toast.success(`Aprovação assinada. Código ${r.codigo}.`);
+      setSenha("");
+      qc.invalidateQueries({ queryKey: ["aprovacao-posto", faturaId] });
+      qc.invalidateQueries({ queryKey: ["aprovacoes-posto"] });
+    } catch (e) { toast.error(e instanceof Error ? e.message : String(e)); }
+    finally { setEnviando(false); }
+  };
+
+  const pdf = async () => {
+    if (!q.data || !mostrar) return;
+    const f = q.data.fat;
+    const c: ConteudoAprovacao = conteudoAssinado ?? {
+      fatura: { id: f.fatura.id, arquivo: f.fatura.arquivo_nome, posto: f.posto?.nome ?? f.fatura.emitente_nome, cnpj: f.fatura.emitente_cnpj, nota_fiscal: f.fatura.nota_fiscal, periodo_inicio: f.fatura.periodo_inicio, periodo_fim: f.fatura.periodo_fim },
+      analise: mostrar,
+    };
+    baixar(await gerarPdfAprovacao(c, { hash: ap?.hash_sha256, assinatura: ap?.assinatura_imagem }), `aprovacao-posto-${fd(f.fatura.periodo_inicio).replaceAll("/", "-")}.pdf`);
+  };
+
+  return (
+    <Dialog open={!!faturaId} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
+        <DialogHeader><DialogTitle>Conferência da fatura {q.data?.fat.fatura.emitente_nome ? `— ${q.data.fat.fatura.emitente_nome}` : ""}</DialogTitle></DialogHeader>
+        {ativa && !ap && (
+          <div className="flex flex-wrap items-center gap-2 rounded border border-destructive/40 bg-destructive/5 p-2 text-sm">
+            Com a filial <b>{ativa.nome}</b> no topo, lançamentos e veículos de outras filiais ficam de fora da conferência.
+            <Button size="sm" variant="outline" onClick={() => trocar(null)}>Mostrar todas as filiais</Button>
+          </div>
+        )}
+        {q.isLoading && <p className="text-sm text-muted-foreground">Conferindo…</p>}
+        {q.error && <p className="text-sm text-destructive">{(q.error as Error).message}</p>}
+        {mostrar && q.data && (
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+              Período {fd(q.data.fat.fatura.periodo_inicio)} a {fd(q.data.fat.fatura.periodo_fim)} · NF {q.data.fat.fatura.nota_fiscal ?? "—"} · {q.data.fat.fatura.arquivo_nome}
+              {conteudoAssinado && " · valores congelados no momento da assinatura"}
+            </p>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+              <K l="Total da fatura" v={brl(mostrar.totais.fatura)} />
+              <K l="Conferido" v={brl(mostrar.totais.conferido)} s={`${mostrar.totais.qtdConfere} de ${mostrar.totais.qtd} linhas`} />
+              <K l="Divergente" v={brl(mostrar.totais.divergente)} alerta={mostrar.totais.divergente > 0} />
+              <K l="Sem lançamento interno" v={brl(mostrar.totais.soFatura)} alerta={mostrar.totais.soFatura > 0} />
+              <K l="Fora da frota / repetido" v={brl(mostrar.totais.foraFrota + mostrar.totais.repetida)} alerta={mostrar.totais.foraFrota + mostrar.totais.repetida > 0} />
+              <K l="Com planilha" v={String(mostrar.totais.qtdComPlanilha)} s="linhas confirmadas pela planilha" />
+              <K l="Com motorista" v={String(mostrar.totais.qtdComMotorista)} s="linhas confirmadas pelo QR" />
+              <K l="Lançado e não faturado" v={String(mostrar.totais.qtdInterno)} alerta={mostrar.totais.qtdInterno > 0} />
+              <K l="A contestar" v={brl(mostrar.totais.contestar)} alerta={mostrar.totais.contestar > 0} />
+              <K l="Sugerido para pagar" v={brl(mostrar.totais.sugeridoAprovar)} destaque />
+            </div>
+            {mostrar.inconsistenciasGerais.length > 0 && (
+              <Card className="space-y-1 border-destructive/40 p-3 text-sm">{mostrar.inconsistenciasGerais.map((g, i) => <div key={i}>• {g.motivo}</div>)}</Card>
+            )}
+
+            <div>
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <h4 className="font-semibold">Abastecimentos da fatura</h4>
+                <Select value={filtro} onValueChange={(x) => setFiltro(x as typeof filtro)}>
+                  <SelectTrigger className="h-8 w-56"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="problemas">Só inconsistências</SelectItem><SelectItem value="todas">Todas as linhas</SelectItem></SelectContent>
+                </Select>
+                <span className="text-xs text-muted-foreground">{linhas.length} linha(s)</span>
+              </div>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader><TableRow><TableHead>#</TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Produto</TableHead><TableHead className="text-right">Fatura</TableHead><TableHead className="text-right">Planilha</TableHead><TableHead className="text-right">Motorista</TableHead><TableHead>Situação</TableHead><TableHead className="text-right">Contestar</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {linhas.map((l) => (
+                      <TableRow key={l.linha}>
+                        <TableCell className="text-xs">{l.linha}</TableCell>
+                        <TableCell className="text-xs">{fd(l.data)}</TableCell>
+                        <TableCell className="font-semibold">{l.placa}</TableCell>
+                        <TableCell className="text-xs">{l.produto ?? "—"}</TableCell>
+                        <TableCell className="text-right text-xs">{l.litros.toFixed(2)} L<div>{brl(l.valor)}</div></TableCell>
+                        <TableCell className="text-right text-xs">{l.planilha ? <>{l.planilha.litros.toFixed(2)} L<div>{brl(l.planilha.valor_total)}</div></> : "—"}</TableCell>
+                        <TableCell className="text-right text-xs">{l.motorista ? <>{l.motorista.litros.toFixed(2)} L<div>{brl(l.motorista.valor_total)}</div></> : "—"}</TableCell>
+                        <TableCell className="max-w-md text-xs"><Badge variant={COR[l.status]}>{STATUS_LABEL[l.status]}</Badge>{l.inconsistencias.map((i, k) => <div key={k} className={i.severidade === "alta" ? "text-destructive" : "text-muted-foreground"}>{i.motivo}</div>)}</TableCell>
+                        <TableCell className="text-right text-xs font-semibold">{l.contestar ? brl(l.contestar) : "—"}</TableCell>
+                      </TableRow>
+                    ))}
+                    {!linhas.length && <TableRow><TableCell colSpan={9} className="text-sm text-muted-foreground">Nenhuma inconsistência nas linhas da fatura.</TableCell></TableRow>}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+
+            {mostrar.soInterno.length > 0 && (
+              <div>
+                <h4 className="mb-1 font-semibold">Lançado internamente e não faturado pelo posto ({mostrar.soInterno.length})</h4>
+                <p className="mb-2 text-xs text-muted-foreground">Não muda o valor desta fatura. Confirme com o posto se virá na próxima ou se o lançamento está errado.</p>
+                <Table>
+                  <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Origem</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>Motorista</TableHead></TableRow></TableHeader>
+                  <TableBody>{mostrar.soInterno.map((x) => (
+                    <TableRow key={x.id}><TableCell className="text-xs">{fd(x.data)}</TableCell><TableCell className="font-semibold">{x.placa}</TableCell><TableCell className="text-xs">{ORIGEM_LABEL[x.origem] ?? x.origem}</TableCell><TableCell className="text-right text-xs">{x.litros.toFixed(2)}</TableCell><TableCell className="text-right text-xs">{brl(x.valor_total)}</TableCell><TableCell className="text-xs">{x.motorista ?? "—"}</TableCell></TableRow>
+                  ))}</TableBody>
+                </Table>
+              </div>
+            )}
+
+            <div className="flex justify-end"><Button variant="outline" onClick={pdf}><FileDown className="mr-1 h-4 w-4" />{ap ? "Baixar relatório assinado (PDF)" : "Baixar prévia (PDF)"}</Button></div>
+
+            {ap ? (
+              <Card className="space-y-1 p-3 text-sm">
+                <div className="font-semibold">{DECISAO_LABEL[ap.decisao as Decisao]} — {brl(Number(ap.valor_aprovado))} (glosa {brl(Number(ap.valor_glosa))})</div>
+                {ap.justificativa && <div>Justificativa: {ap.justificativa}</div>}
+                <div className="text-muted-foreground">Assinado por {ap.assinante_nome} ({ap.assinante_cargo}) em {new Date(ap.assinado_em).toLocaleString("pt-BR")} · Código {ap.codigo_verificacao}</div>
+                <div className="break-all text-xs text-muted-foreground">SHA-256: {ap.hash_sha256}</div>
+              </Card>
+            ) : !gerente ? (
+              <Card className="p-3 text-sm text-muted-foreground">Aguardando a assinatura do gerente geral. Só o gerente geral pode aprovar o pagamento.</Card>
+            ) : (
+              <Card className="space-y-3 p-4">
+                <h4 className="font-semibold">Aprovação do pagamento (gerente geral)</h4>
+                <div className="flex flex-wrap gap-2">
+                  {(["aprovado", "aprovado_parcial", "reprovado"] as Decisao[]).map((d) => (
+                    <Button key={d} size="sm" variant={decisao === d ? "default" : "outline"} onClick={() => escolher(d)}>{DECISAO_LABEL[d]}</Button>
+                  ))}
+                </div>
+                {decisao && (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <div className="space-y-1"><Label>Valor aprovado para pagamento (R$)</Label><Input value={valor} onChange={(e) => setValor(e.target.value)} disabled={decisao === "reprovado"} />
+                      <p className="text-xs text-muted-foreground">Sugerido pela conferência: {brl(a!.totais.sugeridoAprovar)}</p></div>
+                    <div className="space-y-1"><Label>Justificativa {decisao === "reprovado" || Math.abs(v - (a?.totais.sugeridoAprovar ?? 0)) > 0.005 ? "*" : "(opcional)"}</Label><Textarea rows={3} value={just} onChange={(e) => setJust(e.target.value)} /></div>
+                    <div className="space-y-1"><Label>Nome completo *</Label><Input value={nome} onChange={(e) => setNome(e.target.value)} placeholder={user?.email ?? ""} /></div>
+                    <div className="space-y-1"><Label>Cargo *</Label><Input value={cargo} onChange={(e) => setCargo(e.target.value)} /></div>
+                    <div className="space-y-1 md:col-span-2"><Label>Assinatura *</Label><SignaturePad nome={nome} onChange={setAssinatura} /></div>
+                    <div className="space-y-1"><Label>Sua senha de acesso (confirma a identidade) *</Label><Input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" /></div>
+                    <label className="flex items-start gap-2 text-sm md:col-span-2"><Checkbox checked={declaro} onCheckedChange={(c) => setDeclaro(!!c)} />
+                      Declaro que conferi a fatura com os lançamentos internos e autorizo o pagamento do valor acima ao posto.</label>
+                    {erroDecisao && <p className="text-sm text-destructive md:col-span-2">{erroDecisao}</p>}
+                    <div className="md:col-span-2"><Button onClick={enviar} disabled={enviando || !!erroDecisao || !nome.trim() || !senha}>{enviando ? "Assinando…" : "Assinar e registrar a aprovação"}</Button></div>
+                  </div>
+                )}
+              </Card>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function K({ l, v, s, alerta, destaque }: { l: string; v: string; s?: string; alerta?: boolean; destaque?: boolean }) {
+  return (
+    <div className={`rounded border p-2 ${alerta ? "border-destructive" : ""} ${destaque ? "border-primary bg-primary/5" : ""}`}>
+      <div className="text-xs text-muted-foreground">{l}</div>
+      <div className="text-base font-bold text-primary">{v}</div>
+      {s && <div className="text-xs text-muted-foreground">{s}</div>}
+    </div>
+  );
+}
