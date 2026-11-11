@@ -29,8 +29,18 @@ export const ehCombustivel = (c: string | null | undefined) => {
   return k === "DIESEL" || k === "GASOLINA" || k === "ETANOL" || k === "GNV";
 };
 
-export const normPlaca = (p: string | null | undefined) => (p ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-const PLACA = /^[A-Z]{3}-?\d[A-Z0-9]\d{2}$/;
+/** Placa sem hífen e com troca O↔0 / I↔1 nas posições de letra e número (ex.: "TV00E30" → "TVO0E30"). */
+export function normPlaca(p: string | null | undefined) {
+  const t = (p ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (t.length !== 7) return t;
+  const L: Record<string, string> = { "0": "O", "1": "I", "5": "S", "8": "B" };
+  const N: Record<string, string> = { O: "0", I: "1", Q: "0" };
+  return [...t].map((c, i) => (i < 3 ? L[c] ?? c : i === 4 ? c : N[c] ?? c)).join("");
+}
+const pareceePlaca = (c: string) => {
+  const t = c.toUpperCase().replace(/-/g, "");
+  return t.length === 7 && /^[A-Z0-9]{3}[0-9OI][A-Z0-9][0-9OI]{2}$/.test(t) && (t.slice(0, 3).match(/[A-Z]/g)?.length ?? 0) >= 2;
+};
 const DATA_BR = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 
 /** "1.547,47" → 1547.47; "169131,00" → 169131. */
@@ -49,13 +59,19 @@ const soDigitos = (s: string | null | undefined) => (s ?? "").replace(/\D/g, "")
 export function lerExtratoTexto(texto: string, cnpjsIgnorar: string[] = []): Extrato | null {
   const linhas: LinhaExtrato[] = [];
   const rows = texto.split(/\r?\n/);
+  let ultimaPagina: string | null = null, ultimaLinha: string | null = null, inicioPagina = false;
   for (const row of rows) {
+    if (/^-{3}\s*P[áa]gina/i.test(row)) { ultimaPagina = ultimaLinha; inicioPagina = true; continue; }
     const cells = row.split(/\s\|\s|\t|;/).map((c) => c.trim()).filter((c) => c !== "");
     if (cells.length < 6) continue;
     const data = iso(cells[0]);
     if (!data) continue;
-    const ip = cells.findIndex((c, i) => i > 0 && PLACA.test(c.toUpperCase()));
+    const ip = cells.findIndex((c, i) => i > 0 && pareceePlaca(c));
     if (ip < 0) continue;
+    // Alguns relatórios repetem no topo da página a última linha da página anterior.
+    const repetida = inicioPagina && row.trim() === ultimaPagina;
+    inicioPagina = false; ultimaLinha = row.trim();
+    if (repetida) continue;
     const resto = cells.slice(ip + 1);
     const idesc = resto.findIndex((c) => /[A-Za-zÀ-ú]{3}/.test(c));
     if (idesc < 0) continue;
@@ -65,7 +81,7 @@ export function lerExtratoTexto(texto: string, cnpjsIgnorar: string[] = []): Ext
     const km = antes.length ? numBR(antes[0]) : null;
     const cupom = antes.length > 1 ? antes[1] : null;
     linhas.push({
-      data, placa: cells[ip].toUpperCase(), motorista: ip > 1 ? limpaMotorista(cells.slice(1, ip).join(" ")) : null,
+      data, placa: normPlaca(cells[ip]), motorista: ip > 1 ? limpaMotorista(cells.slice(1, ip).join(" ")) : null,
       cupom, produto: resto[idesc], litros: nums[0], preco_unitario: nums.length >= 3 ? nums[1] : null,
       valor: nums[nums.length - 1], km: km != null && km > 0 ? Math.round(km) : null,
     });
