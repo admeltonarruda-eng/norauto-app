@@ -47,7 +47,7 @@ export const aprovarPagamentoPosto = createServerFn({ method: "POST" })
     const email = (claims as { email?: string }).email;
     if (!email) throw new Error("Sua conta não tem e-mail para confirmar a assinatura.");
     const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", userId);
-    if (!(roles ?? []).some((r) => r.role === "gerente_geral")) throw new Error("Só o gerente geral pode assinar a aprovação de pagamento.");
+    if (!podeAssinarPagamento((roles ?? []).map((r) => r.role))) throw new Error("Só o gerente geral ou o administrador pode assinar a aprovação de pagamento.");
     if (!(await senhaConfere(email, data.senha))) throw new Error("Senha incorreta. A assinatura não foi registrada.");
 
     // Acesso à fatura conferido com o perfil do usuário; fontes lidas por completo (todas as filiais) para a conferência não depender do filtro do topo.

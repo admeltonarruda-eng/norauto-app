@@ -82,7 +82,7 @@ export async function gerarPdfAprovacao(c: ConteudoAprovacao, extra: { hash?: st
     y = lastY() + 12;
   }
 
-  titulo("Decisão do gerente geral");
+  titulo("Decisão da aprovação (gerente geral / admin)");
   garantir(120);
   doc.setFontSize(9.5);
   if (c.decisao && c.assinante) {
@@ -97,7 +97,7 @@ export async function gerarPdfAprovacao(c: ConteudoAprovacao, extra: { hash?: st
     doc.text(`Assinado eletronicamente em ${new Date(c.assinado_em!).toLocaleString("pt-BR")} · Código ${c.codigo}`, M, y); y += 12;
     if (extra.hash) { doc.setFontSize(7); doc.text(`SHA-256 do conteúdo: ${extra.hash}`, M, y); }
   } else {
-    doc.text("Aguardando assinatura do gerente geral.", M, y);
+    doc.text("Aguardando assinatura do gerente geral ou administrador.", M, y);
   }
 
   const total = doc.getNumberOfPages();
