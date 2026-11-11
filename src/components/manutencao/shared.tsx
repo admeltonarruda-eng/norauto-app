@@ -202,7 +202,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
       categoria: corretiva ? categoria : null, causa: corretiva ? causa : null, prioridade: corretiva ? prioridade : "normal",
     }).select("id,numero").single();
     if (error || !os) { setSalvando(false); return toast.error(error?.message ?? "Erro ao abrir O.S."); }
-    const itens = corretiva
+    const itens: { os_id: string; plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string }[] = corretiva
       ? servicos.split("\n").map((l) => l.trim()).filter(Boolean).map((l, idx) => ({
           os_id: os.id, plano_codigo: null, ordem: idx, codigo: String(idx + 1), descricao: l, acao: "corrigir",
         }))
