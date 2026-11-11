@@ -5,8 +5,8 @@ import { POSICAO_LABEL, situacaoPneu, type Layout } from "@/lib/pneus";
 export type PneuDiagrama = { numero_fogo: string; sulco_atual: number; status: string; marca?: string | null; medida?: string | null };
 
 const TAM = {
-  md: { w: 56, h: 88, gap: 4, corpo: 136, capo: 18, para: 26, teto: 46, carga: 64, traseira: 20, fogo: "text-[12px]", sub: "text-[10px]" },
-  sm: { w: 42, h: 66, gap: 3, corpo: 100, capo: 12, para: 18, teto: 32, carga: 40, traseira: 14, fogo: "text-[10px]", sub: "text-[9px]" },
+  md: { w: 62, h: 92, gap: 4, corpo: 136, capo: 18, para: 26, teto: 46, carga: 64, traseira: 20, fogo: "text-[12px]", sub: "text-[10px]" },
+  sm: { w: 50, h: 74, gap: 3, corpo: 104, capo: 12, para: 18, teto: 32, carga: 40, traseira: 14, fogo: "text-[10px]", sub: "text-[9px]" },
 } as const;
 
 const TOM = {
@@ -45,17 +45,17 @@ export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClic
     return (
       <button type="button" title={titulo} aria-label={titulo} disabled={!clicavel} onClick={() => onClick?.(pos, p)}
         style={{ width: t.w, height: t.h }}
-        className={`relative z-10 flex shrink-0 flex-col items-center justify-center overflow-hidden rounded-[10px] border-2 bg-card leading-tight shadow-sm transition
+        className={`relative z-10 flex shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden px-1.5 rounded-[10px] border-2 bg-card leading-tight shadow-sm transition
           ${tom ? tom.borda : "border-dashed border-muted-foreground/40 text-muted-foreground"}
           ${sel ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}
           ${clicavel ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-md" : "cursor-default"}`}>
         {tom && <span className={`absolute inset-0 ${tom.tinta}`} />}
-        {tom && <><span className="pneu-banda absolute bottom-2 left-1 top-2 w-1 rounded-full" /><span className="pneu-banda absolute bottom-2 right-1 top-2 w-1 rounded-full" /></>}
+        {tom && <><span className="pneu-banda absolute bottom-1.5 left-[3px] top-1.5 w-[3px] rounded-full" /><span className="pneu-banda absolute bottom-1.5 right-[3px] top-1.5 w-[3px] rounded-full" /></>}
         <span className={`relative font-medium text-muted-foreground ${t.sub}`}>{pos}</span>
         {p ? (
           <>
             <span className={`relative font-bold ${t.fogo} ${tom?.texto}`}>{p.numero_fogo}</span>
-            <span className={`relative flex items-center gap-0.5 ${t.sub}`}><span className={`h-1.5 w-1.5 rounded-full ${tom?.ponto}`} />{num(p.sulco_atual, 1)} mm</span>
+            <span className={`relative flex items-center gap-0.5 whitespace-nowrap ${t.sub}`}><span className={`h-1.5 w-1.5 rounded-full ${tom?.ponto}`} />{num(p.sulco_atual, 1)} mm</span>
           </>
         ) : <span className={`relative ${t.sub}`}>{clicavel ? "+ montar" : "vazio"}</span>}
       </button>

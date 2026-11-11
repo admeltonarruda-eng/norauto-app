@@ -446,7 +446,7 @@ function Page() {
                   Último alinhamento: {a ? `${a.data.split("-").reverse().join("/")}${kmDesde != null ? ` · ${num(kmDesde)} km atrás` : ""}` : "não registrado"}
                 </p>
                 <div className="rounded-lg bg-gradient-to-b from-muted/40 to-transparent py-2">
-                  <VeiculoDiagrama tamanho="sm" rotulo={v?.placa}
+                  <VeiculoDiagrama rotulo={v?.placa}
                     layout={layoutSugerido(v?.modelo, ps.map((x) => x.posicao ?? ""))}
                     pneuEm={(pos) => ps.find((x) => x.posicao === pos)}
                     onClick={(_, p) => { if (p) setMov(p); }} podeMontar={false} />
