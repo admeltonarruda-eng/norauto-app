@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.frota_import_valores IS 'DEPRECATED: one-off staging table from the initial fleet import; locked (RLS, no policies) and unused by the app.';

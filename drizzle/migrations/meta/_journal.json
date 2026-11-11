@@ -57,6 +57,13 @@
       "when": 1794409462392,
       "tag": "0007_rls_filial_initplan_performance",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794409797548,
+      "tag": "0008_deprecate_frota_import_valores",
+      "breakpoints": true
     }
   ]
 }
