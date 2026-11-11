@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useContratos } from "@/components/sgg/shared";
 import { useFilial } from "@/hooks/use-filial";
 import { cn } from "@/lib/utils";
-import { SITUACAO_LABEL, textoNorauto, type Plano, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
+import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, PRIORIDADE_LABEL, SITUACAO_LABEL, intervaloLabel, textoNorauto, type Agendamento, type Plano, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
 
 export const PODE_VER = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
 
@@ -27,6 +27,7 @@ export type OsRow = {
   id: string; numero: number; veiculo_id: string; planos: string[]; tipo: string; status: string;
   km_abertura: number | null; km_fechamento: number | null; aberta_em: string; concluida_em: string | null;
   mecanico: string | null; lider: string | null; descricao: string | null; observacoes: string | null;
+  categoria: string | null; causa: string | null; prioridade: string; proximas: Agendamento[] | null;
 };
 
 export function usePlanos() {
@@ -76,6 +77,8 @@ export function SituacaoBadge({ s }: { s: SituacaoPlano }) {
   return <Badge className={cn("border-transparent", SITUACAO_CLS[s])}>{SITUACAO_LABEL[s]}</Badge>;
 }
 export const STATUS_OS: Record<string, string> = { aberta: "Aberta", em_execucao: "Em execução", concluida: "Concluída", cancelada: "Cancelada" };
+export const TIPO_OS: Record<string, string> = { preventiva: "Preventiva", corretiva: "Corretiva" };
+export type TipoOs = "preventiva" | "corretiva";
 
 type VeicForm = { placa: string; modelo: string; tipo: string; contract_id: string; filial_id: string; km_inicial: string; km_atual: string; zero_km: boolean; cambio: string; acessibilidade: boolean; padrao_cattani: boolean; data_entrada: string; intervalo_meses: string };
 
@@ -157,54 +160,118 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
   );
 }
 
-/** Abre a O.S. copiando os itens dos planos escolhidos (o checklist fica congelado na O.S.). */
-export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange }: {
+/** Solicitação da esteira que originou a O.S. corretiva (fica vinculada ao cartão). */
+export type OrigemSolicitacao = { id: string; numero: number; descricao: string; categoria: string; prioridade: string; km: number | null };
+
+/**
+ * Abre a O.S. preventiva (copia os itens dos planos escolhidos — o checklist fica congelado na O.S.)
+ * ou corretiva (problema, categoria, causa, prioridade e os serviços a executar).
+ */
+export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, tipoInicial = "preventiva", solicitacao = null, onAberta }: {
   veiculo: VeiculoRow | null; sugeridos: string[]; planos: PlanoRow[]; open: boolean; onOpenChange: (o: boolean) => void;
+  tipoInicial?: TipoOs; solicitacao?: OrigemSolicitacao | null; onAberta?: () => void;
 }) {
   const qc = useQueryClient();
+  const [tipo, setTipo] = useState<TipoOs>(tipoInicial);
   const [sel, setSel] = useState<string[]>([]);
   const [km, setKm] = useState("");
   const [desc, setDesc] = useState("");
+  const [servicos, setServicos] = useState("");
+  const [categoria, setCategoria] = useState("Outro");
+  const [causa, setCausa] = useState("falha");
+  const [prioridade, setPrioridade] = useState("normal");
   const [salvando, setSalvando] = useState(false);
-  useEffect(() => { if (open) { setSel(sugeridos); setKm(String(veiculo?.km_atual ?? "")); setDesc(""); } }, [open, sugeridos, veiculo]);
+  useEffect(() => {
+    if (!open) return;
+    setTipo(tipoInicial); setSel(tipoInicial === "preventiva" ? sugeridos : []);
+    setKm(String(Math.max(veiculo?.km_atual ?? 0, solicitacao?.km ?? 0) || ""));
+    setDesc(solicitacao?.descricao ?? ""); setServicos("");
+    setCategoria(solicitacao && (CATEGORIAS_CORRETIVA as readonly string[]).includes(solicitacao.categoria) ? solicitacao.categoria : "Outro");
+    setCausa("falha"); setPrioridade(solicitacao?.prioridade ?? "normal");
+  }, [open, sugeridos, veiculo, tipoInicial, solicitacao]);
   if (!veiculo) return null;
   const abrir = async () => {
-    if (!sel.length && !desc.trim()) return toast.error("Escolha um plano ou descreva o serviço corretivo.");
+    if (tipo === "preventiva" && !sel.length) return toast.error("Escolha ao menos um plano preventivo.");
+    if (tipo === "corretiva" && desc.trim().length < 5) return toast.error("Descreva o problema da manutenção corretiva.");
     setSalvando(true);
     const { data: { user } } = await supabase.auth.getUser();
+    const corretiva = tipo === "corretiva";
     const { data: os, error } = await supabase.from("manut_os").insert({
-      veiculo_id: veiculo.id, planos: sel, tipo: sel.length ? "preventiva" : "corretiva",
-      km_abertura: Number(km) || veiculo.km_atual, descricao: desc || null, created_by: user?.id ?? null,
+      veiculo_id: veiculo.id, planos: corretiva ? [] : sel, tipo,
+      km_abertura: Number(km) || veiculo.km_atual, descricao: desc.trim() || null, created_by: user?.id ?? null,
+      categoria: corretiva ? categoria : null, causa: corretiva ? causa : null, prioridade: corretiva ? prioridade : "normal",
     }).select("id,numero").single();
     if (error || !os) { setSalvando(false); return toast.error(error?.message ?? "Erro ao abrir O.S."); }
-    const itens = planos.filter((p) => sel.includes(p.codigo)).flatMap((p) => p.itens.map((i, idx) => ({
-      os_id: os.id, plano_codigo: p.codigo, ordem: p.ordem * 1000 + idx, codigo: i.codigo, descricao: i.descricao, acao: i.acao,
-    })));
+    const itens = corretiva
+      ? servicos.split("\n").map((l) => l.trim()).filter(Boolean).map((l, idx) => ({
+          os_id: os.id, plano_codigo: null, ordem: idx, codigo: String(idx + 1), descricao: l, acao: "corrigir",
+        }))
+      : planos.filter((p) => sel.includes(p.codigo)).flatMap((p) => p.itens.map((i, idx) => ({
+          os_id: os.id, plano_codigo: p.codigo, ordem: p.ordem * 1000 + idx, codigo: i.codigo, descricao: i.descricao, acao: i.acao,
+        })));
     if (itens.length) {
       const r = await supabase.from("manut_os_itens").insert(itens);
       if (r.error) toast.error(r.error.message);
     }
+    if (solicitacao) {
+      const r = await supabase.from("manut_solicitacoes").update({ os_id: os.id }).eq("id", solicitacao.id);
+      if (r.error) toast.error(`O.S. aberta, mas não foi possível vincular ao cartão: ${r.error.message}`);
+    }
     setSalvando(false);
-    toast.success(`O.S. ${os.numero} aberta.`);
+    toast.success(`O.S. ${corretiva ? "corretiva" : "preventiva"} nº ${os.numero} aberta.`);
     qc.invalidateQueries({ queryKey: ["manut-os"] });
+    onAberta?.();
     onOpenChange(false);
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader><DialogTitle>Abrir O.S. — {veiculo.placa}</DialogTitle>
-          <DialogDescription>Planos vencidos ou próximos já vêm marcados. M2 entra junto com o M1.</DialogDescription></DialogHeader>
-        <div className="space-y-2">
-          {planos.filter((p) => p.ativo).map((p) => (
-            <label key={p.codigo} className="flex items-center gap-2 text-sm">
-              <Checkbox checked={sel.includes(p.codigo)} onCheckedChange={(v) => setSel(v ? [...sel, p.codigo] : sel.filter((c) => c !== p.codigo))} />
-              <span className="font-semibold">{p.codigo}</span> {p.nome} <span className="text-muted-foreground">({p.itens.length} itens)</span>
-            </label>
+          <DialogDescription>
+            {tipo === "preventiva" ? "Planos vencidos ou próximos já vêm marcados. M2 entra junto com o M1." : "Para quebras, defeitos e avarias. Não altera o agendamento das preventivas."}
+            {solicitacao ? ` Origem: solicitação nº ${solicitacao.numero} da esteira.` : ""}
+          </DialogDescription></DialogHeader>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de manutenção">
+          {(["preventiva", "corretiva"] as const).map((t) => (
+            <Button key={t} type="button" role="radio" aria-checked={tipo === t} variant={tipo === t ? "default" : "outline"}
+              onClick={() => { setTipo(t); setSel(t === "preventiva" ? sugeridos : []); }}>
+              {TIPO_OS[t]}
+            </Button>
           ))}
-          <div><Label>Hodômetro na abertura</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
-          <div><Label>Serviço corretivo / observação</Label><Textarea value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
         </div>
-        <DialogFooter><Button onClick={abrir} disabled={salvando}>Abrir O.S.</Button></DialogFooter>
+        <div className="space-y-3">
+          {tipo === "preventiva" ? (
+            <div className="space-y-2">
+              {planos.filter((p) => p.ativo).map((p) => (
+                <label key={p.codigo} className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={sel.includes(p.codigo)} onCheckedChange={(v) => setSel(v ? [...sel, p.codigo] : sel.filter((c) => c !== p.codigo))} />
+                  <span className="font-semibold">{p.codigo}</span> {p.nome}
+                  <span className="text-xs text-muted-foreground">({intervaloLabel(p).toLowerCase()} · {p.itens.length} itens)</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label>Sistema / categoria</Label>
+                <Select value={categoria} onValueChange={setCategoria}><SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{CATEGORIAS_CORRETIVA.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></div>
+              <div><Label>Causa</Label>
+                <Select value={causa} onValueChange={setCausa}><SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{Object.entries(CAUSAS_CORRETIVA).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>
+              <div className="col-span-2"><Label>Prioridade</Label>
+                <Select value={prioridade} onValueChange={setPrioridade}><SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{Object.entries(PRIORIDADE_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>
+              <div className="col-span-2"><Label>Problema relatado</Label>
+                <Textarea rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex.: ruído no freio dianteiro, veículo puxando para a direita" /></div>
+              <div className="col-span-2"><Label>Serviços a executar (um por linha)</Label>
+                <Textarea rows={4} value={servicos} onChange={(e) => setServicos(e.target.value)} placeholder={"Substituir pastilhas dianteiras\nRetificar discos"} />
+                <p className="mt-1 text-xs text-muted-foreground">Viram o checklist da O.S. Dá para incluir mais serviços durante a execução.</p></div>
+            </div>
+          )}
+          <div><Label>Hodômetro na abertura</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
+          {tipo === "preventiva" && <div><Label>Observação</Label><Textarea value={desc} onChange={(e) => setDesc(e.target.value)} /></div>}
+        </div>
+        <DialogFooter><Button onClick={abrir} disabled={salvando}>Abrir O.S. {tipo}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
