@@ -9,6 +9,7 @@ const TABS: PageTab[] = [
   { to: "/manutencao", label: "Painel da frota" },
   { to: "/manutencao/esteira", label: "Esteira (kanban)" },
   { to: "/manutencao/os", label: "Ordens de serviço" },
+  { to: "/manutencao/agenda", label: "Agenda de preventivas" },
   { to: "/manutencao/veiculos", label: "Veículos e hodômetro" },
   { to: "/manutencao/planos", label: "Planos de manutenção" },
   { to: "/manutencao/qr-codes", label: "QR codes" },
@@ -37,7 +38,7 @@ function Layout() {
         <Cog className="h-6 w-6 text-primary" />
         <div>
           <h1 className="text-xl font-bold">Manutenção da frota</h1>
-          <p className="text-sm text-muted-foreground">Revisões por quilometragem, vencimentos de cada veículo e ordens de serviço com checklist.</p>
+          <p className="text-sm text-muted-foreground">Preventivas por km e prazo (com lavagem a cada 30 dias), corretivas, agenda automática e ordens de serviço com checklist.</p>
         </div>
       </div>
       <PageTabs tabs={TABS} className="print:hidden" />
