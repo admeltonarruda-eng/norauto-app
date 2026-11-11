@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeftRight, Plus, Search, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -226,13 +227,13 @@ function Alocacao({ veiculos, contratos, prevista }: {
     const { error } = await supabase.from("manut_veiculos").update({ contract_id: contractId }).eq("id", veiculoId);
     if (error) return toast.error(error.message);
     toast.success("Veículo alocado no contrato.");
-    qc.invalidateQueries({ queryKey: ["frota-veiculos"] });
+    invalidarVeiculos(qc);
   };
   const desalocar = async (v: VeiculoFrota) => {
     const { error } = await supabase.from("manut_veiculos").update({ contract_id: null }).eq("id", v.id);
     if (error) return toast.error(error.message);
     toast.success(`${v.placa} liberado do contrato.`);
-    qc.invalidateQueries({ queryKey: ["frota-veiculos"] });
+    invalidarVeiculos(qc);
   };
   const b = placa.trim().toUpperCase();
   return (

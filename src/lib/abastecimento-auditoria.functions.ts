@@ -31,8 +31,14 @@ export const analisarAbastecimentos = createServerFn({ method: "POST" })
     const placas = [...new Set(selec.map((s) => s.placa).filter(Boolean))] as string[];
     const min = selec.reduce((a, s) => (s.data < a ? s.data : a), selec[0]?.data ?? "2000-01-01");
     const desde = new Date(new Date(min + "T12:00").getTime() - 180 * 864e5).toISOString().slice(0, 10);
-    const { data: h } = placas.length ? await sb.from("frota_abastecimentos").select(cols).in("placa", placas).gte("data", desde).limit(5000) : { data: [] };
-    const historico = (h ?? []).map(norm);
+    const historico: RegAbast[] = [];
+    for (let from = 0; placas.length && from < 10000; from += 1000) {
+      const { data: h, error: hErr } = await sb.from("frota_abastecimentos").select(cols).in("placa", placas).gte("data", desde)
+        .order("data", { ascending: false }).order("id").range(from, from + 999);
+      if (hErr) throw new Error(`Não foi possível ler o histórico para comparação: ${hErr.message}`);
+      historico.push(...(h ?? []).map(norm));
+      if (!h || h.length < 1000) break;
+    }
     const regras = checarAbastecimentos(selec, historico.filter((x) => !data.ids.includes(x.id)));
     let ia: Achado[] = [], resumo = "", iaErro: string | null = null;
     try {
