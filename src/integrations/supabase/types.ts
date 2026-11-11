@@ -2303,6 +2303,7 @@ export type Database = {
           contrato_ref: string | null
           created_at: string
           data: string
+          fatura_id: string | null
           filial_id: string | null
           foto_bomba: string | null
           foto_cupom: string | null
@@ -2328,6 +2329,7 @@ export type Database = {
           contrato_ref?: string | null
           created_at?: string
           data: string
+          fatura_id?: string | null
           filial_id?: string | null
           foto_bomba?: string | null
           foto_cupom?: string | null
@@ -2353,6 +2355,7 @@ export type Database = {
           contrato_ref?: string | null
           created_at?: string
           data?: string
+          fatura_id?: string | null
           filial_id?: string | null
           foto_bomba?: string | null
           foto_cupom?: string | null
@@ -2374,6 +2377,13 @@ export type Database = {
           veiculo_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "frota_abastecimentos_fatura_id_fkey"
+            columns: ["fatura_id"]
+            isOneToOne: false
+            referencedRelation: "frota_faturas_posto"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "frota_abastecimentos_filial_id_fkey"
             columns: ["filial_id"]
@@ -2460,6 +2470,185 @@ export type Database = {
             columns: ["veiculo_id"]
             isOneToOne: false
             referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_fatura_posto_itens: {
+        Row: {
+          abastecimento_id: string | null
+          categoria: string | null
+          created_at: string
+          cupom: string | null
+          data: string | null
+          diferencas: Json
+          fatura_id: string
+          filial_id: string | null
+          id: string
+          km: number | null
+          linha: number
+          litros: number | null
+          motorista: string | null
+          placa: string | null
+          preco_unitario: number | null
+          produto: string | null
+          situacao: string
+          valor: number | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          abastecimento_id?: string | null
+          categoria?: string | null
+          created_at?: string
+          cupom?: string | null
+          data?: string | null
+          diferencas?: Json
+          fatura_id: string
+          filial_id?: string | null
+          id?: string
+          km?: number | null
+          linha: number
+          litros?: number | null
+          motorista?: string | null
+          placa?: string | null
+          preco_unitario?: number | null
+          produto?: string | null
+          situacao: string
+          valor?: number | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          abastecimento_id?: string | null
+          categoria?: string | null
+          created_at?: string
+          cupom?: string | null
+          data?: string | null
+          diferencas?: Json
+          fatura_id?: string
+          filial_id?: string | null
+          id?: string
+          km?: number | null
+          linha?: number
+          litros?: number | null
+          motorista?: string | null
+          placa?: string | null
+          preco_unitario?: number | null
+          produto?: string | null
+          situacao?: string
+          valor?: number | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_fatura_posto_itens_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "frota_abastecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_fatura_posto_itens_fatura_id_fkey"
+            columns: ["fatura_id"]
+            isOneToOne: false
+            referencedRelation: "frota_faturas_posto"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_fatura_posto_itens_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_fatura_posto_itens_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_faturas_posto: {
+        Row: {
+          arquivo_nome: string
+          created_at: string
+          emitente_cnpj: string | null
+          emitente_nome: string | null
+          filial_id: string | null
+          id: string
+          importado_por: string | null
+          leitura: string
+          litros_combustivel: number | null
+          nota_fiscal: string | null
+          periodo_fim: string | null
+          periodo_inicio: string | null
+          posto_id: string | null
+          qtd_confere: number
+          qtd_divergente: number
+          qtd_ignorados: number
+          qtd_linhas: number
+          qtd_novos: number
+          soma_linhas: number | null
+          total_valor: number | null
+        }
+        Insert: {
+          arquivo_nome: string
+          created_at?: string
+          emitente_cnpj?: string | null
+          emitente_nome?: string | null
+          filial_id?: string | null
+          id?: string
+          importado_por?: string | null
+          leitura?: string
+          litros_combustivel?: number | null
+          nota_fiscal?: string | null
+          periodo_fim?: string | null
+          periodo_inicio?: string | null
+          posto_id?: string | null
+          qtd_confere?: number
+          qtd_divergente?: number
+          qtd_ignorados?: number
+          qtd_linhas?: number
+          qtd_novos?: number
+          soma_linhas?: number | null
+          total_valor?: number | null
+        }
+        Update: {
+          arquivo_nome?: string
+          created_at?: string
+          emitente_cnpj?: string | null
+          emitente_nome?: string | null
+          filial_id?: string | null
+          id?: string
+          importado_por?: string | null
+          leitura?: string
+          litros_combustivel?: number | null
+          nota_fiscal?: string | null
+          periodo_fim?: string | null
+          periodo_inicio?: string | null
+          posto_id?: string | null
+          qtd_confere?: number
+          qtd_divergente?: number
+          qtd_ignorados?: number
+          qtd_linhas?: number
+          qtd_novos?: number
+          soma_linhas?: number | null
+          total_valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_faturas_posto_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_faturas_posto_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "frota_postos"
             referencedColumns: ["id"]
           },
         ]
@@ -5313,6 +5502,10 @@ export type Database = {
           _measurement_id: string
           _services: Json
         }
+        Returns: Json
+      }
+      importar_fatura_posto: {
+        Args: { p_fatura: Json; p_itens: Json }
         Returns: Json
       }
       is_master: { Args: { _u: string }; Returns: boolean }

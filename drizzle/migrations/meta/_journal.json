@@ -64,6 +64,13 @@
       "when": 1794409797548,
       "tag": "0008_deprecate_frota_import_valores",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794432082729,
+      "tag": "0009_fatura_posto_conciliacao",
+      "breakpoints": true
     }
   ]
 }
