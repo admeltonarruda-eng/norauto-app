@@ -23,6 +23,7 @@ import { textoNorauto } from "@/lib/manutencao";
 import { CLASSE_LABEL, classeDe, clienteDe, situacaoDe, sugestoesFrota } from "@/lib/relatorios-frota";
 import { alertasFrotaPrevista, economiaVeiculo, receitaPorVeiculo } from "@/lib/frota-economia";
 import { brl, hojeISO, num, useAbastecimentos, useFrotaPrevista, useFrotaVeiculos, useMensalContratos, type VeiculoFrota } from "@/components/frota/data";
+import { buscaTemPlaca } from "@/lib/placa";
 
 export const Route = createFileRoute("/_app/gestao-frota")({
   component: Page,
@@ -165,7 +166,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
   const qc = useQueryClient();
   const b = busca.trim().toUpperCase();
   const lista = veiculos.filter((v) => (classe === "todos" || (classe === "ativos" ? v.ativo : classeDe(v) === classe))
-    && (!b || v.placa.includes(b) || (v.modelo ?? "").toUpperCase().includes(b) || (clienteDe(v) ?? "").toUpperCase().includes(b)));
+    && (!b || buscaTemPlaca(v.placa, b) || (v.modelo ?? "").toUpperCase().includes(b) || (clienteDe(v) ?? "").toUpperCase().includes(b)));
   const abrir = async (v: VeiculoFrota, acao: "editar" | "transferir") => {
     const { data } = await supabase.from("manut_veiculos").select("*").eq("id", v.id).single();
     if (!data) return;
@@ -251,7 +252,7 @@ function Alocacao({ veiculos, contratos, prevista }: {
       {ativos.map((c) => {
         const vs = veiculos.filter((v) => v.contract_id === c.id);
         const p = prev.get(c.id) ?? 0;
-        if (b && !c.contratada.toUpperCase().includes(b) && !(c.numero_contrato ?? "").toUpperCase().includes(b) && !vs.some((v) => v.placa.includes(b))) return null;
+        if (b && !c.contratada.toUpperCase().includes(b) && !(c.numero_contrato ?? "").toUpperCase().includes(b) && !vs.some((v) => buscaTemPlaca(v.placa, b))) return null;
         return (
           <Card key={c.id} className="p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

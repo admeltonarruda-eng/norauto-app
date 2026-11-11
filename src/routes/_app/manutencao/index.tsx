@@ -9,6 +9,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useContratos } from "@/components/sgg/shared";
 import { AbrirOsDialog, SituacaoBadge, useOrdens, usePlanos, useVeiculos, type TipoOs, type VeiculoRow } from "@/components/manutencao/shared";
 import { fmtData, fmtKm, planosParaOs, preverVeiculo, situacaoVeiculo, type SituacaoPlano } from "@/lib/manutencao";
+import { buscaTemPlaca } from "@/lib/placa";
 
 export const Route = createFileRoute("/_app/manutencao/")({
   component: Page,
@@ -56,7 +57,7 @@ function Page() {
   const corretivasAbertas = emAberto.filter((o) => o.tipo === "corretiva").length;
   const q = busca.trim().toLowerCase();
   const vis = linhas.filter((l) => (filtro === "todos" || l.sit === filtro) &&
-    (!q || `${l.v.placa} ${l.v.modelo ?? ""} ${nomeContrato.get(l.v.contract_id ?? "") ?? ""}`.toLowerCase().includes(q)));
+    (!q || buscaTemPlaca(l.v.placa, q) || `${l.v.placa} ${l.v.modelo ?? ""} ${nomeContrato.get(l.v.contract_id ?? "") ?? ""}`.toLowerCase().includes(q)));
   const ordem = { vencido: 0, proximo: 1, em_dia: 2, concluido: 3 };
   vis.sort((a, b) => ordem[a.sit] - ordem[b.sit] || a.v.placa.localeCompare(b.v.placa));
 

@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
 import { urlQrAbastecer, urlQrManutencao } from "@/lib/qr-frota";
+import { buscaTemPlaca } from "@/lib/placa";
 
 export const Route = createFileRoute("/_app/manutencao/qr-codes")({
   component: Page,
@@ -64,7 +65,7 @@ function Etiqueta({ v }: { v: VeiculoRow }) {
 function Page() {
   const veiculos = useVeiculos();
   const [busca, setBusca] = useState("");
-  const lista = useMemo(() => (veiculos.data ?? []).filter((v) => v.ativo && (!busca || `${v.placa} ${v.modelo ?? ""}`.toLowerCase().includes(busca.toLowerCase()))), [veiculos.data, busca]);
+  const lista = useMemo(() => (veiculos.data ?? []).filter((v) => v.ativo && (!busca || buscaTemPlaca(v.placa, busca) || `${v.placa} ${v.modelo ?? ""}`.toLowerCase().includes(busca.toLowerCase()))), [veiculos.data, busca]);
   return (
     <div className="space-y-3">
       <Card className="flex flex-wrap items-center gap-2 p-3 print:hidden">
