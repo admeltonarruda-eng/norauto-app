@@ -2474,6 +2474,93 @@ export type Database = {
           },
         ]
       }
+      frota_fatura_aprovacoes: {
+        Row: {
+          assinado_em: string
+          assinado_por: string
+          assinante_cargo: string
+          assinante_email: string | null
+          assinante_nome: string
+          assinatura_imagem: string
+          assinatura_ip: string | null
+          assinatura_user_agent: string | null
+          codigo_verificacao: string
+          conteudo: Json
+          created_at: string
+          decisao: string
+          fatura_id: string
+          filial_id: string | null
+          hash_sha256: string
+          id: string
+          justificativa: string | null
+          valor_aprovado: number
+          valor_fatura: number
+          valor_glosa: number
+          valor_sugerido: number
+        }
+        Insert: {
+          assinado_em?: string
+          assinado_por: string
+          assinante_cargo: string
+          assinante_email?: string | null
+          assinante_nome: string
+          assinatura_imagem: string
+          assinatura_ip?: string | null
+          assinatura_user_agent?: string | null
+          codigo_verificacao: string
+          conteudo: Json
+          created_at?: string
+          decisao: string
+          fatura_id: string
+          filial_id?: string | null
+          hash_sha256: string
+          id?: string
+          justificativa?: string | null
+          valor_aprovado: number
+          valor_fatura: number
+          valor_glosa?: number
+          valor_sugerido: number
+        }
+        Update: {
+          assinado_em?: string
+          assinado_por?: string
+          assinante_cargo?: string
+          assinante_email?: string | null
+          assinante_nome?: string
+          assinatura_imagem?: string
+          assinatura_ip?: string | null
+          assinatura_user_agent?: string | null
+          codigo_verificacao?: string
+          conteudo?: Json
+          created_at?: string
+          decisao?: string
+          fatura_id?: string
+          filial_id?: string | null
+          hash_sha256?: string
+          id?: string
+          justificativa?: string | null
+          valor_aprovado?: number
+          valor_fatura?: number
+          valor_glosa?: number
+          valor_sugerido?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_fatura_aprovacoes_fatura_id_fkey"
+            columns: ["fatura_id"]
+            isOneToOne: true
+            referencedRelation: "frota_faturas_posto"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_fatura_aprovacoes_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       frota_fatura_posto_itens: {
         Row: {
           abastecimento_id: string | null

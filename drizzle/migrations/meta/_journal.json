@@ -99,6 +99,13 @@
       "when": 1794434792796,
       "tag": "0013_placa_correcoes_abastecimento",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794435042622,
+      "tag": "0014_aprovacao_pagamento_posto",
+      "breakpoints": true
     }
   ]
 }
