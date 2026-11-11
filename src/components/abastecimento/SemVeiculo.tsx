@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +12,10 @@ import { useFrotaVeiculos } from "@/components/frota/data";
 import { useFilial } from "@/hooks/use-filial";
 import { normPlaca, placaValida, placasParecidas } from "@/lib/placa";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
+import { autoCorrigirPlacasAgora } from "@/lib/placa-autocorrecao.functions";
+
+type CorrecaoRow = { placa_origem: string; placa_correta: string | null; motivo: string | null; origem: string; confianca: number | null; evidencias: unknown; rejeitada: boolean; created_at: string };
+const evid = (e: unknown): string[] => (e && typeof e === "object" && Array.isArray((e as { evidencias?: unknown }).evidencias) ? (e as { evidencias: string[] }).evidencias : []);
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fd = (d: string) => d.split("-").reverse().join("/");
@@ -31,7 +36,7 @@ export function SemVeiculoDialog({ aberto, onClose }: { aberto: boolean; onClose
     queryFn: async () => {
       const [{ data, error }, { data: corr, error: e2 }] = await Promise.all([
         supabase.from("frota_abastecimentos").select("placa,data,litros,valor_total,origem,motorista,posto").is("veiculo_id", null).order("data").limit(5000),
-        supabase.from("frota_placa_correcoes").select("placa_origem,placa_correta,motivo"),
+        supabase.from("frota_placa_correcoes").select("placa_origem,placa_correta,motivo,origem,confianca,evidencias,rejeitada,created_at").order("created_at", { ascending: false }),
       ]);
       if (error) throw error;
       if (e2) throw e2;
@@ -45,11 +50,47 @@ export function SemVeiculoDialog({ aberto, onClose }: { aberto: boolean; onClose
         if (a.posto && !g.postos.includes(a.posto)) g.postos.push(a.posto);
         m.set(p, g);
       }
-      return { grupos: [...m.values()].sort((a, b) => b.qtd - a.qtd), correcoes: new Map((corr ?? []).map((c) => [c.placa_origem, c])) };
+      const lista = (corr ?? []) as CorrecaoRow[];
+      return { grupos: [...m.values()].sort((a, b) => b.qtd - a.qtd), correcoes: new Map(lista.filter((c) => !c.rejeitada).map((c) => [c.placa_origem, c])), lista };
     },
   });
   const veiculos = frota.data ?? [];
   const daFrota = useMemo(() => new Set(veiculos.map((v) => v.placa)), [veiculos]);
+
+  const autoFn = useServerFn(autoCorrigirPlacasAgora);
+  const [auto, setAuto] = useState(false);
+  const rodou = useRef(false);
+  const atualizar = () => {
+    qc.invalidateQueries({ queryKey: ["abast-sem-veiculo"] });
+    qc.invalidateQueries({ queryKey: ["frota-abastecimentos"] });
+    qc.invalidateQueries({ queryKey: ["aprovacao-posto"] });
+    invalidarVeiculos(qc);
+  };
+  const corrigirAuto = async (silencioso = false) => {
+    setAuto(true);
+    try {
+      const r = await autoFn();
+      if (r.corrigidas.length) toast.success(`Corrigidas automaticamente: ${r.corrigidas.map((c) => `${c.origem} → ${c.correta}`).join(", ")}.`);
+      else if (!silencioso) toast.info(r.sugestoes ? `Nenhuma placa com evidência suficiente para corrigir sozinha; ${r.sugestoes} ficam como sugestão para você conferir.` : "Nenhuma placa nova para corrigir.");
+      if (r.corrigidas.length) atualizar();
+    } catch (e) {
+      if (!silencioso) toast.error(e instanceof Error ? e.message : "Falha na correção automática.");
+    } finally { setAuto(false); }
+  };
+  // Ao abrir, o sistema já tenta corrigir sozinho as placas novas.
+  useEffect(() => {
+    if (aberto && !rodou.current) { rodou.current = true; void corrigirAuto(true); }
+    if (!aberto) rodou.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aberto]);
+  const desfazer = async (origem: string) => {
+    setSalvando(origem);
+    const { data, error } = await supabase.rpc("desfazer_correcao_placa", { _origem: origem });
+    setSalvando(null);
+    if (error) return toast.error(error.message);
+    toast.success(`Correção de ${origem} desfeita${data ? ` (${data} lançamento(s) voltaram a ficar sem veículo)` : ""}. O sistema não vai repetir essa correção sozinho.`);
+    atualizar();
+  };
 
   const corrigir = async (origem: string, correta: string | null) => {
     const c = correta ? normPlaca(correta) : null;
@@ -62,9 +103,7 @@ export function SemVeiculoDialog({ aberto, onClose }: { aberto: boolean; onClose
     setSalvando(null);
     if (error) return toast.error(error.message);
     toast.success(c ? `${data} lançamento(s) de ${origem} passaram para ${c}. As próximas sincronizações também.` : `${origem} marcado como fora da frota.`);
-    qc.invalidateQueries({ queryKey: ["abast-sem-veiculo"] });
-    qc.invalidateQueries({ queryKey: ["frota-abastecimentos"] });
-    invalidarVeiculos(qc);
+    atualizar();
   };
 
   const grupos = q.data?.grupos ?? [];
@@ -83,6 +122,13 @@ export function SemVeiculoDialog({ aberto, onClose }: { aberto: boolean; onClose
             <Button size="sm" variant="outline" onClick={() => trocar(null)}>Mostrar todas as filiais</Button>
           </div>
         )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" disabled={auto} onClick={() => corrigirAuto()}>{auto ? "Analisando o histórico…" : "Corrigir automaticamente"}</Button>
+          <span className="text-xs text-muted-foreground">
+            O sistema compara cada placa desconhecida com os veículos de placa parecida: evolução do hodômetro, motorista que costuma abastecer e posto.
+            Só corrige sozinho quando tudo aponta para um único veículo; roda também a cada sincronização da planilha e importação de fatura.
+          </span>
+        </div>
         {q.error && <p className="text-sm text-destructive">{(q.error as Error).message}</p>}
         <div className="overflow-x-auto">
           <Table>
@@ -100,7 +146,7 @@ export function SemVeiculoDialog({ aberto, onClose }: { aberto: boolean; onClose
                   <TableCell className="text-right text-xs">{brl(g.valor)}</TableCell>
                   <TableCell className="text-xs">{g.origens.map((o) => ORIGEM[o] ?? o).join(", ")}<div className="text-muted-foreground">{[...g.motoristas.slice(0, 2), ...g.postos.slice(0, 1)].join(" · ")}</div></TableCell>
                   <TableCell>
-                    {foraFrota ? <span className="text-xs text-muted-foreground">Marcado como fora da frota <button className="underline" onClick={() => corrigir(g.placa, "")}>desfazer</button></span> : (
+                    {foraFrota ? <span className="text-xs text-muted-foreground">Marcado como fora da frota <button className="underline" onClick={() => desfazer(g.placa)}>desfazer</button></span> : (
                       <div className="flex flex-wrap items-center gap-1">
                         {sug.map((v) => (
                           <Button key={v.placa} size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={salvando === g.placa} onClick={() => corrigir(g.placa, v.placa)}>
@@ -120,6 +166,29 @@ export function SemVeiculoDialog({ aberto, onClose }: { aberto: boolean; onClose
             </TableBody>
           </Table>
         </div>
+        {!!q.data?.lista.length && (
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold">Correções que o sistema já aprendeu</h4>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader><TableRow><TableHead>Placa lida</TableHead><TableHead>Corrigida para</TableHead><TableHead>Como</TableHead><TableHead>Por quê</TableHead><TableHead /></TableRow></TableHeader>
+                <TableBody>{q.data.lista.map((c) => (
+                  <TableRow key={c.placa_origem} className={c.rejeitada ? "opacity-60" : ""}>
+                    <TableCell className="font-semibold">{c.placa_origem}</TableCell>
+                    <TableCell>{c.placa_correta ?? "Fora da frota"}</TableCell>
+                    <TableCell className="text-xs">
+                      {c.rejeitada ? <Badge variant="outline">Desfeita — não repete</Badge>
+                        : c.origem === "automatica" ? <Badge>Automática{c.confianca != null ? ` · ${Math.round(Number(c.confianca))}%` : ""}</Badge>
+                        : <Badge variant="secondary">Confirmada por usuário</Badge>}
+                    </TableCell>
+                    <TableCell className="max-w-md text-xs text-muted-foreground">{evid(c.evidencias).join(" ") || c.motivo || "—"}</TableCell>
+                    <TableCell>{!c.rejeitada && <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={salvando === c.placa_origem} onClick={() => desfazer(c.placa_origem)}>Desfazer</Button>}</TableCell>
+                  </TableRow>
+                ))}</TableBody>
+              </Table>
+            </div>
+          </div>
+        )}
         <p className="text-xs text-muted-foreground">{pend.length} placa(s) pendente(s). Botões com placa = sugestões da frota com 1 caractere diferente (ex.: I↔J, 4↔9). Confira antes de vincular.</p>
       </DialogContent>
     </Dialog>
