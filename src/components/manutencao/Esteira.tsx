@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { linkFoto } from "@/lib/foto-evidencia";
-import { AbrirOsDialog, useVeiculos, type OrigemSolicitacao, type VeiculoRow } from "@/components/manutencao/shared";
+import { AbrirOsDialog, usePlanos, useVeiculos, type OrigemSolicitacao, type VeiculoRow } from "@/components/manutencao/shared";
 import { colunas, diasNaEtapa, exigeMotivoMover, ordemNovaEtapa, type Etapa } from "@/lib/qr-frota";
 
 type Sol = {
@@ -168,6 +168,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
   };
   const etapaAtual = etapas.find((e) => e.id === s?.etapa_id);
   const veiculos = useVeiculos();
+  const planos = usePlanos();
   const os = useQuery({
     queryKey: ["manut-sol-os", s?.os_id],
     enabled: !!s?.os_id,
@@ -228,7 +229,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
           </div>
         )}
         <AbrirOsDialog open={!!corretiva} onOpenChange={(o) => !o && setCorretiva(null)} veiculo={corretiva?.v ?? null} sugeridos={SEM_PLANOS}
-          planos={[]} tipoInicial="corretiva" solicitacao={corretiva?.origem ?? null} onAberta={recarregar} />
+          planos={planos.data ?? []} tipoInicial="corretiva" solicitacao={corretiva?.origem ?? null} onAberta={recarregar} />
       </DialogContent>
     </Dialog>
   );
