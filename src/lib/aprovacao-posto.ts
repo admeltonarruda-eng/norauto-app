@@ -82,7 +82,7 @@ function compara(fonte: string, l: { litros: number; valor: number; km: number |
   const dl = l.litros - c.litros;
   if (Math.abs(dl) > tolLitros(l.litros)) out.push({ tipo: "litros", severidade: "alta", motivo: `Litros: fatura ${l.litros.toFixed(2)} × ${fonte} ${c.litros.toFixed(2)} (${dl > 0 ? "+" : ""}${dl.toFixed(2)} L).` });
   const dv = l.valor - c.valor_total;
-  if (Math.abs(dv) > TOL.valor) out.push({ tipo: "valor", severidade: dv > 0 ? "alta" : "media", motivo: `Valor: fatura ${brl(l.valor)} × ${fonte} ${brl(c.valor_total)} (${dv > 0 ? "+" : ""}${brl(dv)}).`, valor: dv > 0 ? r2(dv) : 0 });
+  if (Math.abs(dv) > TOL.valor) out.push({ tipo: "valor", severidade: dv > 0 ? "alta" : "baixa", motivo: `Valor: fatura ${brl(l.valor)} × ${fonte} ${brl(c.valor_total)} (${dv > 0 ? "+" : ""}${brl(dv)}).`, valor: dv > 0 ? r2(dv) : 0 });
   if (c.data !== l.data) out.push({ tipo: "data", severidade: "baixa", motivo: `Data: fatura ${fd(l.data)} × ${fonte} ${fd(c.data)}.` });
   if (ehCombustivel(l.produto) && l.km != null && c.km != null && l.km > 0 && c.km > 0 && Math.abs(l.km - c.km) > 50)
     out.push({ tipo: "km", severidade: "media", motivo: `Hodômetro: fatura ${l.km.toLocaleString("pt-BR")} km × ${fonte} ${c.km.toLocaleString("pt-BR")} km.` });
