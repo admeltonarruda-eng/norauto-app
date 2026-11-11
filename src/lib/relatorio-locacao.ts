@@ -206,9 +206,9 @@ export function filialDaUnidade(texto: string, filiais: FilialRef[]): string | n
 export function definirCampoObs(obs: string | null, campo: string, valor: string): string {
   const v = valor.replace(/;/g, ",").trim();
   const base = obs ?? "";
-  const re = new RegExp(`(^|[;—]\\s*)${campo}: [^;]*`);
-  if (re.test(base)) return base.replace(re, (_m, pre) => (v ? `${pre}${campo}: ${v}` : `${pre}${campo}: —`));
   if (!v) return base;
+  const re = new RegExp(`(^|[;—]\\s*)${campo}: [^;]*`);
+  if (re.test(base)) return base.replace(re, (_m, pre) => `${pre}${campo}: ${v}`);
   return base ? `${base}; ${campo}: ${v}` : `${campo}: ${v}`;
 }
 
