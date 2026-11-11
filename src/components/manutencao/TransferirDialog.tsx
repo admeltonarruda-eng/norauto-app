@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,8 +51,7 @@ export function TransferirDialog({ veiculo, onClose }: { veiculo: VeiculoRow | n
     setSalvando(false);
     if (error) return toast.error(error.message);
     toast.success(`${veiculo.placa} transferido para ${nome(destino)}.`);
-    qc.invalidateQueries({ queryKey: ["manut-veiculos"] });
-    qc.invalidateQueries({ queryKey: ["relatorios-frota"] });
+    invalidarVeiculos(qc);
     qc.invalidateQueries({ queryKey: ["manut-transferencias"] });
     onClose();
   };

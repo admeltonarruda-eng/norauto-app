@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Lightbulb, Link2, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -207,9 +208,7 @@ function VincularGrupo({ cliente, veiculos, contratos }: {
     setSalvando(false);
     if (error) return toast.error(error.message);
     toast.success(`${veiculos.length} veículo(s) vinculados ao contrato.`);
-    qc.invalidateQueries({ queryKey: ["relatorios-frota"] });
-    qc.invalidateQueries({ queryKey: ["manut-veiculos"] });
-    qc.invalidateQueries({ queryKey: ["visao-geral-sistema"] });
+    invalidarVeiculos(qc);
   };
   return (
     <div className="flex flex-wrap items-center gap-2 print:hidden">

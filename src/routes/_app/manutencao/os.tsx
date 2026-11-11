@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Plus, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -138,7 +139,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
       });
     } else toast.success(novo === "concluida" ? "O.S. concluída e hodômetro atualizado." : novo === "cancelada" ? "O.S. cancelada." : "Salvo.");
     qc.invalidateQueries({ queryKey: ["manut-os"] });
-    qc.invalidateQueries({ queryKey: ["manut-veiculos"] });
+    invalidarVeiculos(qc);
     if (novo) onClose();
   };
 

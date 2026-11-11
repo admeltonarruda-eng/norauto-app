@@ -68,7 +68,8 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
 
     const veiculos = new Map<string, { id: string; filial_id: string | null; km_atual: number }>();
     for (let from = 0; ; from += 1000) {
-      const { data } = await db.from("manut_veiculos").select("id,placa,filial_id,km_atual").order("id").range(from, from + 999);
+      const { data, error } = await db.from("manut_veiculos").select("id,placa,filial_id,km_atual").order("id").range(from, from + 999);
+      if (error) throw new Error(`Falha ao ler veículos: ${error.message}`);
       (data ?? []).forEach((v) => veiculos.set(placaNorm(v.placa), { id: v.id, filial_id: v.filial_id, km_atual: v.km_atual }));
       if (!data || data.length < 1000) break;
     }
@@ -105,9 +106,12 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       if (error) throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
     }
     // Hodômetro do veículo só sobe.
+    let falhasKm = 0;
     for (const [id, km] of kmMax) {
-      await db.from("manut_veiculos").update({ km_atual: km, km_atualizado_em: new Date().toISOString() }).eq("id", id).lt("km_atual", km);
+      const { error } = await db.from("manut_veiculos").update({ km_atual: km, km_atualizado_em: new Date().toISOString() }).eq("id", id).lt("km_atual", km);
+      if (error) falhasKm++;
     }
+    if (falhasKm) throw new Error(`Abastecimentos gravados, mas o hodômetro de ${falhasKm} veículo(s) não foi atualizado.`);
   } catch (e) {
     res.status = "erro";
     res.erro = e instanceof Error ? e.message : String(e);

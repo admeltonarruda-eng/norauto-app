@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fuel, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { invalidarVeiculos, kmMaximoPorVeiculo, subirKmVeiculo } from "@/lib/veiculos-cache";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -317,11 +318,12 @@ function LancarAbastecimento({ posto, turnoId, veiculos, precoPadrao }: { posto:
       motorista: f.motorista || null, origem: posto.tipo, filial_id: posto.filial_id,
     });
     if (error) return toast.error(error.message);
-    if (km != null && km > v.km_atual) await supabase.from("manut_veiculos").update({ km_atual: km, km_atualizado_em: hojeISO() }).eq("id", v.id);
-    toast.success(`${v.placa}: ${num(litros, 1)} L lançados.`);
+    const kmErro = km != null ? await subirKmVeiculo(v.id, km) : null;
+    if (kmErro) toast.warning(`Abastecimento salvo, mas o hodômetro de ${v.placa} não foi atualizado: ${kmErro.message}`);
+    else toast.success(`${v.placa}: ${num(litros, 1)} L lançados.`);
     setF({ ...f, placa: "", litros: "", km: "", valor: "", motorista: "" });
     qc.invalidateQueries({ queryKey: ["frota-abastecimentos"] });
-    qc.invalidateQueries({ queryKey: ["frota-veiculos"] });
+    invalidarVeiculos(qc);
   };
   return (
     <div className="grid grid-cols-2 gap-2 md:grid-cols-7">
@@ -540,8 +542,13 @@ function ImportarFatura({ posto, veiculos, onTotais }: { posto: Posto; veiculos:
       let existentes: { placa: string; data: string; litros: number }[] = [];
       if (datas.length) {
         const min = datas.reduce((a, b) => (a < b ? a : b)), max = datas.reduce((a, b) => (a > b ? a : b));
-        const { data } = await supabase.from("frota_abastecimentos").select("placa,data,litros").gte("data", min).lte("data", max).limit(10000);
-        existentes = (data ?? []).map((x) => ({ placa: x.placa ?? "", data: x.data, litros: Number(x.litros) }));
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await supabase.from("frota_abastecimentos").select("id,placa,data,litros")
+            .gte("data", min).lte("data", max).order("id").range(from, from + 999);
+          if (error) throw new Error(`Não foi possível conferir lançamentos já existentes: ${error.message}`);
+          existentes.push(...(data ?? []).map((x) => ({ placa: x.placa ?? "", data: x.data, litros: Number(x.litros) })));
+          if (!data || data.length < 1000) break;
+        }
       }
       setFat(r); setLinhas(prepararImportacaoFatura(r.linhas, veiculos, existentes));
     } catch (e) {
@@ -562,15 +569,14 @@ function ImportarFatura({ posto, veiculos, onTotais }: { posto: Posto; veiculos:
     if (rows.length) {
       const { error } = await supabase.from("frota_abastecimentos").insert(rows);
       if (error) { setSalvando(false); return toast.error(error.message); }
-      for (const l of ok) {
-        const v = veiculos.find((x) => x.id === l.veiculo_id);
-        if (v && l.km != null && l.km > v.km_atual) await supabase.from("manut_veiculos").update({ km_atual: l.km, km_atualizado_em: hojeISO() }).eq("id", v.id);
-      }
     }
+    let falhasKm = 0;
+    for (const [id, km] of kmMaximoPorVeiculo(ok)) if (await subirKmVeiculo(id, km)) falhasKm++;
     onTotais({ litros: fat.total_litros, valor: fat.total_valor, nf: fat.nota_fiscal });
     toast.success(`${rows.length} abastecimento(s) lançados. Totais da fatura preenchidos para conferência.`);
+    if (falhasKm) toast.warning(`Hodômetro não atualizado em ${falhasKm} veículo(s). Confira na Gestão da frota.`);
     qc.invalidateQueries({ queryKey: ["frota-abastecimentos"] });
-    qc.invalidateQueries({ queryKey: ["frota-veiculos"] });
+    invalidarVeiculos(qc);
     setSalvando(false); setAberto(false); setFat(null); setLinhas([]);
   };
 
