@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SemPermissao } from "@/components/sgg/shared";
 import { PODE_VER } from "@/components/manutencao/shared";
+import { buscaTemPlaca } from "@/lib/placa";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
 import { brl, hojeISO, inicioMes, num, useAbastecimentos, useFrotaVeiculos } from "@/components/frota/data";
@@ -207,8 +208,10 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
   const [cupomDe, setCupomDe] = useState<{ id: string; placa: string | null; data: string } | null>(null);
   const [fotosDe, setFotosDe] = useState<FotosLanc | null>(null);
   const alertasQ = useAlertas({ abastecimentoIds: analisados });
+  const [busca, setBusca] = useState("");
+  const vis = busca.trim() ? itens.filter((a) => buscaTemPlaca(a.placa, busca) || (a.motorista ?? "").toLowerCase().includes(busca.trim().toLowerCase())) : itens;
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const todos = itens.length > 0 && itens.every((a) => sel.has(a.id));
+  const todos = vis.length > 0 && vis.every((a) => sel.has(a.id));
   const rodar = async () => {
     if (!sel.size) return toast.error("Selecione ao menos um abastecimento.");
     if (sel.size > 200) return toast.error("Selecione no máximo 200 por análise.");
@@ -221,7 +224,8 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">{sel.size} selecionado(s)</span>
+        <Input className="h-8 w-56" placeholder="Buscar placa (com ou sem -) ou motorista" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <span className="text-sm text-muted-foreground">{vis.length} lançamento(s) · {sel.size} selecionado(s)</span>
         <Button size="sm" onClick={rodar} disabled={rodando || !sel.size}>{rodando ? "Analisando…" : "Verificar duplicidades e valores (IA)"}</Button>
         {sel.size > 0 && <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>Limpar seleção</Button>}
       </div>
@@ -240,9 +244,9 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
       <FotosDialog lanc={fotosDe} onClose={() => setFotosDe(null)} />
       <Card className="overflow-x-auto p-3">
         <Table>
-          <TableHeader><TableRow><TableHead><input type="checkbox" aria-label="Selecionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(itens.map((a) => a.id)))} /></TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead><TableHead /></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead><input type="checkbox" aria-label="Selecionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(vis.map((a) => a.id)))} /></TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead><TableHead /></TableRow></TableHeader>
           <TableBody>
-            {itens.map((a) => (
+            {vis.map((a) => (
               <TableRow key={a.id} className={porId.has(a.id) ? "bg-destructive/10" : ""}>
                 <TableCell><input type="checkbox" aria-label={`Selecionar ${a.placa}`} checked={sel.has(a.id)} onChange={() => toggle(a.id)} /></TableCell>
                 <TableCell className="text-xs">{new Date(a.data + "T12:00").toLocaleDateString("pt-BR")}</TableCell>
@@ -258,7 +262,7 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
                 </TableCell>
               </TableRow>
             ))}
-            {!itens.length && <TableRow><TableCell colSpan={9} className="text-sm text-muted-foreground">Sem lançamentos no mês.</TableCell></TableRow>}
+            {!vis.length && <TableRow><TableCell colSpan={9} className="text-sm text-muted-foreground">{busca ? "Nenhum lançamento com essa placa ou motorista no mês." : "Sem lançamentos no mês."}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </Card>
