@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Extrato } from "./fatura-posto";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -14,24 +15,21 @@ const num = { type: ["number", "null"] } as const;
 const str = { type: ["string", "null"] } as const;
 const SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["nota_fiscal", "periodo_inicio", "periodo_fim", "total_litros", "total_valor", "linhas"],
+  required: ["emitente_nome", "emitente_cnpj", "nota_fiscal", "periodo_inicio", "periodo_fim", "total_valor", "linhas"],
   properties: {
-    nota_fiscal: str, periodo_inicio: str, periodo_fim: str, total_litros: num, total_valor: num,
+    emitente_nome: str, emitente_cnpj: str, nota_fiscal: str, periodo_inicio: str, periodo_fim: str, total_valor: num,
     linhas: {
       type: "array",
       items: {
         type: "object", additionalProperties: false,
-        required: ["data", "placa", "litros", "valor", "km", "motorista"],
-        properties: { data: str, placa: str, litros: num, valor: num, km: num, motorista: str },
+        required: ["data", "placa", "motorista", "cupom", "produto", "litros", "preco_unitario", "valor", "km"],
+        properties: { data: str, placa: str, motorista: str, cupom: str, produto: str, litros: num, preco_unitario: num, valor: num, km: num },
       },
     },
   },
 };
 
-export type FaturaPosto = {
-  nota_fiscal: string | null; periodo_inicio: string | null; periodo_fim: string | null; total_litros: number | null; total_valor: number | null;
-  linhas: { data: string | null; placa: string | null; litros: number | null; valor: number | null; km: number | null; motorista: string | null }[];
-};
+export type FaturaPosto = Extrato;
 
 /** Lê a fatura (PDF/Excel) do posto externo e devolve os abastecimentos extraídos. Não grava nada: o usuário confere e confirma na tela. */
 export const lerFaturaPosto = createServerFn({ method: "POST" })
@@ -48,7 +46,7 @@ export const lerFaturaPosto = createServerFn({ method: "POST" })
       const response = await generateResponse({
         model: MODEL,
         instructions:
-          "Extraia fielmente a fatura/relatório de abastecimentos de um posto de combustível. Para cada abastecimento: data (AAAA-MM-DD), placa do veículo, litros, valor total em reais, km/hodômetro e motorista. Também o número da nota fiscal/fatura, período e totais de litros e valor. Use null quando o dado não existir; nunca invente nem some linhas de totais como abastecimento.",
+          "Extraia fielmente a fatura/extrato de abastecimentos de um posto de combustível. Uma linha por produto lançado (diesel, gasolina, etanol, ARLA, aditivo…): data (AAAA-MM-DD), placa do veículo, motorista, número do cupom/COO/NFe, descrição do produto, quantidade (litros), preço unitário, valor total em reais e km/hodômetro. Também o emitente (posto) com CNPJ, número da nota fiscal/fatura, período (AAAA-MM-DD) e total geral em reais. O CNPJ do emitente é o do posto, não o do cliente. Use null quando o dado não existir; nunca invente, nunca repita uma linha que aparece de novo no topo da página seguinte e nunca trate linhas de resumo/totais como abastecimento.",
         input: [{ role: "user", content }],
         reasoning: { effort: "low" },
         text: { format: { type: "json_schema", name: "fatura_posto", strict: true, schema: SCHEMA as unknown as Record<string, unknown> } },
