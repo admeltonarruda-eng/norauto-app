@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { sincronizarPlanilhaAgora } from "@/lib/abastecimento-sharepoint.functions";
+import { SemVeiculoDialog } from "@/components/abastecimento/SemVeiculo";
 
 const quando = (d: string | null) => (d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 const ROTULO: Record<string, string> = { ok: "Concluída", erro: "Erro", rodando: "Em andamento", ignorado: "Ignorada" };
@@ -19,6 +20,7 @@ export function PlanilhaSync() {
   const sync = useServerFn(sincronizarPlanilhaAgora);
   const [rodando, setRodando] = useState(false);
   const [verDetalhe, setVerDetalhe] = useState(false);
+  const [semVeiculo, setSemVeiculo] = useState(false);
   const execs = useQuery({
     queryKey: ["abast-sync-execucoes"],
     queryFn: async () => {
@@ -56,7 +58,8 @@ export function PlanilhaSync() {
       {!ult ? <p className="text-sm text-muted-foreground">Ainda não sincronizada.</p> : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span>Última: {quando(ult.concluido_em ?? ult.iniciado_em)} <Badge variant={ult.status === "erro" ? "destructive" : "secondary"}>{ROTULO[ult.status] ?? ult.status}</Badge></span>
-          {ultOk && <span className="text-muted-foreground">{ultOk.linhas_lidas} linhas lidas · {ultOk.inseridos} novos · {ultOk.atualizados} atualizados · {ultOk.ignorados} ignorados · {ultOk.sem_veiculo} sem veículo cadastrado</span>}
+          {ultOk && <span className="text-muted-foreground">{ultOk.linhas_lidas} linhas lidas · {ultOk.inseridos} novos · {ultOk.atualizados} atualizados · {ultOk.ignorados} ignorados · </span>}
+          {ultOk && <button className="text-primary underline" onClick={() => setSemVeiculo(true)}>{ultOk.sem_veiculo} sem veículo cadastrado — ver e corrigir</button>}
           {ult.status === "erro" && ult.erro && <span className="text-destructive">{ult.erro}</span>}
         </div>
       )}
@@ -82,6 +85,7 @@ export function PlanilhaSync() {
           <p className="text-xs text-muted-foreground">"Fora da planilha" = lançamentos importados antes que não estão mais na aba; eles não são apagados automaticamente.</p>
         </div>
       )}
+      <SemVeiculoDialog aberto={semVeiculo} onClose={() => setSemVeiculo(false)} />
     </Card>
   );
 }

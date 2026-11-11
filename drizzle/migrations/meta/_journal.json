@@ -78,6 +78,34 @@
       "when": 1794433680477,
       "tag": "0010_fechamento_preco_medio_e_gravacao_filiais",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794434338541,
+      "tag": "0011_relatorio_locacao_importacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794434538648,
+      "tag": "0012_placa_padrao_sem_hifen",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794434792796,
+      "tag": "0013_placa_correcoes_abastecimento",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794435042622,
+      "tag": "0014_aprovacao_pagamento_posto",
+      "breakpoints": true
     }
   ]
 }

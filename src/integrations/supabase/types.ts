@@ -2474,6 +2474,93 @@ export type Database = {
           },
         ]
       }
+      frota_fatura_aprovacoes: {
+        Row: {
+          assinado_em: string
+          assinado_por: string
+          assinante_cargo: string
+          assinante_email: string | null
+          assinante_nome: string
+          assinatura_imagem: string
+          assinatura_ip: string | null
+          assinatura_user_agent: string | null
+          codigo_verificacao: string
+          conteudo: Json
+          created_at: string
+          decisao: string
+          fatura_id: string
+          filial_id: string | null
+          hash_sha256: string
+          id: string
+          justificativa: string | null
+          valor_aprovado: number
+          valor_fatura: number
+          valor_glosa: number
+          valor_sugerido: number
+        }
+        Insert: {
+          assinado_em?: string
+          assinado_por: string
+          assinante_cargo: string
+          assinante_email?: string | null
+          assinante_nome: string
+          assinatura_imagem: string
+          assinatura_ip?: string | null
+          assinatura_user_agent?: string | null
+          codigo_verificacao: string
+          conteudo: Json
+          created_at?: string
+          decisao: string
+          fatura_id: string
+          filial_id?: string | null
+          hash_sha256: string
+          id?: string
+          justificativa?: string | null
+          valor_aprovado: number
+          valor_fatura: number
+          valor_glosa?: number
+          valor_sugerido: number
+        }
+        Update: {
+          assinado_em?: string
+          assinado_por?: string
+          assinante_cargo?: string
+          assinante_email?: string | null
+          assinante_nome?: string
+          assinatura_imagem?: string
+          assinatura_ip?: string | null
+          assinatura_user_agent?: string | null
+          codigo_verificacao?: string
+          conteudo?: Json
+          created_at?: string
+          decisao?: string
+          fatura_id?: string
+          filial_id?: string | null
+          hash_sha256?: string
+          id?: string
+          justificativa?: string | null
+          valor_aprovado?: number
+          valor_fatura?: number
+          valor_glosa?: number
+          valor_sugerido?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_fatura_aprovacoes_fatura_id_fkey"
+            columns: ["fatura_id"]
+            isOneToOne: true
+            referencedRelation: "frota_faturas_posto"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_fatura_aprovacoes_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       frota_fatura_posto_itens: {
         Row: {
           abastecimento_id: string | null
@@ -2674,6 +2761,95 @@ export type Database = {
         }
         Relationships: []
       }
+      frota_locacao_aliases: {
+        Row: {
+          cliente_cnpj: string
+          contract_id: string
+          contrato_comercial: string
+          created_at: string
+          created_by: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_cnpj: string
+          contract_id: string
+          contrato_comercial: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_cnpj?: string
+          contract_id?: string
+          contrato_comercial?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_locacao_aliases_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_locacao_importacoes: {
+        Row: {
+          arquivo_nome: string
+          created_at: string
+          data_relatorio: string | null
+          id: string
+          importado_por: string | null
+          pendencias: Json
+          qtd_atualizados: number
+          qtd_km: number
+          qtd_liberados: number
+          qtd_linhas: number
+          qtd_novos: number
+          qtd_sem_contrato: number
+          qtd_trocas: number
+          qtd_vinculados: number
+        }
+        Insert: {
+          arquivo_nome: string
+          created_at?: string
+          data_relatorio?: string | null
+          id?: string
+          importado_por?: string | null
+          pendencias?: Json
+          qtd_atualizados?: number
+          qtd_km?: number
+          qtd_liberados?: number
+          qtd_linhas?: number
+          qtd_novos?: number
+          qtd_sem_contrato?: number
+          qtd_trocas?: number
+          qtd_vinculados?: number
+        }
+        Update: {
+          arquivo_nome?: string
+          created_at?: string
+          data_relatorio?: string | null
+          id?: string
+          importado_por?: string | null
+          pendencias?: Json
+          qtd_atualizados?: number
+          qtd_km?: number
+          qtd_liberados?: number
+          qtd_linhas?: number
+          qtd_novos?: number
+          qtd_sem_contrato?: number
+          qtd_trocas?: number
+          qtd_vinculados?: number
+        }
+        Relationships: []
+      }
       frota_modelos: {
         Row: {
           aprovado_em: string | null
@@ -2740,6 +2916,33 @@ export type Database = {
           tracao?: string | null
           updated_at?: string
           versao?: string | null
+        }
+        Relationships: []
+      }
+      frota_placa_correcoes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          motivo: string | null
+          placa_correta: string | null
+          placa_origem: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          motivo?: string | null
+          placa_correta?: string | null
+          placa_origem: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          motivo?: string | null
+          placa_correta?: string | null
+          placa_origem?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -3663,6 +3866,11 @@ export type Database = {
           km_atual: number
           km_atualizado_em: string | null
           km_inicial: number
+          locacao_atualizado_em: string | null
+          locacao_cliente_cnpj: string | null
+          locacao_contrato: string | null
+          locacao_contrato_comercial: string | null
+          locacao_inicio: string | null
           modelo: string | null
           observacoes: string | null
           padrao_cattani: boolean
@@ -3687,6 +3895,11 @@ export type Database = {
           km_atual?: number
           km_atualizado_em?: string | null
           km_inicial?: number
+          locacao_atualizado_em?: string | null
+          locacao_cliente_cnpj?: string | null
+          locacao_contrato?: string | null
+          locacao_contrato_comercial?: string | null
+          locacao_inicio?: string | null
           modelo?: string | null
           observacoes?: string | null
           padrao_cattani?: boolean
@@ -3711,6 +3924,11 @@ export type Database = {
           km_atual?: number
           km_atualizado_em?: string | null
           km_inicial?: number
+          locacao_atualizado_em?: string | null
+          locacao_cliente_cnpj?: string | null
+          locacao_contrato?: string | null
+          locacao_contrato_comercial?: string | null
+          locacao_inicio?: string | null
           modelo?: string | null
           observacoes?: string | null
           padrao_cattani?: boolean
@@ -5422,6 +5640,10 @@ export type Database = {
         Args: { _contract: string; _u: string }
         Returns: boolean
       }
+      corrigir_placa_abastecimentos: {
+        Args: { _correta: string; _motivo: string; _origem: string }
+        Returns: number
+      }
       create_organization: {
         Args: { _branch_name?: string; _document?: string; _name: string }
         Returns: string
@@ -5512,6 +5734,15 @@ export type Database = {
       }
       importar_fatura_posto: {
         Args: { p_fatura: Json; p_itens: Json }
+        Returns: Json
+      }
+      importar_relatorio_locacao: {
+        Args: {
+          p_aliases: Json
+          p_import: Json
+          p_itens: Json
+          p_liberar: Json
+        }
         Returns: Json
       }
       is_master: { Args: { _u: string }; Returns: boolean }

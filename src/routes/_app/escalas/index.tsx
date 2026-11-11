@@ -11,6 +11,7 @@ import { useContratos } from "@/components/sgg/shared";
 import { ContratoFiltro, EscalaDialog, NivelBadge, TIPO_ESCALA, alertasDaEscala, horarioTexto, jornadaTexto, useEscalas, type Escala } from "@/components/escala/shared";
 import { nivelMaximo, SEMANA_CURTA, regraDoPadrao } from "@/lib/escala";
 import { norm } from "@/lib/escala-import";
+import { buscaTemPlaca } from "@/lib/placa";
 
 export const Route = createFileRoute("/_app/escalas/")({
   component: Page,
@@ -42,7 +43,7 @@ function Page() {
     [escalas.data],
   );
   const q = norm(busca);
-  const vis = linhas.filter(({ e }) => (contrato === "todos" || e.contract_id === contrato) && (!q || norm(`${e.motorista} ${e.placa ?? ""} ${e.rota ?? ""}`).includes(q)));
+  const vis = linhas.filter(({ e }) => (contrato === "todos" || e.contract_id === contrato) && (!q || buscaTemPlaca(e.placa, busca) || norm(`${e.motorista} ${e.placa ?? ""} ${e.rota ?? ""}`).includes(q)));
   const grupos = useMemo(() => {
     const m = new Map<string, typeof vis>();
     for (const l of vis) m.set(l.e.contract_id, [...(m.get(l.e.contract_id) ?? []), l]);

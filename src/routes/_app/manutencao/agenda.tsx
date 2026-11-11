@@ -10,6 +10,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { AbrirOsDialog, SituacaoBadge, useOrdens, usePlanos, useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
 import { fmtData, fmtKm, intervaloLabel, preverVeiculo } from "@/lib/manutencao";
+import { buscaTemPlaca } from "@/lib/placa";
 
 export const Route = createFileRoute("/_app/manutencao/agenda")({
   component: Page,
@@ -53,7 +54,7 @@ function Page() {
   const limite = janela === "todas" || janela === "atrasadas" ? Infinity : Number(janela);
   const q = busca.trim().toLowerCase();
   const vis = linhas
-    .filter(({ v, p }) => (plano === "todos" || p.codigo === plano) && (!q || `${v.placa} ${v.modelo ?? ""}`.toLowerCase().includes(q)))
+    .filter(({ v, p }) => (plano === "todos" || p.codigo === plano) && (!q || buscaTemPlaca(v.placa, q) || `${v.placa} ${v.modelo ?? ""}`.toLowerCase().includes(q)))
     .filter(({ p }) => janela === "atrasadas" ? p.situacao === "vencido"
       : janela === "todas" ? true
       : p.situacao !== "em_dia" || (p.faltamDias != null && p.faltamDias <= limite))

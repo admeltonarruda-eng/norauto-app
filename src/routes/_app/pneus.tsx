@@ -24,6 +24,7 @@ import { Montagem } from "@/components/pneus/Montagem";
 import { LegendaPneus, VeiculoDiagrama } from "@/components/pneus/VeiculoDiagrama";
 import { brl, hojeISO, num, useFrotaVeiculos } from "@/components/frota/data";
 import { DIAS_INSPECAO, POSICAO_LABEL, layoutSugerido, POSICOES, SULCO_LEGAL, SULCO_RECAPAGEM, cpk, kmRestante, situacaoPneu, validarDocumentoValor } from "@/lib/pneus";
+import { buscaTemPlaca } from "@/lib/placa";
 
 export const Route = createFileRoute("/_app/pneus")({
   component: Page,
@@ -354,7 +355,7 @@ function Page() {
   const cpks = ativos.map((p) => cpk(p, kmV(p))).filter((x): x is number => x != null);
   const cpkMedio = cpks.length ? cpks.reduce((s, x) => s + x, 0) / cpks.length : null;
   const b = busca.trim().toUpperCase();
-  const filtrados = lista.filter((p) => !b || p.numero_fogo.toUpperCase().includes(b) || (p.marca ?? "").toUpperCase().includes(b) || (veic.get(p.veiculo_id ?? "")?.placa ?? "").includes(b));
+  const filtrados = lista.filter((p) => !b || p.numero_fogo.toUpperCase().includes(b) || (p.marca ?? "").toUpperCase().includes(b) || buscaTemPlaca(veic.get(p.veiculo_id ?? "")?.placa, b));
   const porVeiculo = new Map<string, Pneu[]>();
   for (const p of lista) if (p.status === "montado" && p.veiculo_id) porVeiculo.set(p.veiculo_id, [...(porVeiculo.get(p.veiculo_id) ?? []), p]);
 

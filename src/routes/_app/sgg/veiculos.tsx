@@ -20,6 +20,7 @@ import { avaliar, conformidade, ehPendencia } from "@/lib/sgg-requisitos";
 import { norm } from "@/lib/sgg-import";
 import { hojeIso } from "@/lib/billing-status";
 import { useFilial } from "@/hooks/use-filial";
+import { buscaTemPlaca } from "@/lib/placa";
 
 export const Route = createFileRoute("/_app/sgg/veiculos")({
   component: Page,
@@ -68,7 +69,7 @@ function Page() {
     });
   }, [veics.data, docs.data, hoje]);
   const q = norm(busca);
-  const visiveis = linhas.filter(({ v }) => !q || norm(`${v.placa} ${v.modelo ?? ""}`).includes(q));
+  const visiveis = linhas.filter(({ v }) => !q || buscaTemPlaca(v.placa, busca) || norm(`${v.placa} ${v.modelo ?? ""}`).includes(q));
   const atual = linhas.find((l) => l.v.id === sel);
 
   if (veics.error || docs.error) return <QueryErrorCard error={veics.error ?? docs.error} onRetry={() => { veics.refetch(); docs.refetch(); }} />;

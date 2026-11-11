@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { ORIGEM_FATURA, chaveMesmoAbastecimento } from "./fatura-posto";
+import { placaCorrigida } from "./placa";
 import { ORIGEM_PLANILHA, lerBaseAbastecimento, mesmoConteudo, placaNorm, type Ignorada } from "./abastecimento-planilha";
 
 /** Planilha controle_combustivel_periodo_revisado.xlsx (SharePoint NORAUTO RENT A CAR › 01 - Manutencao › RELATÓRIO DE ABASTECIMENTO - GERAL).
@@ -74,6 +75,13 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       (data ?? []).forEach((v) => veiculos.set(placaNorm(v.placa), { id: v.id, filial_id: v.filial_id, km_atual: v.km_atual }));
       if (!data || data.length < 1000) break;
     }
+    // Placas digitadas errado na planilha, corrigidas na tela "Lançamentos sem veículo".
+    const correcoes = new Map<string, string | null>();
+    {
+      const { data, error } = await db.from("frota_placa_correcoes").select("placa_origem,placa_correta");
+      if (error) throw new Error(`Falha ao ler correções de placa: ${error.message}`);
+      (data ?? []).forEach((c) => correcoes.set(c.placa_origem, c.placa_correta));
+    }
     const existentes = new Map<string, Record<string, unknown>>();
     for (let from = 0; ; from += 1000) {
       const { data, error } = await db.from("frota_abastecimentos")
@@ -98,10 +106,11 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
     const kmMax = new Map<string, number>();
     const chaves = new Set<string>();
-    for (const l of linhas) {
+    for (const l0 of linhas) {
+      const l = { ...l0, placa: placaCorrigida(l0.placa, correcoes) };
       chaves.add(l.chave);
       const v = veiculos.get(placaNorm(l.placa)) ?? null;
-      if (!v) res.sem_veiculo++;
+      if (!v && !(correcoes.has(l.placa) && correcoes.get(l.placa) === null)) res.sem_veiculo++;
       if (v && l.km != null) kmMax.set(v.id, Math.max(kmMax.get(v.id) ?? 0, l.km));
       const atual = existentes.get(l.chave);
       if (atual && mesmoConteudo(l, atual) && (atual.veiculo_id ?? null) === (v?.id ?? null)) { res.sem_mudanca++; continue; }

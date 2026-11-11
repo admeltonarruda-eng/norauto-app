@@ -12,7 +12,7 @@ describe("planilha BASE_ABASTECIMENTO", () => {
   });
   it("lê placa, km, litros, valor, combustível e contrato da linha", () => {
     const { linhas } = lerBaseAbastecimento([CAB, linha()]);
-    expect(linhas[0]).toMatchObject({ data: "2026-03-01", placa: "TWE-3I09", km: 15242, litros: 53.18, valor_total: 313.23, combustivel: "DIESEL", contrato_ref: "AGROPALMA S/A", linha: 2 });
+    expect(linhas[0]).toMatchObject({ data: "2026-03-01", placa: "TWE3I09", km: 15242, litros: 53.18, valor_total: 313.23, combustivel: "DIESEL", contrato_ref: "AGROPALMA S/A", linha: 2 });
   });
   it("valor total vazio = litros × valor do litro", () => {
     expect(lerBaseAbastecimento([CAB, linha({ vt: "", l: 100, vl: 6.2 })]).linhas[0].valor_total).toBe(620);

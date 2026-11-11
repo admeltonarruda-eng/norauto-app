@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { linkFoto } from "@/lib/foto-evidencia";
 import { AbrirOsDialog, usePlanos, useVeiculos, type OrigemSolicitacao, type VeiculoRow } from "@/components/manutencao/shared";
 import { colunas, diasNaEtapa, exigeMotivoMover, ordemNovaEtapa, type Etapa } from "@/lib/qr-frota";
+import { buscaTemPlaca } from "@/lib/placa";
 
 type Sol = {
   id: string; numero: number; placa: string; categoria: string; descricao: string; km: number | null; foto: string | null; etapa_id: string;
@@ -51,7 +52,7 @@ export function Esteira() {
   const [gerirEtapas, setGerirEtapas] = useState(false);
   const cols = colunas(etapas.data ?? []);
   const porId = new Map((etapas.data ?? []).map((e) => [e.id, e]));
-  const filtradas = (sols.data ?? []).filter((s) => !busca || `${s.placa} ${s.numero} ${s.descricao} ${s.categoria}`.toLowerCase().includes(busca.toLowerCase()));
+  const filtradas = (sols.data ?? []).filter((s) => !busca || buscaTemPlaca(s.placa, busca) || `${s.placa} ${s.numero} ${s.descricao} ${s.categoria}`.toLowerCase().includes(busca.toLowerCase()));
 
   const executar = async (sol: Sol, para: Etapa, nota: string) => {
     const { error } = await supabase.rpc("manut_mover_solicitacao", { _id: sol.id, _etapa: para.id, _nota: nota });
