@@ -14,6 +14,7 @@ export type ItemFatura = {
   id: string; linha: number; data: string | null; placa: string | null; motorista: string | null; cupom: string | null;
   produto: string | null; categoria: string | null; litros: number | null; preco_unitario: number | null; valor: number | null;
   km: number | null; abastecimento_id: string | null;
+  placa_original?: string | null; // placa como veio na fatura, quando há correção cadastrada
 };
 export type Lancamento = {
   id: string; origem: string; placa: string | null; data: string; litros: number; valor_total: number; km: number | null;
@@ -142,6 +143,8 @@ export function analisarFaturaPosto(p: {
     } else if (!v.ativo) {
       l.inconsistencias.push({ tipo: "inativo", severidade: "alta", motivo: `Veículo ${placa} está inativo/vendido no cadastro.` });
     }
+    if (it.placa_original && normPlaca(it.placa_original) !== placa)
+      l.inconsistencias.push({ tipo: "placa_corrigida", severidade: "baixa", motivo: `Placa ${normPlaca(it.placa_original)} na fatura, corrigida para ${placa} (correção cadastrada).` });
     const dados = { litros, valor, km: it.km, data: it.data, produto: it.produto };
     if (l.planilha) l.inconsistencias.push(...compara("planilha", dados, l.planilha));
     if (l.motorista) l.inconsistencias.push(...compara("motorista", dados, l.motorista));

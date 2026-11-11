@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { analisarFaturaPosto, type ItemFatura, type Lancamento, type VeiculoRef } from "./aprovacao-posto";
 import { ehCombustivel, categoriaProduto, mesmoPosto } from "./fatura-posto";
-import { normPlaca } from "./placa";
+import { normPlaca, placaCorrigida } from "./placa";
 
 type Db = SupabaseClient<Database>;
 const addDia = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -34,14 +34,17 @@ export async function carregarFontes(sb: Db, f: { periodo_inicio: string | null;
     lancamentos.push(...(data ?? []).map((x) => ({ ...x, litros: Number(x.litros), valor_total: Number(x.valor_total) })) as Lancamento[]);
     if (!data || data.length < 1000) break;
   }
-  const placas = [...new Set(itens.map((i) => normPlaca(i.placa)).filter(Boolean))];
+  const { data: corr, error: eC } = await sb.from("frota_placa_correcoes").select("placa_origem,placa_correta");
+  if (eC) throw new Error(`Falha ao ler correções de placa: ${eC.message}`);
+  const correcoes = new Map((corr ?? []).map((c) => [c.placa_origem, c.placa_correta]));
+  const placas = [...new Set(itens.map((i) => placaCorrigida(i.placa ?? "", correcoes)).filter(Boolean))];
   const veiculos: VeiculoRef[] = [];
   for (let i = 0; i < placas.length; i += 200) {
     const { data, error } = await sb.from("manut_veiculos").select("placa,ativo,km_atual").in("placa", placas.slice(i, i + 200));
     if (error) throw new Error(`Falha ao ler a frota: ${error.message}`);
     veiculos.push(...((data ?? []) as VeiculoRef[]));
   }
-  return { lancamentos, veiculos };
+  return { lancamentos, veiculos, correcoes };
 }
 
 export function montarAnalise(d: Awaited<ReturnType<typeof carregarFatura>> & Awaited<ReturnType<typeof carregarFontes>>) {
@@ -50,7 +53,12 @@ export function montarAnalise(d: Awaited<ReturnType<typeof carregarFatura>> & Aw
   if (posto?.preco_litro) ref[ehCombustivel(posto.combustivel) ? "COMB" : categoriaProduto(posto.combustivel)] = Number(posto.preco_litro);
   const nomes = [fatura.emitente_nome, posto?.nome, posto?.fornecedor].filter((x): x is string => !!x);
   return analisarFaturaPosto({
-    fatura, itens: d.itens, lancamentos: d.lancamentos, veiculos: d.veiculos, precoReferencia: ref,
+    fatura,
+    itens: d.itens.map((i) => {
+      const c = placaCorrigida(i.placa ?? "", d.correcoes);
+      return c && c !== normPlaca(i.placa) ? { ...i, placa: c, placa_original: i.placa } : i;
+    }),
+    lancamentos: d.lancamentos, veiculos: d.veiculos, precoReferencia: ref,
     doPosto: (l) => (!!fatura.posto_id && (l as Lancamento & { posto_id?: string | null }).posto_id === fatura.posto_id) || nomes.some((n) => mesmoPosto(l.posto, n)),
   });
 }

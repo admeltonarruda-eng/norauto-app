@@ -83,3 +83,16 @@ describe("decisão do gerente geral", () => {
     expect(canonico({ b: 1, a: [1, { y: 2, x: 1 }] })).toBe(canonico({ a: [1, { x: 1, y: 2 }], b: 1 }));
   });
 });
+
+describe("placa corrigida na fatura", () => {
+  test("placa corrigida conta como da frota e fica anotada", () => {
+    const a = analisarFaturaPosto({
+      fatura,
+      itens: [it(1, "AAA1A11", "2026-10-15", 50, 400, { placa_original: "AAA-1A12" })],
+      lancamentos: [lanc("p1", "planilha_sharepoint", "AAA1A11", "2026-10-15", 50, 400)],
+      veiculos,
+    });
+    expect(a.linhas[0].status).toBe("confere");
+    expect(a.linhas[0].inconsistencias[0].tipo).toBe("placa_corrigida");
+  });
+});
