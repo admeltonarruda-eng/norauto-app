@@ -155,22 +155,21 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
       if (error) throw new Error(error.message);
       const r = data as { inseridos: number; alertas: number };
       // Hodômetro só sobe: maior km de combustível por veículo na fatura.
-      let falhasKm = 0, kmAtualizados = 0;
+      let falhasKm = 0;
       const kms = kmMaximoPorVeiculo(itens.filter((i) => ehCombustivel(i.categoria) && (i.situacao === "confere" || i.situacao === "divergente" || (i.situacao === "novo" && lancarNovos))));
-      for (const [id, km] of kms) { if (await subirKmVeiculo(id, km)) falhasKm++; else kmAtualizados++; }
+      for (const [id, km] of kms) if (await subirKmVeiculo(id, km)) falhasKm++;
       toast.success(`Fatura importada: ${resumo.confere} conferem, ${r.inseridos} lançamento(s) novo(s), ${r.alertas} alerta(s) aberto(s).`);
       if (falhasKm) toast.warning(`Hodômetro não atualizado em ${falhasKm} veículo(s).`);
       onTotais?.({ litros: Math.round(resumo.litrosComb * 100) / 100, valor: ext.total_valor ?? resumo.soma, nf: ext.nota_fiscal });
       for (const k of [["frota-abastecimentos"], [...ALERTAS_KEY], ["faturas-posto"], ["frota-posto-medicao"], ["visao-geral-sistema"]]) qc.invalidateQueries({ queryKey: k });
       invalidarVeiculos(qc);
-      void kmAtualizados;
       setAberto(false); limpar();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Falha ao importar a fatura.");
     } finally { setSalvando(false); }
   };
 
-  const visiveis: (ItemConciliado | null)[] = filtro === "so_sistema" ? [] : itens.filter((i) => filtro === "todas" || i.situacao === filtro);
+  const visiveis: ItemConciliado[] = filtro === "so_sistema" ? [] : itens.filter((i) => filtro === "todas" || i.situacao === filtro);
   const chips: { k: SituacaoFatura | "todas" | "so_sistema"; label: string; n: number }[] = [
     { k: "todas", label: "Todas", n: resumo.linhas },
     { k: "confere", label: "Conferem", n: resumo.confere },
@@ -249,7 +248,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
                 ) : (
                   <Table>
                     <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Cupom</TableHead><TableHead>Produto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
-                    <TableBody>{visiveis.slice(0, 500).map((i) => i && (
+                    <TableBody>{visiveis.slice(0, 500).map((i) => (
                       <TableRow key={i.linha} className={i.situacao === "divergente" ? "bg-destructive/5" : ""}>
                         <TableCell className="text-xs">{fd(i.data)}</TableCell>
                         <TableCell className="text-xs font-semibold">{i.placa ?? "—"}</TableCell>
