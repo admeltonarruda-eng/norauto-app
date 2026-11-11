@@ -2674,6 +2674,95 @@ export type Database = {
         }
         Relationships: []
       }
+      frota_locacao_aliases: {
+        Row: {
+          cliente_cnpj: string
+          contract_id: string
+          contrato_comercial: string
+          created_at: string
+          created_by: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_cnpj: string
+          contract_id: string
+          contrato_comercial: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_cnpj?: string
+          contract_id?: string
+          contrato_comercial?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_locacao_aliases_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_locacao_importacoes: {
+        Row: {
+          arquivo_nome: string
+          created_at: string
+          data_relatorio: string | null
+          id: string
+          importado_por: string | null
+          pendencias: Json
+          qtd_atualizados: number
+          qtd_km: number
+          qtd_liberados: number
+          qtd_linhas: number
+          qtd_novos: number
+          qtd_sem_contrato: number
+          qtd_trocas: number
+          qtd_vinculados: number
+        }
+        Insert: {
+          arquivo_nome: string
+          created_at?: string
+          data_relatorio?: string | null
+          id?: string
+          importado_por?: string | null
+          pendencias?: Json
+          qtd_atualizados?: number
+          qtd_km?: number
+          qtd_liberados?: number
+          qtd_linhas?: number
+          qtd_novos?: number
+          qtd_sem_contrato?: number
+          qtd_trocas?: number
+          qtd_vinculados?: number
+        }
+        Update: {
+          arquivo_nome?: string
+          created_at?: string
+          data_relatorio?: string | null
+          id?: string
+          importado_por?: string | null
+          pendencias?: Json
+          qtd_atualizados?: number
+          qtd_km?: number
+          qtd_liberados?: number
+          qtd_linhas?: number
+          qtd_novos?: number
+          qtd_sem_contrato?: number
+          qtd_trocas?: number
+          qtd_vinculados?: number
+        }
+        Relationships: []
+      }
       frota_modelos: {
         Row: {
           aprovado_em: string | null
@@ -3663,6 +3752,11 @@ export type Database = {
           km_atual: number
           km_atualizado_em: string | null
           km_inicial: number
+          locacao_atualizado_em: string | null
+          locacao_cliente_cnpj: string | null
+          locacao_contrato: string | null
+          locacao_contrato_comercial: string | null
+          locacao_inicio: string | null
           modelo: string | null
           observacoes: string | null
           padrao_cattani: boolean
@@ -3687,6 +3781,11 @@ export type Database = {
           km_atual?: number
           km_atualizado_em?: string | null
           km_inicial?: number
+          locacao_atualizado_em?: string | null
+          locacao_cliente_cnpj?: string | null
+          locacao_contrato?: string | null
+          locacao_contrato_comercial?: string | null
+          locacao_inicio?: string | null
           modelo?: string | null
           observacoes?: string | null
           padrao_cattani?: boolean
@@ -3711,6 +3810,11 @@ export type Database = {
           km_atual?: number
           km_atualizado_em?: string | null
           km_inicial?: number
+          locacao_atualizado_em?: string | null
+          locacao_cliente_cnpj?: string | null
+          locacao_contrato?: string | null
+          locacao_contrato_comercial?: string | null
+          locacao_inicio?: string | null
           modelo?: string | null
           observacoes?: string | null
           padrao_cattani?: boolean
@@ -5512,6 +5616,15 @@ export type Database = {
       }
       importar_fatura_posto: {
         Args: { p_fatura: Json; p_itens: Json }
+        Returns: Json
+      }
+      importar_relatorio_locacao: {
+        Args: {
+          p_aliases: Json
+          p_import: Json
+          p_itens: Json
+          p_liberar: Json
+        }
         Returns: Json
       }
       is_master: { Args: { _u: string }; Returns: boolean }
