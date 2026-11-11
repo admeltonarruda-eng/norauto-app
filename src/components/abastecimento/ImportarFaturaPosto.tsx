@@ -118,11 +118,13 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
     if (!ext?.emitente_nome) return toast.error("A fatura não informa o nome do posto.");
     if (!filialFatura) return toast.error("Escolha uma filial no topo da tela.");
     const comb = itens.filter((i) => ehCombustivel(i.categoria));
-    const { data, error } = await supabase.from("frota_postos").insert({
-      nome: ext.emitente_nome.slice(0, 120), tipo: "externo", filial_id: filialFatura, fornecedor: ext.emitente_nome.slice(0, 120),
+    // Id gerado aqui: o posto pode ser de uma filial diferente da escolhida no topo, e aí não volta na leitura após gravar.
+    const data = { id: crypto.randomUUID() };
+    const { error } = await supabase.from("frota_postos").insert({
+      id: data.id, nome: ext.emitente_nome.slice(0, 120), tipo: "externo", filial_id: filialFatura, fornecedor: ext.emitente_nome.slice(0, 120),
       cnpj: ext.emitente_cnpj, combustivel: moda(comb.map((i) => i.categoria)) ?? "DIESEL",
       preco_litro: moda(comb.map((i) => i.preco_unitario).filter((p): p is number => p != null)),
-    }).select("id").single();
+    });
     if (error) return toast.error(error.message);
     await qc.invalidateQueries({ queryKey: ["frota-postos"] });
     setPostoId(data.id);

@@ -2954,6 +2954,7 @@ export type Database = {
           litros_sistema: number
           nota_fiscal: string | null
           observacoes: string | null
+          periodo_fim: string | null
           posto_id: string
           status: string
           valor_fornecedor: number | null
@@ -2970,6 +2971,7 @@ export type Database = {
           litros_sistema?: number
           nota_fiscal?: string | null
           observacoes?: string | null
+          periodo_fim?: string | null
           posto_id: string
           status?: string
           valor_fornecedor?: number | null
@@ -2986,6 +2988,7 @@ export type Database = {
           litros_sistema?: number
           nota_fiscal?: string | null
           observacoes?: string | null
+          periodo_fim?: string | null
           posto_id?: string
           status?: string
           valor_fornecedor?: number | null
@@ -3093,6 +3096,7 @@ export type Database = {
           fornecedor: string | null
           id: string
           nome: string
+          periodicidade_fechamento: string
           preco_litro: number | null
           tipo: string
           vigencia_fim: string | null
@@ -3110,6 +3114,7 @@ export type Database = {
           fornecedor?: string | null
           id?: string
           nome: string
+          periodicidade_fechamento?: string
           preco_litro?: number | null
           tipo: string
           vigencia_fim?: string | null
@@ -3127,6 +3132,7 @@ export type Database = {
           fornecedor?: string | null
           id?: string
           nome?: string
+          periodicidade_fechamento?: string
           preco_litro?: number | null
           tipo?: string
           vigencia_fim?: string | null
