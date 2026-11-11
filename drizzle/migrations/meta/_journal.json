@@ -71,6 +71,13 @@
       "when": 1794432082729,
       "tag": "0009_fatura_posto_conciliacao",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794433680477,
+      "tag": "0010_fechamento_preco_medio_e_gravacao_filiais",
+      "breakpoints": true
     }
   ]
 }
