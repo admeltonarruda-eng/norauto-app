@@ -6,3 +6,12 @@ export function GateFallback() {
     </div>
   );
 }
+
+/** Mesma tela, com nomes próprios: cada opção da rota usa um componente diferente (exigência da divisão de código). */
+export function GatePendingFallback() {
+  return <GateFallback />;
+}
+
+export function GateErrorFallback() {
+  return <GateFallback />;
+}
