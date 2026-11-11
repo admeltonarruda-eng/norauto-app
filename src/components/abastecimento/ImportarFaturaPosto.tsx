@@ -15,6 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useFiliais, useFilial } from "@/hooks/use-filial";
 import { readBmFile } from "@/lib/bm-file-reader";
 import { lerFaturaPosto } from "@/lib/fatura-posto.functions";
+import { autoCorrigirPlacasAgora } from "@/lib/placa-autocorrecao.functions";
+import { placaCorrigida } from "@/lib/placa";
 import {
   conciliarFatura, ehCombustivel, kmParaLancar, lerExtratoTexto, normPlaca, resumoConciliacao, soNoSistema,
   type Existente, type Extrato, type ItemConciliado, type SituacaoFatura,
@@ -67,6 +69,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
 }) {
   const qc = useQueryClient();
   const ler = useServerFn(lerFaturaPosto);
+  const autoCorrigir = useServerFn(autoCorrigirPlacasAgora);
   const filiais = useFiliais();
   const { ativa, permitidas } = useFilial();
   const [aberto, setAberto] = useState(false);
@@ -102,6 +105,17 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
         const r = await ler({ data: { fileName: file.name, text: c.text, images: c.images } });
         e = { ...r, linhas: r.linhas.map((l) => ({ ...l, placa: l.placa ? normPlaca(l.placa) : null })) };
       }
+      // Placas que o sistema já aprendeu a corrigir (digitação do posto/planilha).
+      const { data: corr } = await supabase.from("frota_placa_correcoes").select("placa_origem,placa_correta").eq("rejeitada", false);
+      const mapa = new Map((corr ?? []).map((c) => [c.placa_origem, c.placa_correta]));
+      let corrigidas = 0;
+      e = { ...e, linhas: e.linhas.map((l) => {
+        if (!l.placa) return l;
+        const c = placaCorrigida(l.placa, mapa);
+        if (c !== normPlaca(l.placa)) corrigidas++;
+        return { ...l, placa: c };
+      }) };
+      if (corrigidas) toast.info(`${corrigidas} placa(s) da fatura corrigida(s) com o que o sistema já aprendeu.`);
       const datas = e.linhas.map((l) => l.data).filter((d): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
       if (!datas.length) throw new Error("Não encontrei abastecimentos com data nesse arquivo.");
       setExistentes(await carregarExistentes(datas[0], datas[datas.length - 1]));
@@ -162,6 +176,12 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
       for (const [id, km] of kms) if (await subirKmVeiculo(id, km)) falhasKm++;
       toast.success(`Fatura importada: ${resumo.confere} conferem, ${r.inseridos} lançamento(s) novo(s), ${r.alertas} alerta(s) aberto(s).`);
       if (falhasKm) toast.warning(`Hodômetro não atualizado em ${falhasKm} veículo(s).`);
+      if (resumo.sem_veiculo) {
+        try {
+          const ac = await autoCorrigir();
+          if (ac.corrigidas.length) toast.success(`Placas corrigidas automaticamente: ${ac.corrigidas.map((c) => `${c.origem} → ${c.correta}`).join(", ")}.`);
+        } catch (err) { console.error(err); }
+      }
       onTotais?.({ litros: Math.round(resumo.litrosComb * 100) / 100, valor: ext.total_valor ?? resumo.soma, nf: ext.nota_fiscal });
       for (const k of [["frota-abastecimentos"], [...ALERTAS_KEY], ["faturas-posto"], ["frota-posto-medicao"], ["visao-geral-sistema"]]) qc.invalidateQueries({ queryKey: k });
       invalidarVeiculos(qc);
