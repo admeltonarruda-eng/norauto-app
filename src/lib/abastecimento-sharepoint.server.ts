@@ -16,7 +16,7 @@ const BLOCO = 1000;
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
   status: "ok" | "erro" | "ignorado"; linhas_lidas: number; inseridos: number; atualizados: number; sem_mudanca: number;
-  ignorados: number; fora_da_planilha: number; sem_veiculo: number; erro?: string;
+  ignorados: number; fora_da_planilha: number; sem_veiculo: number; placas_corrigidas?: number; erro?: string;
 };
 
 async function graph<T>(path: string): Promise<T> {
@@ -78,7 +78,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     // Placas digitadas errado na planilha, corrigidas na tela "Lançamentos sem veículo".
     const correcoes = new Map<string, string | null>();
     {
-      const { data, error } = await db.from("frota_placa_correcoes").select("placa_origem,placa_correta");
+      const { data, error } = await db.from("frota_placa_correcoes").select("placa_origem,placa_correta").eq("rejeitada", false);
       if (error) throw new Error(`Falha ao ler correções de placa: ${error.message}`);
       (data ?? []).forEach((c) => correcoes.set(c.placa_origem, c.placa_correta));
     }
@@ -116,7 +116,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       if (atual && mesmoConteudo(l, atual) && (atual.veiculo_id ?? null) === (v?.id ?? null)) { res.sem_mudanca++; continue; }
       if (atual) res.atualizados++; else res.inseridos++;
       const row = {
-        origem: ORIGEM_PLANILHA, origem_id: l.chave, data: l.data, placa: l.placa, motorista: l.motorista, km: l.km, litros: l.litros,
+        origem: ORIGEM_PLANILHA, origem_id: l.chave, data: l.data, placa: l.placa, placa_lida: l.placa !== l0.placa ? l0.placa : null, motorista: l.motorista, km: l.km, litros: l.litros,
         valor_total: l.valor_total, combustivel: l.combustivel, posto: l.posto, contrato_ref: l.contrato_ref, nf_numero: l.nf_numero, local_ref: l.local_ref,
         veiculo_id: v?.id ?? null, filial_id: v?.filial_id ?? null,
       };
@@ -141,6 +141,15 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       if (error) falhasKm++;
     }
     if (falhasKm) throw new Error(`Abastecimentos gravados, mas o hodômetro de ${falhasKm} veículo(s) não foi atualizado.`);
+    // Aprendizado: placas novas digitadas errado são corrigidas sozinhas quando o histórico do veículo comprova.
+    try {
+      const { autoCorrigirPlacas } = await import("./placa-autocorrecao.server");
+      const ac = await autoCorrigirPlacas(db, usuario);
+      res.placas_corrigidas = ac.corrigidas.length;
+      res.sem_veiculo = Math.max(0, res.sem_veiculo - ac.corrigidas.reduce((s, c) => s + c.lancamentos, 0));
+    } catch (e) {
+      console.error("autoCorrigirPlacas", e);
+    }
   } catch (e) {
     res.status = "erro";
     res.erro = e instanceof Error ? e.message : String(e);
