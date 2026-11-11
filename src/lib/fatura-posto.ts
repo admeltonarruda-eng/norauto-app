@@ -156,7 +156,7 @@ export function diferencas(l: LinhaExtrato & { categoria: Categoria }, e: Existe
 /** Classifica cada linha da fatura contra os lançamentos já existentes.
  *  1ª passada: mesma placa, data, produto e litros (±0,05 L) ou mesmo cupom → mesmo abastecimento.
  *  2ª passada: mesma placa, produto e data → o mais próximo em litros; ou ±1 dia com os mesmos litros.
- *  Sem par → "novo" (falta no sistema). Cada lançamento do sistema casa com no máximo uma linha. */
+ *  Sem par → "novo" (falta no sistema) ou "sem_veiculo" se a placa não está na frota. Cada lançamento do sistema casa com no máximo uma linha. */
 export function conciliarFatura(
   ext: Pick<Extrato, "linhas" | "emitente_cnpj" | "emitente_nome">,
   veiculos: VeiculoFatura[],
@@ -175,7 +175,6 @@ export function conciliarFatura(
     const v = porPlaca.get(normPlaca(l.placa)) ?? null;
     const base: ItemConciliado = { ...l, linha: i + 1, categoria, situacao: "novo", veiculo_id: v?.id ?? null, placa_frota: v?.placa ?? null, filial_id: v?.filial_id ?? null, abastecimento_id: null, sistema: null, diferencas: [], origem_id: null };
     if (!l.data || !/^\d{4}-\d{2}-\d{2}$/.test(l.data) || !l.placa || !(Number(l.litros) > 0)) return { ...base, situacao: "incompleta" };
-    if (!v) return { ...base, situacao: "sem_veiculo" };
     const chave = origemIdFatura(ext.emitente_cnpj, l, categoria);
     if (vistos.has(chave)) return { ...base, situacao: "duplicada_fatura" };
     vistos.add(chave);
@@ -204,6 +203,8 @@ export function conciliarFatura(
     const c = mesmoDia[0] ?? candidatos(it, 1).find((e) => Math.abs(Number(e.litros) - Number(it.litros)) <= TOL_FATURA.litros);
     if (c) casar(it, c);
   }
+  // Sem par no sistema e placa fora da frota: não dá para lançar.
+  for (const it of abertos()) if (!it.veiculo_id) it.situacao = "sem_veiculo";
   return itens;
 }
 
