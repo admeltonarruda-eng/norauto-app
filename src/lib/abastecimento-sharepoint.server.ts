@@ -155,7 +155,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     res.erro = e instanceof Error ? e.message : String(e);
     console.error("sincronizarPlanilhaAbastecimento", e);
   } finally {
-    const { status, erro, ...cont } = res;
+    const { status, erro, placas_corrigidas: _pc, ...cont } = res;
     if (exec) await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString() }).eq("id", exec.id);
     await db.from("automation_locks").update({ locked_until: new Date().toISOString(), last_run_at: new Date().toISOString(), last_result: res as never }).eq("name", LOCK);
   }
