@@ -19,13 +19,15 @@ const TOM = {
  * Desenho do veículo visto de cima, com cada pneu na sua posição (eixos, lado esquerdo/direito, interno/externo e estepe).
  * Cores: verde = bom, amarelo = recapar, vermelho = crítico, tracejado = posição vazia.
  */
-export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClick, selecionado, rotulo, tamanho = "md" }: {
+export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClick, selecionado, rotulo, tamanho = "md", podeMontar = true }: {
   layout: Layout;
   pneuEm: (pos: string) => P | undefined;
   onClick?: (pos: string, pneu: P | undefined) => void;
   selecionado?: string | null;
   rotulo?: string;
   tamanho?: keyof typeof TAM;
+  /** Posições vazias aceitam clique (montar / destino de rodízio). */
+  podeMontar?: boolean;
 }) {
   const t = TAM[tamanho];
   const lado = Math.max(...layout.eixos.map((e) => Math.max(e.esquerdo.length, e.direito.length)));
@@ -38,7 +40,7 @@ export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClic
     const p = pneuEm(pos);
     const tom = p ? TOM[situacaoPneu(p)] : null;
     const sel = selecionado === pos;
-    const clicavel = !!onClick && (!!p || true);
+    const clicavel = !!onClick && (!!p || podeMontar);
     const titulo = `${POSICAO_LABEL[pos] ?? pos}${p ? ` — ${p.numero_fogo} · ${num(p.sulco_atual, 1)} mm${p.marca ? ` · ${p.marca}` : ""}${p.medida ? ` ${p.medida}` : ""}` : " — vazio"}`;
     return (
       <button type="button" title={titulo} aria-label={titulo} disabled={!clicavel} onClick={() => onClick?.(pos, p)}
@@ -55,7 +57,7 @@ export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClic
             <span className={`relative font-bold ${t.fogo} ${tom?.texto}`}>{p.numero_fogo}</span>
             <span className={`relative flex items-center gap-0.5 ${t.sub}`}><span className={`h-1.5 w-1.5 rounded-full ${tom?.ponto}`} />{num(p.sulco_atual, 1)} mm</span>
           </>
-        ) : <span className={`relative ${t.sub}`}>{onClick ? "+ montar" : "vazio"}</span>}
+        ) : <span className={`relative ${t.sub}`}>{clicavel ? "+ montar" : "vazio"}</span>}
       </button>
     );
   };
