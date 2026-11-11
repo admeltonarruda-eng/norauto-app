@@ -16,6 +16,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { SemPermissao, useContratos } from "@/components/sgg/shared";
 import { PODE_VER, VeiculoDialog, type VeiculoRow } from "@/components/manutencao/shared";
 import { TransferirDialog } from "@/components/manutencao/TransferirDialog";
+import { ImportarRelatorioLocacao } from "@/components/frota/ImportarRelatorioLocacao";
 import { useAuth } from "@/hooks/use-auth";
 import { useFiliais } from "@/hooks/use-filial";
 import { textoNorauto } from "@/lib/manutencao";
@@ -90,6 +91,7 @@ function Page() {
           <TabsTrigger value="alocacao">Alocação por contrato</TabsTrigger>
           <TabsTrigger value="transferencias">Transferências</TabsTrigger>
           <TabsTrigger value="economia">Custo × receita</TabsTrigger>
+          <TabsTrigger value="locadora">Importar relatório da locadora</TabsTrigger>
         </TabsList>
 
         <TabsContent value="painel" className="space-y-4">
@@ -131,6 +133,10 @@ function Page() {
 
         <TabsContent value="transferencias">
           <Transferencias nomeFilial={nomeFilial} />
+        </TabsContent>
+
+        <TabsContent value="locadora">
+          <ImportarRelatorioLocacao />
         </TabsContent>
 
         <TabsContent value="economia">
