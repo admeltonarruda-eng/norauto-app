@@ -43,6 +43,13 @@
       "when": 1794394968227,
       "tag": "0005_manut_corretiva_lavagem_agenda",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794408553963,
+      "tag": "0006_harden_function_execute_grants",
+      "breakpoints": true
     }
   ]
 }
