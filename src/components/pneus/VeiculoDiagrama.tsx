@@ -98,7 +98,7 @@ export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClic
             <div className="flex justify-between pt-1.5"><span className="h-1.5 w-5 rounded-full bg-warning shadow-sm" /><span className="h-1.5 w-5 rounded-full bg-warning shadow-sm" /></div>
           </Faixa>
           <Eixo e={frente} />
-          <Faixa h={t.para}><div className="mx-1 h-full rounded-b-sm rounded-t-[16px] bg-primary/25" /></Faixa>
+          <Faixa h={t.para}><div className="mx-1 h-full rounded-b-sm rounded-t-[16px] bg-gradient-to-b from-primary/35 to-primary/15" /></Faixa>
           <Faixa h={t.teto}>
             <div className="flex h-full items-center justify-center rounded-md border border-primary/15 bg-card/70">
               {rotulo && <span className={`rounded border border-primary/30 bg-card px-1 font-bold tracking-wide text-primary ${t.sub}`}>{rotulo}</span>}
@@ -112,7 +112,7 @@ export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClic
               </div>
             </Faixa>
           ) : (
-            <Faixa h={Math.round(t.para * 0.6)}><div className="mx-2 h-full rounded-b-[12px] rounded-t-sm bg-primary/25" /></Faixa>
+            <Faixa h={Math.round(t.para * 0.6)}><div className="mx-2 h-full rounded-b-[12px] rounded-t-sm bg-gradient-to-t from-primary/35 to-primary/15" /></Faixa>
           )}
           {traseiros.map((e, i) => (
             <div key={e.nome} style={{ marginTop: i ? t.gap * 4 : 0 }}><Eixo e={e} tracao={pesado && i === 0} /></div>
