@@ -3030,6 +3030,8 @@ export type Database = {
       manut_os: {
         Row: {
           aberta_em: string
+          categoria: string | null
+          causa: string | null
           concluida_em: string | null
           created_at: string
           created_by: string | null
@@ -3042,6 +3044,8 @@ export type Database = {
           numero: number
           observacoes: string | null
           planos: string[]
+          prioridade: string
+          proximas: Json | null
           status: string
           tipo: string
           updated_at: string
@@ -3049,6 +3053,8 @@ export type Database = {
         }
         Insert: {
           aberta_em?: string
+          categoria?: string | null
+          causa?: string | null
           concluida_em?: string | null
           created_at?: string
           created_by?: string | null
@@ -3061,6 +3067,8 @@ export type Database = {
           numero?: never
           observacoes?: string | null
           planos?: string[]
+          prioridade?: string
+          proximas?: Json | null
           status?: string
           tipo?: string
           updated_at?: string
@@ -3068,6 +3076,8 @@ export type Database = {
         }
         Update: {
           aberta_em?: string
+          categoria?: string | null
+          causa?: string | null
           concluida_em?: string | null
           created_at?: string
           created_by?: string | null
@@ -3080,6 +3090,8 @@ export type Database = {
           numero?: never
           observacoes?: string | null
           planos?: string[]
+          prioridade?: string
+          proximas?: Json | null
           status?: string
           tipo?: string
           updated_at?: string
@@ -3186,6 +3198,7 @@ export type Database = {
           created_at: string
           fonte: string | null
           id: string
+          intervalo_dias: number | null
           intervalo_km: number | null
           intervalo_meses: number | null
           nome: string
@@ -3203,6 +3216,7 @@ export type Database = {
           created_at?: string
           fonte?: string | null
           id?: string
+          intervalo_dias?: number | null
           intervalo_km?: number | null
           intervalo_meses?: number | null
           nome: string
@@ -3220,6 +3234,7 @@ export type Database = {
           created_at?: string
           fonte?: string | null
           id?: string
+          intervalo_dias?: number | null
           intervalo_km?: number | null
           intervalo_meses?: number | null
           nome?: string
