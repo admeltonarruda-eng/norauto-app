@@ -100,7 +100,8 @@ function Page() {
               </TableCell>
             </TableRow>
           ))}
-          {!vis.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">Nenhuma preventiva nesse período.</TableCell></TableRow>}
+          {!vis.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">
+            {veiculos.isLoading || planos.isLoading || ordens.isLoading ? "Carregando a agenda…" : "Nenhuma preventiva nesse período."}</TableCell></TableRow>}
         </TableBody>
       </Table>
       {vis.length > 500 && <p className="text-xs text-muted-foreground">Mostrando 500 de {vis.length}. Use os filtros para refinar.</p>}
