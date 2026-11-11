@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { preverPlano, planosParaOs, preverVeiculo, planoAplica, addMeses, intervaloLabel } from "./manutencao";
+import { preverPlano, planosParaOs, preverVeiculo, planoAplica, addMeses, intervaloLabel, agendarProximas, agendamentoLabel } from "./manutencao";
 
 const P = (codigo, intervalo_km, extra = {}) => ({ codigo, nome: codigo, intervalo_km, intervalo_meses: null, unica_vez: false, condicao: "todos", abre_junto_com: null, ativo: true, ...extra });
 const MA = P("MA", 10000, { unica_vez: true, condicao: "zero_km" });
@@ -113,5 +113,47 @@ describe("prazo por tempo escolhido no veículo", () => {
   test("km do plano continua gerando alerta", () => {
     const p = preverPlano(OLEO, VV({ km_atual: 20500, data_entrada: "2026-10-01", intervalo_meses: 12 }), [], 2000, HOJE2);
     expect(p.situacao).toBe("vencido");
+  });
+});
+
+describe("lavagem a cada 30 dias", () => {
+  const LAV = { codigo: "LAV", nome: "Lavagem", intervalo_km: null, intervalo_meses: null, intervalo_dias: 30, unica_vez: false, condicao: "todos", abre_junto_com: null, ativo: true };
+  const VL = (x = {}) => ({ km_inicial: 0, km_atual: 1000, zero_km: false, cambio: "mineral", acessibilidade: false, padrao_cattani: false, data_entrada: "2026-10-01", ...x });
+  test("vence 30 dias após a última lavagem", () => {
+    const h = [{ status: "concluida", km_fechamento: 900, concluida_em: "2026-11-01T10:00:00Z", planos: ["LAV"] }];
+    const p = preverPlano(LAV, VL(), h, 2000, "2026-11-05");
+    expect(p.proximaData).toBe("2026-12-01");
+    expect(p.proximoKm).toBeNull();
+    expect(p.situacao).toBe("em_dia");
+  });
+  test("avisa 7 dias antes e vence no dia", () => {
+    expect(preverPlano(LAV, VL(), [], 2000, "2026-10-24").situacao).toBe("proximo");
+    expect(preverPlano(LAV, VL(), [], 2000, "2026-10-23").situacao).toBe("em_dia");
+    expect(preverPlano(LAV, VL(), [], 2000, "2026-10-31").situacao).toBe("vencido");
+  });
+  test("prazo de 6/12 meses do veículo não muda a lavagem", () => {
+    expect(preverPlano(LAV, VL({ intervalo_meses: 12 }), [], 2000, "2026-10-05").proximaData).toBe("2026-10-31");
+  });
+  test("intervaloLabel em dias", () => {
+    expect(intervaloLabel(LAV)).toBe("A cada 30 dias");
+  });
+});
+
+describe("agendar próxima preventiva ao concluir a O.S.", () => {
+  const M1T = { codigo: "M1", nome: "M1", intervalo_km: 25000, intervalo_meses: 12, unica_vez: false, condicao: "todos", abre_junto_com: null, ativo: true };
+  const MAu = { codigo: "MA", nome: "MA", intervalo_km: 10000, intervalo_meses: null, unica_vez: true, condicao: "todos", abre_junto_com: null, ativo: true };
+  const VA = { km_inicial: 0, km_atual: 24000, zero_km: true, cambio: "mineral", acessibilidade: false, padrao_cattani: false, data_entrada: "2025-12-01" };
+  test("próximo M1 = km do encerramento + 25.000 ou 12 meses após a conclusão", () => {
+    const ag = agendarProximas([M1T], VA, [], { planos: ["M1"], km_fechamento: 25300, concluida_em: "2026-11-11T12:00:00Z" });
+    expect(ag).toEqual([{ codigo: "M1", nome: "M1", proximoKm: 50300, proximaData: "2027-11-11" }]);
+    expect(agendamentoLabel(ag[0])).toBe("50.300 km ou 11/11/2027");
+  });
+  test("lavagem concluída agenda a próxima em 30 dias", () => {
+    const LAV = { codigo: "LAV", nome: "Lavagem", intervalo_km: null, intervalo_meses: null, intervalo_dias: 30, unica_vez: false, condicao: "todos", abre_junto_com: null, ativo: true };
+    const ag = agendarProximas([LAV], VA, [], { planos: ["LAV"], km_fechamento: 24100, concluida_em: "2026-11-11T12:00:00Z" });
+    expect(ag[0].proximaData).toBe("2026-12-11");
+  });
+  test("plano de uma única vez não agenda nova data; planos fora da O.S. ficam de fora", () => {
+    expect(agendarProximas([MAu, M1T], VA, [], { planos: ["MA"], km_fechamento: 10100, concluida_em: "2026-11-11T12:00:00Z" })).toEqual([]);
   });
 });

@@ -12,6 +12,8 @@ export type Plano = {
   nome: string;
   intervalo_km: number | null;
   intervalo_meses: number | null;
+  /** Prazo em dias (ex.: lavagem a cada 30 dias); quando preenchido, o prazo do veículo não se aplica. */
+  intervalo_dias?: number | null;
   unica_vez: boolean;
   condicao: Condicao;
   abre_junto_com: string | null;
@@ -78,6 +80,17 @@ export function addMeses(iso: string, meses: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+export function addDias(iso: string, dias: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Antecedência do alerta "próximo" para prazos em dias: 1/4 do prazo, até 30 dias (lavagem de 30 dias → 7 dias). */
+export function toleranciaDias(dias: number): number {
+  return Math.min(TOLERANCIA_PADRAO_DIAS, Math.max(1, Math.floor(dias / 4)));
+}
+
 export function diffDias(de: string, ate: string): number {
   return Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86400000);
 }
@@ -133,14 +146,17 @@ export function preverPlano(
   let proximaData: string | null = null;
   let faltamDias: number | null = null;
   let sitTempo: SituacaoPlano | null = null;
-  // Prazo do veículo (6/12 meses) vale para planos recorrentes; senão usa o prazo do próprio plano.
-  const meses = !plano.unica_vez && v.intervalo_meses ? v.intervalo_meses : plano.intervalo_meses;
-  if (meses != null && !(plano.unica_vez && ultimaData != null)) {
+  // Prazo em dias do plano (lavagem) prevalece; senão o prazo do veículo (6/12 meses) vale para
+  // planos recorrentes; senão o prazo em meses do próprio plano.
+  const dias = plano.intervalo_dias ?? null;
+  const meses = dias != null ? null : !plano.unica_vez && v.intervalo_meses ? v.intervalo_meses : plano.intervalo_meses;
+  if ((dias != null || meses != null) && !(plano.unica_vez && ultimaData != null)) {
     const base = ultimaData ?? v.data_entrada ?? null;
     if (base) {
-      proximaData = addMeses(base, meses);
+      proximaData = dias != null ? addDias(base, dias) : addMeses(base, meses!);
       faltamDias = diffDias(hoje, proximaData);
-      sitTempo = faltamDias <= 0 ? "vencido" : faltamDias <= TOLERANCIA_PADRAO_DIAS ? "proximo" : "em_dia";
+      const tol = dias != null ? toleranciaDias(dias) : TOLERANCIA_PADRAO_DIAS;
+      sitTempo = faltamDias <= 0 ? "vencido" : faltamDias <= tol ? "proximo" : "em_dia";
     }
   }
 
@@ -205,6 +221,51 @@ export function intervaloLabel(p: Plano): string {
   const partes: string[] = [];
   if (p.intervalo_km != null) partes.push(fmtKm(p.intervalo_km));
   if (p.intervalo_meses != null) partes.push(`${p.intervalo_meses} ${p.intervalo_meses === 1 ? "mês" : "meses"}`);
+  if (p.intervalo_dias != null) partes.push(`${p.intervalo_dias} ${p.intervalo_dias === 1 ? "dia" : "dias"}`);
   const texto = partes.join(" ou ");
   return p.unica_vez ? `Uma vez: ${texto}` : `A cada ${texto}`;
 }
+
+
+/** Próxima preventiva agendada no encerramento de uma O.S. */
+export type Agendamento = { codigo: string; nome: string; proximoKm: number | null; proximaData: string | null };
+
+/**
+ * Ao concluir uma O.S. preventiva, agenda a próxima execução de cada plano feito nela
+ * (km e/ou prazo, o que vier primeiro), já contando esta O.S. como a última execução.
+ * Planos de uma única vez (MA) não geram nova data.
+ */
+export function agendarProximas(
+  planos: Plano[],
+  v: VeiculoManut,
+  historico: OsHistorico[],
+  os: { planos: string[]; km_fechamento: number; concluida_em: string },
+): Agendamento[] {
+  const hist: OsHistorico[] = [...historico, { status: "concluida", km_fechamento: os.km_fechamento, concluida_em: os.concluida_em, planos: os.planos }];
+  const veic = { ...v, km_atual: Math.max(v.km_atual, os.km_fechamento) };
+  const hoje = os.concluida_em.slice(0, 10);
+  return planos
+    .filter((p) => os.planos.includes(p.codigo))
+    .map((p) => {
+      const prev = preverPlano(p, veic, hist, TOLERANCIA_PADRAO_KM, hoje);
+      return { codigo: p.codigo, nome: p.nome, proximoKm: prev.proximoKm, proximaData: prev.proximaData };
+    })
+    .filter((a) => a.proximoKm != null || a.proximaData != null);
+}
+
+/** "75.300 km ou 10/05/2027" */
+export function agendamentoLabel(a: Pick<Agendamento, "proximoKm" | "proximaData">): string {
+  return [a.proximoKm != null ? fmtKm(a.proximoKm) : null, a.proximaData ? fmtData(a.proximaData) : null].filter(Boolean).join(" ou ") || "—";
+}
+
+export const CATEGORIAS_CORRETIVA = [
+  "Motor", "Câmbio / transmissão", "Freios", "Suspensão / direção", "Elétrica", "Ar-condicionado",
+  "Pneus / rodas", "Carroceria / vidros", "Acessibilidade", "Arrefecimento", "Outro",
+] as const;
+
+export const CAUSAS_CORRETIVA: Record<string, string> = {
+  falha: "Falha / defeito", quebra: "Quebra em operação", desgaste: "Desgaste prematuro",
+  acidente: "Acidente / avaria", mau_uso: "Mau uso", outro: "Outro",
+};
+
+export const PRIORIDADE_LABEL: Record<string, string> = { baixa: "Baixa", normal: "Normal", alta: "Alta", urgente: "Urgente (veículo parado)" };

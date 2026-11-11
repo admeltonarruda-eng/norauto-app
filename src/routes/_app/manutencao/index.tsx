@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Wrench } from "lucide-react";
+import { AlertTriangle, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useContratos } from "@/components/sgg/shared";
-import { AbrirOsDialog, SituacaoBadge, useOrdens, usePlanos, useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
+import { AbrirOsDialog, SituacaoBadge, useOrdens, usePlanos, useVeiculos, type TipoOs, type VeiculoRow } from "@/components/manutencao/shared";
 import { fmtData, fmtKm, planosParaOs, preverVeiculo, situacaoVeiculo, type SituacaoPlano } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/_app/manutencao/")({
@@ -31,7 +31,7 @@ function Page() {
   const contratos = useContratos();
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<SituacaoPlano | "todos">("todos");
-  const [abrir, setAbrir] = useState<{ v: VeiculoRow; sug: string[] } | null>(null);
+  const [abrir, setAbrir] = useState<{ v: VeiculoRow; sug: string[]; tipo: TipoOs } | null>(null);
   const nomeContrato = useMemo(() => new Map((contratos.data ?? []).map((c) => [c.id, c.contratada])), [contratos.data]);
 
   const linhas = useMemo(() => {
@@ -39,8 +39,10 @@ function Page() {
     return (veiculos.data ?? []).filter((v) => v.ativo).map((v) => {
       const hist = (ordens.data ?? []).filter((o) => o.veiculo_id === v.id);
       const prev = preverVeiculo(ps, v, hist);
-      const aberta = hist.find((o) => o.status === "aberta" || o.status === "em_execucao");
-      return { v, prev, sit: situacaoVeiculo(prev), sug: planosParaOs(ps, prev), aberta };
+      const emAberto = hist.filter((o) => o.status === "aberta" || o.status === "em_execucao");
+      const aberta = emAberto.find((o) => o.tipo === "preventiva");
+      const corretivas = emAberto.filter((o) => o.tipo === "corretiva");
+      return { v, prev, sit: situacaoVeiculo(prev), sug: planosParaOs(ps, prev), aberta, corretivas };
     });
   }, [veiculos.data, planos.data, ordens.data]);
 
@@ -49,7 +51,9 @@ function Page() {
 
   const cont = { vencido: 0, proximo: 0, em_dia: 0 } as Record<string, number>;
   linhas.forEach((l) => { cont[l.sit] = (cont[l.sit] ?? 0) + 1; });
-  const abertas = (ordens.data ?? []).filter((o) => o.status === "aberta" || o.status === "em_execucao").length;
+  const emAberto = (ordens.data ?? []).filter((o) => o.status === "aberta" || o.status === "em_execucao");
+  const abertas = emAberto.length;
+  const corretivasAbertas = emAberto.filter((o) => o.tipo === "corretiva").length;
   const q = busca.trim().toLowerCase();
   const vis = linhas.filter((l) => (filtro === "todos" || l.sit === filtro) &&
     (!q || `${l.v.placa} ${l.v.modelo ?? ""} ${nomeContrato.get(l.v.contract_id ?? "") ?? ""}`.toLowerCase().includes(q)));
@@ -67,9 +71,10 @@ function Page() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi k="todos" label="Veículos ativos" valor={linhas.length} cls="" />
         <Kpi k="vencido" label="Com revisão vencida" valor={cont.vencido} cls="text-destructive" />
-        <Kpi k="proximo" label="Vencem em até 2.000 km ou 30 dias" valor={cont.proximo} cls="text-warning" />
+        <Kpi k="proximo" label="Vencem em breve (2.000 km / 30 dias; lavagem 7 dias)" valor={cont.proximo} cls="text-warning" />
         <Kpi k="em_dia" label="Em dia" valor={cont.em_dia} cls="text-success" />
-        <div className="rounded-lg border p-4"><div className="text-xs text-muted-foreground">O.S. em aberto</div><div className="text-2xl font-bold">{abertas}</div></div>
+        <div className="rounded-lg border p-4"><div className="text-xs text-muted-foreground">O.S. em aberto</div><div className="text-2xl font-bold">{abertas}</div>
+          <div className="text-xs text-muted-foreground">{corretivasAbertas} corretiva(s)</div></div>
       </div>
       <Card className="p-4 space-y-3">
         <Input placeholder="Buscar placa, modelo ou cliente" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-sm" />
@@ -82,7 +87,7 @@ function Page() {
               <TableHead>Próximas revisões</TableHead><TableHead>Situação</TableHead><TableHead></TableHead>
             </TableRow></TableHeader>
             <TableBody>
-              {vis.map(({ v, prev, sit, sug, aberta }) => (
+              {vis.map(({ v, prev, sit, sug, aberta, corretivas }) => (
                 <TableRow key={v.id}>
                   <TableCell><div className="font-semibold">{v.placa}</div><div className="text-xs text-muted-foreground">{v.modelo}</div></TableCell>
                   <TableCell className="text-sm">{nomeContrato.get(v.contract_id ?? "") ?? "—"}</TableCell>
@@ -103,9 +108,13 @@ function Page() {
                   </TableCell>
                   <TableCell><SituacaoBadge s={sit} /></TableCell>
                   <TableCell className="text-right">
-                    {aberta ? <span className="text-xs text-muted-foreground">O.S. {aberta.numero} aberta</span> : (
-                      <Button size="sm" variant={sit === "em_dia" ? "outline" : "default"} onClick={() => setAbrir({ v, sug })}><Wrench className="mr-1 h-4 w-4" />Abrir O.S.</Button>
-                    )}
+                    <div className="flex flex-col items-end gap-1">
+                      {aberta ? <span className="text-xs text-muted-foreground">Preventiva nº {aberta.numero} aberta</span> : (
+                        <Button size="sm" variant={sit === "em_dia" ? "outline" : "default"} onClick={() => setAbrir({ v, sug, tipo: "preventiva" })}><Wrench className="mr-1 h-4 w-4" />Preventiva</Button>
+                      )}
+                      <Button size="sm" variant="outline" onClick={() => setAbrir({ v, sug, tipo: "corretiva" })}><AlertTriangle className="mr-1 h-4 w-4" />Corretiva</Button>
+                      {corretivas.length > 0 && <span className="text-xs text-warning">{corretivas.length} corretiva(s) em aberto</span>}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -113,7 +122,7 @@ function Page() {
           </Table>
         )}
       </Card>
-      <AbrirOsDialog open={!!abrir} onOpenChange={(o) => !o && setAbrir(null)} veiculo={abrir?.v ?? null} sugeridos={abrir?.sug ?? []} planos={planos.data ?? []} />
+      <AbrirOsDialog open={!!abrir} onOpenChange={(o) => !o && setAbrir(null)} veiculo={abrir?.v ?? null} sugeridos={abrir?.sug ?? []} planos={planos.data ?? []} tipoInicial={abrir?.tipo ?? "preventiva"} />
     </div>
   );
 }

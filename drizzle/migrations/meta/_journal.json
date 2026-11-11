@@ -36,6 +36,13 @@
       "when": 1794353179408,
       "tag": "0004_restaurar_perfil_novo_usuario",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794394968227,
+      "tag": "0005_manut_corretiva_lavagem_agenda",
+      "breakpoints": true
     }
   ]
 }

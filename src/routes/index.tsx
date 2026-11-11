@@ -1,13 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { getSessionSafe } from "@/lib/auth-gate";
-
-function GateFallback() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
-      Carregando…
-    </div>
-  );
-}
+import { GateErrorFallback, GateFallback, GatePendingFallback } from "@/components/GateFallback";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -29,7 +22,7 @@ export const Route = createFileRoute("/")({
     throw redirect({ to: "/login" });
   },
   pendingMs: 0,
-  pendingComponent: GateFallback,
-  errorComponent: GateFallback,
+  pendingComponent: GatePendingFallback,
+  errorComponent: GateErrorFallback,
   component: GateFallback,
 });

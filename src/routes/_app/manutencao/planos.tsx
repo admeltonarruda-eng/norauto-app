@@ -60,7 +60,8 @@ function Page() {
         Uso severo misto (plano geral Norauto): MA uma única vez aos 10.000 km no veículo 0 km; M1 a cada 25.000 km; M2 a cada 75.000 km,
         executado na mesma visita do M1. Óleo de diferencial (OT): planos de 60.000 km e 20.000 km (micro-ônibus) cadastrados,
         desativados até validar aplicação e intervalo no manual do fabricante. Os planos podem vencer por quilometragem,
-        por tempo (6 ou 12 meses) ou pelos dois — vale o que ocorrer primeiro.
+        por tempo (6 ou 12 meses) ou pelos dois — vale o que ocorrer primeiro. A lavagem completa (LAV) vence a cada 30 dias.
+        Ao concluir uma O.S. preventiva, a próxima de cada plano é agendada automaticamente.
       </Card>
       <div className="flex flex-wrap justify-end gap-2 print:hidden">
         <Button variant="outline" onClick={() => imprimir(null)}><Printer className="mr-1 h-4 w-4" />Imprimir todos</Button>
@@ -108,18 +109,20 @@ type TipoIntervalo = "km" | "tempo" | "ambos";
 function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ codigo: "", nome: "", numero: "", km: "", unica: false, condicao: "todos" as Condicao, junto: "", itens: "", tipo: "km" as TipoIntervalo, meses: "6", mesesOutro: "" });
-  const mesesNum = f.meses === "outro" ? Number(f.mesesOutro) : Number(f.meses);
+  const mesesNum = f.meses === "outro" || f.meses === "dias" ? Number(f.mesesOutro) : Number(f.meses);
+  const emDias = f.meses === "dias";
   const salvar = async () => {
     const linhas = f.itens.split("\n").map((l) => l.replace(/^\s*\[\s*\]\s*/, "").trim()).filter(Boolean);
     const precisaKm = f.tipo !== "tempo";
     const precisaTempo = f.tipo !== "km";
     if (!f.codigo || !f.nome || !linhas.length) return toast.error("Preencha código, nome e ao menos um item.");
     if (precisaKm && !Number(f.km)) return toast.error("Informe o intervalo em km.");
-    if (precisaTempo && !mesesNum) return toast.error("Informe o intervalo em meses.");
+    if (precisaTempo && !mesesNum) return toast.error(emDias ? "Informe o intervalo em dias." : "Informe o intervalo em meses.");
     const { data, error } = await supabase.from("manut_planos").insert({
       codigo: f.codigo.trim().toUpperCase(), nome: f.nome, numero_plano: Number(f.numero) || null,
       intervalo_km: precisaKm ? Number(f.km) : null,
-      intervalo_meses: precisaTempo ? mesesNum : null,
+      intervalo_meses: precisaTempo && !emDias ? mesesNum : null,
+      intervalo_dias: precisaTempo && emDias ? mesesNum : null,
       unica_vez: f.unica, condicao: f.condicao, abre_junto_com: f.junto.trim().toUpperCase() || null, ordem: 100,
     }).select("id").single();
     if (error || !data) return toast.error(error?.message.includes("duplicate") ? "Já existe um plano com esse código." : error?.message);
@@ -147,19 +150,20 @@ function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
             <Select value={f.tipo} onValueChange={(v) => setF({ ...f, tipo: v as TipoIntervalo })}><SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="km">Por quilometragem</SelectItem>
-                <SelectItem value="tempo">Por tempo (meses)</SelectItem>
+                <SelectItem value="tempo">Por tempo (dias ou meses)</SelectItem>
                 <SelectItem value="ambos">Km ou tempo — o que ocorrer primeiro</SelectItem>
               </SelectContent></Select></div>
           {f.tipo !== "tempo" && <div><Label>Intervalo (km)</Label><Input type="number" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>}
           {f.tipo !== "km" && (
-            <div><Label>Intervalo (meses)</Label>
+            <div><Label>Intervalo de tempo</Label>
               <Select value={f.meses} onValueChange={(v) => setF({ ...f, meses: v })}><SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="6">6 meses</SelectItem>
                   <SelectItem value="12">12 meses</SelectItem>
-                  <SelectItem value="outro">Outro período…</SelectItem>
+                  <SelectItem value="outro">Outro período em meses…</SelectItem>
+                  <SelectItem value="dias">Em dias (ex.: 30 dias)…</SelectItem>
                 </SelectContent></Select>
-              {f.meses === "outro" && <Input className="mt-1" type="number" min={1} value={f.mesesOutro} onChange={(e) => setF({ ...f, mesesOutro: e.target.value })} placeholder="Meses" />}
+              {(f.meses === "outro" || f.meses === "dias") && <Input className="mt-1" type="number" min={1} value={f.mesesOutro} onChange={(e) => setF({ ...f, mesesOutro: e.target.value })} placeholder={emDias ? "Dias" : "Meses"} />}
             </div>
           )}
           <div><Label>Aplica a</Label>
