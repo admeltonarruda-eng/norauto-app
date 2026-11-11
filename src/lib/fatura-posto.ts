@@ -108,6 +108,8 @@ export function lerExtratoTexto(texto: string, cnpjsIgnorar: string[] = []): Ext
 }
 
 // ---------- Conciliação ----------
+/** Origem dos lançamentos criados pela importação da fatura (mesmo valor gravado pela função importar_fatura_posto). */
+export const ORIGEM_FATURA = "fatura_posto";
 export const TOL_FATURA = { litros: 0.05, valor: 0.1 };
 
 export type Existente = {

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { ORIGEM_FATURA, chaveMesmoAbastecimento } from "./fatura-posto";
 import { ORIGEM_PLANILHA, lerBaseAbastecimento, mesmoConteudo, placaNorm, type Ignorada } from "./abastecimento-planilha";
 
 /** Planilha controle_combustivel_periodo_revisado.xlsx (SharePoint NORAUTO RENT A CAR › 01 - Manutencao › RELATÓRIO DE ABASTECIMENTO - GERAL).
@@ -83,6 +84,17 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       if (!data || data.length < 1000) break;
     }
 
+    // Lançamentos que vieram da fatura do posto: quando a mesma linha chega pela planilha, o registro é reaproveitado (não duplica).
+    const daFatura = new Map<string, string>();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from("frota_abastecimentos").select("id,placa,data,litros,combustivel")
+        .eq("origem", ORIGEM_FATURA).order("id").range(from, from + 999);
+      if (error) throw new Error(error.message);
+      (data ?? []).forEach((r) => daFatura.set(chaveMesmoAbastecimento(r.placa, r.data, Number(r.litros), r.combustivel), r.id));
+      if (!data || data.length < 1000) break;
+    }
+    const mesclar: { id: string; row: Database["public"]["Tables"]["frota_abastecimentos"]["Update"] }[] = [];
+
     const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
     const kmMax = new Map<string, number>();
     const chaves = new Set<string>();
@@ -94,13 +106,21 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       const atual = existentes.get(l.chave);
       if (atual && mesmoConteudo(l, atual) && (atual.veiculo_id ?? null) === (v?.id ?? null)) { res.sem_mudanca++; continue; }
       if (atual) res.atualizados++; else res.inseridos++;
-      gravar.push({
+      const row = {
         origem: ORIGEM_PLANILHA, origem_id: l.chave, data: l.data, placa: l.placa, motorista: l.motorista, km: l.km, litros: l.litros,
         valor_total: l.valor_total, combustivel: l.combustivel, posto: l.posto, contrato_ref: l.contrato_ref, nf_numero: l.nf_numero, local_ref: l.local_ref,
         veiculo_id: v?.id ?? null, filial_id: v?.filial_id ?? null,
-      });
+      };
+      const k = chaveMesmoAbastecimento(l.placa, l.data, l.litros, l.combustivel);
+      const idFatura = atual ? undefined : daFatura.get(k);
+      if (idFatura) { daFatura.delete(k); mesclar.push({ id: idFatura, row }); continue; }
+      gravar.push(row);
     }
     res.fora_da_planilha = [...existentes.keys()].filter((k) => !chaves.has(k)).length;
+    for (const m of mesclar) {
+      const { error } = await db.from("frota_abastecimentos").update(m.row).eq("id", m.id).eq("origem", ORIGEM_FATURA);
+      if (error) throw new Error(`Falha ao unir lançamento da fatura com a planilha: ${error.message}`);
+    }
     for (let i = 0; i < gravar.length; i += 500) {
       const { error } = await db.from("frota_abastecimentos").upsert(gravar.slice(i, i + 500), { onConflict: "origem,origem_id" });
       if (error) throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
