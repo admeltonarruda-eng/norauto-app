@@ -96,7 +96,8 @@ function compara(fonte: string, l: { litros: number; valor: number; km: number |
 export function analisarFaturaPosto(p: {
   fatura: { total_valor: number | null; periodo_inicio: string | null; periodo_fim: string | null; emitente_nome: string | null };
   itens: ItemFatura[];
-  lancamentos: Lancamento[]; // período da fatura (±1 dia), todas as origens, já filtrados pelo posto quando houver nome
+  lancamentos: Lancamento[]; // período da fatura (±1 dia), todas as origens e postos (casamento por placa/data/litros)
+  doPosto?: (l: Lancamento) => boolean; // lançamento deste posto (para a lista "lançado mas não faturado")
   veiculos: VeiculoRef[];
   precoReferencia?: Record<string, number | null>; // por categoria (COMB/ARLA...) — preço de contrato
 }): Analise {
@@ -169,7 +170,7 @@ export function analisarFaturaPosto(p: {
   // Lançamentos internos do período no posto que o posto não faturou.
   const usados = new Set([...cp.usados, ...cm.usados]);
   const ini = p.fatura.periodo_inicio, fim = p.fatura.periodo_fim;
-  const soInterno = p.lancamentos.filter((x) => x.origem !== "fatura_posto" && !usados.has(x.id) && (!ini || x.data >= ini) && (!fim || x.data <= fim))
+  const soInterno = p.lancamentos.filter((x) => x.origem !== "fatura_posto" && !usados.has(x.id) && (!p.doPosto || p.doPosto(x)) && (!ini || x.data >= ini) && (!fim || x.data <= fim))
     .map((x) => ({ ...x, motivo: `${ORIGEM_LABEL[x.origem] ?? x.origem} lançou ${x.litros.toFixed(2)} L em ${fd(x.data)}, mas o posto não faturou.` }));
 
   const soma = (f: (l: LinhaAnalise) => boolean) => r2(linhas.filter(f).reduce((s, l) => s + l.valor, 0));
