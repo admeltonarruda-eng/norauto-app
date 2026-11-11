@@ -92,6 +92,13 @@
       "when": 1794434538648,
       "tag": "0012_placa_padrao_sem_hifen",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794434792796,
+      "tag": "0013_placa_correcoes_abastecimento",
+      "breakpoints": true
     }
   ]
 }

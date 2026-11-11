@@ -2832,6 +2832,33 @@ export type Database = {
         }
         Relationships: []
       }
+      frota_placa_correcoes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          motivo: string | null
+          placa_correta: string | null
+          placa_origem: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          motivo?: string | null
+          placa_correta?: string | null
+          placa_origem: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          motivo?: string | null
+          placa_correta?: string | null
+          placa_origem?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       frota_pneu_catalogo: {
         Row: {
           ativo: boolean
@@ -5525,6 +5552,10 @@ export type Database = {
       contrato_na_filial: {
         Args: { _contract: string; _u: string }
         Returns: boolean
+      }
+      corrigir_placa_abastecimentos: {
+        Args: { _correta: string; _motivo: string; _origem: string }
+        Returns: number
       }
       create_organization: {
         Args: { _branch_name?: string; _document?: string; _name: string }
