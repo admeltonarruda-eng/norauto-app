@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canonico, validarDecisao, DECISAO_LABEL } from "@/lib/aprovacao-posto";
+import { canonico, validarDecisao, DECISAO_LABEL, podeAssinarPagamento } from "@/lib/aprovacao-posto";
 import { carregarFatura, carregarFontes, montarAnalise } from "@/lib/aprovacao-posto-dados";
 
 async function sha256Hex(texto: string) {
