@@ -21,8 +21,9 @@ import { PODE_VER } from "@/components/manutencao/shared";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
 import { Montagem } from "@/components/pneus/Montagem";
+import { LegendaPneus, VeiculoDiagrama } from "@/components/pneus/VeiculoDiagrama";
 import { brl, hojeISO, num, useFrotaVeiculos } from "@/components/frota/data";
-import { DIAS_INSPECAO, POSICAO_LABEL, POSICOES, SULCO_LEGAL, SULCO_RECAPAGEM, cpk, kmRestante, situacaoPneu, validarDocumentoValor } from "@/lib/pneus";
+import { DIAS_INSPECAO, POSICAO_LABEL, layoutSugerido, POSICOES, SULCO_LEGAL, SULCO_RECAPAGEM, cpk, kmRestante, situacaoPneu, validarDocumentoValor } from "@/lib/pneus";
 
 export const Route = createFileRoute("/_app/pneus")({
   component: Page,
@@ -185,13 +186,6 @@ function CodigosFilial() {
     </Card>
   );
 }
-
-const EIXOS: { nome: string; pos: string[] }[] = [
-  { nome: "Eixo dianteiro", pos: ["DE", "DD"] },
-  { nome: "Eixo de tração", pos: ["TEE", "TEI", "TDI", "TDE"] },
-  { nome: "2º eixo traseiro", pos: ["T2EE", "T2EI", "T2DI", "T2DE"] },
-  { nome: "Estepe", pos: ["ESTEPE", "ESTEPE2"] },
-];
 
 function useAlinhamentos() {
   return useQuery({
@@ -438,6 +432,7 @@ function Page() {
         </TabsContent>
 
         <TabsContent value="veiculos" className="grid gap-3 md:grid-cols-2">
+          {porVeiculo.size > 0 && <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-2"><p className="text-xs text-muted-foreground">Clique num pneu para inspeção, calibragem, rodízio e demais serviços.</p><LegendaPneus /></div>}
           {[...porVeiculo].map(([vid, ps]) => {
             const v = veic.get(vid); const a = alin.data?.get(vid);
             const kmDesde = a?.km != null && v ? v.km_atual - a.km : null;
@@ -450,18 +445,12 @@ function Page() {
                 <p className={`text-xs ${!a || (kmDesde ?? 0) > KM_ALINHAMENTO ? "text-destructive" : "text-muted-foreground"}`}>
                   Último alinhamento: {a ? `${a.data.split("-").reverse().join("/")}${kmDesde != null ? ` · ${num(kmDesde)} km atrás` : ""}` : "não registrado"}
                 </p>
-                {EIXOS.map((e) => (
-                  <div key={e.nome}>
-                    <div className="text-xs font-semibold text-muted-foreground">{e.nome}</div>
-                    <div className="grid grid-cols-2 gap-1 text-xs">
-                      {e.pos.map((pos) => { const p = ps.find((x) => x.posicao === pos); return p ? (
-                        <button key={pos} onClick={() => setMov(p)} className={`rounded border p-1 text-left ${situacaoPneu(p) !== "ok" ? "border-destructive" : ""}`}>
-                          <b>{POSICAO_LABEL[pos]}</b>: {p.numero_fogo} · {num(p.sulco_atual, 1)} mm
-                        </button>
-                      ) : (e.pos.length <= 2 || ps.some((x) => e.pos.includes(x.posicao ?? ""))) ? <div key={pos} className="rounded border border-dashed p-1 text-muted-foreground">{POSICAO_LABEL[pos]}: vazio</div> : null; })}
-                    </div>
-                  </div>
-                ))}
+                <div className="rounded-lg bg-gradient-to-b from-muted/40 to-transparent py-2">
+                  <VeiculoDiagrama rotulo={v?.placa}
+                    layout={layoutSugerido(v?.modelo, ps.map((x) => x.posicao ?? ""))}
+                    pneuEm={(pos) => ps.find((x) => x.posicao === pos)}
+                    onClick={(_, p) => { if (p) setMov(p); }} podeMontar={false} />
+                </div>
               </Card>
             );
           })}

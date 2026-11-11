@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { num } from "@/components/frota/data";
 import { LAYOUTS, POSICAO_LABEL, layoutSugerido, situacaoPneu } from "@/lib/pneus";
+import { LegendaPneus, VeiculoDiagrama } from "@/components/pneus/VeiculoDiagrama";
 
 type P = {
   id: string; numero_fogo: string; marca: string | null; medida: string | null; sulco_atual: number; status: string;
@@ -80,19 +81,6 @@ export function Montagem({ lista, veiculos, onServico, onAlinhar }: {
     setOrigem(null); atualizar();
   };
 
-  const Slot = ({ pos }: { pos: string }) => {
-    const p = naPos(pos); const s = p ? situacaoPneu(p) : null;
-    const sel = origem === pos;
-    return (
-      <button type="button" onClick={() => clicar(pos)}
-        className={`flex h-24 w-20 flex-col items-center justify-center rounded-lg border-2 p-1 text-center text-[11px] leading-tight transition ${
-          sel ? "border-primary ring-2 ring-primary" : p ? (s === "critico" ? "border-destructive bg-destructive/10" : s === "recapar" ? "border-warning bg-warning/10" : "border-foreground/60 bg-muted") : "border-dashed text-muted-foreground hover:border-primary"}`}>
-        <span className="font-semibold">{pos}</span>
-        {p ? (<><span className="font-bold">{p.numero_fogo}</span><span>{num(p.sulco_atual, 1)} mm</span></>) : <span>vazio<br />+ montar</span>}
-      </button>
-    );
-  };
-
   return (
     <div className="space-y-3">
       <Card className="grid gap-3 p-3 md:grid-cols-3">
@@ -116,22 +104,10 @@ export function Montagem({ lista, veiculos, onServico, onAlinhar }: {
               {rodizio ? (origem ? `Agora clique na posição de destino de ${naPos(origem)?.numero_fogo}. Se houver pneu lá, eles trocam de lugar.` : "Rodízio: clique no pneu que vai sair da posição.")
                 : "Clique numa posição vazia para montar um pneu do estoque, ou num pneu para inspeção, calibragem, balanceamento, desmontagem e demais serviços."}
             </p>
-            <div className="mx-auto w-fit space-y-1">
-              <div className="flex justify-between px-1 text-xs font-semibold text-muted-foreground"><span>LADO ESQUERDO</span><span>LADO DIREITO</span></div>
-              <div className="text-center text-xs font-semibold text-primary">▲ FRENTE</div>
-              {layout.eixos.map((e) => (
-                <div key={e.nome}>
-                  <div className="text-center text-[11px] text-muted-foreground">{e.nome}</div>
-                  <div className="flex items-center gap-1">
-                    {e.esquerdo.map((pos) => <Slot key={pos} pos={pos} />)}
-                    <div className="mx-1 h-2 w-20 rounded bg-foreground/40 sm:w-32" />
-                    {e.direito.map((pos) => <Slot key={pos} pos={pos} />)}
-                  </div>
-                </div>
-              ))}
-              <div className="pt-2 text-center text-[11px] text-muted-foreground">Estepe</div>
-              <div className="flex justify-center gap-2">{layout.estepes.map((pos) => <Slot key={pos} pos={pos} />)}</div>
+            <div className="rounded-xl bg-gradient-to-b from-muted/40 to-transparent py-3">
+              <VeiculoDiagrama layout={layout} pneuEm={naPos} onClick={(pos) => clicar(pos)} selecionado={origem} rotulo={v.placa} />
             </div>
+            <LegendaPneus />
             <div className="flex flex-wrap gap-2 text-[11px]">
               <Badge variant="outline">Km do veículo: {num(v.km_atual)}</Badge>
               <Badge variant="outline">{montados.length} pneus montados</Badge>
