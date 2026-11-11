@@ -47,3 +47,4 @@
 
 - [x] Importação única da base do sistema antigo (filiais, contratos, faturamento, medições, frota, pneus, planos, SGG, escalas, permissões)
 - [ ] Reconvidar asmt@ e manutencao@ (analistas, acesso matriz) — contas não existem nesta cópia (aguardando o administrador)
+- [x] Auditoria geral: telas, ligações entre módulos, segurança das funções e desempenho do acesso por filial
