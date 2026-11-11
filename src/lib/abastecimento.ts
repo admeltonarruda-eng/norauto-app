@@ -19,25 +19,30 @@ export function conciliarTurno(t: Turno, litrosLancados: number) {
   return { teorico, diferenca, encerrante, difEncerrante, ok };
 }
 
-export type Abast = { veiculo_id: string | null; placa: string; data: string; litros: number; valor_total: number; km: number | null };
+export type Abast = { veiculo_id: string | null; placa: string; data: string; litros: number; valor_total: number; km: number | null; combustivel?: string | null };
 
-/** Média km/l por veículo: km entre o primeiro e o último abastecimento / litros após o primeiro. */
+/** ARLA, aditivos e serviços não são combustível: entram no valor, mas não nos litros nem no km/l. */
+const naoCombustivel = (c: string | null | undefined) => !!c && /ARLA|ADITIVO|LUBRIF|FILTRO|LAVAGEM|SERVI/i.test(c) && !/DIESEL/i.test(c);
+
+/** Média km/l por veículo: km entre o primeiro e o último abastecimento / litros após o primeiro (só combustível). */
 export function mediasPorVeiculo(lista: Abast[]) {
   const por = new Map<string, Abast[]>();
   for (const a of lista) por.set(a.placa, [...(por.get(a.placa) ?? []), a]);
   const out: { placa: string; veiculo_id: string | null; litros: number; valor: number; km: number | null; kml: number | null; precoMedio: number; custoKm: number | null }[] = [];
   for (const [placa, arr] of por) {
     const ord = [...arr].sort((a, b) => a.data.localeCompare(b.data) || (a.km ?? 0) - (b.km ?? 0));
-    const litros = ord.reduce((s, a) => s + Number(a.litros), 0);
+    const comb = ord.filter((a) => !naoCombustivel(a.combustivel));
+    const litros = comb.reduce((s, a) => s + Number(a.litros), 0);
     const valor = ord.reduce((s, a) => s + Number(a.valor_total), 0);
-    const comKm = ord.filter((a) => a.km != null);
+    const valorComb = comb.reduce((s, a) => s + Number(a.valor_total), 0);
+    const comKm = comb.filter((a) => a.km != null);
     let km: number | null = null, kml: number | null = null;
     if (comKm.length >= 2) {
       km = (comKm[comKm.length - 1].km as number) - (comKm[0].km as number);
       const litrosDepois = comKm.slice(1).reduce((s, a) => s + Number(a.litros), 0);
       kml = km > 0 && litrosDepois > 0 ? km / litrosDepois : null;
     }
-    out.push({ placa, veiculo_id: ord[0].veiculo_id, litros, valor, km, kml, precoMedio: litros ? valor / litros : 0, custoKm: km && km > 0 ? valor / km : null });
+    out.push({ placa, veiculo_id: ord[0].veiculo_id, litros, valor, km, kml, precoMedio: litros ? valorComb / litros : 0, custoKm: km && km > 0 ? valor / km : null });
   }
   return out.sort((a, b) => b.valor - a.valor);
 }
@@ -61,27 +66,4 @@ export function compararMedicao(sistema: { litros: number; valor: number }, forn
   const difLitros = fornecedor.litros == null ? null : fornecedor.litros - sistema.litros;
   const ok = Math.abs(difValor) <= Math.max(sistema.valor, 1) * TOLERANCIA_MEDICAO;
   return { status: ok ? ("confere" as const) : ("divergente" as const), difValor, difLitros };
-}
-
-export type LinhaFatura = { data: string | null; placa: string | null; litros: number | null; valor: number | null; km: number | null; motorista: string | null };
-export const normPlaca = (p: string | null | undefined) => (p ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-
-/** Classifica cada linha da fatura do posto: pronta para lançar, placa fora da frota, já lançada (mesma placa+data+litros) ou incompleta. */
-export function prepararImportacaoFatura(
-  linhas: LinhaFatura[],
-  veiculos: { id: string; placa: string }[],
-  existentes: { placa: string; data: string; litros: number }[],
-) {
-  const porPlaca = new Map(veiculos.map((v) => [normPlaca(v.placa), v]));
-  const chave = (p: string, d: string, l: number) => `${normPlaca(p)}|${d}|${Number(l).toFixed(2)}`;
-  const ja = new Set(existentes.map((e) => chave(e.placa, e.data, e.litros)));
-  return linhas.map((l) => {
-    const v = porPlaca.get(normPlaca(l.placa));
-    let situacao: "ok" | "incompleta" | "sem_veiculo" | "duplicada" = "ok";
-    if (!l.data || !/^\d{4}-\d{2}-\d{2}$/.test(l.data) || !(Number(l.litros) > 0)) situacao = "incompleta";
-    else if (!v) situacao = "sem_veiculo";
-    else if (ja.has(chave(l.placa!, l.data, l.litros!))) situacao = "duplicada";
-    else ja.add(chave(l.placa!, l.data, l.litros!));
-    return { ...l, veiculo_id: v?.id ?? null, placaFrota: v?.placa ?? null, situacao };
-  });
 }

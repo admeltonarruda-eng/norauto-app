@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fuel, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { invalidarVeiculos, kmMaximoPorVeiculo, subirKmVeiculo } from "@/lib/veiculos-cache";
+import { invalidarVeiculos, subirKmVeiculo } from "@/lib/veiculos-cache";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,13 +19,13 @@ import { PODE_VER } from "@/components/manutencao/shared";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
 import { brl, hojeISO, inicioMes, num, useAbastecimentos, useFrotaVeiculos } from "@/components/frota/data";
-import { compararMedicao, conciliarTurno, consumoForaDaMedia, mediasPorVeiculo, prepararImportacaoFatura } from "@/lib/abastecimento";
+import { compararMedicao, conciliarTurno, consumoForaDaMedia, mediasPorVeiculo } from "@/lib/abastecimento";
+import { ehCombustivel } from "@/lib/fatura-posto";
 import { useServerFn } from "@tanstack/react-start";
-import { lerFaturaPosto, type FaturaPosto } from "@/lib/fatura-posto.functions";
-import { readBmFile } from "@/lib/bm-file-reader";
 import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
 import { CupomDialog } from "@/components/abastecimento/CupomConferencia";
 import { PlanilhaSync } from "@/components/abastecimento/PlanilhaSync";
+import { FaturasImportadas, ImportarFaturaPosto } from "@/components/abastecimento/ImportarFaturaPosto";
 import { FotosDialog, type FotosLanc } from "@/components/abastecimento/FotosDialog";
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
 
@@ -80,8 +80,11 @@ function Page() {
   if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
 
   const doMes = (abast.data ?? []).filter((a) => a.data.startsWith(mes));
-  const litros = doMes.reduce((s, a) => s + Number(a.litros), 0);
+  // Litros e preço médio só de combustível (ARLA e aditivos entram no valor, não nos litros).
+  const combMes = doMes.filter((a) => !a.combustivel || ehCombustivel(a.combustivel));
+  const litros = combMes.reduce((s, a) => s + Number(a.litros), 0);
   const valor = doMes.reduce((s, a) => s + Number(a.valor_total), 0);
+  const valorComb = combMes.reduce((s, a) => s + Number(a.valor_total), 0);
   const medias = mediasPorVeiculo(doMes.map((a) => ({ ...a, litros: Number(a.litros), valor_total: Number(a.valor_total) })));
   const comKml = medias.filter((m) => m.kml);
   const kmlMedio = comKml.length ? comKml.reduce((s, m) => s + (m.kml as number), 0) / comKml.length : null;
@@ -104,9 +107,9 @@ function Page() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Kpi l="Litros no mês" v={num(litros)} />
+        <Kpi l="Litros de combustível no mês" v={num(litros)} />
         <Kpi l="Valor no mês" v={brl(valor)} />
-        <Kpi l="Preço médio / litro" v={litros ? `R$ ${(valor / litros).toFixed(3)}` : "—"} />
+        <Kpi l="Preço médio / litro" v={litros ? `R$ ${(valorComb / litros).toFixed(3)}` : "—"} />
         <Kpi l="Média geral km/l" v={kmlMedio == null ? "—" : num(kmlMedio, 2)} />
         <Kpi l="Turnos sem fechamento" v={num(turnosAbertosAtrasados.length)} alerta={turnosAbertosAtrasados.length > 0} />
       </div>
@@ -162,6 +165,16 @@ function Page() {
 
         <TabsContent value="lancamentos" className="space-y-3">
           <PlanilhaSync />
+          <Card className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="font-semibold">Fatura ou extrato do posto</div>
+                <p className="text-sm text-muted-foreground">Envie o PDF ou a planilha do posto para comparar com os lançamentos: o que confere, o que está diferente e o que falta. O que falta é lançado, as diferenças viram alertas e o hodômetro é atualizado.</p>
+              </div>
+              <ImportarFaturaPosto postos={postos.data ?? []} veiculos={veiculos.data ?? []} />
+            </div>
+            <FaturasImportadas />
+          </Card>
           <Lancamentos itens={doMes} postos={postos.data ?? []} />
         </TabsContent>
 
@@ -454,7 +467,7 @@ function PostoInterno({ posto, turnos, abast, veiculos }: { posto: Posto; turnos
   );
 }
 
-function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: string; abast: { data: string; litros: number; valor_total: number }[]; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean }[] }) {
+function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: string; abast: { data: string; litros: number; valor_total: number }[]; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean; filial_id: string | null }[] }) {
   const qc = useQueryClient();
   const competencia = mes + "-01";
   const med = useQuery({ queryKey: ["frota-posto-medicao", posto.id, competencia], queryFn: async () => {
@@ -496,7 +509,7 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
           {vencido && <Badge variant="destructive">Contrato vencido</Badge>}
           <Badge variant={m?.status === "aprovada" ? "outline" : m?.status === "contestada" ? "destructive" : "secondary"}>Medição {m?.status ?? "aberta"}</Badge>
           <Button size="sm" variant="outline" onClick={() => setLancar(!lancar)}>Lançar abastecimento</Button>
-          <ImportarFatura posto={posto} veiculos={veiculos} onTotais={(t) => setForn((f) => ({ ...f, litros: t.litros != null ? String(t.litros) : f.litros, valor: t.valor != null ? String(t.valor) : f.valor, nf: t.nf ?? f.nf }))} />
+          <ImportarFaturaPosto postos={[posto]} postoFixo={posto} veiculos={veiculos} rotulo="Importar fatura (PDF/Excel)" onTotais={(t) => setForn((f) => ({ ...f, litros: t.litros != null ? String(t.litros) : f.litros, valor: t.valor != null ? String(t.valor) : f.valor, nf: t.nf ?? f.nf }))} />
         </div>
       </div>
       {lancar && <LancarAbastecimento posto={posto} veiculos={veiculos} precoPadrao={posto.preco_litro} />}
@@ -517,104 +530,5 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
         </div>
       )}
     </Card>
-  );
-}
-
-const SITUACAO_FATURA = { ok: "Lançar", duplicada: "Já lançado", sem_veiculo: "Placa fora da frota", incompleta: "Incompleta" } as const;
-
-/** Importa a fatura do posto (PDF ou Excel): a IA lê, o usuário confere e só então os abastecimentos são lançados. */
-function ImportarFatura({ posto, veiculos, onTotais }: { posto: Posto; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean }[]; onTotais: (t: { litros: number | null; valor: number | null; nf: string | null }) => void }) {
-  const qc = useQueryClient();
-  const ler = useServerFn(lerFaturaPosto);
-  const [aberto, setAberto] = useState(false);
-  const [lendo, setLendo] = useState(false);
-  const [salvando, setSalvando] = useState(false);
-  const [fat, setFat] = useState<FaturaPosto | null>(null);
-  const [linhas, setLinhas] = useState<ReturnType<typeof prepararImportacaoFatura>>([]);
-
-  const arquivo = async (file?: File) => {
-    if (!file) return;
-    setLendo(true); setFat(null); setLinhas([]);
-    try {
-      const c = await readBmFile(file);
-      const r = await ler({ data: { fileName: file.name, text: c.text, images: c.images } });
-      const datas = r.linhas.map((l) => l.data).filter(Boolean) as string[];
-      let existentes: { placa: string; data: string; litros: number }[] = [];
-      if (datas.length) {
-        const min = datas.reduce((a, b) => (a < b ? a : b)), max = datas.reduce((a, b) => (a > b ? a : b));
-        for (let from = 0; ; from += 1000) {
-          const { data, error } = await supabase.from("frota_abastecimentos").select("id,placa,data,litros")
-            .gte("data", min).lte("data", max).order("id").range(from, from + 999);
-          if (error) throw new Error(`Não foi possível conferir lançamentos já existentes: ${error.message}`);
-          existentes.push(...(data ?? []).map((x) => ({ placa: x.placa ?? "", data: x.data, litros: Number(x.litros) })));
-          if (!data || data.length < 1000) break;
-        }
-      }
-      setFat(r); setLinhas(prepararImportacaoFatura(r.linhas, veiculos, existentes));
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Falha ao ler a fatura.");
-    } finally { setLendo(false); }
-  };
-
-  const ok = linhas.filter((l) => l.situacao === "ok");
-  const confirmar = async () => {
-    if (!fat) return;
-    setSalvando(true);
-    const rows = ok.map((l) => ({
-      veiculo_id: l.veiculo_id!, placa: l.placaFrota!, data: l.data!, litros: Number(l.litros),
-      valor_total: l.valor != null ? Number(l.valor) : Number(l.litros) * Number(posto.preco_litro ?? 0), km: l.km,
-      combustivel: posto.combustivel, posto: posto.nome, posto_id: posto.id, turno_id: null,
-      motorista: l.motorista, origem: posto.tipo, filial_id: posto.filial_id,
-    }));
-    if (rows.length) {
-      const { error } = await supabase.from("frota_abastecimentos").insert(rows);
-      if (error) { setSalvando(false); return toast.error(error.message); }
-    }
-    let falhasKm = 0;
-    for (const [id, km] of kmMaximoPorVeiculo(ok)) if (await subirKmVeiculo(id, km)) falhasKm++;
-    onTotais({ litros: fat.total_litros, valor: fat.total_valor, nf: fat.nota_fiscal });
-    toast.success(`${rows.length} abastecimento(s) lançados. Totais da fatura preenchidos para conferência.`);
-    if (falhasKm) toast.warning(`Hodômetro não atualizado em ${falhasKm} veículo(s). Confira na Gestão da frota.`);
-    qc.invalidateQueries({ queryKey: ["frota-abastecimentos"] });
-    invalidarVeiculos(qc);
-    setSalvando(false); setAberto(false); setFat(null); setLinhas([]);
-  };
-
-  return (
-    <>
-      <Button size="sm" variant="outline" onClick={() => setAberto(true)}>Importar fatura (PDF/Excel)</Button>
-      <Dialog open={aberto} onOpenChange={(o) => !lendo && !salvando && setAberto(o)}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader><DialogTitle>Importar fatura — {posto.nome}</DialogTitle></DialogHeader>
-          <Input type="file" accept=".pdf,.xlsx,.xlsm,.csv,image/*" disabled={lendo} onChange={(e) => arquivo(e.target.files?.[0])} />
-          {lendo && <p className="text-sm text-muted-foreground">Lendo a fatura… pode levar até um minuto.</p>}
-          {fat && (
-            <div className="space-y-2">
-              <div className="text-sm">NF <b>{fat.nota_fiscal ?? "—"}</b> · Total da fatura <b>{fat.total_litros != null ? `${num(fat.total_litros, 1)} L` : "—"} · {fat.total_valor != null ? brl(fat.total_valor) : "—"}</b> · {ok.length} de {linhas.length} linha(s) para lançar</div>
-              <div className="max-h-96 overflow-auto rounded border">
-                <Table>
-                  <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
-                  <TableBody>{linhas.map((l, i) => (
-                    <TableRow key={i}>
-                      <TableCell className="text-xs">{l.data ?? "—"}</TableCell><TableCell className="text-xs">{l.placa ?? "—"}</TableCell>
-                      <TableCell className="text-right text-xs">{l.litros != null ? num(l.litros, 1) : "—"}</TableCell>
-                      <TableCell className="text-right text-xs">{l.valor != null ? brl(l.valor) : "—"}</TableCell>
-                      <TableCell className="text-right text-xs">{l.km != null ? num(l.km) : "—"}</TableCell>
-                      <TableCell className="text-xs">{l.motorista ?? ""}</TableCell>
-                      <TableCell><Badge variant={l.situacao === "ok" ? "secondary" : l.situacao === "duplicada" ? "outline" : "destructive"}>{SITUACAO_FATURA[l.situacao]}</Badge></TableCell>
-                    </TableRow>
-                  ))}</TableBody>
-                </Table>
-              </div>
-              <p className="text-xs text-muted-foreground">Só as linhas "Lançar" entram no sistema. Placas fora da frota e linhas incompletas ficam de fora; os totais da fatura vão para a medição do mês para conferência.</p>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAberto(false)} disabled={lendo || salvando}>Cancelar</Button>
-            <Button onClick={confirmar} disabled={!fat || salvando}>{salvando ? "Lançando…" : `Confirmar (${ok.length})`}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }

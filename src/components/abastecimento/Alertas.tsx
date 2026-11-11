@@ -53,7 +53,7 @@ export function ListaAlertas({ alertas, onAbrir }: { alertas: AlertaRow[]; onAbr
           return (
             <TableRow key={a.id}>
               <TableCell><StatusBadge s={a.status} /></TableCell>
-              <TableCell><div className="flex gap-1"><Badge variant={a.severidade === "alta" ? "destructive" : "secondary"}>{a.tipo}</Badge><Badge variant="outline">{a.fonte === "ia" ? "IA" : "Regra"}</Badge></div></TableCell>
+              <TableCell><div className="flex gap-1"><Badge variant={a.severidade === "alta" ? "destructive" : "secondary"}>{a.tipo}</Badge><Badge variant="outline">{a.fonte === "ia" ? "IA" : a.fonte === "fatura" ? "Fatura do posto" : "Regra"}</Badge></div></TableCell>
               <TableCell className="font-semibold">{a.frota_abastecimentos?.placa ?? "—"}</TableCell>
               <TableCell className="text-xs">{a.frota_abastecimentos ? dataBR(a.frota_abastecimentos.data) : "—"}</TableCell>
               <TableCell className="max-w-md text-xs">{a.motivo}</TableCell>
@@ -172,7 +172,7 @@ export function AlertaDialog({ id, onClose }: { id: string | null; onClose: () =
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge s={a.status} />
               <Badge variant={a.severidade === "alta" ? "destructive" : "secondary"}>{a.tipo}</Badge>
-              <Badge variant="outline">{a.fonte === "ia" ? "IA" : "Regra"}</Badge>
+              <Badge variant="outline">{a.fonte === "ia" ? "IA" : a.fonte === "fatura" ? "Fatura do posto" : "Regra"}</Badge>
               {r && <span className="text-muted-foreground">{num(Number(r.litros), 1)} L · {brl(Number(r.valor_total))} · {r.km == null ? "sem km" : `${num(r.km)} km`} · {r.motorista ?? "sem motorista"}</span>}
             </div>
             <p>{a.motivo}</p>
