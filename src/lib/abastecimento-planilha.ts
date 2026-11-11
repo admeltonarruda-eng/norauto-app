@@ -74,7 +74,7 @@ export function lerBaseAbastecimento(valores: unknown[][]): { linhas: LinhaPlani
     const n = (vistos.get(base) ?? 0) + 1;
     vistos.set(base, n);
     linhas.push({
-      chave: `${base}|${n}`, linha, data, placa: placaRaw.toUpperCase(), motorista: texto(get(r, "motorista")), km, litros: Math.round(litros * 100) / 100,
+      chave: `${base}|${n}`, linha, data, placa: placaNorm(placaRaw), motorista: texto(get(r, "motorista")), km, litros: Math.round(litros * 100) / 100,
       valor_total, combustivel: texto(get(r, "combustivel"))?.toUpperCase() ?? null, posto: texto(get(r, "posto")),
       contrato_ref: texto(get(r, "contrato")), nf_numero: texto(get(r, "nota")), local_ref: texto(get(r, "local")),
     });
