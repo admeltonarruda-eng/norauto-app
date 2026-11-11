@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Camera, Plus, Settings2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Camera, Plus, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -13,12 +13,13 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/use-auth";
 import { linkFoto } from "@/lib/foto-evidencia";
+import { AbrirOsDialog, useVeiculos, type OrigemSolicitacao, type VeiculoRow } from "@/components/manutencao/shared";
 import { colunas, diasNaEtapa, exigeMotivoMover, ordemNovaEtapa, type Etapa } from "@/lib/qr-frota";
 
 type Sol = {
   id: string; numero: number; placa: string; categoria: string; descricao: string; km: number | null; foto: string | null; etapa_id: string;
   prioridade: string; data_agendada: string | null; oficina: string | null; responsavel: string | null; solicitante_nome: string | null;
-  created_at: string; updated_at: string; concluida_em: string | null;
+  created_at: string; updated_at: string; concluida_em: string | null; veiculo_id?: string; os_id?: string | null;
 };
 const PRIORIDADES = [{ k: "baixa", l: "Baixa" }, { k: "normal", l: "Normal" }, { k: "alta", l: "Alta" }, { k: "urgente", l: "Urgente (veículo parado)" }];
 const dataBR = (d: string) => new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString("pt-BR");
@@ -166,6 +167,18 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
     setNota(""); recarregar();
   };
   const etapaAtual = etapas.find((e) => e.id === s?.etapa_id);
+  const veiculos = useVeiculos();
+  const os = useQuery({
+    queryKey: ["manut-sol-os", s?.os_id],
+    enabled: !!s?.os_id,
+    queryFn: async () => (await supabase.from("manut_os").select("numero,status,tipo").eq("id", s!.os_id!).maybeSingle()).data,
+  });
+  const [corretiva, setCorretiva] = useState<{ v: VeiculoRow; origem: OrigemSolicitacao } | null>(null);
+  const abrirCorretiva = () => {
+    const v = (veiculos.data ?? []).find((x) => x.id === s?.veiculo_id);
+    if (!s || !v) return toast.error("Veículo do cartão não encontrado no cadastro da manutenção.");
+    setCorretiva({ v, origem: { id: s.id, numero: s.numero, descricao: s.descricao, categoria: s.categoria, prioridade: s.prioridade, km: s.km } });
+  };
   return (
     <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
@@ -178,6 +191,16 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
             </div>
             <p>{s.descricao}</p>
             {det.data?.foto && <a href={det.data.foto} target="_blank" rel="noreferrer"><img src={det.data.foto} alt="Foto enviada pelo motorista" className="max-h-64 rounded-md border object-contain" /></a>}
+            <Card className="flex flex-wrap items-center justify-between gap-2 p-3">
+              {s.os_id ? (
+                <span>O.S. {os.data ? `${os.data.tipo === "corretiva" ? "corretiva" : "preventiva"} nº ${os.data.numero} (${os.data.status.replace("_", " ")})` : "vinculada"} — acompanhe em Ordens de serviço.</span>
+              ) : (
+                <>
+                  <span className="text-muted-foreground">Problema relatado: abra a O.S. corretiva com os dados do cartão.</span>
+                  <Button size="sm" onClick={abrirCorretiva}><AlertTriangle className="mr-1 h-4 w-4" />Abrir O.S. corretiva</Button>
+                </>
+              )}
+            </Card>
             <Card className="space-y-2 p-3">
               <div className="font-semibold">Mover para</div>
               <div className="flex flex-wrap gap-2">{etapas.filter((e) => e.id !== s.etapa_id).map((e) => <Button key={e.id} size="sm" variant={e.tipo === "cancelada" ? "outline" : "secondary"} onClick={() => onMover(s, e)}>{e.nome}</Button>)}</div>
@@ -204,10 +227,14 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
             </Card>
           </div>
         )}
+        <AbrirOsDialog open={!!corretiva} onOpenChange={(o) => !o && setCorretiva(null)} veiculo={corretiva?.v ?? null} sugeridos={SEM_PLANOS}
+          planos={[]} tipoInicial="corretiva" solicitacao={corretiva?.origem ?? null} onAberta={recarregar} />
       </DialogContent>
     </Dialog>
   );
 }
+
+const SEM_PLANOS: string[] = [];
 
 function EtapasDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
