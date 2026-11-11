@@ -185,7 +185,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
     <>
       <Button size="sm" variant="outline" onClick={() => setAberto(true)}><FileUp className="mr-1 h-4 w-4" />{rotulo}</Button>
       <Dialog open={aberto} onOpenChange={(o) => !lendo && !salvando && (setAberto(o), o || limpar())}>
-        <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-6xl">
           <DialogHeader><DialogTitle>Fatura ou extrato do posto{postoFixo ? ` — ${postoFixo.nome}` : ""}</DialogTitle></DialogHeader>
           {!ext && (
             <div className="space-y-2">
@@ -225,6 +225,11 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
                 </Card>
               </div>
 
+              {ativa && resumo.sem_veiculo > resumo.linhas / 2 && (
+                <p className="rounded border border-destructive/40 bg-destructive/5 p-2 text-sm">
+                  Você está vendo só a filial <b>{ativa.nome}</b>. Placas e lançamentos de outras filiais aparecem como “fora da frota”. Escolha <b>Todas</b> (ou a filial do posto) no seletor do topo e envie o arquivo de novo.
+                </p>
+              )}
               <div className="flex flex-wrap gap-1">
                 {chips.map((c) => (
                   <Button key={c.k} size="sm" variant={filtro === c.k ? "default" : "outline"} className="h-7 px-2 text-xs" onClick={() => setFiltro(c.k)} disabled={!c.n && c.k !== "todas"}>
@@ -329,7 +334,7 @@ export function FaturasImportadas() {
         </Table>
       </div>
       <Dialog open={!!ver} onOpenChange={(o) => !o && setVer(null)}>
-        <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
           <DialogHeader><DialogTitle>Conferência — {atual?.emitente_nome ?? atual?.arquivo_nome}</DialogTitle></DialogHeader>
           <Table>
             <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Cupom</TableHead><TableHead>Produto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
