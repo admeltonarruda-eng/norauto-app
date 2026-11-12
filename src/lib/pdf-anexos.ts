@@ -29,7 +29,7 @@ export async function anexarPdfs(
       let y = h - 60;
       pg.drawText(p === 0 ? capa.titulo : `${capa.titulo} (continuação)`, { x: 50, y, size: 16, font: negrito, color: rgb(0.1, 0.15, 0.35) });
       y -= 22;
-      if (p === 0 && capa.subtitulo) { pg.drawText(capa.subtitulo, { x: 50, y, size: 10, font: fonte, color: rgb(0.35, 0.35, 0.4), maxWidth: w - 100 }); y -= 26; }
+      if (p === 0 && capa.subtitulo) { pg.drawText(capa.subtitulo, { x: 50, y, size: 10, font: fonte, color: rgb(0.35, 0.35, 0.4), maxWidth: w - 100, lineHeight: 13 }); y -= 34; }
       pg.drawText("Documento", { x: 50, y, size: 10, font: negrito });
       pg.drawText("Página", { x: w - 100, y, size: 10, font: negrito });
       y -= 6;
