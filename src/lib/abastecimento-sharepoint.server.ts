@@ -11,7 +11,7 @@ const ITEM = "01SPMO7ASV4J74UQXQIRA22WMDTHCLWNT4";
 const ABA = "BASE_ABASTECIMENTO";
 const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
 const LOCK = "abastecimento_planilha_sharepoint";
-const BLOCO = 1000;
+const BLOCO = 10000;
 
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
@@ -32,7 +32,7 @@ async function graph<T>(path: string): Promise<T> {
   return (await r.json()) as T;
 }
 
-/** Lê toda a aba em blocos (somente leitura). */
+/** Lê toda a aba (somente leitura) em poucas chamadas — cada chamada ao Graph leva segundos. */
 async function lerAba(): Promise<unknown[][]> {
   const base = `/drives/${DRIVE}/items/${ITEM}/workbook/worksheets/${encodeURIComponent(ABA)}`;
   const used = await graph<{ address: string; rowCount: number; columnCount: number }>(`${base}/usedRange(valuesOnly=true)?$select=address,rowCount,columnCount`);
@@ -57,6 +57,9 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
   const vazio: ResultadoSync = { status: "ignorado", linhas_lidas: 0, inseridos: 0, atualizados: 0, sem_mudanca: 0, ignorados: 0, fora_da_planilha: 0, sem_veiculo: 0 };
   if (!got) return { ...vazio, erro: "Já existe uma sincronização em andamento." };
 
+  // Execuções antigas que ficaram "rodando" (interrompidas) passam a erro.
+  await db.from("abastecimento_sync_execucoes").update({ status: "erro", erro: "Interrompida antes de terminar (tempo esgotado).", concluido_em: new Date().toISOString() })
+    .eq("status", "rodando").lt("iniciado_em", new Date(Date.now() - 15 * 60e3).toISOString());
   const { data: exec } = await db.from("abastecimento_sync_execucoes").insert({ gatilho, usuario }).select("id").single();
   const res: ResultadoSync = { ...vazio, status: "ok" };
   let amostra: Ignorada[] = [];
@@ -111,7 +114,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       chaves.add(l.chave);
       const v = veiculos.get(placaNorm(l.placa)) ?? null;
       if (!v && !(correcoes.has(l.placa) && correcoes.get(l.placa) === null)) res.sem_veiculo++;
-      if (v && l.km != null) kmMax.set(v.id, Math.max(kmMax.get(v.id) ?? 0, l.km));
+      if (v && l.km != null && l.km > v.km_atual && l.km > (kmMax.get(v.id) ?? 0)) kmMax.set(v.id, l.km);
       const atual = existentes.get(l.chave);
       if (atual && mesmoConteudo(l, atual) && (atual.veiculo_id ?? null) === (v?.id ?? null)) { res.sem_mudanca++; continue; }
       if (atual) res.atualizados++; else res.inseridos++;
