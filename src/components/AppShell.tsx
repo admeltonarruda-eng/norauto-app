@@ -90,12 +90,17 @@ const NAV: NavGroup[] = [
       { to: "/contratos/repactuacao", label: "Repactuação de combustível", icon: Fuel },
       { to: "/faturamento", label: "Faturamento", icon: Receipt },
       { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
+      { to: "/relatorios", label: "Relatórios executivos", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+    ],
+  },
+  {
+    label: "Controle de manutenção",
+    items: [
       { to: "/gestao-frota", label: "Gestão da frota", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/manutencao", label: "Manutenção da frota", icon: Cog, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/frota", label: "Frota e vida útil de peças", icon: Wrench, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/pneus", label: "Gestão de pneus", icon: CircleDot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/abastecimento", label: "Abastecimento", icon: Fuel, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/frota", label: "Frota e vida útil de peças", icon: Wrench, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/manutencao", label: "Manutenção da frota", icon: Cog, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/relatorios", label: "Relatórios executivos", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },
   {
