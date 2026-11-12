@@ -211,16 +211,29 @@ function Page() {
       let blob = tipo === "pdf" ? await m.gerarPdfRepactuacao(dados) : await m.gerarExcelRepactuacao(dados);
       if (tipo === "pdf" && anexarNotas && analiseNotas?.notas.length) {
         const anexos: { nome: string; dados: ArrayBuffer }[] = [];
+        const descricoes: Record<string, string> = {};
         const semArquivo: number[] = [];
+        const anuladas = new Set(analiseNotas.anuladas.map((a) => a.nota.chave));
+        const estornos = new Set(analiseNotas.estornos.map((e) => e.chave));
         for (const nota of [...analiseNotas.notas].sort((a, b) => a.emissao.localeCompare(b.emissao) || a.numero - b.numero)) {
           const { data } = nota.arquivo_path ? await supabase.storage.from("combustivel-nfe").download(nota.arquivo_path) : { data: null };
-          if (data) anexos.push({ nome: `NF ${nota.numero}`, dados: await data.arrayBuffer() }); else semArquivo.push(nota.numero);
+          const nome = `NF ${nota.numero}`;
+          if (data) {
+            anexos.push({ nome, dados: await data.arrayBuffer() });
+            const sit = anuladas.has(nota.chave) ? " — anulada (estorno)" : estornos.has(nota.chave) ? " — nota de estorno" : "";
+            descricoes[nome] = `${nota.emissao.split("-").reverse().join("/")} · ${brl(nota.valor_total)} · ${nota.emitente_nome ?? "Posto"}${sit}`;
+          } else semArquivo.push(nota.numero);
         }
         const { anexarPdfs } = await import("@/lib/pdf-anexos");
-        const r = await anexarPdfs(blob, anexos);
+        const r = await anexarPdfs(blob, anexos, {
+          titulo: "Anexo — Notas fiscais do posto de combustível",
+          subtitulo: `${contrato.contratada} · ${contrato.numero_contrato} · ${meses[0] ? mesExtenso(meses[0]) : ""} a ${meses.at(-1) ? mesExtenso(meses.at(-1)!) : ""} · ${anexos.length} nota(s) anexada(s) nas páginas seguintes`,
+          descricoes,
+        });
         blob = r.blob;
         const faltam = [...semArquivo, ...r.falhas];
         if (faltam.length) toast.warning(`Não consegui anexar: ${faltam.map((x) => (typeof x === "number" ? `NF ${x}` : x)).join(", ")}`);
+        if (r.anexados) toast.success(`PDF gerado com ${r.anexados} nota(s) fiscal(is) do posto anexada(s) ao final.`);
       }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = `repactuacao-combustivel-${contrato.numero_contrato.replace(/[^\w.-]+/g, "_")}-${fimMes}.${tipo}`; a.click();
