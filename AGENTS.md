@@ -27,4 +27,4 @@
 - In route options, never reuse one component identifier for several of `component`/`pendingComponent`/`errorComponent` (use distinct exports) — the route code-splitter drops the shared binding and breaks SSR and the client bundle.
 - Vehicle changes refresh all vehicle lists via `invalidarVeiculos`; odometer rises only via `subirKmVeiculo` (max km per vehicle on imports) — no stale screens, km never decreases.
 - SECURITY DEFINER functions: no anon EXECUTE; trigger/robot-only ones service role only — keeps internals unreachable.
-- Scheduled routes whose work exceeds the scheduler's ~5 s HTTP timeout answer 202 and continue via `emSegundoPlano` (ctx.waitUntil kept per request by `comContexto` in `src/server.ts`), staying under ~30 s — otherwise the platform cancels the handler and runs stay "rodando".
+- Slow scheduled routes answer 202 and finish via `emSegundoPlano` (see `src/lib/AGENTS.md`) — the scheduler cancels handlers after ~5 s.
