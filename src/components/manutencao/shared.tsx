@@ -249,6 +249,10 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     if (solicitacao) {
       const r = await supabase.from("manut_solicitacoes").update({ os_id: os.id }).eq("id", solicitacao.id);
       if (r.error) toast.error(`O.S. aberta, mas não foi possível vincular ao cartão: ${r.error.message}`);
+    } else {
+      const r = await supabase.rpc("manut_os_para_esteira", { _os: os.id });
+      if (r.error) toast.error(`O.S. aberta, mas não entrou na esteira: ${r.error.message}`);
+      qc.invalidateQueries({ queryKey: ["manut-esteira"] });
     }
     setSalvando(false);
     toast.success(`O.S. ${corretiva ? "corretiva" : "preventiva"} nº ${os.numero} aberta.`);
