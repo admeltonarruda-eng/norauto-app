@@ -48,7 +48,7 @@ export function Esteira() {
   });
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
-  const [mover, setMover] = useState<{ sol: Sol; para: Etapa } | null>(null);
+  const [mover, setMover] = useState<{ sol: Sol; para: Etapa; tratar?: boolean } | null>(null);
   const [gerirEtapas, setGerirEtapas] = useState(false);
   const cols = colunas(etapas.data ?? []);
   const porId = new Map((etapas.data ?? []).map((e) => [e.id, e]));
@@ -64,7 +64,7 @@ export function Esteira() {
     const sol = sols.data?.find((s) => s.id === solId);
     if (!sol || sol.etapa_id === para.id) return;
     const de = porId.get(sol.etapa_id);
-    if (de && exigeMotivoMover(de.tipo, para.tipo)) setMover({ sol, para });
+    if (de && (exigeMotivoMover(de.tipo, para.tipo) || de.tipo === "inicial")) setMover({ sol, para, tratar: !exigeMotivoMover(de.tipo, para.tipo) });
     else void executar(sol, para, "");
   };
 
@@ -118,16 +118,18 @@ export function Esteira() {
   );
 }
 
-function MoverDialog({ alvo, onClose, onConfirm }: { alvo: { sol: Sol; para: Etapa } | null; onClose: () => void; onConfirm: (nota: string) => Promise<void> }) {
+function MoverDialog({ alvo, onClose, onConfirm }: { alvo: { sol: Sol; para: Etapa; tratar?: boolean } | null; onClose: () => void; onConfirm: (nota: string) => Promise<void> }) {
   const [nota, setNota] = useState("");
   useEffect(() => setNota(""), [alvo]);
   return (
     <Dialog open={!!alvo} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>{alvo?.para.tipo === "cancelada" ? "Cancelar solicitação" : "Reabrir solicitação"} nº {alvo?.sol.numero}</DialogTitle></DialogHeader>
-        <Label>Motivo (obrigatório)</Label>
+        <DialogHeader><DialogTitle>{alvo?.tratar ? `Tratar solicitação nº ${alvo.sol.numero} (${alvo.sol.placa}) → ${alvo.para.nome}` : `${alvo?.para.tipo === "cancelada" ? "Cancelar solicitação" : "Reabrir solicitação"} nº ${alvo?.sol.numero}`}</DialogTitle>
+          {alvo?.tratar && <DialogDescription>O cartão sai de Solicitada. Confirme só quando a solicitação já foi tratada.</DialogDescription>}
+        </DialogHeader>
+        <Label>{alvo?.tratar ? "Observação (opcional)" : "Motivo (obrigatório)"}</Label>
         <Textarea rows={3} value={nota} onChange={(e) => setNota(e.target.value)} />
-        <DialogFooter><Button variant="outline" onClick={onClose}>Voltar</Button><Button disabled={nota.trim().length < 3} onClick={() => onConfirm(nota.trim())}>Confirmar</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Voltar</Button><Button disabled={!alvo?.tratar && nota.trim().length < 3} onClick={() => onConfirm(nota.trim())}>Confirmar</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
