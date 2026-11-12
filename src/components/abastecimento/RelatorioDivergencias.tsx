@@ -56,9 +56,9 @@ export function dadosRelatorio(c: ConferenciaFatura, nf?: string | null): DadosR
 /** Botões do relatório de divergências no formato do extrato do posto (PDF completo, PDF só divergências, Excel). */
 export function BotoesRelatorioDivergencias({ conferencia, nf }: { conferencia: ConferenciaFatura | undefined; nf?: string | null }) {
   const [gerando, setGerando] = useState<string | null>(null);
-  const { ativa, permitidas, trocar } = useFilial();
+  const { ativa, permitidas, master, trocar } = useFilial();
   // Com uma filial no topo, veículos e lançamentos das outras ficam de fora e virariam "placa fora da frota" no relatório.
-  const filtrado = !!ativa && permitidas.length > 1 && !conferencia?.aprovacao;
+  const filtrado = !!ativa && (master || permitidas.length > 1) && !conferencia?.aprovacao;
   const gerar = async (tipo: "pdf" | "pdf-div" | "xlsx") => {
     if (!conferencia) return;
     setGerando(tipo);
