@@ -76,3 +76,4 @@
 - [x] O.S.: contrato no histórico da O.S. e lista de O.S. por contrato na Repactuação
 - [x] Painel de manutenção (Controle de manutenção): O.S. por mês, custo médio por km, litros por km, custo por veículo
 - [x] Repactuação: somatório de litros, média do litro e valor total das notas no anexo, no PDF e no Excel
+- [x] O.S.: anexar 3 ou mais orçamentos (leitura automática), escolher fornecedor e montar a ordem de compra com peças e serviços, fotos de antes/depois e PDF da O.S. completa

@@ -34,6 +34,8 @@ export type OsRow = {
   fornecedor?: string | null; fornecedor_telefone?: string | null; data_agendada?: string | null;
   /** Contrato do veículo quando a O.S. foi aberta (gravado pelo banco). */
   contract_id?: string | null;
+  /** Ordem de compra emitida ao escolher o orçamento (3 ou mais orçamentos). */
+  oc_numero?: string | null; oc_emitida_em?: string | null; orcamento_justificativa?: string | null;
   categoria: string | null; causa: string | null; prioridade: string; proximas: Agendamento[] | null;
 };
 

@@ -232,6 +232,13 @@
       "when": 1794510919290,
       "tag": "0032_manut_os_contrato",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794513598183,
+      "tag": "0033_manut_os_orcamentos_compra_fotos",
+      "breakpoints": true
     }
   ]
 }
