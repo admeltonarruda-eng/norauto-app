@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeftRight, Plus, Search, Truck } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, FileCheck2, Plus, Search, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
@@ -17,6 +17,7 @@ import { SemPermissao, useContratos } from "@/components/sgg/shared";
 import { PODE_VER, VeiculoDialog, type VeiculoRow } from "@/components/manutencao/shared";
 import { TransferirDialog } from "@/components/manutencao/TransferirDialog";
 import { ImportarRelatorioLocacao } from "@/components/frota/ImportarRelatorioLocacao";
+import { DocumentosVeiculos, VeiculoDocumentosModal } from "@/components/frota/DocumentosVeiculos";
 import { useAuth } from "@/hooks/use-auth";
 import { useFiliais } from "@/hooks/use-filial";
 import { textoNorauto } from "@/lib/manutencao";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_app/gestao-frota")({
   head: () => ({
     meta: [
       { title: "Gestão da frota | Norauto" },
-      { name: "description", content: "Cadastro, alocação por contrato, transferências entre filiais e custo × receita de cada veículo." },
+      { name: "description", content: "Cadastro, documentos e validades, alocação por contrato, transferências entre filiais e custo × receita de cada veículo." },
       { property: "og:title", content: "Gestão da frota | Norauto" },
       { property: "og:description", content: "Frota completa: cadastro, alocação, transferências e rentabilidade por veículo." },
       { property: "og:type", content: "website" },
@@ -89,6 +90,7 @@ function Page() {
         <TabsList className="flex h-auto flex-wrap">
           <TabsTrigger value="painel">Painel e alertas</TabsTrigger>
           <TabsTrigger value="cadastro">Cadastro</TabsTrigger>
+          <TabsTrigger value="documentos">Documentos e validades</TabsTrigger>
           <TabsTrigger value="alocacao">Alocação por contrato</TabsTrigger>
           <TabsTrigger value="transferencias">Transferências</TabsTrigger>
           <TabsTrigger value="economia">Custo × receita</TabsTrigger>
@@ -128,6 +130,10 @@ function Page() {
           <Cadastro veiculos={todos} nomeFilial={nomeFilial} ctrNome={ctrNome} />
         </TabsContent>
 
+        <TabsContent value="documentos">
+          <DocumentosVeiculos veiculos={todos} />
+        </TabsContent>
+
         <TabsContent value="alocacao">
           <Alocacao veiculos={ativos} contratos={contratos.data ?? []} prevista={prevista.data ?? []} />
         </TabsContent>
@@ -163,6 +169,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
   const [classe, setClasse] = useState("ativos");
   const [editar, setEditar] = useState<VeiculoRow | "novo" | null>(null);
   const [transferir, setTransferir] = useState<VeiculoRow | null>(null);
+  const [docs, setDocs] = useState<VeiculoFrota | null>(null);
   const qc = useQueryClient();
   const b = busca.trim().toUpperCase();
   const lista = veiculos.filter((v) => (classe === "todos" || (classe === "ativos" ? v.ativo : classeDe(v) === classe))
@@ -207,6 +214,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
                 <TableCell className="text-right text-xs">{num(v.km_atual)}</TableCell>
                 <TableCell className="whitespace-nowrap">
                   <Button size="sm" variant="ghost" onClick={() => abrir(v, "editar")}>Editar</Button>
+                  <Button size="sm" variant="ghost" title="Documentos e validades" aria-label="Documentos" onClick={() => setDocs(v)}><FileCheck2 className="h-4 w-4" /></Button>
                   {v.ativo && <Button size="sm" variant="ghost" onClick={() => abrir(v, "transferir")}><ArrowLeftRight className="h-4 w-4" /></Button>}
                 </TableCell>
               </TableRow>
@@ -216,6 +224,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
         {lista.length > 300 && <p className="p-2 text-xs text-muted-foreground">Mostrando 300 de {lista.length}. Refine a busca.</p>}
       </div>
       <VeiculoDialog open={!!editar} onOpenChange={(o) => { if (!o) { setEditar(null); qc.invalidateQueries({ queryKey: ["frota-veiculos"] }); } }} veiculo={editar === "novo" ? null : editar} />
+      <VeiculoDocumentosModal veiculo={docs} veiculos={veiculos} onClose={() => setDocs(null)} />
       <TransferirDialog veiculo={transferir} onClose={() => { setTransferir(null); qc.invalidateQueries({ queryKey: ["frota-veiculos"] }); }} />
     </Card>
   );
