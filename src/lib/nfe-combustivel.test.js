@@ -84,3 +84,26 @@ describe("estorno e sistema incompleto", () => {
     expect(c.situacao).toBe("parcial");
   });
 });
+
+describe("somatório das notas", () => {
+  test("NF 11614: litros, média do litro e valor total", async () => {
+    const { totaisNotas } = await import("./nfe-combustivel");
+    const t = totaisNotas([n11614.nota]);
+    expect(t).toEqual({ litros: 13797.06, valor: 105835.97, precoMedio: 7.6709, valorNotas: 105848.97 });
+  });
+  test("item avulso (aditivo) não entra nos litros nem na média", async () => {
+    const { totaisNotas } = await import("./nfe-combustivel");
+    const t = totaisNotas([n11614.nota]);
+    expect(t.valor).toBeCloseTo(105835.97, 2);
+    expect(t.valorNotas - t.valor).toBeCloseTo(13, 2);
+  });
+  test("nota anulada por estorno fica fora do somatório", async () => {
+    const { notasValidas, totaisNotas } = await import("./nfe-combustivel");
+    const t = totaisNotas(notasValidas([n11333.nota, n11360.nota, n11361.nota]).validas);
+    expect(t).toEqual({ litros: 10719.63, valor: 80750.32, precoMedio: 7.5329, valorNotas: 80884.32 });
+  });
+  test("sem notas: zero litros e nenhuma média", async () => {
+    const { totaisNotas } = await import("./nfe-combustivel");
+    expect(totaisNotas([])).toEqual({ litros: 0, valor: 0, precoMedio: null, valorNotas: 0 });
+  });
+});
