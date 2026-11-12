@@ -26,6 +26,10 @@ export interface ColabImport {
   matricula: string | null;
   situacao: string | null;
   tomador: string | null;
+  data_nascimento: string | null;
+  /** Fim do contrato de experiência (prorrogação, senão 1º vencimento) — só quando é depois da admissão. */
+  fim_experiencia: string | null;
+  responsavel: string | null;
   /** false quando a situação indica desligamento (demissão/demitido/desligado). */
   ativo: boolean;
   docs: DocImport[];
@@ -41,6 +45,11 @@ const CAMPOS: Record<string, string[]> = {
   empresa: ["empresa", "empregador", "razao social"],
   matricula: ["matricula", "registro"],
   situacao: ["situacao", "status"],
+  situacao2: ["coluna1", "situacao do colaborador", "situacao funcionario"],
+  data_nascimento: ["data nascimento", "nascimento", "data de nascimento"],
+  venc_prorrogacao: ["venc prorrogacao", "vencimento prorrogacao"],
+  venc_contrato: ["venc do contrato", "vencimento do contrato", "venc contrato"],
+  responsavel: ["responsavel"],
   tomador: ["tomador", "cliente", "tomador de servico"],
   contrato: ["contrato", "numero contrato", "n contrato", "cliente contrato"],
   admissao: ["admissao", "data admissao", "data de admissao"],
@@ -123,6 +132,16 @@ const EMPRESAS_ABA: Record<string, string> = {
 };
 export const empresaDaAba = (aba: string) => EMPRESAS_ABA[norm(aba)] ?? aba.trim();
 
+/** Razão social padrão das duas empresas Norauto, venha "NORAUTO RENT A CAR", "NRT", "NORAUTO LOGISTICA" ou "LOG". */
+export function empresaCanonica(v: string | null | undefined): string | null {
+  const n = norm(v ?? "");
+  if (!n) return null;
+  if (n === "nrt" || n.includes("rent a car")) return EMPRESAS_ABA.nrt;
+  if (n === "log" || (n.includes("norauto") && n.includes("logistica"))) return EMPRESAS_ABA.log;
+  return (v ?? "").trim();
+}
+const pareceEmpresa = (v: string | null) => /norauto|ltda|\bs\/?a\b|eireli/i.test(v ?? "");
+
 export const situacaoInativa = (s: string | null | undefined) => /demiss|demitid|deslig|rescis/i.test(s ?? "");
 
 /**
@@ -144,7 +163,8 @@ export function lerColaboradores(linhas: Linha[], primeiraLinha = 2, empresaPadr
 
   linhas.forEach((row, i) => {
     const linha = primeiraLinha + i;
-    const out: ColabImport = { linha, nome: "", cpf: null, funcao: null, contrato: null, admissao: null, cnh_numero: null, cnh_categoria: null, cnh_ear: false, empresa: empresaPadrao, matricula: null, situacao: null, tomador: null, ativo: true, docs: [] };
+    const out: ColabImport = { linha, nome: "", cpf: null, funcao: null, contrato: null, admissao: null, cnh_numero: null, cnh_categoria: null, cnh_ear: false, empresa: empresaPadrao, matricula: null, situacao: null, tomador: null, data_nascimento: null, fim_experiencia: null, responsavel: null, ativo: true, docs: [] };
+    const extra: Record<string, Celula> = {};
     const docs = new Map<string, DocImport>();
 
     for (const [cab, valor] of Object.entries(row)) {
@@ -166,7 +186,9 @@ export function lerColaboradores(linhas: Linha[], primeiraLinha = 2, empresaPadr
       }
       const campo = achaCampo(cab);
       if (!campo) continue;
-      if (campo === "cpf") out.cpf = cpfLimpo(valor);
+      if (campo === "situacao2" || campo === "venc_prorrogacao" || campo === "venc_contrato") extra[campo] = valor;
+      else if (campo === "data_nascimento") out.data_nascimento = dataIso(valor);
+      else if (campo === "cpf") out.cpf = cpfLimpo(valor);
       else if (campo === "admissao") out.admissao = dataIso(valor);
       else if (campo === "cnh_ear") out.cnh_ear = /^(s|sim|x|1|true)$/i.test(String(valor ?? "").trim());
       else if (campo === "cnh_categoria") out.cnh_categoria = texto(valor)?.toUpperCase() ?? null;
@@ -179,6 +201,12 @@ export function lerColaboradores(linhas: Linha[], primeiraLinha = 2, empresaPadr
       if (Object.values(row).some((v) => v != null && String(v).trim() !== "")) erros.push({ linha, msg: "Linha sem nome — ignorada" });
       return;
     }
+    // Planilha do RH: a coluna "Situação" traz a empresa e a situação vem na coluna seguinte ("Coluna1").
+    if (pareceEmpresa(out.situacao)) { out.empresa = out.situacao; out.situacao = texto(extra.situacao2); }
+    else if (!out.situacao && extra.situacao2 != null) out.situacao = texto(extra.situacao2);
+    out.empresa = empresaCanonica(out.empresa);
+    const fim = dataIso(extra.venc_prorrogacao) ?? dataIso(extra.venc_contrato);
+    out.fim_experiencia = fim && out.admissao && fim > out.admissao ? fim : null;
     out.ativo = !situacaoInativa(out.situacao);
     if (out.tomador) out.tomador = out.tomador.replace(/[\s-]+$/, "").trim() || null;
     if (out.funcao) out.funcao = out.funcao.replace(/[\s-]+$/, "").replace(/\s{2,}/g, " ").trim();
