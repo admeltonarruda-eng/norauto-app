@@ -155,6 +155,8 @@ export type Database = {
       }
       abastecimento_sync_execucoes: {
         Row: {
+          aba_extra_ignoradas: number
+          aba_extra_lidas: number
           amostra_ignorados: Json
           atualizados: number
           concluido_em: string | null
@@ -173,6 +175,8 @@ export type Database = {
           usuario: string | null
         }
         Insert: {
+          aba_extra_ignoradas?: number
+          aba_extra_lidas?: number
           amostra_ignorados?: Json
           atualizados?: number
           concluido_em?: string | null
@@ -191,6 +195,8 @@ export type Database = {
           usuario?: string | null
         }
         Update: {
+          aba_extra_ignoradas?: number
+          aba_extra_lidas?: number
           amostra_ignorados?: Json
           atualizados?: number
           concluido_em?: string | null
