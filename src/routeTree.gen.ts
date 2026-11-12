@@ -38,6 +38,7 @@ import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as VerificarCodigoRouteImport } from './routes/verificar.$codigo'
 import { Route as AppContratosIndexRouteImport } from './routes/_app/contratos/index'
 import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
+import { Route as AppContratosFaturamentoMensalRouteImport } from './routes/_app/contratos/faturamento-mensal'
 import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
 import { Route as AppContratosRepactuacaoRouteImport } from './routes/_app/contratos/repactuacao'
 import { Route as AppEscalasIndexRouteImport } from './routes/_app/escalas/index'
@@ -228,6 +229,12 @@ const AppContratosIdRoute = AppContratosIdRouteImport.update({
   path: '/contratos/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppContratosFaturamentoMensalRoute =
+  AppContratosFaturamentoMensalRouteImport.update({
+    id: '/contratos/faturamento-mensal',
+    path: '/contratos/faturamento-mensal',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppContratosPainelRoute = AppContratosPainelRouteImport.update({
   id: '/contratos/painel',
   path: '/contratos/painel',
@@ -489,6 +496,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/contratos/$id': typeof AppContratosIdRoute
+  '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
@@ -560,6 +568,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/contratos/$id': typeof AppContratosIdRoute
+  '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
@@ -637,6 +646,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/_app/contratos/$id': typeof AppContratosIdRoute
+  '/_app/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/_app/contratos/painel': typeof AppContratosPainelRoute
   '/_app/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
   '/_app/escalas/anual': typeof AppEscalasAnualRoute
@@ -714,6 +724,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/verificar/$codigo'
     | '/contratos/$id'
+    | '/contratos/faturamento-mensal'
     | '/contratos/painel'
     | '/contratos/repactuacao'
     | '/escalas/anual'
@@ -785,6 +796,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/verificar/$codigo'
     | '/contratos/$id'
+    | '/contratos/faturamento-mensal'
     | '/contratos/painel'
     | '/contratos/repactuacao'
     | '/escalas/anual'
@@ -861,6 +873,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/verificar/$codigo'
     | '/_app/contratos/$id'
+    | '/_app/contratos/faturamento-mensal'
     | '/_app/contratos/painel'
     | '/_app/contratos/repactuacao'
     | '/_app/escalas/anual'
@@ -1130,6 +1143,13 @@ declare module '@tanstack/react-router' {
       path: '/contratos/$id'
       fullPath: '/contratos/$id'
       preLoaderRoute: typeof AppContratosIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/contratos/faturamento-mensal': {
+      id: '/_app/contratos/faturamento-mensal'
+      path: '/contratos/faturamento-mensal'
+      fullPath: '/contratos/faturamento-mensal'
+      preLoaderRoute: typeof AppContratosFaturamentoMensalRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/contratos/painel': {
@@ -1561,6 +1581,7 @@ interface AppRouteChildren {
   AppSggRoute: typeof AppSggRouteWithChildren
   AppSlaRoute: typeof AppSlaRoute
   AppContratosIdRoute: typeof AppContratosIdRoute
+  AppContratosFaturamentoMensalRoute: typeof AppContratosFaturamentoMensalRoute
   AppContratosPainelRoute: typeof AppContratosPainelRoute
   AppContratosRepactuacaoRoute: typeof AppContratosRepactuacaoRoute
   AppMedicoesIdRoute: typeof AppMedicoesIdRoute
@@ -1598,6 +1619,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSggRoute: AppSggRouteWithChildren,
   AppSlaRoute: AppSlaRoute,
   AppContratosIdRoute: AppContratosIdRoute,
+  AppContratosFaturamentoMensalRoute: AppContratosFaturamentoMensalRoute,
   AppContratosPainelRoute: AppContratosPainelRoute,
   AppContratosRepactuacaoRoute: AppContratosRepactuacaoRoute,
   AppMedicoesIdRoute: AppMedicoesIdRoute,
