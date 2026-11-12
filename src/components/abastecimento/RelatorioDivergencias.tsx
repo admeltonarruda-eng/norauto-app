@@ -4,6 +4,7 @@ import { FileDown, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useFilial } from "@/hooks/use-filial";
 import { DECISAO_LABEL, type Analise, type Decisao } from "@/lib/aprovacao-posto";
 import { carregarFatura, carregarFontes, montarAnalise } from "@/lib/aprovacao-posto-dados";
 import type { DadosRelatorioDivergencias } from "@/lib/divergencias-posto-export";
@@ -55,6 +56,9 @@ export function dadosRelatorio(c: ConferenciaFatura, nf?: string | null): DadosR
 /** Botões do relatório de divergências no formato do extrato do posto (PDF completo, PDF só divergências, Excel). */
 export function BotoesRelatorioDivergencias({ conferencia, nf }: { conferencia: ConferenciaFatura | undefined; nf?: string | null }) {
   const [gerando, setGerando] = useState<string | null>(null);
+  const { ativa, permitidas, trocar } = useFilial();
+  // Com uma filial no topo, veículos e lançamentos das outras ficam de fora e virariam "placa fora da frota" no relatório.
+  const filtrado = !!ativa && permitidas.length > 1 && !conferencia?.aprovacao;
   const gerar = async (tipo: "pdf" | "pdf-div" | "xlsx") => {
     if (!conferencia) return;
     setGerando(tipo);
@@ -68,6 +72,12 @@ export function BotoesRelatorioDivergencias({ conferencia, nf }: { conferencia: 
     finally { setGerando(null); }
   };
   const off = !conferencia || !!gerando;
+  if (filtrado) return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span>Para o relatório sair completo, com veículos e lançamentos de todas as filiais:</span>
+      <Button size="sm" variant="outline" onClick={() => trocar(null)}>Mostrar todas as filiais e gerar</Button>
+    </div>
+  );
   return (
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" disabled={off} onClick={() => gerar("pdf")}><FileDown className="mr-1 h-4 w-4" />{gerando === "pdf" ? "Gerando…" : "Relatório de divergências (PDF)"}</Button>
