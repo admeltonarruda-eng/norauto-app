@@ -190,6 +190,20 @@
       "when": 1794490176693,
       "tag": "0026_os_esteira_acao",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1794496518196,
+      "tag": "0027_sync_aba_extra",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794496785369,
+      "tag": "0028_os_data_agendada",
+      "breakpoints": true
     }
   ]
 }

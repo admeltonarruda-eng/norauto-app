@@ -31,7 +31,7 @@ export type OsRow = {
   id: string; numero: number; veiculo_id: string; planos: string[]; tipo: string; status: string;
   km_abertura: number | null; km_fechamento: number | null; aberta_em: string; concluida_em: string | null;
   mecanico: string | null; lider: string | null; descricao: string | null; observacoes: string | null;
-  fornecedor?: string | null; fornecedor_telefone?: string | null;
+  fornecedor?: string | null; fornecedor_telefone?: string | null; data_agendada?: string | null;
   categoria: string | null; causa: string | null; prioridade: string; proximas: Agendamento[] | null;
 };
 
@@ -212,6 +212,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
   const [prioridade, setPrioridade] = useState("normal");
   const [fornecedor, setFornecedor] = useState("");
   const [telefone, setTelefone] = useState("");
+  const [agendada, setAgendada] = useState("");
   const [salvando, setSalvando] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -219,12 +220,13 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     setKm(String(Math.max(veiculo?.km_atual ?? 0, solicitacao?.km ?? 0) || ""));
     setDesc(solicitacao?.descricao ?? ""); setServicos("");
     setCategoria(solicitacao && (CATEGORIAS_CORRETIVA as readonly string[]).includes(solicitacao.categoria) ? solicitacao.categoria : "Outro");
-    setFornecedor(""); setTelefone(""); setCausa("falha"); setPrioridade(solicitacao?.prioridade ?? "normal");
+    setFornecedor(""); setTelefone(""); setAgendada(new Date().toLocaleDateString("en-CA")); setCausa("falha"); setPrioridade(solicitacao?.prioridade ?? "normal");
   }, [open, sugeridos, veiculo, tipoInicial, solicitacao]);
   if (!veiculo) return null;
   const abrir = async () => {
     if (tipo === "preventiva" && !sel.length) return toast.error("Escolha ao menos um plano preventivo.");
     if (tipo === "corretiva" && desc.trim().length < 5) return toast.error("Descreva o problema da manutenção corretiva.");
+    if (!agendada) return toast.error("Informe a data de agendamento.");
     setSalvando(true);
     const { data: { user } } = await supabase.auth.getUser();
     const corretiva = tipo === "corretiva";
@@ -232,7 +234,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
       veiculo_id: veiculo.id, planos: corretiva ? [] : sel, tipo,
       km_abertura: Number(km) || veiculo.km_atual, descricao: desc.trim() || null, created_by: user?.id ?? null,
       categoria: corretiva ? categoria : null, causa: corretiva ? causa : null, prioridade: corretiva ? prioridade : "normal",
-      fornecedor: fornecedor.trim() || null, fornecedor_telefone: telefone.trim() || null,
+      fornecedor: fornecedor.trim() || null, fornecedor_telefone: telefone.trim() || null, data_agendada: agendada,
     }).select("id,numero").single();
     if (error || !os) { setSalvando(false); return toast.error(error?.message ?? "Erro ao abrir O.S."); }
     const itens: { os_id: string; plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string }[] = corretiva
@@ -305,14 +307,56 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
                 <p className="mt-1 text-xs text-muted-foreground">Viram o checklist da O.S. Dá para incluir mais serviços durante a execução.</p></div>
             </div>
           )}
-          <div><Label>Hodômetro na abertura</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label>Hodômetro na abertura</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
+            <div><Label>Data de agendamento</Label><Input type="date" value={agendada} onChange={(e) => setAgendada(e.target.value)} /></div>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label>Fornecedor / oficina</Label><Input value={fornecedor} onChange={(e) => setFornecedor(e.target.value)} placeholder="Ex.: Oficina Central" /></div>
             <div><Label>Telefone de contato</Label><Input type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(91) 99999-9999" /></div>
           </div>
+          <p className="-mt-1 text-xs text-muted-foreground">A data de agendamento e o fornecedor entram sozinhos no histórico de manutenção do veículo.</p>
           {tipo === "preventiva" && <div><Label>Observação</Label><Textarea value={desc} onChange={(e) => setDesc(e.target.value)} /></div>}
         </div>
         <DialogFooter><Button onClick={abrir} disabled={salvando}>Abrir O.S. {tipo}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const dataBR = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—");
+
+/** Histórico de manutenção do veículo: todas as O.S. dele (mais recentes primeiro), com data de agendamento e fornecedor informados na abertura. */
+export function HistoricoManutencaoDialog({ veiculo, onClose }: { veiculo: VeiculoRow | null; onClose: () => void }) {
+  const ordens = useOrdens();
+  if (!veiculo) return null;
+  const lista = (ordens.data ?? []).filter((o) => o.veiculo_id === veiculo.id);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+        <DialogHeader><DialogTitle>Histórico de manutenção — {veiculo.placa}</DialogTitle>
+          <DialogDescription>Cada O.S. aberta entra aqui automaticamente, com a data de agendamento e o fornecedor.</DialogDescription></DialogHeader>
+        {ordens.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !lista.length ? <p className="text-sm text-muted-foreground">Nenhuma O.S. para este veículo.</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="py-1 pr-2">O.S.</th><th className="pr-2">Tipo</th><th className="pr-2">Serviço</th><th className="pr-2">Agendada para</th>
+                <th className="pr-2">Fornecedor / oficina</th><th className="pr-2">Km</th><th className="pr-2">Concluída</th><th>Status</th>
+              </tr></thead>
+              <tbody>{lista.map((o) => (
+                <tr key={o.id} className="border-b last:border-0 align-top">
+                  <td className="py-1.5 pr-2 font-semibold">{o.numero}</td>
+                  <td className="pr-2">{TIPO_OS[o.tipo] ?? o.tipo}</td>
+                  <td className="max-w-[14rem] pr-2">{o.tipo === "corretiva" ? (o.categoria ?? "Corretiva") : o.planos.join(" + ")}</td>
+                  <td className="pr-2">{dataBR(o.data_agendada)}</td>
+                  <td className="pr-2">{o.fornecedor ?? "—"}{o.fornecedor_telefone && <div className="text-xs text-muted-foreground">{o.fornecedor_telefone}</div>}</td>
+                  <td className="pr-2">{(o.km_fechamento ?? o.km_abertura)?.toLocaleString("pt-BR") ?? "—"}</td>
+                  <td className="pr-2">{dataBR(o.concluida_em)}</td>
+                  <td><Badge variant={o.status === "concluida" ? "default" : "outline"}>{STATUS_OS[o.status] ?? o.status}</Badge></td>
+                </tr>))}</tbody>
+            </table>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

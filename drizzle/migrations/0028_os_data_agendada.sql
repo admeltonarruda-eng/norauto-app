@@ -1,0 +1,2 @@
+ALTER TABLE public.manut_os ADD COLUMN IF NOT EXISTS data_agendada date;
+COMMENT ON COLUMN public.manut_os.data_agendada IS 'Data em que o serviço foi agendado com o fornecedor/oficina (informada ao abrir a O.S.)';

@@ -74,7 +74,9 @@ function Page() {
                 : o.planos.join(" + ")}
                 {o.status === "concluida" && o.proximas?.length ? <div className="text-xs text-muted-foreground">Próxima: {o.proximas.map((a) => `${a.codigo} ${agendamentoLabel(a)}`).join(" · ")}</div> : null}</TableCell>
               <TableCell className="text-sm">{fmtKm(o.km_fechamento ?? o.km_abertura)}</TableCell>
-              <TableCell className="text-sm">{new Date(o.aberta_em).toLocaleDateString("pt-BR")}</TableCell>
+              <TableCell className="text-sm">{new Date(o.aberta_em).toLocaleDateString("pt-BR")}
+                {o.data_agendada && <div className="text-xs text-muted-foreground">Agendada: {o.data_agendada.split("-").reverse().join("/")}</div>}
+                {o.fornecedor && <div className="text-xs text-muted-foreground">{o.fornecedor}</div>}</TableCell>
               <TableCell><Badge variant={o.status === "concluida" ? "default" : "outline"}>{STATUS_OS[o.status]}</Badge></TableCell>
             </TableRow>
           ))}
@@ -164,6 +166,8 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           <div><span className="text-muted-foreground">Abertura:</span> {new Date(os.aberta_em).toLocaleDateString("pt-BR")}</div>
           <div><span className="text-muted-foreground">Km abertura:</span> {fmtKm(os.km_abertura)}</div>
           <div><span className="text-muted-foreground">Checklist:</span> {feitos}/{lista.length}</div>
+          <div><span className="text-muted-foreground">Agendada para:</span> {os.data_agendada ? os.data_agendada.split("-").reverse().join("/") : "—"}</div>
+          <div className="col-span-2"><span className="text-muted-foreground">Fornecedor:</span> {os.fornecedor ?? "—"}{os.fornecedor_telefone ? ` · ${os.fornecedor_telefone}` : ""}</div>
         </div>
         {os.tipo === "corretiva" && (
           <div className="grid grid-cols-3 gap-2 text-sm">
