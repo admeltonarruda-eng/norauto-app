@@ -25,7 +25,6 @@ export const TOLERANCIA_LITROS = 0.5;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const fimDoMes = (mes: string) => { const [y, m] = mes.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
 const ehComb = (c: string | null | undefined) => !c || ehCombustivel(c);
-const chaveDe = (veiculo_id: string | null, placa: string | null) => veiculo_id ?? `placa:${normPlaca(placa ?? "")}`;
 
 /** O lançamento entra na conferência desta fatura? Mesmo posto (cadastro ou nome) e data no período da nota. */
 export function lancNaFatura(a: Pick<LancVeiculo, "data" | "posto_id" | "posto">, f: FaturaMes) {
@@ -40,15 +39,17 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
   const ini = `${mes}-01`, fim = fimDoMes(mes);
   const grupos = new Map<string, { placa: string; veiculo_id: string | null; antes: LancVeiculo[]; mes: LancVeiculo[]; itens: ItemFaturaMes[] }>();
   const grupo = (veiculo_id: string | null, placa: string) => {
-    const k = chaveDe(veiculo_id, placa);
+    // Agrupa pela placa no padrão único (sem "-"): fatura e lançamentos do mesmo carro caem juntos.
+    const k = normPlaca(placa);
     let g = grupos.get(k);
-    if (!g) { g = { placa: normPlaca(placa), veiculo_id, antes: [], mes: [], itens: [] }; grupos.set(k, g); }
+    if (!g) { g = { placa: k, veiculo_id, antes: [], mes: [], itens: [] }; grupos.set(k, g); }
+    if (!g.veiculo_id && veiculo_id) g.veiculo_id = veiculo_id;
     return g;
   };
   for (const a of lancs) {
     if (a.data > fim) continue;
     if (a.data >= ini) grupo(a.veiculo_id, a.placa).mes.push(a);
-    else { const k = chaveDe(a.veiculo_id, a.placa); grupos.get(k)?.antes.push(a) ?? grupo(a.veiculo_id, a.placa).antes.push(a); }
+    else grupo(a.veiculo_id, a.placa).antes.push(a);
   }
   const fatIds = new Set(faturas.map((f) => f.id));
   for (const it of itens) {
