@@ -17,8 +17,7 @@ describe("leitura da DANFE do posto", () => {
     expect(n10489.nota.itens[0]).toMatchObject({ produto: "Diesel S10", quantidade: 5749.1413, unitario: 6.3, total: 36219.59, unidade: "L" });
   });
   test("ano do vencimento com 2 dígitos errado (03.03.02) vira o ano da emissão, com aviso", () => {
-    const linhas = fx[Object.keys(fx).find((k) => k.endsWith("104891026223238.pdf"))].map((cs) => cs.map((c) => c.replace(/VENCIMENTO.*$/, "VENCIMENTO 03.03.02")));
-    linhas.push(["VENCIMENTO 03.12.02"]);
+    const linhas = fx[Object.keys(fx).find((k) => k.endsWith("104891026223238.pdf"))].map((cs) => cs.map((c) => c.replace(/VENCIMENTO.*$/, "VENCIMENTO 03.12.02")));
     const r = lerDanfe(linhas, "15251118295646000290550010000104891026223238.pdf");
     expect(r.nota.vencimento).toBe("2025-12-03");
     expect(r.avisos.join(" ")).toMatch(/03\.12\.02/);

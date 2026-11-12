@@ -63,7 +63,7 @@ export function lerDanfe(linhas: string[][], arquivo = ""): LeituraNfe {
   if (vm) {
     let ano = vm[3].length === 2 ? `20${vm[3]}` : vm[3];
     let v = iso(vm[1], vm[2], ano);
-    if (v < emissao) { ano = emissao.slice(0, 4); const corr = iso(vm[1], vm[2], ano); avisos.push(`Vencimento escrito como ${vm[1]}.${vm[2]}.${vm[3]} na nota; considerado ${vm[1]}/${vm[2]}/${ano}.`); v = corr; }
+    if (v < emissao) { ano = emissao.slice(0, 4); let corr = iso(vm[1], vm[2], ano); if (corr < emissao) { ano = String(Number(ano) + 1); corr = iso(vm[1], vm[2], ano); } avisos.push(`Vencimento escrito como ${vm[1]}.${vm[2]}.${vm[3]} na nota; considerado ${vm[1]}/${vm[2]}/${ano}.`); v = corr; }
     vencimento = v;
   }
   const ref = /NFe Ref\.:.*?\[([\d ]{44,60})\]/.exec(texto.replace(/\n/g, " "));
