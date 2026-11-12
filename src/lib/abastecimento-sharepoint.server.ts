@@ -128,14 +128,14 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     // Todos os lançamentos (qualquer fonte) pela identidade única: nunca grava o mesmo abastecimento duas vezes.
     const porIdentidade = new Map<string, string>();
     const outrasFontes = new Set<string>(); // chaveSemKm de tudo que não veio da aba extra
-    const daAbaExtra = new Map<string, string>(); // chaveSemKm → id dos lançamentos que vieram da aba extra
+    const daAbaExtra = new Map<string, { id: string; chave: string }>(); // chaveSemKm → id dos lançamentos que vieram da aba extra
     for (let from = 0; ; from += 1000) {
       const { data, error } = await db.from("frota_abastecimentos").select("id,placa,data,km,litros,valor_total,origem,origem_id").order("id").range(from, from + 999);
       if (error) throw new Error(error.message);
       (data ?? []).forEach((r) => {
         porIdentidade.set(chaveUnica(r.placa, r.data, r.km, Number(r.litros), Number(r.valor_total)), r.id);
         const sk = chaveSemKm(r.placa, r.data, Number(r.litros), Number(r.valor_total));
-        if (r.origem === ORIGEM_PLANILHA && r.origem_id?.startsWith(PREFIXO_ABA_EXTRA)) daAbaExtra.set(sk, r.id);
+        if (r.origem === ORIGEM_PLANILHA && r.origem_id?.startsWith(PREFIXO_ABA_EXTRA)) daAbaExtra.set(sk, { id: r.id, chave: r.origem_id });
         else outrasFontes.add(sk);
       });
       if (!data || data.length < 1000) break;
@@ -147,7 +147,8 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     const corrigir = (l: typeof linhas[number]) => ({ ...l, placa: placaCorrigida(l.placa, correcoes) });
     const soExtra = linhasSoNaAbaExtra(linhas.map(corrigir), extra.linhas.map(corrigir), outrasFontes);
     res.aba_extra_ignoradas = soExtra.jaLancadas + extra.ignoradas.length;
-    const entradas = [...linhas, ...soExtra.novas];
+    const brutaExtra = new Map(extra.linhas.map((l) => [`${PREFIXO_ABA_EXTRA}${l.chave}`, l]));
+    const entradas = [...linhas, ...soExtra.novas.map((n) => ({ ...brutaExtra.get(n.chave)!, chave: n.chave }))];
 
     const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
     const kmMax = new Map<string, number>();
@@ -177,8 +178,9 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       if (daExtra) {
         // O mesmo abastecimento chegou depois na aba principal: o lançamento da aba extra passa a ser o dela (não duplica).
         daAbaExtra.delete(chaveSemKm(l.placa, l.data, l.litros, l.valor_total));
-        chaves.add(l.chave);
-        adotarExtra.push({ id: daExtra, row });
+        chaves.add(daExtra.chave);
+        res.inseridos--; res.atualizados++;
+        adotarExtra.push({ id: daExtra.id, row });
         continue;
       }
       const k = chaveMesmoAbastecimento(l.placa, l.data, l.litros, l.combustivel);
