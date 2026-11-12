@@ -10,6 +10,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PermissoesPerfil, ExcecoesUsuario, HistoricoPermissoes } from "@/components/admin/Permissoes";
+import { EditarAcessoFiliais, resumoAcesso } from "@/components/admin/AcessoFiliais";
+import { useFiliais } from "@/hooks/use-filial";
 
 const ROLES = ["admin", "gerente_geral", "gestor", "fiscal", "analista", "fornecedor"] as const;
 const ROLE_LABEL: Record<string, string> = {
@@ -21,6 +23,8 @@ export const Route = createFileRoute("/_app/admin")({ component: Page });
 function Page() {
   const qc = useQueryClient();
   const [excecao, setExcecao] = useState<{ id: string; nome: string } | null>(null);
+  const [acesso, setAcesso] = useState<{ id: string; nome: string } | null>(null);
+  const filiais = useFiliais();
   const { data = [], error: usersError, refetch } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
@@ -28,7 +32,13 @@ function Page() {
       if (e1) throw e1;
       const { data: roles, error: e2 } = await supabase.from("user_roles").select("*");
       if (e2) throw e2;
-      return (profiles ?? []).map(p => ({ ...p, roles: (roles ?? []).filter(r => r.user_id === p.id).map(r => r.role) }));
+      const { data: acessos, error: e3 } = await supabase.from("filial_acessos").select("user_id,filial_id");
+      if (e3) throw e3;
+      return (profiles ?? []).map(p => ({
+        ...p,
+        roles: (roles ?? []).filter(r => r.user_id === p.id).map(r => r.role),
+        filiais: (acessos ?? []).filter(a => a.user_id === p.id).map(a => a.filial_id),
+      }));
     },
   });
 
@@ -54,11 +64,12 @@ function Page() {
         <TabsContent value="perfis"><PermissoesPerfil /></TabsContent>
         <TabsContent value="historico"><HistoricoPermissoes nomes={Object.fromEntries(data.map((u) => [u.id, u.full_name || u.email]))} /></TabsContent>
         <TabsContent value="usuarios">
+      {acesso && <EditarAcessoFiliais usuario={acesso} filiais={filiais.data ?? []} atuais={data.find((u) => u.id === acesso.id)?.filiais ?? []} onClose={() => setAcesso(null)} />}
       {excecao && <ExcecoesUsuario userId={excecao.id} nome={excecao.nome} onClose={() => setExcecao(null)} />}
       <Card className="overflow-x-auto p-4">
 
         <Table>
-          <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>E-mail</TableHead><TableHead>Perfil atual</TableHead><TableHead className="w-48">Alterar</TableHead><TableHead>Exceções</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>E-mail</TableHead><TableHead>Perfil atual</TableHead><TableHead className="w-48">Alterar</TableHead><TableHead>Filiais de acesso</TableHead><TableHead>Exceções</TableHead></TableRow></TableHeader>
           <TableBody>
             {data.map(u => (
               <TableRow key={u.id}>
@@ -71,6 +82,15 @@ function Page() {
                     <SelectContent>{ROLES.map(r => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}</SelectContent>
                   </Select>
                 </TableCell>
+                <TableCell>{(() => {
+                  const r = resumoAcesso(u.roles, u.filiais, filiais.data ?? []);
+                  if (u.roles.some((x) => x === "admin" || x === "gerente_geral")) return <span className="text-xs text-muted-foreground">{r.texto}</span>;
+                  return (
+                    <Button size="sm" variant={r.tipo === "nenhuma" ? "destructive" : "outline"} className="h-8 max-w-56 justify-start truncate" onClick={() => setAcesso({ id: u.id, nome: u.full_name || u.email })}>
+                      {r.texto}
+                    </Button>
+                  );
+                })()}</TableCell>
                 <TableCell><Button size="sm" variant="outline" className="h-8" onClick={() => setExcecao({ id: u.id, nome: u.full_name || u.email })}>Liberações</Button></TableCell>
               </TableRow>
             ))}

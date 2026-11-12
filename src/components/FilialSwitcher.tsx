@@ -25,8 +25,10 @@ export function FilialSwitcher() {
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={TODAS}>{master ? "Todas as filiais (matriz)" : "Todas as minhas filiais"}</SelectItem>
-        {permitidas.map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
+        <SelectItem value={TODAS}>{master ? "Todas as filiais" : "Todas as minhas filiais"}</SelectItem>
+        {permitidas.map((f) => (
+          <SelectItem key={f.id} value={f.id}>{f.is_matriz ? `Só ${f.nome} (CNPJ da matriz)` : `Só ${f.nome}`}</SelectItem>
+        ))}
       </SelectContent>
     </Select>
   );
