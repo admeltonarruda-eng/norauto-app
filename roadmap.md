@@ -70,3 +70,5 @@
 - [x] Filiais: matriz vê todas as filiais, usuário de uma filial vê só a sua; controle de acesso às filiais na tela de Usuários
 - [x] Abastecimento: vincular também a aba BASE_ABASTECIMENTO EXPORTAÇÃO sem duplicar lançamentos
 - [x] O.S.: data de agendamento e fornecedor entram no histórico de manutenção do veículo
+- [ ] Contratos: relatório de faturamento por contrato e por mês (menu Contratos e faturamento) para comparar com a repactuação
+- [ ] Repactuação: anexar ao relatório os PDFs das NF-e de combustível pagas no período (ZIP 17/11/2025–12/11/2026) e analisar/conferir os valores
