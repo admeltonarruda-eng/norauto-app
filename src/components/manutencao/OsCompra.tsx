@@ -244,17 +244,17 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
           <DialogDescription>{r.lidoPorIa ? "Valores lidos automaticamente do arquivo — confira cada linha antes de salvar." : r.arquivo_nome ? `Arquivo: ${r.arquivo_nome}` : "Preencha os dados do orçamento."}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="col-span-2"><Label>Fornecedor</Label><Input value={r.fornecedor} onChange={(e) => setR({ ...r, fornecedor: e.target.value })} /></div>
-          <div><Label>CNPJ</Label><Input value={r.cnpj} onChange={(e) => setR({ ...r, cnpj: e.target.value })} /></div>
-          <div><Label>Telefone</Label><Input value={r.telefone} onChange={(e) => setR({ ...r, telefone: e.target.value })} /></div>
-          <div><Label>Nº do orçamento</Label><Input value={r.numero} onChange={(e) => setR({ ...r, numero: e.target.value })} /></div>
-          <div><Label>Data</Label><Input type="date" value={r.data_orcamento} onChange={(e) => setR({ ...r, data_orcamento: e.target.value })} /></div>
-          <div><Label>Validade</Label><Input type="date" value={r.validade} onChange={(e) => setR({ ...r, validade: e.target.value })} /></div>
-          <div><Label>Prazo (dias)</Label><Input type="number" min={0} value={r.prazo_dias} onChange={(e) => setR({ ...r, prazo_dias: e.target.value })} /></div>
-          <div className="col-span-2"><Label>Condição de pagamento</Label><Input value={r.condicao_pagamento} onChange={(e) => setR({ ...r, condicao_pagamento: e.target.value })} /></div>
+          <div className="col-span-2"><Label htmlFor="orc-1">Fornecedor</Label><Input id="orc-1" value={r.fornecedor} onChange={(e) => setR({ ...r, fornecedor: e.target.value })} /></div>
+          <div><Label htmlFor="orc-2">CNPJ</Label><Input id="orc-2" value={r.cnpj} onChange={(e) => setR({ ...r, cnpj: e.target.value })} /></div>
+          <div><Label htmlFor="orc-3">Telefone</Label><Input id="orc-3" value={r.telefone} onChange={(e) => setR({ ...r, telefone: e.target.value })} /></div>
+          <div><Label htmlFor="orc-4">Nº do orçamento</Label><Input id="orc-4" value={r.numero} onChange={(e) => setR({ ...r, numero: e.target.value })} /></div>
+          <div><Label htmlFor="orc-5">Data</Label><Input id="orc-5" type="date" value={r.data_orcamento} onChange={(e) => setR({ ...r, data_orcamento: e.target.value })} /></div>
+          <div><Label htmlFor="orc-6">Validade</Label><Input id="orc-6" type="date" value={r.validade} onChange={(e) => setR({ ...r, validade: e.target.value })} /></div>
+          <div><Label htmlFor="orc-7">Prazo (dias)</Label><Input id="orc-7" type="number" min={0} value={r.prazo_dias} onChange={(e) => setR({ ...r, prazo_dias: e.target.value })} /></div>
+          <div className="col-span-2"><Label htmlFor="orc-8">Condição de pagamento</Label><Input id="orc-8" value={r.condicao_pagamento} onChange={(e) => setR({ ...r, condicao_pagamento: e.target.value })} /></div>
           {!its.length && <>
-            <div><Label>Valor peças</Label><Input inputMode="decimal" value={r.valor_pecas} onChange={(e) => setR({ ...r, valor_pecas: e.target.value })} /></div>
-            <div><Label>Valor serviços</Label><Input inputMode="decimal" value={r.valor_servicos} onChange={(e) => setR({ ...r, valor_servicos: e.target.value })} /></div>
+            <div><Label htmlFor="orc-9">Valor peças</Label><Input id="orc-9" inputMode="decimal" value={r.valor_pecas} onChange={(e) => setR({ ...r, valor_pecas: e.target.value })} /></div>
+            <div><Label htmlFor="orc-10">Valor serviços</Label><Input id="orc-10" inputMode="decimal" value={r.valor_servicos} onChange={(e) => setR({ ...r, valor_servicos: e.target.value })} /></div>
           </>}
         </div>
         <div className="space-y-1">
@@ -285,7 +285,7 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
           <div className="flex items-center gap-2">Total: {its.length ? <b>{brl(vals.total)}</b> : <Input className="h-8 w-32" inputMode="decimal" placeholder={String(vals.total)} value={r.valor_total} onChange={(e) => setR({ ...r, valor_total: e.target.value })} />}</div>
           {vals.diferenca !== 0 && <p className="col-span-3 text-xs text-destructive">O total impresso no orçamento ({brl(nv(r.valor_total))}) difere da soma dos itens em {brl(vals.diferenca)} — confira descontos ou itens faltando. Vale a soma dos itens.</p>}
         </div>
-        <div><Label>Observação</Label><Textarea value={r.observacao} onChange={(e) => setR({ ...r, observacao: e.target.value })} /></div>
+        <div><Label htmlFor="orc-11">Observação</Label><Textarea id="orc-11" value={r.observacao} onChange={(e) => setR({ ...r, observacao: e.target.value })} /></div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onClose(false)}>Cancelar</Button>
           <Button disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salvar orçamento</Button>
