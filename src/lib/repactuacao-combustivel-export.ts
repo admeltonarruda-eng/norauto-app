@@ -38,7 +38,7 @@ export async function gerarPdfRepactuacao(d: DadosRepactuacao): Promise<Blob> {
       startY: y + 4, margin: { left: M, right: M, top: 60 }, head: [head], body,
       styles: { fontSize: 7.5, cellPadding: 2.5 }, headStyles: { fillColor: NAVY, fontSize: 7.5 },
       columnStyles: Object.fromEntries((opts.direita ?? []).map((i) => [i, { halign: "right" as const }])),
-      didParseCell: (c) => { if (opts.negrito && c.section === "body" && c.row.index === body.length - 1) c.cell.styles.fontStyle = "bold"; },
+      didParseCell: (c) => { if (c.section === "head" && (opts.direita ?? []).includes(c.column.index)) c.cell.styles.halign = "right"; if (opts.negrito && c.section === "body" && c.row.index === body.length - 1) c.cell.styles.fontStyle = "bold"; },
       didDrawPage: () => topo(),
     });
     y = ultimoY() + 16;
