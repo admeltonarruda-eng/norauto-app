@@ -44,7 +44,7 @@ function Etiqueta({ v }: { v: VeiculoRow }) {
   const m = useQr(urlQrManutencao(o, v.placa));
   return (
     <div className="break-inside-avoid rounded-lg border-2 border-sidebar p-3 mx-auto w-full max-w-[13rem]" style={{ pageBreakInside: "avoid" }}>
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2 flex flex-col items-center gap-1">
         <img src={logoNorauto.url} alt="Norauto" className="h-7 w-auto" />
         <div className="font-display text-2xl font-black tracking-wider">{v.placa}</div>
       </div>
