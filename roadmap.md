@@ -65,3 +65,4 @@
 - [x] Cabanos: fechamento aprovado salvo na 1ª quinzena de novembro → corrigir para 15/10 a 31/10/2026
 - [x] Abastecimento: lista de preços por litro impossíveis (Diesel R$ 0,075, Arla R$ 250) com correção automática/sugerida, desfazer e Excel
 - [x] Relatório geral de inconsistências do sistema (padrões aprendidos do histórico, desvios detalhados para tratar e corrigir)
+- [ ] Filiais: matriz vê todas as filiais, usuário de uma filial vê só a sua; controle de acesso às filiais na tela de Usuários
