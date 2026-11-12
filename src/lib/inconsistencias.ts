@@ -23,7 +23,7 @@ export type OsInc = { id: string; numero: number | null; status: string; aberta_
 /** Parâmetros dos padrões (ajustáveis, explicados no relatório). */
 export const PADRAO = {
   minHistorico: 5, // abastecimentos com km para o veículo ter padrão próprio
-  consumoBaixo: 0.6, consumoAlto: 1.6, // km/l abaixo de 60% ou acima de 160% da mediana do veículo
+  consumoBaixo: 0.65, consumoAlto: 1.5, // km/l (janela de 3 abastecimentos) abaixo de 65% ou acima de 150% do padrão do veículo
   litrosAlto: 1.5, // litros acima de 1,5× o maior abastecimento habitual (p90) do veículo
   kmPorDiaMax: 1500, // salto de hodômetro impossível
   precoPosto: 0.2, // preço 20% fora da mediana do posto para o mesmo produto
@@ -79,53 +79,59 @@ export function analisarInconsistencias(d: {
     const v = veic.get(vid);
     const placa = v?.placa ?? lista[0].placa;
     const comKm = lista.filter((a) => a.km != null && a.km > 0).sort((a, b) => a.data.localeCompare(b.data) || (a.km! - b.km!));
-    // Intervalos consecutivos: km rodado ÷ litros do abastecimento que fechou o intervalo.
-    type Int = { a: AbastInc; ant: AbastInc; km: number; dias: number; kml: number | null };
+    // Leituras de km em ordem: saltos impossíveis viram outlier (não servem de base); leituras menores que a base são "voltou".
+    type Int = { a: AbastInc; ant: AbastInc; km: number; dias: number };
     const ints: Int[] = [];
-    let maxKm: AbastInc | null = null;
-    for (let i = 0; i < comKm.length; i++) {
-      const a = comKm[i];
-      if (maxKm && a.km! < maxKm.km! && a.data > maxKm.data) {
+    let base: AbastInc | null = null;
+    for (const a of comKm) {
+      if (!base) { base = a; continue; }
+      const km = a.km! - base.km!;
+      const dias = Math.max(1, diasEntre(base.data, a.data));
+      if (km > PADRAO.kmPorDiaMax * dias) {
         add({
-          chave: `kmregressivo:${a.id}`, modulo: "Abastecimento", tipo: "Hodômetro voltou", severidade: "alta", placa, data: a.data,
-          detalhe: `Km ${nf(a.km!)} em ${fd(a.data)} é menor que o km ${nf(maxKm.km!)} já lançado em ${fd(maxKm.data)} (${nf(maxKm.km! - a.km!)} km a menos).`,
-          padrao: "O hodômetro só pode subir.", sugestao: "Conferir o km na foto do hodômetro ou no cupom; provável dígito trocado ou placa errada.", link: { to: "/abastecimento", aba: "lancamentos" },
+          chave: `kmsalto:${a.id}`, modulo: "Abastecimento", tipo: "Salto de hodômetro", severidade: "alta", placa, data: a.data,
+          detalhe: `${nf(km)} km em ${dias} dia(s) (de ${nf(base.km!)} em ${fd(base.data)} para ${nf(a.km!)} em ${fd(a.data)}).`,
+          padrao: `Mais de ${nf(PADRAO.kmPorDiaMax)} km por dia não é possível na operação.`, sugestao: "Conferir o km digitado (dígito a mais ou trocado) e corrigir o lançamento.", link: { to: "/abastecimento", aba: "lancamentos" },
+        });
+        continue; // leitura errada não vira base
+      }
+      if (km < 0) {
+        if (-km > 20) add({
+          chave: `kmregressivo:${a.id}`, modulo: "Abastecimento", tipo: "Hodômetro voltou", severidade: -km > 500 ? "alta" : "media", placa, data: a.data,
+          detalhe: `Km ${nf(a.km!)} em ${fd(a.data)} é menor que o km ${nf(base.km!)} lançado em ${fd(base.data)} (${nf(-km)} km a menos).`,
+          padrao: "O hodômetro só pode subir.", sugestao: "Conferir o km na foto do hodômetro ou no cupom; provável dígito trocado, ordem de lançamento ou placa errada.", link: { to: "/abastecimento", aba: "lancamentos" },
         });
         continue;
       }
-      if (i > 0) {
-        const ant = maxKm ?? comKm[i - 1];
-        const km = a.km! - ant.km!;
-        const dias = Math.max(1, diasEntre(ant.data, a.data));
-        if (km > 0) ints.push({ a, ant, km, dias, kml: Number(a.litros) > 0 ? km / Number(a.litros) : null });
-      }
-      if (!maxKm || a.km! >= maxKm.km!) maxKm = a;
+      if (km > 0) ints.push({ a, ant: base, km, dias });
+      base = a;
     }
-    // Salto de hodômetro (km por dia impossível).
-    for (const it of ints) if (it.km / it.dias > PADRAO.kmPorDiaMax) {
-      add({
-        chave: `kmsalto:${it.a.id}`, modulo: "Abastecimento", tipo: "Salto de hodômetro", severidade: "alta", placa, data: it.a.data,
-        detalhe: `${nf(it.km)} km em ${it.dias} dia(s) (de ${nf(it.ant.km!)} em ${fd(it.ant.data)} para ${nf(it.a.km!)} em ${fd(it.a.data)}).`,
-        padrao: `Mais de ${nf(PADRAO.kmPorDiaMax)} km por dia não é possível na operação.`, sugestao: "Conferir o km digitado (dígito a mais) e corrigir o lançamento.", link: { to: "/abastecimento", aba: "lancamentos" },
-      });
+    // Consumo km/l: janela de 3 abastecimentos (abastecimento parcial não distorce), comparado com o padrão do próprio veículo.
+    const JAN = 3;
+    const janelas: { it: Int; km: number; litros: number; kml: number; de: string }[] = [];
+    for (let k = JAN - 1; k < ints.length; k++) {
+      const w = ints.slice(k - JAN + 1, k + 1);
+      const km = w.reduce((s0, x) => s0 + x.km, 0), litros = w.reduce((s0, x) => s0 + Number(x.a.litros), 0);
+      if (litros > 0) janelas.push({ it: ints[k], km, litros, kml: km / litros, de: w[0].ant.data });
     }
-    // Consumo km/l fora do padrão do próprio veículo.
-    const validos = ints.filter((it) => it.kml != null && it.km / it.dias <= PADRAO.kmPorDiaMax && it.km < 5000).map((it) => it.kml!);
-    if (validos.length >= PADRAO.minHistorico) {
-      const med = mediana(validos);
-      for (const it of ints) {
-        if (it.kml == null || it.km / it.dias > PADRAO.kmPorDiaMax) continue;
-        const r = it.kml / med;
-        if (r < PADRAO.consumoBaixo || r > PADRAO.consumoAlto) {
+    if (ints.length >= PADRAO.minHistorico && janelas.length) {
+      const totKm = ints.reduce((s0, x) => s0 + x.km, 0), totL = ints.reduce((s0, x) => s0 + Number(x.a.litros), 0);
+      const med = totKm / totL;
+      let anterior = false;
+      for (const w of janelas) {
+        const r = w.kml / med;
+        const fora = r < PADRAO.consumoBaixo || r > PADRAO.consumoAlto;
+        if (fora && !anterior) { // um achado por sequência fora do padrão
           const baixo = r < PADRAO.consumoBaixo;
           add({
-            chave: `consumo:${it.a.id}`, modulo: "Abastecimento", tipo: baixo ? "Consumo muito acima do normal (km/l baixo)" : "Km/l alto demais", severidade: baixo ? "alta" : "media", placa, data: it.a.data,
-            detalhe: `${nf(it.km)} km desde ${fd(it.ant.data)} ÷ ${nf(Number(it.a.litros), 2)} L = ${nf(it.kml, 2)} km/l.`,
-            padrao: `Padrão deste veículo: ${nf(med, 2)} km/l (mediana de ${validos.length} abastecimentos; normal entre ${nf(med * PADRAO.consumoBaixo, 2)} e ${nf(med * PADRAO.consumoAlto, 2)}).`,
-            sugestao: baixo ? "Verificar litros lançados, abastecimento de outro veículo/galão, vazamento ou desvio de combustível." : "Provável abastecimento anterior não lançado ou km digitado errado.",
+            chave: `consumo:${w.it.a.id}`, modulo: "Abastecimento", tipo: baixo ? "Consumo muito acima do normal (km/l baixo)" : "Km/l alto demais", severidade: baixo ? "alta" : "media", placa, data: w.it.a.data,
+            detalhe: `De ${fd(w.de)} a ${fd(w.it.a.data)}: ${nf(w.km)} km ÷ ${nf(w.litros, 1)} L (últimos ${JAN} abastecimentos) = ${nf(w.kml, 2)} km/l.`,
+            padrao: `Padrão deste veículo: ${nf(med, 2)} km/l (${nf(totKm)} km ÷ ${nf(totL, 0)} L em ${ints.length} abastecimentos; normal entre ${nf(med * PADRAO.consumoBaixo, 2)} e ${nf(med * PADRAO.consumoAlto, 2)}).`,
+            sugestao: baixo ? "Verificar litros lançados, abastecimento de outro veículo/galão, km faltando, vazamento ou desvio de combustível." : "Provável abastecimento não lançado no período ou km digitado errado.",
             link: { to: "/abastecimento", aba: "alertas" },
           });
         }
+        anterior = fora;
       }
     }
     // Litros acima do maior abastecimento habitual.
