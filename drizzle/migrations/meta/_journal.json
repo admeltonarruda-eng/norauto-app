@@ -120,6 +120,13 @@
       "when": 1794442489106,
       "tag": "0016_frota_cadastro_completo",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794443020779,
+      "tag": "0017_colaborador_vinculos",
+      "breakpoints": true
     }
   ]
 }
