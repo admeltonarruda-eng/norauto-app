@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { analisarFaturaPosto } from "./aprovacao-posto";
-import { avisoPeriodoFatura, faturasDoPosto, linhasRelatorio, periodoPadrao, periodosComFatura, resumoProdutosFornecedor, sistemaDaFatura, totaisRelatorio } from "./divergencias-posto";
+import { avisoPeriodoFatura, faturasDoPosto, linhasRelatorio, periodoPadrao, periodosComFatura, periodosSelecionaveis, mesAnterior, resumoProdutosFornecedor, sistemaDaFatura, totaisRelatorio } from "./divergencias-posto";
 import { periodosDoMes } from "./preco-medio";
 
 const posto = { id: "p1", nome: "AUTO POSTO CABANOS LTDA EPP", fornecedor: "AUTO POSTO CABANOS LTDA EPP" };
@@ -19,6 +19,17 @@ describe("período completo da nota do posto", () => {
     expect(lista[0]).toMatchObject({ inicio: "2026-10-15", fim: "2026-10-31", faturaId: "a", nf: "11614" });
     expect(lista.slice(1).map((p) => `${p.inicio}|${p.fim}`)).toEqual(["2026-10-01|2026-10-15", "2026-10-16|2026-10-31"]);
     expect(periodoPadrao(lista, "2026-11-01")?.faturaId).toBe("a");
+  });
+
+  test("em novembro o seletor também traz as duas quinzenas de outubro e a nota de outubro", () => {
+    const { doMes, lista } = periodosSelecionaveis("quinzenal", "2026-11", null, [fat("a", { nota_fiscal: "11614" })]);
+    expect(doMes.map((p) => `${p.inicio}|${p.fim}`)).toEqual(["2026-11-01|2026-11-15", "2026-11-16|2026-11-30"]);
+    const chaves = lista.map((p) => `${p.inicio}|${p.fim}`);
+    expect(chaves).toContain("2026-10-01|2026-10-15");
+    expect(chaves).toContain("2026-10-16|2026-10-31");
+    expect(lista.find((p) => p.faturaId === "a")).toMatchObject({ inicio: "2026-10-15", fim: "2026-10-31" });
+    expect(periodoPadrao(doMes, "2026-11-01")?.inicio).toBe("2026-11-01");
+    expect(mesAnterior("2026-01")).toBe("2025-12");
   });
 
   test("fatura que fecha em outro mês não entra na lista do mês", () => {
