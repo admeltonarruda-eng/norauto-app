@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { useContratos } from "@/components/sgg/shared";
+import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { STATUS_OS, TIPO_OS, useOrdens, usePlanos, useVeiculos, type OsRow, type PlanoRow, type VeiculoRow } from "@/components/manutencao/shared";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, textoNorauto } from "@/lib/manutencao";
 
@@ -201,8 +202,9 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         )}
         <div className="grid grid-cols-3 gap-3">
           <div><Label>Hodômetro no encerramento</Label><Input type="number" disabled={fechada} value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
-          <div><Label>Mecânico executor</Label><Input disabled={fechada} value={f.mecanico} onChange={(e) => setF({ ...f, mecanico: e.target.value })} /></div>
-          <div><Label>Líder de oficina</Label><Input disabled={fechada} value={f.lider} onChange={(e) => setF({ ...f, lider: e.target.value })} /></div>
+          <div><Label>Mecânico executor</Label><Input disabled={fechada} list="colabs-os" value={f.mecanico} onChange={(e) => setF({ ...f, mecanico: e.target.value })} /></div>
+          <div><Label>Líder de oficina</Label><Input disabled={fechada} list="colabs-os" value={f.lider} onChange={(e) => setF({ ...f, lider: e.target.value })} /></div>
+          <ColaboradoresDatalist id="colabs-os" />
           <div className="col-span-3"><Label>Observações</Label><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
         </div>
         {os.concluida_em && <p className="text-xs text-muted-foreground">Concluída em {new Date(os.concluida_em).toLocaleString("pt-BR")}.</p>}
