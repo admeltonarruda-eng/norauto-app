@@ -171,10 +171,12 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
       } else out.push(achado("litros_igual_valor", "baixa", `${lBR(l)} e R$ ${v.toFixed(2)}`, "O valor foi copiado no campo litros. Sem preço de referência — informe os litros do cupom.", null));
       continue;
     }
-    if (naFaixa(prod, p)) continue;
     // Fora da faixa geral, mas perto do preço habitual do próprio posto (ex.: região remota): é preço real, não erro.
     const refPosto = refs.posto.get(`${prod}|${postoKey(a.posto)}`);
-    if (refPosto && Math.abs(p - refPosto) / refPosto <= 0.3) continue;
+    if (naFaixa(prod, p) || (refPosto && Math.abs(p - refPosto) / refPosto <= 0.3)) {
+      if (nomeCerto) out.push(achado("nome_produto", "alta", `Produto "${a.combustivel}"`, `Nome do produto digitado errado: "${a.combustivel}" → ${nomeCerto}. Preço por litro normal.`, { combustivel: nomeCerto }));
+      continue;
+    }
     const [min, max] = FAIXA[prod] ?? [0, Infinity];
 
     // 4) Repetido: mesma placa, dia, km e litros de outro lançamento com preço certo.
