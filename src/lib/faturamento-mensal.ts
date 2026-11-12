@@ -28,7 +28,7 @@ export type ContratoFat = {
 export type FrenteFat = { id: string; contract_id: string; ativo: boolean | null; valor_mensal_medio: number | null; valor_contratual: number | null };
 export type CicloFat = { contract_id: string; front_id: string; competencia: string; nf_emitida_em: string | null; valor_faturado: number | null; measurement_id: string | null };
 export type MedicaoFat = { id: string; contract_id: string; competencia: string; status: string; valor_liquido: number | null };
-export type CombustivelFat = { contractId: string | null; data: string; valor: number | null };
+export type CombustivelFat = { contractId: string | null; data: string; valor: number | string | null };
 
 export type MesFat = {
   mes: string;
