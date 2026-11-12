@@ -84,8 +84,6 @@ function Page() {
   const veiculos = useFrotaVeiculos();
   const d60 = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
   const [mes, setMes] = useState(hojeISO().slice(0, 7));
-  // Carrega desde 35 dias antes do mês escolhido (fechamento mensal com dia de corte começa no mês anterior).
-  const desdeMes = new Date(Date.parse(mes + "-01T12:00:00Z") - 35 * 864e5).toISOString().slice(0, 10);
   // Carrega todos os lançamentos do sistema: o resumo, os preços médios, as médias e a lista
   // podem olhar o histórico inteiro; postos e relatório mensal continuam usando o mês escolhido.
   const abast = useAbastecimentos("2000-01-01");
@@ -506,7 +504,7 @@ function PostoInterno({ posto, turnos, abast, veiculos }: { posto: Posto; turnos
         <div><span className="font-semibold">{posto.nome}</span> <span className="text-xs text-muted-foreground">{posto.combustivel}{posto.capacidade_litros ? ` · tanque ${num(posto.capacidade_litros)} L` : ""}</span></div>
         <div className="flex gap-2 text-xs">
           <Badge variant="secondary">Diferença no mês: {num(difMes, 1)} L</Badge>
-          {custoMedio != null && <Badge variant="secondary">Custo médio R$ {custoMedio.toFixed(3)}/L</Badge>}
+          {custoMedio != null && <Badge variant="secondary">Custo médio {precoL(custoMedio)}/L</Badge>}
         </div>
       </div>
 
@@ -634,7 +632,7 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="font-semibold">{posto.nome}</span>{" "}
-          <span className="text-xs text-muted-foreground">{posto.fornecedor ?? ""} {posto.contrato_numero ? `· contrato ${posto.contrato_numero}` : ""} · fechamento {rotuloTipo.toLowerCase()}{tipo === "mensal" && posto.dia_fechamento ? ` (dia ${posto.dia_fechamento})` : ""}{posto.preco_litro ? ` · referência R$ ${Number(posto.preco_litro).toFixed(3)}/L` : ""}</span>
+          <span className="text-xs text-muted-foreground">{posto.fornecedor ?? ""} {posto.contrato_numero ? `· contrato ${posto.contrato_numero}` : ""} · fechamento {rotuloTipo.toLowerCase()}{tipo === "mensal" && posto.dia_fechamento ? ` (dia ${posto.dia_fechamento})` : ""}{posto.preco_litro ? ` · referência ${precoL(Number(posto.preco_litro))}/L` : ""}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {vencido && <Badge variant="destructive">Contrato vencido</Badge>}
