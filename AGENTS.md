@@ -28,3 +28,4 @@
 - Vehicle changes refresh all vehicle lists via `invalidarVeiculos`; odometer rises only via `subirKmVeiculo` (max km per vehicle on imports) — no stale screens, km never decreases.
 - SECURITY DEFINER functions: no anon EXECUTE; trigger/robot-only ones service role only — keeps internals unreachable.
 - Slow scheduled routes answer 202 and finish via `emSegundoPlano` (see `src/lib/AGENTS.md`) — the scheduler cancels handlers after ~5 s.
+- A fill-up exists once: `frota_abastecimentos_unico` (placa_norm + data + km + litros + valor) and `frota_faturas_posto_unica` (emitente + period + total) block duplicates at the database; the spreadsheet sync, invoice import and driver RPC pre-check the same identity (`chaveUnica` in browser-safe `abastecimento-planilha`) and skip instead of failing — no source can double-count fuel.
