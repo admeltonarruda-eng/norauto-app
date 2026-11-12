@@ -212,6 +212,8 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
   const [categoria, setCategoria] = useState("Outro");
   const [causa, setCausa] = useState("falha");
   const [prioridade, setPrioridade] = useState("normal");
+  const [fornecedor, setFornecedor] = useState("");
+  const [telefone, setTelefone] = useState("");
   const [salvando, setSalvando] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -219,7 +221,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     setKm(String(Math.max(veiculo?.km_atual ?? 0, solicitacao?.km ?? 0) || ""));
     setDesc(solicitacao?.descricao ?? ""); setServicos("");
     setCategoria(solicitacao && (CATEGORIAS_CORRETIVA as readonly string[]).includes(solicitacao.categoria) ? solicitacao.categoria : "Outro");
-    setCausa("falha"); setPrioridade(solicitacao?.prioridade ?? "normal");
+    setFornecedor(""); setTelefone(""); setCausa("falha"); setPrioridade(solicitacao?.prioridade ?? "normal");
   }, [open, sugeridos, veiculo, tipoInicial, solicitacao]);
   if (!veiculo) return null;
   const abrir = async () => {
