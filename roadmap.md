@@ -58,3 +58,5 @@
 - [x] Abastecimento: correção automática de placas por evidência (km + motorista); TVQ8B54→TVQ8B59 e SNJ5J53→SNI5J53 corrigidas sozinhas
 - [ ] Abastecimento: 11 placas restantes sem evidência suficiente (TWQ2I35, TVX0C20, SZA0I04 etc.) — aguardando o usuário confirmar
 - [x] Robô horário da planilha SharePoint: terminava cortado (24 execuções presas); passa a rodar em segundo plano — vale após publicar
+- [ ] Publicar e confirmar que o robô horário da planilha atualiza a frota (km) sem intervenção
+- [ ] Bloquear lançamentos em duplicidade (um único lançamento por abastecimento; avaliar duplicidades sempre)
