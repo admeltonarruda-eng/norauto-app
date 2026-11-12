@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, FileDown, Loader2, Plus, Printer } from "lucide-react";
+import { CalendarClock, Check, FileDown, FileSpreadsheet, Layers, List, Loader2, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
@@ -15,7 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
-import { ReportLogosHeader } from "@/components/ClientLogo";
+import { ClientLogo, ReportLogosHeader } from "@/components/ClientLogo";
+import { agruparOsPorContrato, diasEmAberto } from "@/lib/os-por-contrato";
+import type { LinhaOs } from "@/lib/os-por-contrato-export";
 import { useContratos } from "@/components/sgg/shared";
 import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { STATUS_OS, TIPO_OS, useOrdens, usePlanos, useVeiculos, type OsRow, type PlanoRow, type VeiculoRow } from "@/components/manutencao/shared";
@@ -39,52 +41,119 @@ export const Route = createFileRoute("/_app/manutencao/os")({
 
 type ItemOs = { id: string; plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string; feito: boolean; observacao: string | null };
 
+const STATUS_FILTRO: Record<string, string> = { abertas: "Em andamento", concluida: "Concluídas", cancelada: "Canceladas", todas: "Todas" };
+const TIPO_FILTRO: Record<string, string> = { todos: "Preventivas e corretivas", preventiva: "Preventivas", corretiva: "Corretivas" };
+
 function Page() {
   const ordens = useOrdens();
   const veiculos = useVeiculos();
   const planos = usePlanos();
+  const contratos = useContratos();
   const [status, setStatus] = useState("abertas");
   const [tipo, setTipo] = useState("todos");
+  const [visao, setVisao] = useState<"contrato" | "lista">("contrato");
+  const [exportando, setExportando] = useState<"pdf" | "xlsx" | null>(null);
   const [sel, setSel] = useState<OsRow | null>(null);
   const vMap = useMemo(() => new Map((veiculos.data ?? []).map((v) => [v.id, v])), [veiculos.data]);
+  const lista = useMemo(() => (ordens.data ?? []).filter((o) => (tipo === "todos" || o.tipo === tipo) &&
+    (status === "todas" || (status === "abertas" ? ["aberta", "em_execucao"].includes(o.status) : o.status === status))), [ordens.data, tipo, status]);
+  const grupos = useMemo(() => agruparOsPorContrato(lista, (contratos.data ?? []).map((c) => ({ id: c.id, contratada: c.contratada, numero_contrato: c.numero_contrato, cnpj: c.cnpj })), new Date()), [lista, contratos.data]);
   if (ordens.error) return <QueryErrorCard error={ordens.error} onRetry={() => ordens.refetch()} />;
-  const lista = (ordens.data ?? []).filter((o) => (tipo === "todos" || o.tipo === tipo) &&
-    (status === "todas" || (status === "abertas" ? ["aberta", "em_execucao"].includes(o.status) : o.status === status)));
+
+  const servicoTexto = (o: OsRow) => o.tipo === "corretiva" ? [o.categoria ?? "Corretiva", o.descricao ? textoNorauto(o.descricao) : ""].filter(Boolean).join(" — ") : o.planos.join(" + ");
+  const exportar = async (fmt: "pdf" | "xlsx") => {
+    setExportando(fmt);
+    try {
+      const linhas = (o: OsRow): LinhaOs => {
+        const v = vMap.get(o.veiculo_id);
+        return { ...o, placa: v?.placa ?? "—", modelo: v?.modelo ?? null, servico: servicoTexto(o), prioridade: o.tipo === "corretiva" ? PRIORIDADE_LABEL[o.prioridade] ?? o.prioridade : null,
+          statusLabel: STATUS_OS[o.status] ?? o.status, tipoLabel: TIPO_OS[o.tipo] ?? o.tipo, km: o.km_fechamento ?? o.km_abertura, agendada: o.data_agendada ?? null,
+          fornecedor: o.fornecedor ?? null, telefone: o.fornecedor_telefone ?? null };
+      };
+      const dados = {
+        titulo: status === "abertas" ? "Manutenções em andamento por contrato" : `Ordens de serviço por contrato · ${STATUS_FILTRO[status]}`,
+        subtitulo: `${TIPO_FILTRO[tipo]} · ${STATUS_FILTRO[status]} · posição de ${new Date().toLocaleDateString("pt-BR")}`,
+        grupos: grupos.map((g) => ({ ...g, ordens: g.ordens.map(linhas) })),
+      };
+      const mod = await import("@/lib/os-por-contrato-export");
+      const blob = fmt === "pdf" ? await mod.gerarPdfOsPorContrato(dados) : await mod.gerarExcelOsPorContrato(dados);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url;
+      a.download = `os-por-contrato-${status}-${new Date().toISOString().slice(0, 10)}.${fmt}`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast.success(`${fmt === "pdf" ? "PDF" : "Excel"} gerado com ${lista.length} O.S. em ${grupos.length} contrato(s).`);
+    } catch (e) {
+      toast.error(e instanceof Error ? `Falha ao gerar: ${e.message}` : "Falha ao gerar o arquivo.");
+    } finally { setExportando(null); }
+  };
+
+  const cabecalho = <TableHeader><TableRow><TableHead>O.S.</TableHead><TableHead>Veículo</TableHead><TableHead>Tipo</TableHead><TableHead>Planos / serviço</TableHead><TableHead>Km</TableHead><TableHead>Abertura</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>;
+  const linha = (o: OsRow) => (
+    <TableRow key={o.id} className="cursor-pointer" onClick={() => setSel(o)}>
+      <TableCell className="font-semibold">{o.numero}</TableCell>
+      <TableCell>{vMap.get(o.veiculo_id)?.placa ?? "—"}{vMap.get(o.veiculo_id)?.modelo && <div className="text-xs text-muted-foreground">{vMap.get(o.veiculo_id)?.modelo}</div>}</TableCell>
+      <TableCell><Badge variant={o.tipo === "corretiva" ? "destructive" : "secondary"}>{TIPO_OS[o.tipo] ?? o.tipo}</Badge>
+        {o.tipo === "corretiva" && (o.prioridade === "urgente" || o.prioridade === "alta") && <div className="mt-1 text-xs text-destructive">{PRIORIDADE_LABEL[o.prioridade]}</div>}</TableCell>
+      <TableCell className="max-w-xs text-sm">{o.tipo === "corretiva"
+        ? <><span className="font-medium">{o.categoria ?? "Corretiva"}</span>{o.descricao && <div className="line-clamp-1 text-xs text-muted-foreground">{textoNorauto(o.descricao)}</div>}</>
+        : o.planos.join(" + ")}
+        {o.status === "concluida" && o.proximas?.length ? <div className="text-xs text-muted-foreground">Próxima: {o.proximas.map((a) => `${a.codigo} ${agendamentoLabel(a)}`).join(" · ")}</div> : null}</TableCell>
+      <TableCell className="text-sm">{fmtKm(o.km_fechamento ?? o.km_abertura)}</TableCell>
+      <TableCell className="text-sm">{new Date(o.aberta_em).toLocaleDateString("pt-BR")}
+        {["aberta", "em_execucao"].includes(o.status) && <span className={`ml-1 text-xs ${diasEmAberto(o.aberta_em) > 15 ? "font-semibold text-destructive" : "text-muted-foreground"}`}>({diasEmAberto(o.aberta_em)} d)</span>}
+        {o.data_agendada && <div className="text-xs text-muted-foreground">Agendada: {o.data_agendada.split("-").reverse().join("/")}</div>}
+        {o.fornecedor && <div className="text-xs text-muted-foreground">{o.fornecedor}</div>}</TableCell>
+      <TableCell><Badge variant={o.status === "concluida" ? "default" : "outline"}>{STATUS_OS[o.status]}</Badge></TableCell>
+    </TableRow>
+  );
+  const vazio = <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Nenhuma O.S. aqui. Abra pelo painel da frota.</TableCell></TableRow>;
 
   return (
     <Card className="p-4 space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {[["todos", "Preventivas e corretivas"], ["preventiva", "Preventivas"], ["corretiva", "Corretivas"]].map(([k, l]) => (
           <Button key={k} size="sm" variant={tipo === k ? "secondary" : "ghost"} onClick={() => setTipo(k)}>{l}</Button>
         ))}
-        <span className="mx-1 border-l" />
+        <span className="mx-1 h-6 border-l" />
         {[["abertas", "Em aberto"], ["concluida", "Concluídas"], ["cancelada", "Canceladas"], ["todas", "Todas"]].map(([k, l]) => (
           <Button key={k} size="sm" variant={status === k ? "default" : "outline"} onClick={() => setStatus(k)}>{l}</Button>
         ))}
+        <div className="ml-auto flex flex-wrap gap-2">
+          <div className="flex rounded-md border p-0.5">
+            <Button size="sm" variant={visao === "contrato" ? "secondary" : "ghost"} className="h-7" onClick={() => setVisao("contrato")}><Layers className="mr-1 h-4 w-4" />Por contrato</Button>
+            <Button size="sm" variant={visao === "lista" ? "secondary" : "ghost"} className="h-7" onClick={() => setVisao("lista")}><List className="mr-1 h-4 w-4" />Lista</Button>
+          </div>
+          <Button size="sm" variant="outline" disabled={!!exportando || ordens.isLoading} onClick={() => exportar("pdf")}>
+            {exportando === "pdf" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}PDF</Button>
+          <Button size="sm" variant="outline" disabled={!!exportando || ordens.isLoading} onClick={() => exportar("xlsx")}>
+            {exportando === "xlsx" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-1 h-4 w-4" />}Excel</Button>
+        </div>
       </div>
-      <Table>
-        <TableHeader><TableRow><TableHead>O.S.</TableHead><TableHead>Veículo</TableHead><TableHead>Tipo</TableHead><TableHead>Planos / serviço</TableHead><TableHead>Km</TableHead><TableHead>Abertura</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-        <TableBody>
-          {lista.map((o) => (
-            <TableRow key={o.id} className="cursor-pointer" onClick={() => setSel(o)}>
-              <TableCell className="font-semibold">{o.numero}</TableCell>
-              <TableCell>{vMap.get(o.veiculo_id)?.placa ?? "—"}</TableCell>
-              <TableCell><Badge variant={o.tipo === "corretiva" ? "destructive" : "secondary"}>{TIPO_OS[o.tipo] ?? o.tipo}</Badge>
-                {o.tipo === "corretiva" && (o.prioridade === "urgente" || o.prioridade === "alta") && <div className="mt-1 text-xs text-destructive">{PRIORIDADE_LABEL[o.prioridade]}</div>}</TableCell>
-              <TableCell className="max-w-xs text-sm">{o.tipo === "corretiva"
-                ? <><span className="font-medium">{o.categoria ?? "Corretiva"}</span>{o.descricao && <div className="line-clamp-1 text-xs text-muted-foreground">{textoNorauto(o.descricao)}</div>}</>
-                : o.planos.join(" + ")}
-                {o.status === "concluida" && o.proximas?.length ? <div className="text-xs text-muted-foreground">Próxima: {o.proximas.map((a) => `${a.codigo} ${agendamentoLabel(a)}`).join(" · ")}</div> : null}</TableCell>
-              <TableCell className="text-sm">{fmtKm(o.km_fechamento ?? o.km_abertura)}</TableCell>
-              <TableCell className="text-sm">{new Date(o.aberta_em).toLocaleDateString("pt-BR")}
-                {o.data_agendada && <div className="text-xs text-muted-foreground">Agendada: {o.data_agendada.split("-").reverse().join("/")}</div>}
-                {o.fornecedor && <div className="text-xs text-muted-foreground">{o.fornecedor}</div>}</TableCell>
-              <TableCell><Badge variant={o.status === "concluida" ? "default" : "outline"}>{STATUS_OS[o.status]}</Badge></TableCell>
-            </TableRow>
+      {visao === "lista" ? (
+        <Table>{cabecalho}<TableBody>{lista.map(linha)}{!lista.length && vazio}</TableBody></Table>
+      ) : (
+        <div className="space-y-4">
+          {!grupos.length && <p className="text-sm text-muted-foreground">Nenhuma O.S. aqui. Abra pelo painel da frota.</p>}
+          {grupos.map((g) => (
+            <section key={g.contractId ?? "sem"} className="overflow-hidden rounded-lg border">
+              <header className="flex flex-wrap items-center gap-3 border-b bg-muted/40 px-3 py-2">
+                {g.contractId ? <ClientLogo cnpj={g.cnpj} nome={g.nome} className="h-9 max-w-[110px]" /> : <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-muted text-xs font-bold text-muted-foreground">—</span>}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-semibold">{g.nome}</div>
+                  <div className="text-xs text-muted-foreground">{g.numero ? `Contrato ${g.numero}` : "O.S. abertas sem contrato no veículo"}</div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-xs">
+                  <Badge variant="default">{g.ordens.length} O.S.</Badge>
+                  {g.preventivas > 0 && <Badge variant="secondary">{g.preventivas} preventiva(s)</Badge>}
+                  {g.corretivas > 0 && <Badge variant="destructive">{g.corretivas} corretiva(s)</Badge>}
+                  {status === "abertas" && <Badge variant="outline">mais antiga: {g.maisAntigaDias} d</Badge>}
+                </div>
+              </header>
+              <Table>{cabecalho}<TableBody>{g.ordens.map(linha)}</TableBody></Table>
+            </section>
           ))}
-          {!lista.length && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Nenhuma O.S. aqui. Abra pelo painel da frota.</TableCell></TableRow>}
-        </TableBody>
-      </Table>
+        </div>
+      )}
       <OsDialog os={sel ? (ordens.data ?? []).find((o) => o.id === sel.id) ?? sel : null} veiculo={sel ? vMap.get(sel.veiculo_id) ?? null : null} planos={planos.data ?? []} ordens={ordens.data ?? []} onClose={() => setSel(null)} />
     </Card>
   );
@@ -105,9 +174,11 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   });
   const [f, setF] = useState({ km: "", mecanico: "", lider: "", obs: "" });
   const [novoServ, setNovoServ] = useState("");
+  const [editando, setEditando] = useState(false);
+  const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const [gerando, setGerando] = useState(false);
   const anexos = useAnexosOs(os?.id);
-  useEffect(() => { setNovoServ(""); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" });
+  useEffect(() => { setNovoServ(""); setEditando(false); setRascunho({}); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" });
   // Só ao trocar de O.S.: atualizações da lista não apagam o que está sendo digitado.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [os?.id]);
@@ -180,9 +251,29 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     const d = novoServ.trim();
     if (!d) return;
     const prox = lista.length ? Math.max(...lista.map((i) => i.ordem)) + 1 : 0;
-    const { error } = await supabase.from("manut_os_itens").insert({ os_id: os.id, plano_codigo: null, ordem: prox, codigo: String(lista.length + 1), descricao: d, acao: "corrigir" });
+    const extras = lista.filter((i) => !i.plano_codigo).length;
+    const codigo = os.tipo === "corretiva" ? String(extras + 1) : `A${extras + 1}`;
+    const { error } = await supabase.from("manut_os_itens").insert({ os_id: os.id, plano_codigo: null, ordem: prox, codigo, descricao: d, acao: os.tipo === "corretiva" ? "corrigir" : "verificar" });
     if (error) return toast.error(error.message);
     setNovoServ("");
+    toast.success("Item incluído na O.S.");
+    qc.invalidateQueries({ queryKey: ["manut-os-itens", os.id] });
+  };
+  const salvarItem = async (i: ItemOs) => {
+    const d = (rascunho[i.id] ?? i.descricao).trim();
+    if (!d) return toast.error("O item precisa de uma descrição. Para tirar o item, use excluir.");
+    if (d === i.descricao) { setRascunho(({ [i.id]: _, ...r }) => r); return; }
+    const { error } = await supabase.from("manut_os_itens").update({ descricao: d }).eq("id", i.id);
+    if (error) return toast.error(error.message);
+    setRascunho(({ [i.id]: _, ...r }) => r);
+    toast.success("Item atualizado.");
+    qc.invalidateQueries({ queryKey: ["manut-os-itens", os.id] });
+  };
+  const excluirItem = async (i: ItemOs) => {
+    if (!window.confirm(`Excluir o item ${i.codigo ?? ""} da O.S. ${os.numero}?\n\n${textoNorauto(i.descricao)}`)) return;
+    const { error } = await supabase.from("manut_os_itens").delete().eq("id", i.id);
+    if (error) return toast.error(error.message);
+    toast.success("Item excluído da O.S.");
     qc.invalidateQueries({ queryKey: ["manut-os-itens", os.id] });
   };
 
@@ -209,19 +300,42 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         )}
         {os.descricao && <p className="text-sm"><b>{os.tipo === "corretiva" ? "Problema relatado:" : "Observação:"}</b> {textoNorauto(os.descricao)}</p>}
         <div className="space-y-1">
+          {!fechada && (
+            <div className="flex items-center justify-between gap-2 print:hidden">
+              <span className="text-xs text-muted-foreground">{editando ? "Altere o texto e confirme, ou exclua itens que não se aplicam a esta O.S." : "Itens da O.S."}</span>
+              <Button size="sm" variant={editando ? "secondary" : "outline"} className="h-7" onClick={() => { setEditando(!editando); setRascunho({}); }}>
+                {editando ? <><Check className="mr-1 h-4 w-4" />Concluir edição</> : <><Pencil className="mr-1 h-4 w-4" />Editar itens</>}
+              </Button>
+            </div>
+          )}
           {lista.map((i, idx) => (
             <div key={i.id}>
-              {(idx === 0 || lista[idx - 1].plano_codigo !== i.plano_codigo) && <div className="mt-2 text-xs font-bold uppercase text-primary">{i.plano_codigo ?? "Serviços corretivos"}</div>}
-              <label className="flex items-start gap-2 text-sm">
-                <Checkbox checked={i.feito} disabled={fechada} onCheckedChange={(v) => marcar(i, !!v)} className="mt-0.5" />
-                <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span><span>{textoNorauto(i.descricao)}</span>
-              </label>
+              {(idx === 0 || lista[idx - 1].plano_codigo !== i.plano_codigo) && <div className="mt-2 text-xs font-bold uppercase text-primary">{i.plano_codigo ?? (os.tipo === "corretiva" ? "Serviços corretivos" : "Itens adicionais")}</div>}
+              {editando && !fechada ? (
+                <div className="flex items-center gap-2 py-0.5 text-sm">
+                  <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span>
+                  <Input className="h-8" value={rascunho[i.id] ?? textoNorauto(i.descricao)} aria-label={`Descrição do item ${i.codigo ?? ""}`}
+                    onChange={(e) => setRascunho({ ...rascunho, [i.id]: e.target.value })}
+                    onKeyDown={(e) => { if (e.key === "Enter") salvarItem(i); if (e.key === "Escape") setRascunho(({ [i.id]: _, ...r }) => r); }} />
+                  {rascunho[i.id] !== undefined && rascunho[i.id] !== textoNorauto(i.descricao) && <>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Salvar" onClick={() => salvarItem(i)}><Check className="h-4 w-4 text-primary" /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Desfazer" onClick={() => setRascunho(({ [i.id]: _, ...r }) => r)}><X className="h-4 w-4" /></Button>
+                  </>}
+                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Excluir item" aria-label={`Excluir item ${i.codigo ?? ""}`} onClick={() => excluirItem(i)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+              ) : (
+                <label className="flex items-start gap-2 text-sm">
+                  <Checkbox checked={i.feito} disabled={fechada} onCheckedChange={(v) => marcar(i, !!v)} className="mt-0.5" />
+                  <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span><span>{textoNorauto(i.descricao)}</span>
+                </label>
+              )}
             </div>
           ))}
-          {os.tipo === "corretiva" && !lista.length && <p className="text-sm text-muted-foreground">Nenhum serviço listado ainda.</p>}
-          {os.tipo === "corretiva" && !fechada && (
+          {!lista.length && <p className="text-sm text-muted-foreground">Nenhum item listado ainda.</p>}
+          {!fechada && (os.tipo === "corretiva" || editando) && (
             <div className="flex gap-2 pt-1 print:hidden">
-              <Input value={novoServ} onChange={(e) => setNovoServ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && incluirServico()} placeholder="Incluir serviço executado (ex.: troca da bomba d'água)" />
+              <Input value={novoServ} onChange={(e) => setNovoServ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && incluirServico()}
+                placeholder={os.tipo === "corretiva" ? "Incluir serviço executado (ex.: troca da bomba d'água)" : "Incluir novo item (ex.: trocar palheta do limpador)"} />
               <Button size="sm" variant="outline" disabled={!novoServ.trim()} onClick={incluirServico}><Plus className="mr-1 h-4 w-4" />Incluir</Button>
             </div>
           )}
