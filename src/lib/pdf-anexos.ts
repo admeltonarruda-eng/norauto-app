@@ -1,6 +1,6 @@
 // Junta o relatório gerado (jsPDF) com PDFs anexos (ex.: DANFEs das notas) num arquivo só. Roda no navegador.
 // Com `capa`, insere antes dos anexos uma página de índice ("Anexo — ...") com a página onde começa cada documento.
-export type CapaAnexos = { titulo: string; subtitulo?: string; descricoes?: Record<string, string> };
+export type CapaAnexos = { titulo: string; subtitulo?: string; descricoes?: Record<string, string>; totais?: { rotulo: string; valor: string }[] };
 
 export async function anexarPdfs(
   relatorio: Blob,
