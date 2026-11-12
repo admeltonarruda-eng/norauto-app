@@ -183,6 +183,13 @@
       "when": 1794490144672,
       "tag": "0025_os_na_esteira",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794490176693,
+      "tag": "0026_os_esteira_acao",
+      "breakpoints": true
     }
   ]
 }
