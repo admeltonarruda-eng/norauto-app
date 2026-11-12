@@ -3727,6 +3727,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           descricao: string | null
+          fornecedor: string | null
+          fornecedor_telefone: string | null
           id: string
           km_abertura: number | null
           km_fechamento: number | null
@@ -3752,6 +3754,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           descricao?: string | null
+          fornecedor?: string | null
+          fornecedor_telefone?: string | null
           id?: string
           km_abertura?: number | null
           km_fechamento?: number | null
@@ -3777,6 +3781,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           descricao?: string | null
+          fornecedor?: string | null
+          fornecedor_telefone?: string | null
           id?: string
           km_abertura?: number | null
           km_fechamento?: number | null
