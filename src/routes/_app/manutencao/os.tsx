@@ -85,7 +85,7 @@ function Page() {
           {!lista.length && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Nenhuma O.S. aqui. Abra pelo painel da frota.</TableCell></TableRow>}
         </TableBody>
       </Table>
-      <OsDialog os={sel} veiculo={sel ? vMap.get(sel.veiculo_id) ?? null : null} planos={planos.data ?? []} ordens={ordens.data ?? []} onClose={() => setSel(null)} />
+      <OsDialog os={sel ? (ordens.data ?? []).find((o) => o.id === sel.id) ?? sel : null} veiculo={sel ? vMap.get(sel.veiculo_id) ?? null : null} planos={planos.data ?? []} ordens={ordens.data ?? []} onClose={() => setSel(null)} />
     </Card>
   );
 }
@@ -185,7 +185,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-3xl sm:max-w-3xl overflow-y-auto print:max-h-none print:max-w-none print:border-0 print:shadow-none">
+      <DialogContent className="max-h-[90vh] max-w-5xl sm:max-w-5xl overflow-y-auto print:max-h-none print:max-w-none print:border-0 print:shadow-none">
         <ReportLogosHeader sempreVisivel cnpj={contrato?.cnpj} nome={contrato?.contratada} titulo={`Ordem de serviço nº ${os.numero}`}
           subtitulo={`${veiculo?.placa ?? ""} ${veiculo?.modelo ?? ""} · ${os.tipo === "corretiva" ? `Corretiva${os.categoria ? ` — ${os.categoria}` : ""}` : `Preventiva ${os.planos.join(" + ")}`} · ${STATUS_OS[os.status]}`} />
         <DialogHeader className="print:hidden"><DialogTitle className="sr-only">O.S. {os.numero}</DialogTitle></DialogHeader>

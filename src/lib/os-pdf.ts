@@ -124,7 +124,9 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   } else paragrafo("Nenhum orçamento anexado.");
 
   // Ordem de compra
+  garantir(90);
   titulo(`4. Ordem de compra ${d.os.oc_numero ?? "(não emitida)"}${d.os.oc_emitida_em ? ` — emitida em ${dataBr(d.os.oc_emitida_em)}` : ""}`);
+  y += 8;
   if (d.itens.length) {
     const t = totaisCompra(d.itens);
     const linha = (i: ItemOrcamento) => [i.codigo ?? "", i.descricao, qtd(i.quantidade), i.unidade ?? "UN", brl(i.valor_unitario), brl(totalItem(i))];
@@ -139,7 +141,8 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   // Fotos antes e depois
   const comImg = d.fotos.filter((f) => f.img);
   if (comImg.length) {
-    titulo("5. Fotos das peças — antes e depois"); y += 6;
+    garantir(165 + 90);
+    titulo("5. Fotos das peças — antes e depois"); y += 10;
     const grupos = new Map<string, typeof comImg>();
     for (const f of comImg) { const k = f.compra_item_id ?? ""; grupos.set(k, [...(grupos.get(k) ?? []), f]); }
     const nomeItem = (id: string) => d.itens.find((i) => i.id === id)?.descricao ?? "Peça";
