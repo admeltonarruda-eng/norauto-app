@@ -32,6 +32,8 @@ export type OsRow = {
   km_abertura: number | null; km_fechamento: number | null; aberta_em: string; concluida_em: string | null;
   mecanico: string | null; lider: string | null; descricao: string | null; observacoes: string | null;
   fornecedor?: string | null; fornecedor_telefone?: string | null; data_agendada?: string | null;
+  /** Contrato do veículo quando a O.S. foi aberta (gravado pelo banco). */
+  contract_id?: string | null;
   categoria: string | null; causa: string | null; prioridade: string; proximas: Agendamento[] | null;
 };
 
@@ -329,24 +331,27 @@ const dataBR = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").
 /** Histórico de manutenção do veículo: todas as O.S. dele (mais recentes primeiro), com data de agendamento e fornecedor informados na abertura. */
 export function HistoricoManutencaoDialog({ veiculo, onClose }: { veiculo: VeiculoRow | null; onClose: () => void }) {
   const ordens = useOrdens();
+  const contratos = useContratos();
   if (!veiculo) return null;
   const lista = (ordens.data ?? []).filter((o) => o.veiculo_id === veiculo.id);
+  const contratoDe = (id: string | null | undefined) => (contratos.data ?? []).find((c) => c.id === id);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader><DialogTitle>Histórico de manutenção — {veiculo.placa}</DialogTitle>
-          <DialogDescription>Cada O.S. aberta entra aqui automaticamente, com a data de agendamento e o fornecedor.</DialogDescription></DialogHeader>
+          <DialogDescription>Cada O.S. aberta entra aqui automaticamente, com o contrato do veículo na abertura, a data de agendamento e o fornecedor.</DialogDescription></DialogHeader>
         {ordens.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !lista.length ? <p className="text-sm text-muted-foreground">Nenhuma O.S. para este veículo.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="py-1 pr-2">O.S.</th><th className="pr-2">Tipo</th><th className="pr-2">Serviço</th><th className="pr-2">Agendada para</th>
+                <th className="py-1 pr-2">O.S.</th><th className="pr-2">Tipo</th><th className="pr-2">Contrato</th><th className="pr-2">Serviço</th><th className="pr-2">Agendada para</th>
                 <th className="pr-2">Fornecedor / oficina</th><th className="pr-2">Km</th><th className="pr-2">Concluída</th><th>Status</th>
               </tr></thead>
               <tbody>{lista.map((o) => (
                 <tr key={o.id} className="border-b last:border-0 align-top">
                   <td className="py-1.5 pr-2 font-semibold">{o.numero}</td>
                   <td className="pr-2">{TIPO_OS[o.tipo] ?? o.tipo}</td>
+                  <td className="max-w-[12rem] pr-2">{(() => { const c = contratoDe(o.contract_id); return c ? <>{c.contratada}<div className="text-xs text-muted-foreground">{c.numero_contrato}</div></> : <span className="text-muted-foreground">Sem contrato</span>; })()}</td>
                   <td className="max-w-[14rem] pr-2">{o.tipo === "corretiva" ? (o.categoria ?? "Corretiva") : o.planos.join(" + ")}</td>
                   <td className="pr-2">{dataBR(o.data_agendada)}</td>
                   <td className="pr-2">{o.fornecedor ?? "—"}{o.fornecedor_telefone && <div className="text-xs text-muted-foreground">{o.fornecedor_telefone}</div>}</td>
