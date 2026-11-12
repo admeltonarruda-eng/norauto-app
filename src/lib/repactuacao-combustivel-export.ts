@@ -1,6 +1,7 @@
 // PDF e Excel da Repactuação Contratual de Combustível (gerados no navegador). Cálculos só em repactuacao-combustivel.
 import { MOTIVO_LABEL, COMPARACAO_LABEL, type Atribuicao, type Comparacao, type ContratoRepac, type LinhaMes, type LinhaPreco, type LinhaVeiculoRepac, type Memoria, type Soma, type ItemRepactuado } from "./repactuacao-combustivel";
 import { produtoPreco } from "./preco-medio";
+import { formatarCnpj, periodoPresumido, type AnaliseNotas, type NotaNfe } from "./nfe-combustivel";
 
 export type DadosRepactuacao = {
   contrato: ContratoRepac & { empresa_norauto?: string | null; objeto?: string | null };
@@ -10,7 +11,13 @@ export type DadosRepactuacao = {
   aplicacao: { linhas: ItemRepactuado[]; atual: number; novo: number; diferencaMensal: number };
   dataAplicacao: string | null; mesesRetro: number; retroativo: number;
   incluidos: Atribuicao[]; excluidos: Atribuicao[]; observacao: string;
+  /** Notas fiscais do posto no período (aumento NF a NF e conferência com o sistema). */
+  notas?: AnaliseNotas | null; notasAnexadas?: boolean;
 };
+
+const pctS = (v: number | null | undefined) => (v == null ? "—" : `${v > 0 ? "+" : ""}${pct(v)}`);
+const quinzena = (nota: NotaNfe) => { const p = periodoPresumido(nota.emissao); return `${dataBr(p.inicio).slice(0, 5)} a ${dataBr(p.fim)}`; };
+const SITUACAO: Record<string, string> = { confere: "Confere", diferenca: "Diferença", sem_lancamentos: "Sem lançamentos" };
 
 const n = (v: number | null | undefined, d = 0) => (v == null ? "—" : v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -65,12 +72,15 @@ export async function gerarPdfRepactuacao(d: DadosRepactuacao): Promise<Blob> {
   paragrafo("Preço médio ponderado (valor ÷ litros) dos abastecimentos do contrato em cada quinzena (1ª: dias 1 a 15; 2ª: dia 16 ao fim do mês).");
   tabela(["Mês", "1ª Quinzena", "2ª Quinzena"], d.hist.map((h) => [mesExtenso(h.mes), h.q1 ? `R$ ${n(h.q1.preco, 2)}` : "—", h.q2 ? `R$ ${n(h.q2.preco, 2)}` : "—"]), { direita: [1, 2] });
   const mm = d.memoria;
+  const nt = d.notas;
+  const resumoNf = nt?.principal?.resumo ?? null;
   if (mm.precoBase != null && mm.precoComparado != null) {
     paragrafo(`Conforme demonstrado, o ${d.produto} passou de R$ ${n(mm.precoBase, 2)} por litro (${mm.baseRotulo}) para R$ ${n(mm.precoComparado, 2)} (${mm.comparadoRotulo}), representando uma variação de ${pct(mm.variacaoCalculada)} em relação ao preço inicial. Critério de comparação: ${COMPARACAO_LABEL[d.comparacao].toLowerCase()}.`);
   }
 
   titulo("3. Memória de cálculo do impacto contratual");
   tabela(["Descrição", "Percentual"], [
+    ...(resumoNf ? [[`Aumento do ${d.produto} pelas notas fiscais (NF ${resumoNf.inicial.nota.numero} → NF ${resumoNf.final.nota.numero})`, pctS(resumoNf.aumento)]] : []),
     [`Variação do ${d.produto} considerada${mm.manual ? " (informada)" : ""}`, pct(mm.variacao)],
     [`Participação do ${d.produto} na composição contratual`, pct(mm.participacao)],
     ["Impacto calculado sobre o contrato", pct(mm.impacto)],
@@ -85,7 +95,24 @@ export async function gerarPdfRepactuacao(d: DadosRepactuacao): Promise<Blob> {
   if (d.dataAplicacao) paragrafo(`Aplicação dos novos valores a partir de ${dataBr(d.dataAplicacao)}. Retroativo acumulado até ${mesExtenso(d.meses[d.meses.length - 1])}: ${d.mesesRetro} mês(es) × ${brl(d.aplicacao.diferencaMensal)} = ${brl(d.retroativo)}.`);
   if (d.observacao.trim()) paragrafo(d.observacao.trim());
 
-  titulo("5. Gastos por veículo");
+  if (nt && nt.notas.length) {
+    titulo(`5. Notas fiscais de combustível do período e aumento do ${d.produto}`);
+    paragrafo(`${nt.validas.length} nota(s) válida(s), total ${brl(nt.valorTotal)}${nt.soDoContrato ? ", dos postos onde o contrato abasteceu" : ""}. Quinzena coberta: nota emitida até o dia 10 = 2ª quinzena do mês anterior; depois do dia 10 = 1ª quinzena do mês. "No sistema" = abastecimentos lançados no mesmo posto na quinzena (todos os contratos).`);
+    if (resumoNf) paragrafo(`Pelas notas fiscais, o ${d.produto} passou de R$ ${n(resumoNf.inicial.preco, 4)} (NF ${resumoNf.inicial.nota.numero}, ${dataBr(resumoNf.inicial.nota.emissao)}) para R$ ${n(resumoNf.final.preco, 4)} (NF ${resumoNf.final.nota.numero}, ${dataBr(resumoNf.final.nota.emissao)}): aumento de ${pctS(resumoNf.aumento)}. O maior preço foi R$ ${n(resumoNf.maior.preco, 4)} (NF ${resumoNf.maior.nota.numero}), ${pctS(resumoNf.aumentoAteMaior)} sobre a primeira nota.`);
+    for (const a of nt.anuladas) paragrafo(`NF ${a.nota.numero} (${brl(a.nota.valor_total)}) foi anulada pela nota de estorno ${a.estornoPor.numero} e não entra na soma nem no aumento.`);
+    const evo = new Map(nt.evolucao.flatMap((e) => e.linhas.map((l) => [l.nota.chave, l] as const)));
+    const conf = new Map(nt.conferencias.map((c) => [c.nota.chave, c]));
+    tabela(["NF", "Emissão", "Quinzena", "Valor NF", "Litros", "R$/L", "vs anterior", "Acumulado", "No sistema", "Diferença", "Conferência"],
+      [...nt.validas].sort((a, b) => a.emissao.localeCompare(b.emissao) || a.numero - b.numero).map((x) => {
+        const e = evo.get(x.chave); const c = conf.get(x.chave);
+        return [String(x.numero), dataBr(x.emissao), quinzena(x), brl(x.valor_total), e ? n(e.quantidade, 1) : "—", e ? n(e.preco, 4) : "—", e ? pctS(e.variacaoAnterior) : "—", e ? pctS(e.variacaoAcumulada) : "—",
+          c?.sistema.lancamentos ? brl(c.sistema.valor) : "—", c?.sistema.lancamentos ? brl(c.diferenca) : "—",
+          c ? `${SITUACAO[c.situacao]}${c.situacao === "diferenca" ? ` ${pctS(c.diferencaPct)}` : ""}${c.quinzenaQueBate ? ` · bate com ${dataBr(c.quinzenaQueBate.inicio).slice(0, 5)}–${dataBr(c.quinzenaQueBate.fim).slice(0, 5)}` : ""}` : "—"];
+      }), { direita: [3, 4, 5, 6, 7, 8, 9] });
+    if (d.notasAnexadas) paragrafo("Os PDFs das notas fiscais (DANFE) estão anexados ao final deste relatório, em ordem de emissão.");
+  }
+
+  titulo(`${nt && nt.notas.length ? 6 : 5}. Gastos por veículo`);
   tabela(["Placa", "Abast.", "Litros", "Valor", "R$/L", "Km rodados", "km/l", "R$/km"],
     d.porVeiculo.map((v) => [v.placa, n(v.abastecimentos), n(v.litros, 1), brl(v.valor), n(v.precoMedio, 3), n(v.kmRodado), n(v.kml, 2), n(v.custoKm, 2)]), { direita: [1, 2, 3, 4, 5, 6, 7] });
   if (d.excluidos.length) {
@@ -158,6 +185,34 @@ export async function gerarExcelRepactuacao(d: DadosRepactuacao): Promise<Blob> 
     });
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1 + xs.length, column: 11 } };
   };
+  if (nt && nt.notas.length) {
+    const ws = wb.addWorksheet("Notas fiscais", { views: [{ state: "frozen", ySplit: 1 }] });
+    cab(ws, 1, ["NF", "Série", "Emissão", "Vencimento", "Quinzena coberta", "Emitente", "CNPJ emitente", "Valor da NF (R$)", `${d.produto} (L)`, `${d.produto} R$/L`, "Aumento vs NF anterior", "Aumento acumulado", "No sistema (R$)", "Diferença (R$)", "Conferência", "Situação da nota", "Chave de acesso"],
+      [8, 6, 11, 11, 22, 32, 20, 16, 12, 12, 14, 14, 16, 14, 30, 22, 48]);
+    const evo = new Map(nt.evolucao.flatMap((e) => e.linhas.map((l) => [l.nota.chave, l] as const)));
+    const conf = new Map(nt.conferencias.map((c) => [c.nota.chave, c]));
+    [...nt.notas].sort((a, b) => a.emissao.localeCompare(b.emissao) || a.numero - b.numero).forEach((x, i) => {
+      const e = evo.get(x.chave); const c = conf.get(x.chave); const an = nt.anuladas.find((a) => a.nota.chave === x.chave);
+      const r = ws.getRow(2 + i);
+      r.values = [x.numero, x.serie, dataBr(x.emissao), dataBr(x.vencimento), quinzena(x), x.emitente_nome ?? "", formatarCnpj(x.emitente_cnpj), x.valor_total, e?.quantidade ?? null, e?.preco ?? null, e?.variacaoAnterior ?? null, e?.variacaoAcumulada ?? null,
+        c?.sistema.lancamentos ? c.sistema.valor : null, c?.sistema.lancamentos ? c.diferenca : null, c ? `${SITUACAO[c.situacao]}${c.quinzenaQueBate ? ` (bate com ${dataBr(c.quinzenaQueBate.inicio)}–${dataBr(c.quinzenaQueBate.fim)})` : ""}` : "",
+        x.estorno ? "Estorno" : an ? `Anulada pela NF ${an.estornoPor.numero}` : "Válida", x.chave];
+      [8, 13, 14].forEach((k) => (r.getCell(k).numFmt = "#,##0.00")); r.getCell(9).numFmt = "#,##0.000"; r.getCell(10).numFmt = "#,##0.0000"; [11, 12].forEach((k) => (r.getCell(k).numFmt = "0.00%"));
+    });
+    const it = wb.addWorksheet("Itens das notas", { views: [{ state: "frozen", ySplit: 1 }] });
+    cab(it, 1, ["NF", "Emissão", "Código", "Descrição", "Produto", "Unidade", "Quantidade", "Valor unitário (R$)", "Total (R$)"], [8, 11, 8, 44, 18, 8, 12, 16, 14]);
+    let k = 2;
+    for (const x of nt.validas) for (const item of x.itens) {
+      const r = it.getRow(k++); r.values = [x.numero, dataBr(x.emissao), item.codigo, item.descricao, item.produto, item.unidade ?? "", item.quantidade, item.unitario, item.total];
+      r.getCell(7).numFmt = "#,##0.000"; r.getCell(8).numFmt = "#,##0.0000"; r.getCell(9).numFmt = "#,##0.00";
+    }
+    const rn = nt.principal?.resumo;
+    if (rn) {
+      const base = 4 + linhasRes.length + 2 + d.aplicacao.linhas.length + 4;
+      ([[`Aumento do ${d.produto} pelas notas (NF ${rn.inicial.nota.numero} → NF ${rn.final.nota.numero})`, rn.aumento], [`Aumento até o maior preço (NF ${rn.maior.nota.numero})`, rn.aumentoAteMaior], ["Total das notas válidas (R$)", nt.valorTotal]] as [string, number][])
+        .forEach(([a, b], i) => { const r = res.getRow(base + i); r.getCell(1).value = a; r.getCell(2).value = b; r.getCell(2).numFmt = i < 2 ? "0.00%" : "#,##0.00"; });
+    }
+  }
   lista("Lançamentos", d.incluidos);
   if (d.excluidos.length) lista("Fora do contrato", d.excluidos);
   const buf = await wb.xlsx.writeBuffer();
