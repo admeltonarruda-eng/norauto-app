@@ -19,13 +19,13 @@ import { PODE_VER } from "@/components/manutencao/shared";
 import { buscaTemPlaca } from "@/lib/placa";
 import { AprovacaoPagamento, ConferenciaDialog } from "@/components/abastecimento/AprovacaoPagamento";
 import { BotoesRelatorioDivergencias, useConferenciaFatura } from "@/components/abastecimento/RelatorioDivergencias";
-import { avisoPeriodoFatura, faturasDoPosto, periodoPadrao, periodosComFatura, sistemaDaFatura, type FaturaResumo } from "@/lib/divergencias-posto";
+import { avisoPeriodoFatura, faturasDoPosto, periodoPadrao, periodosSelecionaveis, sistemaDaFatura, type FaturaResumo } from "@/lib/divergencias-posto";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
 import { brl, hojeISO, inicioMes, num, useAbastecimentos, useFrotaVeiculos } from "@/components/frota/data";
 import { compararMedicao, conciliarTurno, consumoForaDaMedia, mediasPorVeiculo } from "@/lib/abastecimento";
 import { ehCombustivel, mesmoPosto } from "@/lib/fatura-posto";
-import { PERIODICIDADES, noPeriodo, periodoDe, periodosDoMes, precoMedioDe, precosMedios, produtoPreco as produtoPrecoDe, type Periodicidade } from "@/lib/preco-medio";
+import { PERIODICIDADES, noPeriodo, periodoDe, precoMedioDe, precosMedios, produtoPreco as produtoPrecoDe, type Periodicidade } from "@/lib/preco-medio";
 import { useServerFn } from "@tanstack/react-start";
 import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
 import { CupomDialog } from "@/components/abastecimento/CupomConferencia";
@@ -591,14 +591,14 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
   const qc = useQueryClient();
   const { ativa, trocar } = useFilial();
   const tipo = posto.periodicidade_fechamento ?? "mensal";
-  const calendario = periodosDoMes(tipo, mes, posto.dia_fechamento);
   const atual = periodoDe(tipo, hojeISO(), posto.dia_fechamento);
   const faturasQ = useFaturasPostos();
   const faturas = useMemo(() => faturasDoPosto(faturasQ.data ?? [], posto), [faturasQ.data, posto]);
   // A fatura do posto define o período completo do fechamento (ex.: 15/10 a 31/10); o calendário do cadastro fica como alternativa.
-  const periodos = periodosComFatura(calendario, faturas, mes);
+  // O seletor também traz os fechamentos do mês anterior (ex.: as duas quinzenas de outubro em novembro).
+  const { doMes, lista: periodos, calendario } = periodosSelecionaveis(tipo, mes, posto.dia_fechamento, faturas);
   const [escolhido, setEscolhido] = useState<string | null>(null);
-  const periodo = periodos.find((p) => `${p.inicio}|${p.fim}` === escolhido) ?? periodoPadrao(periodos, atual.inicio)!;
+  const periodo = periodos.find((p) => `${p.inicio}|${p.fim}` === escolhido) ?? periodoPadrao(doMes, atual.inicio) ?? periodos[0];
   const competencia = periodo.inicio;
   const conf = useConferenciaFatura(periodo.faturaId);
   const [abrirConf, setAbrirConf] = useState<string | null>(null);
