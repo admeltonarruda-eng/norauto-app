@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useContratos } from "@/components/sgg/shared";
-import { VeiculoDialog, useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
+import { HistoricoManutencaoDialog, VeiculoDialog, useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
 import { fmtKm } from "@/lib/manutencao";
 import { TransferirDialog } from "@/components/manutencao/TransferirDialog";
 import { useFiliais } from "@/hooks/use-filial";
@@ -35,6 +35,7 @@ function Page() {
   const qc = useQueryClient();
   const [editar, setEditar] = useState<VeiculoRow | "novo" | null>(null);
   const [transferir, setTransferir] = useState<VeiculoRow | null>(null);
+  const [historico, setHistorico] = useState<VeiculoRow | null>(null);
   const filiais = useFiliais();
   const nomeFilial = useMemo(() => new Map((filiais.data ?? []).map((f) => [f.id, f.nome])), [filiais.data]);
   const [km, setKm] = useState<Record<string, string>>({});
@@ -77,13 +78,14 @@ function Page() {
                   <Button size="sm" variant="outline" onClick={() => salvarKm(v)}>OK</Button>
                 </div>
               </TableCell>
-              <TableCell className="whitespace-nowrap"><Button size="sm" variant="ghost" onClick={() => setEditar(v)}>Editar</Button>{v.ativo && <Button size="sm" variant="ghost" onClick={() => setTransferir(v)}>Transferir</Button>}</TableCell>
+              <TableCell className="whitespace-nowrap"><Button size="sm" variant="ghost" onClick={() => setEditar(v)}>Editar</Button><Button size="sm" variant="ghost" onClick={() => setHistorico(v)}>Histórico</Button>{v.ativo && <Button size="sm" variant="ghost" onClick={() => setTransferir(v)}>Transferir</Button>}</TableCell>
             </TableRow>
           ))}
           {!veiculos.data?.length && <TableRow><TableCell colSpan={8} className="text-sm text-muted-foreground">Nenhum veículo cadastrado.</TableCell></TableRow>}
         </TableBody>
       </Table>
       <TransferirDialog veiculo={transferir} onClose={() => setTransferir(null)} />
+      <HistoricoManutencaoDialog veiculo={historico} onClose={() => setHistorico(null)} />
       <VeiculoDialog open={!!editar} onOpenChange={(o) => !o && setEditar(null)} veiculo={editar === "novo" ? null : editar} />
     </Card>
   );

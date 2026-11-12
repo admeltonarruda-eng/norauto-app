@@ -66,3 +66,5 @@
 - [x] Abastecimento: lista de preços por litro impossíveis (Diesel R$ 0,075, Arla R$ 250) com correção automática/sugerida, desfazer e Excel
 - [x] Relatório geral de inconsistências do sistema (padrões aprendidos do histórico, desvios detalhados para tratar e corrigir)
 - [x] Filiais: matriz vê todas as filiais, usuário de uma filial vê só a sua; controle de acesso às filiais na tela de Usuários
+- [x] Abastecimento: vincular também a aba BASE_ABASTECIMENTO EXPORTAÇÃO sem duplicar lançamentos
+- [x] O.S.: data de agendamento e fornecedor entram no histórico de manutenção do veículo
