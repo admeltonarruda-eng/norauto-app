@@ -46,3 +46,11 @@ describe("vínculo de nomes com o cadastro de colaboradores", () => {
     expect(sugerir({ nome: "SANDRO", placas: [] }, colabs)).toBe(null);
   });
 });
+
+describe("ligação automática exige certeza", () => {
+  test("primeiro nome com erro de digitação só liga sozinho se o veículo confirmar", () => {
+    expect(sugerir({ nome: "CLEIDSOM", placas: [] }, colabs)?.automatica).toBe(false);
+    const ctx = new Map([["QZH2C32", new Set(["cleid"])]]);
+    expect(sugerir({ nome: "CLEIDSOM", placas: ["QZH2C32"] }, colabs, ctx)?.automatica).toBe(true);
+  });
+});

@@ -79,7 +79,7 @@ export function candidatos(uso: Uso, colabs: ColabRef[], ctx: Contexto = new Map
 export type Sugestao = Candidato & { confianca: number; automatica: boolean; concorrentes: number };
 
 /**
- * Melhor colaborador para o nome. Automática só com nota ≥ 0,95, sem outro candidato a menos de 0,15
+ * Melhor colaborador para o nome. Automática só com nota ≥ 1 (palavras iguais, ou parecidas com o veículo confirmando), sem outro candidato a menos de 0,15
  * e quando o usuário não desfez esse mesmo par antes.
  */
 export function sugerir(uso: Uso, colabs: ColabRef[], ctx: Contexto = new Map(), desfeitos: Set<string> = new Set()): Sugestao | null {
@@ -89,5 +89,5 @@ export function sugerir(uso: Uso, colabs: ColabRef[], ctx: Contexto = new Map(),
   const [m, s] = lista;
   const folga = s ? m.score - s.score : 1;
   const confianca = Math.min(0.99, Math.max(0, m.score - (folga < 0.15 ? 0.2 : 0)));
-  return { ...m, confianca: Math.round(confianca * 100) / 100, automatica: m.score >= 0.95 && folga >= 0.15, concorrentes: lista.length - 1 };
+  return { ...m, confianca: Math.round(confianca * 100) / 100, automatica: m.score >= 1 && folga >= 0.15, concorrentes: lista.length - 1 };
 }
