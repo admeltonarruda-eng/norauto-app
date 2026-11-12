@@ -162,6 +162,13 @@
       "when": 1794482764298,
       "tag": "0022_frota_documentos_veiculo",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794488312950,
+      "tag": "0023_matriz_ve_todas_filiais",
+      "breakpoints": true
     }
   ]
 }
