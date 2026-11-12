@@ -37,7 +37,10 @@ import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { RelatorioMensalVeiculo } from "@/components/abastecimento/RelatorioMensalVeiculo";
 import { RevisaoPrecos, usePrecosParaRevisar } from "@/components/abastecimento/RevisaoPrecos";
 
+const ABAS = ["interno", "externo", "medias", "relatorio-veiculo", "lancamentos", "revisao-precos", "alertas", "aprovacao"] as const;
 export const Route = createFileRoute("/_app/abastecimento")({
+  validateSearch: (s: Record<string, unknown>): { aba?: (typeof ABAS)[number] } =>
+    typeof s.aba === "string" && (ABAS as readonly string[]).includes(s.aba) ? { aba: s.aba as (typeof ABAS)[number] } : {},
   component: Page,
   head: () => ({
     meta: [
@@ -81,6 +84,7 @@ async function uid() { return (await supabase.auth.getUser()).data.user?.id ?? n
 
 function Page() {
   const { isAnyRole, rolesLoading } = useAuth();
+  const { aba } = Route.useSearch();
   const postos = usePostos();
   const veiculos = useFrotaVeiculos();
   const d60 = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
@@ -146,7 +150,7 @@ function Page() {
       </div>
       <PrecosPorProduto titulo={`Preço médio por produto — ${rotuloEscopo}`} lancs={base} />
 
-      <Tabs defaultValue="interno">
+      <Tabs key={aba ?? "inicio"} defaultValue={aba ?? "interno"}>
         <TabsList className="flex h-auto flex-wrap">
           <TabsTrigger value="interno">Posto interno (diário)</TabsTrigger>
           <TabsTrigger value="externo">Postos externos (medição)</TabsTrigger>
