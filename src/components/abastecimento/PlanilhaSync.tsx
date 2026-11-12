@@ -47,8 +47,8 @@ export function PlanilhaSync() {
     <Card className="space-y-3 p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="font-semibold">Planilha do SharePoint — aba BASE_ABASTECIMENTO</div>
-          <p className="text-xs text-muted-foreground">controle_combustivel_periodo_revisado.xlsx · atualização automática a cada hora · a planilha só é lida, nunca alterada.</p>
+          <div className="font-semibold">Planilha do SharePoint — abas BASE_ABASTECIMENTO e BASE_ABASTECIMENTO EXPORTAÇÃO</div>
+          <p className="text-xs text-muted-foreground">controle_combustivel_periodo_revisado.xlsx · atualização automática a cada hora · a planilha só é lida, nunca alterada. Da aba EXPORTAÇÃO só entra o que ainda não existe no sistema (mesma placa, dia, litros e valor = mesmo abastecimento).</p>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="ghost" onClick={() => setVerDetalhe((v) => !v)}>{verDetalhe ? "Ocultar histórico" : "Histórico"}</Button>
@@ -59,6 +59,7 @@ export function PlanilhaSync() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span>Última: {quando(ult.concluido_em ?? ult.iniciado_em)} <Badge variant={ult.status === "erro" ? "destructive" : "secondary"}>{ROTULO[ult.status] ?? ult.status}</Badge></span>
           {ultOk && <span className="text-muted-foreground">{ultOk.linhas_lidas} linhas lidas · {ultOk.inseridos} novos · {ultOk.atualizados} atualizados · {ultOk.ignorados} ignorados · </span>}
+          {ultOk && ultOk.aba_extra_lidas > 0 && <span className="text-muted-foreground">Aba EXPORTAÇÃO: {ultOk.aba_extra_lidas} linhas lidas, {ultOk.aba_extra_ignoradas} já lançadas (não duplicadas) · </span>}
           {ultOk && <button className="text-primary underline" onClick={() => setSemVeiculo(true)}>{ultOk.sem_veiculo} sem veículo cadastrado — ver e corrigir</button>}
           {ult.status === "erro" && ult.erro && <span className="text-destructive">{ult.erro}</span>}
         </div>
@@ -66,7 +67,7 @@ export function PlanilhaSync() {
       {verDetalhe && (execs.data?.length ?? 0) > 0 && (
         <div className="space-y-2">
           <Table>
-            <TableHeader><TableRow><TableHead>Quando</TableHead><TableHead>Como</TableHead><TableHead>Situação</TableHead><TableHead className="text-right">Lidas</TableHead><TableHead className="text-right">Novos</TableHead><TableHead className="text-right">Atualizados</TableHead><TableHead className="text-right">Ignorados</TableHead><TableHead className="text-right">Fora da planilha</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Quando</TableHead><TableHead>Como</TableHead><TableHead>Situação</TableHead><TableHead className="text-right">Lidas</TableHead><TableHead className="text-right">Novos</TableHead><TableHead className="text-right">Atualizados</TableHead><TableHead className="text-right">Ignorados</TableHead><TableHead className="text-right">Fora da planilha</TableHead><TableHead className="text-right">Aba EXPORTAÇÃO (lidas / já lançadas)</TableHead></TableRow></TableHeader>
             <TableBody>{execs.data!.map((e) => (
               <TableRow key={e.id}>
                 <TableCell className="text-xs">{quando(e.iniciado_em)}</TableCell>
@@ -77,6 +78,7 @@ export function PlanilhaSync() {
                 <TableCell className="text-right text-xs">{e.atualizados}</TableCell>
                 <TableCell className="text-right text-xs">{e.ignorados}</TableCell>
                 <TableCell className="text-right text-xs">{e.fora_da_planilha}</TableCell>
+                <TableCell className="text-right text-xs">{e.aba_extra_lidas} / {e.aba_extra_ignoradas}</TableCell>
               </TableRow>))}</TableBody>
           </Table>
           {Array.isArray(ultOk?.amostra_ignorados) && (ultOk!.amostra_ignorados as { linha: number; motivo: string }[]).length > 0 && (
