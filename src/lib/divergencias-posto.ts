@@ -2,7 +2,7 @@
  *  O período do fechamento é o da fatura importada (ex.: 15/10 a 31/10), não o calendário do cadastro do posto. */
 import { STATUS_LABEL, type Analise, type StatusLinha } from "./aprovacao-posto";
 import { mesmoPosto } from "./fatura-posto";
-import type { Periodo } from "./preco-medio";
+import { periodosDoMes, type Periodicidade, type Periodo } from "./preco-medio";
 
 export type FaturaResumo = {
   id: string; posto_id: string | null; emitente_nome: string | null; nota_fiscal: string | null;
@@ -46,6 +46,23 @@ export function periodosComFatura(calendario: Periodo[], faturas: FaturaResumo[]
     .filter((c) => !daFatura.some((d) => d.inicio === c.inicio && d.fim === c.fim))
     .map((c) => ({ ...c, faturaId: null, nf: null }));
   return [...daFatura, ...cal];
+}
+
+/** Mês anterior (YYYY-MM). */
+export const mesAnterior = (mes: string) => {
+  const a = Number(mes.slice(0, 4)), m = Number(mes.slice(5, 7));
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
+};
+
+/** Períodos do seletor do posto: os do mês escolhido e também os do mês anterior (ex.: em novembro, as duas quinzenas de outubro
+ *  continuam disponíveis para fechar a nota atrasada). `doMes` é só o mês escolhido, usado para o período padrão. */
+export function periodosSelecionaveis(tipo: Periodicidade, mes: string, diaFechamento: number | null | undefined, faturas: FaturaResumo[]) {
+  const ant = mesAnterior(mes);
+  const calMes = periodosDoMes(tipo, mes, diaFechamento), calAnt = periodosDoMes(tipo, ant, diaFechamento);
+  const doMes = periodosComFatura(calMes, faturas, mes);
+  const vistos = new Set(doMes.map((p) => `${p.inicio}|${p.fim}`));
+  const anteriores = periodosComFatura(calAnt, faturas, ant).filter((p) => !vistos.has(`${p.inicio}|${p.fim}`));
+  return { doMes, lista: [...doMes, ...anteriores], calendario: [...calAnt, ...calMes] };
 }
 
 /** Período inicial: a fatura mais recente do mês; sem fatura, o fechamento de hoje; senão o último do mês. */
