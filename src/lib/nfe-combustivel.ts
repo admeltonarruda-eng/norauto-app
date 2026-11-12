@@ -70,32 +70,34 @@ export function lerDanfe(linhas: string[][], arquivo = ""): LeituraNfe {
   const nf_referenciada_chave = ref ? soDigitos(ref[1]).slice(0, 44) : null;
   const estorno = /ESTORNO/i.test(natureza ?? "") || (!!nf_referenciada_chave && /ESTORNO/i.test(texto));
 
-  // Itens: entre "DADOS DOS PRODUTOS" e "DADOS ADICIONAIS".
-  const ini = L.findIndex((cs) => /^DADOS DOS PRODUTOS/.test(cs[0]));
-  const fim = L.findIndex((cs, i) => i > ini && /^DADOS ADICIONAIS/.test(cs[0]));
-  const itens: ItemNfe[] = [];
-  if (ini >= 0) {
-    const bloco = L.slice(ini + 1, fim > ini ? fim : undefined);
-    bloco.forEach((cs, i) => {
-      if (!/^\d{1,3}$/.test(cs[0]) || !/[A-Za-z]/.test(cs[1] ?? "")) return;
-      const p4 = cs.map((c, j) => (DEC4.test(c) ? j : -1)).filter((j) => j >= 0);
-      if (!p4.length) return;
-      const jU = p4[p4.length - 1];
-      const jT = cs.findIndex((c, j) => j > jU && DEC2.test(c));
-      if (jT < 0) return;
-      const unitario = br(cs[jU]); const total = br(cs[jT]);
-      let quantidade: number | null = p4.length >= 2 ? br(cs[p4[p4.length - 2]]) : null;
-      let unidade: string | null = p4.length >= 2 ? cs[p4[p4.length - 2] - 1] ?? null : null;
-      if (quantidade == null) {
-        const acima = bloco[i - 1]; const ult = acima?.[acima.length - 1];
-        quantidade = ult && DEC4.test(ult) ? br(ult) : unitario > 0 ? r4(total / unitario) : 0;
-        const abaixo = bloco[i + 1]; unidade = abaixo && /^CFOP$/.test(abaixo[0]) ? abaixo[abaixo.length - 1] ?? null : null;
-      }
-      if (unidade && !/^[A-Z]{1,4}$/.test(unidade)) unidade = null;
-      const descricao = cs[1];
-      itens.push({ codigo: cs[0], descricao, produto: produtoPreco(descricao), unidade, quantidade, unitario, total });
-    });
+  // Itens: blocos entre "DADOS DOS PRODUTOS" e "DADOS ADICIONAIS" (a nota pode continuar na folha 2).
+  const bloco: string[][] = [];
+  let dentro = false;
+  for (const cs of L) {
+    if (/^DADOS DOS PRODUTOS/.test(cs[0])) { dentro = true; continue; }
+    if (/^DADOS ADICIONAIS/.test(cs[0])) { dentro = false; continue; }
+    if (dentro) bloco.push(cs);
   }
+  const itens: ItemNfe[] = [];
+  bloco.forEach((cs, i) => {
+    if (!/^\d{1,3}$/.test(cs[0]) || !/[A-Za-z]/.test(cs[1] ?? "")) return;
+    const p4 = cs.map((c, j) => (DEC4.test(c) ? j : -1)).filter((j) => j >= 0);
+    if (!p4.length) return;
+    const jU = p4[p4.length - 1];
+    const jT = cs.findIndex((c, j) => j > jU && DEC2.test(c));
+    if (jT < 0) return;
+    const unitario = br(cs[jU]); const total = br(cs[jT]);
+    let quantidade: number | null = p4.length >= 2 ? br(cs[p4[p4.length - 2]]) : null;
+    let unidade: string | null = p4.length >= 2 ? cs[p4[p4.length - 2] - 1] ?? null : null;
+    if (quantidade == null) {
+      const acima = bloco[i - 1]; const ult = acima?.[acima.length - 1];
+      quantidade = ult && DEC4.test(ult) ? br(ult) : unitario > 0 ? r4(total / unitario) : 0;
+      const abaixo = bloco[i + 1]; unidade = abaixo && /^CFOP$/.test(abaixo[0]) ? abaixo[abaixo.length - 1] ?? null : null;
+    }
+    if (unidade && !/^[A-Z]{1,4}$/.test(unidade)) unidade = null;
+    const descricao = cs[1];
+    itens.push({ codigo: cs[0], descricao, produto: produtoPreco(descricao), unidade, quantidade, unitario, total });
+  });
   if (!itens.length) avisos.push("Não consegui ler os itens da nota; confira o PDF.");
   else {
     const soma = r2(itens.reduce((s, i) => s + i.total, 0));
