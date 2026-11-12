@@ -188,6 +188,7 @@ export type ConferenciaNfe = {
   quinzenaQueBate: { inicio: string; fim: string; valor: number } | null;
 };
 export const TOLERANCIA_NF = 0.01;
+export const PARCIAL_NF = 0.5;
 const somaPeriodo = (lancs: LancNfe[], posto: string | null, p: { inicio: string; fim: string }) => {
   let n = 0, l = 0, v = 0;
   for (const x of lancs) if (x.data >= p.inicio && x.data <= p.fim && mesmoPosto(x.posto, posto)) { n++; l += Number(x.litros) || 0; v += Number(x.valor_total) || 0; }
@@ -207,7 +208,8 @@ export function conferirNotas(validas: NotaNfe[], lancs: LancNfe[]): Conferencia
         if (s.valor > 0 && Math.abs(nota.valor_total - s.valor) <= nota.valor_total * TOLERANCIA_NF) { quinzenaQueBate = { ...q, valor: s.valor }; break; }
       }
     }
-    const situacao = sistema.lancamentos === 0 ? "sem_lancamentos" : Math.abs(diferenca) <= nota.valor_total * TOLERANCIA_NF ? "confere" : "diferenca";
+    // Sistema com menos da metade do valor da nota = lançamentos do posto ainda não cadastrados naquela quinzena.
+    const situacao = sistema.lancamentos === 0 ? "sem_lancamentos" : Math.abs(diferenca) <= nota.valor_total * TOLERANCIA_NF ? "confere" : sistema.valor < nota.valor_total * PARCIAL_NF ? "parcial" : "diferenca";
     return { nota, periodo, sistema, diferenca, diferencaPct, situacao, quinzenaQueBate };
   });
 }

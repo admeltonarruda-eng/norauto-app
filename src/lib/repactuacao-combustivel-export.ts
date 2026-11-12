@@ -17,7 +17,7 @@ export type DadosRepactuacao = {
 
 const pctS = (v: number | null | undefined) => (v == null ? "—" : `${v > 0 ? "+" : ""}${pct(v)}`);
 const quinzena = (nota: NotaNfe) => { const p = periodoPresumido(nota.emissao); return `${dataBr(p.inicio).slice(0, 5)} a ${dataBr(p.fim)}`; };
-const SITUACAO: Record<string, string> = { confere: "Confere", diferenca: "Diferença", sem_lancamentos: "Sem lançamentos" };
+const SITUACAO: Record<string, string> = { confere: "Confere", diferenca: "Diferença", parcial: "Sistema incompleto", sem_lancamentos: "Sem lançamentos" };
 
 const n = (v: number | null | undefined, d = 0) => (v == null ? "—" : v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -80,7 +80,7 @@ export async function gerarPdfRepactuacao(d: DadosRepactuacao): Promise<Blob> {
 
   titulo("3. Memória de cálculo do impacto contratual");
   tabela(["Descrição", "Percentual"], [
-    ...(resumoNf ? [[`Aumento do ${d.produto} pelas notas fiscais (NF ${resumoNf.inicial.nota.numero} → NF ${resumoNf.final.nota.numero})`, pctS(resumoNf.aumento)]] : []),
+    ...(resumoNf ? [[`Aumento do ${d.produto} pelas notas fiscais (NF ${resumoNf.inicial.nota.numero} a NF ${resumoNf.final.nota.numero})`, pctS(resumoNf.aumento)]] : []),
     [`Variação do ${d.produto} considerada${mm.manual ? " (informada)" : ""}`, pct(mm.variacao)],
     [`Participação do ${d.produto} na composição contratual`, pct(mm.participacao)],
     ["Impacto calculado sobre o contrato", pct(mm.impacto)],

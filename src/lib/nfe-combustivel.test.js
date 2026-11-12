@@ -74,3 +74,13 @@ describe("notas do período da repactuação", () => {
     expect(b.principal.resumo.aumento).toBeCloseTo(0.230159, 5);
   });
 });
+
+describe("estorno e sistema incompleto", () => {
+  test("no estorno 11360 o emitente continua sendo o posto", () => {
+    expect(n11360.nota.emitente_nome).toBe("AUTO POSTO CABANOS LTDA EPP");
+  });
+  test("sistema com menos da metade do valor da NF = 'parcial', não diferença", () => {
+    const [c] = conferirNotas([n11614.nota], [{ data: "2026-10-20", posto: "POSTO CABANO", litros: 90, valor_total: 704.92 }]);
+    expect(c.situacao).toBe("parcial");
+  });
+});

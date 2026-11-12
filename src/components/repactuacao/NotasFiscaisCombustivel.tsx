@@ -169,7 +169,7 @@ export function NotasFiscaisCombustivel({ analise, carregando, produto, todas, o
                       <TableCell className="whitespace-nowrap text-right">{c ? (c.sistema.lancamentos ? brl(c.sistema.valor) : "sem lançamentos") : "—"}</TableCell>
                       <TableCell className="whitespace-nowrap text-right">{c && c.sistema.lancamentos ? brl(c.diferenca) : "—"}</TableCell>
                       <TableCell className="min-w-40">
-                        {c ? <><Badge variant={c.situacao === "confere" ? "secondary" : c.situacao === "diferenca" ? "destructive" : "outline"}>{c.situacao === "confere" ? "Confere" : c.situacao === "diferenca" ? `Diferença ${pct(c.diferencaPct, true)}` : "Sem lançamentos"}</Badge>
+                        {c ? <><Badge variant={c.situacao === "confere" ? "secondary" : c.situacao === "diferenca" ? "destructive" : "outline"}>{c.situacao === "confere" ? "Confere" : c.situacao === "diferenca" ? `Diferença ${pct(c.diferencaPct, true)}` : c.situacao === "parcial" ? "Sistema incompleto" : "Sem lançamentos"}</Badge>
                           {c.quinzenaQueBate && <div className="mt-1 text-muted-foreground">Bate com {dataBr(c.quinzenaQueBate.inicio).slice(0, 5)} a {dataBr(c.quinzenaQueBate.fim).slice(0, 5)} ({brl(c.quinzenaQueBate.valor)})</div>}</> : anulada ? "Anulada" : n.estorno ? "Estorno" : "—"}
                       </TableCell>
                       <TableCell><Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Abrir PDF da NF ${n.numero}`} disabled={!n.arquivo_path} onClick={() => abrir(n.arquivo_path)}><FileText className="h-4 w-4" /></Button></TableCell>
@@ -179,7 +179,7 @@ export function NotasFiscaisCombustivel({ analise, carregando, produto, todas, o
               </TableBody>
             </Table>
           </div>
-          <p className="text-xs text-muted-foreground">Quinzena coberta: nota emitida até o dia 10 = 2ª quinzena do mês anterior; depois do dia 10 = 1ª quinzena do mês. "No sistema" soma os abastecimentos de todos os contratos lançados no mesmo posto nessa quinzena; diferença acima de 1% é apontada.</p>
+          <p className="text-xs text-muted-foreground">Quinzena coberta: nota emitida até o dia 10 = 2ª quinzena do mês anterior; depois do dia 10 = 1ª quinzena do mês. "No sistema" soma os abastecimentos de todos os contratos lançados no mesmo posto nessa quinzena; diferença acima de 1% é apontada; abaixo da metade do valor da nota aparece como "Sistema incompleto" (lançamentos ainda não cadastrados).</p>
         </>
       )}
 
