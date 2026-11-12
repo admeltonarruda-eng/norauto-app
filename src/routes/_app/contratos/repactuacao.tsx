@@ -447,33 +447,6 @@ function Page() {
                 </div>
               </Card>
 
-              <Card className="p-4">
-                <h2 className="mb-1 font-display text-lg font-semibold">Ordens de serviço abertas com o contrato</h2>
-                <p className="mb-3 text-xs text-muted-foreground">O.S. de {mesExtenso(meses[0])} a {mesExtenso(meses[11])} cujo veículo estava neste contrato no dia da abertura. Entram no PDF e no Excel.</p>
-                {osQ.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !ordens.length ? <p className="text-sm text-muted-foreground">Nenhuma O.S. aberta com este contrato no período.</p> : (
-                  <div className="max-h-96 overflow-auto">
-                    <Table>
-                      <TableHeader><TableRow><TableHead>O.S.</TableHead><TableHead>Abertura</TableHead><TableHead>Placa</TableHead><TableHead>Tipo</TableHead><TableHead>Serviço</TableHead><TableHead>Agendada</TableHead><TableHead>Fornecedor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-                      <TableBody>
-                        {ordens.map((o) => (
-                          <TableRow key={o.numero}>
-                            <TableCell className="font-medium">{o.numero}</TableCell>
-                            <TableCell>{o.aberta_em.slice(0, 10).split("-").reverse().join("/")}</TableCell>
-                            <TableCell>{o.placa}</TableCell>
-                            <TableCell>{o.tipo === "corretiva" ? "Corretiva" : "Preventiva"}</TableCell>
-                            <TableCell className="max-w-[16rem] text-xs">{o.servico}</TableCell>
-                            <TableCell>{o.data_agendada ? o.data_agendada.split("-").reverse().join("/") : "—"}</TableCell>
-                            <TableCell className="text-xs">{o.fornecedor ?? "—"}</TableCell>
-                            <TableCell className="text-right">{nf(o.km_abertura)}</TableCell>
-                            <TableCell className="text-xs">{({ aberta: "Aberta", em_execucao: "Em execução", concluida: "Concluída", cancelada: "Cancelada" } as Record<string, string>)[o.status] ?? o.status}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </Card>
-
               <Card className="space-y-2 p-4 text-sm">
                 <div className="flex items-start gap-2"><Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><div>
                   <p className="font-medium">Como os abastecimentos foram ligados ao contrato</p>
@@ -502,6 +475,32 @@ function Page() {
               </Card>
             </>
           )}
+          <Card className="p-4">
+            <h2 className="mb-1 font-display text-lg font-semibold">Ordens de serviço abertas com o contrato</h2>
+            <p className="mb-3 text-xs text-muted-foreground">O.S. de {mesExtenso(meses[0])} a {mesExtenso(meses[11])} cujo veículo estava neste contrato no dia da abertura. Entram no PDF e no Excel.</p>
+            {osQ.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !ordens.length ? <p className="text-sm text-muted-foreground">Nenhuma O.S. aberta com este contrato no período.</p> : (
+              <div className="max-h-96 overflow-auto">
+                <Table>
+                  <TableHeader><TableRow><TableHead>O.S.</TableHead><TableHead>Abertura</TableHead><TableHead>Placa</TableHead><TableHead>Tipo</TableHead><TableHead>Serviço</TableHead><TableHead>Agendada</TableHead><TableHead>Fornecedor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {ordens.map((o) => (
+                      <TableRow key={o.numero}>
+                        <TableCell className="font-medium">{o.numero}</TableCell>
+                        <TableCell>{o.aberta_em.slice(0, 10).split("-").reverse().join("/")}</TableCell>
+                        <TableCell>{o.placa}</TableCell>
+                        <TableCell>{o.tipo === "corretiva" ? "Corretiva" : "Preventiva"}</TableCell>
+                        <TableCell className="max-w-[16rem] text-xs">{o.servico}</TableCell>
+                        <TableCell>{o.data_agendada ? o.data_agendada.split("-").reverse().join("/") : "—"}</TableCell>
+                        <TableCell className="text-xs">{o.fornecedor ?? "—"}</TableCell>
+                        <TableCell className="text-right">{nf(o.km_abertura)}</TableCell>
+                        <TableCell className="text-xs">{({ aberta: "Aberta", em_execucao: "Em execução", concluida: "Concluída", cancelada: "Cancelada" } as Record<string, string>)[o.status] ?? o.status}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </Card>
         </>
       )}
     </div>
