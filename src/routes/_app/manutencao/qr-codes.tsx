@@ -43,16 +43,16 @@ function Etiqueta({ v }: { v: VeiculoRow }) {
   const a = useQr(urlQrAbastecer(o, v.placa));
   const m = useQr(urlQrManutencao(o, v.placa));
   return (
-    <div className="break-inside-avoid rounded-lg border-2 border-sidebar p-3" style={{ pageBreakInside: "avoid" }}>
+    <div className="break-inside-avoid rounded-lg border-2 border-sidebar p-3 mx-auto w-full max-w-[13rem]" style={{ pageBreakInside: "avoid" }}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <img src={logoNorauto.url} alt="Norauto" className="h-7 w-auto" />
         <div className="font-display text-2xl font-black tracking-wider">{v.placa}</div>
       </div>
-      <div className="grid grid-cols-2 gap-3 text-center">
+      <div className="grid grid-cols-1 gap-2 text-center">
         {[{ src: a, t: "ABASTECIMENTO", d: "3 fotos: bomba, hodômetro e cupom" }, { src: m, t: "MANUTENÇÃO", d: "Pedir conserto ou revisão" }].map((q) => (
           <div key={q.t}>
             <div className="mb-1 rounded bg-sidebar py-0.5 text-xs font-bold text-sidebar-foreground">{q.t}</div>
-            {q.src ? <img src={q.src} alt={`QR ${q.t} ${v.placa}`} className="mx-auto aspect-square w-full max-w-36" /> : <div className="aspect-square w-full bg-muted" />}
+            {q.src ? <img src={q.src} alt={`QR ${q.t} ${v.placa}`} className="mx-auto aspect-square w-full max-w-32" /> : <div className="aspect-square w-full bg-muted" />}
             <div className="text-[10px] leading-tight text-muted-foreground">{q.d}</div>
           </div>
         ))}
@@ -72,11 +72,11 @@ function Page() {
         <Input className="w-64" placeholder="Filtrar placa ou modelo" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <span className="text-sm text-muted-foreground">{lista.length} veículo(s)</span>
         <Button className="ml-auto" onClick={() => window.print()} disabled={!lista.length}><Printer className="mr-1 h-4 w-4" />Imprimir etiquetas</Button>
-        <p className="w-full text-xs text-muted-foreground">Cada etiqueta tem 2 QR codes: abastecimento (o motorista lança com 3 fotos) e manutenção (o pedido cai na Esteira). O motorista entra com o próprio usuário, criado em Matriz e filiais › Logins com o perfil Motorista.</p>
+        <p className="w-full text-xs text-muted-foreground">Cada etiqueta é estreita, com os 2 QR codes um embaixo do outro para não criar ponto cego no veículo: abastecimento (o motorista lança com 3 fotos) e manutenção (o pedido cai na Esteira). O motorista entra com o próprio usuário, criado em Matriz e filiais › Logins com o perfil Motorista.</p>
       </Card>
       {veiculos.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p>
         : !lista.length ? <Card className="p-6 text-sm text-muted-foreground">Nenhum veículo cadastrado ainda. Os QR codes aparecem aqui assim que a frota for cadastrada ou importada em "Veículos e hodômetro".</Card>
-        : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-2">{lista.map((v) => <Etiqueta key={v.id} v={v} />)}</div>}
+        : <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-4">{lista.map((v) => <Etiqueta key={v.id} v={v} />)}</div>}
     </div>
   );
 }
