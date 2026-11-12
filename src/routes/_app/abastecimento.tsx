@@ -35,6 +35,7 @@ import { FotosDialog, type FotosLanc } from "@/components/abastecimento/FotosDia
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
 import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { RelatorioMensalVeiculo } from "@/components/abastecimento/RelatorioMensalVeiculo";
+import { RevisaoPrecos, usePrecosParaRevisar } from "@/components/abastecimento/RevisaoPrecos";
 
 export const Route = createFileRoute("/_app/abastecimento")({
   component: Page,
@@ -91,6 +92,8 @@ function Page() {
   const turnos = useTurnos(d60);
   const [novoPosto, setNovoPosto] = useState<"interno" | "externo" | null>(null);
   const veic = useMemo(() => new Map((veiculos.data ?? []).map((v) => [v.id, v])), [veiculos.data]);
+  const todosAbast = useMemo(() => abast.data ?? [], [abast.data]);
+  const revisao = usePrecosParaRevisar(todosAbast);
   if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
 
   const doMes = (abast.data ?? []).filter((a) => a.data.startsWith(mes));
@@ -150,6 +153,7 @@ function Page() {
           <TabsTrigger value="medias">Médias por veículo</TabsTrigger>
           <TabsTrigger value="relatorio-veiculo">Relatório mensal por veículo</TabsTrigger>
           <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
+          <TabsTrigger value="revisao-precos">Revisão de preços{revisao.achados.length ? ` (${revisao.achados.length})` : ""}</TabsTrigger>
           <TabsTrigger value="alertas">Alertas</TabsTrigger>
           <TabsTrigger value="aprovacao">Aprovação de pagamento</TabsTrigger>
         </TabsList>
@@ -211,6 +215,10 @@ function Page() {
             <FaturasImportadas />
           </Card>
           <Lancamentos itens={base} postos={postos.data ?? []} />
+        </TabsContent>
+
+        <TabsContent value="revisao-precos">
+          <RevisaoPrecos abast={todosAbast} />
         </TabsContent>
 
         <TabsContent value="alertas">
