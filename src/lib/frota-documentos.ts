@@ -46,6 +46,16 @@ export function validadeSugerida(emissao: string | null | undefined, meses: numb
   return alvo.toISOString().slice(0, 10);
 }
 
+/** Prazos rápidos oferecidos ao registrar um documento e ao cadastrar o tipo. */
+export const PRAZOS_VALIDADE_MESES = [6, 12, 24, 36, 60] as const;
+
+/** Prazo em meses inteiros entre emissão e validade (1–120), ou null quando a validade é uma data avulsa. */
+export function prazoEmMeses(emissao: string | null | undefined, validade: string | null | undefined): number | null {
+  if (!emissao || !validade) return null;
+  for (let n = 1; n <= 120; n++) if (validadeSugerida(emissao, n) === validade) return n;
+  return null;
+}
+
 /** Situação de um documento: vencido (validade < hoje), a vencer (dentro do aviso do tipo), em dia, sem validade, faltando. */
 export function situacaoDocumento(doc: Pick<DocVeiculo, "validade"> | null, avisoDias: number, hoje: string): { situacao: SituacaoDocVeiculo; dias: number | null } {
   if (!doc) return { situacao: "faltando", dias: null };

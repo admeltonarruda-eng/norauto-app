@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils";
 import { normPlaca } from "@/lib/placa";
 import {
-  aplicaAoVeiculo, documentoAtual, painelDocumentos, resumoDocumentos, situacaoDocumento, SITUACAO_DOC_LABEL, validadeSugerida,
+  aplicaAoVeiculo, documentoAtual, painelDocumentos, resumoDocumentos, situacaoDocumento, SITUACAO_DOC_LABEL, validadeSugerida, prazoEmMeses, PRAZOS_VALIDADE_MESES,
   type DocVeiculo, type LinhaDoc, type SituacaoDocVeiculo, type TipoDocVeiculo, type VeiculoDoc,
 } from "@/lib/frota-documentos";
 
@@ -214,7 +214,9 @@ function RegistrarDocDialog({ open, onOpenChange, veiculos, tipos, veiculoId, ti
   const [emissor, setEmissor] = useState("");
   const [emissao, setEmissao] = useState("");
   const [validade, setValidade] = useState("");
-  const [manual, setManual] = useState(false);
+  // Prazo escolhido: número de meses, "data" (data exata digitada) ou "sem" (documento sem vencimento).
+  const [prazo, setPrazo] = useState<string>("");
+  const [outro, setOutro] = useState("");
   const [obs, setObs] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -226,19 +228,29 @@ function RegistrarDocDialog({ open, onOpenChange, veiculos, tipos, veiculoId, ti
     if (open) {
       const v = veiculos.find((x) => x.id === (editar?.veiculo_id ?? veiculoId));
       setPlaca(v?.placa ?? ""); setTipo(editar?.tipo_id ?? tipoId ?? ""); setNumero(editar?.numero ?? ""); setEmissor(editar?.emissor ?? "");
-      setEmissao(editar?.emissao ?? ""); setValidade(editar?.validade ?? ""); setManual(!!editar); setObs(editar?.observacoes ?? ""); setArquivo(null);
+      setEmissao(editar?.emissao ?? ""); setValidade(editar?.validade ?? "");
+      const t0 = tipos.find((t) => t.id === (editar?.tipo_id ?? tipoId));
+      const p0 = editar ? (editar.validade ? prazoEmMeses(editar.emissao, editar.validade) : null) : t0?.validade_meses ?? null;
+      const ini = editar ? (editar.validade ? (p0 ? String(p0) : "data") : "sem") : p0 ? String(p0) : "";
+      setPrazo(ini); setOutro(ini && !["data", "sem"].includes(ini) && !PRAZOS_VALIDADE_MESES.includes(Number(ini) as never) ? ini : ""); setObs(editar?.observacoes ?? ""); setArquivo(null);
     }
   }
   const veiculo = veiculos.find((v) => normPlaca(v.placa) === normPlaca(placa));
   const tipoSel = tipos.find((t) => t.id === tipo);
   const ativos = tipos.filter((t) => t.ativo || t.id === tipo);
-  const recalcula = (em: string, t = tipoSel) => { if (!manual) setValidade(validadeSugerida(em, t?.validade_meses) ?? ""); };
+  const aplicaPrazo = (p: string, em = emissao) => {
+    setPrazo(p);
+    if (p === "sem") setValidade("");
+    else if (p !== "data" && p) setValidade(validadeSugerida(em, Number(p)) ?? "");
+  };
+  const trocaTipo = (t?: TipoDocVeiculo) => { if (prazo !== "data" && prazo !== "sem") aplicaPrazo(t?.validade_meses ? String(t.validade_meses) : prazo); };
+  const mesesPrazo = prazo && prazo !== "data" && prazo !== "sem" ? Number(prazo) : null;
 
   async function salvar() {
     if (!veiculo) return toast.error("Informe uma placa cadastrada.");
     if (!tipoSel) return toast.error("Escolha o tipo de documento.");
     if (validade && emissao && validade < emissao) return toast.error("A validade não pode ser antes da emissão.");
-    if (tipoSel.validade_meses && !validade) return toast.error("Informe a validade do documento.");
+    if (prazo !== "sem" && !validade) return toast.error(mesesPrazo && !emissao ? "Informe a data de emissão para calcular a validade." : "Informe a validade do documento ou marque \"Sem validade\".");
     if (!editar && !arquivo && !confirm("Salvar sem anexo? O documento fica marcado como \"sem anexo\" até ser enviado.")) return;
     setSalvando(true);
     try {
@@ -289,7 +301,7 @@ function RegistrarDocDialog({ open, onOpenChange, veiculos, tipos, veiculoId, ti
             </div>
             <div className="grid gap-1.5">
               <Label>Documento</Label>
-              <Select value={tipo} onValueChange={(v) => { setTipo(v); recalcula(emissao, tipos.find((t) => t.id === v)); }}>
+              <Select value={tipo} onValueChange={(v) => { setTipo(v); trocaTipo(tipos.find((t) => t.id === v)); }}>
                 <SelectTrigger><SelectValue placeholder="Escolha…" /></SelectTrigger>
                 <SelectContent>{ativos.map((t) => <SelectItem key={t.id} value={t.id}>{t.nome}</SelectItem>)}</SelectContent>
               </Select>
@@ -301,10 +313,35 @@ function RegistrarDocDialog({ open, onOpenChange, veiculos, tipos, veiculoId, ti
             <div className="grid gap-1.5"><Label>Órgão / empresa emissora</Label><Input value={emissor} onChange={(e) => setEmissor(e.target.value)} placeholder="Ex.: INMETRO, Detran" /></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-1.5"><Label>Emissão / realização</Label><Input type="date" value={emissao} onChange={(e) => { setEmissao(e.target.value); recalcula(e.target.value); }} /></div>
-            <div className="grid gap-1.5"><Label>Validade</Label><Input type="date" value={validade} onChange={(e) => { setValidade(e.target.value); setManual(true); }} /></div>
+            <div className="grid gap-1.5"><Label>Emissão / realização</Label><Input type="date" value={emissao} onChange={(e) => { setEmissao(e.target.value); if (mesesPrazo) aplicaPrazo(prazo, e.target.value); }} /></div>
+            <div className="grid gap-1.5"><Label>Validade</Label><Input type="date" value={validade} disabled={prazo === "sem"} onChange={(e) => { setValidade(e.target.value); setPrazo(e.target.value ? (prazoEmMeses(emissao, e.target.value)?.toString() ?? "data") : prazo); }} /></div>
           </div>
-          {tipoSel?.validade_meses ? <p className="-mt-1 text-xs text-muted-foreground">Validade sugerida: emissão + {tipoSel.validade_meses} meses. Ajuste se o laudo indicar outra data.</p> : null}
+          <div className="grid gap-1.5">
+            <Label>Prazo de validade</Label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {PRAZOS_VALIDADE_MESES.map((n) => (
+                <button key={n} type="button" onClick={() => { setOutro(""); aplicaPrazo(String(n)); }}
+                  className={cn("rounded-full border px-2.5 py-1 text-xs", prazo === String(n) ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{n} meses</button>
+              ))}
+              <span className="flex items-center gap-1">
+                <Input inputMode="numeric" value={outro} placeholder="outro" aria-label="Outro prazo em meses"
+                  className={cn("h-7 w-16 px-2 text-xs", outro && prazo === outro && "border-primary")}
+                  onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 3); setOutro(v); if (v && +v >= 1 && +v <= 120) aplicaPrazo(v); }} />
+                <span className="text-xs text-muted-foreground">meses</span>
+              </span>
+              <button type="button" onClick={() => setPrazo("data")}
+                className={cn("rounded-full border px-2.5 py-1 text-xs", prazo === "data" ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>Data exata</button>
+              <button type="button" onClick={() => { setOutro(""); aplicaPrazo("sem"); }}
+                className={cn("rounded-full border px-2.5 py-1 text-xs", prazo === "sem" ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>Sem validade</button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {prazo === "sem" ? "Este documento não vence."
+                : prazo === "data" ? "Digite a data de validade que consta no documento."
+                : mesesPrazo && !emissao ? `Informe a emissão: a validade será a emissão + ${mesesPrazo} meses.`
+                : mesesPrazo && validade ? `Vence em ${fd(validade)} — emissão + ${mesesPrazo} meses.${tipoSel?.validade_meses && tipoSel.validade_meses !== mesesPrazo ? ` (padrão deste documento: ${tipoSel.validade_meses} meses)` : ""}`
+                : "Escolha o prazo ou digite a data de validade."}
+            </p>
+          </div>
           <div className="grid gap-1.5">
             <Label>Anexo (PDF ou foto){editar?.arquivo_nome && <span className="ml-1 font-normal text-muted-foreground">— atual: {editar.arquivo_nome}</span>}</Label>
             <Input type="file" accept=".pdf,image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
@@ -437,7 +474,20 @@ function TiposDocDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <h4 className="text-sm font-semibold">{f.id ? "Editar tipo" : "Incluir novo tipo de documento"}</h4>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="grid gap-1.5 sm:col-span-3"><Label>Nome</Label><Input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ex.: Laudo de ruído, AET, Licença ambiental" /></div>
-            <div className="grid gap-1.5"><Label>Validade padrão (meses)</Label><Input inputMode="numeric" value={f.validade_meses} onChange={(e) => setF({ ...f, validade_meses: e.target.value.replace(/\D/g, "") })} placeholder="vazio = sem validade" /></div>
+            <div className="grid gap-1.5 sm:col-span-3">
+              <Label>Validade padrão</Label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {PRAZOS_VALIDADE_MESES.map((n) => (
+                  <button key={n} type="button" onClick={() => setF({ ...f, validade_meses: String(n) })}
+                    className={cn("rounded-full border px-2.5 py-1 text-xs", f.validade_meses === String(n) ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{n} meses</button>
+                ))}
+                <button type="button" onClick={() => setF({ ...f, validade_meses: "" })}
+                  className={cn("rounded-full border px-2.5 py-1 text-xs", !f.validade_meses ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>Sem validade</button>
+                <Input inputMode="numeric" className="h-7 w-20 px-2 text-xs" aria-label="Validade padrão em meses" value={f.validade_meses}
+                  onChange={(e) => setF({ ...f, validade_meses: e.target.value.replace(/\D/g, "").slice(0, 3) })} placeholder="outro" />
+                <span className="text-xs text-muted-foreground">meses</span>
+              </div>
+            </div>
             <div className="grid gap-1.5"><Label>Avisar com (dias)</Label><Input inputMode="numeric" value={f.aviso_dias} onChange={(e) => setF({ ...f, aviso_dias: e.target.value.replace(/\D/g, "") })} /></div>
             <div className="flex items-end gap-2 pb-2"><Switch checked={f.obrigatorio} onCheckedChange={(v) => setF({ ...f, obrigatorio: v })} id="doc-obrig" /><Label htmlFor="doc-obrig">Obrigatório</Label></div>
             <div className="grid gap-1.5 sm:col-span-3"><Label>Referência / exigência (opcional)</Label><Input value={f.referencia} onChange={(e) => setF({ ...f, referencia: e.target.value })} /></div>

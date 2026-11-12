@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { aplicaAoVeiculo, documentoAtual, painelDocumentos, resumoDocumentos, situacaoDocumento, validadeSugerida } from "./frota-documentos";
+import { aplicaAoVeiculo, documentoAtual, painelDocumentos, resumoDocumentos, situacaoDocumento, validadeSugerida, prazoEmMeses } from "./frota-documentos";
 
 const HOJE = "2026-11-12";
 const opacidade = { id: "op", nome: "Laudo de opacidade", validade_meses: 12, aviso_dias: 30, obrigatorio: true, aplica_tipos: ["ÔNIBUS", "PICK-UP"], ativo: true };
@@ -46,5 +46,16 @@ describe("documentos do veículo", () => {
     expect(r.vencido).toBe(1);
     expect(r.faltando).toBe(1);
     expect(r.conformidade).toBe(0);
+  });
+});
+
+describe("prazo de validade escolhido no documento", () => {
+  test("reconhece 12 e 24 meses a partir da emissão", () => {
+    expect(prazoEmMeses("2026-03-10", "2027-03-10")).toBe(12);
+    expect(prazoEmMeses("2026-03-10", "2028-03-10")).toBe(24);
+  });
+  test("data avulsa ou sem emissão não vira prazo", () => {
+    expect(prazoEmMeses("2026-03-10", "2027-03-15")).toBeNull();
+    expect(prazoEmMeses(null, "2027-03-10")).toBeNull();
   });
 });
