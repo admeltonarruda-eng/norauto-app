@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Contratos: relatório de Repactuação Contratual de Combustível (gastos 12 meses por contrato, preço por quinzena, memória de cálculo, novos valores, retroativo, PDF/Excel)
+
 - [x] Escalas: selecionar modelos existentes e criar modelos reutilizáveis por contrato, sem alterar escalas já cadastradas; validar criação e seleção.
 
 - [x] Cadastrar planos 310, 313–316 e 319; desconsiderar duplicata 309 e validar cadastro.

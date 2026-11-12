@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, FileText, Search } from "lucide-react";
+import { Plus, FileText, Search, Fuel } from "lucide-react";
 import { GanttChart, type GanttItem } from "@/components/GanttChart";
 import { toast } from "sonner";
 
@@ -90,6 +90,8 @@ function Page() {
           <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Contratos</h1>
           <p className="text-xs text-muted-foreground sm:text-sm">Empresas, contratos e vigências · {contracts.length} cadastrados</p>
         </div>
+        <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" asChild><Link to="/contratos/repactuacao"><Fuel className="mr-2 h-4 w-4" />Repactuação de combustível</Link></Button>
         {canCreate && (
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild><Button><Plus className="mr-2 h-4 w-4" />Novo Contrato</Button></DialogTrigger>
@@ -112,6 +114,7 @@ function Page() {
             </DialogContent>
           </Dialog>
         )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
