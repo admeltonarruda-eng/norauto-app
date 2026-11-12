@@ -94,7 +94,7 @@ export function VincularNomes() {
   const vincular = async (g: Grupo, colaboradorId: string, auto: boolean) => {
     const { data, error } = await supabase.rpc("vincular_nome_colaborador", {
       _nome: g.nome, _colaborador: colaboradorId, _automatico: auto,
-      _confianca: auto ? g.sug?.confianca ?? null : null, _motivo: auto ? g.sug?.motivo ?? null : "escolhido pelo usuário",
+      _confianca: auto ? g.sug?.confianca : undefined, _motivo: auto ? g.sug?.motivo : "escolhido pelo usuário",
     });
     if (error) throw error;
     return data as { abastecimentos?: number; escalas?: number; manutencoes?: number; ignorado?: boolean };
