@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { ORIGEM_FATURA, chaveMesmoAbastecimento } from "./fatura-posto";
 import { placaCorrigida } from "./placa";
-import { ORIGEM_PLANILHA, lerBaseAbastecimento, mesmoConteudo, placaNorm, type Ignorada } from "./abastecimento-planilha";
+import { ORIGEM_PLANILHA, chaveUnica, lerBaseAbastecimento, mesmoConteudo, placaNorm, type Ignorada } from "./abastecimento-planilha";
 
 /** Planilha controle_combustivel_periodo_revisado.xlsx (SharePoint NORAUTO RENT A CAR › 01 - Manutencao › RELATÓRIO DE ABASTECIMENTO - GERAL).
  *  Só leitura (GET no Microsoft Graph); a planilha nunca é alterada. */
@@ -104,6 +104,15 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       (data ?? []).forEach((r) => daFatura.set(chaveMesmoAbastecimento(r.placa, r.data, Number(r.litros), r.combustivel), r.id));
       if (!data || data.length < 1000) break;
     }
+    // Todos os lançamentos (qualquer fonte) pela identidade única: nunca grava o mesmo abastecimento duas vezes.
+    const porIdentidade = new Map<string, string>();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from("frota_abastecimentos").select("id,placa,data,km,litros,valor_total").order("id").range(from, from + 999);
+      if (error) throw new Error(error.message);
+      (data ?? []).forEach((r) => porIdentidade.set(chaveUnica(r.placa, r.data, r.km, Number(r.litros), Number(r.valor_total)), r.id));
+      if (!data || data.length < 1000) break;
+    }
+    const duplicadas: Ignorada[] = [];
     const mesclar: { id: string; row: Database["public"]["Tables"]["frota_abastecimentos"]["Update"] }[] = [];
 
     const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
@@ -125,9 +134,20 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       };
       const k = chaveMesmoAbastecimento(l.placa, l.data, l.litros, l.combustivel);
       const idFatura = atual ? undefined : daFatura.get(k);
-      if (idFatura) { daFatura.delete(k); mesclar.push({ id: idFatura, row }); continue; }
+      const u = chaveUnica(l.placa, l.data, l.km, l.litros, l.valor_total);
+      const dono = porIdentidade.get(u);
+      if (idFatura && (!dono || dono === idFatura)) { daFatura.delete(k); porIdentidade.set(u, idFatura); mesclar.push({ id: idFatura, row }); continue; }
+      if (dono && dono !== (atual?.id as string | undefined)) {
+        // Mesmo abastecimento já lançado por outra linha/fonte: não duplica.
+        if (atual) res.atualizados--; else res.inseridos--;
+        res.ignorados++;
+        duplicadas.push({ linha: l.linha, motivo: "já lançado (mesma placa, dia, km, litros e valor) — só um é aceito" });
+        continue;
+      }
+      porIdentidade.set(u, (atual?.id as string | undefined) ?? `novo:${l.chave}`);
       gravar.push(row);
     }
+    amostra = [...duplicadas, ...amostra].slice(0, 50);
     res.fora_da_planilha = [...existentes.keys()].filter((k) => !chaves.has(k)).length;
     for (const m of mesclar) {
       const { error } = await db.from("frota_abastecimentos").update(m.row).eq("id", m.id).eq("origem", ORIGEM_FATURA);
