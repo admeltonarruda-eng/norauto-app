@@ -95,11 +95,9 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
   const filialPadraoId = permitidas[0]?.id ?? "";
   const [f, setF] = useState<VeicForm | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const [fornecedor, setFornecedor] = useState("");
-  const [telefone, setTelefone] = useState("");
   useEffect(() => {
     if (!open) return;
-    setFornecedor(""); setTelefone("");
+
     setF({
       placa: veiculo?.placa ?? "", modelo: veiculo?.modelo ?? "", tipo: veiculo?.tipo ?? "Ônibus",
       contract_id: veiculo?.contract_id ?? "", filial_id: veiculo?.filial_id ?? filialPadraoId,
