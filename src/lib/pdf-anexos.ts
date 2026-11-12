@@ -20,7 +20,7 @@ export async function anexarPdfs(
     const [w, h] = [595.28, 841.89];
     const fonte = await final.embedFont(StandardFonts.Helvetica);
     const negrito = await final.embedFont(StandardFonts.HelveticaBold);
-    const porPagina = 34;
+    const porPagina = capa.totais?.length ? 30 : 34;
     const paginasIndice = Math.max(1, Math.ceil(carregados.length / porPagina));
     let inicio = final.getPageCount() + paginasIndice + 1;
     const linhas = carregados.map((c) => { const l = { nome: c.nome, pagina: inicio }; inicio += c.doc.getPageCount(); return l; });
