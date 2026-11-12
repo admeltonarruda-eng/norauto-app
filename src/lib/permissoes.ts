@@ -39,6 +39,7 @@ export function moduloDoCaminho(path: string): string | null {
     if ((path === m.path || path.startsWith(m.path + "/")) && (!best || m.path.length > best.len)) best = { key: m.key, len: m.path.length };
   }
   if (!best && ["/executivo", "/receita", "/por-filial"].some((p) => path.startsWith(p))) return "dashboard";
+  if (!best && path.startsWith("/painel-manutencao")) return "manutencao";
   return best?.key ?? null;
 }
 
