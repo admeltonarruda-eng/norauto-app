@@ -15,6 +15,7 @@ describe("permissões", () => {
   it("caminho mais específico", () => {
     expect(moduloDoCaminho("/medicoes/emails")).toBe("medicoes_emails");
     expect(moduloDoCaminho("/medicoes/processo")).toBe("medicoes");
+    expect(moduloDoCaminho("/painel-manutencao")).toBe("manutencao");
     expect(moduloDoCaminho("/receita")).toBe("dashboard");
   });
 });

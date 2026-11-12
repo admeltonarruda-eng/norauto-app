@@ -3810,6 +3810,7 @@ export type Database = {
           categoria: string | null
           causa: string | null
           concluida_em: string | null
+          contract_id: string | null
           created_at: string
           created_by: string | null
           data_agendada: string | null
@@ -3838,6 +3839,7 @@ export type Database = {
           categoria?: string | null
           causa?: string | null
           concluida_em?: string | null
+          contract_id?: string | null
           created_at?: string
           created_by?: string | null
           data_agendada?: string | null
@@ -3866,6 +3868,7 @@ export type Database = {
           categoria?: string | null
           causa?: string | null
           concluida_em?: string | null
+          contract_id?: string | null
           created_at?: string
           created_by?: string | null
           data_agendada?: string | null
@@ -3890,6 +3893,13 @@ export type Database = {
           veiculo_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "manut_os_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "manut_os_lider_id_fkey"
             columns: ["lider_id"]

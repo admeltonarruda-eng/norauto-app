@@ -225,6 +225,13 @@
       "when": 1794510803101,
       "tag": "0031_combustivel_nfe_arquivos_vinculados_usuario",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794510919290,
+      "tag": "0032_manut_os_contrato",
+      "breakpoints": true
     }
   ]
 }

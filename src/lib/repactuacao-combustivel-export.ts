@@ -13,7 +13,12 @@ export type DadosRepactuacao = {
   incluidos: Atribuicao[]; excluidos: Atribuicao[]; observacao: string;
   /** Notas fiscais do posto no período (aumento NF a NF e conferência com o sistema). */
   notas?: AnaliseNotas | null; notasAnexadas?: boolean;
+  /** O.S. abertas com este contrato no período (contrato gravado na abertura). */
+  ordens?: OsRepac[];
 };
+export type OsRepac = { numero: number; placa: string; tipo: string; servico: string; status: string; aberta_em: string; data_agendada: string | null; fornecedor: string | null; km_abertura: number | null };
+const TIPO_OS: Record<string, string> = { preventiva: "Preventiva", corretiva: "Corretiva" };
+const STATUS_OS: Record<string, string> = { aberta: "Aberta", em_execucao: "Em execução", concluida: "Concluída", cancelada: "Cancelada" };
 
 const pctS = (v: number | null | undefined) => (v == null ? "—" : `${v > 0 ? "+" : ""}${pct(v)}`);
 const quinzena = (nota: NotaNfe) => { const p = periodoPresumido(nota.emissao); return `${dataBr(p.inicio).slice(0, 5)} a ${dataBr(p.fim)}`; };
@@ -115,6 +120,13 @@ export async function gerarPdfRepactuacao(d: DadosRepactuacao): Promise<Blob> {
   titulo(`${nt && nt.notas.length ? 6 : 5}. Gastos por veículo`);
   tabela(["Placa", "Abast.", "Litros", "Valor", "R$/L", "Km rodados", "km/l", "R$/km"],
     d.porVeiculo.map((v) => [v.placa, n(v.abastecimentos), n(v.litros, 1), brl(v.valor), n(v.precoMedio, 3), n(v.kmRodado), n(v.kml, 2), n(v.custoKm, 2)]), { direita: [1, 2, 3, 4, 5, 6, 7] });
+  if (d.ordens?.length) {
+    titulo(`${nt && nt.notas.length ? 7 : 6}. Ordens de serviço abertas com o contrato`);
+    const prev = d.ordens.filter((o) => o.tipo === "preventiva").length;
+    paragrafo(`${d.ordens.length} O.S. no período (${prev} preventiva(s), ${d.ordens.length - prev} corretiva(s)). O contrato é o do veículo no dia da abertura.`);
+    tabela(["O.S.", "Abertura", "Placa", "Tipo", "Serviço", "Agendada", "Fornecedor", "Km", "Status"],
+      d.ordens.map((o) => [String(o.numero), dataBr(o.aberta_em.slice(0, 10)), o.placa, TIPO_OS[o.tipo] ?? o.tipo, o.servico, dataBr(o.data_agendada), o.fornecedor ?? "—", n(o.km_abertura), STATUS_OS[o.status] ?? o.status]), { direita: [7] });
+  }
   if (d.excluidos.length) {
     const v = d.excluidos.reduce((s, a) => s + (Number(a.lanc.valor_total) || 0), 0);
     paragrafo(`Fora deste relatório: ${d.excluidos.length} abastecimento(s) de veículos que hoje estão no contrato, mas na data estavam como reserva/disponível ou foram lançados para outro cliente (${brl(v)}). A lista completa está no Excel.`);
@@ -213,6 +225,11 @@ export async function gerarExcelRepactuacao(d: DadosRepactuacao): Promise<Blob> 
       ([[`Aumento do ${d.produto} pelas notas (NF ${rn.inicial.nota.numero} → NF ${rn.final.nota.numero})`, rn.aumento], [`Aumento até o maior preço (NF ${rn.maior.nota.numero})`, rn.aumentoAteMaior], ["Total das notas válidas (R$)", nt.valorTotal]] as [string, number][])
         .forEach(([a, b], i) => { const r = res.getRow(base + i); r.getCell(1).value = a; r.getCell(2).value = b; r.getCell(2).numFmt = i < 2 ? "0.00%" : "#,##0.00"; });
     }
+  }
+  if (d.ordens?.length) {
+    const ws = wb.addWorksheet("O.S. do contrato", { views: [{ state: "frozen", ySplit: 1 }] });
+    cab(ws, 1, ["O.S.", "Abertura", "Placa", "Tipo", "Serviço", "Agendada para", "Fornecedor / oficina", "Km abertura", "Status"], [8, 11, 10, 12, 40, 13, 30, 12, 13]);
+    d.ordens.forEach((o, i) => { const r = ws.getRow(2 + i); r.values = [o.numero, dataBr(o.aberta_em.slice(0, 10)), o.placa, TIPO_OS[o.tipo] ?? o.tipo, o.servico, dataBr(o.data_agendada), o.fornecedor ?? "", o.km_abertura, STATUS_OS[o.status] ?? o.status]; r.getCell(8).numFmt = "#,##0"; });
   }
   lista("Lançamentos", d.incluidos);
   if (d.excluidos.length) lista("Fora do contrato", d.excluidos);

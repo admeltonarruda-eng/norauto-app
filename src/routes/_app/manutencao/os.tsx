@@ -106,7 +106,8 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   useEffect(() => { setNovoServ(""); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" }); }, [os]);
   if (!os) return null;
   const fechada = os.status === "concluida" || os.status === "cancelada";
-  const contrato = (contratos.data ?? []).find((c) => c.id === veiculo?.contract_id);
+  // Contrato gravado na abertura da O.S.; O.S. sem contrato usa o atual do veículo só para o logo.
+  const contrato = (contratos.data ?? []).find((c) => c.id === (os.contract_id ?? veiculo?.contract_id));
   const lista = itens.data ?? [];
   const feitos = lista.filter((i) => i.feito).length;
 
@@ -167,6 +168,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           <div><span className="text-muted-foreground">Km abertura:</span> {fmtKm(os.km_abertura)}</div>
           <div><span className="text-muted-foreground">Checklist:</span> {feitos}/{lista.length}</div>
           <div><span className="text-muted-foreground">Agendada para:</span> {os.data_agendada ? os.data_agendada.split("-").reverse().join("/") : "—"}</div>
+          <div><span className="text-muted-foreground">Contrato:</span> {os.contract_id && contrato ? `${contrato.contratada} · ${contrato.numero_contrato}` : "Sem contrato"}</div>
           <div className="col-span-2"><span className="text-muted-foreground">Fornecedor:</span> {os.fornecedor ?? "—"}{os.fornecedor_telefone ? ` · ${os.fornecedor_telefone}` : ""}</div>
         </div>
         {os.tipo === "corretiva" && (
