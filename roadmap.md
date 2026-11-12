@@ -72,3 +72,4 @@
 - [x] O.S.: data de agendamento e fornecedor entram no histórico de manutenção do veículo
 - [ ] Contratos: relatório de faturamento por contrato e por mês (menu Contratos e faturamento) para comparar com a repactuação
 - [ ] Repactuação: anexar ao relatório os PDFs das NF-e de combustível pagas no período (ZIP 17/11/2025–12/11/2026) e analisar/conferir os valores
+- [ ] Repactuação: mostrar no relatório o aumento em % do preço (NF a NF, acumulado no período) junto das notas
