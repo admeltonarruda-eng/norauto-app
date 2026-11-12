@@ -17,7 +17,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { SemPermissao } from "@/components/sgg/shared";
 import { PODE_VER } from "@/components/manutencao/shared";
 import { buscaTemPlaca } from "@/lib/placa";
-import { AprovacaoPagamento } from "@/components/abastecimento/AprovacaoPagamento";
+import { AprovacaoPagamento, ConferenciaDialog } from "@/components/abastecimento/AprovacaoPagamento";
+import { BotoesRelatorioDivergencias, useConferenciaFatura } from "@/components/abastecimento/RelatorioDivergencias";
+import { avisoPeriodoFatura, faturasDoPosto, periodoPadrao, periodosComFatura, sistemaDaFatura, type FaturaResumo } from "@/lib/divergencias-posto";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
 import { brl, hojeISO, inicioMes, num, useAbastecimentos, useFrotaVeiculos } from "@/components/frota/data";
@@ -529,14 +531,30 @@ function PostoInterno({ posto, turnos, abast, veiculos }: { posto: Posto; turnos
   );
 }
 
+function useFaturasPostos() {
+  return useQuery({ queryKey: ["faturas-posto-resumo"], queryFn: async () => {
+    const { data, error } = await supabase.from("frota_faturas_posto")
+      .select("id,posto_id,emitente_nome,nota_fiscal,periodo_inicio,periodo_fim,total_valor,soma_linhas,qtd_linhas,created_at,arquivo_nome")
+      .order("created_at", { ascending: false }).limit(300);
+    if (error) throw error; return (data ?? []) as FaturaResumo[];
+  } });
+}
+
 function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: string; abast: { data: string; litros: number; valor_total: number; combustivel: string | null }[]; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean; filial_id: string | null }[] }) {
   const qc = useQueryClient();
+  const { ativa, trocar } = useFilial();
   const tipo = posto.periodicidade_fechamento ?? "mensal";
-  const periodos = periodosDoMes(tipo, mes, posto.dia_fechamento);
+  const calendario = periodosDoMes(tipo, mes, posto.dia_fechamento);
   const atual = periodoDe(tipo, hojeISO(), posto.dia_fechamento);
+  const faturasQ = useFaturasPostos();
+  const faturas = useMemo(() => faturasDoPosto(faturasQ.data ?? [], posto), [faturasQ.data, posto]);
+  // A fatura do posto define o período completo do fechamento (ex.: 15/10 a 31/10); o calendário do cadastro fica como alternativa.
+  const periodos = periodosComFatura(calendario, faturas, mes);
   const [escolhido, setEscolhido] = useState<string | null>(null);
-  const periodo = periodos.find((p) => p.inicio === escolhido) ?? periodos.find((p) => p.inicio === atual.inicio) ?? periodos[periodos.length - 1];
+  const periodo = periodos.find((p) => `${p.inicio}|${p.fim}` === escolhido) ?? periodoPadrao(periodos, atual.inicio)!;
   const competencia = periodo.inicio;
+  const conf = useConferenciaFatura(periodo.faturaId);
+  const [abrirConf, setAbrirConf] = useState<string | null>(null);
   const med = useQuery({ queryKey: ["frota-posto-medicao", posto.id, competencia], queryFn: async () => {
     const { data } = await supabase.from("frota_posto_medicoes").select("*").eq("posto_id", posto.id).eq("competencia", competencia).maybeSingle();
     return data;
@@ -544,22 +562,28 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
   const [forn, setForn] = useState({ litros: "", valor: "", nf: "", obs: "" });
   const [lancar, setLancar] = useState(false);
   const doPeriodo = abast.filter((a) => noPeriodo(a.data, periodo));
-  const sistema = { litros: doPeriodo.reduce((s, a) => s + Number(a.litros), 0), valor: doPeriodo.reduce((s, a) => s + Number(a.valor_total), 0) };
+  const analise = periodo.faturaId ? conf.data?.analise : undefined;
+  const fat = periodo.faturaId ? conf.data?.fat.fatura : undefined;
+  const sistFat = analise ? sistemaDaFatura(analise) : null;
+  const sistema = sistFat ?? { litros: doPeriodo.reduce((s, a) => s + Number(a.litros), 0), valor: doPeriodo.reduce((s, a) => s + Number(a.valor_total), 0), qtd: doPeriodo.length };
   const m = med.data;
-  const comp = compararMedicao(sistema, { litros: m?.litros_fornecedor ?? (forn.litros ? Number(forn.litros) : null), valor: m?.valor_fornecedor ?? (forn.valor ? Number(forn.valor) : null) });
+  const valorFatura = m?.valor_fornecedor ?? (forn.valor ? Number(forn.valor) : fat ? Number(fat.total_valor ?? fat.soma_linhas ?? 0) : null);
+  const litrosFatura = m?.litros_fornecedor ?? (forn.litros ? Number(forn.litros) : analise ? analise.totais.litros : null);
+  const nfFatura = m?.nota_fiscal ?? (forn.nf || fat?.nota_fiscal || null);
+  const comp = compararMedicao(sistema, { litros: litrosFatura, valor: valorFatura });
   const vencido = posto.vigencia_fim && posto.vigencia_fim < hojeISO();
+  const aviso = periodo.faturaId ? avisoPeriodoFatura(periodo, calendario) : null;
   // Preço sugerido no lançamento manual: média do produto no fechamento atual, senão nos lançamentos carregados, senão o de referência.
   const precoSugerido = precoMedioDe(abast.filter((a) => noPeriodo(a.data, atual)), posto.combustivel) ?? precoMedioDe(abast, posto.combustivel) ?? posto.preco_litro;
   const rotuloTipo = PERIODICIDADES.find((p) => p.v === tipo)?.l.split(" (")[0] ?? tipo;
 
   const salvar = async (status: "conferida" | "aprovada" | "contestada") => {
-    const valorF = forn.valor ? Number(forn.valor) : m?.valor_fornecedor;
-    if (valorF == null) return toast.error("Informe o valor da fatura do posto.");
+    if (valorFatura == null) return toast.error("Informe o valor da fatura do posto.");
     if (status === "aprovada" && comp.status === "divergente" && !forn.obs.trim() && !m?.observacoes) return toast.error("Valor divergente: justifique antes de aprovar ou conteste.");
     const payload = {
       posto_id: posto.id, competencia, periodo_fim: periodo.fim, litros_sistema: sistema.litros, valor_sistema: sistema.valor,
-      litros_fornecedor: forn.litros ? Number(forn.litros) : m?.litros_fornecedor ?? null, valor_fornecedor: valorF,
-      nota_fiscal: forn.nf || m?.nota_fiscal || null, status, observacoes: forn.obs || m?.observacoes || null,
+      litros_fornecedor: litrosFatura, valor_fornecedor: valorFatura,
+      nota_fiscal: nfFatura, status, observacoes: forn.obs || m?.observacoes || null,
       conferido_por: await uid(), conferido_em: new Date().toISOString(), filial_id: posto.filial_id,
     };
     const { error } = await supabase.from("frota_posto_medicoes").upsert(payload, { onConflict: "posto_id,competencia" });
@@ -575,22 +599,46 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
           <span className="font-semibold">{posto.nome}</span>{" "}
           <span className="text-xs text-muted-foreground">{posto.fornecedor ?? ""} {posto.contrato_numero ? `· contrato ${posto.contrato_numero}` : ""} · fechamento {rotuloTipo.toLowerCase()}{tipo === "mensal" && posto.dia_fechamento ? ` (dia ${posto.dia_fechamento})` : ""}{posto.preco_litro ? ` · referência R$ ${Number(posto.preco_litro).toFixed(3)}/L` : ""}</span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {vencido && <Badge variant="destructive">Contrato vencido</Badge>}
-          <Select value={periodo.inicio} onValueChange={(v) => { setEscolhido(v); setForn({ litros: "", valor: "", nf: "", obs: "" }); }}>
-            <SelectTrigger className="h-9 w-56" aria-label="Período de fechamento"><SelectValue /></SelectTrigger>
-            <SelectContent>{periodos.map((p) => <SelectItem key={p.inicio} value={p.inicio}>{p.rotulo}</SelectItem>)}</SelectContent>
+          <Select value={`${periodo.inicio}|${periodo.fim}`} onValueChange={(v) => { setEscolhido(v); setForn({ litros: "", valor: "", nf: "", obs: "" }); }}>
+            <SelectTrigger className="h-9 w-72" aria-label="Período de fechamento"><SelectValue /></SelectTrigger>
+            <SelectContent>{periodos.map((p) => <SelectItem key={`${p.inicio}|${p.fim}`} value={`${p.inicio}|${p.fim}`}>{p.rotulo}</SelectItem>)}</SelectContent>
           </Select>
           <Badge variant={m?.status === "aprovada" ? "outline" : m?.status === "contestada" ? "destructive" : "secondary"}>Fechamento {m?.status ?? "aberto"}</Badge>
           <Button size="sm" variant="outline" onClick={() => setLancar(!lancar)}>Lançar abastecimento</Button>
-          <ImportarFaturaPosto postos={[posto]} postoFixo={posto} veiculos={veiculos} rotulo="Importar fatura (PDF/Excel)" onTotais={(t) => setForn((f) => ({ ...f, litros: t.litros != null ? String(t.litros) : f.litros, valor: t.valor != null ? String(t.valor) : f.valor, nf: t.nf ?? f.nf }))} />
+          <ImportarFaturaPosto postos={[posto]} postoFixo={posto} veiculos={veiculos} rotulo="Importar fatura (PDF/Excel)" onTotais={(t) => { qc.invalidateQueries({ queryKey: ["faturas-posto-resumo"] }); setEscolhido(null); setForn((f) => ({ ...f, litros: t.litros != null ? String(t.litros) : f.litros, valor: t.valor != null ? String(t.valor) : f.valor, nf: t.nf ?? f.nf })); }} />
         </div>
       </div>
       {lancar && <LancarAbastecimento posto={posto} veiculos={veiculos} precoPadrao={precoSugerido} />}
+      {periodo.faturaId && (
+        <div className="space-y-2 rounded border border-primary/40 bg-primary/5 p-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <b>Fatura do posto — período completo {periodo.rotulo.replace(/^.*\((.*)\).*$/, "$1")}</b>
+              <div className="text-xs text-muted-foreground">{fat ? `${fat.qtd_linhas} linhas · ${fat.arquivo_nome}` : "Carregando a conferência…"}</div>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => setAbrirConf(periodo.faturaId)}>Abrir conferência e aprovação</Button>
+          </div>
+          {aviso && <p className="text-xs">{aviso}</p>}
+          {ativa && <p className="text-xs text-destructive">Com a filial <b>{ativa.nome}</b> no topo, lançamentos de veículos de outras filiais ficam de fora. <button className="underline" onClick={() => trocar(null)}>Mostrar todas as filiais</button></p>}
+          {conf.error && <p className="text-xs text-destructive">{(conf.error as Error).message}</p>}
+          {analise && (
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+              <MiniKpi l="Conferido" v={brl(analise.totais.conferido)} s={`${analise.totais.qtdConfere} de ${analise.totais.qtd} linhas`} />
+              <MiniKpi l="Divergente" v={brl(analise.totais.divergente)} alerta={analise.totais.divergente > 0} />
+              <MiniKpi l="Sem lançamento interno" v={brl(analise.totais.soFatura)} alerta={analise.totais.soFatura > 0} />
+              <MiniKpi l="A contestar" v={brl(analise.totais.contestar)} alerta={analise.totais.contestar > 0} />
+              <MiniKpi l="Sugerido para pagar" v={brl(analise.totais.sugeridoAprovar)} />
+            </div>
+          )}
+          <BotoesRelatorioDivergencias conferencia={conf.data} nf={nfFatura} />
+        </div>
+      )}
       <PrecosPorProduto titulo={`Preço médio por produto — ${periodo.rotulo}`} lancs={doPeriodo} referencia={posto.preco_litro ? { produto: produtoPrecoDe(posto.combustivel), preco: Number(posto.preco_litro) } : null} />
       <div className="grid gap-2 text-sm md:grid-cols-3">
-        <div className="rounded border p-2">Sistema: <b>{num(sistema.litros, 1)} L · {brl(sistema.valor)}</b><div className="text-xs text-muted-foreground">{doPeriodo.length} abastecimento(s) no período {periodo.rotulo}</div></div>
-        <div className="rounded border p-2">Fatura do posto: <b>{m?.valor_fornecedor != null ? `${num(Number(m.litros_fornecedor ?? 0), 1)} L · ${brl(Number(m.valor_fornecedor))}` : "não informada"}</b>{m?.nota_fiscal && <div className="text-xs text-muted-foreground">NF {m.nota_fiscal}</div>}</div>
+        <div className="rounded border p-2">Sistema: <b>{num(sistema.litros, 1)} L · {brl(sistema.valor)}</b><div className="text-xs text-muted-foreground">{sistema.qtd} abastecimento(s) {sistFat ? "conferidos com a fatura (inclui lançados e não faturados)" : `no período ${periodo.rotulo}`}</div></div>
+        <div className="rounded border p-2">Fatura do posto: <b>{valorFatura != null ? `${litrosFatura != null ? `${num(Number(litrosFatura), 1)} L · ` : ""}${brl(Number(valorFatura))}` : "não informada"}</b>{nfFatura && <div className="text-xs text-muted-foreground">NF {nfFatura}</div>}{!m && fat && <div className="text-xs text-muted-foreground">Da fatura importada (litros de combustível)</div>}</div>
         <div className={`rounded border p-2 ${comp.status === "divergente" ? "border-destructive" : ""}`}>Diferença: <b>{comp.difValor == null ? "—" : brl(comp.difValor)}</b> {comp.status === "confere" ? <Badge variant="outline">Confere</Badge> : comp.status === "divergente" ? <Badge variant="destructive">Divergente</Badge> : null}</div>
       </div>
       {m?.status !== "aprovada" && (
@@ -604,6 +652,11 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
           <Button variant="destructive" onClick={() => salvar("contestada")}>Contestar</Button>
         </div>
       )}
+      <ConferenciaDialog faturaId={abrirConf} onClose={() => setAbrirConf(null)} />
     </Card>
   );
+}
+
+function MiniKpi({ l, v, s, alerta }: { l: string; v: string; s?: string; alerta?: boolean }) {
+  return <div className={`rounded border bg-background p-2 ${alerta ? "border-destructive" : ""}`}><div className="text-xs text-muted-foreground">{l}</div><div className="font-bold text-primary">{v}</div>{s && <div className="text-xs text-muted-foreground">{s}</div>}</div>;
 }
