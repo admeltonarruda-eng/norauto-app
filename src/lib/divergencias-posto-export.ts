@@ -56,22 +56,22 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
   doc.text(`Período: ${fd(d.periodo_inicio)} à ${fd(d.periodo_fim)} (período completo da nota)  ·  NF: ${d.nf ?? "—"}  ·  Base: extrato do posto${d.arquivo ? ` (${d.arquivo})` : ""} × planilha SharePoint × lançamentos dos motoristas`, M, y);
   y += 6;
   autoTable(doc, {
-    startY: y, margin: { left: M, right: M }, theme: "grid", styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: [235, 235, 240], textColor: 20, fontSize: 7 },
+    startY: y, margin: { left: M, right: M, top: 50 }, theme: "grid", styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: [235, 235, 240], textColor: 20, fontSize: 7 },
     head: [["Parceiro de negócio", "CPF/CNPJ", "Linhas no extrato", "Com divergência", "Com observação", "Lançado e não faturado"]],
     body: [[d.parceiro?.nome ?? "Norauto", d.parceiro?.cnpj ?? "—", String(tot.qtdLinhas), String(tot.qtdDivergencias), String(tot.qtdObservacoes), String(tot.qtdNaoFaturado)]],
   });
   y = lastY() + 8;
 
   autoTable(doc, {
-    startY: y, margin: { left: M, right: M }, theme: "grid",
+    startY: y, margin: { left: M, right: M, top: 50 }, theme: "grid",
     styles: { fontSize: 6.4, cellPadding: 1.8, overflow: "linebreak" }, headStyles: { fillColor: NAVY, fontSize: 6.6, halign: "center" },
     columnStyles: {
-      0: { cellWidth: 50 }, 1: { cellWidth: 62 }, 2: { cellWidth: 40 }, 3: { cellWidth: 44, halign: "right" }, 4: { cellWidth: 34 },
+      0: { cellWidth: 54 }, 1: { cellWidth: 58 }, 2: { cellWidth: 40 }, 3: { cellWidth: 44, halign: "right" }, 4: { cellWidth: 34 },
       5: { cellWidth: 92 }, 6: { cellWidth: 36, halign: "right" }, 7: { cellWidth: 30, halign: "right" }, 8: { cellWidth: 44, halign: "right" },
       9: { cellWidth: 38, halign: "right" }, 10: { cellWidth: 42, halign: "right" }, 11: { cellWidth: 38, halign: "right" },
       12: { cellWidth: "auto" }, 13: { cellWidth: 42, halign: "right" },
     },
-    head: [["Data mov.", "Dados adicionais", "Placa", "KM", "COO/NFe", "Descrição", "Qtde.", "R$ (UN.)", "Total", "Sistema (L)", "Sistema (R$)", "Dif. (R$)", "Situação / divergência", "A contestar"]],
+    head: [["Movimentação", "Dados adicionais", "Placa", "KM", "COO/NFe", "Descrição", "Qtde.", "R$ (UN.)", "Total", "Sistema (L)", "Sistema (R$)", "Dif. (R$)", "Situação / divergência", "A contestar"]],
     body: linhas.map((l) => [
       fd(l.data), l.motorista ?? "", l.placa, l.km == null ? "" : n2(l.km), l.cupom ?? "", l.produto ?? "", n3(l.qtde), l.preco == null ? "" : n3(l.preco), n2(l.total),
       l.sistemaLitros == null ? "—" : n2(l.sistemaLitros), l.sistemaValor == null ? "—" : n2(l.sistemaValor), sinal(l.difValor),
@@ -96,14 +96,14 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
   garantir(70 + Math.max(prod.length, 8) * 18);
   const meio = (W - 2 * M) / 2;
   autoTable(doc, {
-    startY: y, margin: { left: M, right: M + meio + 8 }, theme: "grid", styles: { fontSize: 7.5 }, headStyles: { fillColor: NAVY },
+    startY: y, margin: { left: M, right: M + meio + 8, top: 50 }, theme: "grid", styles: { fontSize: 7.5 }, headStyles: { fillColor: NAVY },
     head: [["Descrição", "R$ (UN.)", "Qtde.", "Total (R$)"]],
     body: prod.map((p) => [p.descricao, p.preco == null ? "—" : n3(p.preco), n3(p.qtde), n2(p.total)]),
     columnStyles: { 1: { halign: "right" }, 2: { halign: "right" }, 3: { halign: "right" } },
   });
   const yProd = lastY();
   autoTable(doc, {
-    startY: y, margin: { left: M + meio + 8, right: M }, theme: "grid", styles: { fontSize: 7.5 }, headStyles: { fillColor: NAVY },
+    startY: y, margin: { left: M + meio + 8, right: M, top: 50 }, theme: "grid", styles: { fontSize: 7.5 }, headStyles: { fillColor: NAVY },
     head: [["Totais da conferência", "R$"]],
     body: [
       ["Total deste extrato (+)", n2(tot.totalExtrato)],
@@ -126,7 +126,7 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
     doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(`Lançado internamente e não faturado pelo posto (${d.analise.soInterno.length}) — conferir com o posto`, M, y + 4); y += 8;
     doc.setFont("helvetica", "normal");
     autoTable(doc, {
-      startY: y, margin: { left: M, right: M }, theme: "grid", styles: { fontSize: 7 }, headStyles: { fillColor: NAVY },
+      startY: y, margin: { left: M, right: M, top: 50 }, theme: "grid", styles: { fontSize: 7 }, headStyles: { fillColor: NAVY },
       head: [["Data", "Placa", "Origem", "Litros", "Valor", "Motorista", "Posto informado"]],
       body: d.analise.soInterno.map((x) => [fd(x.data), x.placa ?? "—", ORIGEM_LABEL[x.origem] ?? x.origem, n2(x.litros), n2(x.valor_total), x.motorista ?? "—", x.posto ?? "—"]),
     });
