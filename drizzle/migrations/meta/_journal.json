@@ -169,6 +169,13 @@
       "when": 1794488312950,
       "tag": "0023_matriz_ve_todas_filiais",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794489964716,
+      "tag": "0024_os_fornecedor",
+      "breakpoints": true
     }
   ]
 }

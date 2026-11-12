@@ -31,6 +31,7 @@ export type OsRow = {
   id: string; numero: number; veiculo_id: string; planos: string[]; tipo: string; status: string;
   km_abertura: number | null; km_fechamento: number | null; aberta_em: string; concluida_em: string | null;
   mecanico: string | null; lider: string | null; descricao: string | null; observacoes: string | null;
+  fornecedor?: string | null; fornecedor_telefone?: string | null;
   categoria: string | null; causa: string | null; prioridade: string; proximas: Agendamento[] | null;
 };
 
@@ -96,6 +97,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
   const [salvando, setSalvando] = useState(false);
   useEffect(() => {
     if (!open) return;
+
     setF({
       placa: veiculo?.placa ?? "", modelo: veiculo?.modelo ?? "", tipo: veiculo?.tipo ?? "Ônibus",
       contract_id: veiculo?.contract_id ?? "", filial_id: veiculo?.filial_id ?? filialPadraoId,
@@ -208,6 +210,8 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
   const [categoria, setCategoria] = useState("Outro");
   const [causa, setCausa] = useState("falha");
   const [prioridade, setPrioridade] = useState("normal");
+  const [fornecedor, setFornecedor] = useState("");
+  const [telefone, setTelefone] = useState("");
   const [salvando, setSalvando] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -215,7 +219,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     setKm(String(Math.max(veiculo?.km_atual ?? 0, solicitacao?.km ?? 0) || ""));
     setDesc(solicitacao?.descricao ?? ""); setServicos("");
     setCategoria(solicitacao && (CATEGORIAS_CORRETIVA as readonly string[]).includes(solicitacao.categoria) ? solicitacao.categoria : "Outro");
-    setCausa("falha"); setPrioridade(solicitacao?.prioridade ?? "normal");
+    setFornecedor(""); setTelefone(""); setCausa("falha"); setPrioridade(solicitacao?.prioridade ?? "normal");
   }, [open, sugeridos, veiculo, tipoInicial, solicitacao]);
   if (!veiculo) return null;
   const abrir = async () => {
@@ -228,6 +232,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
       veiculo_id: veiculo.id, planos: corretiva ? [] : sel, tipo,
       km_abertura: Number(km) || veiculo.km_atual, descricao: desc.trim() || null, created_by: user?.id ?? null,
       categoria: corretiva ? categoria : null, causa: corretiva ? causa : null, prioridade: corretiva ? prioridade : "normal",
+      fornecedor: fornecedor.trim() || null, fornecedor_telefone: telefone.trim() || null,
     }).select("id,numero").single();
     if (error || !os) { setSalvando(false); return toast.error(error?.message ?? "Erro ao abrir O.S."); }
     const itens: { os_id: string; plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string }[] = corretiva
@@ -297,6 +302,10 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
             </div>
           )}
           <div><Label>Hodômetro na abertura</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><Label>Fornecedor / oficina</Label><Input value={fornecedor} onChange={(e) => setFornecedor(e.target.value)} placeholder="Ex.: Oficina Central" /></div>
+            <div><Label>Telefone de contato</Label><Input type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(91) 99999-9999" /></div>
+          </div>
           {tipo === "preventiva" && <div><Label>Observação</Label><Textarea value={desc} onChange={(e) => setDesc(e.target.value)} /></div>}
         </div>
         <DialogFooter><Button onClick={abrir} disabled={salvando}>Abrir O.S. {tipo}</Button></DialogFooter>

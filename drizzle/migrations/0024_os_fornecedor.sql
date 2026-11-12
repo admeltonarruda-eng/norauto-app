@@ -1,0 +1,1 @@
+ALTER TABLE public.manut_os ADD COLUMN IF NOT EXISTS fornecedor text, ADD COLUMN IF NOT EXISTS fornecedor_telefone text;
