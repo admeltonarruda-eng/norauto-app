@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useFiliais, useFilial } from "@/hooks/use-filial";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import {
-  COMO_LABEL, gruposDeContrato, lerRelatorioLocacao, observacoesDoRelatorio, observacoesLiberado, planejarImportacao, resumoPlano,
+  COMO_LABEL, dadosCadastro, gruposDeContrato, lerRelatorioLocacao, observacoesDoRelatorio, observacoesLiberado, planejarImportacao, resumoPlano,
   type AliasRef, type ContratoRef, type LinhaLocacao, type VeiculoRef,
 } from "@/lib/relatorio-locacao";
 
@@ -128,6 +128,7 @@ export function ImportarRelatorioLocacao() {
         locacao_contrato_comercial: i.l.contratoComercial || null,
         locacao_cliente_cnpj: i.l.cnpjCliente || null,
         locacao_inicio: i.l.inicio,
+        ...dadosCadastro(i.l),
       }));
       const novosAliases = grupos.filter((g) => g.chave in escolhas && escolhas[g.chave]).map((g) => ({
         cliente_cnpj: g.cnpj.replace(/\D/g, ""), contrato_comercial: g.chave.split("|")[1], contract_id: escolhas[g.chave],

@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useContratos } from "@/components/sgg/shared";
 import { useFilial } from "@/hooks/use-filial";
 import { cn } from "@/lib/utils";
+import { normChassi, normRenavam } from "@/lib/relatorio-locacao";
 import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, PRIORIDADE_LABEL, SITUACAO_LABEL, intervaloLabel, textoNorauto, type Agendamento, type Plano, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
 
 export const PODE_VER = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
@@ -22,6 +23,9 @@ export type ItemPlano = { id: string; ordem: number; codigo: string | null; desc
 export type VeiculoRow = VeiculoManut & {
   id: string; placa: string; modelo: string | null; tipo: string | null; contract_id: string | null; filial_id: string | null;
   km_atualizado_em: string | null; ativo: boolean; observacoes: string | null; data_entrada: string | null;
+  montadora?: string | null; ano_modelo?: string | null; chassi?: string | null; renavam?: string | null; cor?: string | null;
+  proprietario?: string | null; seguradora?: string | null; locacao_cliente_nome?: string | null; locacao_contrato?: string | null;
+  locacao_contrato_comercial?: string | null; locacao_tipo_contrato?: string | null; locacao_inicio?: string | null; locacao_termino?: string | null;
 };
 export type OsRow = {
   id: string; numero: number; veiculo_id: string; planos: string[]; tipo: string; status: string;
@@ -80,7 +84,8 @@ export const STATUS_OS: Record<string, string> = { aberta: "Aberta", em_execucao
 export const TIPO_OS: Record<string, string> = { preventiva: "Preventiva", corretiva: "Corretiva" };
 export type TipoOs = "preventiva" | "corretiva";
 
-type VeicForm = { placa: string; modelo: string; tipo: string; contract_id: string; filial_id: string; km_inicial: string; km_atual: string; zero_km: boolean; cambio: string; acessibilidade: boolean; padrao_cattani: boolean; data_entrada: string; intervalo_meses: string };
+type VeicForm = { placa: string; modelo: string; tipo: string; contract_id: string; filial_id: string; km_inicial: string; km_atual: string; zero_km: boolean; cambio: string; acessibilidade: boolean; padrao_cattani: boolean; data_entrada: string; intervalo_meses: string;
+  montadora: string; ano_modelo: string; chassi: string; renavam: string; cor: string; proprietario: string; seguradora: string };
 
 export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: VeiculoRow | null; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
@@ -99,6 +104,8 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
       acessibilidade: veiculo?.acessibilidade ?? false, padrao_cattani: veiculo?.padrao_cattani ?? false,
       data_entrada: veiculo?.data_entrada ?? "",
       intervalo_meses: veiculo?.intervalo_meses ? String(veiculo.intervalo_meses) : "nenhum",
+      montadora: veiculo?.montadora ?? "", ano_modelo: veiculo?.ano_modelo ?? "", chassi: veiculo?.chassi ?? "", renavam: veiculo?.renavam ?? "",
+      cor: veiculo?.cor ?? "", proprietario: veiculo?.proprietario ?? "", seguradora: veiculo?.seguradora ?? "",
     });
   }, [open, veiculo, filialPadraoId]);
   if (!f) return null;
@@ -114,7 +121,12 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
       zero_km: f.zero_km, cambio: f.cambio, acessibilidade: f.acessibilidade, padrao_cattani: f.padrao_cattani,
       data_entrada: f.data_entrada || null,
       intervalo_meses: f.intervalo_meses === "6" || f.intervalo_meses === "12" ? Number(f.intervalo_meses) : null,
+      montadora: f.montadora.trim() || null, ano_modelo: f.ano_modelo.trim() || null,
+      chassi: f.chassi.trim() ? normChassi(f.chassi) : null, renavam: f.renavam.trim() ? normRenavam(f.renavam) : null,
+      cor: f.cor.trim() || null, proprietario: f.proprietario.trim() || null, seguradora: f.seguradora.trim() || null,
     };
+    if (f.chassi.trim() && !payload.chassi) { setSalvando(false); return toast.error("Chassi inválido."); }
+    if (f.renavam.trim() && !payload.renavam) { setSalvando(false); return toast.error("Renavam inválido: use 9 a 11 números."); }
     if (payload.intervalo_meses && !payload.data_entrada) { setSalvando(false); return toast.error("Informe a data de entrada na frota para o alerta por tempo."); }
     const { error } = veiculo
       ? await supabase.from("manut_veiculos").update(payload).eq("id", veiculo.id)
@@ -127,7 +139,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>{veiculo ? `Veículo ${veiculo.placa}` : "Novo veículo"}</DialogTitle>
           <DialogDescription>Os itens marcados definem quais planos se aplicam ao veículo.</DialogDescription></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
@@ -153,6 +165,22 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.zero_km} onCheckedChange={(v) => set({ zero_km: !!v })} />Chegou 0 km (faz MA)</label>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.acessibilidade} onCheckedChange={(v) => set({ acessibilidade: !!v })} />Tem acessibilidade</label>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={f.padrao_cattani} onCheckedChange={(v) => set({ padrao_cattani: !!v })} />Padrão Norauto</label>
+          <h4 className="col-span-2 mt-2 border-t pt-3 text-sm font-semibold">Documento do veículo</h4>
+          <div><Label>Montadora</Label><Input value={f.montadora} onChange={(e) => set({ montadora: e.target.value })} /></div>
+          <div><Label>Ano modelo</Label><Input inputMode="numeric" maxLength={4} value={f.ano_modelo} onChange={(e) => set({ ano_modelo: e.target.value.replace(/\D/g, "") })} /></div>
+          <div><Label>Chassi</Label><Input value={f.chassi} onChange={(e) => set({ chassi: e.target.value.toUpperCase() })} /></div>
+          <div><Label>Renavam</Label><Input inputMode="numeric" value={f.renavam} onChange={(e) => set({ renavam: e.target.value })} /></div>
+          <div><Label>Cor</Label><Input value={f.cor} onChange={(e) => set({ cor: e.target.value })} /></div>
+          <div><Label>Proprietário</Label><Input value={f.proprietario} onChange={(e) => set({ proprietario: e.target.value })} /></div>
+          <div className="col-span-2"><Label>Seguradora</Label><Input value={f.seguradora} onChange={(e) => set({ seguradora: e.target.value })} /></div>
+          {veiculo && (veiculo.locacao_contrato || veiculo.locacao_cliente_nome) && (
+            <div className="col-span-2 rounded border bg-muted/40 p-2 text-xs">
+              <div className="mb-1 font-semibold">Locação (relatório da locadora)</div>
+              <div>Cliente: {veiculo.locacao_cliente_nome ?? "—"} · Contrato comercial: {veiculo.locacao_contrato_comercial ?? "—"}</div>
+              <div>Contrato de locação: {veiculo.locacao_contrato ?? "—"} · {veiculo.locacao_tipo_contrato ?? ""}</div>
+              <div>Início: {veiculo.locacao_inicio ? veiculo.locacao_inicio.split("-").reverse().join("/") : "—"} · Término: {veiculo.locacao_termino ? veiculo.locacao_termino.split("-").reverse().join("/") : "—"}</div>
+            </div>
+          )}
         </div>
         <DialogFooter><Button onClick={salvar} disabled={salvando}>Salvar</Button></DialogFooter>
       </DialogContent>

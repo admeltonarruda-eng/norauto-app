@@ -3869,9 +3869,12 @@ export type Database = {
       manut_veiculos: {
         Row: {
           acessibilidade: boolean
+          ano_modelo: string | null
           ativo: boolean
           cambio: string
+          chassi: string | null
           contract_id: string | null
+          cor: string | null
           created_at: string
           data_compra: string | null
           data_entrada: string | null
@@ -3883,13 +3886,20 @@ export type Database = {
           km_inicial: number
           locacao_atualizado_em: string | null
           locacao_cliente_cnpj: string | null
+          locacao_cliente_nome: string | null
           locacao_contrato: string | null
           locacao_contrato_comercial: string | null
           locacao_inicio: string | null
+          locacao_termino: string | null
+          locacao_tipo_contrato: string | null
           modelo: string | null
+          montadora: string | null
           observacoes: string | null
           padrao_cattani: boolean
           placa: string
+          proprietario: string | null
+          renavam: string | null
+          seguradora: string | null
           tipo: string | null
           updated_at: string
           valor_compra: number | null
@@ -3898,9 +3908,12 @@ export type Database = {
         }
         Insert: {
           acessibilidade?: boolean
+          ano_modelo?: string | null
           ativo?: boolean
           cambio?: string
+          chassi?: string | null
           contract_id?: string | null
+          cor?: string | null
           created_at?: string
           data_compra?: string | null
           data_entrada?: string | null
@@ -3912,13 +3925,20 @@ export type Database = {
           km_inicial?: number
           locacao_atualizado_em?: string | null
           locacao_cliente_cnpj?: string | null
+          locacao_cliente_nome?: string | null
           locacao_contrato?: string | null
           locacao_contrato_comercial?: string | null
           locacao_inicio?: string | null
+          locacao_termino?: string | null
+          locacao_tipo_contrato?: string | null
           modelo?: string | null
+          montadora?: string | null
           observacoes?: string | null
           padrao_cattani?: boolean
           placa: string
+          proprietario?: string | null
+          renavam?: string | null
+          seguradora?: string | null
           tipo?: string | null
           updated_at?: string
           valor_compra?: number | null
@@ -3927,9 +3947,12 @@ export type Database = {
         }
         Update: {
           acessibilidade?: boolean
+          ano_modelo?: string | null
           ativo?: boolean
           cambio?: string
+          chassi?: string | null
           contract_id?: string | null
+          cor?: string | null
           created_at?: string
           data_compra?: string | null
           data_entrada?: string | null
@@ -3941,13 +3964,20 @@ export type Database = {
           km_inicial?: number
           locacao_atualizado_em?: string | null
           locacao_cliente_cnpj?: string | null
+          locacao_cliente_nome?: string | null
           locacao_contrato?: string | null
           locacao_contrato_comercial?: string | null
           locacao_inicio?: string | null
+          locacao_termino?: string | null
+          locacao_tipo_contrato?: string | null
           modelo?: string | null
+          montadora?: string | null
           observacoes?: string | null
           padrao_cattani?: boolean
           placa?: string
+          proprietario?: string | null
+          renavam?: string | null
+          seguradora?: string | null
           tipo?: string | null
           updated_at?: string
           valor_compra?: number | null

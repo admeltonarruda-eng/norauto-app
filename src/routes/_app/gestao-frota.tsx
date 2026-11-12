@@ -166,7 +166,8 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
   const qc = useQueryClient();
   const b = busca.trim().toUpperCase();
   const lista = veiculos.filter((v) => (classe === "todos" || (classe === "ativos" ? v.ativo : classeDe(v) === classe))
-    && (!b || buscaTemPlaca(v.placa, b) || (v.modelo ?? "").toUpperCase().includes(b) || (clienteDe(v) ?? "").toUpperCase().includes(b)));
+    && (!b || buscaTemPlaca(v.placa, b) || (v.modelo ?? "").toUpperCase().includes(b) || (clienteDe(v) ?? "").toUpperCase().includes(b)
+      || (v.chassi ?? "").includes(b) || (!!v.renavam && b.length >= 4 && v.renavam.includes(b))));
   const abrir = async (v: VeiculoFrota, acao: "editar" | "transferir") => {
     const { data } = await supabase.from("manut_veiculos").select("*").eq("id", v.id).single();
     if (!data) return;
@@ -176,7 +177,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1"><Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Buscar placa, modelo ou cliente" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+          <Input className="pl-8" placeholder="Buscar placa, modelo, cliente, chassi ou renavam" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
         <Select value={classe} onValueChange={setClasse}>
           <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -191,14 +192,15 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
       <div className="overflow-x-auto">
         <Table>
           <TableHeader><TableRow>
-            <TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Situação</TableHead><TableHead>Filial</TableHead>
+            <TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Ano</TableHead><TableHead>Situação</TableHead><TableHead>Filial</TableHead>
             <TableHead>Cliente / contrato</TableHead><TableHead className="text-right">Km</TableHead><TableHead></TableHead>
           </TableRow></TableHeader>
           <TableBody>
             {lista.slice(0, 300).map((v) => (
               <TableRow key={v.id}>
                 <TableCell className="font-semibold">{v.placa}</TableCell>
-                <TableCell className="text-xs">{textoNorauto(v.modelo ?? "—")}</TableCell>
+                <TableCell className="text-xs">{textoNorauto(v.modelo ?? "—")}{v.chassi && <div className="text-[10px] text-muted-foreground">Chassi {v.chassi}</div>}</TableCell>
+                <TableCell className="text-xs">{v.ano_modelo ?? "—"}</TableCell>
                 <TableCell><Badge variant="secondary">{CLASSE_LABEL[classeDe(v)]}</Badge></TableCell>
                 <TableCell className="text-xs">{nomeFilial.get(v.filial_id ?? "") ?? "—"}</TableCell>
                 <TableCell className="text-xs">{v.contract_id ? ctrNome(v.contract_id) : (clienteDe(v) ? `${clienteDe(v)} (contrato a vincular)` : situacaoDe(v))}</TableCell>
