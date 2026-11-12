@@ -64,11 +64,14 @@ export type Referencias = {
   posto: Map<string, number>;
   /** Preços de balde de Arla já vistos em cada posto (valor por balde → nº de vezes). */
   baldes: Map<string, Map<number, number>>;
+  /** Itens vendidos por unidade (aditivo, lubrificante…): preço por unidade → nome usado nos lançamentos. */
+  itens: Map<number, string>;
 };
 
 export function referencias(lancs: LancRevisao[]): Referencias {
   const porProd = new Map<string, number[]>(), porPosto = new Map<string, number[]>();
   const baldes = new Map<string, Map<number, number>>();
+  const itens = new Map<number, string>();
   for (const a of lancs) {
     const l = Number(a.litros), v = Number(a.valor_total);
     if (!(l > 0) || !(v > 0)) continue;
@@ -79,13 +82,14 @@ export function referencias(lancs: LancRevisao[]): Referencias {
       const m = baldes.get(k) ?? new Map<number, number>();
       m.set(u, (m.get(u) ?? 0) + 1); baldes.set(k, m);
     }
+    if (prod === "Aditivos e outros" && a.combustivel && inteiro(l) && l <= 10) { const u = r2(v / l); if (!itens.has(u)) itens.set(u, semAcento(a.combustivel)); }
     if (prod === "Aditivos e outros" || prod === "Não informado" || !naFaixa(prod, p)) continue;
     (porProd.get(prod) ?? porProd.set(prod, []).get(prod)!).push(p);
     const kp = `${prod}|${postoKey(a.posto)}`;
     (porPosto.get(kp) ?? porPosto.set(kp, []).get(kp)!).push(p);
   }
   const med = (m: Map<string, number[]>) => new Map([...m].map(([k, xs]) => [k, mediana(xs) as number]));
-  return { produto: med(porProd), posto: med(porPosto), baldes };
+  return { produto: med(porProd), posto: med(porPosto), baldes, itens };
 }
 
 /** Preço de referência do produto: do mesmo posto quando há pelo menos uma base, senão o geral do sistema. */
@@ -168,6 +172,9 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
       continue;
     }
     if (naFaixa(prod, p)) continue;
+    // Fora da faixa geral, mas perto do preço habitual do próprio posto (ex.: região remota): é preço real, não erro.
+    const refPosto = refs.posto.get(`${prod}|${postoKey(a.posto)}`);
+    if (refPosto && Math.abs(p - refPosto) / refPosto <= 0.3) continue;
     const [min, max] = FAIXA[prod] ?? [0, Infinity];
 
     // 4) Repetido: mesma placa, dia, km e litros de outro lançamento com preço certo.
@@ -186,6 +193,14 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
         continue;
       }
     }
+    // 6a) Item vendido por unidade (aditivo, lubrificante) lançado como combustível.
+    if (inteiro(l) && l <= 10) {
+      const item = [...refs.itens].find(([u]) => Math.abs(u - p) <= 0.5);
+      if (item) {
+        out.push(achado("produto_trocado", "media", `${lBR(l)} por ${pBR(p)}/L`, `${pBR(p)} por unidade é o preço de ${item[1]} já lançado no sistema — provável item vendido por unidade, não ${a.combustivel ?? "combustível"}.`, { combustivel: item[1] }));
+        continue;
+      }
+    }
     // 6) Preço de outro produto do mesmo posto (ex.: Arla lançado como Diesel).
     const outros = ["Arla 32", "Diesel S10", "Gasolina comum", "Etanol"].filter((x) => x !== prod);
     const troca = outros.map((x) => ({ x, r: refs.posto.get(`${x}|${postoKey(a.posto)}`) ?? null })).find(({ r }) => r != null && Math.abs(p - r) / r <= 0.1);
@@ -195,7 +210,7 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
       continue;
     }
     // 7) O preço foi digitado no campo litros (ex.: 3,49 "litros" por R$ 83,79).
-    if (l >= 2 && l <= 12 && p > max) {
+    if (l >= 2 && l <= 12 && !inteiro(l) && p > max) {
       const litrosNovos = r2(v / l);
       const precoLitros = l;
       const plaus = semProduto ? Object.values(FAIXA).some(([a1, b1]) => precoLitros >= a1 && precoLitros <= b1) : naFaixa(prod, precoLitros);
@@ -212,7 +227,7 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
     // 9) Fora da faixa: o valor (R$) é o que o posto cobra; litros recalculados pelo preço de referência.
     const sug = ref ? { litros: r2(v / ref) } : null;
     const regra: Regra = p > max ? "preco_alto" : "preco_baixo";
-    out.push(achado(regra, p > max && ref ? "media" : "baixa", `${pBR(p)}/L`,
+    out.push(achado(regra, p > max && ref && !(inteiro(l) && l <= 10) ? "media" : "baixa", `${pBR(p)}/L`,
       `${prod}: preço possível entre ${pBR(min)} e ${pBR(max)}/L. ${ref ? `Mantendo o valor em R$, os litros pelo preço de referência do posto (${pBR(ref)}/L) seriam ${lBR(r2(v / ref))}` : "Sem preço de referência"} — conferir litros e valor no cupom.`, sug));
   }
   return out;
