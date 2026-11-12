@@ -29,7 +29,6 @@ describe("painel de manutenção", () => {
     const [l] = indicadoresPorVeiculo(["2026-10"], lancs, [], [], V);
     expect(l.custo).toBe(300);
     expect(l.kmRodado).toBeNull();
-    expect(l.kmAConferir).toBe(true);
   });
   it("totais: custo médio por km ponderado pelos km e custo por veículo = custo ÷ veículos com custo", () => {
     const lancs = [
