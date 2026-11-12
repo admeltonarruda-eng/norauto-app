@@ -127,8 +127,7 @@ export function analisarInconsistencias(d: {
       if (litros > 0) janelas.push({ it: ints[k], km, litros, kml: km / litros, de: w[0].ant.data });
     }
     if (ints.length >= PADRAO.minHistorico && janelas.length) {
-      const totKm = ints.reduce((s0, x) => s0 + x.km, 0), totL = ints.reduce((s0, x) => s0 + Number(x.a.litros), 0);
-      const med = totKm / totL;
+      const med = mediana(janelas.map((w) => w.kml)); // mediana: desvios não contaminam o padrão
       let anterior = false;
       for (const w of janelas) {
         const r = w.kml / med;
@@ -138,7 +137,7 @@ export function analisarInconsistencias(d: {
           add({
             chave: `consumo:${w.it.a.id}`, modulo: "Abastecimento", tipo: baixo ? "Consumo muito acima do normal (km/l baixo)" : "Km/l alto demais", severidade: baixo ? "alta" : "media", placa, data: w.it.a.data,
             detalhe: `De ${fd(w.de)} a ${fd(w.it.a.data)}: ${nf(w.km)} km ÷ ${nf(w.litros, 1)} L (últimos ${JAN} abastecimentos) = ${nf(w.kml, 2)} km/l.`,
-            padrao: `Padrão deste veículo: ${nf(med, 2)} km/l (${nf(totKm)} km ÷ ${nf(totL, 0)} L em ${ints.length} abastecimentos; normal entre ${nf(med * PADRAO.consumoBaixo, 2)} e ${nf(med * PADRAO.consumoAlto, 2)}).`,
+            padrao: `Padrão deste veículo: ${nf(med, 2)} km/l (mediana de ${janelas.length} períodos de ${JAN} abastecimentos; normal entre ${nf(med * PADRAO.consumoBaixo, 2)} e ${nf(med * PADRAO.consumoAlto, 2)}).`,
             sugestao: baixo ? "Verificar litros lançados, abastecimento de outro veículo/galão, km faltando, vazamento ou desvio de combustível." : "Provável abastecimento não lançado no período ou km digitado errado.",
             link: { to: "/abastecimento", aba: "alertas" },
           });
