@@ -176,6 +176,13 @@
       "when": 1794489964716,
       "tag": "0024_os_fornecedor",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794490144672,
+      "tag": "0025_os_na_esteira",
+      "breakpoints": true
     }
   ]
 }

@@ -6176,6 +6176,7 @@ export type Database = {
         Args: { _id: string; _nota: string }
         Returns: undefined
       }
+      manut_os_para_esteira: { Args: { _os: string }; Returns: string }
       minha_visao_filial: { Args: never; Returns: Json }
       motorista_lancar_abastecimento: {
         Args: {
