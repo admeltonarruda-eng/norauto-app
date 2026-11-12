@@ -10,8 +10,12 @@ export const Route = createFileRoute("/api/public/jobs/abastecimento-planilha")(
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { sincronizarPlanilhaAbastecimento } = await import("@/lib/abastecimento-sharepoint.server");
+        const { emSegundoPlano } = await import("@/lib/segundo-plano.server");
         try {
-          const r = await sincronizarPlanilhaAbastecimento(supabaseAdmin, "automatico", null);
+          // O agendador desiste em ~5 s e a leitura da planilha leva mais: responde já e termina em segundo plano.
+          const job = sincronizarPlanilhaAbastecimento(supabaseAdmin, "automatico", null);
+          if (emSegundoPlano(job)) return Response.json({ ok: true, iniciado: true }, { status: 202 });
+          const r = await job;
           return Response.json({ ok: r.status !== "erro", ...r }, { status: r.status === "erro" ? 502 : 200 });
         } catch (e) {
           console.error("abastecimento-planilha failed", e);

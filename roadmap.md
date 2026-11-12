@@ -54,5 +54,7 @@
 - [x] Abastecimento: revisar os 22 lançamentos sem veículo da planilha SharePoint (placa com "-" / fora do padrão)
 - [x] Abastecimento: conferência completa fatura do posto × sincronização SharePoint × lançamentos dos motoristas, com inconsistências e relatório de aprovação de pagamento assinado pelo gerente geral
 - [ ] Frota: 12 veículos do relatório da locadora sem contrato no sistema (Votorantim, Sthil, Albras CTO-1193, Claudia, Pará Pigmentos, Paróquia) — aguardando o usuário escolher/cadastrar o contrato
-- [ ] Aprovação de pagamento: nenhum usuário tem perfil gerente geral — aguardando o administrador criar/atribuir para assinar
-- [ ] Abastecimento: corrigir as 13 placas fora da frota pela tela "ver e corrigir" (sugestões prontas) — aguardando o usuário confirmar cada uma
+- [x] Aprovação de pagamento: gerente geral ou admin assinam
+- [x] Abastecimento: correção automática de placas por evidência (km + motorista); TVQ8B54→TVQ8B59 e SNJ5J53→SNI5J53 corrigidas sozinhas
+- [ ] Abastecimento: 11 placas restantes sem evidência suficiente (TWQ2I35, TVX0C20, SZA0I04 etc.) — aguardando o usuário confirmar
+- [x] Robô horário da planilha SharePoint: terminava cortado (24 execuções presas); passa a rodar em segundo plano — vale após publicar

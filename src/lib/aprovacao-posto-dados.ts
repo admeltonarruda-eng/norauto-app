@@ -34,7 +34,7 @@ export async function carregarFontes(sb: Db, f: { periodo_inicio: string | null;
     lancamentos.push(...(data ?? []).map((x) => ({ ...x, litros: Number(x.litros), valor_total: Number(x.valor_total) })) as Lancamento[]);
     if (!data || data.length < 1000) break;
   }
-  const { data: corr, error: eC } = await sb.from("frota_placa_correcoes").select("placa_origem,placa_correta");
+  const { data: corr, error: eC } = await sb.from("frota_placa_correcoes").select("placa_origem,placa_correta").eq("rejeitada", false);
   if (eC) throw new Error(`Falha ao ler correções de placa: ${eC.message}`);
   const correcoes = new Map((corr ?? []).map((c) => [c.placa_origem, c.placa_correta]));
   const placas = [...new Set(itens.map((i) => placaCorrigida(i.placa ?? "", correcoes)).filter(Boolean))];

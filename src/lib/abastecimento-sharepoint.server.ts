@@ -11,12 +11,12 @@ const ITEM = "01SPMO7ASV4J74UQXQIRA22WMDTHCLWNT4";
 const ABA = "BASE_ABASTECIMENTO";
 const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
 const LOCK = "abastecimento_planilha_sharepoint";
-const BLOCO = 1000;
+const BLOCO = 10000;
 
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
   status: "ok" | "erro" | "ignorado"; linhas_lidas: number; inseridos: number; atualizados: number; sem_mudanca: number;
-  ignorados: number; fora_da_planilha: number; sem_veiculo: number; erro?: string;
+  ignorados: number; fora_da_planilha: number; sem_veiculo: number; placas_corrigidas?: number; erro?: string;
 };
 
 async function graph<T>(path: string): Promise<T> {
@@ -32,7 +32,7 @@ async function graph<T>(path: string): Promise<T> {
   return (await r.json()) as T;
 }
 
-/** Lê toda a aba em blocos (somente leitura). */
+/** Lê toda a aba (somente leitura) em poucas chamadas — cada chamada ao Graph leva segundos. */
 async function lerAba(): Promise<unknown[][]> {
   const base = `/drives/${DRIVE}/items/${ITEM}/workbook/worksheets/${encodeURIComponent(ABA)}`;
   const used = await graph<{ address: string; rowCount: number; columnCount: number }>(`${base}/usedRange(valuesOnly=true)?$select=address,rowCount,columnCount`);
@@ -57,6 +57,9 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
   const vazio: ResultadoSync = { status: "ignorado", linhas_lidas: 0, inseridos: 0, atualizados: 0, sem_mudanca: 0, ignorados: 0, fora_da_planilha: 0, sem_veiculo: 0 };
   if (!got) return { ...vazio, erro: "Já existe uma sincronização em andamento." };
 
+  // Execuções antigas que ficaram "rodando" (interrompidas) passam a erro.
+  await db.from("abastecimento_sync_execucoes").update({ status: "erro", erro: "Interrompida antes de terminar (tempo esgotado).", concluido_em: new Date().toISOString() })
+    .eq("status", "rodando").lt("iniciado_em", new Date(Date.now() - 15 * 60e3).toISOString());
   const { data: exec } = await db.from("abastecimento_sync_execucoes").insert({ gatilho, usuario }).select("id").single();
   const res: ResultadoSync = { ...vazio, status: "ok" };
   let amostra: Ignorada[] = [];
@@ -78,7 +81,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     // Placas digitadas errado na planilha, corrigidas na tela "Lançamentos sem veículo".
     const correcoes = new Map<string, string | null>();
     {
-      const { data, error } = await db.from("frota_placa_correcoes").select("placa_origem,placa_correta");
+      const { data, error } = await db.from("frota_placa_correcoes").select("placa_origem,placa_correta").eq("rejeitada", false);
       if (error) throw new Error(`Falha ao ler correções de placa: ${error.message}`);
       (data ?? []).forEach((c) => correcoes.set(c.placa_origem, c.placa_correta));
     }
@@ -111,12 +114,12 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       chaves.add(l.chave);
       const v = veiculos.get(placaNorm(l.placa)) ?? null;
       if (!v && !(correcoes.has(l.placa) && correcoes.get(l.placa) === null)) res.sem_veiculo++;
-      if (v && l.km != null) kmMax.set(v.id, Math.max(kmMax.get(v.id) ?? 0, l.km));
+      if (v && l.km != null && l.km > v.km_atual && l.km > (kmMax.get(v.id) ?? 0)) kmMax.set(v.id, l.km);
       const atual = existentes.get(l.chave);
       if (atual && mesmoConteudo(l, atual) && (atual.veiculo_id ?? null) === (v?.id ?? null)) { res.sem_mudanca++; continue; }
       if (atual) res.atualizados++; else res.inseridos++;
       const row = {
-        origem: ORIGEM_PLANILHA, origem_id: l.chave, data: l.data, placa: l.placa, motorista: l.motorista, km: l.km, litros: l.litros,
+        origem: ORIGEM_PLANILHA, origem_id: l.chave, data: l.data, placa: l.placa, placa_lida: l.placa !== l0.placa ? l0.placa : null, motorista: l.motorista, km: l.km, litros: l.litros,
         valor_total: l.valor_total, combustivel: l.combustivel, posto: l.posto, contrato_ref: l.contrato_ref, nf_numero: l.nf_numero, local_ref: l.local_ref,
         veiculo_id: v?.id ?? null, filial_id: v?.filial_id ?? null,
       };
@@ -141,12 +144,21 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       if (error) falhasKm++;
     }
     if (falhasKm) throw new Error(`Abastecimentos gravados, mas o hodômetro de ${falhasKm} veículo(s) não foi atualizado.`);
+    // Aprendizado: placas novas digitadas errado são corrigidas sozinhas quando o histórico do veículo comprova.
+    try {
+      const { autoCorrigirPlacas } = await import("./placa-autocorrecao.server");
+      const ac = await autoCorrigirPlacas(db, usuario);
+      res.placas_corrigidas = ac.corrigidas.length;
+      res.sem_veiculo = Math.max(0, res.sem_veiculo - ac.corrigidas.reduce((s, c) => s + c.lancamentos, 0));
+    } catch (e) {
+      console.error("autoCorrigirPlacas", e);
+    }
   } catch (e) {
     res.status = "erro";
     res.erro = e instanceof Error ? e.message : String(e);
     console.error("sincronizarPlanilhaAbastecimento", e);
   } finally {
-    const { status, erro, ...cont } = res;
+    const { status, erro, placas_corrigidas: _pc, ...cont } = res;
     if (exec) await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString() }).eq("id", exec.id);
     await db.from("automation_locks").update({ locked_until: new Date().toISOString(), last_run_at: new Date().toISOString(), last_result: res as never }).eq("name", LOCK);
   }

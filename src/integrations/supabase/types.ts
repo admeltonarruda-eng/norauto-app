@@ -2318,6 +2318,7 @@ export type Database = {
           origem: string
           origem_id: string | null
           placa: string
+          placa_lida: string | null
           posto: string | null
           posto_id: string | null
           turno_id: string | null
@@ -2344,6 +2345,7 @@ export type Database = {
           origem?: string
           origem_id?: string | null
           placa: string
+          placa_lida?: string | null
           posto?: string | null
           posto_id?: string | null
           turno_id?: string | null
@@ -2370,6 +2372,7 @@ export type Database = {
           origem?: string
           origem_id?: string | null
           placa?: string
+          placa_lida?: string | null
           posto?: string | null
           posto_id?: string | null
           turno_id?: string | null
@@ -2921,27 +2924,39 @@ export type Database = {
       }
       frota_placa_correcoes: {
         Row: {
+          confianca: number | null
           created_at: string
           created_by: string | null
+          evidencias: Json | null
           motivo: string | null
+          origem: string
           placa_correta: string | null
           placa_origem: string
+          rejeitada: boolean
           updated_at: string
         }
         Insert: {
+          confianca?: number | null
           created_at?: string
           created_by?: string | null
+          evidencias?: Json | null
           motivo?: string | null
+          origem?: string
           placa_correta?: string | null
           placa_origem: string
+          rejeitada?: boolean
           updated_at?: string
         }
         Update: {
+          confianca?: number | null
           created_at?: string
           created_by?: string | null
+          evidencias?: Json | null
           motivo?: string | null
+          origem?: string
           placa_correta?: string | null
           placa_origem?: string
+          rejeitada?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -5664,6 +5679,7 @@ export type Database = {
         Returns: string
       }
       definir_filial_ativa: { Args: { _filial: string }; Returns: string }
+      desfazer_correcao_placa: { Args: { _origem: string }; Returns: number }
       e_motorista: { Args: { _u: string }; Returns: boolean }
       filiais_efetivas: { Args: { _u: string }; Returns: string[] }
       filiais_permitidas: { Args: { _u: string }; Returns: string[] }

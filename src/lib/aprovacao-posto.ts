@@ -78,6 +78,12 @@ function casarFonte(linhas: { idx: number; placa: string; data: string; litros: 
   return { casados: out, usados };
 }
 
+/** Dois números com a mesma quantidade de dígitos e só um dígito diferente (ex.: 22.780 × 23.780). */
+export function umDigito(a: number, b: number): boolean {
+  const x = String(Math.round(a)), y = String(Math.round(b));
+  return x.length === y.length && [...x].filter((d, i) => d !== y[i]).length === 1;
+}
+
 function compara(fonte: string, l: { litros: number; valor: number; km: number | null; data: string; produto: string | null }, c: Lancamento): Inconsistencia[] {
   const out: Inconsistencia[] = [];
   const dl = l.litros - c.litros;
@@ -86,7 +92,7 @@ function compara(fonte: string, l: { litros: number; valor: number; km: number |
   if (Math.abs(dv) > TOL.valor) out.push({ tipo: "valor", severidade: dv > 0 ? "alta" : "baixa", motivo: `Valor: fatura ${brl(l.valor)} × ${fonte} ${brl(c.valor_total)} (${dv > 0 ? "+" : ""}${brl(dv)}).`, valor: dv > 0 ? r2(dv) : 0 });
   if (c.data !== l.data) out.push({ tipo: "data", severidade: "baixa", motivo: `Data: fatura ${fd(l.data)} × ${fonte} ${fd(c.data)}.` });
   if (ehCombustivel(l.produto) && l.km != null && c.km != null && l.km > 0 && c.km > 0 && Math.abs(l.km - c.km) > 50)
-    out.push({ tipo: "km", severidade: "media", motivo: `Hodômetro: fatura ${l.km.toLocaleString("pt-BR")} km × ${fonte} ${c.km.toLocaleString("pt-BR")} km.` });
+    out.push({ tipo: "km", severidade: "media", motivo: `Hodômetro: fatura ${l.km.toLocaleString("pt-BR")} km × ${fonte} ${c.km.toLocaleString("pt-BR")} km${umDigito(l.km, c.km) ? " — só 1 dígito diferente, provável erro de digitação" : ""}.` });
   return out;
 }
 
