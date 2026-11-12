@@ -66,12 +66,12 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
     startY: y, margin: { left: M, right: M }, theme: "grid",
     styles: { fontSize: 6.4, cellPadding: 1.8, overflow: "linebreak" }, headStyles: { fillColor: NAVY, fontSize: 6.6, halign: "center" },
     columnStyles: {
-      0: { cellWidth: 44 }, 1: { cellWidth: 66 }, 2: { cellWidth: 40 }, 3: { cellWidth: 40, halign: "right" }, 4: { cellWidth: 34 },
-      5: { cellWidth: 74 }, 6: { cellWidth: 36, halign: "right" }, 7: { cellWidth: 30, halign: "right" }, 8: { cellWidth: 44, halign: "right" },
+      0: { cellWidth: 50 }, 1: { cellWidth: 62 }, 2: { cellWidth: 40 }, 3: { cellWidth: 44, halign: "right" }, 4: { cellWidth: 34 },
+      5: { cellWidth: 92 }, 6: { cellWidth: 36, halign: "right" }, 7: { cellWidth: 30, halign: "right" }, 8: { cellWidth: 44, halign: "right" },
       9: { cellWidth: 38, halign: "right" }, 10: { cellWidth: 42, halign: "right" }, 11: { cellWidth: 38, halign: "right" },
       12: { cellWidth: "auto" }, 13: { cellWidth: 42, halign: "right" },
     },
-    head: [["Movimentação", "Dados adicionais", "Placa", "KM", "COO/NFe", "Descrição", "Qtde.", "R$ (UN.)", "Total", "Sistema (L)", "Sistema (R$)", "Dif. (R$)", "Situação / divergência", "A contestar"]],
+    head: [["Data mov.", "Dados adicionais", "Placa", "KM", "COO/NFe", "Descrição", "Qtde.", "R$ (UN.)", "Total", "Sistema (L)", "Sistema (R$)", "Dif. (R$)", "Situação / divergência", "A contestar"]],
     body: linhas.map((l) => [
       fd(l.data), l.motorista ?? "", l.placa, l.km == null ? "" : n2(l.km), l.cupom ?? "", l.produto ?? "", n3(l.qtde), l.preco == null ? "" : n3(l.preco), n2(l.total),
       l.sistemaLitros == null ? "—" : n2(l.sistemaLitros), l.sistemaValor == null ? "—" : n2(l.sistemaValor), sinal(l.difValor),
@@ -93,7 +93,7 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
 
   // Resumo por produto + totais (como o rodapé do extrato do posto).
   const prod = resumoProdutosFornecedor(todas);
-  garantir(40 + prod.length * 12);
+  garantir(34 + Math.max(prod.length, 8) * 15);
   const meio = (W - 2 * M) / 2;
   autoTable(doc, {
     startY: y, margin: { left: M, right: M + meio + 8 }, theme: "grid", styles: { fontSize: 7.5 }, headStyles: { fillColor: NAVY },
@@ -118,11 +118,11 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
     columnStyles: { 1: { halign: "right" } },
     didParseCell: (h) => { if (h.section === "body" && (h.row.index === 5 || h.row.index === 6)) h.cell.styles.fontStyle = "bold"; },
   });
-  y = Math.max(yProd, lastY()) + 10;
-  for (const g of d.analise.inconsistenciasGerais) { garantir(12); doc.setFontSize(8); doc.text(`• ${g.motivo}`, M, y); y += 11; }
+  y = Math.max(yProd, lastY()) + 12;
+  for (const g of d.analise.inconsistenciasGerais) { garantir(12); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(`• ${g.motivo}`, M, y); y += 11; }
 
   if (d.analise.soInterno.length) {
-    garantir(40);
+    garantir(30 + Math.min(d.analise.soInterno.length, 6) * 12);
     doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.text(`Lançado internamente e não faturado pelo posto (${d.analise.soInterno.length}) — conferir com o posto`, M, y + 4); y += 8;
     doc.setFont("helvetica", "normal");
     autoTable(doc, {
