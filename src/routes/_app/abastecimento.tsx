@@ -393,6 +393,7 @@ function LancarAbastecimento({ posto, turnoId, veiculos, precoPadrao }: { posto:
       combustivel: posto.combustivel, posto: posto.nome, posto_id: posto.id, turno_id: turnoId ?? null,
       motorista: f.motorista || null, origem: posto.tipo, filial_id: posto.filial_id,
     });
+    if (error?.code === "23505") return toast.error(`${v.placa}: este abastecimento já foi lançado (mesmo dia, km, litros e valor). Não é permitido lançar em duplicidade.`);
     if (error) return toast.error(error.message);
     const kmErro = km != null ? await subirKmVeiculo(v.id, km) : null;
     if (kmErro) toast.warning(`Abastecimento salvo, mas o hodômetro de ${v.placa} não foi atualizado: ${kmErro.message}`);
