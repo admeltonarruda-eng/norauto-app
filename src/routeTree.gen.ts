@@ -25,6 +25,7 @@ import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppFiliaisRouteImport } from './routes/_app/filiais'
 import { Route as AppFrotaRouteImport } from './routes/_app/frota'
 import { Route as AppGestaoFrotaRouteImport } from './routes/_app/gestao-frota'
+import { Route as AppInconsistenciasRouteImport } from './routes/_app/inconsistencias'
 import { Route as AppManutencaoRouteImport } from './routes/_app/manutencao'
 import { Route as AppPneusRouteImport } from './routes/_app/pneus'
 import { Route as AppPorFilialRouteImport } from './routes/_app/por-filial'
@@ -159,6 +160,11 @@ const AppFrotaRoute = AppFrotaRouteImport.update({
 const AppGestaoFrotaRoute = AppGestaoFrotaRouteImport.update({
   id: '/gestao-frota',
   path: '/gestao-frota',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInconsistenciasRoute = AppInconsistenciasRouteImport.update({
+  id: '/inconsistencias',
+  path: '/inconsistencias',
   getParentRoute: () => AppRoute,
 } as any)
 const AppManutencaoRoute = AppManutencaoRouteImport.update({
@@ -465,6 +471,7 @@ export interface FileRoutesByFullPath {
   '/filiais': typeof AppFiliaisRoute
   '/frota': typeof AppFrotaRouteWithChildren
   '/gestao-frota': typeof AppGestaoFrotaRoute
+  '/inconsistencias': typeof AppInconsistenciasRoute
   '/manutencao': typeof AppManutencaoRouteWithChildren
   '/pneus': typeof AppPneusRoute
   '/por-filial': typeof AppPorFilialRoute
@@ -536,6 +543,7 @@ export interface FileRoutesByTo {
   '/faturamento': typeof AppFaturamentoRoute
   '/filiais': typeof AppFiliaisRoute
   '/gestao-frota': typeof AppGestaoFrotaRoute
+  '/inconsistencias': typeof AppInconsistenciasRoute
   '/pneus': typeof AppPneusRoute
   '/por-filial': typeof AppPorFilialRoute
   '/receita': typeof AppReceitaRoute
@@ -609,6 +617,7 @@ export interface FileRoutesById {
   '/_app/filiais': typeof AppFiliaisRoute
   '/_app/frota': typeof AppFrotaRouteWithChildren
   '/_app/gestao-frota': typeof AppGestaoFrotaRoute
+  '/_app/inconsistencias': typeof AppInconsistenciasRoute
   '/_app/manutencao': typeof AppManutencaoRouteWithChildren
   '/_app/pneus': typeof AppPneusRoute
   '/_app/por-filial': typeof AppPorFilialRoute
@@ -684,6 +693,7 @@ export interface FileRouteTypes {
     | '/filiais'
     | '/frota'
     | '/gestao-frota'
+    | '/inconsistencias'
     | '/manutencao'
     | '/pneus'
     | '/por-filial'
@@ -755,6 +765,7 @@ export interface FileRouteTypes {
     | '/faturamento'
     | '/filiais'
     | '/gestao-frota'
+    | '/inconsistencias'
     | '/pneus'
     | '/por-filial'
     | '/receita'
@@ -827,6 +838,7 @@ export interface FileRouteTypes {
     | '/_app/filiais'
     | '/_app/frota'
     | '/_app/gestao-frota'
+    | '/_app/inconsistencias'
     | '/_app/manutencao'
     | '/_app/pneus'
     | '/_app/por-filial'
@@ -1015,6 +1027,13 @@ declare module '@tanstack/react-router' {
       path: '/gestao-frota'
       fullPath: '/gestao-frota'
       preLoaderRoute: typeof AppGestaoFrotaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inconsistencias': {
+      id: '/_app/inconsistencias'
+      path: '/inconsistencias'
+      fullPath: '/inconsistencias'
+      preLoaderRoute: typeof AppInconsistenciasRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/manutencao': {
@@ -1513,6 +1532,7 @@ interface AppRouteChildren {
   AppFiliaisRoute: typeof AppFiliaisRoute
   AppFrotaRoute: typeof AppFrotaRouteWithChildren
   AppGestaoFrotaRoute: typeof AppGestaoFrotaRoute
+  AppInconsistenciasRoute: typeof AppInconsistenciasRoute
   AppManutencaoRoute: typeof AppManutencaoRouteWithChildren
   AppPneusRoute: typeof AppPneusRoute
   AppPorFilialRoute: typeof AppPorFilialRoute
@@ -1548,6 +1568,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFiliaisRoute: AppFiliaisRoute,
   AppFrotaRoute: AppFrotaRouteWithChildren,
   AppGestaoFrotaRoute: AppGestaoFrotaRoute,
+  AppInconsistenciasRoute: AppInconsistenciasRoute,
   AppManutencaoRoute: AppManutencaoRouteWithChildren,
   AppPneusRoute: AppPneusRoute,
   AppPorFilialRoute: AppPorFilialRoute,

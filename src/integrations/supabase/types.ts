@@ -2347,6 +2347,95 @@ export type Database = {
           },
         ]
       }
+      frota_abastecimento_ajustes: {
+        Row: {
+          abastecimento_id: string | null
+          automatica: boolean
+          combustivel_novo: string | null
+          combustivel_orig: string | null
+          confianca: string | null
+          criado_em: string
+          criado_por: string | null
+          dados_originais: Json | null
+          data: string | null
+          decidido_em: string | null
+          decidido_por: string | null
+          excluido: boolean
+          filial_id: string | null
+          id: string
+          litros_novo: number | null
+          litros_orig: number | null
+          motivo: string
+          origem: string | null
+          origem_id: string | null
+          placa: string | null
+          regra: string
+          status: string
+          valor_novo: number | null
+          valor_orig: number | null
+        }
+        Insert: {
+          abastecimento_id?: string | null
+          automatica?: boolean
+          combustivel_novo?: string | null
+          combustivel_orig?: string | null
+          confianca?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          dados_originais?: Json | null
+          data?: string | null
+          decidido_em?: string | null
+          decidido_por?: string | null
+          excluido?: boolean
+          filial_id?: string | null
+          id?: string
+          litros_novo?: number | null
+          litros_orig?: number | null
+          motivo: string
+          origem?: string | null
+          origem_id?: string | null
+          placa?: string | null
+          regra: string
+          status?: string
+          valor_novo?: number | null
+          valor_orig?: number | null
+        }
+        Update: {
+          abastecimento_id?: string | null
+          automatica?: boolean
+          combustivel_novo?: string | null
+          combustivel_orig?: string | null
+          confianca?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          dados_originais?: Json | null
+          data?: string | null
+          decidido_em?: string | null
+          decidido_por?: string | null
+          excluido?: boolean
+          filial_id?: string | null
+          id?: string
+          litros_novo?: number | null
+          litros_orig?: number | null
+          motivo?: string
+          origem?: string | null
+          origem_id?: string | null
+          placa?: string | null
+          regra?: string
+          status?: string
+          valor_novo?: number | null
+          valor_orig?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_abastecimento_ajustes_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "frota_abastecimentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       frota_abastecimentos: {
         Row: {
           colaborador_id: string | null
@@ -3472,6 +3561,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      inconsistencia_tratativas: {
+        Row: {
+          chave: string
+          criado_em: string
+          modulo: string
+          nota: string | null
+          status: string
+          tipo: string
+          usuario: string | null
+        }
+        Insert: {
+          chave: string
+          criado_em?: string
+          modulo: string
+          nota?: string | null
+          status: string
+          tipo: string
+          usuario?: string | null
+        }
+        Update: {
+          chave?: string
+          criado_em?: string
+          modulo?: string
+          nota?: string | null
+          status?: string
+          tipo?: string
+          usuario?: string | null
+        }
+        Relationships: []
       }
       manut_etapas: {
         Row: {
@@ -5728,6 +5847,46 @@ export type Database = {
       }
     }
     Functions: {
+      abastecimento_ajustar: {
+        Args: {
+          _combustivel: string
+          _confianca: string
+          _excluir: boolean
+          _id: string
+          _litros: number
+          _motivo: string
+          _regra: string
+          _valor: number
+        }
+        Returns: string
+      }
+      abastecimento_aplicar_ajuste_interno: {
+        Args: {
+          _automatica: boolean
+          _combustivel: string
+          _confianca: string
+          _excluir: boolean
+          _id: string
+          _litros: number
+          _motivo: string
+          _regra: string
+          _usuario: string
+          _valor: number
+        }
+        Returns: string
+      }
+      abastecimento_desfazer_ajuste: {
+        Args: { _ajuste: string }
+        Returns: undefined
+      }
+      abastecimento_manter: {
+        Args: { _id: string; _motivo: string }
+        Returns: string
+      }
+      abastecimento_pode_ajustar: {
+        Args: { _filial: string; _u: string }
+        Returns: boolean
+      }
       accept_pending_invites: { Args: never; Returns: number }
       advance_measurement_status: {
         Args: {

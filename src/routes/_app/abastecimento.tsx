@@ -35,8 +35,12 @@ import { FotosDialog, type FotosLanc } from "@/components/abastecimento/FotosDia
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
 import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { RelatorioMensalVeiculo } from "@/components/abastecimento/RelatorioMensalVeiculo";
+import { RevisaoPrecos, usePrecosParaRevisar } from "@/components/abastecimento/RevisaoPrecos";
 
+const ABAS = ["interno", "externo", "medias", "relatorio-veiculo", "lancamentos", "revisao-precos", "alertas", "aprovacao"] as const;
 export const Route = createFileRoute("/_app/abastecimento")({
+  validateSearch: (s: Record<string, unknown>): { aba?: (typeof ABAS)[number] } =>
+    typeof s.aba === "string" && (ABAS as readonly string[]).includes(s.aba) ? { aba: s.aba as (typeof ABAS)[number] } : {},
   component: Page,
   head: () => ({
     meta: [
@@ -80,6 +84,7 @@ async function uid() { return (await supabase.auth.getUser()).data.user?.id ?? n
 
 function Page() {
   const { isAnyRole, rolesLoading } = useAuth();
+  const { aba } = Route.useSearch();
   const postos = usePostos();
   const veiculos = useFrotaVeiculos();
   const d60 = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
@@ -91,6 +96,8 @@ function Page() {
   const turnos = useTurnos(d60);
   const [novoPosto, setNovoPosto] = useState<"interno" | "externo" | null>(null);
   const veic = useMemo(() => new Map((veiculos.data ?? []).map((v) => [v.id, v])), [veiculos.data]);
+  const todosAbast = useMemo(() => abast.data ?? [], [abast.data]);
+  const revisao = usePrecosParaRevisar(todosAbast);
   if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
 
   const doMes = (abast.data ?? []).filter((a) => a.data.startsWith(mes));
@@ -143,13 +150,14 @@ function Page() {
       </div>
       <PrecosPorProduto titulo={`Preço médio por produto — ${rotuloEscopo}`} lancs={base} />
 
-      <Tabs defaultValue="interno">
+      <Tabs key={aba ?? "inicio"} defaultValue={aba ?? "interno"}>
         <TabsList className="flex h-auto flex-wrap">
           <TabsTrigger value="interno">Posto interno (diário)</TabsTrigger>
           <TabsTrigger value="externo">Postos externos (medição)</TabsTrigger>
           <TabsTrigger value="medias">Médias por veículo</TabsTrigger>
           <TabsTrigger value="relatorio-veiculo">Relatório mensal por veículo</TabsTrigger>
           <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
+          <TabsTrigger value="revisao-precos">Revisão de preços{revisao.achados.length ? ` (${revisao.achados.length})` : ""}</TabsTrigger>
           <TabsTrigger value="alertas">Alertas</TabsTrigger>
           <TabsTrigger value="aprovacao">Aprovação de pagamento</TabsTrigger>
         </TabsList>
@@ -211,6 +219,10 @@ function Page() {
             <FaturasImportadas />
           </Card>
           <Lancamentos itens={base} postos={postos.data ?? []} />
+        </TabsContent>
+
+        <TabsContent value="revisao-precos">
+          <RevisaoPrecos abast={todosAbast} />
         </TabsContent>
 
         <TabsContent value="alertas">

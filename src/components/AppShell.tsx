@@ -18,7 +18,7 @@ import {
   Gauge,
   Receipt,
 } from "lucide-react";
-import { Bot, Building2, CalendarClock, FolderUp, HardHat, MailCheck, Wrench, Cog, BarChart3, CircleDot, Fuel } from "lucide-react";
+import { Bot, Building2, CalendarClock, FolderUp, HardHat, MailCheck, Wrench, Cog, BarChart3, CircleDot, Fuel, SearchCheck } from "lucide-react";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -101,6 +101,7 @@ const NAV: NavGroup[] = [
     label: "Controle",
     items: [
       { to: "/sla", label: "SLA / Avaliação", icon: Award },
+      { to: "/inconsistencias", label: "Inconsistências", icon: SearchCheck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
       { to: "/sgg", label: "SGG — Segurança e auditorias", icon: HardHat, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/escalas", label: "Escalas de motoristas", icon: CalendarClock, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
@@ -133,6 +134,7 @@ const TITLES: Record<string, string> = {
   "/orcamento": "Orçamento (BP) · Orçado × Realizado",
   "/sla": "SLA · Avaliação de Desempenho",
   "/auditoria": "Auditoria de Medições",
+  "/inconsistencias": "Relatório de inconsistências",
   "/sgg": "SGG · Segurança e auditorias",
   "/escalas": "Escalas de motoristas",
   "/frota": "Frota e vida útil de peças",
