@@ -127,6 +127,20 @@
       "when": 1794443020779,
       "tag": "0017_colaborador_vinculos",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794445196149,
+      "tag": "0018_permissoes_perfil_le_proprio_perfil",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794445375737,
+      "tag": "0019_bloquear_abastecimentos_duplicados",
+      "breakpoints": true
     }
   ]
 }

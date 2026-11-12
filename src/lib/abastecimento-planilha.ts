@@ -43,6 +43,12 @@ export function dataISO(v: unknown): string | null {
   return null;
 }
 
+/** Identidade de um abastecimento (qualquer fonte): mesma placa, dia, km, litros e valor = o mesmo lançamento.
+ *  Espelha o índice único frota_abastecimentos_unico no banco. */
+export function chaveUnica(placa: unknown, data: string, km: number | null | undefined, litros: number, valor: number): string {
+  return `${placaNorm(placa)}|${data}|${km ?? -1}|${Number(litros).toFixed(2)}|${Number(valor).toFixed(2)}`;
+}
+
 const texto = (v: unknown) => { const s = String(v ?? "").trim(); return s ? s : null; };
 
 /** Converte a grade de valores da aba (1ª linha = cabeçalho) em lançamentos.
@@ -56,6 +62,7 @@ export function lerBaseAbastecimento(valores: unknown[][]): { linhas: LinhaPlani
   const linhas: LinhaPlanilha[] = [];
   const ignoradas: Ignorada[] = [];
   const vistos = new Map<string, number>();
+  const unicos = new Map<string, number>();
   valores.slice(1).forEach((r, i) => {
     const linha = i + 2;
     if (!r || r.every((c) => c == null || c === "")) return;
@@ -72,7 +79,11 @@ export function lerBaseAbastecimento(valores: unknown[][]): { linhas: LinhaPlani
     const valor_total = Math.round((total != null && total > 0 ? total : unit != null ? unit * litros : 0) * 100) / 100;
     const base = `${placaNorm(placaRaw)}|${data}|${km ?? "semkm"}`;
     const n = (vistos.get(base) ?? 0) + 1;
-    vistos.set(base, n);
+    vistos.set(base, n); // o contador conta também as repetidas, para as chaves das demais linhas nunca mudarem
+    const u = chaveUnica(placaRaw, data, km, Math.round(litros * 100) / 100, valor_total);
+    const primeira = unicos.get(u);
+    if (primeira != null) return void ignoradas.push({ linha, motivo: `lançamento repetido (igual à linha ${primeira}) — só um é aceito` });
+    unicos.set(u, linha);
     linhas.push({
       chave: `${base}|${n}`, linha, data, placa: placaNorm(placaRaw), motorista: texto(get(r, "motorista")), km, litros: Math.round(litros * 100) / 100,
       valor_total, combustivel: texto(get(r, "combustivel"))?.toUpperCase() ?? null, posto: texto(get(r, "posto")),
