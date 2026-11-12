@@ -20,6 +20,8 @@ import {
 } from "@/lib/repactuacao-combustivel";
 import { produtoPreco } from "@/lib/preco-medio";
 import { mesExtenso, type DadosRepactuacao } from "@/lib/repactuacao-combustivel-export";
+import { analisarNotasPeriodo, type ItemNfe, type NotaSalva } from "@/lib/nfe-combustivel";
+import { NFE_QUERY_KEY, NotasFiscaisCombustivel } from "@/components/repactuacao/NotasFiscaisCombustivel";
 
 export const Route = createFileRoute("/_app/contratos/repactuacao")({
   validateSearch: (s: Record<string, unknown>): { contrato?: string } => (typeof s.contrato === "string" && s.contrato ? { contrato: s.contrato } : {}),
@@ -59,6 +61,8 @@ function Page() {
   const [itens, setItens] = useState<Item[]>([]);
   const [gerando, setGerando] = useState<"pdf" | "xlsx" | null>(null);
   const [verForaDoContrato, setVerForaDoContrato] = useState(false);
+  const [todasNotas, setTodasNotas] = useState(false);
+  const [anexarNotas, setAnexarNotas] = useState(true);
 
   const meses = useMemo(() => ultimos12Meses(fimMes || mesAtual()), [fimMes]);
   const periodo = useMemo(() => periodoDosMeses(meses), [meses]);
@@ -100,6 +104,15 @@ function Page() {
     },
   });
 
+  const notasQ = useQuery({
+    queryKey: NFE_QUERY_KEY,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("combustivel_nfe").select("id,chave,numero,serie,emitente_nome,emitente_cnpj,destinatario_nome,destinatario_cnpj,emissao,vencimento,valor_total,natureza,estorno,nf_referenciada_chave,itens,arquivo_path,arquivo_nome").order("emissao");
+      if (error) throw error;
+      return (data ?? []).map((r) => ({ ...r, valor_total: Number(r.valor_total), itens: (r.itens ?? []) as unknown as ItemNfe[] })) as NotaSalva[];
+    },
+  });
+
   const contratos = contratosQ.data ?? [];
   const contratoId = contratoParam ?? "";
   const contrato = contratos.find((c) => c.id === contratoId) ?? null;
@@ -134,6 +147,10 @@ function Page() {
   useEffect(() => { setProduto((p) => (p && produtos.includes(p) ? p : principal ?? "")); }, [principal, produtos]);
 
   const total = useMemo(() => totalGeral(lancs), [lancs]);
+  const analiseNotas = useMemo(
+    () => (notasQ.data && lancQ.data && produto ? analisarNotasPeriodo({ notas: notasQ.data, lancs: lancQ.data, periodo, postosDoContrato: [...new Set(lancs.map((l) => l.posto))], produto, todas: todasNotas }) : null),
+    [notasQ.data, lancQ.data, periodo, lancs, produto, todasNotas],
+  );
   const porMes = useMemo(() => gastosPorMes(lancs, meses), [lancs, meses]);
   const porProduto = useMemo(() => gastosPorProduto(lancs), [lancs]);
   const modelos = useMemo(() => new Map((veiculosQ.data ?? []).map((v) => [v.placa, v.modelo])), [veiculosQ.data]);
@@ -169,8 +186,22 @@ function Page() {
       const dados: DadosRepactuacao = {
         contrato, meses, produto: produto || "combustível", comparacao, total, porMes, porProduto, porVeiculo, hist, memoria, aplicacao,
         dataAplicacao: dataAplicacao || null, mesesRetro, retroativo, incluidos: doContrato, excluidos: foraDoContrato, observacao,
+        notas: analiseNotas?.notas.length ? analiseNotas : null, notasAnexadas: tipo === "pdf" && anexarNotas,
       };
-      const blob = tipo === "pdf" ? await m.gerarPdfRepactuacao(dados) : await m.gerarExcelRepactuacao(dados);
+      let blob = tipo === "pdf" ? await m.gerarPdfRepactuacao(dados) : await m.gerarExcelRepactuacao(dados);
+      if (tipo === "pdf" && anexarNotas && analiseNotas?.notas.length) {
+        const anexos: { nome: string; dados: ArrayBuffer }[] = [];
+        const semArquivo: number[] = [];
+        for (const nota of [...analiseNotas.notas].sort((a, b) => a.emissao.localeCompare(b.emissao) || a.numero - b.numero)) {
+          const { data } = nota.arquivo_path ? await supabase.storage.from("combustivel-nfe").download(nota.arquivo_path) : { data: null };
+          if (data) anexos.push({ nome: `NF ${nota.numero}`, dados: await data.arrayBuffer() }); else semArquivo.push(nota.numero);
+        }
+        const { anexarPdfs } = await import("@/lib/pdf-anexos");
+        const r = await anexarPdfs(blob, anexos);
+        blob = r.blob;
+        const faltam = [...semArquivo, ...r.falhas];
+        if (faltam.length) toast.warning(`Não consegui anexar: ${faltam.map((x) => (typeof x === "number" ? `NF ${x}` : x)).join(", ")}`);
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = `repactuacao-combustivel-${contrato.numero_contrato.replace(/[^\w.-]+/g, "_")}-${fimMes}.${tipo}`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -296,6 +327,12 @@ function Page() {
                 </Card>
               </div>
 
+              <NotasFiscaisCombustivel
+                analise={analiseNotas} carregando={notasQ.isLoading} produto={produto || "combustível"}
+                todas={todasNotas} onTodas={setTodasNotas} anexar={anexarNotas} onAnexar={setAnexarNotas}
+                onUsarVariacao={(v) => { setVariacaoManual(nf(v * 100, 2)); toast.success(`Variação de ${pct(v)} das notas aplicada na memória de cálculo`); }}
+              />
+
               <Card className="space-y-4 p-4">
                 <h2 className="font-display text-lg font-semibold">Memória de cálculo</h2>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -325,6 +362,13 @@ function Page() {
                   <Linha titulo={`Preço comparado · ${memoria.comparadoRotulo}`} valor={memoria.precoComparado != null ? `R$ ${nf(memoria.precoComparado, 3)}` : "—"} />
                   <Linha titulo="Variação calculada" valor={pct(memoria.variacaoCalculada)} />
                 </div>
+                {analiseNotas?.principal?.resumo && (
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Linha titulo={`Aumento pelas notas fiscais · NF ${analiseNotas.principal.resumo.inicial.nota.numero} → ${analiseNotas.principal.resumo.final.nota.numero}`} valor={`${pct(analiseNotas.principal.resumo.aumento)} (R$ ${nf(analiseNotas.principal.resumo.inicial.preco, 4)} → R$ ${nf(analiseNotas.principal.resumo.final.preco, 4)})`} />
+                    <Linha titulo={`Aumento até o maior preço das notas · NF ${analiseNotas.principal.resumo.maior.nota.numero}`} valor={pct(analiseNotas.principal.resumo.aumentoAteMaior)} />
+                    <Linha titulo="Aumento pelos lançamentos do contrato" valor={pct(memoria.variacaoCalculada)} />
+                  </div>
+                )}
                 <div className="rounded-md border bg-secondary/40 p-3 text-sm">
                   <span className="font-medium">{pct(memoria.variacao)}</span> de variação{memoria.manual ? " (informada)" : ""} × <span className="font-medium">{pct(memoria.participacao)}</span> de participação = <span className="font-display text-lg font-semibold text-primary">{pct(memoria.impacto)}</span> de impacto sobre o contrato
                 </div>
