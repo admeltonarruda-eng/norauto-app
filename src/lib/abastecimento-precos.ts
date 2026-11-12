@@ -65,13 +65,13 @@ export type Referencias = {
   /** Preços de balde de Arla já vistos em cada posto (valor por balde → nº de vezes). */
   baldes: Map<string, Map<number, number>>;
   /** Itens vendidos por unidade (aditivo, lubrificante…): preço por unidade → nome usado nos lançamentos. */
-  itens: Map<number, string>;
+  itens: Map<number, string[]>;
 };
 
 export function referencias(lancs: LancRevisao[]): Referencias {
   const porProd = new Map<string, number[]>(), porPosto = new Map<string, number[]>();
   const baldes = new Map<string, Map<number, number>>();
-  const itens = new Map<number, string>();
+  const itens = new Map<number, string[]>();
   for (const a of lancs) {
     const l = Number(a.litros), v = Number(a.valor_total);
     if (!(l > 0) || !(v > 0)) continue;
@@ -82,7 +82,7 @@ export function referencias(lancs: LancRevisao[]): Referencias {
       const m = baldes.get(k) ?? new Map<number, number>();
       m.set(u, (m.get(u) ?? 0) + 1); baldes.set(k, m);
     }
-    if (prod === "Aditivos e outros" && a.combustivel && inteiro(l) && l <= 10) { const u = r2(v / l); if (!itens.has(u)) itens.set(u, semAcento(a.combustivel)); }
+    if (prod === "Aditivos e outros" && a.combustivel && inteiro(l) && l <= 10) { const u = r2(v / l), nome = semAcento(a.combustivel); const xs = itens.get(u) ?? []; if (!xs.includes(nome)) xs.push(nome); itens.set(u, xs); }
     if (prod === "Aditivos e outros" || prod === "Não informado" || !naFaixa(prod, p)) continue;
     (porProd.get(prod) ?? porProd.set(prod, []).get(prod)!).push(p);
     const kp = `${prod}|${postoKey(a.posto)}`;
@@ -193,11 +193,19 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
         continue;
       }
     }
-    // 6a) Item vendido por unidade (aditivo, lubrificante) lançado como combustível.
-    if (inteiro(l) && l <= 10) {
+    // 6a) Galão de Arla (5 L) lançado como 1 litro: preço por litro do galão bate com o Arla do posto.
+    if (arlaLike && inteiro(l) && l <= 4 && naFaixa("Arla 32", v / (l * LITROS_GALAO_ARLA))) {
+      const pl = v / (l * LITROS_GALAO_ARLA);
+      const bate = ref != null && Math.abs(pl - ref) / ref <= 0.1;
+      out.push(achado("galao_arla", bate ? "media" : "baixa", `${lBR(l)} por ${pBR(p)}/L`, `Pode ser galão de Arla (${LITROS_GALAO_ARLA} L): daria ${pBR(pl)}/L${bate ? `, igual ao Arla do posto (${pBR(ref!)}/L)` : ""}. Também pode ser outro item vendido por unidade — conferir no cupom.`, { litros: Math.round(l) * LITROS_GALAO_ARLA }));
+      continue;
+    }
+    // 6b) Item vendido por unidade (aditivo, lubrificante) lançado como combustível.
+    if (!arlaLike && inteiro(l) && l <= 10) {
       const item = [...refs.itens].find(([u]) => Math.abs(u - p) <= 0.5);
       if (item) {
-        out.push(achado("produto_trocado", "media", `${lBR(l)} por ${pBR(p)}/L`, `${pBR(p)} por unidade é o preço de ${item[1]} já lançado no sistema — provável item vendido por unidade, não ${a.combustivel ?? "combustível"}.`, { combustivel: item[1] }));
+        const [nome, ...outrosNomes] = item[1];
+        out.push(achado("produto_trocado", "media", `${lBR(l)} por ${pBR(p)}/L`, `${pBR(p)} por unidade é o preço de ${item[1].join(" / ")} já lançado no sistema — provável item vendido por unidade, não ${a.combustivel ?? "combustível"}.${outrosNomes.length ? " Confirme qual item no cupom." : ""}`, { combustivel: nome }));
         continue;
       }
     }
@@ -218,11 +226,6 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
         out.push(achado("litros_eh_preco", "media", `${lBR(l)} por R$ ${v.toFixed(2)}`, `${l.toLocaleString("pt-BR")} parece o preço por litro, não a quantidade. Com R$ ${v.toFixed(2)} ÷ ${l.toLocaleString("pt-BR")} = ${lBR(litrosNovos)}.`, { litros: litrosNovos }));
         continue;
       }
-    }
-    // 8) Galão de Arla (5 L) lançado como 1 litro.
-    if (arlaLike && inteiro(l) && l <= 4 && naFaixa("Arla 32", v / (l * LITROS_GALAO_ARLA))) {
-      out.push(achado("galao_arla", "baixa", `${lBR(l)} por ${pBR(p)}/L`, `Pode ser galão de Arla (${LITROS_GALAO_ARLA} L) ou outro item vendido por unidade — conferir no cupom.`, { litros: Math.round(l) * LITROS_GALAO_ARLA }));
-      continue;
     }
     // 9) Fora da faixa: o valor (R$) é o que o posto cobra; litros recalculados pelo preço de referência.
     const sug = ref ? { litros: r2(v / ref) } : null;
