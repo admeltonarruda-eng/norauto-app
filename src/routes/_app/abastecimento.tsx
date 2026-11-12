@@ -25,7 +25,7 @@ import { useFilial } from "@/hooks/use-filial";
 import { brl, hojeISO, inicioMes, num, useAbastecimentos, useFrotaVeiculos } from "@/components/frota/data";
 import { compararMedicao, conciliarTurno, consumoForaDaMedia, mediasPorVeiculo } from "@/lib/abastecimento";
 import { ehCombustivel, mesmoPosto } from "@/lib/fatura-posto";
-import { PERIODICIDADES, noPeriodo, periodoDe, periodosDoMes, precoMedioDe, precosMedios, produtoPreco as produtoPrecoDe, type Periodicidade } from "@/lib/preco-medio";
+import { PERIODICIDADES, noPeriodo, periodoDe, precoMedioDe, precosMedios, produtoPreco as produtoPrecoDe, type Periodicidade } from "@/lib/preco-medio";
 import { useServerFn } from "@tanstack/react-start";
 import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
 import { CupomDialog } from "@/components/abastecimento/CupomConferencia";
