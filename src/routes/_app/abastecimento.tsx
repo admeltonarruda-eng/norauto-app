@@ -31,6 +31,7 @@ import { PlanilhaSync } from "@/components/abastecimento/PlanilhaSync";
 import { FaturasImportadas, ImportarFaturaPosto } from "@/components/abastecimento/ImportarFaturaPosto";
 import { FotosDialog, type FotosLanc } from "@/components/abastecimento/FotosDialog";
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
+import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 
 export const Route = createFileRoute("/_app/abastecimento")({
   component: Page,
@@ -405,7 +406,8 @@ function LancarAbastecimento({ posto, turnoId, veiculos, precoPadrao }: { posto:
       <Input type="number" placeholder="Litros" value={f.litros} onChange={(e) => setF({ ...f, litros: e.target.value })} />
       <Input type="number" placeholder="Km (hodômetro)" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} />
       <Input type="number" placeholder={precoPadrao ? `Valor (padrão R$ ${precoPadrao}/L)` : "Valor R$"} value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} />
-      <Input placeholder="Motorista" value={f.motorista} onChange={(e) => setF({ ...f, motorista: e.target.value })} />
+      <ColaboradoresDatalist id="colabs-abast" />
+      <Input placeholder="Motorista" list="colabs-abast" value={f.motorista} onChange={(e) => setF({ ...f, motorista: e.target.value })} />
       {!turnoId && <Input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} />}
       <Button onClick={lancar}>Lançar</Button>
     </div>

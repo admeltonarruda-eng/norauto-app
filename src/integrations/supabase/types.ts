@@ -1319,6 +1319,56 @@ export type Database = {
         }
         Relationships: []
       }
+      colaborador_apelidos: {
+        Row: {
+          colaborador_id: string
+          confianca: number | null
+          created_at: string
+          created_by: string | null
+          id: string
+          motivo: string | null
+          nome_exemplo: string | null
+          nome_norm: string
+          origem: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          colaborador_id: string
+          confianca?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          motivo?: string | null
+          nome_exemplo?: string | null
+          nome_norm: string
+          origem?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          colaborador_id?: string
+          confianca?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          motivo?: string | null
+          nome_exemplo?: string | null
+          nome_norm?: string
+          origem?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "colaborador_apelidos_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_amendments: {
         Row: {
           contract_id: string
@@ -2299,6 +2349,7 @@ export type Database = {
       }
       frota_abastecimentos: {
         Row: {
+          colaborador_id: string | null
           combustivel: string | null
           contrato_ref: string | null
           created_at: string
@@ -2326,6 +2377,7 @@ export type Database = {
           veiculo_id: string | null
         }
         Insert: {
+          colaborador_id?: string | null
           combustivel?: string | null
           contrato_ref?: string | null
           created_at?: string
@@ -2353,6 +2405,7 @@ export type Database = {
           veiculo_id?: string | null
         }
         Update: {
+          colaborador_id?: string | null
           combustivel?: string | null
           contrato_ref?: string | null
           created_at?: string
@@ -2380,6 +2433,13 @@ export type Database = {
           veiculo_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "frota_abastecimentos_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "frota_abastecimentos_fatura_id_fkey"
             columns: ["fatura_id"]
@@ -3453,7 +3513,9 @@ export type Database = {
           km_abertura: number | null
           km_fechamento: number | null
           lider: string | null
+          lider_id: string | null
           mecanico: string | null
+          mecanico_id: string | null
           numero: number
           observacoes: string | null
           planos: string[]
@@ -3476,7 +3538,9 @@ export type Database = {
           km_abertura?: number | null
           km_fechamento?: number | null
           lider?: string | null
+          lider_id?: string | null
           mecanico?: string | null
+          mecanico_id?: string | null
           numero?: never
           observacoes?: string | null
           planos?: string[]
@@ -3499,7 +3563,9 @@ export type Database = {
           km_abertura?: number | null
           km_fechamento?: number | null
           lider?: string | null
+          lider_id?: string | null
           mecanico?: string | null
+          mecanico_id?: string | null
           numero?: never
           observacoes?: string | null
           planos?: string[]
@@ -3511,6 +3577,20 @@ export type Database = {
           veiculo_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "manut_os_lider_id_fkey"
+            columns: ["lider_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_mecanico_id_fkey"
+            columns: ["mecanico_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "manut_os_veiculo_id_fkey"
             columns: ["veiculo_id"]
@@ -3718,7 +3798,9 @@ export type Database = {
           placa: string
           prioridade: string
           responsavel: string | null
+          responsavel_id: string | null
           solicitante: string | null
+          solicitante_colaborador_id: string | null
           solicitante_nome: string | null
           updated_at: string
           veiculo_id: string
@@ -3740,7 +3822,9 @@ export type Database = {
           placa: string
           prioridade?: string
           responsavel?: string | null
+          responsavel_id?: string | null
           solicitante?: string | null
+          solicitante_colaborador_id?: string | null
           solicitante_nome?: string | null
           updated_at?: string
           veiculo_id: string
@@ -3762,7 +3846,9 @@ export type Database = {
           placa?: string
           prioridade?: string
           responsavel?: string | null
+          responsavel_id?: string | null
           solicitante?: string | null
+          solicitante_colaborador_id?: string | null
           solicitante_nome?: string | null
           updated_at?: string
           veiculo_id?: string
@@ -3787,6 +3873,20 @@ export type Database = {
             columns: ["os_id"]
             isOneToOne: false
             referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_solicitacoes_responsavel_id_fkey"
+            columns: ["responsavel_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_solicitacoes_solicitante_colaborador_id_fkey"
+            columns: ["solicitante_colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
             referencedColumns: ["id"]
           },
           {
@@ -5176,13 +5276,16 @@ export type Database = {
           contract_id: string | null
           cpf: string | null
           created_at: string
+          data_nascimento: string | null
           empresa: string | null
           filial_id: string | null
+          fim_experiencia: string | null
           funcao: string | null
           id: string
           matricula: string | null
           nome: string
           observacoes: string | null
+          responsavel: string | null
           situacao: string | null
           tomador: string | null
           updated_at: string
@@ -5196,13 +5299,16 @@ export type Database = {
           contract_id?: string | null
           cpf?: string | null
           created_at?: string
+          data_nascimento?: string | null
           empresa?: string | null
           filial_id?: string | null
+          fim_experiencia?: string | null
           funcao?: string | null
           id?: string
           matricula?: string | null
           nome: string
           observacoes?: string | null
+          responsavel?: string | null
           situacao?: string | null
           tomador?: string | null
           updated_at?: string
@@ -5216,13 +5322,16 @@ export type Database = {
           contract_id?: string | null
           cpf?: string | null
           created_at?: string
+          data_nascimento?: string | null
           empresa?: string | null
           filial_id?: string | null
+          fim_experiencia?: string | null
           funcao?: string | null
           id?: string
           matricula?: string | null
           nome?: string
           observacoes?: string | null
+          responsavel?: string | null
           situacao?: string | null
           tomador?: string | null
           updated_at?: string
@@ -5673,6 +5782,7 @@ export type Database = {
           label: string
         }[]
       }
+      colaborador_por_nome: { Args: { _nome: string }; Returns: string }
       confirm_complete_measurement_import: {
         Args: { _review_id: string }
         Returns: Json
@@ -5710,6 +5820,7 @@ export type Database = {
       }
       definir_filial_ativa: { Args: { _filial: string }; Returns: string }
       desfazer_correcao_placa: { Args: { _origem: string }; Returns: number }
+      desfazer_vinculo_nome: { Args: { _nome: string }; Returns: number }
       e_motorista: { Args: { _u: string }; Returns: boolean }
       filiais_efetivas: { Args: { _u: string }; Returns: string[] }
       filiais_permitidas: { Args: { _u: string }; Returns: string[] }
@@ -5831,6 +5942,7 @@ export type Database = {
       my_measurement_ids: { Args: never; Returns: string[] }
       my_org_id: { Args: never; Returns: string }
       my_org_ids: { Args: never; Returns: string[] }
+      nome_norm: { Args: { _s: string }; Returns: string }
       placa_norm: { Args: { _p: string }; Returns: string }
       qqp_exec_agg: {
         Args: { _contract: string }
@@ -5899,6 +6011,16 @@ export type Database = {
         }[]
       }
       veiculo_qr_ok: { Args: { _filial: string; _u: string }; Returns: boolean }
+      vincular_nome_colaborador: {
+        Args: {
+          _automatico?: boolean
+          _colaborador: string
+          _confianca?: number
+          _motivo?: string
+          _nome: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role:

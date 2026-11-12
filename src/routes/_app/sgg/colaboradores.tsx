@@ -13,12 +13,15 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { DocumentoDialog, PctBadge, RequisitosLista, useContratos, useSggDocs, type SggDoc } from "@/components/sgg/shared";
 import { avaliar, conformidade, ehPendencia } from "@/lib/sgg-requisitos";
 import { casarTomador, empresaDaAba, lerColaboradores, MODELO_COLUNAS, norm, type ColabImport, type Linha, type Celula } from "@/lib/sgg-import";
 import { hojeIso } from "@/lib/billing-status";
+import { AtividadesColaborador } from "@/components/sgg/AtividadesColaborador";
+import { VincularNomes } from "@/components/sgg/VincularNomes";
 import { useFilial } from "@/hooks/use-filial";
 import type { TablesInsert } from "@/integrations/supabase/types";
 
@@ -36,7 +39,7 @@ export const Route = createFileRoute("/_app/sgg/colaboradores")({
   }),
 });
 
-type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null; empresa: string | null; matricula: string | null; situacao: string | null; tomador: string | null; filial_id: string | null };
+type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null; empresa: string | null; matricula: string | null; situacao: string | null; tomador: string | null; filial_id: string | null; data_nascimento: string | null; fim_experiencia: string | null; responsavel: string | null };
 
 function useColaboradores() {
   return useQuery({
@@ -50,6 +53,19 @@ function useColaboradores() {
 }
 
 function Page() {
+  return (
+    <Tabs defaultValue="cadastro" className="space-y-3">
+      <TabsList className="flex h-auto flex-wrap">
+        <TabsTrigger value="cadastro">Colaboradores</TabsTrigger>
+        <TabsTrigger value="vinculos">Ligar nomes aos colaboradores</TabsTrigger>
+      </TabsList>
+      <TabsContent value="cadastro"><Cadastro /></TabsContent>
+      <TabsContent value="vinculos"><VincularNomes /></TabsContent>
+    </Tabs>
+  );
+}
+
+function Cadastro() {
   const hoje = hojeIso();
   const colabs = useColaboradores();
   const docs = useSggDocs();
@@ -160,11 +176,13 @@ function Page() {
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2">{atual.c.nome} <PctBadge pct={atual.conf.pct} /></SheetTitle>
                 <p className="text-sm text-muted-foreground">
+                  {atual.c.data_nascimento && <>Nascimento {atual.c.data_nascimento.split("-").reverse().join("/")} · </>}{atual.c.fim_experiencia && <>Experiência até {atual.c.fim_experiencia.split("-").reverse().join("/")} · </>}{atual.c.responsavel && <>Responsável {atual.c.responsavel} · </>}
                   {atual.c.empresa && <>{atual.c.empresa} · </>}{atual.c.matricula && <>Matrícula {atual.c.matricula} · </>}{atual.c.situacao && <>{atual.c.situacao} · </>}{atual.c.tomador && <>Tomador {atual.c.tomador} · </>}
                   {atual.c.funcao ?? "Sem função"} · CPF {atual.c.cpf ?? "—"} · CNH {atual.c.cnh_numero ?? "—"} {atual.c.cnh_categoria && `cat. ${atual.c.cnh_categoria}`}{atual.c.cnh_ear && " EAR"}
                 </p>
                 <div><Button size="sm" variant="outline" onClick={() => setEditar(atual.c)}><Pencil className="mr-1 h-3.5 w-3.5" />Editar dados</Button></div>
               </SheetHeader>
+              <div className="mt-4"><AtividadesColaborador colaboradorId={atual.c.id} /></div>
               <div className="mt-4"><RequisitosLista itens={atual.itens} onAdicionar={(t) => setDoc({ tipo: t })} historico={atual.lista} /></div>
             </>
           )}
@@ -187,6 +205,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
     nome: colab?.nome ?? "", cpf: colab?.cpf ?? "", funcao: colab?.funcao ?? "Motorista", contract_id: colab?.contract_id ?? "nenhum",
     admissao: colab?.admissao ?? "", cnh_numero: colab?.cnh_numero ?? "", cnh_categoria: colab?.cnh_categoria ?? "", cnh_ear: colab?.cnh_ear ?? false, ativo: colab?.ativo ?? true,
     empresa: colab?.empresa ?? "", matricula: colab?.matricula ?? "", situacao: colab?.situacao ?? "", tomador: colab?.tomador ?? "",
+    data_nascimento: colab?.data_nascimento ?? "", fim_experiencia: colab?.fim_experiencia ?? "", responsavel: colab?.responsavel ?? "",
   });
   const [salvando, setSalvando] = useState(false);
   const set = (k: keyof typeof f, v: string | boolean) => setF((o) => ({ ...o, [k]: v }));
@@ -201,6 +220,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
       admissao: f.admissao || null, cnh_numero: f.cnh_numero || null, cnh_categoria: f.cnh_categoria.toUpperCase() || null, cnh_ear: f.cnh_ear, ativo: f.ativo,
       ...(f.filial_id ? { filial_id: f.filial_id } : {}),
       empresa: f.empresa || null, matricula: f.matricula || null, situacao: f.situacao || null, tomador: f.tomador || null,
+      data_nascimento: f.data_nascimento || null, fim_experiencia: f.fim_experiencia || null, responsavel: f.responsavel || null,
     };
     const { error } = colab ? await supabase.from("sgg_colaboradores").update(row).eq("id", colab.id) : await supabase.from("sgg_colaboradores").insert(row);
     setSalvando(false);
@@ -238,6 +258,9 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
             </Select>
           </div>
           <div className="grid gap-1.5"><Label>Admissão</Label><Input type="date" value={f.admissao} onChange={(e) => set("admissao", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Nascimento</Label><Input type="date" value={f.data_nascimento} onChange={(e) => set("data_nascimento", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Fim da experiência</Label><Input type="date" value={f.fim_experiencia} onChange={(e) => set("fim_experiencia", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>Responsável</Label><Input value={f.responsavel} onChange={(e) => set("responsavel", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Nº CNH</Label><Input value={f.cnh_numero} onChange={(e) => set("cnh_numero", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Categoria CNH</Label><Input value={f.cnh_categoria} onChange={(e) => set("cnh_categoria", e.target.value)} placeholder="D" /></div>
           <div className="flex items-end gap-4 pb-2">
@@ -343,6 +366,7 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
         if (c.cod_sap) porRef.set(norm(c.cod_sap), c.id);
       }
       const porCpf = new Map(existentes.filter((e) => e.cpf).map((e) => [e.cpf!, e.id]));
+      const filialAtual = new Map(existentes.map((e) => [e.id, e.filial_id]));
       const porNome = new Map(existentes.map((e) => [norm(e.nome), e.id]));
       const { data: docsAtuais } = await supabase.from("sgg_documentos").select("colaborador_id,tipo,emissao,validade").eq("escopo", "colaborador");
       const ja = new Set((docsAtuais ?? []).map((d) => `${d.colaborador_id}|${d.tipo}|${d.emissao}|${d.validade}`));
@@ -361,10 +385,13 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
         else if (c.contrato || c.tomador) semContrato++;
         // Só grava o que veio na planilha — não apaga CNH/contrato preenchidos à mão.
         const cheio = { nome: c.nome, cpf: c.cpf, funcao: c.funcao, admissao: c.admissao, cnh_numero: c.cnh_numero, cnh_categoria: c.cnh_categoria,
-          empresa: c.empresa, matricula: c.matricula, situacao: c.situacao, tomador: c.tomador, contract_id, filial_id: filialDe(c.empresa) };
+          empresa: c.empresa, matricula: c.matricula, situacao: c.situacao, tomador: c.tomador, contract_id, filial_id: filialDe(c.empresa),
+          data_nascimento: c.data_nascimento, fim_experiencia: c.fim_experiencia, responsavel: c.responsavel };
         const row = { ...Object.fromEntries(Object.entries(cheio).filter(([, v]) => v != null && v !== "")), ...(c.cnh_ear ? { cnh_ear: true } : {}), ativo: c.ativo } as TablesInsert<"sgg_colaboradores">;
         let id = (c.cpf && porCpf.get(c.cpf)) || porNome.get(norm(c.nome)) || null;
         if (id) {
+          // Quem já tem filial continua nela (troca de filial é feita no cadastro).
+          if (filialAtual.get(id)) delete (row as Record<string, unknown>).filial_id;
           const { error } = await supabase.from("sgg_colaboradores").update(row).eq("id", id);
           if (error) throw error;
           atualizados++;
@@ -407,7 +434,7 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
         <DialogHeader><DialogTitle>Importar colaboradores por planilha</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground">
-            Colunas aceitas: Nome, CPF, Função/Cargo, Matrícula, Situação, Empresa, Tomador, Contrato, Admissão, CNH, Categoria CNH, EAR, Validade CNH e as datas de ASO, toxicológico, curso coletivo, direção defensiva, NR 06, primeiros socorros e integração.
+            Colunas aceitas: Nome, CPF, Função/Cargo, Matrícula, Situação, Empresa, Tomador, Data nascimento, Venc. prorrogação (fim da experiência), Responsável, Contrato, Admissão, CNH, Categoria CNH, EAR, Validade CNH e as datas de ASO, toxicológico, curso coletivo, direção defensiva, NR 06, primeiros socorros e integração.
             Coluna com "Validade"/"Vencimento" é lida como validade; as demais como data de realização (a validade é calculada). Quem já existe (mesmo CPF ou nome) é atualizado.
           </p>
           <div className="flex flex-wrap gap-2">
