@@ -37,7 +37,8 @@ export async function anexarPdfs(
         let ty = topo - 15;
         for (const t of capa.totais) {
           pg.drawText(t.rotulo, { x: 62, y: ty, size: 9.5, font: fonte, color: rgb(0.25, 0.28, 0.4) });
-          pg.drawText(t.valor, { x: 62, y: ty, size: 9.5, font: negrito, color: rgb(0.1, 0.15, 0.35), maxWidth: w - 124, align: "right" });
+          const larg = negrito.widthOfTextAtSize(t.valor, 9.5);
+          pg.drawText(t.valor, { x: w - 62 - larg, y: ty, size: 9.5, font: negrito, color: rgb(0.1, 0.15, 0.35) });
           ty -= 15;
         }
         y = topo - alt - 20;
