@@ -23,10 +23,12 @@ function useFechamentosDoMes(mes: string) {
     queryKey: ["relatorio-veiculo-faturas", mes],
     queryFn: async () => {
       const ini = `${mes}-01`, fim = fimDoMes(mes);
-      const [{ data: fats, error }, { data: postos, error: e2 }] = await Promise.all([
+      const [{ data: fats, error }, { data: postos, error: e2 }, { data: corr }] = await Promise.all([
         supabase.from("frota_faturas_posto").select("id,posto_id,emitente_nome,periodo_inicio,periodo_fim,total_valor,nota_fiscal").lte("periodo_inicio", fim).gte("periodo_fim", ini),
         supabase.from("frota_postos").select("id,nome,fornecedor"),
+        supabase.from("frota_placa_correcoes").select("placa_origem,placa_correta").eq("rejeitada", false),
       ]);
+      const correcoes = new Map((corr ?? []).map((c) => [c.placa_origem, c.placa_correta]));
       if (error) throw error;
       if (e2) throw e2;
       const pm = new Map((postos ?? []).map((p) => [p.id, p]));
@@ -47,7 +49,7 @@ function useFechamentosDoMes(mes: string) {
           if (!data || data.length < 1000) break;
         }
       }
-      return { faturas, itens };
+      return { faturas, itens, correcoes };
     },
   });
 }
@@ -65,19 +67,20 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
   const contratos = useContratos();
   const { ativa } = useFilial();
   const [busca, setBusca] = useState("");
-  const [so, setSo] = useState<"todos" | "divergencias">("todos");
+  const [so, setSo] = useState<"todos" | "divergencias" | "km">("todos");
   const [gerando, setGerando] = useState<string | null>(null);
   const veic = useMemo(() => new Map(veiculos.map((v) => [v.id, v])), [veiculos]);
 
   const linhas = useMemo(() => {
-    const base = relatorioMensalVeiculos(mes, abast.map((a) => ({ ...a, litros: Number(a.litros), valor_total: Number(a.valor_total) })), fech.data?.faturas ?? [], fech.data?.itens ?? []);
+    const base = relatorioMensalVeiculos(mes, abast.map((a) => ({ ...a, litros: Number(a.litros), valor_total: Number(a.valor_total) })), fech.data?.faturas ?? [], fech.data?.itens ?? [],
+      { correcoes: fech.data?.correcoes, placaDoVeiculo: new Map(veiculos.map((v) => [v.id, v.placa])) });
     return base.map((l) => {
       const v = l.veiculo_id ? veic.get(l.veiculo_id) : undefined;
       return { ...l, modelo: v?.modelo ?? null, contrato: v?.contract_id ? contratos.data?.get(v.contract_id) ?? null : null };
     });
-  }, [mes, abast, fech.data, veic, contratos.data]);
+  }, [mes, abast, fech.data, veic, veiculos, contratos.data]);
   const visiveis = linhas.filter((l) => (!busca || buscaTemPlaca(l.placa, busca) || (l.modelo ?? "").toLowerCase().includes(busca.toLowerCase()))
-    && (so === "todos" || l.situacao === "divergente" || l.situacao === "so_posto" || l.situacao === "so_sistema"));
+    && (so === "todos" || (so === "km" ? l.kmAConferir : l.situacao === "divergente" || l.situacao === "so_posto" || l.situacao === "so_sistema")));
   const t = totaisRelatorioVeiculos(linhas);
 
   const exportar = async (tipo: "pdf" | "xlsx") => {
@@ -117,6 +120,7 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
         <Input className="w-56" placeholder="Buscar placa ou modelo" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <Button size="sm" variant={so === "todos" ? "default" : "outline"} onClick={() => setSo("todos")}>Todos</Button>
         <Button size="sm" variant={so === "divergencias" ? "default" : "outline"} onClick={() => setSo("divergencias")}>Só diferenças com o posto</Button>
+        <Button size="sm" variant={so === "km" ? "default" : "outline"} onClick={() => setSo("km")}>Hodômetro a conferir ({t.kmAConferir})</Button>
         <div className="ml-auto flex gap-2">
           <Button size="sm" variant="outline" disabled={!!gerando || !visiveis.length} onClick={() => exportar("pdf")}><FileText className="mr-1 h-4 w-4" />{gerando === "pdf" ? "Gerando…" : "PDF"}</Button>
           <Button size="sm" variant="outline" disabled={!!gerando || !visiveis.length} onClick={() => exportar("xlsx")}><FileSpreadsheet className="mr-1 h-4 w-4" />{gerando === "xlsx" ? "Gerando…" : "Excel"}</Button>
@@ -137,7 +141,10 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
                 <TableCell className="text-xs">{l.modelo ?? "—"}</TableCell>
                 <TableCell className="text-right text-xs">{l.kmInicial == null ? "—" : num(l.kmInicial)}</TableCell>
                 <TableCell className="text-right text-xs">{l.kmFinal == null ? "—" : num(l.kmFinal)}</TableCell>
-                <TableCell className="text-right text-xs font-semibold">{l.kmRodado == null ? "—" : num(l.kmRodado)}</TableCell>
+                <TableCell className="text-right text-xs font-semibold">
+                  {l.kmRodado == null ? "—" : num(l.kmRodado)}
+                  {l.kmAConferir && <div className="text-[10px] font-normal text-destructive">km a conferir{l.kmDescartados ? ` (${l.kmDescartados} leitura${l.kmDescartados > 1 ? "s" : ""} fora)` : ""}</div>}
+                </TableCell>
                 <TableCell className="text-right text-xs">{num(l.litros, 1)}</TableCell>
                 <TableCell className="text-right text-xs">{brl(l.valor)}</TableCell>
                 <TableCell className="text-right text-xs">{l.kml == null ? "—" : num(l.kml, 2)}</TableCell>
@@ -151,7 +158,7 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
             {!visiveis.length && <TableRow><TableCell colSpan={13} className="text-sm text-muted-foreground">Nenhum veículo com abastecimento neste mês.</TableCell></TableRow>}
           </TableBody>
         </Table>
-        <p className="mt-2 text-xs text-muted-foreground">Km rodados = último km do mês menos o último km do mês anterior (sem ele, o primeiro do mês). ARLA e aditivos entram no custo, não nos litros nem no km/l. "Sistema no posto" soma só os lançamentos do mesmo posto e dentro do período da nota.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Km rodados = último km do mês menos o último km do mês anterior (sem ele, o primeiro do mês). Leituras de hodômetro muito fora da sequência (provável digitação) são descartadas e marcadas "km a conferir". ARLA e aditivos entram no custo, não nos litros nem no km/l. "Sistema no posto" soma só os lançamentos do mesmo posto e dentro do período da nota.</p>
       </Card>
     </div>
   );
