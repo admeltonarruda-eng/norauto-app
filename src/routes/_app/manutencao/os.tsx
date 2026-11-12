@@ -107,7 +107,8 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const [novoServ, setNovoServ] = useState("");
   const [gerando, setGerando] = useState(false);
   const anexos = useAnexosOs(os?.id);
-  useEffect(() => { setNovoServ(""); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" });   // Só ao trocar de O.S.: atualizações da lista não apagam o que está sendo digitado.
+  useEffect(() => { setNovoServ(""); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" });
+  // Só ao trocar de O.S.: atualizações da lista não apagam o que está sendo digitado.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [os?.id]);
   if (!os) return null;
