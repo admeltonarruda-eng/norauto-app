@@ -100,3 +100,27 @@ export function mesmoConteudo(a: Comparavel, b: Partial<Record<keyof Comparavel,
   return k.every((c) => (a[c] ?? null) === (b[c] ?? null))
     && Math.abs(a.litros - Number(b.litros ?? 0)) < 0.005 && Math.abs(a.valor_total - Number(b.valor_total ?? 0)) < 0.005;
 }
+
+/** Aba extra da mesma planilha (BASE_ABASTECIMENTO EXPORTAÇÃO): os lançamentos dela recebem este prefixo na chave. */
+export const PREFIXO_ABA_EXTRA = "EXP|";
+
+/** Mesmo abastecimento visto por duas abas/fontes: mesma placa, dia, litros e valor — o km é ignorado,
+ *  pois uma cópia da aba pode trazer o hodômetro deslocado e isso não pode virar um segundo lançamento. */
+export function chaveSemKm(placa: unknown, data: string, litros: number, valor: number): string {
+  return `${placaNorm(placa)}|${data}|${Number(litros).toFixed(2)}|${Number(valor).toFixed(2)}`;
+}
+
+/** Linhas da aba extra que ainda não existem: descarta as que já estão na aba principal ou em qualquer outra fonte do sistema
+ *  (pela chaveSemKm). As que sobram recebem a chave com PREFIXO_ABA_EXTRA. */
+export function linhasSoNaAbaExtra(principal: LinhaPlanilha[], extra: LinhaPlanilha[], outrasFontes: Set<string>): { novas: LinhaPlanilha[]; jaLancadas: number } {
+  const vistas = new Set([...outrasFontes, ...principal.map((l) => chaveSemKm(l.placa, l.data, l.litros, l.valor_total))]);
+  const novas: LinhaPlanilha[] = [];
+  let jaLancadas = 0;
+  for (const l of extra) {
+    const k = chaveSemKm(l.placa, l.data, l.litros, l.valor_total);
+    if (vistas.has(k)) { jaLancadas++; continue; }
+    vistas.add(k);
+    novas.push({ ...l, chave: `${PREFIXO_ABA_EXTRA}${l.chave}` });
+  }
+  return { novas, jaLancadas };
+}
