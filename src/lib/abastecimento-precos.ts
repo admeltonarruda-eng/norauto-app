@@ -188,7 +188,7 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
     }
     // 6) Preço de outro produto do mesmo posto (ex.: Arla lançado como Diesel).
     const outros = ["Arla 32", "Diesel S10", "Gasolina comum", "Etanol"].filter((x) => x !== prod);
-    const troca = outros.map((x) => ({ x, r: precoReferencia(refs, x, a.posto) })).find(({ r }) => r && Math.abs(p - r) / r <= 0.1 && refs.posto.has(`${outrosKey(r, refs, a.posto)}`));
+    const troca = outros.map((x) => ({ x, r: refs.posto.get(`${x}|${postoKey(a.posto)}`) ?? null })).find(({ r }) => r != null && Math.abs(p - r) / r <= 0.1);
     if (troca && !semProduto) {
       const nome = troca.x === "Arla 32" ? "ARLA" : troca.x === "Diesel S10" ? "DIESEL" : troca.x === "Etanol" ? "ETANOL" : "GASOLINA";
       out.push(achado("produto_trocado", "media", `${pBR(p)}/L como ${a.combustivel}`, `${pBR(p)}/L é o preço de ${troca.x} neste posto (${pBR(troca.r!)}/L). Provável produto trocado.`, { combustivel: nome }));
@@ -216,12 +216,6 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
       `${prod}: preço possível entre ${pBR(min)} e ${pBR(max)}/L. ${ref ? `Mantendo o valor em R$, os litros pelo preço de referência do posto (${pBR(ref)}/L) seriam ${lBR(r2(v / ref))}` : "Sem preço de referência"} — conferir litros e valor no cupom.`, sug));
   }
   return out;
-}
-
-// O produto trocado só vale com preço do próprio posto (não a média geral).
-function outrosKey(r: number, refs: Referencias, posto: string | null | undefined): string {
-  for (const [k, v] of refs.posto) if (v === r && k.endsWith(`|${postoKey(posto)}`)) return k;
-  return "";
 }
 
 /** Achados que o sistema corrige sozinho (alta confiança, só litros/produto). */
