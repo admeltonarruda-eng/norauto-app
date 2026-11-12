@@ -211,6 +211,13 @@
       "when": 1794508665710,
       "tag": "0029_combustivel_nfe",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794509045160,
+      "tag": "0030_combustivel_nfe_arquivos_por_filial",
+      "breakpoints": true
     }
   ]
 }
