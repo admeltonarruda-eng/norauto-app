@@ -351,7 +351,7 @@ function OrdemCompra({ os, itens, orcs, fechada, onChange }: { os: OsRef; itens:
     setNovo({ ...novo, codigo: "", descricao: "", quantidade: "1", valor: "" });
     onChange();
   };
-  const atualizar = async (id: string, p: Partial<CompraItemRow>) => {
+  const atualizar = async (id: string, p: { tipo?: TipoItemCompra; codigo?: string | null; descricao?: string; quantidade?: number; unidade?: string; valor_unitario?: number }) => {
     const { error } = await supabase.from("manut_os_compra_itens").update(p).eq("id", id);
     if (error) toast.error(error.message); else onChange();
   };
@@ -473,7 +473,7 @@ function FotosAntesDepois({ os, itens, fotos, fechada, onChange }: { os: OsRef; 
                 <div className="flex flex-wrap gap-2">
                   {fotos.filter((f) => (f.compra_item_id ?? "geral") === g && f.momento === m).map((f) => (
                     <figure key={f.id} className="relative w-32">
-                      {urls.data?.get(f.arquivo_path) ? <a href={urls.data.get(f.arquivo_path)} target="_blank" rel="noopener noreferrer"><img src={urls.data.get(f.arquivo_path)} alt={f.legenda ?? `Foto ${m}`} className="h-24 w-32 rounded object-cover" /></a> : <div className="h-24 w-32 animate-pulse rounded bg-muted" />}
+                      {urls.data?.get(f.arquivo_path) ? <a href={urls.data.get(f.arquivo_path) ?? undefined} target="_blank" rel="noopener noreferrer"><img src={urls.data.get(f.arquivo_path) ?? undefined} alt={f.legenda ?? `Foto ${m}`} className="h-24 w-32 rounded object-cover" /></a> : <div className="h-24 w-32 animate-pulse rounded bg-muted" />}
                       {f.legenda && <figcaption className="line-clamp-2 text-[10px] text-muted-foreground">{f.legenda}</figcaption>}
                       {!fechada && <Button size="icon" variant="secondary" className="absolute right-1 top-1 h-6 w-6 print:hidden" onClick={() => remover(f)}><Trash2 className="h-3 w-3" /></Button>}
                     </figure>

@@ -33,7 +33,7 @@ export function menorOrcamento<T extends Pick<OrcamentoOs, "valor_total">>(orcs:
   return orcs.reduce<T | null>((m, o) => (m == null || num(o.valor_total) < num(m.valor_total) ? o : m), null);
 }
 
-export function situacaoCotacao(orcs: Pick<OrcamentoOs, "valor_total" | "escolhido">[]) {
+export function situacaoCotacao<T extends Pick<OrcamentoOs, "valor_total" | "escolhido">>(orcs: T[]) {
   const qtd = orcs.length;
   return { qtd, faltam: Math.max(0, MIN_ORCAMENTOS - qtd), podeEscolher: qtd >= MIN_ORCAMENTOS, escolhido: orcs.find((o) => o.escolhido) ?? null };
 }
