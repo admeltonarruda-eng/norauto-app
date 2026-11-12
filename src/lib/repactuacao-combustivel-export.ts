@@ -1,7 +1,7 @@
 // PDF e Excel da Repactuação Contratual de Combustível (gerados no navegador). Cálculos só em repactuacao-combustivel.
 import { MOTIVO_LABEL, COMPARACAO_LABEL, type Atribuicao, type Comparacao, type ContratoRepac, type LinhaMes, type LinhaPreco, type LinhaVeiculoRepac, type Memoria, type Soma, type ItemRepactuado } from "./repactuacao-combustivel";
 import { produtoPreco } from "./preco-medio";
-import { formatarCnpj, periodoPresumido, type AnaliseNotas, type NotaNfe } from "./nfe-combustivel";
+import { formatarCnpj, periodoPresumido, totaisNotas, type AnaliseNotas, type NotaNfe } from "./nfe-combustivel";
 
 export type DadosRepactuacao = {
   contrato: ContratoRepac & { empresa_norauto?: string | null; objeto?: string | null };
@@ -102,7 +102,8 @@ export async function gerarPdfRepactuacao(d: DadosRepactuacao): Promise<Blob> {
 
   if (nt && nt.notas.length) {
     titulo(`5. Notas fiscais de combustível do período e aumento do ${d.produto}`);
-    paragrafo(`${nt.validas.length} nota(s) válida(s), total ${brl(nt.valorTotal)}${nt.soDoContrato ? ", dos postos onde o contrato abasteceu" : ""}. Quinzena coberta: nota emitida até o dia 10 = 2ª quinzena do mês anterior; depois do dia 10 = 1ª quinzena do mês. "No sistema" = abastecimentos lançados no mesmo posto na quinzena (todos os contratos).`);
+    const tt = totaisNotas(nt.validas);
+    paragrafo(`${nt.validas.length} nota(s) válida(s): somatório de ${n(tt.litros, 2)} litros, média do litro ${tt.precoMedio == null ? "—" : `R$ ${n(tt.precoMedio, 4)}`}, valor total ${brl(tt.valorNotas)}${nt.soDoContrato ? ", dos postos onde o contrato abasteceu" : ""}. Quinzena coberta: nota emitida até o dia 10 = 2ª quinzena do mês anterior; depois do dia 10 = 1ª quinzena do mês. "No sistema" = abastecimentos lançados no mesmo posto na quinzena (todos os contratos).`);
     if (resumoNf) paragrafo(`Pelas notas fiscais, o ${d.produto} passou de R$ ${n(resumoNf.inicial.preco, 4)} (NF ${resumoNf.inicial.nota.numero}, ${dataBr(resumoNf.inicial.nota.emissao)}) para R$ ${n(resumoNf.final.preco, 4)} (NF ${resumoNf.final.nota.numero}, ${dataBr(resumoNf.final.nota.emissao)}): aumento de ${pctS(resumoNf.aumento)}. O maior preço foi R$ ${n(resumoNf.maior.preco, 4)} (NF ${resumoNf.maior.nota.numero}), ${pctS(resumoNf.aumentoAteMaior)} sobre a primeira nota.`);
     for (const a of nt.anuladas) paragrafo(`NF ${a.nota.numero} (${brl(a.nota.valor_total)}) foi anulada pela nota de estorno ${a.estornoPor.numero} e não entra na soma nem no aumento.`);
     const evo = new Map(nt.evolucao.flatMap((e) => e.linhas.map((l) => [l.nota.chave, l] as const)));
@@ -220,11 +221,15 @@ export async function gerarExcelRepactuacao(d: DadosRepactuacao): Promise<Blob> 
       r.getCell(7).numFmt = "#,##0.000"; r.getCell(8).numFmt = "#,##0.0000"; r.getCell(9).numFmt = "#,##0.00";
     }
     const rn = nt.principal?.resumo;
-    if (rn) {
-      const base = 4 + linhasRes.length + 2 + d.aplicacao.linhas.length + 4;
-      ([[`Aumento do ${d.produto} pelas notas (NF ${rn.inicial.nota.numero} → NF ${rn.final.nota.numero})`, rn.aumento], [`Aumento até o maior preço (NF ${rn.maior.nota.numero})`, rn.aumentoAteMaior], ["Total das notas válidas (R$)", nt.valorTotal]] as [string, number][])
-        .forEach(([a, b], i) => { const r = res.getRow(base + i); r.getCell(1).value = a; r.getCell(2).value = b; r.getCell(2).numFmt = i < 2 ? "0.00%" : "#,##0.00"; });
-    }
+    const tt = totaisNotas(nt.validas);
+    const base = 4 + linhasRes.length + 2 + d.aplicacao.linhas.length + 4;
+    const linhasNf: [string, number | null, string][] = [
+      ["Somatório de litros das notas (L)", tt.litros, "#,##0.00"],
+      ["Média do litro das notas (R$/L)", tt.precoMedio, "#,##0.000"],
+      ["Valor total das notas válidas (R$)", tt.valorNotas, "#,##0.00"],
+      ...(rn ? [[`Aumento do ${d.produto} pelas notas (NF ${rn.inicial.nota.numero} → NF ${rn.final.nota.numero})`, rn.aumento, "0.00%"] as [string, number, string], [`Aumento até o maior preço (NF ${rn.maior.nota.numero})`, rn.aumentoAteMaior, "0.00%"] as [string, number, string]] : []),
+    ];
+    linhasNf.forEach(([a, b, f], i) => { const r = res.getRow(base + i); r.getCell(1).value = a; r.getCell(2).value = b; r.getCell(2).numFmt = f; });
   }
   if (d.ordens?.length) {
     const ws = wb.addWorksheet("O.S. do contrato", { views: [{ state: "frozen", ySplit: 1 }] });

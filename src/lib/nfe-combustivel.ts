@@ -142,6 +142,19 @@ function deslocarQuinzena(p: { inicio: string; fim: string }, passo: number) {
   return q === 0 ? { inicio: `${a}-${mm}-01`, fim: `${a}-${mm}-15` } : { inicio: `${a}-${mm}-16`, fim: `${a}-${mm}-${ultimoDia(a, m)}` };
 }
 
+/** Produtos cobrados por litro na DANFE do posto (o que entra na soma de litros e no preço médio do litro). */
+export const COMBUSTIVEIS_LITRO = new Set(["Diesel S10", "Diesel S500", "Gasolina comum", "Gasolina aditivada", "Etanol", "Arla 32"]);
+export type TotaisNotas = { litros: number; valor: number; precoMedio: number | null; valorNotas: number };
+/**
+ * Somatório das notas: litros dos itens cobrados por litro, valor desses itens, preço médio do litro
+ * (valor ÷ litros) e valor total das notas. Itens avulsos (aditivos, filtros, serviços) não entram nos litros.
+ */
+export function totaisNotas(notas: NotaNfe[]): TotaisNotas {
+  let litros = 0, valor = 0;
+  for (const n of notas) for (const it of n.itens) if (COMBUSTIVEIS_LITRO.has(it.produto) && it.quantidade > 0) { litros += it.quantidade; valor += it.total; }
+  return { litros: r2(litros), valor: r2(valor), precoMedio: litros > 0 ? r4(valor / litros) : null, valorNotas: r2(notas.reduce((s, n) => s + n.valor_total, 0)) };
+}
+
 /** Preço médio do produto na nota (só itens a granel/litro: preço unitário abaixo de R$ 50). */
 export function precoNaNota(n: NotaNfe, produto: string): { preco: number | null; quantidade: number; valor: number } {
   let q = 0, v = 0;
