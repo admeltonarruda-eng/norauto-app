@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { analisarInconsistencias, confiabilidade } from "./inconsistencias";
 
-const V = { id: "v1", placa: "ABC1D23", ativo: true, filial_id: "f1", km_atual: 11000, modelo: "Hilux", contract_id: "c1", chassi: "X", renavam: "Y" };
+const V = { id: "v1", placa: "ABC1D23", ativo: true, filial_id: "f1", km_atual: 200000, modelo: "Hilux", contract_id: "c1", chassi: "X", renavam: "Y" };
 let n = 0;
 const A = (data, km, litros, extra = {}) => ({ id: `a${++n}`, veiculo_id: "v1", placa: "ABC1D23", data, km, litros, valor_total: litros * 6.5, combustivel: "DIESEL", posto: "POSTO A", ...extra });
 // Padrão: 500 km a cada abastecimento de 50 L = 10 km/l.
