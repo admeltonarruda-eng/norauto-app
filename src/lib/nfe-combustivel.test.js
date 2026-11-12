@@ -62,3 +62,15 @@ describe("conferência com o sistema", () => {
     expect(c.quinzenaQueBate).toMatchObject({ inicio: "2026-10-01", fim: "2026-10-15" });
   });
 });
+
+describe("notas do período da repactuação", () => {
+  test("entram só as notas cuja quinzena cai nos 12 meses e do posto onde o contrato abasteceu", async () => {
+    const { analisarNotasPeriodo } = await import("./nfe-combustivel");
+    const outroPosto = { ...n10489.nota, chave: "1".repeat(44), emitente_cnpj: "11111111000111", emitente_nome: "POSTO ALIANÇA" };
+    const a = analisarNotasPeriodo({ notas: [n10489.nota, n11614.nota, outroPosto], lancs: [], periodo: { inicio: "2025-12-01", fim: "2026-11-30" }, postosDoContrato: ["POSTO CABANO"], produto: "Diesel S10" });
+    expect(a.notas.map((n) => n.numero)).toEqual([11614]);
+    const b = analisarNotasPeriodo({ notas: [n10489.nota, n11614.nota, outroPosto], lancs: [], periodo: { inicio: "2025-11-01", fim: "2026-11-30" }, postosDoContrato: ["POSTO CABANO"], produto: "Diesel S10" });
+    expect(b.validas.map((n) => n.numero)).toEqual([10489, 11614]);
+    expect(b.principal.resumo.aumento).toBeCloseTo(0.230159, 5);
+  });
+});

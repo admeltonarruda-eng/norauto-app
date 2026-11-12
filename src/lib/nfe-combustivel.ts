@@ -208,3 +208,33 @@ export function conferirNotas(validas: NotaNfe[], lancs: LancNfe[]): Conferencia
     return { nota, periodo, sistema, diferenca, diferencaPct, situacao, quinzenaQueBate };
   });
 }
+
+export type NotaSalva = NotaNfe & { id: string; arquivo_path: string | null; arquivo_nome: string | null };
+export type EvolucaoPosto = { emitente: string; cnpj: string; linhas: LinhaEvolucao[]; resumo: ReturnType<typeof resumoAumento> };
+export type AnaliseNotas<T extends NotaNfe = NotaNfe> = {
+  notas: T[]; validas: T[]; anuladas: { nota: T; estornoPor: T }[]; estornos: T[];
+  soDoContrato: boolean; evolucao: EvolucaoPosto[]; principal: EvolucaoPosto | null;
+  conferencias: ConferenciaNfe[]; valorTotal: number;
+};
+
+/**
+ * Notas cuja quinzena coberta cai no período do relatório. Por padrão só as dos postos onde o contrato abasteceu
+ * (se nenhuma bater, todas). Aumento de preço é calculado por posto; o principal é o posto com mais notas.
+ */
+export function analisarNotasPeriodo<T extends NotaNfe>(args: {
+  notas: T[]; lancs: LancNfe[]; periodo: { inicio: string; fim: string }; postosDoContrato: (string | null)[]; produto: string; todas?: boolean;
+}): AnaliseNotas<T> {
+  const doPeriodo = args.notas.filter((n) => { const p = periodoPresumido(n.emissao); return p.fim >= args.periodo.inicio && p.inicio <= args.periodo.fim; });
+  const doContrato = doPeriodo.filter((n) => args.postosDoContrato.some((p) => mesmoPosto(p, n.emitente_nome)));
+  const soDoContrato = !args.todas && doContrato.length > 0;
+  const notas = soDoContrato ? doContrato : doPeriodo;
+  const { validas, anuladas, estornos } = notasValidas(notas);
+  const grupos = new Map<string, T[]>();
+  for (const n of validas) grupos.set(n.emitente_cnpj, [...(grupos.get(n.emitente_cnpj) ?? []), n]);
+  const evolucao = [...grupos.values()].map((ns) => { const linhas = evolucaoPrecos(ns, args.produto); return { emitente: ns[0].emitente_nome ?? formatarCnpj(ns[0].emitente_cnpj), cnpj: ns[0].emitente_cnpj, linhas, resumo: resumoAumento(linhas) }; })
+    .sort((a, b) => b.linhas.length - a.linhas.length);
+  return {
+    notas, validas, anuladas, estornos, soDoContrato, evolucao, principal: evolucao.find((e) => e.resumo) ?? null,
+    conferencias: conferirNotas(validas, args.lancs), valorTotal: r2(validas.reduce((s, n) => s + n.valor_total, 0)),
+  };
+}
