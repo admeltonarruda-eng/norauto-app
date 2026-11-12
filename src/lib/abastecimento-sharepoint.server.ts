@@ -16,7 +16,7 @@ const BLOCO = 10000;
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
   status: "ok" | "erro" | "ignorado"; linhas_lidas: number; inseridos: number; atualizados: number; sem_mudanca: number;
-  ignorados: number; fora_da_planilha: number; sem_veiculo: number; placas_corrigidas?: number; erro?: string;
+  ignorados: number; fora_da_planilha: number; sem_veiculo: number; placas_corrigidas?: number; precos_corrigidos?: number; erro?: string;
 };
 
 async function graph<T>(path: string): Promise<T> {
@@ -85,6 +85,20 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       if (error) throw new Error(`Falha ao ler correções de placa: ${error.message}`);
       (data ?? []).forEach((c) => correcoes.set(c.placa_origem, c.placa_correta));
     }
+    // Correções de litros/valor/produto feitas no sistema (revisão de preços): valem enquanto a planilha mantiver o valor original.
+    const ajustes = new Map<string, { id: string; excluido: boolean; lo: number; vo: number; co: string | null; ln: number | null; vn: number | null; cn: string | null }>();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from("frota_abastecimento_ajustes")
+        .select("id,origem_id,excluido,litros_orig,valor_orig,combustivel_orig,litros_novo,valor_novo,combustivel_novo")
+        .eq("status", "aplicada").eq("origem", ORIGEM_PLANILHA).order("id").range(from, from + 999);
+      if (error) throw new Error(`Falha ao ler correções de abastecimento: ${error.message}`);
+      (data ?? []).forEach((a) => a.origem_id && ajustes.set(a.origem_id, {
+        id: a.id, excluido: a.excluido, lo: Number(a.litros_orig), vo: Number(a.valor_orig), co: a.combustivel_orig,
+        ln: a.litros_novo == null ? null : Number(a.litros_novo), vn: a.valor_novo == null ? null : Number(a.valor_novo), cn: a.combustivel_novo,
+      }));
+      if (!data || data.length < 1000) break;
+    }
+    const superadas: string[] = [];
     const existentes = new Map<string, Record<string, unknown>>();
     for (let from = 0; ; from += 1000) {
       const { data, error } = await db.from("frota_abastecimentos")
@@ -121,6 +135,13 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     for (const l0 of linhas) {
       const l = { ...l0, placa: placaCorrigida(l0.placa, correcoes) };
       chaves.add(l.chave);
+      const aj = ajustes.get(l.chave);
+      if (aj) {
+        const original = Math.abs(l.litros - aj.lo) < 0.005 && Math.abs(l.valor_total - aj.vo) < 0.005 && (l.combustivel ?? null) === (aj.co ?? null);
+        if (!original) superadas.push(aj.id); // a planilha foi corrigida na origem: vale a planilha
+        else if (aj.excluido) { res.sem_mudanca++; continue; } // repetido excluído na revisão: não volta
+        else { l.litros = aj.ln ?? l.litros; l.valor_total = aj.vn ?? l.valor_total; l.combustivel = aj.cn ?? l.combustivel; }
+      }
       const v = veiculos.get(placaNorm(l.placa)) ?? null;
       if (!v && !(correcoes.has(l.placa) && correcoes.get(l.placa) === null)) res.sem_veiculo++;
       if (v && l.km != null && l.km > v.km_atual && l.km > (kmMax.get(v.id) ?? 0)) kmMax.set(v.id, l.km);
@@ -157,6 +178,9 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       const { error } = await db.from("frota_abastecimentos").upsert(gravar.slice(i, i + 500), { onConflict: "origem,origem_id" });
       if (error) throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
     }
+    for (let i = 0; i < superadas.length; i += 200) {
+      await db.from("frota_abastecimento_ajustes").update({ status: "superada", decidido_em: new Date().toISOString() }).in("id", superadas.slice(i, i + 200));
+    }
     // Hodômetro do veículo só sobe.
     let falhasKm = 0;
     for (const [id, km] of kmMax) {
@@ -173,12 +197,20 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     } catch (e) {
       console.error("autoCorrigirPlacas", e);
     }
+    // Aprendizado: baldes de Arla lançados como 1 litro e nomes de produto errados são corrigidos sozinhos (nunca o valor em R$).
+    try {
+      const { autoAjustarPrecos } = await import("./abastecimento-precos.server");
+      const ap = await autoAjustarPrecos(db, usuario);
+      res.precos_corrigidos = ap.corrigidos;
+    } catch (e) {
+      console.error("autoAjustarPrecos", e);
+    }
   } catch (e) {
     res.status = "erro";
     res.erro = e instanceof Error ? e.message : String(e);
     console.error("sincronizarPlanilhaAbastecimento", e);
   } finally {
-    const { status, erro, placas_corrigidas: _pc, ...cont } = res;
+    const { status, erro, placas_corrigidas: _pc, precos_corrigidos: _pr, ...cont } = res;
     if (exec) await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString() }).eq("id", exec.id);
     await db.from("automation_locks").update({ locked_until: new Date().toISOString(), last_run_at: new Date().toISOString(), last_result: res as never }).eq("name", LOCK);
   }
