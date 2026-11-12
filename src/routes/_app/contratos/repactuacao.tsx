@@ -19,7 +19,7 @@ import {
   type Comparacao, type LancRepac, type Motivo,
 } from "@/lib/repactuacao-combustivel";
 import { produtoPreco } from "@/lib/preco-medio";
-import { mesExtenso, type DadosRepactuacao } from "@/lib/repactuacao-combustivel-export";
+import { mesExtenso, type DadosRepactuacao, type OsRepac } from "@/lib/repactuacao-combustivel-export";
 import { analisarNotasPeriodo, type ItemNfe, type NotaSalva } from "@/lib/nfe-combustivel";
 import { NFE_QUERY_KEY, NotasFiscaisCombustivel } from "@/components/repactuacao/NotasFiscaisCombustivel";
 
@@ -115,6 +115,26 @@ function Page() {
 
   const contratos = contratosQ.data ?? [];
   const contratoId = contratoParam ?? "";
+
+  // O.S. abertas com o contrato no período (contrato gravado na abertura da O.S.).
+  const osQ = useQuery({
+    enabled: !!contratoId,
+    queryKey: ["manut-os", "repactuacao", contratoId, periodo.inicio, periodo.fim],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("manut_os").select("id,numero,veiculo_id,tipo,planos,categoria,descricao,status,aberta_em,data_agendada,fornecedor,km_abertura")
+        .eq("contract_id", contratoId).gte("aberta_em", periodo.inicio).lte("aberta_em", `${periodo.fim}T23:59:59`).order("aberta_em");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const ordens = useMemo<OsRepac[]>(() => {
+    const placa = new Map((veiculosQ.data ?? []).map((v) => [v.id, v.placa]));
+    return (osQ.data ?? []).map((o) => ({
+      numero: o.numero, placa: placa.get(o.veiculo_id) ?? "—", tipo: o.tipo, status: o.status, aberta_em: o.aberta_em, data_agendada: o.data_agendada,
+      fornecedor: o.fornecedor, km_abertura: o.km_abertura,
+      servico: o.tipo === "corretiva" ? [o.categoria, o.descricao].filter(Boolean).join(" — ") || "Corretiva" : (o.planos ?? []).join(" + ") || "Preventiva",
+    }));
+  }, [osQ.data, veiculosQ.data]);
   const contrato = contratos.find((c) => c.id === contratoId) ?? null;
 
   const frentesQ = useQuery({
@@ -186,7 +206,7 @@ function Page() {
       const dados: DadosRepactuacao = {
         contrato, meses, produto: produto || "combustível", comparacao, total, porMes, porProduto, porVeiculo, hist, memoria, aplicacao,
         dataAplicacao: dataAplicacao || null, mesesRetro, retroativo, incluidos: doContrato, excluidos: foraDoContrato, observacao,
-        notas: analiseNotas?.notas.length ? analiseNotas : null, notasAnexadas: tipo === "pdf" && anexarNotas,
+        notas: analiseNotas?.notas.length ? analiseNotas : null, notasAnexadas: tipo === "pdf" && anexarNotas, ordens,
       };
       let blob = tipo === "pdf" ? await m.gerarPdfRepactuacao(dados) : await m.gerarExcelRepactuacao(dados);
       if (tipo === "pdf" && anexarNotas && analiseNotas?.notas.length) {
@@ -425,6 +445,33 @@ function Page() {
                     </TableBody>
                   </Table>
                 </div>
+              </Card>
+
+              <Card className="p-4">
+                <h2 className="mb-1 font-display text-lg font-semibold">Ordens de serviço abertas com o contrato</h2>
+                <p className="mb-3 text-xs text-muted-foreground">O.S. de {mesExtenso(meses[0])} a {mesExtenso(meses[11])} cujo veículo estava neste contrato no dia da abertura. Entram no PDF e no Excel.</p>
+                {osQ.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !ordens.length ? <p className="text-sm text-muted-foreground">Nenhuma O.S. aberta com este contrato no período.</p> : (
+                  <div className="max-h-96 overflow-auto">
+                    <Table>
+                      <TableHeader><TableRow><TableHead>O.S.</TableHead><TableHead>Abertura</TableHead><TableHead>Placa</TableHead><TableHead>Tipo</TableHead><TableHead>Serviço</TableHead><TableHead>Agendada</TableHead><TableHead>Fornecedor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        {ordens.map((o) => (
+                          <TableRow key={o.numero}>
+                            <TableCell className="font-medium">{o.numero}</TableCell>
+                            <TableCell>{o.aberta_em.slice(0, 10).split("-").reverse().join("/")}</TableCell>
+                            <TableCell>{o.placa}</TableCell>
+                            <TableCell>{o.tipo === "corretiva" ? "Corretiva" : "Preventiva"}</TableCell>
+                            <TableCell className="max-w-[16rem] text-xs">{o.servico}</TableCell>
+                            <TableCell>{o.data_agendada ? o.data_agendada.split("-").reverse().join("/") : "—"}</TableCell>
+                            <TableCell className="text-xs">{o.fornecedor ?? "—"}</TableCell>
+                            <TableCell className="text-right">{nf(o.km_abertura)}</TableCell>
+                            <TableCell className="text-xs">{({ aberta: "Aberta", em_execucao: "Em execução", concluida: "Concluída", cancelada: "Cancelada" } as Record<string, string>)[o.status] ?? o.status}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
               </Card>
 
               <Card className="space-y-2 p-4 text-sm">
