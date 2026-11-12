@@ -20,7 +20,7 @@ import {
 } from "@/lib/repactuacao-combustivel";
 import { produtoPreco } from "@/lib/preco-medio";
 import { mesExtenso, type DadosRepactuacao, type OsRepac } from "@/lib/repactuacao-combustivel-export";
-import { analisarNotasPeriodo, type ItemNfe, type NotaSalva } from "@/lib/nfe-combustivel";
+import { analisarNotasPeriodo, totaisNotas, type ItemNfe, type NotaSalva } from "@/lib/nfe-combustivel";
 import { NFE_QUERY_KEY, NotasFiscaisCombustivel } from "@/components/repactuacao/NotasFiscaisCombustivel";
 
 export const Route = createFileRoute("/_app/contratos/repactuacao")({
@@ -212,6 +212,7 @@ function Page() {
       if (tipo === "pdf" && anexarNotas && analiseNotas?.notas.length) {
         const anexos: { nome: string; dados: ArrayBuffer }[] = [];
         const descricoes: Record<string, string> = {};
+        const anexadas: NotaSalva[] = [];
         const semArquivo: number[] = [];
         const anuladas = new Set(analiseNotas.anuladas.map((a) => a.nota.chave));
         const estornos = new Set(analiseNotas.estornos.map((e) => e.chave));
@@ -220,15 +221,23 @@ function Page() {
           const nome = `NF ${nota.numero}`;
           if (data) {
             anexos.push({ nome, dados: await data.arrayBuffer() });
+            anexadas.push(nota);
             const sit = anuladas.has(nota.chave) ? " — anulada (estorno)" : estornos.has(nota.chave) ? " — nota de estorno" : "";
             descricoes[nome] = `${nota.emissao.split("-").reverse().join("/")} · ${brl(nota.valor_total)} · ${nota.emitente_nome ?? "Posto"}${sit}`;
           } else semArquivo.push(nota.numero);
         }
+        const tt = totaisNotas(anexadas.filter((n) => !anuladas.has(n.chave) && !estornos.has(n.chave)));
         const { anexarPdfs } = await import("@/lib/pdf-anexos");
         const r = await anexarPdfs(blob, anexos, {
           titulo: "Anexo — Notas fiscais do posto de combustível",
           subtitulo: `${contrato.contratada} · ${contrato.numero_contrato} · ${meses[0] ? mesExtenso(meses[0]) : ""} a ${meses.at(-1) ? mesExtenso(meses.at(-1)!) : ""} · ${anexos.length} nota(s) anexada(s) nas páginas seguintes`,
           descricoes,
+          totais: [
+            { rotulo: "Notas anexadas", valor: `${anexos.length} (sendo ${anexadas.filter((n) => !anuladas.has(n.chave) && !estornos.has(n.chave)).length} válida(s))` },
+            { rotulo: "Somatório de litros", valor: `${nf(tt.litros, 2)} L` },
+            { rotulo: "Média do litro (valor ÷ litros)", valor: tt.precoMedio == null ? "—" : `R$ ${nf(tt.precoMedio, 4)}` },
+            { rotulo: "Valor total", valor: brl(tt.valorNotas) },
+          ],
         });
         blob = r.blob;
         const faltam = [...semArquivo, ...r.falhas];
