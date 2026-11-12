@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDown, ArrowUp, Camera, Plus, Settings2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Camera, CheckSquare, Plus, Settings2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,51 +49,111 @@ export function Esteira() {
   });
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
-  const [mover, setMover] = useState<{ sol: Sol; para: Etapa; tratar?: boolean } | null>(null);
+  const [mover, setMover] = useState<Mover | null>(null);
   const [gerirEtapas, setGerirEtapas] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [arrastando, setArrastando] = useState<string | null>(null);
   const cols = colunas(etapas.data ?? []);
   const porId = new Map((etapas.data ?? []).map((e) => [e.id, e]));
   const filtradas = (sols.data ?? []).filter((s) => !busca || buscaTemPlaca(s.placa, busca) || `${s.placa} ${s.numero} ${s.descricao} ${s.categoria}`.toLowerCase().includes(busca.toLowerCase()));
+  // Seleção só vale para cartões ainda visíveis (busca/atualização podem escondê-los).
+  const visiveis = new Set(filtradas.map((s) => s.id));
+  const selecionados = filtradas.filter((s) => sel.has(s.id));
 
-  const executar = async (sol: Sol, para: Etapa, nota: string) => {
-    const { error } = await supabase.rpc("manut_mover_solicitacao", { _id: sol.id, _etapa: para.id, _nota: nota });
-    if (error) return toast.error(error.message);
-    toast.success(`nº ${sol.numero} → ${para.nome}`);
-    qc.invalidateQueries({ queryKey: KEY }); qc.invalidateQueries({ queryKey: ["manut-sol", sol.id] });
+  const alternar = (id: string) => setSel((atual) => { const n = new Set(atual); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const alternarColuna = (ids: string[], marcar: boolean) => setSel((atual) => { const n = new Set(atual); ids.forEach((id) => (marcar ? n.add(id) : n.delete(id))); return n; });
+  const limpar = () => setSel(new Set());
+
+  const executar = async (lista: Sol[], para: Etapa, nota: string) => {
+    let ok = 0; const falhas: string[] = [];
+    for (const sol of lista) {
+      const { error } = await supabase.rpc("manut_mover_solicitacao", { _id: sol.id, _etapa: para.id, _nota: nota });
+      if (error) falhas.push(`nº ${sol.numero}: ${error.message}`); else ok++;
+      qc.invalidateQueries({ queryKey: ["manut-sol", sol.id] });
+    }
+    qc.invalidateQueries({ queryKey: KEY });
+    if (ok) toast.success(lista.length === 1 ? `nº ${lista[0].numero} → ${para.nome}` : `${ok} cartões movidos para ${para.nome}`);
+    if (falhas.length) toast.error(`${falhas.length} não movido(s)`, { description: falhas.slice(0, 3).join(" · ") });
+    if (lista.length > 1 || ok) setSel((atual) => { const n = new Set(atual); lista.forEach((s) => n.delete(s.id)); return n; });
   };
-  const soltar = (solId: string, para: Etapa) => {
-    const sol = sols.data?.find((s) => s.id === solId);
-    if (!sol || sol.etapa_id === para.id) return;
-    const de = porId.get(sol.etapa_id);
-    if (de && (exigeMotivoMover(de.tipo, para.tipo) || de.tipo === "inicial")) setMover({ sol, para, tratar: !exigeMotivoMover(de.tipo, para.tipo) });
-    else void executar(sol, para, "");
+  const soltar = (ids: string[], para: Etapa) => {
+    const lista = (sols.data ?? []).filter((s) => ids.includes(s.id) && s.etapa_id !== para.id);
+    if (!lista.length) return;
+    const motivo = lista.some((s) => { const de = porId.get(s.etapa_id); return !!de && exigeMotivoMover(de.tipo, para.tipo); });
+    const tratar = lista.some((s) => porId.get(s.etapa_id)?.tipo === "inicial");
+    if (motivo || tratar) setMover({ sols: lista, para, motivo, tratar });
+    else void executar(lista, para, "");
+  };
+  const lerIds = (e: React.DragEvent) => {
+    try { const v = JSON.parse(e.dataTransfer.getData("application/json") || "[]"); if (Array.isArray(v) && v.length) return v as string[]; } catch { /* formato antigo */ }
+    const um = e.dataTransfer.getData("text/plain");
+    return um ? [um] : [];
+  };
+  const iniciarArraste = (e: React.DragEvent, s: Sol) => {
+    const ids = sel.has(s.id) ? selecionados.map((x) => x.id) : [s.id];
+    e.dataTransfer.setData("application/json", JSON.stringify(ids));
+    e.dataTransfer.setData("text/plain", s.id);
+    e.dataTransfer.effectAllowed = "move";
+    if (ids.length > 1) {
+      const fantasma = document.createElement("div");
+      fantasma.textContent = `${ids.length} cartões`;
+      fantasma.className = "rounded-md border bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow";
+      fantasma.style.position = "absolute"; fantasma.style.top = "-1000px";
+      document.body.appendChild(fantasma);
+      e.dataTransfer.setDragImage(fantasma, 10, 10);
+      setTimeout(() => fantasma.remove(), 0);
+    }
   };
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Input className="w-64" placeholder="Buscar placa, nº ou problema" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <span className="text-sm text-muted-foreground">{filtradas.filter((s) => !s.concluida_em).length} em aberto · arraste o cartão para mudar a etapa</span>
+        <span className="text-sm text-muted-foreground">{filtradas.filter((s) => !s.concluida_em).length} em aberto · marque vários cartões e arraste qualquer um deles para mover todos de uma vez</span>
         {podeEtapas && <Button size="sm" variant="outline" className="ml-auto" onClick={() => setGerirEtapas(true)}><Settings2 className="mr-1 h-4 w-4" />Etapas</Button>}
       </div>
+      {selecionados.length > 0 && (
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm">
+          <CheckSquare className="h-4 w-4 text-primary" />
+          <span className="font-semibold">{selecionados.length} selecionado(s)</span>
+          <span className="text-muted-foreground">— arraste para uma etapa ou escolha:</span>
+          <Select value="" onValueChange={(id) => { const para = cols.find((c) => c.id === id); if (para) soltar(selecionados.map((s) => s.id), para); }}>
+            <SelectTrigger className="h-8 w-52"><SelectValue placeholder="Mover selecionados para…" /></SelectTrigger>
+            <SelectContent>{cols.map((c) => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button size="sm" variant="ghost" className="ml-auto h-8" onClick={limpar}><X className="mr-1 h-4 w-4" />Limpar seleção</Button>
+        </div>
+      )}
       <div className="flex gap-3 overflow-x-auto pb-3">
         {cols.map((c) => {
           const itens = filtradas.filter((s) => s.etapa_id === c.id);
+          const marcadosCol = itens.filter((s) => sel.has(s.id)).length;
+          const todosCol = itens.length > 0 && marcadosCol === itens.length;
           return (
-            <div key={c.id} className="flex w-72 shrink-0 flex-col rounded-lg border bg-muted/40"
-              onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); soltar(e.dataTransfer.getData("text/plain"), c); }}>
-              <div className="flex items-center justify-between border-b px-3 py-2">
-                <span className="text-sm font-semibold">{c.nome}</span>
-                <Badge variant={c.tipo === "cancelada" ? "destructive" : c.tipo === "final" ? "default" : "secondary"}>{itens.length}</Badge>
+            <div key={c.id} className={`flex w-72 shrink-0 flex-col rounded-lg border bg-muted/40 ${arrastando && arrastando !== c.id ? "border-dashed border-primary/50" : ""}`}
+              onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); setArrastando(null); soltar(lerIds(e), c); }}>
+              <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
+                <label className="flex min-w-0 items-center gap-2">
+                  <Checkbox aria-label={`Selecionar todos em ${c.nome}`} disabled={!itens.length}
+                    checked={todosCol ? true : marcadosCol > 0 ? "indeterminate" : false}
+                    onCheckedChange={() => alternarColuna(itens.map((s) => s.id), !todosCol)} />
+                  <span className="truncate text-sm font-semibold">{c.nome}</span>
+                </label>
+                <Badge variant={c.tipo === "cancelada" ? "destructive" : c.tipo === "final" ? "default" : "secondary"}>{marcadosCol ? `${marcadosCol}/${itens.length}` : itens.length}</Badge>
               </div>
               <div className="min-h-24 space-y-2 p-2">
                 {itens.map((s) => {
                   const dias = diasNaEtapa(s.updated_at);
+                  const marcado = sel.has(s.id);
                   return (
-                    <Card key={s.id} draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", s.id)} onClick={() => setAberto(s.id)}
-                      className="cursor-pointer space-y-1 p-2.5 text-xs hover:border-primary">
+                    <Card key={s.id} draggable onDragStart={(e) => { iniciarArraste(e, s); setArrastando(c.id); }} onDragEnd={() => setArrastando(null)}
+                      onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) { e.preventDefault(); alternar(s.id); } else setAberto(s.id); }}
+                      className={`cursor-pointer space-y-1 p-2.5 text-xs hover:border-primary ${marcado ? "border-primary bg-primary/5 ring-1 ring-primary" : ""}`}>
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-display text-sm font-bold">{s.placa}</span>
+                        <span className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                          <Checkbox aria-label={`Selecionar nº ${s.numero} ${s.placa}`} checked={marcado} onCheckedChange={() => alternar(s.id)} />
+                          <span className="font-display text-sm font-bold">{s.placa}</span>
+                        </span>
                         <span className="text-muted-foreground">nº {s.numero}</span>
                       </div>
                       <div className="font-medium">{s.categoria}{s.foto && <Camera className="ml-1 inline h-3 w-3 text-muted-foreground" />}</div>
@@ -110,26 +171,39 @@ export function Esteira() {
           );
         })}
       </div>
-      <p className="text-xs text-muted-foreground">Concluídas e canceladas aparecem por 30 dias. Cancelar ou reabrir pede o motivo; tudo fica no histórico do cartão.</p>
-      <MoverDialog alvo={mover} onClose={() => setMover(null)} onConfirm={async (nota) => { if (mover) await executar(mover.sol, mover.para, nota); setMover(null); }} />
-      <SolicitacaoDialog id={aberto} etapas={cols} onClose={() => setAberto(null)} onMover={(sol, para) => soltar(sol.id, para)} />
+      <p className="text-xs text-muted-foreground">Marque a caixa do cartão (ou Ctrl + clique) para selecionar vários; a caixa do título seleciona a etapa inteira. Concluídas e canceladas aparecem por 30 dias. Cancelar ou reabrir pede o motivo; tudo fica no histórico de cada cartão.</p>
+      <MoverDialog alvo={mover} onClose={() => setMover(null)} onConfirm={async (nota) => { if (mover) await executar(mover.sols, mover.para, nota); setMover(null); }} />
+      <SolicitacaoDialog id={aberto} etapas={cols} onClose={() => setAberto(null)} onMover={(sol, para) => soltar([sol.id], para)} />
       {podeEtapas && <EtapasDialog open={gerirEtapas} onClose={() => setGerirEtapas(false)} />}
+      {sel.size > 0 && [...sel].some((id) => !visiveis.has(id)) && null}
     </div>
   );
 }
 
-function MoverDialog({ alvo, onClose, onConfirm }: { alvo: { sol: Sol; para: Etapa; tratar?: boolean } | null; onClose: () => void; onConfirm: (nota: string) => Promise<void> }) {
+type Mover = { sols: Sol[]; para: Etapa; motivo: boolean; tratar: boolean };
+
+function MoverDialog({ alvo, onClose, onConfirm }: { alvo: Mover | null; onClose: () => void; onConfirm: (nota: string) => Promise<void> }) {
   const [nota, setNota] = useState("");
-  useEffect(() => setNota(""), [alvo]);
+  const [enviando, setEnviando] = useState(false);
+  useEffect(() => { setNota(""); setEnviando(false); }, [alvo]);
+  const n = alvo?.sols.length ?? 0;
+  const um = alvo?.sols[0];
+  const quem = n === 1 && um ? `nº ${um.numero} (${um.placa})` : `${n} solicitações`;
+  const titulo = !alvo ? "" : alvo.motivo
+    ? `${alvo.para.tipo === "cancelada" ? "Cancelar" : "Reabrir"} ${quem}`
+    : `Tratar ${quem} → ${alvo.para.nome}`;
   return (
     <Dialog open={!!alvo} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>{alvo?.tratar ? `Tratar solicitação nº ${alvo.sol.numero} (${alvo.sol.placa}) → ${alvo.para.nome}` : `${alvo?.para.tipo === "cancelada" ? "Cancelar solicitação" : "Reabrir solicitação"} nº ${alvo?.sol.numero}`}</DialogTitle>
-          {alvo?.tratar && <DialogDescription>O cartão sai de Solicitada. Confirme só quando a solicitação já foi tratada.</DialogDescription>}
+        <DialogHeader><DialogTitle>{titulo}</DialogTitle>
+          {alvo?.tratar && !alvo.motivo && <DialogDescription>{n > 1 ? "Os cartões saem" : "O cartão sai"} de Solicitada. Confirme só quando já {n > 1 ? "foram tratados" : "foi tratada"}.</DialogDescription>}
+          {alvo?.motivo && n > 1 && <DialogDescription>O mesmo motivo será registrado no histórico de cada cartão.</DialogDescription>}
         </DialogHeader>
-        <Label>{alvo?.tratar ? "Observação (opcional)" : "Motivo (obrigatório)"}</Label>
+        {n > 1 && <div className="max-h-28 overflow-y-auto rounded-md border p-2 text-xs text-muted-foreground">{alvo!.sols.map((s) => `nº ${s.numero} ${s.placa}`).join(" · ")}</div>}
+        <Label>{alvo?.motivo ? "Motivo (obrigatório)" : "Observação (opcional)"}</Label>
         <Textarea rows={3} value={nota} onChange={(e) => setNota(e.target.value)} />
-        <DialogFooter><Button variant="outline" onClick={onClose}>Voltar</Button><Button disabled={!alvo?.tratar && nota.trim().length < 3} onClick={() => onConfirm(nota.trim())}>Confirmar</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Voltar</Button>
+          <Button disabled={enviando || (!!alvo?.motivo && nota.trim().length < 3)} onClick={async () => { setEnviando(true); await onConfirm(nota.trim()); }}>{enviando ? "Movendo…" : n > 1 ? `Mover ${n}` : "Confirmar"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
