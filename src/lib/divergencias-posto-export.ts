@@ -93,7 +93,7 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
 
   // Resumo por produto + totais (como o rodapé do extrato do posto).
   const prod = resumoProdutosFornecedor(todas);
-  garantir(34 + Math.max(prod.length, 8) * 15);
+  garantir(70 + Math.max(prod.length, 8) * 18);
   const meio = (W - 2 * M) / 2;
   autoTable(doc, {
     startY: y, margin: { left: M, right: M + meio + 8 }, theme: "grid", styles: { fontSize: 7.5 }, headStyles: { fillColor: NAVY },
