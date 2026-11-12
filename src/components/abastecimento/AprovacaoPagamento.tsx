@@ -18,7 +18,7 @@ import { SignaturePad } from "@/components/frota/SignaturePad";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
 import { DECISAO_LABEL, ORIGEM_LABEL, STATUS_LABEL, validarDecisao, type Decisao, type StatusLinha } from "@/lib/aprovacao-posto";
-import { carregarFatura, carregarFontes, montarAnalise } from "@/lib/aprovacao-posto-dados";
+import { BotoesRelatorioDivergencias, useConferenciaFatura } from "@/components/abastecimento/RelatorioDivergencias";
 import { aprovarPagamentoPosto } from "@/lib/aprovacao-posto.functions";
 import { gerarPdfAprovacao, type ConteudoAprovacao } from "@/lib/aprovacao-posto-pdf";
 
@@ -86,7 +86,7 @@ export function AprovacaoPagamento() {
   );
 }
 
-function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | null; onClose: () => void }) {
+export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | null; onClose: () => void }) {
   const qc = useQueryClient();
   const { hasRole, user } = useAuth();
   const { ativa, trocar } = useFilial();
@@ -102,19 +102,7 @@ function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | null; onC
   const [assinatura, setAssinatura] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const q = useQuery({
-    queryKey: ["aprovacao-posto", faturaId],
-    enabled: !!faturaId,
-    queryFn: async () => {
-      const fat = await carregarFatura(supabase, faturaId!);
-      const [fontes, { data: ap, error }] = await Promise.all([
-        carregarFontes(supabase, fat.fatura, fat.itens),
-        supabase.from("frota_fatura_aprovacoes").select("*").eq("fatura_id", faturaId!).maybeSingle(),
-      ]);
-      if (error) throw error;
-      return { fat, analise: montarAnalise({ ...fat, ...fontes }), aprovacao: ap };
-    },
-  });
+  const q = useConferenciaFatura(faturaId);
   const a = q.data?.analise;
   const ap = q.data?.aprovacao;
   const conteudoAssinado = ap?.conteudo as unknown as ConteudoAprovacao | undefined;
@@ -238,7 +226,10 @@ function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | null; onC
               </div>
             )}
 
-            <div className="flex justify-end"><Button variant="outline" onClick={pdf}><FileDown className="mr-1 h-4 w-4" />{ap ? "Baixar relatório assinado (PDF)" : "Baixar prévia (PDF)"}</Button></div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <BotoesRelatorioDivergencias conferencia={q.data} />
+              <Button size="sm" variant="outline" onClick={pdf}><FileDown className="mr-1 h-4 w-4" />{ap ? "Baixar relatório assinado (PDF)" : "Baixar prévia (PDF)"}</Button>
+            </div>
 
             {ap ? (
               <Card className="space-y-1 p-3 text-sm">
