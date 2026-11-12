@@ -461,3 +461,16 @@ function TiposDocDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
     </Dialog>
   );
 }
+
+/** Atalho para abrir os documentos de um veículo a partir de outras telas (ex.: Cadastro). */
+export function VeiculoDocumentosModal({ veiculo, veiculos, onClose }: { veiculo: VeiculoDoc | null; veiculos: VeiculoDoc[]; onClose: () => void }) {
+  const tipos = useDocTipos();
+  const [registrar, setRegistrar] = useState<{ tipoId?: string; editar?: DocVeiculo } | null>(null);
+  return (
+    <>
+      <DocumentosDoVeiculoDialog veiculo={veiculo} onClose={onClose} onRegistrar={(tipoId, editar) => setRegistrar({ tipoId, editar })} />
+      <RegistrarDocDialog open={!!registrar && !!veiculo} onOpenChange={(o) => !o && setRegistrar(null)} veiculos={veiculos} tipos={tipos.data ?? []}
+        veiculoId={veiculo?.id} tipoId={registrar?.tipoId} editar={registrar?.editar} />
+    </>
+  );
+}
