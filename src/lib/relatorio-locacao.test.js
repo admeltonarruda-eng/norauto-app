@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { casarContrato, definirCampoObs, filialDaUnidade, lerRelatorioLocacao, observacoesDoRelatorio, planejarImportacao } from "./relatorio-locacao";
+import { casarContrato, dadosCadastro, normChassi, normRenavam, definirCampoObs, filialDaUnidade, lerRelatorioLocacao, observacoesDoRelatorio, planejarImportacao } from "./relatorio-locacao";
 
 const CAB = ["Placa", "Modelo", "Km confirmado", "Km confirmado em", "Situação", "Contrato Comercial", "Contrato de Locação", "CPF / CNPJ Cliente", "Nome Fantasia Cliente", "Unidade de operação do Veículo"];
 const contratos = [
@@ -85,5 +85,25 @@ describe("relatório de veículos por contrato de locação", () => {
     expect(c.acao).toBe("novo");
     expect(p.foraDoRelatorio.map((v) => v.id)).toEqual(["z"]);
     expect(p.dataRelatorio).toBe("2026-11-06");
+  });
+});
+
+describe("cadastro do veículo pelo relatório", () => {
+  test("renavam vira 11 dígitos e perde o .0 do Excel", () => {
+    expect(normRenavam("1466175777.0")).toBe("01466175777");
+    expect(normRenavam("01367728824")).toBe("01367728824");
+    expect(normRenavam("123")).toBe(null);
+  });
+  test("chassi fica só com letras e números", () => {
+    expect(normChassi(" 9bm-384057rb328161 ")).toBe("9BM384057RB328161");
+    expect(normChassi("ABC")).toBe(null);
+  });
+  test("monta os campos de cadastro da linha", () => {
+    const d = dadosCadastro({ montadora: "RENAULT (AUTOMÓVEIS)", anoModelo: "2024", chassi: "93YJ62007RJ819674", renavam: "1371804440",
+      proprietario: "LOCADORA", seguradora: "", nomeFantasia: "", razaoSocial: "HIDROVIAS", tipoContrato: "TERCEIRIZAÇÃO DE FROTA", termino: null });
+    expect(d.renavam).toBe("01371804440");
+    expect(d.ano_modelo).toBe("2024");
+    expect(d.seguradora).toBe(null);
+    expect(d.locacao_cliente_nome).toBe("HIDROVIAS");
   });
 });

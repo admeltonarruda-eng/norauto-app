@@ -329,3 +329,31 @@ export function resumoPlano(plano: Plano) {
     foraDoRelatorio: plano.foraDoRelatorio.length,
   };
 }
+
+/** Renavam com 11 dígitos: tira o ".0" de número do Excel e repõe zeros à esquerda; inválido = null. */
+export function normRenavam(v: string | null | undefined): string | null {
+  const d = (v ?? "").trim().replace(/\.0+$/, "").replace(/\D/g, "");
+  return d.length >= 9 && d.length <= 11 ? d.padStart(11, "0") : null;
+}
+
+/** Chassi só com letras e números, em maiúsculas; inválido (menos de 11 caracteres) = null. */
+export function normChassi(v: string | null | undefined): string | null {
+  const c = semAcento(v ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return c.length >= 11 ? c : null;
+}
+
+/** Campos de cadastro do veículo vindos do relatório (gravados em colunas próprias pela RPC). */
+export function dadosCadastro(l: LinhaLocacao) {
+  const ano = l.anoModelo.match(/\d{4}/)?.[0] ?? null;
+  return {
+    montadora: l.montadora || null,
+    ano_modelo: ano,
+    chassi: normChassi(l.chassi),
+    renavam: normRenavam(l.renavam),
+    proprietario: l.proprietario || null,
+    seguradora: l.seguradora || null,
+    locacao_cliente_nome: l.nomeFantasia || l.razaoSocial || null,
+    locacao_tipo_contrato: l.tipoContrato || null,
+    locacao_termino: l.termino,
+  };
+}
