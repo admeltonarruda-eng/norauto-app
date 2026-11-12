@@ -18,7 +18,7 @@ import {
   Gauge,
   Receipt,
 } from "lucide-react";
-import { Bot, Building2, CalendarClock, FolderUp, HardHat, MailCheck, Wrench, Cog, BarChart3, CircleDot, Fuel, SearchCheck } from "lucide-react";
+import { Bot, Building2, CalendarClock, CalendarRange, FolderUp, HardHat, MailCheck, Wrench, Cog, BarChart3, CircleDot, Fuel, SearchCheck } from "lucide-react";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -88,6 +88,7 @@ const NAV: NavGroup[] = [
     items: [
       { to: "/contratos", label: "Contratos", icon: FileText },
       { to: "/contratos/repactuacao", label: "Repactuação de combustível", icon: Fuel },
+      { to: "/contratos/faturamento-mensal", label: "Faturamento por contrato", icon: CalendarRange },
       { to: "/faturamento", label: "Faturamento", icon: Receipt },
       { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
       { to: "/relatorios", label: "Relatórios executivos", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },

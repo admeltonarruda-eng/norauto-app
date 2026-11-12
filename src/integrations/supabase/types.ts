@@ -1375,6 +1375,86 @@ export type Database = {
           },
         ]
       }
+      combustivel_nfe: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          chave: string
+          created_at: string
+          destinatario_cnpj: string | null
+          destinatario_nome: string | null
+          emissao: string
+          emitente_cnpj: string
+          emitente_nome: string | null
+          estorno: boolean
+          filial_id: string | null
+          id: string
+          importado_por: string | null
+          itens: Json
+          natureza: string | null
+          nf_referenciada_chave: string | null
+          numero: number
+          observacoes: string | null
+          serie: number | null
+          valor_total: number
+          vencimento: string | null
+        }
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          chave: string
+          created_at?: string
+          destinatario_cnpj?: string | null
+          destinatario_nome?: string | null
+          emissao: string
+          emitente_cnpj: string
+          emitente_nome?: string | null
+          estorno?: boolean
+          filial_id?: string | null
+          id?: string
+          importado_por?: string | null
+          itens?: Json
+          natureza?: string | null
+          nf_referenciada_chave?: string | null
+          numero: number
+          observacoes?: string | null
+          serie?: number | null
+          valor_total: number
+          vencimento?: string | null
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          chave?: string
+          created_at?: string
+          destinatario_cnpj?: string | null
+          destinatario_nome?: string | null
+          emissao?: string
+          emitente_cnpj?: string
+          emitente_nome?: string | null
+          estorno?: boolean
+          filial_id?: string | null
+          id?: string
+          importado_por?: string | null
+          itens?: Json
+          natureza?: string | null
+          nf_referenciada_chave?: string | null
+          numero?: number
+          observacoes?: string | null
+          serie?: number | null
+          valor_total?: number
+          vencimento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "combustivel_nfe_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_amendments: {
         Row: {
           contract_id: string
