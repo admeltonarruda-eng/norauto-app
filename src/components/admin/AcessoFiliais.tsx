@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Building2 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,7 +32,6 @@ export function EditarAcessoFiliais({ usuario, filiais, atuais, onClose }: {
   const matriz = ativas.find((f) => f.is_matriz);
   const [sel, setSel] = useState<string[]>(atuais);
   const [salvando, setSalvando] = useState(false);
-  useEffect(() => setSel(atuais), [atuais]);
   const temMatriz = !!matriz && sel.includes(matriz.id);
 
   function alternar(id: string, marcar: boolean) {
