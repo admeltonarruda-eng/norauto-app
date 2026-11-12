@@ -247,7 +247,7 @@ export function analisarInconsistencias(d: {
     const v = p.veiculo_id ? veic.get(p.veiculo_id) : null;
     if (p.sulco_atual != null && Number(p.sulco_atual) < PADRAO.sulcoLegal) add({ chave: `sulco:${p.id}`, modulo: "Pneus", tipo: "Pneu abaixo do limite legal", severidade: "alta", placa: v?.placa ?? null, data: null,
       detalhe: `Pneu ${p.numero_fogo} montado com ${nf(Number(p.sulco_atual), 1)} mm.`, padrao: `Limite legal de sulco: ${nf(PADRAO.sulcoLegal, 1)} mm.`, sugestao: "Retirar o pneu e mandar para recapagem ou sucata.", link: { to: "/pneus" } });
-    if (!v || !v.ativo) add({ chave: `pneuveic:${p.id}`, modulo: "Pneus", tipo: "Pneu montado sem veículo ativo", severidade: "media", placa: v?.placa ?? null, data: null,
+    if (!p.veiculo_id || (v && !v.ativo)) add({ chave: `pneuveic:${p.id}`, modulo: "Pneus", tipo: "Pneu montado sem veículo ativo", severidade: "media", placa: v?.placa ?? null, data: null,
       detalhe: `Pneu ${p.numero_fogo} está como montado${v ? ` no veículo inativo ${v.placa}` : " sem veículo"}.`, padrao: "Pneu montado precisa estar num veículo ativo.", sugestao: "Desmontar para o estoque ou corrigir o veículo.", link: { to: "/pneus" } });
   }
   for (const p of d.pneus ?? []) if (Number(p.custo_total ?? 0) > 0 && !p.nf_numero) add({ chave: `pneunf:${p.id}`, modulo: "Pneus", tipo: "Custo sem nota fiscal", severidade: "baixa", placa: null, data: null,

@@ -167,7 +167,7 @@ function InconsistenciasPage() {
         ))}
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,20rem)_1fr]">
+      <div className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <Card className="space-y-1 p-3">
           <div className="mb-1 text-sm font-semibold">Por tipo {modulo !== "todos" && <span className="font-normal text-muted-foreground">· {modulo}</span>}</div>
           {tipos.map(([t, x]) => (

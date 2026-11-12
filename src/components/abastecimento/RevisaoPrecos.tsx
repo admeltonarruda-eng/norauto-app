@@ -218,7 +218,7 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8"><Checkbox aria-label="Selecionar todas com sugestão" checked={comSugestao.length > 0 && comSugestao.every((x) => sel.has(x.id))} onCheckedChange={(v) => setSel(v ? new Set(comSugestao.map((x) => x.id)) : new Set())} /></TableHead>
-                <TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead>Produto</TableHead>
+                <TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto / produto</TableHead>
                 <TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">R$/L</TableHead>
                 <TableHead>O que parece errado</TableHead><TableHead>Sugestão</TableHead><TableHead>Confiança</TableHead><TableHead />
               </TableRow>
@@ -231,23 +231,22 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
                     <TableCell>{x.sugestao && <Checkbox aria-label={`Selecionar ${a.placa}`} checked={sel.has(x.id)} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(x.id); else n.delete(x.id); return n; })} />}</TableCell>
                     <TableCell className="whitespace-nowrap text-xs">{fd(a.data)}</TableCell>
                     <TableCell className="font-semibold">{a.placa}</TableCell>
-                    <TableCell className="text-xs">{a.posto ?? "—"}</TableCell>
-                    <TableCell className="text-xs">{a.combustivel ?? "—"}</TableCell>
+                    <TableCell className="text-xs">{a.posto ?? "—"}<div className="text-muted-foreground">{a.combustivel ?? "produto vazio"}</div></TableCell>
                     <TableCell className="text-right text-xs">{lt(Number(a.litros))}</TableCell>
                     <TableCell className="text-right text-xs">{brl(Number(a.valor_total))}</TableCell>
                     <TableCell className="text-right text-xs font-semibold text-destructive">{pl(x.precoAtual)}</TableCell>
-                    <TableCell className="max-w-xs text-xs"><div className="font-medium">{REGRA_LABEL[x.regra]}</div><div className="text-muted-foreground">{x.motivo}</div></TableCell>
-                    <TableCell className="max-w-[16rem] text-xs">{sugestaoTexto(x, a)}{x.precoNovo != null && <div className="text-muted-foreground">fica {pl(x.precoNovo)}/L</div>}</TableCell>
+                    <TableCell className="min-w-[20rem] text-xs"><div className="font-medium">{REGRA_LABEL[x.regra]}</div><div className="text-muted-foreground">{x.motivo}</div></TableCell>
+                    <TableCell className="min-w-[11rem] text-xs">{sugestaoTexto(x, a)}{x.precoNovo != null && <div className="text-muted-foreground">fica {pl(x.precoNovo)}/L</div>}</TableCell>
                     <TableCell><Badge variant={CONF[x.confianca].v}>{CONF[x.confianca].l}</Badge></TableCell>
-                    <TableCell className="whitespace-nowrap">
+                    <TableCell><div className="flex flex-col items-stretch gap-1">
                       {x.sugestao && <Button size="sm" className="h-7 px-2 text-xs" disabled={ocupado === x.id} onClick={() => aplicarUm(x)}>{x.sugestao.excluir ? "Excluir" : "Aplicar"}</Button>}
                       <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditar({ x, litros: String(x.sugestao?.litros ?? a.litros), valor: String(x.sugestao?.valor_total ?? a.valor_total), produto: x.sugestao?.combustivel ?? a.combustivel ?? "", motivo: "Conferido no cupom" })}>Editar</Button>
                       <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={ocupado === x.id} onClick={() => manter(x)}>Está certo</Button>
-                    </TableCell>
+                    </div></TableCell>
                   </TableRow>
                 );
               })}
-              {!lista.length && <TableRow><TableCell colSpan={12} className="text-sm text-muted-foreground">{carregando ? "Analisando…" : "Nenhum preço por litro fora do padrão."}</TableCell></TableRow>}
+              {!lista.length && <TableRow><TableCell colSpan={11} className="text-sm text-muted-foreground">{carregando ? "Analisando…" : "Nenhum preço por litro fora do padrão."}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
