@@ -63,5 +63,5 @@
 - [x] Relatório mensal por veículo: km rodados, litros, custo por km e km/l, comparando com o fechamento do posto
 - [x] Abastecimento: resumo e preços médios considerando todos os lançamentos do sistema (opção "Só o mês")
 - [x] Cabanos: fechamento aprovado salvo na 1ª quinzena de novembro → corrigir para 15/10 a 31/10/2026
-- [ ] Abastecimento: lista de preços por litro impossíveis (Diesel R$ 0,075, Arla R$ 250) com correção automática/sugerida, desfazer e Excel
-- [ ] Relatório geral de inconsistências do sistema (padrões aprendidos do histórico, desvios detalhados para tratar e corrigir)
+- [x] Abastecimento: lista de preços por litro impossíveis (Diesel R$ 0,075, Arla R$ 250) com correção automática/sugerida, desfazer e Excel
+- [x] Relatório geral de inconsistências do sistema (padrões aprendidos do histórico, desvios detalhados para tratar e corrigir)
