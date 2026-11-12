@@ -87,6 +87,7 @@ const NAV: NavGroup[] = [
     label: "Contratos e faturamento",
     items: [
       { to: "/contratos", label: "Contratos", icon: FileText },
+      { to: "/contratos/repactuacao", label: "Repactuação de combustível", icon: Fuel },
       { to: "/faturamento", label: "Faturamento", icon: Receipt },
       { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
       { to: "/gestao-frota", label: "Gestão da frota", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
@@ -129,6 +130,7 @@ const TITLES: Record<string, string> = {
   "/receita": "Painéis · Receita por contrato",
   "/por-filial": "Painéis · Por filial",
   "/contratos": "Contratos",
+  "/contratos/repactuacao": "Repactuação de combustível",
   "/medicoes/andamento": "Acompanhamento · Em andamento",
   "/medicoes": "Acompanhamento · Kanban",
   "/orcamento": "Orçamento (BP) · Orçado × Realizado",
@@ -270,6 +272,7 @@ function AppSidebar() {
 const CRUMB_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
   contratos: "Contratos",
+  repactuacao: "Repactuação de combustível",
   painel: "Painel",
   faturamento: "Faturamento",
   executivo: "Visão executiva",
