@@ -33,6 +33,7 @@ export const STATUS_LABEL: Record<StatusLinha, string> = {
 
 export type LinhaAnalise = {
   linha: number; data: string | null; placa: string; produto: string | null; litros: number; valor: number; preco: number | null; km: number | null; cupom: string | null;
+  motorista_fatura?: string | null; // "Dados adicionais" da fatura (motorista informado pelo posto)
   planilha: Lancamento | null; motorista: Lancamento | null;
   status: StatusLinha; inconsistencias: Inconsistencia[]; contestar: number;
 };
@@ -129,7 +130,7 @@ export function analisarFaturaPosto(p: {
     const valor = Number(it.valor ?? 0);
     const preco = it.preco_unitario != null ? Number(it.preco_unitario) : litros > 0 ? r2((valor / litros) * 1000) / 1000 : null;
     const l: LinhaAnalise = {
-      linha: it.linha, data: it.data, placa: placa || "(sem placa)", produto: it.produto, litros, valor, preco, km: it.km, cupom: it.cupom,
+      linha: it.linha, data: it.data, placa: placa || "(sem placa)", produto: it.produto, litros, valor, preco, km: it.km, cupom: it.cupom, motorista_fatura: it.motorista,
       planilha: cp.casados.get(idx) ?? null, motorista: cm.casados.get(idx) ?? null, status: "confere", inconsistencias: [], contestar: 0,
     };
     if (repetida) {
