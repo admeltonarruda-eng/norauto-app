@@ -60,3 +60,4 @@
 - [x] Robô horário da planilha SharePoint: terminava cortado (24 execuções presas); passa a rodar em segundo plano — vale após publicar
 - [ ] Publicar e confirmar que o robô horário da planilha atualiza a frota (km) sem intervenção
 - [ ] Bloquear lançamentos em duplicidade (um único lançamento por abastecimento; avaliar duplicidades sempre)
+- [ ] Relatório mensal por veículo: km rodados, litros, custo por km e km/l, comparando com o fechamento do posto
