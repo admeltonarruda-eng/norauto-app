@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Plus, Printer } from "lucide-react";
+import { CalendarClock, FileDown, Loader2, Plus, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
@@ -19,6 +19,8 @@ import { ReportLogosHeader } from "@/components/ClientLogo";
 import { useContratos } from "@/components/sgg/shared";
 import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { STATUS_OS, TIPO_OS, useOrdens, usePlanos, useVeiculos, type OsRow, type PlanoRow, type VeiculoRow } from "@/components/manutencao/shared";
+import { OsCompra, useAnexosOs } from "@/components/manutencao/OsCompra";
+import { gerarPdfOsCompleta } from "@/components/manutencao/os-pdf-completa";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, textoNorauto } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/_app/manutencao/os")({
@@ -103,6 +105,8 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   });
   const [f, setF] = useState({ km: "", mecanico: "", lider: "", obs: "" });
   const [novoServ, setNovoServ] = useState("");
+  const [gerando, setGerando] = useState(false);
+  const anexos = useAnexosOs(os?.id);
   useEffect(() => { setNovoServ(""); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" }); }, [os]);
   if (!os) return null;
   const fechada = os.status === "concluida" || os.status === "cancelada";
@@ -145,6 +149,28 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     qc.invalidateQueries({ queryKey: ["manut-os"] });
     invalidarVeiculos(qc);
     if (novo) onClose();
+  };
+
+  const baixarPdf = async () => {
+    setGerando(true);
+    try {
+      const r = await gerarPdfOsCompleta({
+        os: { ...os, fornecedor: os.fornecedor ?? null, fornecedor_telefone: os.fornecedor_telefone ?? null, data_agendada: os.data_agendada ?? null,
+          descricao: os.descricao ? textoNorauto(os.descricao) : null, km_fechamento: os.km_fechamento ?? (Number(f.km) || null),
+          mecanico: os.mecanico ?? (f.mecanico || null), lider: os.lider ?? (f.lider || null), observacoes: os.observacoes ?? (f.obs || null),
+          oc_numero: os.oc_numero ?? null, oc_emitida_em: os.oc_emitida_em ?? null, orcamento_justificativa: os.orcamento_justificativa ?? null },
+        veiculo: veiculo ? { placa: veiculo.placa, modelo: veiculo.modelo } : null,
+        contrato: os.contract_id && contrato ? { id: contrato.id, cnpj: contrato.cnpj ?? null, contratada: contrato.contratada ?? null, numero_contrato: contrato.numero_contrato ?? null } : null,
+        checklist: lista.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: textoNorauto(i.descricao), feito: i.feito })),
+        rotulos: { tipo: TIPO_OS[os.tipo] ?? os.tipo, status: STATUS_OS[os.status] ?? os.status, causa: os.causa ? CAUSAS_CORRETIVA[os.causa] ?? os.causa : null, prioridade: PRIORIDADE_LABEL[os.prioridade] ?? os.prioridade },
+      }, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? []);
+      const url = URL.createObjectURL(r.blob);
+      const a = document.createElement("a"); a.href = url; a.download = `OS-${os.numero}-${veiculo?.placa ?? ""}.pdf`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast.success(`PDF da O.S. ${os.numero} gerado${r.anexados ? ` com ${r.anexados} orçamento(s) anexado(s)` : ""}.`, r.falhas.length ? { description: `Não foi possível incluir: ${r.falhas.join(", ")}` } : undefined);
+    } catch (e) {
+      toast.error(e instanceof Error ? `Falha ao gerar o PDF: ${e.message}` : "Falha ao gerar o PDF.");
+    } finally { setGerando(false); }
   };
 
   const incluirServico = async () => {
@@ -206,6 +232,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
             <p className="mt-1 text-xs text-muted-foreground">Vale o que ocorrer primeiro: quilometragem ou data.</p>
           </div>
         )}
+        <OsCompra os={os} fechada={fechada} />
         <div className="grid grid-cols-3 gap-3">
           <div><Label>Hodômetro no encerramento</Label><Input type="number" disabled={fechada} value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
           <div><Label>Mecânico executor</Label><Input disabled={fechada} list="colabs-os" value={f.mecanico} onChange={(e) => setF({ ...f, mecanico: e.target.value })} /></div>
@@ -216,6 +243,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         {os.concluida_em && <p className="text-xs text-muted-foreground">Concluída em {new Date(os.concluida_em).toLocaleString("pt-BR")}.</p>}
         <div className="flex flex-wrap justify-end gap-2 print:hidden">
           <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
+          <Button variant="outline" disabled={gerando} onClick={baixarPdf}>{gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}PDF da O.S. completa</Button>
           {!fechada && <>
             <Button variant="ghost" onClick={() => salvar("cancelada")}>Cancelar O.S.</Button>
             <Button variant="outline" onClick={() => salvar()}>Salvar</Button>
