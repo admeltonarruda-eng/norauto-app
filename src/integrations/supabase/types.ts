@@ -3732,6 +3732,7 @@ export type Database = {
           concluida_em: string | null
           created_at: string
           created_by: string | null
+          data_agendada: string | null
           descricao: string | null
           fornecedor: string | null
           fornecedor_telefone: string | null
@@ -3759,6 +3760,7 @@ export type Database = {
           concluida_em?: string | null
           created_at?: string
           created_by?: string | null
+          data_agendada?: string | null
           descricao?: string | null
           fornecedor?: string | null
           fornecedor_telefone?: string | null
@@ -3786,6 +3788,7 @@ export type Database = {
           concluida_em?: string | null
           created_at?: string
           created_by?: string | null
+          data_agendada?: string | null
           descricao?: string | null
           fornecedor?: string | null
           fornecedor_telefone?: string | null
