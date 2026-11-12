@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataISO, lerBaseAbastecimento, mesmoConteudo } from "./abastecimento-planilha";
+import { chaveUnica, dataISO, lerBaseAbastecimento, mesmoConteudo } from "./abastecimento-planilha";
 
 const CAB = ["Data", "Mês", "Contrato", "Placa", "Motorista", "KM Atual", "Litros Abastecidos", "Valor Litro", "Valor Total", "Tipo Combustivel", "KM/L", "NOTA", "POSTO"];
 const linha = (o = {}) => { const b = { d: 46082, c: "AGROPALMA S/A", p: "TWE-3I09", m: "Cleidson", km: 15242, l: 53.18, vl: 5.89, vt: 313.23, comb: "diesel", nota: "", posto: "" , ...o };
@@ -22,9 +22,22 @@ describe("planilha BASE_ABASTECIMENTO", () => {
     expect(r.linhas).toHaveLength(0);
     expect(r.ignoradas.map((x) => x.motivo)).toEqual(["data ausente ou inválida", "placa ausente", "litros ausentes ou zerados"]);
   });
-  it("mesma placa, data e km repetidos geram chaves diferentes (as duas linhas entram)", () => {
-    const { linhas } = lerBaseAbastecimento([CAB, linha(), linha()]);
+  it("linha repetida (mesma placa, dia, km, litros e valor) entra uma vez só; a repetida é ignorada com o motivo", () => {
+    const { linhas, ignoradas } = lerBaseAbastecimento([CAB, linha(), linha({ p: "TWE3I09" })]);
+    expect(linhas.map((l) => l.chave)).toEqual(["TWE3I09|2026-03-01|15242|1"]);
+    expect(ignoradas).toEqual([{ linha: 3, motivo: "lançamento repetido (igual à linha 2) — só um é aceito" }]);
+  });
+  it("mesma placa, dia e km com litros diferentes (ex.: diesel + arla) são dois lançamentos", () => {
+    const { linhas } = lerBaseAbastecimento([CAB, linha(), linha({ l: 1, vt: 125, comb: "arla" })]);
     expect(linhas.map((l) => l.chave)).toEqual(["TWE3I09|2026-03-01|15242|1", "TWE3I09|2026-03-01|15242|2"]);
+  });
+  it("a repetida não muda a chave das linhas seguintes", () => {
+    const { linhas } = lerBaseAbastecimento([CAB, linha(), linha(), linha({ l: 1, vt: 125 })]);
+    expect(linhas.map((l) => l.chave)).toEqual(["TWE3I09|2026-03-01|15242|1", "TWE3I09|2026-03-01|15242|3"]);
+  });
+  it("identidade única: 'TWE-3I09' e 'TWE3I09' com mesmos dia, km, litros e valor são o mesmo abastecimento", () => {
+    expect(chaveUnica("TWE-3I09", "2026-03-01", 15242, 53.18, 313.23)).toBe(chaveUnica("TWE3I09", "2026-03-01", 15242, 53.180, 313.230));
+    expect(chaveUnica("TWE3I09", "2026-03-01", null, 53.18, 313.23)).not.toBe(chaveUnica("TWE3I09", "2026-03-01", 15242, 53.18, 313.23));
   });
   it("corrigir os litros na planilha mantém a mesma chave (atualiza o lançamento, não duplica)", () => {
     const a = lerBaseAbastecimento([CAB, linha()]).linhas[0];
