@@ -252,7 +252,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     } else {
       const r = await supabase.rpc("manut_os_para_esteira", { _os: os.id });
       if (r.error) toast.error(`O.S. aberta, mas não entrou na esteira: ${r.error.message}`);
-      qc.invalidateQueries({ queryKey: ["manut-solicitacoes"] });
+      qc.invalidateQueries({ queryKey: ["manut-esteira"] });
     }
     setSalvando(false);
     toast.success(`O.S. ${corretiva ? "corretiva" : "preventiva"} nº ${os.numero} aberta.`);
