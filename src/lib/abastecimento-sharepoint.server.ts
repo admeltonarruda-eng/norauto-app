@@ -2,13 +2,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { ORIGEM_FATURA, chaveMesmoAbastecimento } from "./fatura-posto";
 import { placaCorrigida } from "./placa";
-import { ORIGEM_PLANILHA, chaveUnica, lerBaseAbastecimento, mesmoConteudo, placaNorm, type Ignorada } from "./abastecimento-planilha";
+import { ORIGEM_PLANILHA, PREFIXO_ABA_EXTRA, chaveSemKm, chaveUnica, lerBaseAbastecimento, linhasSoNaAbaExtra, mesmoConteudo, placaNorm, type Ignorada } from "./abastecimento-planilha";
 
 /** Planilha controle_combustivel_periodo_revisado.xlsx (SharePoint NORAUTO RENT A CAR › 01 - Manutencao › RELATÓRIO DE ABASTECIMENTO - GERAL).
  *  Só leitura (GET no Microsoft Graph); a planilha nunca é alterada. */
 const DRIVE = "b!TI2akWpcjkqlrax0se3fjiIBbn7zDe9JjOVu7zLTI3cz71Sbb1PsQrM_DghlkSTt";
 const ITEM = "01SPMO7ASV4J74UQXQIRA22WMDTHCLWNT4";
 const ABA = "BASE_ABASTECIMENTO";
+/** Segunda aba da mesma planilha: só entra o que ainda não existe na aba principal nem em outra fonte (placa + dia + litros + valor). */
+const ABA_EXTRA = "BASE_ABASTECIMENTO EXPORTAÇÃO";
 const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
 const LOCK = "abastecimento_planilha_sharepoint";
 const BLOCO = 10000;
@@ -16,7 +18,7 @@ const BLOCO = 10000;
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
   status: "ok" | "erro" | "ignorado"; linhas_lidas: number; inseridos: number; atualizados: number; sem_mudanca: number;
-  ignorados: number; fora_da_planilha: number; sem_veiculo: number; placas_corrigidas?: number; precos_corrigidos?: number; erro?: string;
+  ignorados: number; fora_da_planilha: number; sem_veiculo: number; aba_extra_lidas: number; aba_extra_ignoradas: number; placas_corrigidas?: number; precos_corrigidos?: number; erro?: string;
 };
 
 async function graph<T>(path: string): Promise<T> {
@@ -33,8 +35,8 @@ async function graph<T>(path: string): Promise<T> {
 }
 
 /** Lê toda a aba (somente leitura) em poucas chamadas — cada chamada ao Graph leva segundos. */
-async function lerAba(): Promise<unknown[][]> {
-  const base = `/drives/${DRIVE}/items/${ITEM}/workbook/worksheets/${encodeURIComponent(ABA)}`;
+async function lerAba(aba = ABA): Promise<unknown[][]> {
+  const base = `/drives/${DRIVE}/items/${ITEM}/workbook/worksheets/${encodeURIComponent(aba)}`;
   const used = await graph<{ address: string; rowCount: number; columnCount: number }>(`${base}/usedRange(valuesOnly=true)?$select=address,rowCount,columnCount`);
   const m = /!([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(used.address);
   if (!m) return [];
@@ -54,7 +56,7 @@ async function lerAba(): Promise<unknown[][]> {
 export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automatico" | "manual", usuario: string | null): Promise<ResultadoSync> {
   const { data: got, error: lockErr } = await db.rpc("try_automation_lock", { _name: LOCK, _minutes: 10 });
   if (lockErr) throw new Error(lockErr.message);
-  const vazio: ResultadoSync = { status: "ignorado", linhas_lidas: 0, inseridos: 0, atualizados: 0, sem_mudanca: 0, ignorados: 0, fora_da_planilha: 0, sem_veiculo: 0 };
+  const vazio: ResultadoSync = { status: "ignorado", linhas_lidas: 0, inseridos: 0, atualizados: 0, sem_mudanca: 0, ignorados: 0, fora_da_planilha: 0, sem_veiculo: 0, aba_extra_lidas: 0, aba_extra_ignoradas: 0 };
   if (!got) return { ...vazio, erro: "Já existe uma sincronização em andamento." };
 
   // Execuções antigas que ficaram "rodando" (interrompidas) passam a erro.
@@ -70,6 +72,11 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     res.linhas_lidas = Math.max(0, valores.length - 1);
     res.ignorados = ignoradas.length;
     amostra = ignoradas.slice(0, 50);
+    // Aba extra: se não existir mais (ou falhar), a aba principal segue normalmente.
+    let valoresExtra: unknown[][] = [];
+    try { valoresExtra = await lerAba(ABA_EXTRA); } catch (e) { console.error(`Aba ${ABA_EXTRA}`, e); }
+    const extra = valoresExtra.length > 1 ? lerBaseAbastecimento(valoresExtra) : { linhas: [], ignoradas: [], faltando: [] };
+    res.aba_extra_lidas = Math.max(0, valoresExtra.length - 1);
 
     const veiculos = new Map<string, { id: string; filial_id: string | null; km_atual: number }>();
     for (let from = 0; ; from += 1000) {
@@ -120,19 +127,32 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     }
     // Todos os lançamentos (qualquer fonte) pela identidade única: nunca grava o mesmo abastecimento duas vezes.
     const porIdentidade = new Map<string, string>();
+    const outrasFontes = new Set<string>(); // chaveSemKm de tudo que não veio da aba extra
+    const daAbaExtra = new Map<string, string>(); // chaveSemKm → id dos lançamentos que vieram da aba extra
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from("frota_abastecimentos").select("id,placa,data,km,litros,valor_total").order("id").range(from, from + 999);
+      const { data, error } = await db.from("frota_abastecimentos").select("id,placa,data,km,litros,valor_total,origem,origem_id").order("id").range(from, from + 999);
       if (error) throw new Error(error.message);
-      (data ?? []).forEach((r) => porIdentidade.set(chaveUnica(r.placa, r.data, r.km, Number(r.litros), Number(r.valor_total)), r.id));
+      (data ?? []).forEach((r) => {
+        porIdentidade.set(chaveUnica(r.placa, r.data, r.km, Number(r.litros), Number(r.valor_total)), r.id);
+        const sk = chaveSemKm(r.placa, r.data, Number(r.litros), Number(r.valor_total));
+        if (r.origem === ORIGEM_PLANILHA && r.origem_id?.startsWith(PREFIXO_ABA_EXTRA)) daAbaExtra.set(sk, r.id);
+        else outrasFontes.add(sk);
+      });
       if (!data || data.length < 1000) break;
     }
     const duplicadas: Ignorada[] = [];
     const mesclar: { id: string; row: Database["public"]["Tables"]["frota_abastecimentos"]["Update"] }[] = [];
+    const adotarExtra: { id: string; row: Database["public"]["Tables"]["frota_abastecimentos"]["Update"] }[] = [];
+    // Da aba extra só entra o que não está na aba principal nem em outra fonte (o hodômetro de uma cópia pode estar deslocado).
+    const corrigir = (l: typeof linhas[number]) => ({ ...l, placa: placaCorrigida(l.placa, correcoes) });
+    const soExtra = linhasSoNaAbaExtra(linhas.map(corrigir), extra.linhas.map(corrigir), outrasFontes);
+    res.aba_extra_ignoradas = soExtra.jaLancadas + extra.ignoradas.length;
+    const entradas = [...linhas, ...soExtra.novas];
 
     const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
     const kmMax = new Map<string, number>();
     const chaves = new Set<string>();
-    for (const l0 of linhas) {
+    for (const l0 of entradas) {
       const l = { ...l0, placa: placaCorrigida(l0.placa, correcoes) };
       chaves.add(l.chave);
       const aj = ajustes.get(l.chave);
@@ -153,6 +173,14 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
         valor_total: l.valor_total, combustivel: l.combustivel, posto: l.posto, contrato_ref: l.contrato_ref, nf_numero: l.nf_numero, local_ref: l.local_ref,
         veiculo_id: v?.id ?? null, filial_id: v?.filial_id ?? null,
       };
+      const daExtra = !atual && !l.chave.startsWith(PREFIXO_ABA_EXTRA) ? daAbaExtra.get(chaveSemKm(l.placa, l.data, l.litros, l.valor_total)) : undefined;
+      if (daExtra) {
+        // O mesmo abastecimento chegou depois na aba principal: o lançamento da aba extra passa a ser o dela (não duplica).
+        daAbaExtra.delete(chaveSemKm(l.placa, l.data, l.litros, l.valor_total));
+        chaves.add(l.chave);
+        adotarExtra.push({ id: daExtra, row });
+        continue;
+      }
       const k = chaveMesmoAbastecimento(l.placa, l.data, l.litros, l.combustivel);
       const idFatura = atual ? undefined : daFatura.get(k);
       const u = chaveUnica(l.placa, l.data, l.km, l.litros, l.valor_total);
@@ -173,6 +201,10 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     for (const m of mesclar) {
       const { error } = await db.from("frota_abastecimentos").update(m.row).eq("id", m.id).eq("origem", ORIGEM_FATURA);
       if (error) throw new Error(`Falha ao unir lançamento da fatura com a planilha: ${error.message}`);
+    }
+    for (const m of adotarExtra) {
+      const { error } = await db.from("frota_abastecimentos").update(m.row).eq("id", m.id).eq("origem", ORIGEM_PLANILHA);
+      if (error) throw new Error(`Falha ao unir lançamento da aba extra com a aba principal: ${error.message}`);
     }
     for (let i = 0; i < gravar.length; i += 500) {
       const { error } = await db.from("frota_abastecimentos").upsert(gravar.slice(i, i + 500), { onConflict: "origem,origem_id" });
