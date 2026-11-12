@@ -204,6 +204,13 @@
       "when": 1794496785369,
       "tag": "0028_os_data_agendada",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794508665710,
+      "tag": "0029_combustivel_nfe",
+      "breakpoints": true
     }
   ]
 }
