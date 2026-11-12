@@ -132,3 +132,20 @@ describe("planilha de efetivo (abas NRT/LOG)", () => {
     expect(casarTomador("ADM", contratos)).toBe(null);
   });
 });
+
+describe("planilha do RH com as duas empresas Norauto", () => {
+  test("coluna Situação com a empresa: empresa padronizada e situação vem da Coluna1", () => {
+    const { colaboradores } = lerColaboradores([
+      { "Situação": "NORAUTO LOGISTICA", "Coluna1": "Férias", "Nome Completo": "Sidnei Travassos", "CPF": 22752013272, "Data Admissão": "09/12/2025", "Venc. do Contrato": "07/01/2026", "Venc. Prorrogação": "07/01/2026", "Data Nascimento": "17/07/1965", "Responsavel": "Vilson" },
+      { "Situação": "NORAUTO RENT A CAR", "Coluna1": "Normal", "Nome Completo": "Adelson Barros", "CPF": 1980709262, "Data Admissão": "28/05/2018", "Venc. do Contrato": "27/05/2018", "Venc. Prorrogação": "27/05/2018" },
+    ], 2, "Norauto Rent a Car Ltda");
+    expect(colaboradores[0].empresa).toBe("Norauto Logística & Navegação Ltda");
+    expect(colaboradores[0].situacao).toBe("Férias");
+    expect(colaboradores[0].data_nascimento).toBe("1965-07-17");
+    expect(colaboradores[0].fim_experiencia).toBe("2026-01-07");
+    expect(colaboradores[0].responsavel).toBe("Vilson");
+    expect(colaboradores[1].empresa).toBe("Norauto Rent a Car Ltda");
+    expect(colaboradores[1].cpf).toBe("01980709262");
+    expect(colaboradores[1].fim_experiencia).toBe(null);
+  });
+});
