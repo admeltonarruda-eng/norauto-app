@@ -86,19 +86,27 @@ function Page() {
   const [mes, setMes] = useState(hojeISO().slice(0, 7));
   // Carrega desde 35 dias antes do mês escolhido (fechamento mensal com dia de corte começa no mês anterior).
   const desdeMes = new Date(Date.parse(mes + "-01T12:00:00Z") - 35 * 864e5).toISOString().slice(0, 10);
-  const abast = useAbastecimentos(desdeMes < d60 ? desdeMes : d60);
+  // Carrega todos os lançamentos do sistema: o resumo, os preços médios, as médias e a lista
+  // podem olhar o histórico inteiro; postos e relatório mensal continuam usando o mês escolhido.
+  const abast = useAbastecimentos("2000-01-01");
+  const [escopo, setEscopo] = useState<"tudo" | "mes">("tudo");
   const turnos = useTurnos(d60);
   const [novoPosto, setNovoPosto] = useState<"interno" | "externo" | null>(null);
   const veic = useMemo(() => new Map((veiculos.data ?? []).map((v) => [v.id, v])), [veiculos.data]);
   if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
 
   const doMes = (abast.data ?? []).filter((a) => a.data.startsWith(mes));
+  const base = escopo === "tudo" ? (abast.data ?? []) : doMes;
+  const datas = base.map((a) => a.data).sort();
+  const rotuloEscopo = escopo === "tudo"
+    ? (datas.length ? `todo o sistema · ${dataBR(datas[0])} a ${dataBR(datas[datas.length - 1])}` : "todo o sistema")
+    : `mês de ${new Date(mes + "-15T12:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}`;
   // Litros e preço médio só de combustível (ARLA e aditivos entram no valor, não nos litros).
-  const combMes = doMes.filter((a) => !a.combustivel || ehCombustivel(a.combustivel));
+  const combMes = base.filter((a) => !a.combustivel || ehCombustivel(a.combustivel));
   const litros = combMes.reduce((s, a) => s + Number(a.litros), 0);
-  const valor = doMes.reduce((s, a) => s + Number(a.valor_total), 0);
+  const valor = base.reduce((s, a) => s + Number(a.valor_total), 0);
   const valorComb = combMes.reduce((s, a) => s + Number(a.valor_total), 0);
-  const medias = mediasPorVeiculo(doMes.map((a) => ({ ...a, litros: Number(a.litros), valor_total: Number(a.valor_total) })));
+  const medias = mediasPorVeiculo(base.map((a) => ({ ...a, litros: Number(a.litros), valor_total: Number(a.valor_total) })));
   const comKml = medias.filter((m) => m.kml);
   const kmlMedio = comKml.length ? comKml.reduce((s, m) => s + (m.kml as number), 0) / comKml.length : null;
   const fora = consumoForaDaMedia(medias.map((m) => ({ placa: m.placa, kml: m.kml, modelo: veic.get(m.veiculo_id ?? "")?.modelo ?? "?" })));
@@ -116,17 +124,26 @@ function Page() {
             <p className="text-sm text-muted-foreground">Posto interno com abertura e fechamento diário, postos externos com contrato e medição mensal.</p>
           </div>
         </div>
-        <Input type="month" className="w-40" value={mes} onChange={(e) => setMes(e.target.value)} />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-md border p-0.5" role="group" aria-label="Período da análise">
+            <Button size="sm" variant={escopo === "tudo" ? "default" : "ghost"} className="h-8" onClick={() => setEscopo("tudo")}>Todos os lançamentos</Button>
+            <Button size="sm" variant={escopo === "mes" ? "default" : "ghost"} className="h-8" onClick={() => setEscopo("mes")}>Só o mês</Button>
+          </div>
+          <Input type="month" className="w-40" value={mes} onChange={(e) => setMes(e.target.value)} aria-label="Mês" />
+        </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        {abast.isLoading ? "Carregando todos os lançamentos…" : <>Análise de <b>{num(base.length)}</b> lançamento(s) — {rotuloEscopo}. Postos externos e relatório mensal por veículo usam o mês escolhido.</>}
+      </p>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Kpi l="Litros de combustível no mês" v={num(litros)} />
-        <Kpi l="Valor no mês" v={brl(valor)} />
-        <Kpi l="Preço médio / litro (combustível)" v={litros ? `R$ ${(valorComb / litros).toFixed(3)}` : "—"} />
+        <Kpi l={escopo === "tudo" ? "Litros de combustível (todos)" : "Litros de combustível no mês"} v={num(litros)} />
+        <Kpi l={escopo === "tudo" ? "Valor total (todos)" : "Valor no mês"} v={brl(valor)} />
+        <Kpi l="Preço médio / litro (combustível)" v={litros ? precoL(valorComb / litros) : "—"} />
         <Kpi l="Média geral km/l" v={kmlMedio == null ? "—" : num(kmlMedio, 2)} />
         <Kpi l="Turnos sem fechamento" v={num(turnosAbertosAtrasados.length)} alerta={turnosAbertosAtrasados.length > 0} />
       </div>
-      <PrecosPorProduto titulo="Preço médio por produto no mês (todos os lançamentos)" lancs={doMes} />
+      <PrecosPorProduto titulo={`Preço médio por produto — ${rotuloEscopo}`} lancs={base} />
 
       <Tabs defaultValue="interno">
         <TabsList className="flex h-auto flex-wrap">
@@ -169,13 +186,13 @@ function Page() {
                     <TableCell className="text-right text-xs">{brl(m.valor)}</TableCell>
                     <TableCell className="text-right text-xs">{m.km == null ? "—" : num(m.km)}</TableCell>
                     <TableCell className="text-right text-xs font-semibold">{m.kml == null ? "—" : num(m.kml, 2)}</TableCell>
-                    <TableCell className="text-right text-xs">{m.custoKm == null ? "—" : `R$ ${m.custoKm.toFixed(2)}`}</TableCell>
+                    <TableCell className="text-right text-xs">{m.custoKm == null ? "—" : `R$ ${num(m.custoKm, 2)}`}</TableCell>
                   </TableRow>
                 ))}
-                {!medias.length && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Sem abastecimentos no mês.</TableCell></TableRow>}
+                {!medias.length && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Sem abastecimentos no período.</TableCell></TableRow>}
               </TableBody>
             </Table>
-            <p className="mt-2 text-xs text-muted-foreground">A média km/l precisa de pelo menos dois abastecimentos com km no mês; o primeiro abastecimento serve de base.</p>
+            <p className="mt-2 text-xs text-muted-foreground">A média km/l precisa de pelo menos dois abastecimentos com km no período; o primeiro abastecimento serve de base.</p>
           </Card>
         </TabsContent>
 
@@ -195,7 +212,7 @@ function Page() {
             </div>
             <FaturasImportadas />
           </Card>
-          <Lancamentos itens={doMes} postos={postos.data ?? []} />
+          <Lancamentos itens={base} postos={postos.data ?? []} />
         </TabsContent>
 
         <TabsContent value="alertas">
@@ -225,8 +242,10 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
   const alertasQ = useAlertas({ abastecimentoIds: analisados });
   const [busca, setBusca] = useState("");
   const vis = busca.trim() ? itens.filter((a) => buscaTemPlaca(a.placa, busca) || (a.motorista ?? "").toLowerCase().includes(busca.trim().toLowerCase())) : itens;
+  const [limite, setLimite] = useState(300);
+  const mostrados = vis.slice(0, limite);
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const todos = vis.length > 0 && vis.every((a) => sel.has(a.id));
+  const todos = mostrados.length > 0 && mostrados.every((a) => sel.has(a.id));
   const rodar = async () => {
     if (!sel.size) return toast.error("Selecione ao menos um abastecimento.");
     if (sel.size > 200) return toast.error("Selecione no máximo 200 por análise.");
@@ -259,9 +278,9 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
       <FotosDialog lanc={fotosDe} onClose={() => setFotosDe(null)} />
       <Card className="overflow-x-auto p-3">
         <Table>
-          <TableHeader><TableRow><TableHead><input type="checkbox" aria-label="Selecionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(vis.map((a) => a.id)))} /></TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead><TableHead /></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead><input type="checkbox" aria-label="Selecionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(mostrados.slice(0, 200).map((a) => a.id)))} /></TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Motorista</TableHead><TableHead /></TableRow></TableHeader>
           <TableBody>
-            {vis.map((a) => (
+            {mostrados.map((a) => (
               <TableRow key={a.id} className={porId.has(a.id) ? "bg-destructive/10" : ""}>
                 <TableCell><input type="checkbox" aria-label={`Selecionar ${a.placa}`} checked={sel.has(a.id)} onChange={() => toggle(a.id)} /></TableCell>
                 <TableCell className="text-xs">{new Date(a.data + "T12:00").toLocaleDateString("pt-BR")}</TableCell>
@@ -277,13 +296,24 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
                 </TableCell>
               </TableRow>
             ))}
-            {!vis.length && <TableRow><TableCell colSpan={9} className="text-sm text-muted-foreground">{busca ? "Nenhum lançamento com essa placa ou motorista no mês." : "Sem lançamentos no mês."}</TableCell></TableRow>}
+            {!vis.length && <TableRow><TableCell colSpan={9} className="text-sm text-muted-foreground">{busca ? "Nenhum lançamento com essa placa ou motorista no período." : "Sem lançamentos no período."}</TableCell></TableRow>}
           </TableBody>
         </Table>
+        {vis.length > mostrados.length && (
+          <div className="mt-2 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            Mostrando {num(mostrados.length)} de {num(vis.length)}.
+            <Button size="sm" variant="outline" onClick={() => setLimite((l) => l + 500)}>Mostrar mais</Button>
+            <Button size="sm" variant="ghost" onClick={() => setLimite(vis.length)}>Mostrar todos</Button>
+          </div>
+        )}
       </Card>
     </div>
   );
 }
+
+/** Preço por litro no padrão brasileiro: R$ 6,520 (vírgula decimal, 3 casas). */
+const precoL = (n: number) => `R$ ${num(n, 3)}`;
+const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
 
 function Kpi({ l, v, alerta }: { l: string; v: string; alerta?: boolean }) {
   return <Card className={`p-3 ${alerta ? "border-2 border-destructive" : ""}`}><div className="text-xs text-muted-foreground">{l}</div><div className="text-xl font-bold text-primary">{v}</div></Card>;
@@ -307,11 +337,11 @@ function PrecosPorProduto({ titulo, lancs, referencia }: { titulo: string; lancs
                   <TableCell className="text-right text-xs">{num(p.litros, 1)}</TableCell>
                   <TableCell className="text-right text-xs">{brl(p.valor)}</TableCell>
                   <TableCell className="text-right font-semibold">
-                    {p.media == null ? "—" : `R$ ${p.media.toFixed(3)}`}
-                    {dif != null && Math.abs(dif) >= 0.001 && <div className={`text-xs ${dif > 0 ? "text-destructive" : "text-muted-foreground"}`}>{dif > 0 ? "+" : ""}{dif.toFixed(3)} vs contrato</div>}
+                    {p.media == null ? "—" : precoL(p.media)}
+                    {dif != null && Math.abs(dif) >= 0.001 && <div className={`text-xs ${dif > 0 ? "text-destructive" : "text-muted-foreground"}`}>{dif > 0 ? "+" : ""}{num(dif, 3)} vs contrato</div>}
                   </TableCell>
-                  <TableCell className="text-right text-xs">{p.menor == null ? "—" : `R$ ${p.menor.toFixed(3)}`}</TableCell>
-                  <TableCell className="text-right text-xs">{p.maior == null ? "—" : `R$ ${p.maior.toFixed(3)}`}</TableCell>
+                  <TableCell className="text-right text-xs">{p.menor == null ? "—" : precoL(p.menor)}</TableCell>
+                  <TableCell className="text-right text-xs">{p.maior == null ? "—" : precoL(p.maior)}</TableCell>
                 </TableRow>
               );
             })}
