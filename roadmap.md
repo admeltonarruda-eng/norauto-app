@@ -61,3 +61,5 @@
 - [x] Publicar e confirmar que o robô horário da planilha atualiza a frota (km) sem intervenção
 - [x] Bloquear lançamentos em duplicidade (um único lançamento por abastecimento; avaliar duplicidades sempre)
 - [x] Relatório mensal por veículo: km rodados, litros, custo por km e km/l, comparando com o fechamento do posto
+- [x] Abastecimento: resumo e preços médios considerando todos os lançamentos do sistema (opção "Só o mês")
+- [x] Cabanos: fechamento aprovado salvo na 1ª quinzena de novembro → corrigir para 15/10 a 31/10/2026
