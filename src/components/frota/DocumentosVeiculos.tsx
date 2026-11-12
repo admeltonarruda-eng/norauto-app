@@ -124,7 +124,7 @@ export function DocumentosVeiculos({ veiculos }: { veiculos: VeiculoDoc[] }) {
       </div>
       <Card className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-0 flex-1"><Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <div className="relative min-w-[220px] flex-1"><Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input className="pl-8" placeholder="Buscar placa, documento ou número" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
           <Select value={sit} onValueChange={setSit}>
             <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
@@ -276,7 +276,7 @@ function RegistrarDocDialog({ open, onOpenChange, veiculos, tipos, veiculoId, ti
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader><DialogTitle>{editar ? "Editar documento" : "Registrar documento do veículo"}</DialogTitle></DialogHeader>
         <div className="grid gap-3">
           <div className="grid grid-cols-2 gap-3">
@@ -346,7 +346,7 @@ export function DocumentosDoVeiculoDialog({ veiculo, onClose, onRegistrar }: {
   }
   return (
     <Dialog open={!!veiculo} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle className="flex items-center gap-2"><FileCheck2 className="h-5 w-5 text-primary" />Documentos — {veiculo?.placa} <span className="text-sm font-normal text-muted-foreground">{veiculo?.tipo ?? ""}</span></DialogTitle></DialogHeader>
         <ul className="divide-y divide-border rounded-md border">
           {linhas.map((l) => (
@@ -417,7 +417,7 @@ function TiposDocDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   }
   return (
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setF(vazio); }}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>Tipos de documento dos veículos</DialogTitle></DialogHeader>
         <ul className="divide-y divide-border rounded-md border text-sm">
           {(tipos.data ?? []).map((t) => (
