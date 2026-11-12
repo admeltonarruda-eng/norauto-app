@@ -54,3 +54,13 @@ describe("ligação automática exige certeza", () => {
     expect(sugerir({ nome: "CLEIDSOM", placas: ["QZH2C32"] }, colabs, ctx)?.automatica).toBe(true);
   });
 });
+
+describe("confiança mostrada", () => {
+  test("nome igual com o veículo confirmando vale mais que só o primeiro nome", () => {
+    const ctx = new Map([["ABC1D23", new Set(["rui"])]]);
+    const comVeiculo = sugerir({ nome: "RUI", placas: ["ABC1D23"] }, colabs, ctx).confianca;
+    const soNome = sugerir({ nome: "RUI", placas: [] }, colabs).confianca;
+    expect(comVeiculo).toBe(0.99);
+    expect(soNome).toBeLessThan(0.9);
+  });
+});

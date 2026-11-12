@@ -88,6 +88,7 @@ export function sugerir(uso: Uso, colabs: ColabRef[], ctx: Contexto = new Map(),
   if (!lista.length) return null;
   const [m, s] = lista;
   const folga = s ? m.score - s.score : 1;
-  const confianca = Math.min(0.99, Math.max(0, m.score - (folga < 0.15 ? 0.2 : 0)));
+  // Nota máxima ≈ 1,3 (nome igual + veículo confirma); concorrente próximo derruba a confiança.
+  const confianca = Math.min(0.99, Math.max(0, m.score / 1.3 - (folga < 0.15 ? 0.2 : 0)));
   return { ...m, confianca: Math.round(confianca * 100) / 100, automatica: m.score >= 1 && folga >= 0.15, concorrentes: lista.length - 1 };
 }
