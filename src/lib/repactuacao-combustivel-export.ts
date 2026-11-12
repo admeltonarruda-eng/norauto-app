@@ -142,6 +142,7 @@ export async function gerarExcelRepactuacao(d: DadosRepactuacao): Promise<Blob> 
     larg.forEach((w, i) => (ws.getColumn(i + 1).width = w));
   };
   const mm = d.memoria;
+  const nt = d.notas;
   const res = wb.addWorksheet("Resumo");
   res.getCell("A1").value = `Repactuação Contratual de Combustível · ${d.contrato.contratada} · Contrato ${d.contrato.numero_contrato}`;
   res.getCell("A1").font = { bold: true, size: 12 };

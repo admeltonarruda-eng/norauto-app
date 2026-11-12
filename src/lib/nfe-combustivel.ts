@@ -176,7 +176,7 @@ export const mesmoPosto = (a: string | null | undefined, b: string | null | unde
   return !!x && !!y && (x === y || x.includes(y) || y.includes(x));
 };
 
-export type LancNfe = { data: string; posto: string | null; litros: number | string | null; valor_total: number | string | null };
+export type LancNfe = { data: string; posto?: string | null; litros: number | string | null; valor_total: number | string | null };
 export type ConferenciaNfe = {
   nota: NotaNfe; periodo: { inicio: string; fim: string };
   sistema: { lancamentos: number; litros: number; valor: number };
@@ -222,7 +222,7 @@ export type AnaliseNotas<T extends NotaNfe = NotaNfe> = {
  * (se nenhuma bater, todas). Aumento de preço é calculado por posto; o principal é o posto com mais notas.
  */
 export function analisarNotasPeriodo<T extends NotaNfe>(args: {
-  notas: T[]; lancs: LancNfe[]; periodo: { inicio: string; fim: string }; postosDoContrato: (string | null)[]; produto: string; todas?: boolean;
+  notas: T[]; lancs: LancNfe[]; periodo: { inicio: string; fim: string }; postosDoContrato: (string | null | undefined)[]; produto: string; todas?: boolean;
 }): AnaliseNotas<T> {
   const doPeriodo = args.notas.filter((n) => { const p = periodoPresumido(n.emissao); return p.fim >= args.periodo.inicio && p.inicio <= args.periodo.fim; });
   const doContrato = doPeriodo.filter((n) => args.postosDoContrato.some((p) => mesmoPosto(p, n.emitente_nome)));
