@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type DragEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowDown, ArrowUp, Camera, CheckSquare, Plus, Settings2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -57,7 +57,6 @@ export function Esteira() {
   const porId = new Map((etapas.data ?? []).map((e) => [e.id, e]));
   const filtradas = (sols.data ?? []).filter((s) => !busca || buscaTemPlaca(s.placa, busca) || `${s.placa} ${s.numero} ${s.descricao} ${s.categoria}`.toLowerCase().includes(busca.toLowerCase()));
   // Seleção só vale para cartões ainda visíveis (busca/atualização podem escondê-los).
-  const visiveis = new Set(filtradas.map((s) => s.id));
   const selecionados = filtradas.filter((s) => sel.has(s.id));
 
   const alternar = (id: string) => setSel((atual) => { const n = new Set(atual); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -84,12 +83,12 @@ export function Esteira() {
     if (motivo || tratar) setMover({ sols: lista, para, motivo, tratar });
     else void executar(lista, para, "");
   };
-  const lerIds = (e: React.DragEvent) => {
+  const lerIds = (e: DragEvent) => {
     try { const v = JSON.parse(e.dataTransfer.getData("application/json") || "[]"); if (Array.isArray(v) && v.length) return v as string[]; } catch { /* formato antigo */ }
     const um = e.dataTransfer.getData("text/plain");
     return um ? [um] : [];
   };
-  const iniciarArraste = (e: React.DragEvent, s: Sol) => {
+  const iniciarArraste = (e: DragEvent, s: Sol) => {
     const ids = sel.has(s.id) ? selecionados.map((x) => x.id) : [s.id];
     e.dataTransfer.setData("application/json", JSON.stringify(ids));
     e.dataTransfer.setData("text/plain", s.id);
@@ -175,7 +174,6 @@ export function Esteira() {
       <MoverDialog alvo={mover} onClose={() => setMover(null)} onConfirm={async (nota) => { if (mover) await executar(mover.sols, mover.para, nota); setMover(null); }} />
       <SolicitacaoDialog id={aberto} etapas={cols} onClose={() => setAberto(null)} onMover={(sol, para) => soltar([sol.id], para)} />
       {podeEtapas && <EtapasDialog open={gerirEtapas} onClose={() => setGerirEtapas(false)} />}
-      {sel.size > 0 && [...sel].some((id) => !visiveis.has(id)) && null}
     </div>
   );
 }
