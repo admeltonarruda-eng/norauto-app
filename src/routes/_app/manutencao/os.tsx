@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, FileDown, FileSpreadsheet, Layers, List, Loader2, Plus, Printer } from "lucide-react";
+import { CalendarClock, Check, FileDown, FileSpreadsheet, Layers, List, Loader2, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
@@ -174,9 +174,11 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   });
   const [f, setF] = useState({ km: "", mecanico: "", lider: "", obs: "" });
   const [novoServ, setNovoServ] = useState("");
+  const [editando, setEditando] = useState(false);
+  const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const [gerando, setGerando] = useState(false);
   const anexos = useAnexosOs(os?.id);
-  useEffect(() => { setNovoServ(""); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" });
+  useEffect(() => { setNovoServ(""); setEditando(false); setRascunho({}); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" });
   // Só ao trocar de O.S.: atualizações da lista não apagam o que está sendo digitado.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [os?.id]);
@@ -249,9 +251,29 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     const d = novoServ.trim();
     if (!d) return;
     const prox = lista.length ? Math.max(...lista.map((i) => i.ordem)) + 1 : 0;
-    const { error } = await supabase.from("manut_os_itens").insert({ os_id: os.id, plano_codigo: null, ordem: prox, codigo: String(lista.length + 1), descricao: d, acao: "corrigir" });
+    const extras = lista.filter((i) => !i.plano_codigo).length;
+    const codigo = os.tipo === "corretiva" ? String(extras + 1) : `A${extras + 1}`;
+    const { error } = await supabase.from("manut_os_itens").insert({ os_id: os.id, plano_codigo: null, ordem: prox, codigo, descricao: d, acao: os.tipo === "corretiva" ? "corrigir" : "verificar" });
     if (error) return toast.error(error.message);
     setNovoServ("");
+    toast.success("Item incluído na O.S.");
+    qc.invalidateQueries({ queryKey: ["manut-os-itens", os.id] });
+  };
+  const salvarItem = async (i: ItemOs) => {
+    const d = (rascunho[i.id] ?? i.descricao).trim();
+    if (!d) return toast.error("O item precisa de uma descrição. Para tirar o item, use excluir.");
+    if (d === i.descricao) { setRascunho(({ [i.id]: _, ...r }) => r); return; }
+    const { error } = await supabase.from("manut_os_itens").update({ descricao: d }).eq("id", i.id);
+    if (error) return toast.error(error.message);
+    setRascunho(({ [i.id]: _, ...r }) => r);
+    toast.success("Item atualizado.");
+    qc.invalidateQueries({ queryKey: ["manut-os-itens", os.id] });
+  };
+  const excluirItem = async (i: ItemOs) => {
+    if (!window.confirm(`Excluir o item ${i.codigo ?? ""} da O.S. ${os.numero}?\n\n${textoNorauto(i.descricao)}`)) return;
+    const { error } = await supabase.from("manut_os_itens").delete().eq("id", i.id);
+    if (error) return toast.error(error.message);
+    toast.success("Item excluído da O.S.");
     qc.invalidateQueries({ queryKey: ["manut-os-itens", os.id] });
   };
 
@@ -278,19 +300,42 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         )}
         {os.descricao && <p className="text-sm"><b>{os.tipo === "corretiva" ? "Problema relatado:" : "Observação:"}</b> {textoNorauto(os.descricao)}</p>}
         <div className="space-y-1">
+          {!fechada && (
+            <div className="flex items-center justify-between gap-2 print:hidden">
+              <span className="text-xs text-muted-foreground">{editando ? "Altere o texto e confirme, ou exclua itens que não se aplicam a esta O.S." : "Itens da O.S."}</span>
+              <Button size="sm" variant={editando ? "secondary" : "outline"} className="h-7" onClick={() => { setEditando(!editando); setRascunho({}); }}>
+                {editando ? <><Check className="mr-1 h-4 w-4" />Concluir edição</> : <><Pencil className="mr-1 h-4 w-4" />Editar itens</>}
+              </Button>
+            </div>
+          )}
           {lista.map((i, idx) => (
             <div key={i.id}>
-              {(idx === 0 || lista[idx - 1].plano_codigo !== i.plano_codigo) && <div className="mt-2 text-xs font-bold uppercase text-primary">{i.plano_codigo ?? "Serviços corretivos"}</div>}
-              <label className="flex items-start gap-2 text-sm">
-                <Checkbox checked={i.feito} disabled={fechada} onCheckedChange={(v) => marcar(i, !!v)} className="mt-0.5" />
-                <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span><span>{textoNorauto(i.descricao)}</span>
-              </label>
+              {(idx === 0 || lista[idx - 1].plano_codigo !== i.plano_codigo) && <div className="mt-2 text-xs font-bold uppercase text-primary">{i.plano_codigo ?? (os.tipo === "corretiva" ? "Serviços corretivos" : "Itens adicionais")}</div>}
+              {editando && !fechada ? (
+                <div className="flex items-center gap-2 py-0.5 text-sm">
+                  <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span>
+                  <Input className="h-8" value={rascunho[i.id] ?? textoNorauto(i.descricao)} aria-label={`Descrição do item ${i.codigo ?? ""}`}
+                    onChange={(e) => setRascunho({ ...rascunho, [i.id]: e.target.value })}
+                    onKeyDown={(e) => { if (e.key === "Enter") salvarItem(i); if (e.key === "Escape") setRascunho(({ [i.id]: _, ...r }) => r); }} />
+                  {rascunho[i.id] !== undefined && rascunho[i.id] !== textoNorauto(i.descricao) && <>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Salvar" onClick={() => salvarItem(i)}><Check className="h-4 w-4 text-primary" /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Desfazer" onClick={() => setRascunho(({ [i.id]: _, ...r }) => r)}><X className="h-4 w-4" /></Button>
+                  </>}
+                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Excluir item" aria-label={`Excluir item ${i.codigo ?? ""}`} onClick={() => excluirItem(i)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+              ) : (
+                <label className="flex items-start gap-2 text-sm">
+                  <Checkbox checked={i.feito} disabled={fechada} onCheckedChange={(v) => marcar(i, !!v)} className="mt-0.5" />
+                  <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span><span>{textoNorauto(i.descricao)}</span>
+                </label>
+              )}
             </div>
           ))}
-          {os.tipo === "corretiva" && !lista.length && <p className="text-sm text-muted-foreground">Nenhum serviço listado ainda.</p>}
-          {os.tipo === "corretiva" && !fechada && (
+          {!lista.length && <p className="text-sm text-muted-foreground">Nenhum item listado ainda.</p>}
+          {!fechada && (os.tipo === "corretiva" || editando) && (
             <div className="flex gap-2 pt-1 print:hidden">
-              <Input value={novoServ} onChange={(e) => setNovoServ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && incluirServico()} placeholder="Incluir serviço executado (ex.: troca da bomba d'água)" />
+              <Input value={novoServ} onChange={(e) => setNovoServ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && incluirServico()}
+                placeholder={os.tipo === "corretiva" ? "Incluir serviço executado (ex.: troca da bomba d'água)" : "Incluir novo item (ex.: trocar palheta do limpador)"} />
               <Button size="sm" variant="outline" disabled={!novoServ.trim()} onClick={incluirServico}><Plus className="mr-1 h-4 w-4" />Incluir</Button>
             </div>
           )}
