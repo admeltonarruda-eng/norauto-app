@@ -44,7 +44,10 @@ export function lerDanfe(linhas: string[][], arquivo = ""): LeituraNfe {
   if (!chave || !dc) return { nota: null, avisos, erro: "Chave de acesso não encontrada — o arquivo não parece uma DANFE de NF-e." };
   if (dc.modelo !== "55") avisos.push(`Modelo ${dc.modelo} na chave (esperado 55 = NF-e).`);
 
-  const emitente = /RECEBEMOS DE (.+?) OS PRODUTOS/.exec(texto)?.[1]?.trim() ?? null;
+  // Nome do emitente: bloco "IDENTIFICAÇÃO DO EMITENTE" (no estorno o canhoto traz o destinatário em "RECEBEMOS DE").
+  const iEm = L.findIndex((cs) => /^IDENTIFICA[ÇC][ÃA]O DO EMITENTE/.test(cs[0]));
+  const doBloco = iEm >= 0 ? L.slice(iEm + 1, iEm + 6).map((cs) => cs.join(" ").trim()).find((t) => !/^(DANFE|Documento Auxiliar|Fiscal Eletr)/i.test(t)) : undefined;
+  const emitente = doBloco ?? /RECEBEMOS DE (.+?) OS PRODUTOS/.exec(texto)?.[1]?.trim() ?? null;
   const em = /EMISS[ÃA]O:\s*(\d{2})\/(\d{2})\/(\d{4})/.exec(texto);
   const vt = /VALOR TOTAL:\s*R\$\s*([\d.,]+)/.exec(texto);
   if (!em || !vt) return { nota: null, avisos, erro: "Não encontrei a data de emissão ou o valor total na DANFE." };
@@ -181,7 +184,7 @@ export type ConferenciaNfe = {
   nota: NotaNfe; periodo: { inicio: string; fim: string };
   sistema: { lancamentos: number; litros: number; valor: number };
   diferenca: number; diferencaPct: number | null;
-  situacao: "confere" | "diferenca" | "sem_lancamentos";
+  situacao: "confere" | "diferenca" | "parcial" | "sem_lancamentos";
   quinzenaQueBate: { inicio: string; fim: string; valor: number } | null;
 };
 export const TOLERANCIA_NF = 0.01;
