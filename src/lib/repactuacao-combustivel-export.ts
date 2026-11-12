@@ -227,7 +227,7 @@ export async function gerarExcelRepactuacao(d: DadosRepactuacao): Promise<Blob> 
       ["Somatório de litros das notas (L)", tt.litros, "#,##0.00"],
       ["Média do litro das notas (R$/L)", tt.precoMedio, "#,##0.000"],
       ["Valor total das notas válidas (R$)", tt.valorNotas, "#,##0.00"],
-      ...(rn ? [[`Aumento do ${d.produto} pelas notas (NF ${rn.inicial.nota.numero} → NF ${rn.final.nota.numero})`, rn.aumento, "0.00%"], [`Aumento até o maior preço (NF ${rn.maior.nota.numero})`, rn.aumentoAteMaior, "0.00%"]] : []),
+      ...(rn ? [[`Aumento do ${d.produto} pelas notas (NF ${rn.inicial.nota.numero} → NF ${rn.final.nota.numero})`, rn.aumento, "0.00%"] as [string, number, string], [`Aumento até o maior preço (NF ${rn.maior.nota.numero})`, rn.aumentoAteMaior, "0.00%"] as [string, number, string]] : []),
     ];
     linhasNf.forEach(([a, b, f], i) => { const r = res.getRow(base + i); r.getCell(1).value = a; r.getCell(2).value = b; r.getCell(2).numFmt = f; });
   }
