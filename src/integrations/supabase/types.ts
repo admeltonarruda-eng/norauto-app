@@ -3826,6 +3826,9 @@ export type Database = {
           mecanico_id: string | null
           numero: number
           observacoes: string | null
+          oc_emitida_em: string | null
+          oc_numero: string | null
+          orcamento_justificativa: string | null
           planos: string[]
           prioridade: string
           proximas: Json | null
@@ -3855,6 +3858,9 @@ export type Database = {
           mecanico_id?: string | null
           numero?: never
           observacoes?: string | null
+          oc_emitida_em?: string | null
+          oc_numero?: string | null
+          orcamento_justificativa?: string | null
           planos?: string[]
           prioridade?: string
           proximas?: Json | null
@@ -3884,6 +3890,9 @@ export type Database = {
           mecanico_id?: string | null
           numero?: never
           observacoes?: string | null
+          oc_emitida_em?: string | null
+          oc_numero?: string | null
+          orcamento_justificativa?: string | null
           planos?: string[]
           prioridade?: string
           proximas?: Json | null
@@ -3919,6 +3928,111 @@ export type Database = {
             columns: ["veiculo_id"]
             isOneToOne: false
             referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_os_compra_itens: {
+        Row: {
+          codigo: string | null
+          created_at: string
+          descricao: string
+          id: string
+          orcamento_id: string | null
+          ordem: number
+          os_id: string
+          quantidade: number
+          tipo: string
+          unidade: string
+          valor_unitario: number
+        }
+        Insert: {
+          codigo?: string | null
+          created_at?: string
+          descricao: string
+          id?: string
+          orcamento_id?: string | null
+          ordem?: number
+          os_id: string
+          quantidade?: number
+          tipo: string
+          unidade?: string
+          valor_unitario?: number
+        }
+        Update: {
+          codigo?: string | null
+          created_at?: string
+          descricao?: string
+          id?: string
+          orcamento_id?: string | null
+          ordem?: number
+          os_id?: string
+          quantidade?: number
+          tipo?: string
+          unidade?: string
+          valor_unitario?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_compra_itens_orcamento_id_fkey"
+            columns: ["orcamento_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os_orcamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_compra_itens_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_os_fotos: {
+        Row: {
+          arquivo_path: string
+          compra_item_id: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          legenda: string | null
+          momento: string
+          os_id: string
+        }
+        Insert: {
+          arquivo_path: string
+          compra_item_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legenda?: string | null
+          momento: string
+          os_id: string
+        }
+        Update: {
+          arquivo_path?: string
+          compra_item_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legenda?: string | null
+          momento?: string
+          os_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_fotos_compra_item_id_fkey"
+            columns: ["compra_item_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os_compra_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_fotos_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
             referencedColumns: ["id"]
           },
         ]
@@ -3960,6 +4074,83 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "manut_os_itens_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_os_orcamentos: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          cnpj: string | null
+          condicao_pagamento: string | null
+          created_at: string
+          created_by: string | null
+          data_orcamento: string | null
+          escolhido: boolean
+          fornecedor: string
+          id: string
+          itens: Json
+          numero: string | null
+          observacao: string | null
+          os_id: string
+          prazo_dias: number | null
+          telefone: string | null
+          validade: string | null
+          valor_pecas: number
+          valor_servicos: number
+          valor_total: number
+        }
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          cnpj?: string | null
+          condicao_pagamento?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_orcamento?: string | null
+          escolhido?: boolean
+          fornecedor: string
+          id?: string
+          itens?: Json
+          numero?: string | null
+          observacao?: string | null
+          os_id: string
+          prazo_dias?: number | null
+          telefone?: string | null
+          validade?: string | null
+          valor_pecas?: number
+          valor_servicos?: number
+          valor_total?: number
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          cnpj?: string | null
+          condicao_pagamento?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_orcamento?: string | null
+          escolhido?: boolean
+          fornecedor?: string
+          id?: string
+          itens?: Json
+          numero?: string | null
+          observacao?: string | null
+          os_id?: string
+          prazo_dias?: number | null
+          telefone?: string | null
+          validade?: string | null
+          valor_pecas?: number
+          valor_servicos?: number
+          valor_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_orcamentos_os_id_fkey"
             columns: ["os_id"]
             isOneToOne: false
             referencedRelation: "manut_os"
@@ -6274,6 +6465,14 @@ export type Database = {
       manut_nota_solicitacao: {
         Args: { _id: string; _nota: string }
         Returns: undefined
+      }
+      manut_os_escolher_orcamento: {
+        Args: {
+          _copiar_itens?: boolean
+          _justificativa: string
+          _orcamento: string
+        }
+        Returns: string
       }
       manut_os_para_esteira: { Args: { _os: string }; Returns: string }
       minha_visao_filial: { Args: never; Returns: Json }
