@@ -43,4 +43,15 @@ describe("relatório mensal por veículo", () => {
     expect(r[0].situacao).toBe("so_posto");
     expect(totaisRelatorioVeiculos(r).divergentes).toBe(1);
   });
+  it("hodômetro digitado errado (281.042 num carro com 24.389) é descartado e não infla os km", () => {
+    const [l] = relatorioMensalVeiculos("2026-10", [L({ data: "2026-09-30", km: 24000 }), L({ data: "2026-10-05", km: 24389 }), L({ data: "2026-10-10", km: 281042 }), L({ data: "2026-10-15", km: 24900 })], [], []);
+    expect(l.kmRodado).toBe(900);
+    expect(l.kmDescartados).toBe(1);
+    expect(l.kmAConferir).toBe(true);
+  });
+  it("placa errada na fatura (TVQ8B54) usa a correção aprendida e cai no veículo certo", () => {
+    const r = relatorioMensalVeiculos("2026-10", [L({ placa: "TVQ8B59", data: "2026-10-31" })], [FAT], [I({ placa: "TVQ8B54", data: "2026-10-31" })], { correcoes: new Map([["TVQ8B54", "TVQ8B59"]]) });
+    expect(r).toHaveLength(1);
+    expect(r[0].situacao).toBe("confere");
+  });
 });

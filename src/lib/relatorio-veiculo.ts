@@ -1,7 +1,7 @@
 // Relatório mensal por veículo: km rodados, litros, km/l, custo por km e comparação com o fechamento (fatura) do posto.
 // Browser-safe e testado — a tela, o PDF e o Excel usam só este módulo.
 import { ehCombustivel, mesmoPosto } from "./fatura-posto";
-import { normPlaca } from "./placa";
+import { normPlaca, placaCorrigida } from "./placa";
 
 export type LancVeiculo = {
   veiculo_id: string | null; placa: string; data: string; litros: number; valor_total: number; km: number | null;
@@ -17,10 +17,14 @@ export type LinhaVeiculo = {
   litros: number; valor: number; valorCombustivel: number; precoMedio: number | null; kml: number | null; custoKm: number | null;
   sistemaNoPosto: { litros: number; valor: number }; posto: { litros: number; valor: number };
   difLitros: number; difValor: number; situacao: SituacaoVeiculo;
+  /** Leituras de hodômetro descartadas por estarem fora da realidade (provável digitação errada). */
+  kmDescartados: number; kmAConferir: boolean;
 };
 
 export const TOLERANCIA_VALOR = 1; // R$ — arredondamentos do extrato
 export const TOLERANCIA_LITROS = 0.5;
+/** Acima disso o km/l não é real (frota de vans, ônibus e caminhões): leitura de hodômetro a conferir. */
+export const KML_MAXIMO = 25;
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const fimDoMes = (mes: string) => { const [y, m] = mes.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
@@ -35,7 +39,8 @@ export function lancNaFatura(a: Pick<LancVeiculo, "data" | "posto_id" | "posto">
 
 /** Km rodados no mês: último km do mês menos o último km antes do mês (ou, sem ele, o primeiro km do mês).
  *  km/l usa só combustível; com base anterior conta todo o litro do mês, sem ela o 1º abastecimento serve só de base. */
-export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], faturas: FaturaMes[], itens: ItemFaturaMes[]): LinhaVeiculo[] {
+export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], faturas: FaturaMes[], itens: ItemFaturaMes[],
+  opts: { correcoes?: Map<string, string | null>; placaDoVeiculo?: Map<string, string> } = {}): LinhaVeiculo[] {
   const ini = `${mes}-01`, fim = fimDoMes(mes);
   const grupos = new Map<string, { placa: string; veiculo_id: string | null; antes: LancVeiculo[]; mes: LancVeiculo[]; itens: ItemFaturaMes[] }>();
   const grupo = (veiculo_id: string | null, placa: string) => {
@@ -54,7 +59,10 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
   const fatIds = new Set(faturas.map((f) => f.id));
   for (const it of itens) {
     if (!fatIds.has(it.fatura_id) || !it.data || it.data < ini || it.data > fim || !it.placa) continue;
-    grupo(it.veiculo_id, it.placa).itens.push(it);
+    // Placa da fatura digitada errado: usa o veículo vinculado ou a correção aprendida (ex.: TVQ8B54 → TVQ8B59).
+    const doVeic = it.veiculo_id ? opts.placaDoVeiculo?.get(it.veiculo_id) : undefined;
+    const placa = doVeic ?? (opts.correcoes ? placaCorrigida(normPlaca(it.placa), opts.correcoes) : it.placa);
+    grupo(it.veiculo_id, placa).itens.push(it);
   }
 
   const out: LinhaVeiculo[] = [];
@@ -65,9 +73,15 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
     const litros = comb.reduce((s, a) => s + Number(a.litros), 0);
     const valor = ord.reduce((s, a) => s + Number(a.valor_total), 0);
     const valorCombustivel = comb.reduce((s, a) => s + Number(a.valor_total), 0);
-    const kmsMes = comb.filter((a) => a.km != null && a.km > 0);
-    const base = g.antes.filter((a) => ehComb(a.combustivel) && a.km != null && a.km > 0).sort((a, b) => a.data.localeCompare(b.data) || (a.km ?? 0) - (b.km ?? 0)).at(-1)?.km ?? null;
+    // Hodômetro digitado errado (ex.: 281.042 num carro com 24.389) não pode inflar os km: descarta leituras longe da mediana do mês.
+    const todosKm = comb.filter((a) => a.km != null && a.km > 0);
+    const limite = Math.max(2000, litros * KML_MAXIMO);
+    const med = mediana(todosKm.map((a) => a.km as number));
+    const kmsMes = todosKm.filter((a) => Math.abs((a.km as number) - med) <= limite);
+    const kmDescartados = todosKm.length - kmsMes.length;
     const kmFinal = kmsMes.length ? Math.max(...kmsMes.map((a) => a.km as number)) : null;
+    const base = kmFinal == null ? null : g.antes.filter((a) => ehComb(a.combustivel) && a.km != null && a.km > 0 && a.km <= kmFinal && kmFinal - a.km <= limite)
+      .sort((a, b) => a.data.localeCompare(b.data) || (a.km ?? 0) - (b.km ?? 0)).at(-1)?.km ?? null;
     let kmInicial: number | null = null, kmRodado: number | null = null, kml: number | null = null;
     if (kmFinal != null) {
       if (base != null && base <= kmFinal) {
@@ -79,6 +93,8 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
         kml = kmRodado > 0 && depois > 0 ? kmRodado / depois : null;
       } else kmInicial = kmFinal;
     }
+    const kmAConferir = kmDescartados > 0 || (kml != null && kml > KML_MAXIMO);
+    if (kml != null && kml > KML_MAXIMO) { kmRodado = null; kml = null; }
     const noPosto = ord.filter((a) => faturas.some((f) => lancNaFatura(a, f)));
     const sistemaNoPosto = { litros: r2(noPosto.filter((a) => ehComb(a.combustivel)).reduce((s, a) => s + Number(a.litros), 0)), valor: r2(noPosto.reduce((s, a) => s + Number(a.valor_total), 0)) };
     const posto = {
@@ -92,10 +108,16 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
     out.push({
       chave, placa: g.placa, veiculo_id: g.veiculo_id, abastecimentos: ord.length, kmInicial, kmFinal, kmRodado,
       litros: r2(litros), valor: r2(valor), valorCombustivel: r2(valorCombustivel), precoMedio: litros > 0 ? valorCombustivel / litros : null,
-      kml, custoKm: kmRodado && kmRodado > 0 ? valor / kmRodado : null, sistemaNoPosto, posto, difLitros, difValor, situacao,
+      kml, custoKm: kmRodado && kmRodado > 0 ? valor / kmRodado : null, sistemaNoPosto, posto, difLitros, difValor, situacao, kmDescartados, kmAConferir,
     });
   }
   return out.sort((a, b) => b.valor - a.valor || a.placa.localeCompare(b.placa));
+}
+
+function mediana(v: number[]) {
+  if (!v.length) return 0;
+  const o = [...v].sort((a, b) => a - b), m = Math.floor(o.length / 2);
+  return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
 }
 
 export function totaisRelatorioVeiculos(linhas: LinhaVeiculo[]) {
@@ -105,6 +127,7 @@ export function totaisRelatorioVeiculos(linhas: LinhaVeiculo[]) {
   return {
     veiculos: linhas.length, km, litros, valor, kml: litrosComKm > 0 ? kmComKml / litrosComKm : null, custoKm: km > 0 ? s((l) => (l.kmRodado ? l.valor : 0)) / km : null,
     sistemaNoPosto: s((l) => l.sistemaNoPosto.valor), posto: s((l) => l.posto.valor), difValor: s((l) => l.difValor),
+    kmAConferir: linhas.filter((l) => l.kmAConferir).length,
     divergentes: linhas.filter((l) => l.situacao === "divergente" || l.situacao === "so_posto" || l.situacao === "so_sistema").length,
   };
 }
