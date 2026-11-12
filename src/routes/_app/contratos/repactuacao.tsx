@@ -188,7 +188,8 @@ function Page() {
           <h1 className="mt-1 font-display text-2xl font-semibold sm:text-3xl">Repactuação contratual de combustível</h1>
           <p className="text-xs text-muted-foreground sm:text-sm">Tudo o que foi gasto com combustível no contrato nos últimos 12 meses, histórico de preços e memória de cálculo.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link to="/contratos/faturamento-mensal" search={contratoId ? { contrato: contratoId } : {}}>Ver faturamento por mês</Link></Button>
           <Button variant="outline" disabled={!contrato || !lancs.length || !!gerando} onClick={() => exportar("xlsx")}><FileSpreadsheet className="mr-2 h-4 w-4" />{gerando === "xlsx" ? "Gerando…" : "Excel"}</Button>
           <Button disabled={!contrato || !lancs.length || !!gerando} onClick={() => exportar("pdf")}><Download className="mr-2 h-4 w-4" />{gerando === "pdf" ? "Gerando…" : "PDF"}</Button>
         </div>
