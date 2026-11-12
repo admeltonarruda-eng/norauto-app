@@ -34,6 +34,7 @@ import { FaturasImportadas, ImportarFaturaPosto } from "@/components/abastecimen
 import { FotosDialog, type FotosLanc } from "@/components/abastecimento/FotosDialog";
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
 import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
+import { RelatorioMensalVeiculo } from "@/components/abastecimento/RelatorioMensalVeiculo";
 
 export const Route = createFileRoute("/_app/abastecimento")({
   component: Page,
@@ -132,6 +133,7 @@ function Page() {
           <TabsTrigger value="interno">Posto interno (diário)</TabsTrigger>
           <TabsTrigger value="externo">Postos externos (medição)</TabsTrigger>
           <TabsTrigger value="medias">Médias por veículo</TabsTrigger>
+          <TabsTrigger value="relatorio-veiculo">Relatório mensal por veículo</TabsTrigger>
           <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
           <TabsTrigger value="alertas">Alertas</TabsTrigger>
           <TabsTrigger value="aprovacao">Aprovação de pagamento</TabsTrigger>
@@ -175,6 +177,10 @@ function Page() {
             </Table>
             <p className="mt-2 text-xs text-muted-foreground">A média km/l precisa de pelo menos dois abastecimentos com km no mês; o primeiro abastecimento serve de base.</p>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="relatorio-veiculo" className="space-y-3">
+          <RelatorioMensalVeiculo mes={mes} abast={abast.data ?? []} veiculos={veiculos.data ?? []} />
         </TabsContent>
 
         <TabsContent value="lancamentos" className="space-y-3">
