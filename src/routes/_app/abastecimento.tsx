@@ -31,6 +31,7 @@ import { PlanilhaSync } from "@/components/abastecimento/PlanilhaSync";
 import { FaturasImportadas, ImportarFaturaPosto } from "@/components/abastecimento/ImportarFaturaPosto";
 import { FotosDialog, type FotosLanc } from "@/components/abastecimento/FotosDialog";
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
+import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 
 export const Route = createFileRoute("/_app/abastecimento")({
   component: Page,
