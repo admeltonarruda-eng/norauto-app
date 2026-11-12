@@ -148,6 +148,13 @@
       "when": 1794447724929,
       "tag": "0020_ajustes_abastecimento",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794448102332,
+      "tag": "0021_inconsistencia_tratativas",
+      "breakpoints": true
     }
   ]
 }

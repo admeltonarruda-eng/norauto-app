@@ -3562,6 +3562,36 @@ export type Database = {
           },
         ]
       }
+      inconsistencia_tratativas: {
+        Row: {
+          chave: string
+          criado_em: string
+          modulo: string
+          nota: string | null
+          status: string
+          tipo: string
+          usuario: string | null
+        }
+        Insert: {
+          chave: string
+          criado_em?: string
+          modulo: string
+          nota?: string | null
+          status: string
+          tipo: string
+          usuario?: string | null
+        }
+        Update: {
+          chave?: string
+          criado_em?: string
+          modulo?: string
+          nota?: string | null
+          status?: string
+          tipo?: string
+          usuario?: string | null
+        }
+        Relationships: []
+      }
       manut_etapas: {
         Row: {
           ativo: boolean
