@@ -81,8 +81,8 @@ export function NotasFiscaisCombustivel({ analise, carregando, produto, todas, o
       for (const l of novas) {
         const n = l.nota!;
         const path = `${n.emitente_cnpj}/${n.chave}.pdf`;
-        const up = await supabase.storage.from("combustivel-nfe").upload(path, l.arquivo, { contentType: "application/pdf", upsert: true });
-        if (up.error) { falhas.push(`NF ${n.numero}: ${up.error.message}`); continue; }
+        const up = await supabase.storage.from("combustivel-nfe").upload(path, l.arquivo, { contentType: "application/pdf", upsert: false });
+        if (up.error && !/exists|duplicate/i.test(up.error.message)) { falhas.push(`NF ${n.numero}: ${up.error.message}`); continue; }
         const { error } = await supabase.from("combustivel_nfe").insert({
           chave: n.chave, numero: n.numero, serie: n.serie, emitente_nome: n.emitente_nome, emitente_cnpj: n.emitente_cnpj,
           destinatario_nome: n.destinatario_nome, destinatario_cnpj: n.destinatario_cnpj, emissao: n.emissao, vencimento: n.vencimento,
