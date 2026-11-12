@@ -2626,6 +2626,42 @@ export type Database = {
           },
         ]
       }
+      frota_doc_tipos: {
+        Row: {
+          aplica_tipos: string[] | null
+          ativo: boolean
+          aviso_dias: number
+          created_at: string
+          id: string
+          nome: string
+          obrigatorio: boolean
+          referencia: string | null
+          validade_meses: number | null
+        }
+        Insert: {
+          aplica_tipos?: string[] | null
+          ativo?: boolean
+          aviso_dias?: number
+          created_at?: string
+          id?: string
+          nome: string
+          obrigatorio?: boolean
+          referencia?: string | null
+          validade_meses?: number | null
+        }
+        Update: {
+          aplica_tipos?: string[] | null
+          ativo?: boolean
+          aviso_dias?: number
+          created_at?: string
+          id?: string
+          nome?: string
+          obrigatorio?: boolean
+          referencia?: string | null
+          validade_meses?: number | null
+        }
+        Relationships: []
+      }
       frota_fatura_aprovacoes: {
         Row: {
           assinado_em: string
@@ -3511,6 +3547,69 @@ export type Database = {
             columns: ["filial_id"]
             isOneToOne: false
             referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_veiculo_documentos: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          created_at: string
+          created_by: string | null
+          emissao: string | null
+          emissor: string | null
+          id: string
+          numero: string | null
+          observacoes: string | null
+          tipo_id: string
+          updated_at: string
+          validade: string | null
+          veiculo_id: string
+        }
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          emissao?: string | null
+          emissor?: string | null
+          id?: string
+          numero?: string | null
+          observacoes?: string | null
+          tipo_id: string
+          updated_at?: string
+          validade?: string | null
+          veiculo_id: string
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          emissao?: string | null
+          emissor?: string | null
+          id?: string
+          numero?: string | null
+          observacoes?: string | null
+          tipo_id?: string
+          updated_at?: string
+          validade?: string | null
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_veiculo_documentos_tipo_id_fkey"
+            columns: ["tipo_id"]
+            isOneToOne: false
+            referencedRelation: "frota_doc_tipos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_veiculo_documentos_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
             referencedColumns: ["id"]
           },
         ]
