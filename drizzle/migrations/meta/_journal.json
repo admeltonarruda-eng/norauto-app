@@ -239,6 +239,13 @@
       "when": 1794513598183,
       "tag": "0033_manut_os_orcamentos_compra_fotos",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794517892410,
+      "tag": "0034_manut_os_itens_lock_closed",
+      "breakpoints": true
     }
   ]
 }
