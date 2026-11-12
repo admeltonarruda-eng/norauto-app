@@ -615,7 +615,7 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
         <div className="space-y-2 rounded border border-primary/40 bg-primary/5 p-3 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <b>Fatura do posto — período completo {periodo.rotulo.replace(/^.*\((.*)\).*$/, "$1")}</b>
+              <b>Fatura do posto{periodo.nf ? ` NF ${periodo.nf}` : ""} — período completo de {new Date(periodo.inicio + "T12:00").toLocaleDateString("pt-BR")} a {new Date(periodo.fim + "T12:00").toLocaleDateString("pt-BR")}</b>
               <div className="text-xs text-muted-foreground">{fat ? `${fat.qtd_linhas} linhas · ${fat.arquivo_nome}` : "Carregando a conferência…"}</div>
             </div>
             <Button size="sm" variant="outline" onClick={() => setAbrirConf(periodo.faturaId)}>Abrir conferência e aprovação</Button>
