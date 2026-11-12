@@ -40,6 +40,25 @@ export async function readPdfTextItems(file: File, maxPages = 30): Promise<PdfTe
   return out;
 }
 
+/** Linhas de texto do PDF (cada linha = células da esquerda para a direita), para leitores determinísticos como a DANFE. */
+export async function readPdfLines(file: Blob, maxPages = 10): Promise<string[][]> {
+  const doc = await loadPdf(file as File);
+  const out: string[][] = [];
+  for (let p = 1; p <= Math.min(doc.numPages, maxPages); p++) {
+    const tc = await (await doc.getPage(p)).getTextContent();
+    const rows = new Map<number, { x: number; s: string }[]>();
+    for (const it of tc.items as Array<{ str?: string; transform?: number[] }>) {
+      if (!it.str?.trim() || !it.transform) continue;
+      const y = Math.round(it.transform[5]);
+      const arr = rows.get(y) ?? [];
+      arr.push({ x: it.transform[4], s: it.str.trim() });
+      rows.set(y, arr);
+    }
+    for (const [, arr] of [...rows.entries()].sort((a, b) => b[0] - a[0])) out.push(arr.sort((a, b) => a.x - b.x).map((c) => c.s));
+  }
+  return out;
+}
+
 async function readPdf(file: File): Promise<BmFileContent> {
   const doc = await loadPdf(file);
   const parts: string[] = [];
