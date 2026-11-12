@@ -83,7 +83,8 @@ export function analisarInconsistencias(d: {
     type Int = { a: AbastInc; ant: AbastInc; km: number; dias: number };
     const ints: Int[] = [];
     let base: AbastInc | null = null;
-    for (const a of comKm) {
+    for (let idx = 0; idx < comKm.length; idx++) {
+      const a = comKm[idx];
       if (!base) { base = a; continue; }
       const km = a.km! - base.km!;
       const dias = Math.max(1, diasEntre(base.data, a.data));
@@ -96,6 +97,17 @@ export function analisarInconsistencias(d: {
         continue; // leitura errada não vira base
       }
       if (km < 0) {
+        // As leituras seguintes confirmam o km menor: a leitura errada era a base (alta demais).
+        const prox = comKm[idx + 1];
+        if (-km > 500 && prox && prox.km! >= a.km! && prox.km! < base.km!) {
+          add({
+            chave: `kmsalto:${base.id}`, modulo: "Abastecimento", tipo: "Km fora da sequência", severidade: "alta", placa, data: base.data,
+            detalhe: `Km ${nf(base.km!)} em ${fd(base.data)}, mas os abastecimentos seguintes seguem em ${nf(a.km!)} (${fd(a.data)}) e ${nf(prox.km!)} (${fd(prox.data)}).`,
+            padrao: "A sequência do hodômetro do veículo mostra que esta leitura está fora.", sugestao: "Conferir o km deste lançamento (dígito trocado ou placa de outro veículo).", link: { to: "/abastecimento", aba: "lancamentos" },
+          });
+          base = a;
+          continue;
+        }
         if (-km > 20) add({
           chave: `kmregressivo:${a.id}`, modulo: "Abastecimento", tipo: "Hodômetro voltou", severidade: -km > 500 ? "alta" : "media", placa, data: a.data,
           detalhe: `Km ${nf(a.km!)} em ${fd(a.data)} é menor que o km ${nf(base.km!)} lançado em ${fd(base.data)} (${nf(-km)} km a menos).`,
