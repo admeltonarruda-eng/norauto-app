@@ -3932,6 +3932,77 @@ export type Database = {
           },
         ]
       }
+      manut_os_assinaturas: {
+        Row: {
+          assinado_documento: string | null
+          assinado_em: string | null
+          assinado_nome: string | null
+          assinatura_png: string | null
+          contato: string | null
+          conteudo_hash: string | null
+          criado_em: string
+          criado_por: string | null
+          expira_em: string
+          id: string
+          ip: string | null
+          nome: string
+          os_id: string
+          papel: string
+          revogado_em: string | null
+          revogado_por: string | null
+          token: string
+          user_agent: string | null
+        }
+        Insert: {
+          assinado_documento?: string | null
+          assinado_em?: string | null
+          assinado_nome?: string | null
+          assinatura_png?: string | null
+          contato?: string | null
+          conteudo_hash?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          expira_em: string
+          id?: string
+          ip?: string | null
+          nome: string
+          os_id: string
+          papel: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          token: string
+          user_agent?: string | null
+        }
+        Update: {
+          assinado_documento?: string | null
+          assinado_em?: string | null
+          assinado_nome?: string | null
+          assinatura_png?: string | null
+          contato?: string | null
+          conteudo_hash?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          expira_em?: string
+          id?: string
+          ip?: string | null
+          nome?: string
+          os_id?: string
+          papel?: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          token?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_assinaturas_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os_compra_itens: {
         Row: {
           codigo: string | null
@@ -6473,6 +6544,41 @@ export type Database = {
           _orcamento: string
         }
         Returns: string
+      }
+      manut_os_link_assinatura: {
+        Args: {
+          _contato?: string
+          _dias?: number
+          _nome: string
+          _os_id: string
+          _papel: string
+        }
+        Returns: {
+          assinado_documento: string | null
+          assinado_em: string | null
+          assinado_nome: string | null
+          assinatura_png: string | null
+          contato: string | null
+          conteudo_hash: string | null
+          criado_em: string
+          criado_por: string | null
+          expira_em: string
+          id: string
+          ip: string | null
+          nome: string
+          os_id: string
+          papel: string
+          revogado_em: string | null
+          revogado_por: string | null
+          token: string
+          user_agent: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "manut_os_assinaturas"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       manut_os_para_esteira: { Args: { _os: string }; Returns: string }
       minha_visao_filial: { Args: never; Returns: Json }

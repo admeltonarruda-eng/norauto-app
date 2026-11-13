@@ -253,6 +253,13 @@
       "when": 1794518122806,
       "tag": "0035_manut_os_anexos_read_bound",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794570239907,
+      "tag": "0036_manut_os_assinaturas",
+      "breakpoints": true
     }
   ]
 }
