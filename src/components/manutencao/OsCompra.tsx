@@ -379,7 +379,7 @@ function OrdemCompra({ os, itens, orcs, fechada, onChange }: { os: OsRef; itens:
     if (v === (campo === "oc_desconto" ? t.desconto : t.frete)) return;
     const err = validarAjustes(t.bruto, campo === "oc_desconto" ? v : t.desconto, campo === "oc_frete" ? v : t.frete);
     if (err) return toast.error(err);
-    const { error } = await supabase.from("manut_os").update({ [campo]: v }).eq("id", os.id);
+    const { error } = await supabase.from("manut_os").update(campo === "oc_desconto" ? { oc_desconto: v } : { oc_frete: v }).eq("id", os.id);
     if (error) toast.error(error.message); else onChange();
   };
   const [novo, setNovo] = useState({ tipo: "peca" as TipoItemCompra, codigo: "", descricao: "", quantidade: "1", unidade: "UN", valor: "" });
