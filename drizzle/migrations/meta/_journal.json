@@ -267,6 +267,13 @@
       "when": 1794572509492,
       "tag": "0037_manut_kpi_metas",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794574450845,
+      "tag": "0038_manut_os_desconto_frete",
+      "breakpoints": true
     }
   ]
 }

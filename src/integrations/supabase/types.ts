@@ -3892,7 +3892,9 @@ export type Database = {
           mecanico_id: string | null
           numero: number
           observacoes: string | null
+          oc_desconto: number
           oc_emitida_em: string | null
+          oc_frete: number
           oc_numero: string | null
           orcamento_justificativa: string | null
           planos: string[]
@@ -3924,7 +3926,9 @@ export type Database = {
           mecanico_id?: string | null
           numero?: never
           observacoes?: string | null
+          oc_desconto?: number
           oc_emitida_em?: string | null
+          oc_frete?: number
           oc_numero?: string | null
           orcamento_justificativa?: string | null
           planos?: string[]
@@ -3956,7 +3960,9 @@ export type Database = {
           mecanico_id?: string | null
           numero?: never
           observacoes?: string | null
+          oc_desconto?: number
           oc_emitida_em?: string | null
+          oc_frete?: number
           oc_numero?: string | null
           orcamento_justificativa?: string | null
           planos?: string[]
@@ -4227,6 +4233,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           data_orcamento: string | null
+          desconto_origem: string | null
           escolhido: boolean
           fornecedor: string
           id: string
@@ -4237,6 +4244,8 @@ export type Database = {
           prazo_dias: number | null
           telefone: string | null
           validade: string | null
+          valor_desconto: number
+          valor_frete: number
           valor_pecas: number
           valor_servicos: number
           valor_total: number
@@ -4249,6 +4258,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           data_orcamento?: string | null
+          desconto_origem?: string | null
           escolhido?: boolean
           fornecedor: string
           id?: string
@@ -4259,6 +4269,8 @@ export type Database = {
           prazo_dias?: number | null
           telefone?: string | null
           validade?: string | null
+          valor_desconto?: number
+          valor_frete?: number
           valor_pecas?: number
           valor_servicos?: number
           valor_total?: number
@@ -4271,6 +4283,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           data_orcamento?: string | null
+          desconto_origem?: string | null
           escolhido?: boolean
           fornecedor?: string
           id?: string
@@ -4281,6 +4294,8 @@ export type Database = {
           prazo_dias?: number | null
           telefone?: string | null
           validade?: string | null
+          valor_desconto?: number
+          valor_frete?: number
           valor_pecas?: number
           valor_servicos?: number
           valor_total?: number
