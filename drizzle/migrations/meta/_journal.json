@@ -281,6 +281,13 @@
       "when": 1794575083084,
       "tag": "0039_manut_os_cadastros",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794576585893,
+      "tag": "0040_manut_os_compra_multifornecedor",
+      "breakpoints": true
     }
   ]
 }
