@@ -123,7 +123,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     const acima = esc ? acimaDoMenor(d.orcamentos, esc.id) : null;
     if (esc) paragrafo(`Fornecedor escolhido: ${esc.fornecedor} (${brl(esc.valor_total)})${acima ? ` — ${brl(acima.valor)} (${(acima.pct * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%) acima do menor orçamento.` : " — menor valor da cotação."}`);
     if (d.os.orcamento_justificativa) paragrafo(`Justificativa da escolha: ${d.os.orcamento_justificativa}`);
-  } else paragrafo("Nenhum orçamento anexado.");
+  } else { y += 8; paragrafo("Nenhum orçamento anexado."); }
 
   // Ordem de compra
   garantir(90);
@@ -197,9 +197,9 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     doc.setDrawColor(60); doc.line(x, y, x + aw, y);
     doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(30); doc.text(rot, x + aw / 2, y + 10, { align: "center" });
     if (nome) { doc.setFont("helvetica", "normal"); doc.setTextColor(90); doc.text(doc.splitTextToSize(nome, aw)[0], x + aw / 2, y + 20, { align: "center" }); }
-    if (a) { doc.setFontSize(6.5); doc.setTextColor(30, 120, 40); doc.text(`Assinado eletronicamente ${new Date(a.assinado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`, x + aw / 2, y + 29, { align: "center", maxWidth: aw }); }
+    if (a) { doc.setFontSize(6.5); doc.setTextColor(30, 120, 40); doc.text(`Assinado em ${new Date(a.assinado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}`, x + aw / 2, y + 29, { align: "center" }); }
   });
-  y += 40;
+  y += 50;
   if (d.assinaturas?.length) {
     titulo("Registro das assinaturas eletrônicas");
     tabela(["Papel", "Nome", "CPF / matrícula", "Data e hora", "Endereço de acesso", "Código de conferência"],
