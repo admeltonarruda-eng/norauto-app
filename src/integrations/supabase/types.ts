@@ -4075,6 +4075,45 @@ export type Database = {
           },
         ]
       }
+      manut_os_cadastros: {
+        Row: {
+          ativo: boolean
+          contato: string | null
+          created_at: string
+          criado_por: string | null
+          id: string
+          nome: string
+          nome_chave: string | null
+          tipo: string
+          ultimo_uso: string | null
+          usos: number
+        }
+        Insert: {
+          ativo?: boolean
+          contato?: string | null
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          nome: string
+          nome_chave?: string | null
+          tipo: string
+          ultimo_uso?: string | null
+          usos?: number
+        }
+        Update: {
+          ativo?: boolean
+          contato?: string | null
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          nome?: string
+          nome_chave?: string | null
+          tipo?: string
+          ultimo_uso?: string | null
+          usos?: number
+        }
+        Relationships: []
+      }
       manut_os_compra_itens: {
         Row: {
           codigo: string | null
@@ -6618,6 +6657,7 @@ export type Database = {
         Args: { _id: string; _nota: string }
         Returns: undefined
       }
+      manut_os_cadastro_aprender: { Args: { _itens: Json }; Returns: number }
       manut_os_escolher_orcamento: {
         Args: {
           _copiar_itens?: boolean
