@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cumprimentoPreventiva, eventosManutencao, fmtDuracao, indicadoresConfiabilidade, indicadoresEsteira, paradasPorVeiculo, trajetoria } from "./kpi-manutencao";
+import { avaliarMetas, METAS_PADRAO, metasDoBanco, validarMetas, cumprimentoPreventiva, eventosManutencao, fmtDuracao, indicadoresConfiabilidade, indicadoresEsteira, paradasPorVeiculo, trajetoria } from "./kpi-manutencao";
 
 const ETAPAS = [
   { id: "1", nome: "Solicitada", ordem: 10, tipo: "inicial" }, { id: "2", nome: "Agendada", ordem: 20, tipo: "normal" },
@@ -88,5 +88,33 @@ describe("KPIs de manutenção", () => {
   });
   it("formata durações", () => {
     expect([fmtDuracao(0.5), fmtDuracao(5), fmtDuracao(52), fmtDuracao(48), fmtDuracao(null)]).toEqual(["30 min", "5 h", "2 d 4 h", "2 d", "—"]);
+  });
+});
+
+describe("Metas dos indicadores de manutenção", () => {
+  it("metas padrão: disponibilidade 95%, preventivas 80%, plano 95%, pontualidade 90%, nenhuma pendência com +7 dias, reincidência 0% em 30 dias", () => {
+    expect(METAS_PADRAO).toEqual({ disponibilidade: 0.95, preventiva: 0.8, planoPreventivo: 0.95, pontualidade: 0.9, backlogDias: 7, backlogMax: 0, reincidenciaDias: 30, reincidenciaMax: 0 });
+  });
+  it("lê as metas alteradas do banco e cai no padrão quando falta valor", () => {
+    expect(metasDoBanco({ disponibilidade: "0.9000", backlog_dias: 10 })).toEqual({ ...METAS_PADRAO, disponibilidade: 0.9, backlogDias: 10 });
+    expect(metasDoBanco(null)).toEqual(METAS_PADRAO);
+  });
+  it("recusa metas fora dos limites", () => {
+    expect(validarMetas(METAS_PADRAO)).toEqual([]);
+    expect(validarMetas({ ...METAS_PADRAO, disponibilidade: 1.2 })).toHaveLength(1);
+    expect(validarMetas({ ...METAS_PADRAO, backlogDias: 0 })).toHaveLength(1);
+    expect(validarMetas({ ...METAS_PADRAO, backlogMax: 1.5 })).toHaveLength(1);
+  });
+  it("avalia cada indicador contra a meta escolhida", () => {
+    const v = { disponibilidade: 0.93, pctPreventiva: 0.8, planoPct: 0.917, pontualidade: null, backlog: 29, backlogAntigo: 2, pctReincidencia: 0.05 };
+    expect(avaliarMetas(METAS_PADRAO, v)).toEqual({ disponibilidade: false, preventiva: true, planoPreventivo: false, pontualidade: null, backlog: false, reincidencia: false });
+    const m = { ...METAS_PADRAO, disponibilidade: 0.9, planoPreventivo: 0.9, backlogMax: 2, reincidenciaMax: 0.05 };
+    expect(avaliarMetas(m, v)).toEqual({ disponibilidade: true, preventiva: true, planoPreventivo: true, pontualidade: null, backlog: true, reincidencia: true });
+  });
+  it("a janela de pendência antiga e de reincidência seguem a meta alterada", () => {
+    const D = 86_400_000;
+    const ev = [{ veiculo_id: "v1", em: ms(T(1)), tipo: "corretiva" }, { veiculo_id: "v1", em: ms(T(1)) + 20 * D, tipo: "corretiva" }];
+    expect(indicadoresConfiabilidade(ev, OUT, 1, ms(T(25))).reincidencias).toBe(1);
+    expect(indicadoresConfiabilidade(ev, OUT, 1, ms(T(25)), { reincidenciaDias: 15 }).reincidencias).toBe(0);
   });
 });
