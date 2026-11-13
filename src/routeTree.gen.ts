@@ -76,6 +76,7 @@ import { Route as AppSggChecklistsRouteImport } from './routes/_app/sgg/checklis
 import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colaboradores'
 import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
 import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
+import { Route as AssinarOsTokenRouteImport } from './routes/assinar.os.$token'
 import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
@@ -422,6 +423,11 @@ const AppSggVeiculosRoute = AppSggVeiculosRouteImport.update({
   path: '/veiculos',
   getParentRoute: () => AppSggRoute,
 } as any)
+const AssinarOsTokenRoute = AssinarOsTokenRouteImport.update({
+  id: '/assinar/os/$token',
+  path: '/assinar/os/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QrAbastecerPlacaRoute = QrAbastecerPlacaRouteImport.update({
   id: '/qr/abastecer/$placa',
   path: '/qr/abastecer/$placa',
@@ -534,6 +540,7 @@ export interface FileRoutesByFullPath {
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/contratos/': typeof AppContratosIndexRoute
@@ -607,6 +614,7 @@ export interface FileRoutesByTo {
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/contratos': typeof AppContratosIndexRoute
@@ -686,6 +694,7 @@ export interface FileRoutesById {
   '/_app/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/_app/sgg/documentos': typeof AppSggDocumentosRoute
   '/_app/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
@@ -765,6 +774,7 @@ export interface FileRouteTypes {
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/veiculos'
+    | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
     | '/contratos/'
@@ -838,6 +848,7 @@ export interface FileRouteTypes {
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/veiculos'
+    | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
     | '/contratos'
@@ -916,6 +927,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/colaboradores'
     | '/_app/sgg/documentos'
     | '/_app/sgg/veiculos'
+    | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
     | '/_app/contratos/'
@@ -942,6 +954,7 @@ export interface RootRouteChildren {
   MotoristaRoute: typeof MotoristaRoute
   ApiChatRoute: typeof ApiChatRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
+  AssinarOsTokenRoute: typeof AssinarOsTokenRoute
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
@@ -1423,6 +1436,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggVeiculosRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/assinar/os/$token': {
+      id: '/assinar/os/$token'
+      path: '/assinar/os/$token'
+      fullPath: '/assinar/os/$token'
+      preLoaderRoute: typeof AssinarOsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/qr/abastecer/$placa': {
       id: '/qr/abastecer/$placa'
       path: '/qr/abastecer/$placa'
@@ -1666,6 +1686,7 @@ const rootRouteChildren: RootRouteChildren = {
   MotoristaRoute: MotoristaRoute,
   ApiChatRoute: ApiChatRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
+  AssinarOsTokenRoute: AssinarOsTokenRoute,
   QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,
   QrManutencaoPlacaRoute: QrManutencaoPlacaRoute,
   ApiPublicJobsAbastecimentoPlanilhaRoute:
