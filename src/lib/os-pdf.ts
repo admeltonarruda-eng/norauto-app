@@ -19,6 +19,8 @@ export type DadosPdfOs = {
   fotos: { momento: "antes" | "depois"; compra_item_id: string | null; legenda: string | null; img: ImagemPdf | null }[];
   orcamentosImagens: { nome: string; img: ImagemPdf }[];
   rotulos: { tipo: string; status: string; causa?: string | null; prioridade?: string | null };
+  /** Assinaturas eletrônicas feitas pelo link (mecânico executor e responsável Norauto). */
+  assinaturas?: { papel: "mecanico" | "responsavel"; nome: string; documento: string | null; assinado_em: string; png: string | null; codigo: string; ip: string | null }[];
 };
 
 const NAVY: [number, number, number] = [37, 38, 122];
@@ -176,16 +178,35 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   titulo("6. Encerramento"); y += 8;
   campos([["Mecânico executor", d.os.mecanico ?? "—"], ["Líder de oficina", d.os.lider ?? "—"], ["Km encerramento", km(d.os.km_fechamento)]]);
   if (d.os.observacoes) paragrafo(`Observações: ${d.os.observacoes}`);
-  garantir(90); y += 40;
-  const assin = [["Mecânico executor", d.os.mecanico], ["Líder de oficina", d.os.lider], ["Fornecedor", d.orcamentos.find((o) => o.escolhido)?.fornecedor ?? d.os.fornecedor], ["Aprovação (gestor)", null]] as const;
+  const assinMec = d.assinaturas?.find((a) => a.papel === "mecanico");
+  const assinResp = d.assinaturas?.find((a) => a.papel === "responsavel");
+  garantir(110); y += 52;
+  const assin: [string, string | null | undefined, NonNullable<DadosPdfOs["assinaturas"]>[number] | undefined][] = [
+    ["Mecânico executor", assinMec?.nome ?? d.os.mecanico, assinMec], ["Líder de oficina", d.os.lider, undefined],
+    ["Fornecedor", d.orcamentos.find((o) => o.escolhido)?.fornecedor ?? d.os.fornecedor, undefined], ["Responsável Norauto", assinResp?.nome, assinResp]];
   const aw = (W - 2 * M - 3 * 14) / 4;
-  assin.forEach(([rot, nome], i) => {
+  assin.forEach(([rot, nome, a], i) => {
     const x = M + i * (aw + 14);
+    if (a?.png) {
+      try {
+        const p = doc.getImageProperties(a.png);
+        const s = Math.min(aw / p.width, 44 / p.height);
+        doc.addImage(a.png, "PNG", x + (aw - p.width * s) / 2, y - 2 - p.height * s, p.width * s, p.height * s);
+      } catch { /* imagem inválida: fica só o nome */ }
+    }
     doc.setDrawColor(60); doc.line(x, y, x + aw, y);
     doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(30); doc.text(rot, x + aw / 2, y + 10, { align: "center" });
     if (nome) { doc.setFont("helvetica", "normal"); doc.setTextColor(90); doc.text(doc.splitTextToSize(nome, aw)[0], x + aw / 2, y + 20, { align: "center" }); }
+    if (a) { doc.setFontSize(6.5); doc.setTextColor(30, 120, 40); doc.text(`Assinado eletronicamente ${new Date(a.assinado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`, x + aw / 2, y + 29, { align: "center", maxWidth: aw }); }
   });
-  y += 34;
+  y += 40;
+  if (d.assinaturas?.length) {
+    titulo("Registro das assinaturas eletrônicas");
+    tabela(["Papel", "Nome", "CPF / matrícula", "Data e hora", "Endereço de acesso", "Código de conferência"],
+      d.assinaturas.map((a) => [a.papel === "mecanico" ? "Mecânico executor" : "Responsável Norauto", a.nome, a.documento ?? "—",
+        new Date(a.assinado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }), a.ip ?? "—", a.codigo]));
+    paragrafo("Assinaturas feitas pelo link individual enviado a cada assinante, após conferência dos serviços desta O.S.", 7.5);
+  }
 
   // Orçamentos enviados como foto: uma página por imagem (os PDFs entram depois como anexo).
   for (const o of d.orcamentosImagens) {
