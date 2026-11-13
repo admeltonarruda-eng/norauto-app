@@ -84,3 +84,4 @@
 - [x] O.S.: manutenções em andamento agrupadas por contrato com logos + PDF e Excel
 - [x] O.S.: editar, incluir e excluir itens do checklist de cada O.S. (enquanto aberta)
 - [x] O.S.: orçamento reconhece desconto e frete; ordem de compra com desconto/frete aprovados; indicadores no Painel de manutenção
+- [x] O.S.: cadastro de fornecedores, mecânicos, líderes e responsáveis Norauto (incluir/excluir) reaproveitado nas próximas O.S.

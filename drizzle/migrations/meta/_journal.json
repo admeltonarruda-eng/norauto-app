@@ -274,6 +274,13 @@
       "when": 1794574450845,
       "tag": "0038_manut_os_desconto_frete",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794575083084,
+      "tag": "0039_manut_os_cadastros",
+      "breakpoints": true
     }
   ]
 }

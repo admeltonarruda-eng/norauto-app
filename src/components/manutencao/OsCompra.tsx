@@ -1,4 +1,5 @@
 // Orçamentos (3 ou mais), ordem de compra com peças e serviços e fotos de antes/depois da O.S.
+import { useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -336,12 +337,14 @@ function EscolherDialog({ os, orc, orcs, temItens, onClose }: { os: OsRef; orc: 
   const [just, setJust] = useState("");
   const [copiar, setCopiar] = useState(orc.itens.length > 0);
   const [salvando, setSalvando] = useState(false);
+  const aprender = useAprenderCadastros();
   const confirmar = async () => {
     const erro = validarEscolha(orcs, orc.id, just);
     if (erro) return toast.error(erro);
     setSalvando(true);
     const { data, error } = await supabase.rpc("manut_os_escolher_orcamento", { _orcamento: orc.id, _justificativa: just, _copiar_itens: copiar });
     if (!error && !os.fornecedor) await supabase.from("manut_os").update({ fornecedor: orc.fornecedor, fornecedor_telefone: orc.telefone }).eq("id", os.id);
+    if (!error) void aprender([{ tipo: "fornecedor", nome: orc.fornecedor, contato: orc.telefone }]);
     setSalvando(false);
     if (error) return toast.error(error.message);
     toast.success(`Fornecedor escolhido. Ordem de compra ${data} montada.`);

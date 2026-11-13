@@ -1,0 +1,2 @@
+# src/components/manutencao rules
+- Work-order names (supplier/workshop, mechanic, workshop lead, Norauto signer) are reused from `manut_os_cadastros`: names typed in an O.S. are learned via the `manut_os_cadastro_aprender` RPC, "excluir" only deactivates and learning never reactivates, suggestion/contact rules live in browser-safe `os-cadastros` — the same list on every O.S. screen without resurrecting removed names.
