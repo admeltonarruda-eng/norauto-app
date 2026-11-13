@@ -13,6 +13,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { SemPermissao, useContratos } from "@/components/sgg/shared";
 import { PODE_VER, useVeiculos } from "@/components/manutencao/shared";
 import { PainelDesempenho } from "@/components/manutencao/PainelDesempenho";
+import { PainelCompras } from "@/components/manutencao/PainelCompras";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
 import { indicadoresPorVeiculo, mesesEntre, seriePorMes, totaisPainel, type CustoExtra, type OsPainel } from "@/lib/painel-manutencao";
@@ -116,7 +117,7 @@ function Page() {
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <div>
         <h1 className="font-display text-2xl font-semibold sm:text-3xl">Painel de manutenção e custos</h1>
-        <p className="text-xs text-muted-foreground sm:text-sm">Desempenho (tempo parado, tempo em cada etapa, disponibilidade, MTTR, MTBF) e custos (O.S. por mês, custo por km, litros por km, custo por veículo).</p>
+        <p className="text-xs text-muted-foreground sm:text-sm">Desempenho (tempo parado, tempo em cada etapa, disponibilidade, MTTR, MTBF), custos (O.S. por mês, custo por km, litros por km, custo por veículo) e descontos e fretes aprovados nas compras.</p>
       </div>
 
       <Card className="grid gap-3 p-4 sm:grid-cols-3">
@@ -134,7 +135,13 @@ function Page() {
         <TabsList>
           <TabsTrigger value="desempenho">Desempenho e tempos</TabsTrigger>
           <TabsTrigger value="custos">Custos</TabsTrigger>
+          <TabsTrigger value="compras">Descontos e frete</TabsTrigger>
         </TabsList>
+        <TabsContent value="compras">
+          {veiculos.error ? <QueryErrorCard error={veiculos.error as Error} /> : veiculos.isLoading
+            ? <Card className="p-8 text-center text-sm text-muted-foreground">Carregando indicadores…</Card>
+            : <PainelCompras inicio={inicio} termino={termino} contrato={contrato} veiculos={veiculos.data ?? []} />}
+        </TabsContent>
         <TabsContent value="desempenho">
           {veiculos.error ? <QueryErrorCard error={veiculos.error as Error} /> : veiculos.isLoading
             ? <Card className="p-8 text-center text-sm text-muted-foreground">Carregando indicadores…</Card>
