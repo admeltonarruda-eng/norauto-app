@@ -1,6 +1,6 @@
 // PDF da O.S. completa (gerado no navegador): dados da O.S., checklist, mapa de cotação, ordem de compra
 // (peças e serviços), fotos de antes e depois e assinaturas. Orçamentos em PDF entram como anexo depois (pdf-anexos).
-import { totaisCompra, totalItem, menorOrcamento, acimaDoMenor, type ItemOrcamento } from "./os-compra";
+import { totaisOrdemCompra, totalItem, menorOrcamento, acimaDoMenor, type ItemOrcamento } from "./os-compra";
 
 export type ImagemPdf = { dataUrl: string; w: number; h: number };
 export type DadosPdfOs = {
@@ -10,11 +10,12 @@ export type DadosPdfOs = {
     fornecedor: string | null; fornecedor_telefone: string | null; descricao: string | null; observacoes: string | null;
     mecanico: string | null; lider: string | null; categoria: string | null; causa: string | null; prioridade: string | null;
     oc_numero: string | null; oc_emitida_em: string | null; orcamento_justificativa: string | null;
+    oc_desconto?: number | null; oc_frete?: number | null;
   };
   veiculo: { placa: string; modelo: string | null } | null;
   contrato: { id: string; cnpj: string | null; contratada: string | null; numero_contrato: string | null } | null;
   checklist: { plano_codigo: string | null; codigo: string | null; descricao: string; feito: boolean }[];
-  orcamentos: { id: string; fornecedor: string; cnpj: string | null; telefone: string | null; numero: string | null; data_orcamento: string | null; prazo_dias: number | null; valor_pecas: number; valor_servicos: number; valor_total: number; escolhido: boolean; arquivo_nome: string | null }[];
+  orcamentos: { id: string; fornecedor: string; cnpj: string | null; telefone: string | null; numero: string | null; data_orcamento: string | null; prazo_dias: number | null; valor_pecas: number; valor_servicos: number; valor_total: number; valor_desconto?: number; valor_frete?: number; escolhido: boolean; arquivo_nome: string | null }[];
   itens: (ItemOrcamento & { id: string })[];
   fotos: { momento: "antes" | "depois"; compra_item_id: string | null; legenda: string | null; img: ImagemPdf | null }[];
   orcamentosImagens: { nome: string; img: ImagemPdf }[];
@@ -114,11 +115,12 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   titulo(`3. Mapa de cotação (${d.orcamentos.length} orçamento${d.orcamentos.length === 1 ? "" : "s"})`);
   if (d.orcamentos.length) {
     const menor = menorOrcamento(d.orcamentos);
-    tabela(["Fornecedor", "CNPJ / telefone", "Nº / data", "Prazo", "Peças", "Serviços", "Total", ""],
+    tabela(["Fornecedor", "CNPJ / telefone", "Nº / data", "Prazo", "Peças", "Serviços", "Desconto", "Frete", "Total", ""],
       d.orcamentos.map((o) => [o.fornecedor, [o.cnpj, o.telefone].filter(Boolean).join(" · ") || "—", `${o.numero ?? "—"} · ${dataBr(o.data_orcamento)}`,
-        o.prazo_dias != null ? `${o.prazo_dias} dia(s)` : "—", brl(o.valor_pecas), brl(o.valor_servicos), brl(o.valor_total),
+        o.prazo_dias != null ? `${o.prazo_dias} dia(s)` : "—", brl(o.valor_pecas), brl(o.valor_servicos),
+        o.valor_desconto ? `- ${brl(o.valor_desconto)}` : "—", o.valor_frete ? brl(o.valor_frete) : "—", brl(o.valor_total),
         [o.escolhido ? "ESCOLHIDO" : "", menor?.id === o.id ? "Menor valor" : ""].filter(Boolean).join(" · ")]),
-      { direita: [4, 5, 6] });
+      { direita: [4, 5, 6, 7, 8] });
     const esc = d.orcamentos.find((o) => o.escolhido);
     const acima = esc ? acimaDoMenor(d.orcamentos, esc.id) : null;
     if (esc) paragrafo(`Fornecedor escolhido: ${esc.fornecedor} (${brl(esc.valor_total)})${acima ? ` — ${brl(acima.valor)} (${(acima.pct * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%) acima do menor orçamento.` : " — menor valor da cotação."}`);
@@ -130,12 +132,19 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   titulo(`4. Ordem de compra ${d.os.oc_numero ?? "(não emitida)"}${d.os.oc_emitida_em ? ` — emitida em ${dataBr(d.os.oc_emitida_em)}` : ""}`);
   y += 8;
   if (d.itens.length) {
-    const t = totaisCompra(d.itens);
+    const t = totaisOrdemCompra(d.itens, d.os.oc_desconto, d.os.oc_frete);
     const linha = (i: ItemOrcamento) => [i.codigo ?? "", i.descricao, qtd(i.quantidade), i.unidade ?? "UN", brl(i.valor_unitario), brl(totalItem(i))];
     const pecas = d.itens.filter((i) => i.tipo === "peca"), servs = d.itens.filter((i) => i.tipo === "servico");
     if (pecas.length) { paragrafo("Peças", 9); y -= 6; tabela(["Código", "Peça", "Qtd", "Un", "Valor unit.", "Total"], [...pecas.map(linha), ["", "Subtotal de peças", "", "", "", brl(t.pecas)]], { direita: [2, 4, 5], negritoUltima: true, larguras: { 0: 60, 2: 40, 3: 30, 4: 70, 5: 74 } }); }
     if (servs.length) { paragrafo("Serviços", 9); y -= 6; tabela(["Código", "Serviço", "Qtd", "Un", "Valor unit.", "Total"], [...servs.map(linha), ["", "Subtotal de serviços", "", "", "", brl(t.servicos)]], { direita: [2, 4, 5], negritoUltima: true, larguras: { 0: 60, 2: 40, 3: 30, 4: 70, 5: 74 } }); }
-    garantir(20);
+    garantir(60);
+    if (t.desconto > 0 || t.frete > 0) {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(40);
+      doc.text(`Peças e serviços: ${brl(t.bruto)}`, W - M, y, { align: "right" }); y += 12;
+      if (t.desconto > 0) { doc.setTextColor(30, 120, 40); doc.text(`Desconto: - ${brl(t.desconto)} (${((t.desconto / t.bruto) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)`, W - M, y, { align: "right" }); y += 12; }
+      if (t.frete > 0) { doc.setTextColor(40); doc.text(`Frete: ${brl(t.frete)}`, W - M, y, { align: "right" }); y += 12; }
+      y += 2;
+    }
     doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...NAVY);
     doc.text(`Total da ordem de compra: ${brl(t.total)}`, W - M, y, { align: "right" }); y += 20;
   } else paragrafo("Sem peças ou serviços lançados.");
