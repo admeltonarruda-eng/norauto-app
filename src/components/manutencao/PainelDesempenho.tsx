@@ -11,8 +11,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useOrdens, usePlanos, type VeiculoRow } from "@/components/manutencao/shared";
 import { preverVeiculo, PRIORIDADE_LABEL } from "@/lib/manutencao";
+import { BotaoMetas, useMetasManutencao } from "@/components/manutencao/MetasKpi";
 import {
-  cumprimentoPreventiva, eventosManutencao, fmtDuracao, horasPorEtapa, indicadoresConfiabilidade, indicadoresEsteira, METAS,
+  cumprimentoPreventiva, eventosManutencao, fmtDuracao, horasPorEtapa, avaliarMetas, indicadoresConfiabilidade, indicadoresEsteira,
   paradasPorVeiculo, trajetoria, type EtapaKpi, type EventoKpi, type SolicitacaoKpi, type Trajetoria,
 } from "@/lib/kpi-manutencao";
 
@@ -35,6 +36,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
   const [agora] = useState(() => Date.now());
   const ordens = useOrdens();
   const planos = usePlanos();
+  const { metas: METAS, atualizadoEm } = useMetasManutencao();
   const etapasQ = useQuery({
     queryKey: ["manut-etapas", "kpi"],
     queryFn: async () => {
@@ -66,9 +68,9 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
     for (const e of histQ.data ?? []) { const l = evPorSol.get(e.solicitacao_id) ?? []; l.push(e); evPorSol.set(e.solicitacao_id, l); }
     const trajs = (solQ.data ?? []).filter((s) => !contrato || contratoSol(s) === contrato)
       .map((s) => trajetoria(s, evPorSol.get(s.id) ?? [], etapas, agora));
-    const esteira = indicadoresEsteira(trajs, etapas, periodo, agora, frota.length);
+    const esteira = indicadoresEsteira(trajs, etapas, periodo, agora, frota.length, METAS);
     const os = (ordens.data ?? []).filter((o) => !contrato || o.contract_id === contrato);
-    const conf = indicadoresConfiabilidade(eventosManutencao(os, trajs), periodo, frota.length, agora);
+    const conf = indicadoresConfiabilidade(eventosManutencao(os, trajs), periodo, frota.length, agora, METAS);
     const sits = frota.flatMap((v) => preverVeiculo(planos.data ?? [], v, (ordens.data ?? []).filter((o) => o.veiculo_id === v.id)).map((p) => p.situacao));
     const plano = cumprimentoPreventiva(sits);
     const ranking = paradasPorVeiculo(trajs, periodo, agora);
@@ -78,7 +80,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
       || x.segmentos.some((g) => g.inicio <= periodo.fim && (g.fim ?? agora) >= periodo.inicio)))
       .sort((a, b) => (a.situacao === "aberta" ? 0 : 1) - (b.situacao === "aberta" ? 0 : 1) || Date.parse(a.sol.created_at) - Date.parse(b.sol.created_at));
     return { etapas, frota: frota.length, esteira, conf, plano, ranking, lista, vPorId };
-  }, [etapasQ.data, ordens.data, planos.data, solQ.data, histQ.data, veiculos, contrato, periodo, agora]);
+  }, [etapasQ.data, ordens.data, planos.data, solQ.data, histQ.data, veiculos, contrato, periodo, agora, METAS]);
 
   const erro = etapasQ.error || solQ.error || histQ.error || ordens.error || planos.error;
   if (erro) return <QueryErrorCard error={erro as Error} />;
@@ -86,6 +88,8 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
     return <Card className="p-8 text-center text-sm text-muted-foreground">Carregando indicadores de desempenho…</Card>;
 
   const { esteira: k, conf, plano, ranking, lista } = dados;
+  const ok = avaliarMetas(METAS, { disponibilidade: k.disponibilidade, pctPreventiva: conf.pctPreventiva, planoPct: plano.pct, pontualidade: k.pontualidade, backlog: k.backlog, backlogAntigo: k.backlogAntigo, pctReincidencia: conf.pctReincidencia });
+  const textoBacklog = METAS.backlogMax === 0 ? `nenhuma com +${METAS.backlogDias} dias` : `até ${METAS.backlogMax} com +${METAS.backlogDias} dias`;
   const colunas = k.etapas;
   const grafico = colunas.map((e) => ({ etapa: e.etapa, horas: e.mediaH != null ? Number(e.mediaH.toFixed(1)) : 0, agora: e.idadeMediaAgoraH != null ? Number(e.idadeMediaAgoraH.toFixed(1)) : 0 }));
 
@@ -98,9 +102,9 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
       ["Tempo médio parado (MTTR)", fmtDuracao(k.tempoMedioParadoH), ""], ["Mediana do tempo parado", fmtDuracao(k.medianaParadoH), ""],
       ["Tempo médio até a liberação 100%", fmtDuracao(k.tempoMedioLiberacaoH), ""], ["Liberações no período", k.liberadas, ""],
       ["Disponibilidade da frota", pct(k.disponibilidade), pct(METAS.disponibilidade, 0)], ["Veículos parados agora", k.paradosAgora, ""],
-      ["Backlog (solicitações abertas)", k.backlog, ""], [`Backlog com mais de ${METAS.backlogDias} dias`, k.backlogAntigo, "0"],
+      ["Backlog (solicitações abertas)", k.backlog, ""], [`Backlog com mais de ${METAS.backlogDias} dias`, k.backlogAntigo, `≤ ${METAS.backlogMax}`],
       ["Preventivas no total de manutenções", pct(conf.pctPreventiva), pct(METAS.preventiva, 0)], ["MTBF (dias entre corretivas)", nf(conf.mtbfDias, 1), ""],
-      [`Reincidência de corretiva (${METAS.reincidenciaDias} dias)`, pct(conf.pctReincidencia), ""], ["Pontualidade do agendamento", pct(k.pontualidade), pct(METAS.pontualidade, 0)],
+      [`Reincidência de corretiva (${METAS.reincidenciaDias} dias)`, pct(conf.pctReincidencia), `≤ ${pct(METAS.reincidenciaMax, 0)}`], ["Pontualidade do agendamento", pct(k.pontualidade), pct(METAS.pontualidade, 0)],
       ["Cumprimento do plano preventivo", pct(plano.pct), pct(METAS.planoPreventivo, 0)], ["Etapa gargalo", k.gargalo ?? "—", ""],
     ] as [string, string | number, string][]).forEach((r) => ind.addRow(r));
     const et = wb.addWorksheet("Tempo por etapa");
@@ -132,20 +136,23 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
           Tempos medidos pela esteira de manutenção, do pedido até a liberação 100% (etapa Concluída). Tempo parado = etapas de oficina
           (todas menos Solicitada e Agendada); pedido urgente conta parado desde a abertura. Frota considerada: {nf(dados.frota)} veículos ativos.
         </p>
-        <Button size="sm" variant="outline" onClick={exportarExcel}><FileSpreadsheet className="mr-1.5 h-4 w-4" />Excel</Button>
+        <div className="flex gap-2">
+          <BotaoMetas metas={METAS} atualizadoEm={atualizadoEm} />
+          <Button size="sm" variant="outline" onClick={exportarExcel}><FileSpreadsheet className="mr-1.5 h-4 w-4" />Excel</Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon={Timer} titulo="Tempo médio parado (MTTR)" valor={fmtDuracao(k.tempoMedioParadoH)} detalhe={`mediana ${fmtDuracao(k.medianaParadoH)} · ${nf(k.liberadas)} liberações`} />
         <Kpi icon={Clock} titulo="Tempo até liberação 100%" valor={fmtDuracao(k.tempoMedioLiberacaoH)} detalhe="do pedido até Concluída (média)" />
-        <Kpi icon={ShieldCheck} titulo="Disponibilidade da frota" valor={pct(k.disponibilidade)} detalhe={`${fmtDuracao(k.horasParadoPeriodo)} parados no período`} meta={{ ok: k.disponibilidade == null ? null : k.disponibilidade >= METAS.disponibilidade, texto: `Meta ${pct(METAS.disponibilidade, 0)}` }} />
+        <Kpi icon={ShieldCheck} titulo="Disponibilidade da frota" valor={pct(k.disponibilidade)} detalhe={`${fmtDuracao(k.horasParadoPeriodo)} parados no período`} meta={{ ok: ok.disponibilidade, texto: `Meta ${pct(METAS.disponibilidade, 0)}` }} />
         <Kpi icon={Wrench} titulo="Veículos parados agora" valor={nf(k.paradosAgora)} detalhe={k.gargalo ? `gargalo: ${k.gargalo}` : "sem gargalo medido"} />
-        <Kpi icon={Layers} titulo="Backlog (abertas)" valor={nf(k.backlog)} detalhe={`idade média ${fmtDuracao(k.backlogIdadeMediaH)} · ${nf(k.backlogAntigo)} com +${METAS.backlogDias} dias`} meta={{ ok: k.backlog ? k.backlogAntigo === 0 : null, texto: `Meta: nenhuma com +${METAS.backlogDias} dias` }} />
-        <Kpi icon={Activity} titulo="Preventiva × corretiva" valor={pct(conf.pctPreventiva, 0)} detalhe={`${nf(conf.preventivas)} preventivas · ${nf(conf.corretivas)} corretivas`} meta={{ ok: conf.pctPreventiva == null ? null : conf.pctPreventiva >= METAS.preventiva, texto: `Meta ${pct(METAS.preventiva, 0)}` }} />
-        <Kpi icon={CalendarCheck} titulo="Cumprimento do plano preventivo" valor={pct(plano.pct)} detalhe={`${nf(plano.vencidas)} de ${nf(plano.total)} planos vencidos`} meta={{ ok: plano.pct == null ? null : plano.pct >= METAS.planoPreventivo, texto: `Meta ${pct(METAS.planoPreventivo, 0)}` }} />
+        <Kpi icon={Layers} titulo="Backlog (abertas)" valor={nf(k.backlog)} detalhe={`idade média ${fmtDuracao(k.backlogIdadeMediaH)} · ${nf(k.backlogAntigo)} com +${METAS.backlogDias} dias`} meta={{ ok: ok.backlog, texto: `Meta: ${textoBacklog}` }} />
+        <Kpi icon={Activity} titulo="Preventiva × corretiva" valor={pct(conf.pctPreventiva, 0)} detalhe={`${nf(conf.preventivas)} preventivas · ${nf(conf.corretivas)} corretivas`} meta={{ ok: ok.preventiva, texto: `Meta ${pct(METAS.preventiva, 0)}` }} />
+        <Kpi icon={CalendarCheck} titulo="Cumprimento do plano preventivo" valor={pct(plano.pct)} detalhe={`${nf(plano.vencidas)} de ${nf(plano.total)} planos vencidos`} meta={{ ok: ok.planoPreventivo, texto: `Meta ${pct(METAS.planoPreventivo, 0)}` }} />
         <Kpi icon={Gauge} titulo="MTBF (dias entre corretivas)" valor={conf.mtbfDias == null ? "sem corretivas" : `${nf(conf.mtbfDias, 1)} d`} detalhe="dias de frota ÷ corretivas — quanto maior, melhor" />
-        <Kpi icon={Repeat} titulo={`Reincidência (${METAS.reincidenciaDias} dias)`} valor={pct(conf.pctReincidencia)} detalhe={`${nf(conf.reincidencias)} corretivas repetidas no mesmo veículo`} meta={{ ok: conf.pctReincidencia == null ? null : conf.pctReincidencia === 0, texto: "Meta 0%" }} />
-        <Kpi icon={Hourglass} titulo="Pontualidade do agendamento" valor={pct(k.pontualidade)} detalhe={`${nf(k.agendadasNoPrazo)} de ${nf(k.agendadas)} entraram na oficina até a data`} meta={{ ok: k.pontualidade == null ? null : k.pontualidade >= METAS.pontualidade, texto: `Meta ${pct(METAS.pontualidade, 0)}` }} />
+        <Kpi icon={Repeat} titulo={`Reincidência (${METAS.reincidenciaDias} dias)`} valor={pct(conf.pctReincidencia)} detalhe={`${nf(conf.reincidencias)} corretivas repetidas no mesmo veículo`} meta={{ ok: ok.reincidencia, texto: `Meta até ${pct(METAS.reincidenciaMax, 0)}` }} />
+        <Kpi icon={Hourglass} titulo="Pontualidade do agendamento" valor={pct(k.pontualidade)} detalhe={`${nf(k.agendadasNoPrazo)} de ${nf(k.agendadas)} entraram na oficina até a data`} meta={{ ok: ok.pontualidade, texto: `Meta ${pct(METAS.pontualidade, 0)}` }} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
