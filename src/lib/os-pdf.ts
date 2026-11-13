@@ -1,6 +1,6 @@
 // PDF da O.S. completa (gerado no navegador): dados da O.S., checklist, mapa de cotação, ordem de compra
 // (peças e serviços), fotos de antes e depois e assinaturas. Orçamentos em PDF entram como anexo depois (pdf-anexos).
-import { totaisOrdemCompra, totalItem, menorOrcamento, acimaDoMenor, type ItemOrcamento } from "./os-compra";
+import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem, type ItemOrcamento } from "./os-compra";
 
 export type ImagemPdf = { dataUrl: string; w: number; h: number };
 export type DadosPdfOs = {
@@ -15,8 +15,14 @@ export type DadosPdfOs = {
   veiculo: { placa: string; modelo: string | null } | null;
   contrato: { id: string; cnpj: string | null; contratada: string | null; numero_contrato: string | null } | null;
   checklist: { plano_codigo: string | null; codigo: string | null; descricao: string; feito: boolean }[];
-  orcamentos: { id: string; fornecedor: string; cnpj: string | null; telefone: string | null; numero: string | null; data_orcamento: string | null; prazo_dias: number | null; valor_pecas: number; valor_servicos: number; valor_total: number; valor_desconto?: number; valor_frete?: number; escolhido: boolean; arquivo_nome: string | null }[];
-  itens: (ItemOrcamento & { id: string })[];
+  orcamentos: {
+    id: string; fornecedor: string; cnpj: string | null; telefone: string | null; numero: string | null; data_orcamento: string | null; prazo_dias: number | null;
+    valor_pecas: number; valor_servicos: number; valor_total: number; valor_desconto?: number; valor_frete?: number; escolhido: boolean; arquivo_nome: string | null;
+    itens: ItemOrcamento[]; itens_aprovados?: number[] | null; oc_numero?: string | null; oc_desconto?: number; oc_frete?: number; created_at?: string;
+  }[];
+  itens: (ItemOrcamento & { id: string; orcamento_id: string | null })[];
+  /** Histórico da cotação (lançamentos, aprovações completas/parciais, retiradas, ajustes). */
+  historico?: { created_at: string; usuario_nome: string | null; acao: string; aprovacao: string | null; fornecedor: string; qtd_itens: number | null; qtd_itens_orcamento: number | null; total: number | null; oc_numero: string | null; justificativa: string | null }[];
   fotos: { momento: "antes" | "depois"; compra_item_id: string | null; legenda: string | null; img: ImagemPdf | null }[];
   orcamentosImagens: { nome: string; img: ImagemPdf }[];
   rotulos: { tipo: string; status: string; causa?: string | null; prioridade?: string | null };
@@ -41,6 +47,10 @@ export async function imagemParaPdf(blob: Blob, max = 1200): Promise<ImagemPdf> 
   ctx.drawImage(bmp, 0, 0, c.width, c.height);
   return { dataUrl: c.toDataURL("image/jpeg", 0.8), w: c.width, h: c.height };
 }
+
+/** "Aprovado completo" ou "Aprovado parcial (3 de 5 itens)". */
+export const statusAprov = (o: { itens: ItemOrcamento[]; itens_aprovados?: number[] | null }) =>
+  aprovacaoDe(o, o.itens_aprovados ?? []) === "completo" ? "Aprovado completo" : `Aprovado parcial (${o.itens_aprovados?.length ?? 0} de ${o.itens.length} itens)`;
 
 export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
@@ -101,7 +111,9 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     ["Abertura", dataBr(d.os.aberta_em)], ["Agendada para", dataBr(d.os.data_agendada)], ["Conclusão", d.os.concluida_em ? dataBr(d.os.concluida_em) : "—"],
     ["Km abertura", km(d.os.km_abertura)], ["Km encerramento", km(d.os.km_fechamento)], ["Ordem de compra", d.os.oc_numero ?? "Não emitida"],
     ["Contrato", d.contrato ? `${d.contrato.contratada ?? ""} · ${d.contrato.numero_contrato ?? ""}` : "Sem contrato"],
-    ["Fornecedor", `${d.os.fornecedor ?? "—"}${d.os.fornecedor_telefone ? ` · ${d.os.fornecedor_telefone}` : ""}`],
+    (d.orcamentos.filter((o) => o.escolhido).length > 1
+      ? ["Fornecedores", d.orcamentos.filter((o) => o.escolhido).map((o) => o.fornecedor).join(" / ")]
+      : ["Fornecedor", `${d.os.fornecedor ?? d.orcamentos.find((o) => o.escolhido)?.fornecedor ?? "—"}${d.os.fornecedor_telefone ? ` · ${d.os.fornecedor_telefone}` : ""}`]) as [string, string],
     ...(d.os.tipo === "corretiva" ? [["Causa", d.rotulos.causa ?? "—"], ["Prioridade", d.rotulos.prioridade ?? "—"]] as [string, string][] : []),
   ], 2);
   if (d.os.descricao) paragrafo(`${d.os.tipo === "corretiva" ? "Problema relatado" : "Observação"}: ${d.os.descricao}`);
@@ -119,11 +131,16 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
       d.orcamentos.map((o) => [o.fornecedor, [o.cnpj, o.telefone].filter(Boolean).join(" · ") || "—", `${o.numero ?? "—"} · ${dataBr(o.data_orcamento)}`,
         o.prazo_dias != null ? `${o.prazo_dias} dia(s)` : "—", brl(o.valor_pecas), brl(o.valor_servicos),
         o.valor_desconto ? `- ${brl(o.valor_desconto)}` : "—", o.valor_frete ? brl(o.valor_frete) : "—", brl(o.valor_total),
-        [o.escolhido ? "ESCOLHIDO" : "", menor?.id === o.id ? "Menor valor" : ""].filter(Boolean).join(" · ")]),
+        [o.escolhido ? statusAprov(o) : "", menor?.id === o.id ? "Menor valor" : ""].filter(Boolean).join(" · ")]),
       { direita: [4, 5, 6, 7, 8] });
-    const esc = d.orcamentos.find((o) => o.escolhido);
-    const acima = esc ? acimaDoMenor(d.orcamentos, esc.id) : null;
-    if (esc) paragrafo(`Fornecedor escolhido: ${esc.fornecedor} (${brl(esc.valor_total)})${acima ? ` — ${brl(acima.valor)} (${(acima.pct * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%) acima do menor orçamento.` : " — menor valor da cotação."}`);
+    const aprov = d.orcamentos.filter((o) => o.escolhido);
+    if (aprov.length) {
+      const g = gruposOrdemCompra(d.itens, d.orcamentos);
+      const totalAprov = g.grupos.filter((x) => x.orc).reduce((s2, x) => s2 + x.total, 0);
+      const dif = menor ? totalAprov - Number(menor.valor_total) : 0;
+      paragrafo(`Compra aprovada com ${aprov.length} fornecedor${aprov.length > 1 ? "es" : ""}: ${aprov.map((o) => `${o.fornecedor} — ${statusAprov(o).toLowerCase()}`).join("; ")}. `
+        + `Total aprovado ${brl(totalAprov)}${menor ? ` — ${dif > 0.009 ? `${brl(dif)} acima` : dif < -0.009 ? `${brl(-dif)} abaixo` : "igual"} do menor orçamento (${menor.fornecedor}, ${brl(menor.valor_total)})` : ""}.`);
+    }
     if (d.os.orcamento_justificativa) paragrafo(`Justificativa da escolha: ${d.os.orcamento_justificativa}`);
   } else { y += 8; paragrafo("Nenhum orçamento anexado."); }
 
@@ -132,21 +149,31 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   titulo(`4. Ordem de compra ${d.os.oc_numero ?? "(não emitida)"}${d.os.oc_emitida_em ? ` — emitida em ${dataBr(d.os.oc_emitida_em)}` : ""}`);
   y += 8;
   if (d.itens.length) {
-    const t = totaisOrdemCompra(d.itens, d.os.oc_desconto, d.os.oc_frete);
-    const linha = (i: ItemOrcamento) => [i.codigo ?? "", i.descricao, qtd(i.quantidade), i.unidade ?? "UN", brl(i.valor_unitario), brl(totalItem(i))];
-    const pecas = d.itens.filter((i) => i.tipo === "peca"), servs = d.itens.filter((i) => i.tipo === "servico");
-    if (pecas.length) { paragrafo("Peças", 9); y -= 6; tabela(["Código", "Peça", "Qtd", "Un", "Valor unit.", "Total"], [...pecas.map(linha), ["", "Subtotal de peças", "", "", "", brl(t.pecas)]], { direita: [2, 4, 5], negritoUltima: true, larguras: { 0: 60, 2: 40, 3: 30, 4: 70, 5: 74 } }); }
-    if (servs.length) { paragrafo("Serviços", 9); y -= 6; tabela(["Código", "Serviço", "Qtd", "Un", "Valor unit.", "Total"], [...servs.map(linha), ["", "Subtotal de serviços", "", "", "", brl(t.servicos)]], { direita: [2, 4, 5], negritoUltima: true, larguras: { 0: 60, 2: 40, 3: 30, 4: 70, 5: 74 } }); }
-    garantir(60);
-    if (t.desconto > 0 || t.frete > 0) {
+    const g = gruposOrdemCompra(d.itens, d.orcamentos, { desconto: d.os.oc_desconto, frete: d.os.oc_frete });
+    const linha = (i: ItemOrcamento) => [i.tipo === "servico" ? "Serviço" : "Peça", i.codigo ?? "", i.descricao, qtd(i.quantidade), i.unidade ?? "UN", brl(i.valor_unitario), brl(totalItem(i))];
+    for (const gr of g.grupos) {
+      if (!gr.itens.length && !gr.orc) continue;
+      const o = gr.orc;
+      if (o || g.grupos.length > 1) {
+        garantir(70);
+        doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(20);
+        doc.text(o ? `${o.oc_numero ?? ""} — ${o.fornecedor}${o.cnpj ? ` · CNPJ ${o.cnpj}` : ""} · ${statusAprov(o)}` : "Itens incluídos à mão (sem fornecedor)", M, y); y += 2;
+      }
+      tabela(["Tipo", "Código", "Descrição", "Qtd", "Un", "Valor unit.", "Total"], [...gr.itens.map(linha),
+        ...(gr.pecas > 0 ? [["", "", "Subtotal de peças", "", "", "", brl(gr.pecas)]] : []),
+        ...(gr.servicos > 0 ? [["", "", "Subtotal de serviços", "", "", "", brl(gr.servicos)]] : []),
+        ...(gr.desconto > 0 ? [["", "", `Desconto (${((gr.desconto / (gr.bruto || 1)) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)`, "", "", "", `- ${brl(gr.desconto)}`]] : []),
+        ...(gr.frete > 0 ? [["", "", "Frete", "", "", "", brl(gr.frete)]] : []),
+        ["", "", o ? `Total ${o.oc_numero ?? "da ordem de compra"}` : "Total", "", "", "", brl(gr.total)]],
+        { direita: [3, 5, 6], negritoUltima: true, larguras: { 0: 44, 1: 54, 3: 36, 4: 28, 5: 64, 6: 70 } });
+    }
+    garantir(40);
+    if (g.grupos.length > 1) {
       doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(40);
-      doc.text(`Peças e serviços: ${brl(t.bruto)}`, W - M, y, { align: "right" }); y += 12;
-      if (t.desconto > 0) { doc.setTextColor(30, 120, 40); doc.text(`Desconto: - ${brl(t.desconto)} (${((t.desconto / t.bruto) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)`, W - M, y, { align: "right" }); y += 12; }
-      if (t.frete > 0) { doc.setTextColor(40); doc.text(`Frete: ${brl(t.frete)}`, W - M, y, { align: "right" }); y += 12; }
-      y += 2;
+      doc.text(`Peças e serviços: ${brl(g.totais.bruto)}${g.totais.desconto > 0 ? ` · Descontos: - ${brl(g.totais.desconto)}` : ""}${g.totais.frete > 0 ? ` · Fretes: ${brl(g.totais.frete)}` : ""}`, W - M, y, { align: "right" }); y += 13;
     }
     doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...NAVY);
-    doc.text(`Total da ordem de compra: ${brl(t.total)}`, W - M, y, { align: "right" }); y += 20;
+    doc.text(`Total ${g.grupos.length > 1 ? "geral das ordens de compra" : "da ordem de compra"}: ${brl(g.totais.total)}`, W - M, y, { align: "right" }); y += 20;
   } else paragrafo("Sem peças ou serviços lançados.");
 
   // Fotos antes e depois
@@ -183,8 +210,21 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     }
   }
 
+  // Histórico da cotação
+  if (d.historico?.length) {
+    titulo("6. Histórico da cotação e aprovações");
+    const acao = (h: NonNullable<DadosPdfOs["historico"]>[number]) => ({ incluido: "Orçamento lançado", excluido: "Orçamento excluído", retirado: "Aprovação retirada", ajuste: "Desconto/frete ajustado" } as Record<string, string>)[h.acao]
+      ?? (h.aprovacao === "parcial" ? "Aprovado parcial" : "Aprovado completo");
+    tabela(["Data e hora", "Usuário", "Ação", "Fornecedor", "Itens", "Valor", "OC", "Justificativa"],
+      [...d.historico].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((h) => [
+        new Date(h.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }), h.usuario_nome ?? "—", acao(h), h.fornecedor,
+        h.qtd_itens_orcamento ? (h.acao === "incluido" || h.acao === "excluido" ? `${h.qtd_itens_orcamento}` : `${h.qtd_itens ?? 0} de ${h.qtd_itens_orcamento}`) : "Inteiro",
+        brl(h.total), h.oc_numero ?? "—", h.justificativa ?? ""]),
+      { direita: [5], larguras: { 0: 62, 4: 36, 5: 62, 6: 50 } });
+  }
+
   // Encerramento e assinaturas
-  titulo("6. Encerramento"); y += 8;
+  titulo(`${d.historico?.length ? 7 : 6}. Encerramento`); y += 8;
   campos([["Mecânico executor", d.os.mecanico ?? "—"], ["Líder de oficina", d.os.lider ?? "—"], ["Km encerramento", km(d.os.km_fechamento)]]);
   if (d.os.observacoes) paragrafo(`Observações: ${d.os.observacoes}`);
   const assinMec = d.assinaturas?.find((a) => a.papel === "mecanico");
@@ -192,7 +232,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   garantir(110); y += 52;
   const assin: [string, string | null | undefined, NonNullable<DadosPdfOs["assinaturas"]>[number] | undefined][] = [
     ["Mecânico executor", assinMec?.nome ?? d.os.mecanico, assinMec], ["Líder de oficina", d.os.lider, undefined],
-    ["Fornecedor", d.orcamentos.find((o) => o.escolhido)?.fornecedor ?? d.os.fornecedor, undefined], ["Responsável Norauto", assinResp?.nome, assinResp]];
+    [d.orcamentos.filter((o) => o.escolhido).length > 1 ? "Fornecedores" : "Fornecedor", d.orcamentos.filter((o) => o.escolhido).map((o) => o.fornecedor).join(" / ") || d.os.fornecedor, undefined], ["Responsável Norauto", assinResp?.nome, assinResp]];
   const aw = (W - 2 * M - 3 * 14) / 4;
   assin.forEach(([rot, nome, a], i) => {
     const x = M + i * (aw + 14);
@@ -205,10 +245,11 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     }
     doc.setDrawColor(60); doc.line(x, y, x + aw, y);
     doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(30); doc.text(rot, x + aw / 2, y + 10, { align: "center" });
-    if (nome) { doc.setFont("helvetica", "normal"); doc.setTextColor(90); doc.text(doc.splitTextToSize(nome, aw)[0], x + aw / 2, y + 20, { align: "center" }); }
+    const linhasNome: string[] = nome ? nome.split(" / ").flatMap((n) => doc.splitTextToSize(n, aw) as string[]).slice(0, 4) : [];
+    if (nome) { doc.setFont("helvetica", "normal"); doc.setTextColor(90); linhasNome.forEach((l, k) => doc.text(l, x + aw / 2, y + 20 + k * 9, { align: "center" })); }
     if (a) { doc.setFontSize(6.5); doc.setTextColor(30, 120, 40); doc.text(`Assinado em ${new Date(a.assinado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}`, x + aw / 2, y + 29, { align: "center" }); }
   });
-  y += 50;
+  y += 50 + Math.max(0, d.orcamentos.filter((o) => o.escolhido).length - 1) * 18;
   if (d.assinaturas?.length) {
     titulo("Registro das assinaturas eletrônicas");
     tabela(["Papel", "Nome", "CPF / matrícula", "Data e hora", "Endereço de acesso", "Código de conferência"],

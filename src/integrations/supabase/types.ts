@@ -4114,6 +4114,90 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_os_compra_historico: {
+        Row: {
+          acao: string
+          aprovacao: string | null
+          arquivo_nome: string | null
+          created_at: string
+          desconto: number | null
+          fornecedor: string
+          frete: number | null
+          id: string
+          itens: Json
+          justificativa: string | null
+          lote: string | null
+          oc_numero: string | null
+          orcamento_id: string | null
+          os_id: string
+          qtd_itens: number | null
+          qtd_itens_orcamento: number | null
+          total: number | null
+          usuario_id: string | null
+          usuario_nome: string | null
+          valor_itens: number | null
+        }
+        Insert: {
+          acao: string
+          aprovacao?: string | null
+          arquivo_nome?: string | null
+          created_at?: string
+          desconto?: number | null
+          fornecedor: string
+          frete?: number | null
+          id?: string
+          itens?: Json
+          justificativa?: string | null
+          lote?: string | null
+          oc_numero?: string | null
+          orcamento_id?: string | null
+          os_id: string
+          qtd_itens?: number | null
+          qtd_itens_orcamento?: number | null
+          total?: number | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+          valor_itens?: number | null
+        }
+        Update: {
+          acao?: string
+          aprovacao?: string | null
+          arquivo_nome?: string | null
+          created_at?: string
+          desconto?: number | null
+          fornecedor?: string
+          frete?: number | null
+          id?: string
+          itens?: Json
+          justificativa?: string | null
+          lote?: string | null
+          oc_numero?: string | null
+          orcamento_id?: string | null
+          os_id?: string
+          qtd_itens?: number | null
+          qtd_itens_orcamento?: number | null
+          total?: number | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+          valor_itens?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_compra_historico_orcamento_id_fkey"
+            columns: ["orcamento_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os_orcamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_compra_historico_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os_compra_itens: {
         Row: {
           codigo: string | null
@@ -4121,6 +4205,7 @@ export type Database = {
           descricao: string
           id: string
           orcamento_id: string | null
+          orcamento_item: number | null
           ordem: number
           os_id: string
           quantidade: number
@@ -4134,6 +4219,7 @@ export type Database = {
           descricao: string
           id?: string
           orcamento_id?: string | null
+          orcamento_item?: number | null
           ordem?: number
           os_id: string
           quantidade?: number
@@ -4147,6 +4233,7 @@ export type Database = {
           descricao?: string
           id?: string
           orcamento_id?: string | null
+          orcamento_item?: number | null
           ordem?: number
           os_id?: string
           quantidade?: number
@@ -4265,6 +4352,7 @@ export type Database = {
       }
       manut_os_orcamentos: {
         Row: {
+          aprovado_em: string | null
           arquivo_nome: string | null
           arquivo_path: string | null
           cnpj: string | null
@@ -4277,8 +4365,12 @@ export type Database = {
           fornecedor: string
           id: string
           itens: Json
+          itens_aprovados: number[] | null
           numero: string | null
           observacao: string | null
+          oc_desconto: number
+          oc_frete: number
+          oc_numero: string | null
           os_id: string
           prazo_dias: number | null
           telefone: string | null
@@ -4290,6 +4382,7 @@ export type Database = {
           valor_total: number
         }
         Insert: {
+          aprovado_em?: string | null
           arquivo_nome?: string | null
           arquivo_path?: string | null
           cnpj?: string | null
@@ -4302,8 +4395,12 @@ export type Database = {
           fornecedor: string
           id?: string
           itens?: Json
+          itens_aprovados?: number[] | null
           numero?: string | null
           observacao?: string | null
+          oc_desconto?: number
+          oc_frete?: number
+          oc_numero?: string | null
           os_id: string
           prazo_dias?: number | null
           telefone?: string | null
@@ -4315,6 +4412,7 @@ export type Database = {
           valor_total?: number
         }
         Update: {
+          aprovado_em?: string | null
           arquivo_nome?: string | null
           arquivo_path?: string | null
           cnpj?: string | null
@@ -4327,8 +4425,12 @@ export type Database = {
           fornecedor?: string
           id?: string
           itens?: Json
+          itens_aprovados?: number[] | null
           numero?: string | null
           observacao?: string | null
+          oc_desconto?: number
+          oc_frete?: number
+          oc_numero?: string | null
           os_id?: string
           prazo_dias?: number | null
           telefone?: string | null
@@ -6657,6 +6759,10 @@ export type Database = {
         Args: { _id: string; _nota: string }
         Returns: undefined
       }
+      manut_os_aprovar_orcamentos: {
+        Args: { _justificativa: string; _os: string; _selecao: Json }
+        Returns: string
+      }
       manut_os_cadastro_aprender: { Args: { _itens: Json }; Returns: number }
       manut_os_escolher_orcamento: {
         Args: {
@@ -6700,6 +6806,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      manut_os_orc_bruto_sel: {
+        Args: {
+          _itens: Json
+          _pecas: number
+          _sel: number[]
+          _servicos: number
+        }
+        Returns: number
       }
       manut_os_para_esteira: { Args: { _os: string }; Returns: string }
       minha_visao_filial: { Args: never; Returns: Json }

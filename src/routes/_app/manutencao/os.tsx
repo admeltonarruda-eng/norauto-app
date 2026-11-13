@@ -247,7 +247,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         assinaturas: (["mecanico", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
           papel: a!.papel as "mecanico" | "responsavel", nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
           png: a!.assinatura_png, codigo: codigoAssinatura(a!.conteudo_hash), ip: a!.ip })),
-      }, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? []);
+      }, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], anexos.historico.data ?? []);
       const url = URL.createObjectURL(r.blob);
       const a = document.createElement("a"); a.href = url; a.download = `OS-${os.numero}-${veiculo?.placa ?? ""}.pdf`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
