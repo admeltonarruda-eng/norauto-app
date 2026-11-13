@@ -28,28 +28,38 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
         .not("oc_numero", "is", null).gte("oc_emitida_em", `${inicio}T00:00:00`).lte("oc_emitida_em", `${termino}T23:59:59`).order("oc_emitida_em");
       if (error) throw error;
       const os = (data ?? []) as OsOc[];
-      const itens = new Map<string, { tipo: TipoItemCompra; quantidade: number; valor_unitario: number }[]>();
-      const forn = new Map<string, string>();
+      type Linha = { orcamento_id: string | null; tipo: TipoItemCompra; quantidade: number; valor_unitario: number };
+      const itens = new Map<string, Linha[]>();
+      const aprov = new Map<string, { id: string; fornecedor: string; oc_numero: string | null; oc_desconto: number; oc_frete: number }[]>();
       for (let i = 0; i < os.length; i += 150) {
         const ids = os.slice(i, i + 150).map((o) => o.id);
         const [it, orc] = await Promise.all([
-          supabase.from("manut_os_compra_itens").select("os_id,tipo,quantidade,valor_unitario").in("os_id", ids),
-          supabase.from("manut_os_orcamentos").select("os_id,fornecedor").eq("escolhido", true).in("os_id", ids),
+          supabase.from("manut_os_compra_itens").select("os_id,orcamento_id,tipo,quantidade,valor_unitario").in("os_id", ids),
+          supabase.from("manut_os_orcamentos").select("id,os_id,fornecedor,oc_numero,oc_desconto,oc_frete").eq("escolhido", true).in("os_id", ids),
         ]);
         if (it.error) throw it.error;
         if (orc.error) throw orc.error;
-        for (const x of it.data ?? []) itens.set(x.os_id, [...(itens.get(x.os_id) ?? []), { tipo: x.tipo as TipoItemCompra, quantidade: Number(x.quantidade), valor_unitario: Number(x.valor_unitario) }]);
-        for (const x of orc.data ?? []) forn.set(x.os_id, x.fornecedor);
+        for (const x of it.data ?? []) itens.set(x.os_id, [...(itens.get(x.os_id) ?? []), { orcamento_id: x.orcamento_id, tipo: x.tipo as TipoItemCompra, quantidade: Number(x.quantidade), valor_unitario: Number(x.valor_unitario) }]);
+        for (const x of orc.data ?? []) aprov.set(x.os_id, [...(aprov.get(x.os_id) ?? []), { id: x.id, fornecedor: x.fornecedor, oc_numero: x.oc_numero, oc_desconto: Number(x.oc_desconto ?? 0), oc_frete: Number(x.oc_frete ?? 0) }]);
       }
-      return os.map((o) => ({ ...o, bruto: totaisCompra(itens.get(o.id) ?? []).total, fornecedor: forn.get(o.id) ?? o.fornecedor }));
+      // Uma linha por ordem de compra: cada fornecedor aprovado com seu desconto/frete; itens sem fornecedor ficam numa linha própria.
+      return os.flatMap((o) => {
+        const its = itens.get(o.id) ?? [];
+        const fs = aprov.get(o.id) ?? [];
+        if (!fs.length) return [{ ...o, chave: o.id, bruto: totaisCompra(its).total, desconto: Number(o.oc_desconto ?? 0), frete: Number(o.oc_frete ?? 0) }];
+        const ids = new Set(fs.map((f) => f.id));
+        const linhas = fs.map((f) => ({ ...o, chave: `${o.id}:${f.id}`, fornecedor: f.fornecedor, bruto: totaisCompra(its.filter((x) => x.orcamento_id === f.id)).total, desconto: f.oc_desconto, frete: f.oc_frete }));
+        const avulsos = its.filter((x) => !x.orcamento_id || !ids.has(x.orcamento_id));
+        return avulsos.length ? [...linhas, { ...o, chave: `${o.id}:avulso`, fornecedor: null, bruto: totaisCompra(avulsos).total, desconto: 0, frete: 0 }] : linhas;
+      });
     },
   });
 
   const placa = useMemo(() => new Map(veiculos.map((v) => [v.id, v.placa])), [veiculos]);
   const ind = useMemo(() => indicadoresDescontoFrete((q.data ?? [])
     .filter((o) => !contrato || o.contract_id === contrato)
-    .map((o): OcPainel => ({ id: o.id, numero: o.numero, placa: placa.get(o.veiculo_id) ?? null, contract_id: o.contract_id, status: o.status, oc_emitida_em: o.oc_emitida_em,
-      fornecedor: o.fornecedor, bruto: o.bruto, desconto: Number(o.oc_desconto ?? 0), frete: Number(o.oc_frete ?? 0) }))), [q.data, contrato, placa]);
+    .map((o): OcPainel => ({ id: o.chave, numero: o.numero, placa: placa.get(o.veiculo_id) ?? null, contract_id: o.contract_id, status: o.status, oc_emitida_em: o.oc_emitida_em,
+      fornecedor: o.fornecedor, bruto: o.bruto, desconto: o.desconto, frete: o.frete }))), [q.data, contrato, placa]);
 
   if (q.error) return <QueryErrorCard error={q.error as Error} />;
   if (q.isLoading) return <Card className="p-8 text-center text-sm text-muted-foreground">Carregando descontos e fretes…</Card>;
@@ -89,7 +99,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="max-w-3xl text-xs text-muted-foreground">
-          Descontos e fretes aprovados = os do orçamento escolhido, levados para a ordem de compra (O.S. canceladas não contam). Mês = emissão da ordem de compra.
+          Descontos e fretes aprovados = os de cada fornecedor aprovado (orçamento completo ou parcial), levados para a sua ordem de compra (O.S. canceladas não contam). Mês = emissão da ordem de compra.
           Percentuais sobre o valor das peças e serviços antes do desconto.
         </p>
         <Button size="sm" variant="outline" onClick={exportarExcel}><FileSpreadsheet className="mr-1.5 h-4 w-4" />Excel</Button>
