@@ -1,9 +1,10 @@
-// Orçamentos (3 ou mais), ordem de compra com peças e serviços e fotos de antes/depois da O.S.
+// Orçamentos (3 ou mais), ordem de compra com orçamentos completos ou parciais de um ou mais fornecedores,
+// histórico da cotação e fotos de antes/depois da O.S.
 import { useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Camera, CheckCircle2, FileText, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, ChevronDown, ChevronRight, FileText, History, ListChecks, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -19,8 +20,9 @@ import { readBmFile } from "@/lib/bm-file-reader";
 import { prepararFoto } from "@/lib/foto-evidencia";
 import { lerOrcamentoOs } from "@/lib/orcamento-os.functions";
 import {
-  MIN_ORCAMENTOS, acimaDoMenor, ajustesLidos, menorOrcamento, normalizarItens, pecasSemFoto, situacaoCotacao, sugestaoAjuste, totaisOrdemCompra, totalItem,
-  validarAjustes, validarEscolha, valoresOrcamento, type ItemOrcamento, type OrigemDesconto, type TipoItemCompra,
+  MIN_ORCAMENTOS, ajustesLidos, aprovacaoDe, brutoSelecionado, gruposOrdemCompra, menorOrcamento, normalizarItens, pecasSemFoto, resumoSelecao, selecaoAtual,
+  situacaoCotacao, sugestaoAjuste, totalItem, validarAjustes, validarSelecao, valoresOrcamento,
+  type ItemOrcamento, type OrigemDesconto, type SelecaoOrcamentos, type TipoItemCompra,
 } from "@/lib/os-compra";
 
 export const BUCKET_OS = "manut-os-anexos";
@@ -30,13 +32,26 @@ export type OrcamentoRow = {
   data_orcamento: string | null; validade: string | null; prazo_dias: number | null; condicao_pagamento: string | null;
   valor_pecas: number; valor_servicos: number; valor_total: number; valor_desconto: number; valor_frete: number; desconto_origem: string | null; itens: ItemOrcamento[];
   arquivo_path: string | null; arquivo_nome: string | null; escolhido: boolean; observacao: string | null; created_at: string;
+  /** Posições dos itens aprovados (todas = completo, algumas = parcial). */
+  itens_aprovados: number[] | null; oc_numero: string | null; oc_desconto: number; oc_frete: number; aprovado_em: string | null;
 };
-export type CompraItemRow = ItemOrcamento & { id: string; os_id: string; orcamento_id: string | null; ordem: number };
+export type CompraItemRow = ItemOrcamento & { id: string; os_id: string; orcamento_id: string | null; orcamento_item: number | null; ordem: number };
 export type FotoRow = { id: string; os_id: string; compra_item_id: string | null; momento: "antes" | "depois"; arquivo_path: string; legenda: string | null; created_at: string };
+export type HistoricoCompraRow = {
+  id: string; orcamento_id: string | null; acao: "incluido" | "excluido" | "aprovado" | "retirado" | "ajuste"; fornecedor: string; aprovacao: "completo" | "parcial" | null;
+  itens: ItemOrcamento[]; qtd_itens: number | null; qtd_itens_orcamento: number | null; valor_itens: number | null; desconto: number | null; frete: number | null; total: number | null;
+  oc_numero: string | null; justificativa: string | null; arquivo_nome: string | null; usuario_nome: string | null; created_at: string;
+};
 type OsRef = { id: string; numero: number; fornecedor?: string | null; oc_numero?: string | null; oc_emitida_em?: string | null; orcamento_justificativa?: string | null; oc_desconto?: number | null; oc_frete?: number | null };
 
 const brl = (v: number | null | undefined) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 const dataBr = (d: string | null | undefined) => (d ? d.split("-").reverse().join("/") : "—");
+const n0 = (v: unknown) => Number(v ?? 0);
+
+/** "Completo" ou "Parcial · 3 de 5 itens" de um orçamento aprovado. */
+export function rotuloAprovacao(o: Pick<OrcamentoRow, "itens" | "itens_aprovados">) {
+  return aprovacaoDe(o, o.itens_aprovados ?? []) === "completo" ? "Completo" : `Parcial · ${o.itens_aprovados?.length ?? 0} de ${o.itens.length} itens`;
+}
 
 export function useAnexosOs(osId: string | null | undefined) {
   const orcamentos = useQuery({
@@ -44,7 +59,10 @@ export function useAnexosOs(osId: string | null | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase.from("manut_os_orcamentos").select("*").eq("os_id", osId!).order("created_at");
       if (error) throw error;
-      return (data ?? []).map((o) => ({ ...o, valor_pecas: Number(o.valor_pecas), valor_servicos: Number(o.valor_servicos), valor_total: Number(o.valor_total), valor_desconto: Number(o.valor_desconto ?? 0), valor_frete: Number(o.valor_frete ?? 0), itens: (o.itens ?? []) as unknown as ItemOrcamento[] })) as OrcamentoRow[];
+      return (data ?? []).map((o) => ({
+        ...o, valor_pecas: n0(o.valor_pecas), valor_servicos: n0(o.valor_servicos), valor_total: n0(o.valor_total), valor_desconto: n0(o.valor_desconto), valor_frete: n0(o.valor_frete),
+        oc_desconto: n0(o.oc_desconto), oc_frete: n0(o.oc_frete), itens: (o.itens ?? []) as unknown as ItemOrcamento[],
+      })) as OrcamentoRow[];
     },
   });
   const itens = useQuery({
@@ -63,7 +81,17 @@ export function useAnexosOs(osId: string | null | undefined) {
       return (data ?? []) as FotoRow[];
     },
   });
-  return { orcamentos, itens, fotos };
+  const historico = useQuery({
+    queryKey: ["manut-os-hist", osId], enabled: !!osId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("manut_os_compra_historico").select("*").eq("os_id", osId!).order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map((h) => ({ ...h, itens: (h.itens ?? []) as unknown as ItemOrcamento[],
+        valor_itens: h.valor_itens == null ? null : Number(h.valor_itens), desconto: h.desconto == null ? null : Number(h.desconto),
+        frete: h.frete == null ? null : Number(h.frete), total: h.total == null ? null : Number(h.total) })) as HistoricoCompraRow[];
+    },
+  });
+  return { orcamentos, itens, fotos, historico };
 }
 
 async function abrirArquivo(path: string) {
@@ -86,21 +114,23 @@ const nv = (s: string) => { const t = s.trim(); if (!t) return null; const n = N
 export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
   const qc = useQueryClient();
   const ler = useServerFn(lerOrcamentoOs);
-  const { orcamentos, itens, fotos } = useAnexosOs(os.id);
+  const { orcamentos, itens, fotos, historico } = useAnexosOs(os.id);
   const orcs = orcamentos.data ?? [];
   const oc = itens.data ?? [];
   const fts = fotos.data ?? [];
   const sit = situacaoCotacao(orcs);
   const menor = menorOrcamento(orcs);
+  const aprovados = orcs.filter((o) => o.escolhido);
   const [lendo, setLendo] = useState(false);
   const [rasc, setRasc] = useState<Rascunho | null>(null);
-  const [escolher, setEscolher] = useState<OrcamentoRow | null>(null);
+  const [montar, setMontar] = useState<SelecaoOrcamentos | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const recarregar = () => {
     qc.invalidateQueries({ queryKey: ["manut-os-orc", os.id] });
     qc.invalidateQueries({ queryKey: ["manut-os-oc", os.id] });
     qc.invalidateQueries({ queryKey: ["manut-os-fotos", os.id] });
+    qc.invalidateQueries({ queryKey: ["manut-os-hist", os.id] });
     qc.invalidateQueries({ queryKey: ["manut-os"] });
   };
 
