@@ -170,3 +170,120 @@ export function pecasSemFoto(itens: Pick<ItemCompra, "id" | "tipo" | "descricao"
     depois: fotos.some((f) => f.compra_item_id === i.id && f.momento === "depois"),
   })).filter((p) => !p.antes || !p.depois);
 }
+
+// ---------- Ordem de compra com orçamentos completos ou parciais, de um ou mais fornecedores ----------
+// Mesma regra da RPC `manut_os_aprovar_orcamentos`: cada fornecedor aprovado vira uma OC; parcial = só os itens marcados,
+// com desconto proporcional ao valor escolhido e frete integral; total aprovado acima do menor orçamento exige justificativa.
+
+export type OrcamentoAprovavel = OrcamentoOs & {
+  valor_desconto?: number; valor_frete?: number; created_at?: string;
+  itens_aprovados?: number[] | null; oc_numero?: string | null; oc_desconto?: number; oc_frete?: number;
+};
+/** orcamento_id → posições dos itens aprovados (orçamento sem itens: lista vazia = inteiro). */
+export type SelecaoOrcamentos = Record<string, number[]>;
+
+const mesmos = (a: number[] | null | undefined, b: number[]) => !!a && a.length === b.length && [...a].sort((x, y) => x - y).every((v, i) => v === [...b].sort((x, y) => x - y)[i]);
+
+/** Posições válidas e ordenadas; orçamento sem itens sempre []. */
+export function posicoesValidas(o: Pick<OrcamentoOs, "itens">, idx: number[]) {
+  const n = o.itens?.length ?? 0;
+  return n ? [...new Set(idx.filter((i) => Number.isInteger(i) && i >= 0 && i < n))].sort((a, b) => a - b) : [];
+}
+
+export function aprovacaoDe(o: Pick<OrcamentoOs, "itens">, idx: number[]): "completo" | "parcial" {
+  const n = o.itens?.length ?? 0;
+  return !n || posicoesValidas(o, idx).length >= n ? "completo" : "parcial";
+}
+
+/** Peças + serviços dos itens escolhidos (sem itens: o orçamento inteiro). */
+export function brutoSelecionado(o: Pick<OrcamentoOs, "itens" | "valor_pecas" | "valor_servicos">, idx: number[]) {
+  if (!o.itens?.length) return r2(num(o.valor_pecas) + num(o.valor_servicos));
+  const sel = new Set(posicoesValidas(o, idx));
+  return r2(o.itens.reduce((s, it, i) => (sel.has(i) ? s + totalItem(it) : s), 0));
+}
+
+/** Desconto e frete propostos para a OC deste fornecedor (mantém os já aprovados quando a seleção não mudou). */
+export function ajustesPropostos(o: OrcamentoAprovavel, idx: number[]) {
+  const sel = posicoesValidas(o, idx);
+  const bruto = brutoSelecionado(o, sel);
+  let desconto: number, frete: number;
+  if (o.escolhido && mesmos(o.itens_aprovados, sel)) { desconto = num(o.oc_desconto); frete = num(o.oc_frete); }
+  else if (aprovacaoDe(o, sel) === "completo") { desconto = num(o.valor_desconto); frete = num(o.valor_frete); }
+  else {
+    const base = num(o.valor_pecas) + num(o.valor_servicos);
+    desconto = base > 0 ? r2((num(o.valor_desconto) * bruto) / base) : 0; frete = num(o.valor_frete);
+  }
+  desconto = Math.min(r2(desconto), bruto);
+  return { bruto, desconto, frete: r2(frete), total: r2(bruto - desconto + frete) };
+}
+
+const chaveItem = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+
+/** Resumo da seleção: uma OC por fornecedor, total aprovado, comparação com o menor orçamento e itens repetidos entre fornecedores. */
+export function resumoSelecao<T extends OrcamentoAprovavel>(orcs: T[], sel: SelecaoOrcamentos, numeroOs?: number) {
+  const ordenados = [...orcs].sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id.localeCompare(b.id));
+  const escolhidos = ordenados.filter((o) => sel[o.id] !== undefined);
+  const fornecedores = escolhidos.map((o, i) => {
+    const idx = posicoesValidas(o, sel[o.id]);
+    return { orc: o, idx, aprovacao: aprovacaoDe(o, idx), qtdItens: o.itens?.length ? idx.length : 0, qtdTotal: o.itens?.length ?? 0,
+      oc: numeroOc(numeroOs, i + 1, escolhidos.length), ...ajustesPropostos(o, idx) };
+  });
+  const total = r2(fornecedores.reduce((s, f) => s + f.total, 0));
+  const menor = menorOrcamento(orcs);
+  const acima = menor && fornecedores.length && total > num(menor.valor_total) + 0.009
+    ? { valor: r2(total - num(menor.valor_total)), pct: num(menor.valor_total) > 0 ? (total - num(menor.valor_total)) / num(menor.valor_total) : 0 } : null;
+  const vistos = new Map<string, Set<string>>();
+  for (const f of fornecedores) for (const i of f.idx) {
+    const k = chaveItem(f.orc.itens[i]?.descricao ?? ""); if (!k) continue;
+    vistos.set(k, (vistos.get(k) ?? new Set()).add(f.orc.fornecedor));
+  }
+  const repetidos = [...vistos.entries()].filter(([, s]) => s.size > 1).map(([k]) => k);
+  return { fornecedores, total, menor, acima, exigeJustificativa: !!acima, repetidos };
+}
+
+/** Motivo que impede aprovar a seleção (mesma regra da RPC), ou null. Seleção vazia = retirar a aprovação. */
+export function validarSelecao(orcs: OrcamentoAprovavel[], sel: SelecaoOrcamentos, justificativa: string | null | undefined): string | null {
+  const ids = Object.keys(sel);
+  if (!ids.length) return null;
+  if (orcs.length < MIN_ORCAMENTOS) return `Anexe pelo menos ${MIN_ORCAMENTOS} orçamentos antes de escolher o fornecedor (há ${orcs.length}).`;
+  for (const id of ids) {
+    const o = orcs.find((x) => x.id === id);
+    if (!o) return "Orçamento não encontrado.";
+    if (o.itens?.length && !posicoesValidas(o, sel[id]).length) return `Selecione pelo menos um item do orçamento de ${o.fornecedor}.`;
+  }
+  if (resumoSelecao(orcs, sel).exigeJustificativa && !justificativa?.trim()) return "O total aprovado está acima do menor orçamento: informe a justificativa da escolha.";
+  return null;
+}
+
+/** OC-<nº O.S.> com um fornecedor; OC-<nº O.S.>-1, -2… com vários (na ordem em que os orçamentos foram lançados). */
+export function numeroOc(numeroOs: number | undefined, posicao: number, qtd: number) {
+  if (numeroOs == null) return null;
+  return qtd > 1 ? `OC-${numeroOs}-${posicao}` : `OC-${numeroOs}`;
+}
+
+/** Seleção atual (orçamentos já aprovados). */
+export function selecaoAtual(orcs: OrcamentoAprovavel[]): SelecaoOrcamentos {
+  return Object.fromEntries(orcs.filter((o) => o.escolhido).map((o) => [o.id, o.itens_aprovados ?? o.itens.map((_, i) => i)]));
+}
+
+/**
+ * Ordem de compra separada por fornecedor aprovado (cada um com seu desconto/frete) + itens avulsos.
+ * Sem fornecedor aprovado, os itens avulsos usam o desconto/frete gravados na O.S.
+ */
+export function gruposOrdemCompra<I extends Pick<ItemOrcamento, "tipo" | "quantidade" | "valor_unitario"> & { orcamento_id: string | null }, O extends OrcamentoAprovavel>(
+  itens: I[], orcs: O[], osAjustes?: { desconto?: number | null; frete?: number | null },
+) {
+  const aprovados = orcs.filter((o) => o.escolhido).sort((a, b) => (a.oc_numero ?? "").localeCompare(b.oc_numero ?? "", "pt-BR", { numeric: true }));
+  const ids = new Set(aprovados.map((o) => o.id));
+  const grupos = aprovados.map((o) => {
+    const its = itens.filter((i) => i.orcamento_id === o.id);
+    return { orc: o as O | null, itens: its, aprovacao: aprovacaoDe(o, o.itens_aprovados ?? []), ...totaisOrdemCompra(its, o.oc_desconto, o.oc_frete) };
+  });
+  const avulsos = itens.filter((i) => !i.orcamento_id || !ids.has(i.orcamento_id));
+  if (avulsos.length || !grupos.length) {
+    const t = grupos.length ? totaisOrdemCompra(avulsos, 0, 0) : totaisOrdemCompra(avulsos, osAjustes?.desconto, osAjustes?.frete);
+    grupos.push({ orc: null, itens: avulsos, aprovacao: "completo" as const, ...t });
+  }
+  const soma = (k: "pecas" | "servicos" | "bruto" | "desconto" | "frete" | "total") => r2(grupos.reduce((s, g) => s + g[k], 0));
+  return { grupos, totais: { pecas: soma("pecas"), servicos: soma("servicos"), bruto: soma("bruto"), desconto: soma("desconto"), frete: soma("frete"), total: soma("total") } };
+}
