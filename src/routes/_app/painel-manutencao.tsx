@@ -12,6 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { SemPermissao, useContratos } from "@/components/sgg/shared";
 import { PODE_VER, useVeiculos } from "@/components/manutencao/shared";
+import { PainelDesempenho } from "@/components/manutencao/PainelDesempenho";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
 import { indicadoresPorVeiculo, mesesEntre, seriePorMes, totaisPainel, type CustoExtra, type OsPainel } from "@/lib/painel-manutencao";
 import type { LancVeiculo } from "@/lib/relatorio-veiculo";
@@ -21,9 +23,9 @@ export const Route = createFileRoute("/_app/painel-manutencao")({
   head: () => ({
     meta: [
       { title: "Painel de manutenção e custos | Norauto Gestão" },
-      { name: "description", content: "O.S. por mês, custo médio por km, litros por quilômetro e custo por veículo da frota Norauto." },
+      { name: "description", content: "Tempo parado, tempo em cada etapa até a liberação, disponibilidade, MTTR, MTBF e custos da manutenção da frota Norauto." },
       { property: "og:title", content: "Painel de manutenção e custos | Norauto Gestão" },
-      { property: "og:description", content: "Indicadores de manutenção da frota: ordens de serviço, custo por km, consumo e custo por veículo." },
+      { property: "og:description", content: "Indicadores de desempenho da manutenção: tempo parado, etapas da esteira, disponibilidade, MTTR, MTBF e custos." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -114,7 +116,7 @@ function Page() {
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <div>
         <h1 className="font-display text-2xl font-semibold sm:text-3xl">Painel de manutenção e custos</h1>
-        <p className="text-xs text-muted-foreground sm:text-sm">O.S. por mês, custo médio por km, litros por quilômetro e custo por veículo. Custo = combustível + pneus + alinhamento.</p>
+        <p className="text-xs text-muted-foreground sm:text-sm">Desempenho (tempo parado, tempo em cada etapa, disponibilidade, MTTR, MTBF) e custos (O.S. por mês, custo por km, litros por km, custo por veículo).</p>
       </div>
 
       <Card className="grid gap-3 p-4 sm:grid-cols-3">
@@ -128,6 +130,18 @@ function Page() {
         </div>
       </Card>
 
+      <Tabs defaultValue="desempenho" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="desempenho">Desempenho e tempos</TabsTrigger>
+          <TabsTrigger value="custos">Custos</TabsTrigger>
+        </TabsList>
+        <TabsContent value="desempenho">
+          {veiculos.error ? <QueryErrorCard error={veiculos.error as Error} /> : veiculos.isLoading
+            ? <Card className="p-8 text-center text-sm text-muted-foreground">Carregando indicadores…</Card>
+            : <PainelDesempenho inicio={inicio} termino={termino} contrato={contrato} veiculos={veiculos.data ?? []} />}
+        </TabsContent>
+        <TabsContent value="custos" className="space-y-4 sm:space-y-6">
+      <p className="text-xs text-muted-foreground">Custo = combustível + pneus + alinhamento.</p>
       {erro && <QueryErrorCard error={erro as Error} />}
       {carregando ? <Card className="p-8 text-center text-sm text-muted-foreground">Carregando indicadores…</Card> : (
         <>
@@ -217,6 +231,8 @@ function Page() {
           </Card>
         </>
       )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
