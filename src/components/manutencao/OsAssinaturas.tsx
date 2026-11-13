@@ -127,8 +127,8 @@ function PapelCard({ papel, os, placa, sugestao, cancelada, atual }: {
       {mostrarForm && (
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
-            <div><Label className="text-xs">Nome de quem assina</Label><Input className="h-8" list="colabs-os" value={nome ?? (atual?.nome ?? sugestao)} onChange={(e) => setNome(e.target.value)} /></div>
-            <div><Label className="text-xs">Celular ou e-mail (opcional)</Label><Input className="h-8" value={contato} onChange={(e) => setContato(e.target.value)} placeholder="(91) 9 9999-9999" /></div>
+            <div><Label className="text-xs">Nome de quem assina</Label><Input className="h-8" aria-label="Nome de quem assina" list="colabs-os" value={nome ?? (atual?.nome ?? sugestao)} onChange={(e) => setNome(e.target.value)} /></div>
+            <div><Label className="text-xs">Celular ou e-mail (opcional)</Label><Input className="h-8" aria-label="Celular ou e-mail" value={contato} onChange={(e) => setContato(e.target.value)} placeholder="(91) 9 9999-9999" /></div>
           </div>
           <div className="flex gap-1.5">
             <Button size="sm" className="h-8" disabled={gerando} onClick={gerar}>{gerando ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Link2 className="mr-1 h-3.5 w-3.5" />}Gerar link de assinatura</Button>
