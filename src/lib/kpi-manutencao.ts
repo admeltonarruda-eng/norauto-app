@@ -3,7 +3,7 @@
 // cumprimento do plano preventivo. Browser-safe e testado; a trajetória vem do histórico da esteira (manut_solicitacao_historico).
 import type { SituacaoPlano } from "./manutencao";
 
-export type EtapaKpi = { id: string; nome: string; ordem: number; tipo: string };
+export type EtapaKpi = { id: string; nome: string; ordem: number; tipo: string; ativo?: boolean };
 export type SolicitacaoKpi = {
   id: string; numero: number; veiculo_id: string; placa: string; categoria: string; prioridade: string;
   created_at: string; concluida_em: string | null; etapa_id: string; os_id: string | null; data_agendada: string | null;
@@ -95,7 +95,7 @@ export function indicadoresEsteira(trajs: Trajetoria[], etapas: EtapaKpi[], p: P
     if (!l) { l = { etapa: s.etapa, ordem: s.ordem, passagens: 0, mediaH: null, maxH: null, agora: 0, idadeMediaAgoraH: null, parado: s.parado, _h: [], _a: [] }; porEtapa.set(s.etapa, l); }
     return l;
   };
-  for (const e of etapas) if (e.tipo !== "final" && e.tipo !== "cancelada") {
+  for (const e of etapas) if (e.ativo !== false && e.tipo !== "final" && e.tipo !== "cancelada") {
     const i = infoEtapa(e.nome, etapas);
     porEtapa.set(e.nome, { etapa: e.nome, ordem: e.ordem, passagens: 0, mediaH: null, maxH: null, agora: 0, idadeMediaAgoraH: null, parado: !i.espera, _h: [], _a: [] });
   }
