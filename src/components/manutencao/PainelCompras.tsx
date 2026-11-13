@@ -72,15 +72,15 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
     r.columns = [{ header: "Indicador", width: 42 }, { header: "Valor", width: 22 }];
     ([
       ["Ordens de compra aprovadas", t.os], ["Peças e serviços (antes do desconto)", t.bruto], ["Descontos aprovados (R$)", t.desconto],
-      ["Desconto sobre peças e serviços", pct(t.pctDesconto)], ["O.S. com desconto", t.comDesconto], ["Desconto médio por O.S. com desconto", t.descontoMedio ?? "—"],
-      ["Frete aprovado (R$)", t.frete], ["Frete sobre peças e serviços", pct(t.pctFrete)], ["O.S. com frete", t.comFrete], ["Frete médio por O.S. com frete", t.freteMedio ?? "—"],
+      ["Desconto sobre peças e serviços", pct(t.pctDesconto)], ["OC com desconto", t.comDesconto], ["Desconto médio por OC com desconto", t.descontoMedio ?? "—"],
+      ["Frete aprovado (R$)", t.frete], ["Frete sobre peças e serviços", pct(t.pctFrete)], ["OC com frete", t.comFrete], ["Frete médio por OC com frete", t.freteMedio ?? "—"],
       ["Total das ordens de compra", t.liquido],
     ] as [string, string | number][]).forEach((x) => r.addRow(x));
     const m = wb.addWorksheet("Por mês");
     m.columns = [{ header: "Mês", width: 10 }, { header: "O.S.", width: 8 }, { header: "Peças e serviços", width: 18 }, { header: "Desconto", width: 14 }, { header: "% desconto", width: 12 }, { header: "Frete", width: 14 }, { header: "% frete", width: 10 }, { header: "Total", width: 16 }];
     for (const x of ind.porMes) m.addRow([rotuloMes(x.mes), x.os, x.bruto, x.desconto, pct(x.pctDesconto), x.frete, pct(x.pctFrete), x.liquido]);
     const f = wb.addWorksheet("Por fornecedor");
-    f.columns = [{ header: "Fornecedor", width: 36 }, { header: "O.S.", width: 8 }, { header: "Peças e serviços", width: 18 }, { header: "Desconto", width: 14 }, { header: "% desconto", width: 12 }, { header: "O.S. com desconto", width: 16 }, { header: "Frete", width: 14 }, { header: "% frete", width: 10 }, { header: "O.S. com frete", width: 14 }];
+    f.columns = [{ header: "Fornecedor", width: 36 }, { header: "O.S.", width: 8 }, { header: "Peças e serviços", width: 18 }, { header: "Desconto", width: 14 }, { header: "% desconto", width: 12 }, { header: "OC com desconto", width: 16 }, { header: "Frete", width: 14 }, { header: "% frete", width: 10 }, { header: "OC com frete", width: 14 }];
     for (const x of ind.porFornecedor) f.addRow([x.fornecedor, x.os, x.bruto, x.desconto, pct(x.pctDesconto), x.comDesconto, x.frete, pct(x.pctFrete), x.comFrete]);
     const l = wb.addWorksheet("O.S. com desconto ou frete");
     l.columns = [{ header: "O.S.", width: 8 }, { header: "Placa", width: 11 }, { header: "Fornecedor", width: 34 }, { header: "OC emitida", width: 12 }, { header: "Peças e serviços", width: 18 }, { header: "Desconto", width: 14 }, { header: "Frete", width: 12 }, { header: "Total", width: 14 }];
@@ -107,7 +107,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon={BadgePercent} titulo="Descontos aprovados" valor={brl(t.desconto)} detalhe={`${pct(t.pctDesconto)} das peças e serviços`} />
-        <Kpi icon={Receipt} titulo="O.S. com desconto" valor={`${t.comDesconto} de ${t.os}`} detalhe={t.descontoMedio != null ? `média ${brl(t.descontoMedio)} por O.S.` : "nenhum desconto no período"} />
+        <Kpi icon={Receipt} titulo="OC com desconto" valor={`${t.comDesconto} de ${t.os}`} detalhe={t.descontoMedio != null ? `média ${brl(t.descontoMedio)} por OC` : "nenhum desconto no período"} />
         <Kpi icon={Truck} titulo="Frete aprovado" valor={brl(t.frete)} detalhe={`${pct(t.pctFrete)} das peças e serviços · ${t.comFrete} O.S.${t.freteMedio != null ? ` · média ${brl(t.freteMedio)}` : ""}`} />
         <Kpi icon={ShoppingCart} titulo="Ordens de compra" valor={brl(t.liquido)} detalhe={`${t.os} OC · peças e serviços ${brl(t.bruto)}`} />
       </div>
