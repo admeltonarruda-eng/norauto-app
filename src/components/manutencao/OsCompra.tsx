@@ -170,8 +170,8 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
   };
 
   const excluirOrc = async (o: OrcamentoRow) => {
-    if (o.escolhido) return toast.error("Este é o orçamento escolhido. Escolha outro antes de excluir.");
-    if (!confirm(`Excluir o orçamento de ${o.fornecedor}?`)) return;
+    if (o.escolhido) return toast.error("Este orçamento está aprovado na ordem de compra. Retire a aprovação em \"Montar ordem de compra\" antes de excluir.");
+    if (!confirm(`Excluir o orçamento de ${o.fornecedor}? A exclusão fica registrada no histórico da cotação.`)) return;
     const { error } = await supabase.from("manut_os_orcamentos").delete().eq("id", o.id);
     if (error) return toast.error(error.message);
     if (o.arquivo_path) await supabase.storage.from(BUCKET_OS).remove([o.arquivo_path]);
@@ -186,7 +186,9 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
           <div>
             <h3 className="text-sm font-semibold">Orçamentos ({sit.qtd})</h3>
             <p className="text-xs text-muted-foreground">
-              {sit.faltam ? `Anexe pelo menos ${MIN_ORCAMENTOS} orçamentos para escolher o fornecedor — faltam ${sit.faltam}.` : sit.escolhido ? `Fornecedor escolhido: ${sit.escolhido.fornecedor}.` : "Cotação completa: escolha o fornecedor para montar a ordem de compra."}
+              {sit.faltam ? `Anexe pelo menos ${MIN_ORCAMENTOS} orçamentos para escolher o fornecedor — faltam ${sit.faltam}.`
+                : aprovados.length ? `Compra aprovada com ${aprovados.length} fornecedor${aprovados.length > 1 ? "es" : ""}: ${aprovados.map((o) => `${o.fornecedor} (${rotuloAprovacao(o).toLowerCase()})`).join(" · ")}.`
+                : "Cotação completa: use o orçamento inteiro ou só alguns itens de cada fornecedor para montar a ordem de compra."}
             </p>
           </div>
           {!fechada && (
@@ -215,12 +217,15 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
                   <TableCell className="text-right text-sm font-semibold">{brl(o.valor_total)}
                     {menor?.id === o.id && orcs.length > 1 && <div><Badge variant="secondary" className="text-[10px]">Menor valor</Badge></div>}</TableCell>
                   <TableCell className="whitespace-nowrap text-right">
-                    {o.arquivo_path && <Button size="icon" variant="ghost" title="Ver arquivo" onClick={() => abrirArquivo(o.arquivo_path!)}><FileText className="h-4 w-4" /></Button>}
-                    {o.escolhido ? <Badge className="ml-1"><CheckCircle2 className="mr-1 h-3 w-3" />Escolhido</Badge> : !fechada && (
-                      <Button size="sm" variant="outline" className="ml-1" disabled={!sit.podeEscolher} title={sit.podeEscolher ? "" : `Mínimo de ${MIN_ORCAMENTOS} orçamentos`} onClick={() => setEscolher(o)}>Escolher</Button>
+                    {o.arquivo_path && <Button size="icon" variant="ghost" title="Ver orçamento original" onClick={() => abrirArquivo(o.arquivo_path!)}><FileText className="h-4 w-4" /></Button>}
+                    {o.escolhido ? (
+                      <Badge className="ml-1" title={o.oc_numero ? `Ordem de compra ${o.oc_numero}` : undefined}><CheckCircle2 className="mr-1 h-3 w-3" />{o.oc_numero ? `${o.oc_numero} · ` : ""}{rotuloAprovacao(o)}</Badge>
+                    ) : !fechada && (
+                      <Button size="sm" variant="outline" className="ml-1" disabled={!sit.podeEscolher} title={sit.podeEscolher ? "Usar este orçamento inteiro (dá para desmarcar itens)" : `Mínimo de ${MIN_ORCAMENTOS} orçamentos`}
+                        onClick={() => setMontar({ ...selecaoAtual(orcs), [o.id]: o.itens.map((_, i) => i) })}>Escolher</Button>
                     )}
                     {!fechada && <>
-                      <Button size="icon" variant="ghost" title="Editar" onClick={() => setRasc({
+                      <Button size="icon" variant="ghost" disabled={o.escolhido} title={o.escolhido ? "Orçamento aprovado: retire a aprovação para editar" : "Editar"} onClick={() => setRasc({
                         id: o.id, fornecedor: o.fornecedor, cnpj: o.cnpj ?? "", telefone: o.telefone ?? "", numero: o.numero ?? "", data_orcamento: o.data_orcamento ?? "", validade: o.validade ?? "",
                         prazo_dias: o.prazo_dias != null ? String(o.prazo_dias) : "", condicao_pagamento: o.condicao_pagamento ?? "", valor_pecas: String(o.valor_pecas), valor_servicos: String(o.valor_servicos),
                         valor_total: String(o.valor_total), valor_desconto: o.valor_desconto ? String(o.valor_desconto) : "", valor_frete: o.valor_frete ? String(o.valor_frete) : "",
@@ -234,17 +239,26 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
             </TableBody>
           </Table>
         )}
+        {!fechada && orcs.length > 0 && (
+          <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+            {!sit.podeEscolher && <span className="text-xs text-muted-foreground">Mínimo de {MIN_ORCAMENTOS} orçamentos para montar a ordem de compra.</span>}
+            <Button size="sm" disabled={!sit.podeEscolher} onClick={() => setMontar(selecaoAtual(orcs))}>
+              <ListChecks className="mr-1 h-4 w-4" />{aprovados.length ? "Alterar seleção da ordem de compra" : "Montar ordem de compra (completo ou parcial)"}
+            </Button>
+          </div>
+        )}
         {os.orcamento_justificativa && <p className="text-xs"><b>Justificativa da escolha:</b> {os.orcamento_justificativa}</p>}
       </section>
 
       <OrdemCompra os={os} itens={oc} orcs={orcs} fechada={fechada} onChange={recarregar} />
       <FotosAntesDepois os={os} itens={oc} fotos={fts} fechada={fechada} onChange={recarregar} />
+      <HistoricoCompra historico={historico.data ?? []} />
 
       {rasc && <RascunhoDialog os={os} rasc={rasc} onClose={async (salvo) => {
         if (!salvo && !rasc.id && rasc.arquivo_path) await supabase.storage.from(BUCKET_OS).remove([rasc.arquivo_path]);
         setRasc(null); if (salvo) recarregar();
       }} />}
-      {escolher && <EscolherDialog os={os} orc={escolher} orcs={orcs} temItens={oc.length > 0} onClose={(ok) => { setEscolher(null); if (ok) recarregar(); }} />}
+      {montar && <MontarOcDialog os={os} orcs={orcs} inicial={montar} onClose={(ok) => { setMontar(null); if (ok) recarregar(); }} />}
     </div>
   );
 }
@@ -362,65 +376,179 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
   );
 }
 
-function EscolherDialog({ os, orc, orcs, temItens, onClose }: { os: OsRef; orc: OrcamentoRow; orcs: OrcamentoRow[]; temItens: boolean; onClose: (ok: boolean) => void }) {
-  const acima = acimaDoMenor(orcs, orc.id);
-  const [just, setJust] = useState("");
-  const [copiar, setCopiar] = useState(orc.itens.length > 0);
+function MontarOcDialog({ os, orcs, inicial, onClose }: { os: OsRef; orcs: OrcamentoRow[]; inicial: SelecaoOrcamentos; onClose: (ok: boolean) => void }) {
+  const [sel, setSel] = useState<SelecaoOrcamentos>(inicial);
+  const [just, setJust] = useState(os.orcamento_justificativa ?? "");
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set(Object.keys(inicial)));
   const [salvando, setSalvando] = useState(false);
   const aprender = useAprenderCadastros();
-  const confirmar = async () => {
-    const erro = validarEscolha(orcs, orc.id, just);
+  const r = resumoSelecao(orcs, sel, os.numero);
+  const porId = new Map(r.fornecedores.map((f) => [f.orc.id, f]));
+  const menor = r.menor;
+  const tinha = orcs.some((o) => o.escolhido);
+  const ordenados = [...orcs].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const repetido = (d: string) => r.repetidos.includes(d.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim());
+
+  const marcarOrc = (o: OrcamentoRow, marcar: boolean) => {
+    setSel((s) => { const n = { ...s }; if (marcar) n[o.id] = o.itens.map((_, i) => i); else delete n[o.id]; return n; });
+    if (marcar) setAbertos((a) => new Set(a).add(o.id));
+  };
+  const marcarItem = (o: OrcamentoRow, i: number, marcar: boolean) => setSel((s) => {
+    const atual = s[o.id] ?? [];
+    const prox = marcar ? [...new Set([...atual, i])] : atual.filter((x) => x !== i);
+    const n = { ...s }; if (prox.length) n[o.id] = prox; else delete n[o.id]; return n;
+  });
+  const alternar = (id: string) => setAbertos((a) => { const n = new Set(a); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  const gravar = async (selecao: SelecaoOrcamentos) => {
+    const erro = validarSelecao(orcs, selecao, just);
     if (erro) return toast.error(erro);
+    const lista = Object.entries(selecao).map(([orcamento_id, itens]) => ({ orcamento_id, itens }));
+    if (!lista.length && !confirm("Retirar a aprovação de todos os orçamentos? As linhas copiadas deles saem da ordem de compra (fica registrado no histórico).")) return;
     setSalvando(true);
-    const { data, error } = await supabase.rpc("manut_os_escolher_orcamento", { _orcamento: orc.id, _justificativa: just, _copiar_itens: copiar });
-    if (!error && !os.fornecedor) await supabase.from("manut_os").update({ fornecedor: orc.fornecedor, fornecedor_telefone: orc.telefone }).eq("id", os.id);
-    if (!error) void aprender([{ tipo: "fornecedor", nome: orc.fornecedor, contato: orc.telefone }]);
+    const { data, error } = await supabase.rpc("manut_os_aprovar_orcamentos", { _os: os.id, _selecao: lista as never, _justificativa: just });
+    if (!error && lista.length) void aprender(r.fornecedores.map((f) => ({ tipo: "fornecedor" as const, nome: f.orc.fornecedor, contato: f.orc.telefone })));
     setSalvando(false);
     if (error) return toast.error(error.message);
-    toast.success(`Fornecedor escolhido. Ordem de compra ${data} montada.`);
+    toast.success(lista.length ? `Ordem de compra ${data} montada com ${lista.length} fornecedor${lista.length > 1 ? "es" : ""}.` : "Aprovação dos orçamentos retirada.");
     onClose(true);
   };
+
   return (
     <Dialog open onOpenChange={(o) => !o && onClose(false)}>
-      <DialogContent>
-        <DialogHeader><DialogTitle>Escolher {orc.fornecedor}</DialogTitle>
-          <DialogDescription>Total {brl(orc.valor_total)} · {orcs.length} orçamentos na cotação.</DialogDescription></DialogHeader>
-        {acima ? (
-          <div className="space-y-2">
-            <p className="text-sm text-destructive">Este orçamento está {brl(acima.valor)} ({(acima.pct * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%) acima do menor. Informe o motivo da escolha.</p>
-            <Textarea value={just} onChange={(e) => setJust(e.target.value)} placeholder="Ex.: prazo de entrega menor, peça original, garantia maior" />
+      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto sm:max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>Montar ordem de compra</DialogTitle>
+          <DialogDescription>Marque o orçamento inteiro ou só os itens que vai comprar de cada fornecedor. Cada fornecedor marcado vira uma ordem de compra; os orçamentos originais continuam anexados à O.S.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2">
+          {ordenados.map((o) => {
+            const f = porId.get(o.id);
+            const qtd = sel[o.id]?.length ?? 0;
+            const todos = !!f && (o.itens.length === 0 || qtd >= o.itens.length);
+            const aberto = abertos.has(o.id);
+            return (
+              <div key={o.id} className={`rounded-md border ${f ? "border-primary bg-primary/5" : ""}`}>
+                <div className="flex flex-wrap items-center gap-2 p-2">
+                  <Checkbox aria-label={`Usar orçamento de ${o.fornecedor}`} checked={todos ? true : f ? "indeterminate" : false} onCheckedChange={() => marcarOrc(o, !todos)} />
+                  <button type="button" className="flex min-w-0 flex-1 items-center gap-1 text-left" onClick={() => alternar(o.id)}>
+                    {o.itens.length > 0 && (aberto ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />)}
+                    <span className="truncate text-sm font-medium">{o.fornecedor}</span>
+                    <span className="text-xs text-muted-foreground">· orçamento {brl(o.valor_total)}{o.itens.length ? ` · ${o.itens.length} itens` : " · sem itens (entra inteiro)"}</span>
+                    {menor?.id === o.id && <Badge variant="secondary" className="ml-1 text-[10px]">Menor valor</Badge>}
+                  </button>
+                  <div className="text-right text-xs">
+                    {f ? <><Badge variant={f.aprovacao === "completo" ? "default" : "outline"} className="mr-1">{f.oc} · {f.aprovacao === "completo" ? "Completo" : `Parcial · ${f.qtdItens} de ${f.qtdTotal}`}</Badge><b>{brl(f.total)}</b></> : <span className="text-muted-foreground">Não usado</span>}
+                  </div>
+                </div>
+                {aberto && o.itens.length > 0 && (
+                  <div className="border-t px-2 pb-2">
+                    <Table>
+                      <TableHeader><TableRow><TableHead className="w-8" /><TableHead className="w-20">Tipo</TableHead><TableHead>Descrição</TableHead><TableHead className="w-16 text-right">Qtd</TableHead><TableHead className="w-24 text-right">Unit.</TableHead><TableHead className="w-24 text-right">Total</TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        {o.itens.map((it, i) => {
+                          const marcado = sel[o.id]?.includes(i) ?? false;
+                          return (
+                            <TableRow key={i} className={marcado ? undefined : "text-muted-foreground"}>
+                              <TableCell><Checkbox aria-label={`Comprar ${it.descricao} de ${o.fornecedor}`} checked={marcado} onCheckedChange={(v) => marcarItem(o, i, !!v)} /></TableCell>
+                              <TableCell className="text-xs">{it.tipo === "servico" ? "Serviço" : "Peça"}</TableCell>
+                              <TableCell className="text-sm">{it.descricao}{marcado && repetido(it.descricao) && <span className="ml-1 text-xs text-destructive">(também marcado em outro fornecedor)</span>}</TableCell>
+                              <TableCell className="text-right text-sm">{it.quantidade}</TableCell>
+                              <TableCell className="text-right text-sm">{brl(it.valor_unitario)}</TableCell>
+                              <TableCell className="text-right text-sm">{brl(totalItem(it))}</TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+                {f && (
+                  <div className="flex flex-wrap justify-end gap-x-4 border-t px-2 py-1 text-xs">
+                    <span>Itens: <b>{brl(f.bruto)}</b></span>
+                    {f.desconto > 0 && <span className="text-success">Desconto: <b>− {brl(f.desconto)}</b>{f.aprovacao === "parcial" ? " (proporcional)" : ""}</span>}
+                    {f.frete > 0 && <span>Frete: <b>{brl(f.frete)}</b></span>}
+                    <span>OC: <b>{brl(f.total)}</b></span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="space-y-2 rounded-md bg-muted/40 p-3 text-sm">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div>Fornecedores<div className="font-semibold">{r.fornecedores.length}</div></div>
+            <div>Total aprovado<div className="text-base font-bold">{brl(r.total)}</div></div>
+            <div>Menor orçamento<div className="font-semibold">{menor ? `${brl(menor.valor_total)}` : "—"}</div><div className="text-xs text-muted-foreground">{menor?.fornecedor}</div></div>
+            <div>Diferença<div className={`font-semibold ${r.acima ? "text-destructive" : "text-success"}`}>{!r.fornecedores.length ? "—" : r.acima ? `+ ${brl(r.acima.valor)} (${(r.acima.pct * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)` : menor ? `${brl(r.total - menor.valor_total)}` : "—"}</div></div>
           </div>
-        ) : <p className="text-sm">É o menor valor da cotação.</p>}
-        <label className="flex items-start gap-2 text-sm">
-          <Checkbox checked={copiar} disabled={!orc.itens.length} onCheckedChange={(v) => setCopiar(!!v)} className="mt-0.5" />
-          <span>Montar a ordem de compra com as {orc.itens.length} peças e serviços deste orçamento{temItens ? " (substitui os itens atuais)" : ""}.</span>
-        </label>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onClose(false)}>Cancelar</Button>
-          <Button disabled={salvando} onClick={confirmar}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Confirmar escolha</Button>
+          {r.repetidos.length > 0 && <p className="flex items-start gap-1 text-xs text-destructive"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />Item marcado em mais de um fornecedor — confira para não comprar em dobro.</p>}
+          <div>
+            <Label htmlFor="oc-just" className="text-xs">Justificativa da escolha {r.exigeJustificativa ? "(obrigatória: total acima do menor orçamento)" : "(opcional)"}</Label>
+            <Textarea id="oc-just" value={just} onChange={(e) => setJust(e.target.value)} placeholder="Ex.: peças com JMM pelo prazo, mão de obra com a Costa pela garantia" />
+          </div>
+          <p className="text-xs text-muted-foreground">Linhas incluídas à mão na ordem de compra continuam. Desconto de orçamento parcial é proporcional aos itens marcados e o frete vai inteiro — dá para ajustar depois em cada ordem de compra.</p>
+        </div>
+        <DialogFooter className="gap-2 sm:justify-between">
+          <div>{tinha && <Button variant="outline" disabled={salvando} onClick={() => gravar({})}>Retirar todas as aprovações</Button>}</div>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => onClose(false)}>Cancelar</Button>
+            <Button disabled={salvando || !r.fornecedores.length} onClick={() => gravar(sel)}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Aprovar e montar ordem de compra</Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
+type AtualizarItem = (id: string, p: { tipo?: TipoItemCompra; codigo?: string | null; descricao?: string; quantidade?: number; unidade?: string; valor_unitario?: number }) => void;
+
+function TabelaItensOc({ itens, fechada, atualizar, remover }: { itens: CompraItemRow[]; fechada: boolean; atualizar: AtualizarItem; remover: (id: string) => void }) {
+  return (
+    <Table>
+      <TableHeader><TableRow><TableHead className="w-24">Tipo</TableHead><TableHead className="w-24">Código</TableHead><TableHead>Descrição</TableHead><TableHead className="w-20">Qtd</TableHead><TableHead className="w-16">Un</TableHead><TableHead className="w-28">Valor unit.</TableHead><TableHead className="w-24 text-right">Total</TableHead>{!fechada && <TableHead className="w-10" />}</TableRow></TableHeader>
+      <TableBody>
+        {itens.map((i) => fechada ? (
+          <TableRow key={i.id}><TableCell className="text-xs">{i.tipo === "peca" ? "Peça" : "Serviço"}</TableCell><TableCell className="text-xs">{i.codigo}</TableCell><TableCell className="text-sm">{i.descricao}</TableCell><TableCell className="text-sm">{i.quantidade}</TableCell><TableCell className="text-xs">{i.unidade}</TableCell><TableCell className="text-sm">{brl(i.valor_unitario)}</TableCell><TableCell className="text-right text-sm">{brl(totalItem(i))}</TableCell></TableRow>
+        ) : (
+          <TableRow key={`${i.id}-${i.quantidade}-${i.valor_unitario}-${i.tipo}`}>
+            <TableCell><Select value={i.tipo} onValueChange={(v) => atualizar(i.id, { tipo: v as TipoItemCompra })}><SelectTrigger className="h-8"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="peca">Peça</SelectItem><SelectItem value="servico">Serviço</SelectItem></SelectContent></Select></TableCell>
+            <TableCell><Input className="h-8" defaultValue={i.codigo ?? ""} onBlur={(e) => e.target.value !== (i.codigo ?? "") && atualizar(i.id, { codigo: e.target.value || null })} /></TableCell>
+            <TableCell><Input className="h-8" defaultValue={i.descricao} onBlur={(e) => e.target.value.trim() && e.target.value !== i.descricao && atualizar(i.id, { descricao: e.target.value.trim() })} /></TableCell>
+            <TableCell><Input className="h-8" type="number" min={0} step="any" defaultValue={i.quantidade} onBlur={(e) => Number(e.target.value) > 0 && Number(e.target.value) !== i.quantidade && atualizar(i.id, { quantidade: Number(e.target.value) })} /></TableCell>
+            <TableCell><Input className="h-8" defaultValue={i.unidade ?? ""} onBlur={(e) => e.target.value !== (i.unidade ?? "") && atualizar(i.id, { unidade: e.target.value.toUpperCase() || "UN" })} /></TableCell>
+            <TableCell><Input className="h-8" type="number" min={0} step="0.01" defaultValue={i.valor_unitario} onBlur={(e) => Number(e.target.value) >= 0 && Number(e.target.value) !== i.valor_unitario && atualizar(i.id, { valor_unitario: Number(e.target.value) })} /></TableCell>
+            <TableCell className="text-right text-sm">{brl(totalItem(i))}</TableCell>
+            <TableCell><Button size="icon" variant="ghost" title="Excluir linha" onClick={() => remover(i.id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+          </TableRow>
+        ))}
+        {!itens.length && <TableRow><TableCell colSpan={fechada ? 7 : 8} className="text-sm text-muted-foreground">Sem peças ou serviços.</TableCell></TableRow>}
+      </TableBody>
+    </Table>
+  );
+}
+
 function OrdemCompra({ os, itens, orcs, fechada, onChange }: { os: OsRef; itens: CompraItemRow[]; orcs: OrcamentoRow[]; fechada: boolean; onChange: () => void }) {
-  const t = totaisOrdemCompra(itens, os.oc_desconto, os.oc_frete);
-  const esc = orcs.find((o) => o.escolhido);
-  const salvarAjuste = async (campo: "oc_desconto" | "oc_frete", texto: string) => {
+  const { grupos, totais } = gruposOrdemCompra(itens, orcs, { desconto: os.oc_desconto, frete: os.oc_frete });
+  const aprovados = orcs.filter((o) => o.escolhido);
+  const [novo, setNovo] = useState({ orc: "", tipo: "peca" as TipoItemCompra, codigo: "", descricao: "", quantidade: "1", unidade: "UN", valor: "" });
+  const destino = novo.orc && (novo.orc === "avulso" || aprovados.some((o) => o.id === novo.orc)) ? novo.orc : aprovados[0]?.id ?? "avulso";
+
+  const salvarAjuste = async (grupo: (typeof grupos)[number], campo: "desconto" | "frete", texto: string) => {
     const v = Math.max(0, Math.round((nv(texto) ?? 0) * 100) / 100);
-    if (v === (campo === "oc_desconto" ? t.desconto : t.frete)) return;
-    const err = validarAjustes(t.bruto, campo === "oc_desconto" ? v : t.desconto, campo === "oc_frete" ? v : t.frete);
+    if (v === grupo[campo]) return;
+    const err = validarAjustes(grupo.bruto, campo === "desconto" ? v : grupo.desconto, campo === "frete" ? v : grupo.frete);
     if (err) return toast.error(err);
-    const { error } = await supabase.from("manut_os").update(campo === "oc_desconto" ? { oc_desconto: v } : { oc_frete: v }).eq("id", os.id);
+    const { error } = grupo.orc
+      ? await supabase.from("manut_os_orcamentos").update(campo === "desconto" ? { oc_desconto: v } : { oc_frete: v }).eq("id", grupo.orc.id)
+      : await supabase.from("manut_os").update(campo === "desconto" ? { oc_desconto: v } : { oc_frete: v }).eq("id", os.id);
     if (error) toast.error(error.message); else onChange();
   };
-  const [novo, setNovo] = useState({ tipo: "peca" as TipoItemCompra, codigo: "", descricao: "", quantidade: "1", unidade: "UN", valor: "" });
   const incluir = async () => {
     if (!novo.descricao.trim()) return toast.error("Informe a descrição da peça ou serviço.");
     const ordem = itens.length ? Math.max(...itens.map((i) => i.ordem)) + 1 : 0;
     const { error } = await supabase.from("manut_os_compra_itens").insert({
-      os_id: os.id, orcamento_id: esc?.id ?? null, tipo: novo.tipo, codigo: novo.codigo.trim() || null, descricao: novo.descricao.trim(),
+      os_id: os.id, orcamento_id: destino === "avulso" ? null : destino, tipo: novo.tipo, codigo: novo.codigo.trim() || null, descricao: novo.descricao.trim(),
       quantidade: Number(novo.quantidade) > 0 ? Number(novo.quantidade) : 1, unidade: novo.unidade.trim().toUpperCase() || "UN",
       valor_unitario: Math.max(0, Number(novo.valor.replace(",", ".")) || 0), ordem,
     });
@@ -428,7 +556,7 @@ function OrdemCompra({ os, itens, orcs, fechada, onChange }: { os: OsRef; itens:
     setNovo({ ...novo, codigo: "", descricao: "", quantidade: "1", valor: "" });
     onChange();
   };
-  const atualizar = async (id: string, p: { tipo?: TipoItemCompra; codigo?: string | null; descricao?: string; quantidade?: number; unidade?: string; valor_unitario?: number }) => {
+  const atualizar: AtualizarItem = async (id, p) => {
     const { error } = await supabase.from("manut_os_compra_itens").update(p).eq("id", id);
     if (error) toast.error(error.message); else onChange();
   };
@@ -436,56 +564,106 @@ function OrdemCompra({ os, itens, orcs, fechada, onChange }: { os: OsRef; itens:
     const { error } = await supabase.from("manut_os_compra_itens").delete().eq("id", id);
     if (error) toast.error(error.message); else onChange();
   };
+  const ajustes = (g: (typeof grupos)[number], editavel: boolean) => (
+    <div className="flex flex-wrap items-center justify-end gap-4 text-sm">
+      <span>Peças: <b>{brl(g.pecas)}</b></span><span>Serviços: <b>{brl(g.servicos)}</b></span>
+      {fechada || !editavel ? <>
+        {g.desconto > 0 && <span className="text-success">Desconto: <b>− {brl(g.desconto)}</b></span>}
+        {g.frete > 0 && <span>Frete: <b>{brl(g.frete)}</b></span>}
+      </> : <>
+        <label className="flex items-center gap-1">Desconto: <Input key={`d-${g.desconto}`} aria-label={`Desconto ${g.orc?.oc_numero ?? "da ordem de compra"}`} className="h-8 w-24" inputMode="decimal" defaultValue={g.desconto || ""} placeholder="0,00" onBlur={(e) => salvarAjuste(g, "desconto", e.target.value)} /></label>
+        <label className="flex items-center gap-1">Frete: <Input key={`f-${g.frete}`} aria-label={`Frete ${g.orc?.oc_numero ?? "da ordem de compra"}`} className="h-8 w-24" inputMode="decimal" defaultValue={g.frete || ""} placeholder="0,00" onBlur={(e) => salvarAjuste(g, "frete", e.target.value)} /></label>
+      </>}
+      <span>Total: <b>{brl(g.total)}</b></span>
+    </div>
+  );
+
   return (
-    <section className="space-y-2">
+    <section className="space-y-3">
       <div>
-        <h3 className="text-sm font-semibold">Ordem de compra {os.oc_numero ?? <span className="font-normal text-muted-foreground">(emitida ao escolher o fornecedor)</span>}</h3>
-        {esc && <p className="text-xs text-muted-foreground">Fornecedor: {esc.fornecedor}{os.oc_emitida_em ? ` · emitida em ${new Date(os.oc_emitida_em).toLocaleDateString("pt-BR")}` : ""}</p>}
+        <h3 className="text-sm font-semibold">Ordem de compra {os.oc_numero ?? <span className="font-normal text-muted-foreground">(emitida ao aprovar os orçamentos)</span>}</h3>
+        {aprovados.length > 0 && <p className="text-xs text-muted-foreground">{aprovados.length > 1 ? `${aprovados.length} fornecedores, uma ordem de compra para cada` : `Fornecedor: ${aprovados[0].fornecedor}`}{os.oc_emitida_em ? ` · emitida em ${new Date(os.oc_emitida_em).toLocaleDateString("pt-BR")}` : ""}</p>}
       </div>
-      <Table>
-        <TableHeader><TableRow><TableHead className="w-24">Tipo</TableHead><TableHead className="w-24">Código</TableHead><TableHead>Descrição</TableHead><TableHead className="w-20">Qtd</TableHead><TableHead className="w-16">Un</TableHead><TableHead className="w-28">Valor unit.</TableHead><TableHead className="w-24 text-right">Total</TableHead>{!fechada && <TableHead className="w-10" />}</TableRow></TableHeader>
-        <TableBody>
-          {itens.map((i) => fechada ? (
-            <TableRow key={i.id}><TableCell className="text-xs">{i.tipo === "peca" ? "Peça" : "Serviço"}</TableCell><TableCell className="text-xs">{i.codigo}</TableCell><TableCell className="text-sm">{i.descricao}</TableCell><TableCell className="text-sm">{i.quantidade}</TableCell><TableCell className="text-xs">{i.unidade}</TableCell><TableCell className="text-sm">{brl(i.valor_unitario)}</TableCell><TableCell className="text-right text-sm">{brl(totalItem(i))}</TableCell></TableRow>
-          ) : (
-            <TableRow key={`${i.id}-${i.quantidade}-${i.valor_unitario}-${i.tipo}`}>
-              <TableCell><Select value={i.tipo} onValueChange={(v) => atualizar(i.id, { tipo: v as TipoItemCompra })}><SelectTrigger className="h-8"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="peca">Peça</SelectItem><SelectItem value="servico">Serviço</SelectItem></SelectContent></Select></TableCell>
-              <TableCell><Input className="h-8" defaultValue={i.codigo ?? ""} onBlur={(e) => e.target.value !== (i.codigo ?? "") && atualizar(i.id, { codigo: e.target.value || null })} /></TableCell>
-              <TableCell><Input className="h-8" defaultValue={i.descricao} onBlur={(e) => e.target.value.trim() && e.target.value !== i.descricao && atualizar(i.id, { descricao: e.target.value.trim() })} /></TableCell>
-              <TableCell><Input className="h-8" type="number" min={0} step="any" defaultValue={i.quantidade} onBlur={(e) => Number(e.target.value) > 0 && Number(e.target.value) !== i.quantidade && atualizar(i.id, { quantidade: Number(e.target.value) })} /></TableCell>
-              <TableCell><Input className="h-8" defaultValue={i.unidade ?? ""} onBlur={(e) => e.target.value !== (i.unidade ?? "") && atualizar(i.id, { unidade: e.target.value.toUpperCase() || "UN" })} /></TableCell>
-              <TableCell><Input className="h-8" type="number" min={0} step="0.01" defaultValue={i.valor_unitario} onBlur={(e) => Number(e.target.value) >= 0 && Number(e.target.value) !== i.valor_unitario && atualizar(i.id, { valor_unitario: Number(e.target.value) })} /></TableCell>
-              <TableCell className="text-right text-sm">{brl(totalItem(i))}</TableCell>
-              <TableCell><Button size="icon" variant="ghost" onClick={() => remover(i.id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
-            </TableRow>
-          ))}
-          {!fechada && (
-            <TableRow className="print:hidden">
-              <TableCell><Select value={novo.tipo} onValueChange={(v) => setNovo({ ...novo, tipo: v as TipoItemCompra })}><SelectTrigger className="h-8"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="peca">Peça</SelectItem><SelectItem value="servico">Serviço</SelectItem></SelectContent></Select></TableCell>
-              <TableCell><Input className="h-8" value={novo.codigo} onChange={(e) => setNovo({ ...novo, codigo: e.target.value })} /></TableCell>
-              <TableCell><Input className="h-8" placeholder="Nova peça ou serviço" value={novo.descricao} onChange={(e) => setNovo({ ...novo, descricao: e.target.value })} onKeyDown={(e) => e.key === "Enter" && incluir()} /></TableCell>
-              <TableCell><Input className="h-8" type="number" min={0} step="any" value={novo.quantidade} onChange={(e) => setNovo({ ...novo, quantidade: e.target.value })} /></TableCell>
-              <TableCell><Input className="h-8" value={novo.unidade} onChange={(e) => setNovo({ ...novo, unidade: e.target.value })} /></TableCell>
-              <TableCell><Input className="h-8" inputMode="decimal" placeholder="0,00" value={novo.valor} onChange={(e) => setNovo({ ...novo, valor: e.target.value })} /></TableCell>
-              <TableCell />
-              <TableCell><Button size="icon" variant="outline" onClick={incluir} title="Incluir"><Plus className="h-4 w-4" /></Button></TableCell>
-            </TableRow>
+      {grupos.map((g) => {
+        const esperado = g.orc ? Math.round((brutoSelecionado(g.orc, g.orc.itens_aprovados ?? []) - g.orc.oc_desconto + g.orc.oc_frete) * 100) / 100 : null;
+        return (
+          <div key={g.orc?.id ?? "avulso"} className={grupos.length > 1 || g.orc ? "space-y-1 rounded-md border p-2" : "space-y-1"}>
+            {g.orc ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <b>{g.orc.oc_numero}</b><span>· {g.orc.fornecedor}</span>
+                <Badge variant={g.aprovacao === "completo" ? "default" : "outline"}>{rotuloAprovacao(g.orc)}</Badge>
+                {g.orc.telefone && <span className="text-xs text-muted-foreground">{g.orc.telefone}</span>}
+                {g.orc.arquivo_path && <Button size="sm" variant="ghost" className="h-7" onClick={() => abrirArquivo(g.orc!.arquivo_path!)}><FileText className="mr-1 h-3 w-3" />Orçamento original</Button>}
+              </div>
+            ) : grupos.length > 1 && <div className="text-sm font-medium">Itens incluídos à mão (sem fornecedor)</div>}
+            <TabelaItensOc itens={g.itens} fechada={fechada} atualizar={atualizar} remover={remover} />
+            {ajustes(g, !!g.orc || aprovados.length === 0)}
+            {esperado != null && g.itens.length > 0 && Math.abs(g.total - esperado) > 0.009 && <p className="text-right text-xs text-muted-foreground">Diferente do aprovado no orçamento ({brl(esperado)}) em {brl(g.total - esperado)}.</p>}
+          </div>
+        );
+      })}
+      {grupos.length > 1 && (
+        <div className="flex flex-wrap justify-end gap-4 border-t pt-2 text-sm">
+          <span>Peças e serviços: <b>{brl(totais.bruto)}</b></span>
+          {totais.desconto > 0 && <span className="text-success">Descontos: <b>− {brl(totais.desconto)}</b></span>}
+          {totais.frete > 0 && <span>Fretes: <b>{brl(totais.frete)}</b></span>}
+          <span>Total geral: <b>{brl(totais.total)}</b></span>
+        </div>
+      )}
+      {!fechada && (
+        <div className="flex flex-wrap items-end gap-2 rounded-md bg-muted/40 p-2 print:hidden">
+          {aprovados.length > 0 && (
+            <div><Label className="text-xs">Fornecedor</Label>
+              <Select value={destino} onValueChange={(v) => setNovo({ ...novo, orc: v })}><SelectTrigger className="h-8 w-52"><SelectValue /></SelectTrigger>
+                <SelectContent>{aprovados.map((o) => <SelectItem key={o.id} value={o.id}>{o.oc_numero} · {o.fornecedor}</SelectItem>)}<SelectItem value="avulso">Sem fornecedor</SelectItem></SelectContent></Select></div>
           )}
-          {fechada && !itens.length && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Sem peças ou serviços.</TableCell></TableRow>}
-        </TableBody>
-      </Table>
-      <div className="flex flex-wrap items-center justify-end gap-4 text-sm">
-        <span>Peças: <b>{brl(t.pecas)}</b></span><span>Serviços: <b>{brl(t.servicos)}</b></span>
-        {fechada ? <>
-          {t.desconto > 0 && <span className="text-success">Desconto: <b>− {brl(t.desconto)}</b></span>}
-          {t.frete > 0 && <span>Frete: <b>{brl(t.frete)}</b></span>}
-        </> : <>
-          <label className="flex items-center gap-1">Desconto: <Input key={`d-${t.desconto}`} aria-label="Desconto da ordem de compra" className="h-8 w-24" inputMode="decimal" defaultValue={t.desconto || ""} placeholder="0,00" onBlur={(e) => salvarAjuste("oc_desconto", e.target.value)} /></label>
-          <label className="flex items-center gap-1">Frete: <Input key={`f-${t.frete}`} aria-label="Frete da ordem de compra" className="h-8 w-24" inputMode="decimal" defaultValue={t.frete || ""} placeholder="0,00" onBlur={(e) => salvarAjuste("oc_frete", e.target.value)} /></label>
-        </>}
-        <span>Total: <b>{brl(t.total)}</b></span>
-      </div>
-      {esc && itens.length > 0 && Math.abs(t.total - esc.valor_total) > 0.009 && <p className="text-right text-xs text-muted-foreground">Diferente do orçamento escolhido ({brl(esc.valor_total)}) em {brl(t.total - esc.valor_total)}.</p>}
+          <div><Label className="text-xs">Tipo</Label>
+            <Select value={novo.tipo} onValueChange={(v) => setNovo({ ...novo, tipo: v as TipoItemCompra })}><SelectTrigger className="h-8 w-24"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="peca">Peça</SelectItem><SelectItem value="servico">Serviço</SelectItem></SelectContent></Select></div>
+          <div><Label className="text-xs">Código</Label><Input className="h-8 w-24" value={novo.codigo} onChange={(e) => setNovo({ ...novo, codigo: e.target.value })} /></div>
+          <div className="min-w-48 flex-1"><Label className="text-xs">Descrição</Label><Input className="h-8" placeholder="Nova peça ou serviço" value={novo.descricao} onChange={(e) => setNovo({ ...novo, descricao: e.target.value })} onKeyDown={(e) => e.key === "Enter" && incluir()} /></div>
+          <div><Label className="text-xs">Qtd</Label><Input className="h-8 w-16" type="number" min={0} step="any" value={novo.quantidade} onChange={(e) => setNovo({ ...novo, quantidade: e.target.value })} /></div>
+          <div><Label className="text-xs">Un</Label><Input className="h-8 w-14" value={novo.unidade} onChange={(e) => setNovo({ ...novo, unidade: e.target.value })} /></div>
+          <div><Label className="text-xs">Valor unit.</Label><Input className="h-8 w-24" inputMode="decimal" placeholder="0,00" value={novo.valor} onChange={(e) => setNovo({ ...novo, valor: e.target.value })} /></div>
+          <Button size="sm" variant="outline" onClick={incluir}><Plus className="mr-1 h-4 w-4" />Incluir</Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const ACAO_HIST: Record<HistoricoCompraRow["acao"], string> = {
+  incluido: "Orçamento lançado", excluido: "Orçamento excluído", aprovado: "Aprovado", retirado: "Aprovação retirada", ajuste: "Desconto/frete ajustado",
+};
+export function rotuloHistorico(h: Pick<HistoricoCompraRow, "acao" | "aprovacao">) {
+  return h.acao === "aprovado" ? (h.aprovacao === "parcial" ? "Aprovado parcial" : "Aprovado completo") : ACAO_HIST[h.acao];
+}
+
+function HistoricoCompra({ historico }: { historico: HistoricoCompraRow[] }) {
+  if (!historico.length) return null;
+  return (
+    <section>
+      <details open={historico.length <= 12}>
+        <summary className="flex cursor-pointer items-center gap-1 text-sm font-semibold"><History className="h-4 w-4" />Histórico da cotação e aprovações ({historico.length})</summary>
+        <Table>
+          <TableHeader><TableRow><TableHead>Data e hora</TableHead><TableHead>Usuário</TableHead><TableHead>Ação</TableHead><TableHead>Fornecedor</TableHead><TableHead>Itens</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>OC</TableHead><TableHead>Justificativa</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {historico.map((h) => (
+              <TableRow key={h.id}>
+                <TableCell className="whitespace-nowrap text-xs">{new Date(h.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</TableCell>
+                <TableCell className="text-xs">{h.usuario_nome ?? "—"}</TableCell>
+                <TableCell className="text-xs"><Badge variant={h.acao === "aprovado" ? "default" : h.acao === "retirado" || h.acao === "excluido" ? "destructive" : "secondary"} className="text-[10px]">{rotuloHistorico(h)}</Badge></TableCell>
+                <TableCell className="text-xs">{h.fornecedor}</TableCell>
+                <TableCell className="text-xs" title={h.itens.map((i) => i.descricao).join("\n")}>
+                  {h.qtd_itens_orcamento ? (h.acao === "incluido" || h.acao === "excluido" ? `${h.qtd_itens_orcamento} itens` : `${h.qtd_itens ?? 0} de ${h.qtd_itens_orcamento}`) : "Inteiro"}
+                </TableCell>
+                <TableCell className="text-right text-xs">{brl(h.total)}{h.desconto ? <div className="text-success">− {brl(h.desconto)}</div> : null}</TableCell>
+                <TableCell className="text-xs">{h.oc_numero ?? "—"}</TableCell>
+                <TableCell className="max-w-56 text-xs">{h.justificativa ?? ""}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </details>
     </section>
   );
 }
