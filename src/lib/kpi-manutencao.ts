@@ -9,7 +9,7 @@ export type SolicitacaoKpi = {
   created_at: string; concluida_em: string | null; etapa_id: string; os_id: string | null; data_agendada: string | null;
 };
 export type EventoKpi = { solicitacao_id: string; acao: string; para_etapa: string | null; created_at: string };
-export type Segmento = { etapa: string; ordem: number; inicio: number; fim: number | null; horas: number; parado: boolean };
+export type Segmento = { etapa: string; ordem: number; inicio: number; fim: number | null; horas: number; parado: boolean; espera: boolean };
 export type Trajetoria = {
   sol: SolicitacaoKpi; segmentos: Segmento[]; situacao: "aberta" | "concluida" | "cancelada";
   etapaAtual: string; liberadaEm: number | null; horasTotal: number; horasParado: number;
@@ -60,7 +60,7 @@ export function trajetoria(sol: SolicitacaoKpi, eventos: EventoKpi[], etapas: Et
     let fim: number | null = entradas[i + 1]?.em ?? null;
     // Dado antigo sem evento final, mas com data de conclusão.
     if (fim == null && sol.concluida_em) { fim = Math.max(t(sol.concluida_em), en.em); situacao = "concluida"; liberadaEm = fim; }
-    segmentos.push({ etapa: info.nome, ordem: info.ordem, inicio: en.em, fim, horas: ((fim ?? agora) - en.em) / H, parado: urgente || !info.espera });
+    segmentos.push({ etapa: info.nome, ordem: info.ordem, inicio: en.em, fim, horas: ((fim ?? agora) - en.em) / H, parado: urgente || !info.espera, espera: info.espera });
   });
   const horasTotal = segmentos.reduce((s, x) => s + x.horas, 0);
   const horasParado = segmentos.filter((x) => x.parado).reduce((s, x) => s + x.horas, 0);
@@ -119,7 +119,7 @@ export function indicadoresEsteira(trajs: Trajetoria[], etapas: EtapaKpi[], p: P
   for (const x of ativas) {
     if (!x.sol.data_agendada) continue;
     const limite = Date.parse(`${x.sol.data_agendada}T23:59:59`);
-    const saida = x.segmentos.find((g) => g.parado && !(x.sol.prioridade === "urgente" && g === x.segmentos[0]))?.inicio ?? x.liberadaEm;
+    const saida = x.segmentos.find((g) => !g.espera)?.inicio ?? x.liberadaEm;
     const ref = saida ?? (limite < agora ? agora : null);
     if (ref == null || ref < p.inicio || ref > p.fim) continue;
     agendadas++;
