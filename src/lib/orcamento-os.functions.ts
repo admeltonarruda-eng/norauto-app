@@ -14,10 +14,10 @@ const num = { type: ["number", "null"] } as const;
 const str = { type: ["string", "null"] } as const;
 const SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["fornecedor", "cnpj", "telefone", "numero", "data_orcamento", "validade", "prazo_dias", "condicao_pagamento", "valor_pecas", "valor_servicos", "valor_total", "itens"],
+  required: ["fornecedor", "cnpj", "telefone", "numero", "data_orcamento", "validade", "prazo_dias", "condicao_pagamento", "valor_pecas", "valor_servicos", "valor_desconto", "valor_frete", "valor_total", "itens"],
   properties: {
     fornecedor: str, cnpj: str, telefone: str, numero: str, data_orcamento: str, validade: str, prazo_dias: num, condicao_pagamento: str,
-    valor_pecas: num, valor_servicos: num, valor_total: num,
+    valor_pecas: num, valor_servicos: num, valor_desconto: num, valor_frete: num, valor_total: num,
     itens: {
       type: "array",
       items: {
@@ -32,7 +32,7 @@ const SCHEMA = {
 export type OrcamentoLido = {
   fornecedor: string | null; cnpj: string | null; telefone: string | null; numero: string | null;
   data_orcamento: string | null; validade: string | null; prazo_dias: number | null; condicao_pagamento: string | null;
-  valor_pecas: number | null; valor_servicos: number | null; valor_total: number | null;
+  valor_pecas: number | null; valor_servicos: number | null; valor_desconto: number | null; valor_frete: number | null; valor_total: number | null;
   itens: { tipo: "peca" | "servico"; codigo: string | null; descricao: string; quantidade: number | null; unidade: string | null; valor_unitario: number | null }[];
 };
 
@@ -55,8 +55,10 @@ export const lerOrcamentoOs = createServerFn({ method: "POST" })
           "Fornecedor = quem emitiu o orçamento (nome, CNPJ, telefone), não o cliente Norauto. " +
           "Um item por linha: tipo 'peca' para peças, óleos, filtros e materiais; tipo 'servico' para mão de obra, horas, serviços e terceiros. " +
           "Quantidade, unidade (UN, L, H, KIT…) e valor unitário em reais; quando só houver o total da linha, use quantidade 1 e valor unitário = total da linha. " +
-          "Também número do orçamento, data e validade (AAAA-MM-DD), prazo de execução em dias, condição de pagamento e os totais de peças, serviços e geral. " +
-          "Use null quando o dado não existir; nunca invente; nunca trate linhas de subtotal, desconto ou total como item.",
+          "Valor unitário é o preço ANTES de qualquer desconto. Some em valor_desconto (R$, positivo) todos os descontos do orçamento — de linha, por item ou geral; " +
+          "quando o desconto vier só em %, converta para reais sobre a base indicada. Em valor_frete, o frete/entrega/deslocamento cobrado (R$). " +
+          "Também número do orçamento, data e validade (AAAA-MM-DD), prazo de execução em dias, condição de pagamento e os totais de peças, serviços e o total geral final impresso (já com desconto e frete). " +
+          "Use null quando o dado não existir; nunca invente; nunca trate linhas de subtotal, desconto, frete ou total como item.",
         input: [{ role: "user", content }],
         reasoning: { effort: "low" },
         text: { format: { type: "json_schema", name: "orcamento_os", strict: true, schema: SCHEMA as unknown as Record<string, unknown> } },

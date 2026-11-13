@@ -36,6 +36,8 @@ export type OsRow = {
   contract_id?: string | null;
   /** Ordem de compra emitida ao escolher o orçamento (3 ou mais orçamentos). */
   oc_numero?: string | null; oc_emitida_em?: string | null; orcamento_justificativa?: string | null;
+  /** Desconto e frete aprovados na ordem de compra (do orçamento escolhido). */
+  oc_desconto?: number | null; oc_frete?: number | null;
   categoria: string | null; causa: string | null; prioridade: string; proximas: Agendamento[] | null;
 };
 
