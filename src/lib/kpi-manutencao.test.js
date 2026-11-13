@@ -71,7 +71,7 @@ describe("KPIs de manutenção", () => {
       { veiculo_id: "v2", tipo: "preventiva", status: "aberta", aberta_em: T(12) },
       { veiculo_id: "v2", tipo: "preventiva", status: "cancelada", aberta_em: T(13) },
     ];
-    const ev = eventosManutencao(os, [trajetoria(SOL({ categoria: "Freios", created_at: T(15) }), [], ETAPAS, ms(T(31)))]);
+    const ev = eventosManutencao(os, [trajetoria(SOL({ veiculo_id: "v3", categoria: "Freios", created_at: T(15) }), [], ETAPAS, ms(T(31)))]);
     const k = indicadoresConfiabilidade(ev, { inicio: ms(T(1)), fim: ms("2026-10-31T00:00:00Z") }, 4, ms("2026-11-30T00:00:00Z"));
     expect(k).toMatchObject({ preventivas: 1, corretivas: 2, reincidencias: 1 });
     expect(k.pctPreventiva).toBeCloseTo(1 / 3, 5);
