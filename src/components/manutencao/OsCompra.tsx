@@ -653,11 +653,11 @@ function HistoricoCompra({ historico }: { historico: HistoricoCompraRow[] }) {
                 <TableCell className="text-xs">{h.usuario_nome ?? "—"}</TableCell>
                 <TableCell className="text-xs"><Badge variant={h.acao === "aprovado" ? "default" : h.acao === "retirado" || h.acao === "excluido" ? "destructive" : "secondary"} className="text-[10px]">{rotuloHistorico(h)}</Badge></TableCell>
                 <TableCell className="text-xs">{h.fornecedor}</TableCell>
-                <TableCell className="text-xs" title={h.itens.map((i) => i.descricao).join("\n")}>
+                <TableCell className="whitespace-nowrap text-xs" title={h.itens.map((i) => i.descricao).join("\n")}>
                   {h.qtd_itens_orcamento ? (h.acao === "incluido" || h.acao === "excluido" ? `${h.qtd_itens_orcamento} itens` : `${h.qtd_itens ?? 0} de ${h.qtd_itens_orcamento}`) : "Inteiro"}
                 </TableCell>
                 <TableCell className="text-right text-xs">{brl(h.total)}{h.desconto ? <div className="text-success">− {brl(h.desconto)}</div> : null}</TableCell>
-                <TableCell className="text-xs">{h.oc_numero ?? "—"}</TableCell>
+                <TableCell className="whitespace-nowrap text-xs">{h.oc_numero ?? "—"}</TableCell>
                 <TableCell className="max-w-56 text-xs">{h.justificativa ?? ""}</TableCell>
               </TableRow>
             ))}
