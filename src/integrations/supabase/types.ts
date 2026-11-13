@@ -3804,6 +3804,72 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_kpi_metas: {
+        Row: {
+          backlog_dias: number
+          backlog_max: number
+          disponibilidade: number
+          id: number
+          plano_preventivo: number
+          pontualidade: number
+          preventiva: number
+          reincidencia_dias: number
+          reincidencia_max: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          backlog_dias?: number
+          backlog_max?: number
+          disponibilidade?: number
+          id?: number
+          plano_preventivo?: number
+          pontualidade?: number
+          preventiva?: number
+          reincidencia_dias?: number
+          reincidencia_max?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          backlog_dias?: number
+          backlog_max?: number
+          disponibilidade?: number
+          id?: number
+          plano_preventivo?: number
+          pontualidade?: number
+          preventiva?: number
+          reincidencia_dias?: number
+          reincidencia_max?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      manut_kpi_metas_historico: {
+        Row: {
+          alterado_em: string
+          alterado_por: string | null
+          antes: Json | null
+          depois: Json
+          id: number
+        }
+        Insert: {
+          alterado_em?: string
+          alterado_por?: string | null
+          antes?: Json | null
+          depois: Json
+          id?: number
+        }
+        Update: {
+          alterado_em?: string
+          alterado_por?: string | null
+          antes?: Json | null
+          depois?: Json
+          id?: number
+        }
+        Relationships: []
+      }
       manut_os: {
         Row: {
           aberta_em: string
