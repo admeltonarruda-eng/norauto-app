@@ -111,9 +111,9 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     ["Abertura", dataBr(d.os.aberta_em)], ["Agendada para", dataBr(d.os.data_agendada)], ["Conclusão", d.os.concluida_em ? dataBr(d.os.concluida_em) : "—"],
     ["Km abertura", km(d.os.km_abertura)], ["Km encerramento", km(d.os.km_fechamento)], ["Ordem de compra", d.os.oc_numero ?? "Não emitida"],
     ["Contrato", d.contrato ? `${d.contrato.contratada ?? ""} · ${d.contrato.numero_contrato ?? ""}` : "Sem contrato"],
-    d.orcamentos.filter((o) => o.escolhido).length > 1
+    (d.orcamentos.filter((o) => o.escolhido).length > 1
       ? ["Fornecedores", d.orcamentos.filter((o) => o.escolhido).map((o) => o.fornecedor).join(" / ")]
-      : ["Fornecedor", `${d.os.fornecedor ?? d.orcamentos.find((o) => o.escolhido)?.fornecedor ?? "—"}${d.os.fornecedor_telefone ? ` · ${d.os.fornecedor_telefone}` : ""}`],
+      : ["Fornecedor", `${d.os.fornecedor ?? d.orcamentos.find((o) => o.escolhido)?.fornecedor ?? "—"}${d.os.fornecedor_telefone ? ` · ${d.os.fornecedor_telefone}` : ""}`]) as [string, string],
     ...(d.os.tipo === "corretiva" ? [["Causa", d.rotulos.causa ?? "—"], ["Prioridade", d.rotulos.prioridade ?? "—"]] as [string, string][] : []),
   ], 2);
   if (d.os.descricao) paragrafo(`${d.os.tipo === "corretiva" ? "Problema relatado" : "Observação"}: ${d.os.descricao}`);
