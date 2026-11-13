@@ -111,7 +111,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
                 <BarChart data={ind.porMes.map((m) => ({ mes: rotuloMes(m.mes), Desconto: m.desconto, Frete: m.frete }))}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="mes" fontSize={11} /><YAxis fontSize={11} />
-                  <Tooltip formatter={(v: number) => brl(v)} /><Legend />
+                  <Tooltip formatter={(v) => brl(Number(v))} /><Legend />
                   <Bar dataKey="Desconto" fill="var(--success)" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="Frete" fill="var(--warning)" radius={[4, 4, 0, 0]} />
                 </BarChart>

@@ -83,3 +83,4 @@
 - [x] O.S.: anexar 3 ou mais orçamentos (leitura automática), escolher fornecedor e montar a ordem de compra com peças e serviços, fotos de antes/depois e PDF da O.S. completa
 - [x] O.S.: manutenções em andamento agrupadas por contrato com logos + PDF e Excel
 - [x] O.S.: editar, incluir e excluir itens do checklist de cada O.S. (enquanto aberta)
+- [x] O.S.: orçamento reconhece desconto e frete; ordem de compra com desconto/frete aprovados; indicadores no Painel de manutenção
