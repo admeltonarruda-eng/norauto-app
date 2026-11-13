@@ -19,7 +19,7 @@ import { ClientLogo, ReportLogosHeader } from "@/components/ClientLogo";
 import { agruparOsPorContrato, diasEmAberto } from "@/lib/os-por-contrato";
 import type { LinhaOs } from "@/lib/os-por-contrato-export";
 import { useContratos } from "@/components/sgg/shared";
-import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
+import { CadastroOsDatalist, CadastrosOsBotao, GerenciarCadastroBotao, useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
 import { STATUS_OS, TIPO_OS, useOrdens, usePlanos, useVeiculos, type OsRow, type PlanoRow, type VeiculoRow } from "@/components/manutencao/shared";
 import { OsCompra, useAnexosOs } from "@/components/manutencao/OsCompra";
 import { gerarPdfOsCompleta } from "@/components/manutencao/os-pdf-completa";
@@ -121,6 +121,7 @@ function Page() {
           <Button key={k} size="sm" variant={status === k ? "default" : "outline"} onClick={() => setStatus(k)}>{l}</Button>
         ))}
         <div className="ml-auto flex flex-wrap gap-2">
+          <CadastrosOsBotao />
           <div className="flex rounded-md border p-0.5">
             <Button size="sm" variant={visao === "contrato" ? "secondary" : "ghost"} className="h-7" onClick={() => setVisao("contrato")}><Layers className="mr-1 h-4 w-4" />Por contrato</Button>
             <Button size="sm" variant={visao === "lista" ? "secondary" : "ghost"} className="h-7" onClick={() => setVisao("lista")}><List className="mr-1 h-4 w-4" />Lista</Button>
@@ -164,6 +165,7 @@ function Page() {
 function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; veiculo: VeiculoRow | null; planos: PlanoRow[]; ordens: OsRow[]; onClose: () => void }) {
   const qc = useQueryClient();
   const contratos = useContratos();
+  const aprender = useAprenderCadastros();
   const itens = useQuery({
     queryKey: ["manut-os-itens", os?.id],
     enabled: !!os,
@@ -218,6 +220,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
       ...(proximas ? { proximas } : {}),
     }).eq("id", os.id);
     if (error) return toast.error(error.message);
+    void aprender([{ tipo: "mecanico", nome: f.mecanico }, { tipo: "lider", nome: f.lider }]);
     if (proximas?.length) {
       toast.success("O.S. concluída. Próxima preventiva agendada.", {
         description: proximas.map((a) => `${a.codigo}: ${agendamentoLabel(a)}`).join(" · "), duration: 10000,
@@ -359,9 +362,10 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         <OsCompra os={os} fechada={fechada} />
         <div className="grid grid-cols-3 gap-3">
           <div><Label>Hodômetro no encerramento</Label><Input type="number" disabled={fechada} value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
-          <div><Label>Mecânico executor</Label><Input disabled={fechada} list="colabs-os" value={f.mecanico} onChange={(e) => setF({ ...f, mecanico: e.target.value })} /></div>
-          <div><Label>Líder de oficina</Label><Input disabled={fechada} list="colabs-os" value={f.lider} onChange={(e) => setF({ ...f, lider: e.target.value })} /></div>
-          <ColaboradoresDatalist id="colabs-os" />
+          <div><Label>Mecânico executor{!fechada && <GerenciarCadastroBotao tipo="mecanico" />}</Label><Input disabled={fechada} list="cad-os-mecanico" value={f.mecanico} onChange={(e) => setF({ ...f, mecanico: e.target.value })} /></div>
+          <div><Label>Líder de oficina{!fechada && <GerenciarCadastroBotao tipo="lider" />}</Label><Input disabled={fechada} list="cad-os-lider" value={f.lider} onChange={(e) => setF({ ...f, lider: e.target.value })} /></div>
+          <CadastroOsDatalist id="cad-os-mecanico" tipo="mecanico" />
+          <CadastroOsDatalist id="cad-os-lider" tipo="lider" />
           <div className="col-span-3"><Label>Observações</Label><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
         </div>
         <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "" }} />

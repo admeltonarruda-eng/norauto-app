@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { CadastroOsDatalist, GerenciarCadastroBotao, useAprenderCadastros, useCadastrosOs } from "@/components/manutencao/CadastrosOs";
+import { contatoDoCadastro } from "@/lib/os-cadastros";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -208,6 +210,8 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
   tipoInicial?: TipoOs; solicitacao?: OrigemSolicitacao | null; onAberta?: () => void;
 }) {
   const qc = useQueryClient();
+  const cadastros = useCadastrosOs();
+  const aprender = useAprenderCadastros();
   const [tipo, setTipo] = useState<TipoOs>(tipoInicial);
   const [sel, setSel] = useState<string[]>([]);
   const [km, setKm] = useState("");
@@ -262,6 +266,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
       if (r.error) toast.error(`O.S. aberta, mas não entrou na esteira: ${r.error.message}`);
       qc.invalidateQueries({ queryKey: ["manut-esteira"] });
     }
+    void aprender([{ tipo: "fornecedor", nome: fornecedor, contato: telefone }]);
     setSalvando(false);
     toast.success(`O.S. ${corretiva ? "corretiva" : "preventiva"} nº ${os.numero} aberta.`);
     qc.invalidateQueries({ queryKey: ["manut-os"] });
@@ -318,7 +323,9 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
             <div><Label>Data de agendamento</Label><Input type="date" value={agendada} onChange={(e) => setAgendada(e.target.value)} /></div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>Fornecedor / oficina</Label><Input value={fornecedor} onChange={(e) => setFornecedor(e.target.value)} placeholder="Ex.: Oficina Central" /></div>
+            <div><Label>Fornecedor / oficina<GerenciarCadastroBotao tipo="fornecedor" /></Label><Input list="cad-os-fornecedor" value={fornecedor} placeholder="Ex.: Oficina Central"
+              onChange={(e) => { const v = e.target.value; setFornecedor(v); const c = contatoDoCadastro(cadastros.data ?? [], "fornecedor", v); if (c && !telefone.trim()) setTelefone(c); }} />
+              <CadastroOsDatalist id="cad-os-fornecedor" tipo="fornecedor" /></div>
             <div><Label>Telefone de contato</Label><Input type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(91) 99999-9999" /></div>
           </div>
           <p className="-mt-1 text-xs text-muted-foreground">A data de agendamento e o fornecedor entram sozinhos no histórico de manutenção do veículo.</p>

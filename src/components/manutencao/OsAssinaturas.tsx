@@ -12,6 +12,8 @@ import {
   PAPEIS_ASSINATURA, PRAZO_LINK_DIAS, assinaturaAtual, codigoAssinatura, ehEmail, linkWhatsapp, mensagemConvite,
   situacaoAssinatura, urlAssinatura, type PapelAssinatura,
 } from "@/lib/os-assinatura";
+import { contatoDoCadastro, type TipoCadastroOs } from "@/lib/os-cadastros";
+import { CadastroOsDatalist, GerenciarCadastroBotao, useAprenderCadastros, useCadastrosOs } from "@/components/manutencao/CadastrosOs";
 
 export type AssinaturaRow = {
   id: string; os_id: string; papel: string; nome: string; contato: string | null; token: string; expira_em: string; criado_em: string;
@@ -56,6 +58,9 @@ function PapelCard({ papel, os, placa, sugestao, cancelada, atual }: {
   papel: PapelAssinatura; os: { id: string; numero: number }; placa: string | null; sugestao: string; cancelada: boolean; atual: AssinaturaRow | null;
 }) {
   const qc = useQueryClient();
+  const tipoCad: TipoCadastroOs = papel === "mecanico" ? "mecanico" : "responsavel";
+  const cadastros = useCadastrosOs();
+  const aprender = useAprenderCadastros();
   const [nome, setNome] = useState<string | null>(null);
   const [contato, setContato] = useState("");
   const [gerando, setGerando] = useState(false);
@@ -71,6 +76,7 @@ function PapelCard({ papel, os, placa, sugestao, cancelada, atual }: {
     const { error } = await supabase.rpc("manut_os_link_assinatura", { _os_id: os.id, _papel: papel, _nome: n, _contato: contato.trim() || undefined, _dias: PRAZO_LINK_DIAS });
     setGerando(false);
     if (error) return toast.error(error.message);
+    void aprender([{ tipo: tipoCad, nome: n, contato }]);
     setNovo(false); setNome(null);
     toast.success("Link de assinatura gerado. Envie pelo WhatsApp, e-mail ou copie.");
     atualizar();
@@ -127,7 +133,9 @@ function PapelCard({ papel, os, placa, sugestao, cancelada, atual }: {
       {mostrarForm && (
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
-            <div><Label className="text-xs">Nome de quem assina</Label><Input className="h-8" aria-label="Nome de quem assina" list="colabs-os" value={nome ?? (atual?.nome ?? sugestao)} onChange={(e) => setNome(e.target.value)} /></div>
+            <div><Label className="text-xs">Nome de quem assina<GerenciarCadastroBotao tipo={tipoCad} /></Label><Input className="h-8" aria-label="Nome de quem assina" list={`cad-os-assina-${papel}`} value={nome ?? (atual?.nome ?? sugestao)}
+              onChange={(e) => { const v = e.target.value; setNome(v); const c = contatoDoCadastro(cadastros.data ?? [], tipoCad, v); if (c && !contato.trim()) setContato(c); }} />
+              <CadastroOsDatalist id={`cad-os-assina-${papel}`} tipo={tipoCad} /></div>
             <div><Label className="text-xs">Celular ou e-mail (opcional)</Label><Input className="h-8" aria-label="Celular ou e-mail" value={contato} onChange={(e) => setContato(e.target.value)} placeholder="(91) 9 9999-9999" /></div>
           </div>
           <div className="flex gap-1.5">
