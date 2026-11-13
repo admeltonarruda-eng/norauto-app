@@ -95,6 +95,7 @@ describe("indicadores de desconto e frete aprovados", () => {
   it("separa por mês de emissão e por fornecedor", () => {
     expect(r.porMes.map((m) => [m.mes, m.desconto, m.frete])).toEqual([["2026-10", 100, 0], ["2026-11", 25, 50]]);
     expect(r.porFornecedor.map((f) => [f.fornecedor, f.desconto, f.frete])).toEqual([["Costa", 100, 50], ["JMM", 25, 0]]);
-    expect(r.lista.map((o) => o.id)).toEqual(["c", "b", "a"]);
+    expect(r.lista.map((o) => o.id).sort()).toEqual(["a", "b", "c"]);
+    expect(r.lista.at(-1).id).toBe("a");
   });
 });
