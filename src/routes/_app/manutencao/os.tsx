@@ -23,6 +23,8 @@ import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { STATUS_OS, TIPO_OS, useOrdens, usePlanos, useVeiculos, type OsRow, type PlanoRow, type VeiculoRow } from "@/components/manutencao/shared";
 import { OsCompra, useAnexosOs } from "@/components/manutencao/OsCompra";
 import { gerarPdfOsCompleta } from "@/components/manutencao/os-pdf-completa";
+import { OsAssinaturas, useAssinaturasOs } from "@/components/manutencao/OsAssinaturas";
+import { assinaturaAtual, codigoAssinatura } from "@/lib/os-assinatura";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, textoNorauto } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/_app/manutencao/os")({
@@ -178,6 +180,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const [gerando, setGerando] = useState(false);
   const anexos = useAnexosOs(os?.id);
+  const assinaturas = useAssinaturasOs(os?.id);
   useEffect(() => { setNovoServ(""); setEditando(false); setRascunho({}); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" });
   // Só ao trocar de O.S.: atualizações da lista não apagam o que está sendo digitado.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -237,6 +240,9 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         contrato: os.contract_id && contrato ? { id: contrato.id, cnpj: contrato.cnpj ?? null, contratada: contrato.contratada ?? null, numero_contrato: contrato.numero_contrato ?? null } : null,
         checklist: lista.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: textoNorauto(i.descricao), feito: i.feito })),
         rotulos: { tipo: TIPO_OS[os.tipo] ?? os.tipo, status: STATUS_OS[os.status] ?? os.status, causa: os.causa ? CAUSAS_CORRETIVA[os.causa] ?? os.causa : null, prioridade: PRIORIDADE_LABEL[os.prioridade] ?? os.prioridade },
+        assinaturas: (["mecanico", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
+          papel: a!.papel as "mecanico" | "responsavel", nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
+          png: a!.assinatura_png, codigo: codigoAssinatura(a!.conteudo_hash), ip: a!.ip })),
       }, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? []);
       const url = URL.createObjectURL(r.blob);
       const a = document.createElement("a"); a.href = url; a.download = `OS-${os.numero}-${veiculo?.placa ?? ""}.pdf`; a.click();
@@ -357,6 +363,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           <ColaboradoresDatalist id="colabs-os" />
           <div className="col-span-3"><Label>Observações</Label><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
         </div>
+        <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "" }} />
         {os.concluida_em && <p className="text-xs text-muted-foreground">Concluída em {new Date(os.concluida_em).toLocaleString("pt-BR")}.</p>}
         <div className="flex flex-wrap justify-end gap-2 print:hidden">
           <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>

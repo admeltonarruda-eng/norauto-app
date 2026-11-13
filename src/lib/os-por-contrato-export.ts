@@ -36,7 +36,7 @@ export async function gerarPdfOsPorContrato(d: DadosOsContrato): Promise<Blob> {
     doc.text(g ? nomeGrupo(g) : d.subtitulo, W / 2, 41, { align: "center", maxWidth: W - 360 });
   };
   const rodape = () => {
-    doc.setFontSize(7); doc.setTextColor(120);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(120);
     doc.text(`Norauto Gestão · ${d.subtitulo} · ${total} O.S. · gerado em ${hoje.toLocaleString("pt-BR")} · página ${doc.getNumberOfPages()}`, 28, H - 16);
   };
   if (!d.grupos.length) {
@@ -77,7 +77,7 @@ export async function gerarPdfOsPorContrato(d: DadosOsContrato): Promise<Blob> {
     didParseCell: (c) => { if (c.section === "body" && c.row.index === d.grupos.length) c.cell.styles.fontStyle = "bold"; },
   });
   rodape();
-  doc.setFontSize(7); doc.setTextColor(120);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(120);
   doc.text("Linhas em amarelo: O.S. aberta há mais de 15 dias.", 28, H - 28);
   return doc.output("blob");
 }
