@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Publicar e conferir o PDF de manutenções por contrato (logos e O.S.)
-- [ ] O.S.: link de assinatura para o mecânico executor e o responsável Norauto (WhatsApp/e-mail/copiar), assinatura no PDF
+- [x] Publicar e conferir o PDF de manutenções por contrato (logos e O.S.)
+- [x] O.S.: link de assinatura para o mecânico executor e o responsável Norauto (WhatsApp/e-mail/copiar), assinatura no PDF
 
 - [x] Contratos: relatório de Repactuação Contratual de Combustível (gastos 12 meses por contrato, preço por quinzena, memória de cálculo, novos valores, retroativo, PDF/Excel)
 
