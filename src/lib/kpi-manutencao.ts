@@ -15,8 +15,63 @@ export type Trajetoria = {
   etapaAtual: string; liberadaEm: number | null; horasTotal: number; horasParado: number;
 };
 
-/** Metas de referência (padrões de mercado para frotas). */
-export const METAS = { disponibilidade: 0.95, preventiva: 0.8, backlogDias: 7, reincidenciaDias: 30, pontualidade: 0.9, planoPreventivo: 0.95 } as const;
+/** Metas dos indicadores. Percentuais em fração (0,95 = 95%). Valores atuais ficam em manut_kpi_metas (editáveis no painel). */
+export type Metas = {
+  disponibilidade: number; preventiva: number; planoPreventivo: number; pontualidade: number;
+  backlogDias: number; backlogMax: number; reincidenciaDias: number; reincidenciaMax: number;
+};
+/** Metas de referência (padrões de mercado para frotas) — usadas até alguém alterar e no botão "Restaurar padrão". */
+export const METAS_PADRAO: Metas = {
+  disponibilidade: 0.95, preventiva: 0.8, planoPreventivo: 0.95, pontualidade: 0.9,
+  backlogDias: 7, backlogMax: 0, reincidenciaDias: 30, reincidenciaMax: 0,
+};
+/** @deprecated use METAS_PADRAO ou as metas carregadas do banco. */
+export const METAS = METAS_PADRAO;
+
+export type MetasRow = {
+  disponibilidade: number | string; preventiva: number | string; plano_preventivo: number | string; pontualidade: number | string;
+  backlog_dias: number; backlog_max: number; reincidencia_dias: number; reincidencia_max: number | string;
+};
+/** Linha do banco → metas; campo ausente/inválido cai no padrão. */
+export function metasDoBanco(r: Partial<MetasRow> | null | undefined): Metas {
+  const n = (v: unknown, d: number) => { const x = Number(v); return v == null || v === "" || !Number.isFinite(x) ? d : x; };
+  const P = METAS_PADRAO;
+  return {
+    disponibilidade: n(r?.disponibilidade, P.disponibilidade), preventiva: n(r?.preventiva, P.preventiva),
+    planoPreventivo: n(r?.plano_preventivo, P.planoPreventivo), pontualidade: n(r?.pontualidade, P.pontualidade),
+    backlogDias: n(r?.backlog_dias, P.backlogDias), backlogMax: n(r?.backlog_max, P.backlogMax),
+    reincidenciaDias: n(r?.reincidencia_dias, P.reincidenciaDias), reincidenciaMax: n(r?.reincidencia_max, P.reincidenciaMax),
+  };
+}
+export function metasParaBanco(m: Metas): MetasRow {
+  return {
+    disponibilidade: m.disponibilidade, preventiva: m.preventiva, plano_preventivo: m.planoPreventivo, pontualidade: m.pontualidade,
+    backlog_dias: m.backlogDias, backlog_max: m.backlogMax, reincidencia_dias: m.reincidenciaDias, reincidencia_max: m.reincidenciaMax,
+  };
+}
+/** Erros de validação (mesmos limites do banco): percentuais entre 1% e 100% (reincidência 0–100%), dias 1–365, quantidade 0–10000. */
+export function validarMetas(m: Metas): string[] {
+  const e: string[] = [];
+  const pct = (v: number, nome: string, min = 0.01) => { if (!Number.isFinite(v) || v < min || v > 1) e.push(`${nome}: informe de ${min * 100}% a 100%.`); };
+  const int = (v: number, nome: string, min: number, max: number) => { if (!Number.isInteger(v) || v < min || v > max) e.push(`${nome}: informe um número inteiro de ${min} a ${max}.`); };
+  pct(m.disponibilidade, "Disponibilidade"); pct(m.preventiva, "Preventivas"); pct(m.planoPreventivo, "Plano preventivo"); pct(m.pontualidade, "Pontualidade");
+  pct(m.reincidenciaMax, "Reincidência máxima", 0);
+  int(m.backlogDias, "Dias da pendência antiga", 1, 365); int(m.backlogMax, "Pendências antigas toleradas", 0, 10000); int(m.reincidenciaDias, "Janela de reincidência", 1, 365);
+  return e;
+}
+/** Situação de cada indicador frente às metas (null = sem dado para avaliar). */
+export function avaliarMetas(m: Metas, v: {
+  disponibilidade: number | null; pctPreventiva: number | null; planoPct: number | null; pontualidade: number | null;
+  backlog: number; backlogAntigo: number; pctReincidencia: number | null;
+}): Record<"disponibilidade" | "preventiva" | "planoPreventivo" | "pontualidade" | "backlog" | "reincidencia", boolean | null> {
+  const min = (x: number | null, alvo: number) => (x == null ? null : x >= alvo - 1e-9);
+  return {
+    disponibilidade: min(v.disponibilidade, m.disponibilidade), preventiva: min(v.pctPreventiva, m.preventiva),
+    planoPreventivo: min(v.planoPct, m.planoPreventivo), pontualidade: min(v.pontualidade, m.pontualidade),
+    backlog: v.backlog ? v.backlogAntigo <= m.backlogMax : null,
+    reincidencia: v.pctReincidencia == null ? null : v.pctReincidencia <= m.reincidenciaMax + 1e-9,
+  };
+}
 
 const H = 3_600_000;
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
@@ -86,7 +141,7 @@ export type IndicadoresEsteira = {
 };
 
 /** Indicadores da esteira no período; veiculos = frota ativa considerada (base da disponibilidade). */
-export function indicadoresEsteira(trajs: Trajetoria[], etapas: EtapaKpi[], p: Periodo, agora: number, veiculos: number): IndicadoresEsteira {
+export function indicadoresEsteira(trajs: Trajetoria[], etapas: EtapaKpi[], p: Periodo, agora: number, veiculos: number, metas: Pick<Metas, "backlogDias"> = METAS_PADRAO): IndicadoresEsteira {
   const ativas = trajs.filter((x) => x.situacao !== "cancelada");
   const lib = ativas.filter((x) => x.situacao === "concluida" && x.liberadaEm != null && x.liberadaEm >= p.inicio && x.liberadaEm <= p.fim);
   const porEtapa = new Map<string, LinhaEtapa & { _h: number[]; _a: number[] }>();
@@ -131,7 +186,7 @@ export function indicadoresEsteira(trajs: Trajetoria[], etapas: EtapaKpi[], p: P
     tempoMedioParadoH: media(lib.map((x) => x.horasParado)), medianaParadoH: mediana(lib.map((x) => x.horasParado)),
     tempoMedioLiberacaoH: media(lib.map((x) => x.horasTotal)),
     etapas: linhas, gargalo,
-    backlog: abertas.length, backlogIdadeMediaH: media(idade), backlogAntigo: idade.filter((h) => h > METAS.backlogDias * 24).length,
+    backlog: abertas.length, backlogIdadeMediaH: media(idade), backlogAntigo: idade.filter((h) => h > metas.backlogDias * 24).length,
     paradosAgora: new Set(abertas.filter((x) => x.segmentos[x.segmentos.length - 1]?.parado).map((x) => x.sol.veiculo_id)).size,
     horasParadoPeriodo, disponibilidade: veiculos > 0 && horasPeriodo > 0 ? Math.max(0, 1 - horasParadoPeriodo / (veiculos * horasPeriodo)) : null,
     agendadas, agendadasNoPrazo: noPrazo, pontualidade: agendadas ? noPrazo / agendadas : null,
@@ -152,13 +207,13 @@ export type IndicadoresConfiabilidade = {
 };
 /**
  * Preventiva × corretiva, MTBF (dias de frota ÷ corretivas no período) e reincidência
- * (corretiva no mesmo veículo até 30 dias depois de outra corretiva, inclusive antes do período).
+ * (corretiva no mesmo veículo até N dias — meta reincidenciaDias — depois de outra corretiva, inclusive antes do período).
  */
-export function indicadoresConfiabilidade(eventos: EventoManut[], p: Periodo, veiculos: number, agora: number): IndicadoresConfiabilidade {
+export function indicadoresConfiabilidade(eventos: EventoManut[], p: Periodo, veiculos: number, agora: number, metas: Pick<Metas, "reincidenciaDias"> = METAS_PADRAO): IndicadoresConfiabilidade {
   const no = eventos.filter((e) => e.em >= p.inicio && e.em <= p.fim);
   const prev = no.filter((e) => e.tipo === "preventiva").length;
   const corr = no.filter((e) => e.tipo === "corretiva");
-  const janela = METAS.reincidenciaDias * 24 * H;
+  const janela = metas.reincidenciaDias * 24 * H;
   const reinc = corr.filter((c) => eventos.some((o) => o !== c && o.tipo === "corretiva" && o.veiculo_id === c.veiculo_id && o.em < c.em && c.em - o.em <= janela)).length;
   const dias = Math.max(0, Math.min(p.fim, agora) - p.inicio) / (24 * H);
   return {
