@@ -79,7 +79,8 @@ type Rascunho = {
 };
 const vazio = (): Rascunho => ({ fornecedor: "", cnpj: "", telefone: "", numero: "", data_orcamento: "", validade: "", prazo_dias: "", condicao_pagamento: "", valor_pecas: "", valor_servicos: "", valor_total: "", valor_desconto: "", valor_frete: "", desconto_origem: null, itens: [], arquivo_path: null, arquivo_nome: null, observacao: "" });
 const dataOk = (s: string | null | undefined) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : "");
-const nv = (s: string) => (s.trim() === "" ? null : Number(s.replace(/\./g, "").replace(",", ".")));
+// "1.250,40" (digitado) ou "1250.4" (lido do arquivo).
+const nv = (s: string) => { const t = s.trim(); if (!t) return null; const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t); return Number.isFinite(n) ? n : null; };
 
 export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
   const qc = useQueryClient();
