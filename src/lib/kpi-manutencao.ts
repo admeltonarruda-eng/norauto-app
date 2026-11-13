@@ -43,7 +43,7 @@ export function metasDoBanco(r: Partial<MetasRow> | null | undefined): Metas {
     reincidenciaDias: n(r?.reincidencia_dias, P.reincidenciaDias), reincidenciaMax: n(r?.reincidencia_max, P.reincidenciaMax),
   };
 }
-export function metasParaBanco(m: Metas): MetasRow {
+export function metasParaBanco(m: Metas): { [K in keyof MetasRow]: number } {
   return {
     disponibilidade: m.disponibilidade, preventiva: m.preventiva, plano_preventivo: m.planoPreventivo, pontualidade: m.pontualidade,
     backlog_dias: m.backlogDias, backlog_max: m.backlogMax, reincidencia_dias: m.reincidenciaDias, reincidencia_max: m.reincidenciaMax,
