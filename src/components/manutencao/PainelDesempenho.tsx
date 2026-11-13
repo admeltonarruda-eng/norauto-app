@@ -138,14 +138,14 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi icon={Timer} titulo="Tempo médio parado (MTTR)" valor={fmtDuracao(k.tempoMedioParadoH)} detalhe={`mediana ${fmtDuracao(k.medianaParadoH)} · ${nf(k.liberadas)} liberações`} />
         <Kpi icon={Clock} titulo="Tempo até liberação 100%" valor={fmtDuracao(k.tempoMedioLiberacaoH)} detalhe="do pedido até Concluída (média)" />
-        <Kpi icon={ShieldCheck} titulo="Disponibilidade da frota" valor={pct(k.disponibilidade)} detalhe={`${fmtDuracao(k.horasParadoPeriodo)} parados no período`} meta={{ ok: k.disponibilidade == null ? null : k.disponibilidade >= METAS.disponibilidade, texto: `meta ${pct(METAS.disponibilidade, 0)}` }} />
+        <Kpi icon={ShieldCheck} titulo="Disponibilidade da frota" valor={pct(k.disponibilidade)} detalhe={`${fmtDuracao(k.horasParadoPeriodo)} parados no período`} meta={{ ok: k.disponibilidade == null ? null : k.disponibilidade >= METAS.disponibilidade, texto: `Meta ${pct(METAS.disponibilidade, 0)}` }} />
         <Kpi icon={Wrench} titulo="Veículos parados agora" valor={nf(k.paradosAgora)} detalhe={k.gargalo ? `gargalo: ${k.gargalo}` : "sem gargalo medido"} />
-        <Kpi icon={Layers} titulo="Backlog (abertas)" valor={nf(k.backlog)} detalhe={`idade média ${fmtDuracao(k.backlogIdadeMediaH)} · ${nf(k.backlogAntigo)} com +${METAS.backlogDias} dias`} meta={{ ok: k.backlog ? k.backlogAntigo === 0 : null, texto: `meta 0 acima de ${METAS.backlogDias} dias` }} />
-        <Kpi icon={Activity} titulo="Preventiva × corretiva" valor={pct(conf.pctPreventiva, 0)} detalhe={`${nf(conf.preventivas)} preventivas · ${nf(conf.corretivas)} corretivas`} meta={{ ok: conf.pctPreventiva == null ? null : conf.pctPreventiva >= METAS.preventiva, texto: `meta ${pct(METAS.preventiva, 0)}` }} />
-        <Kpi icon={CalendarCheck} titulo="Cumprimento do plano preventivo" valor={pct(plano.pct)} detalhe={`${nf(plano.vencidas)} de ${nf(plano.total)} planos vencidos`} meta={{ ok: plano.pct == null ? null : plano.pct >= METAS.planoPreventivo, texto: `meta ${pct(METAS.planoPreventivo, 0)}` }} />
+        <Kpi icon={Layers} titulo="Backlog (abertas)" valor={nf(k.backlog)} detalhe={`idade média ${fmtDuracao(k.backlogIdadeMediaH)} · ${nf(k.backlogAntigo)} com +${METAS.backlogDias} dias`} meta={{ ok: k.backlog ? k.backlogAntigo === 0 : null, texto: `Meta: nenhuma com +${METAS.backlogDias} dias` }} />
+        <Kpi icon={Activity} titulo="Preventiva × corretiva" valor={pct(conf.pctPreventiva, 0)} detalhe={`${nf(conf.preventivas)} preventivas · ${nf(conf.corretivas)} corretivas`} meta={{ ok: conf.pctPreventiva == null ? null : conf.pctPreventiva >= METAS.preventiva, texto: `Meta ${pct(METAS.preventiva, 0)}` }} />
+        <Kpi icon={CalendarCheck} titulo="Cumprimento do plano preventivo" valor={pct(plano.pct)} detalhe={`${nf(plano.vencidas)} de ${nf(plano.total)} planos vencidos`} meta={{ ok: plano.pct == null ? null : plano.pct >= METAS.planoPreventivo, texto: `Meta ${pct(METAS.planoPreventivo, 0)}` }} />
         <Kpi icon={Gauge} titulo="MTBF (dias entre corretivas)" valor={conf.mtbfDias == null ? "sem corretivas" : `${nf(conf.mtbfDias, 1)} d`} detalhe="dias de frota ÷ corretivas — quanto maior, melhor" />
-        <Kpi icon={Repeat} titulo={`Reincidência (${METAS.reincidenciaDias} dias)`} valor={pct(conf.pctReincidencia)} detalhe={`${nf(conf.reincidencias)} corretivas repetidas no mesmo veículo`} meta={{ ok: conf.pctReincidencia == null ? null : conf.pctReincidencia === 0, texto: "meta 0%" }} />
-        <Kpi icon={Hourglass} titulo="Pontualidade do agendamento" valor={pct(k.pontualidade)} detalhe={`${nf(k.agendadasNoPrazo)} de ${nf(k.agendadas)} entraram na oficina até a data`} meta={{ ok: k.pontualidade == null ? null : k.pontualidade >= METAS.pontualidade, texto: `meta ${pct(METAS.pontualidade, 0)}` }} />
+        <Kpi icon={Repeat} titulo={`Reincidência (${METAS.reincidenciaDias} dias)`} valor={pct(conf.pctReincidencia)} detalhe={`${nf(conf.reincidencias)} corretivas repetidas no mesmo veículo`} meta={{ ok: conf.pctReincidencia == null ? null : conf.pctReincidencia === 0, texto: "Meta 0%" }} />
+        <Kpi icon={Hourglass} titulo="Pontualidade do agendamento" valor={pct(k.pontualidade)} detalhe={`${nf(k.agendadasNoPrazo)} de ${nf(k.agendadas)} entraram na oficina até a data`} meta={{ ok: k.pontualidade == null ? null : k.pontualidade >= METAS.pontualidade, texto: `Meta ${pct(METAS.pontualidade, 0)}` }} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
@@ -263,7 +263,7 @@ function Kpi({ icon: Icon, titulo, valor, detalhe, meta }: { icon: typeof Gauge;
       <div className="mt-0.5 text-xs text-muted-foreground">{detalhe}</div>
       {meta && (
         <Badge variant="outline" className={`mt-2 text-[10px] ${meta.ok == null ? "" : meta.ok ? "border-success text-success" : "border-destructive text-destructive"}`}>
-          {meta.ok == null ? meta.texto : meta.ok ? `dentro da ${meta.texto}` : `fora da ${meta.texto}`}
+          {meta.texto}{meta.ok == null ? "" : meta.ok ? " · atingida" : " · não atingida"}
         </Badge>
       )}
     </Card>
