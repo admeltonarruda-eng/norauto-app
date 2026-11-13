@@ -85,3 +85,4 @@
 - [x] O.S.: editar, incluir e excluir itens do checklist de cada O.S. (enquanto aberta)
 - [x] O.S.: orçamento reconhece desconto e frete; ordem de compra com desconto/frete aprovados; indicadores no Painel de manutenção
 - [x] O.S.: cadastro de fornecedores, mecânicos, líderes e responsáveis Norauto (incluir/excluir) reaproveitado nas próximas O.S.
+- [ ] O.S.: aprovar orçamento completo ou parcial (itens), vários fornecedores na mesma O.S. (uma OC por fornecedor), histórico das aprovações e orçamentos originais anexados no PDF final
