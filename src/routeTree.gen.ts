@@ -18,6 +18,7 @@ import { Route as AppAbastecimentoRouteImport } from './routes/_app/abasteciment
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
+import { Route as AppCustosManutencaoRouteImport } from './routes/_app/custos-manutencao'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppEscalasRouteImport } from './routes/_app/escalas'
 import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
@@ -129,6 +130,11 @@ const AppAssistenteRoute = AppAssistenteRouteImport.update({
 const AppAuditoriaRoute = AppAuditoriaRouteImport.update({
   id: '/auditoria',
   path: '/auditoria',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCustosManutencaoRoute = AppCustosManutencaoRouteImport.update({
+  id: '/custos-manutencao',
+  path: '/custos-manutencao',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
@@ -489,6 +495,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
   '/auditoria': typeof AppAuditoriaRoute
+  '/custos-manutencao': typeof AppCustosManutencaoRoute
   '/dashboard': typeof AppDashboardRoute
   '/escalas': typeof AppEscalasRouteWithChildren
   '/executivo': typeof AppExecutivoRoute
@@ -567,6 +574,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
   '/auditoria': typeof AppAuditoriaRoute
+  '/custos-manutencao': typeof AppCustosManutencaoRoute
   '/dashboard': typeof AppDashboardRoute
   '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
@@ -643,6 +651,7 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRoute
   '/_app/assistente': typeof AppAssistenteRoute
   '/_app/auditoria': typeof AppAuditoriaRoute
+  '/_app/custos-manutencao': typeof AppCustosManutencaoRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/escalas': typeof AppEscalasRouteWithChildren
   '/_app/executivo': typeof AppExecutivoRoute
@@ -723,6 +732,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/assistente'
     | '/auditoria'
+    | '/custos-manutencao'
     | '/dashboard'
     | '/escalas'
     | '/executivo'
@@ -801,6 +811,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/assistente'
     | '/auditoria'
+    | '/custos-manutencao'
     | '/dashboard'
     | '/executivo'
     | '/faturamento'
@@ -876,6 +887,7 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/assistente'
     | '/_app/auditoria'
+    | '/_app/custos-manutencao'
     | '/_app/dashboard'
     | '/_app/escalas'
     | '/_app/executivo'
@@ -1028,6 +1040,13 @@ declare module '@tanstack/react-router' {
       path: '/auditoria'
       fullPath: '/auditoria'
       preLoaderRoute: typeof AppAuditoriaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/custos-manutencao': {
+      id: '/_app/custos-manutencao'
+      path: '/custos-manutencao'
+      fullPath: '/custos-manutencao'
+      preLoaderRoute: typeof AppCustosManutencaoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard': {
@@ -1603,6 +1622,7 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAssistenteRoute: typeof AppAssistenteRoute
   AppAuditoriaRoute: typeof AppAuditoriaRoute
+  AppCustosManutencaoRoute: typeof AppCustosManutencaoRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppEscalasRoute: typeof AppEscalasRouteWithChildren
   AppExecutivoRoute: typeof AppExecutivoRoute
@@ -1642,6 +1662,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppAssistenteRoute: AppAssistenteRoute,
   AppAuditoriaRoute: AppAuditoriaRoute,
+  AppCustosManutencaoRoute: AppCustosManutencaoRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppEscalasRoute: AppEscalasRouteWithChildren,
   AppExecutivoRoute: AppExecutivoRoute,
