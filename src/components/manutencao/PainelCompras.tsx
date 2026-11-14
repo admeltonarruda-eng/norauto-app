@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import type { VeiculoRow } from "@/components/manutencao/shared";
-import { indicadoresDescontoFrete, totaisCompra, type OcPainel, type TipoItemCompra } from "@/lib/os-compra";
+import { indicadoresDescontoFrete, type OcPainel } from "@/lib/os-compra";
+import { linhasCustoOs, type AprovadoIn, type ItemCustoIn } from "@/lib/custos-contrato";
 
 const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${(v * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
@@ -17,41 +18,30 @@ const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out
 const rotuloMes = (m: string) => `${MES[Number(m.slice(5, 7)) - 1]}/${m.slice(2, 4)}`;
 const dataBr = (d: string | null) => (d ? new Date(d).toLocaleDateString("pt-BR") : "—");
 
-type OsOc = { id: string; numero: number; veiculo_id: string; contract_id: string | null; status: string; oc_emitida_em: string | null; oc_desconto: number; oc_frete: number; fornecedor: string | null };
+type OsOc = { id: string; numero: number; veiculo_id: string; contract_id: string | null; status: string; tipo: string; oc_emitida_em: string | null; oc_desconto: number; oc_frete: number; fornecedor: string | null };
 
 export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio: string; termino: string; contrato: string; veiculos: VeiculoRow[] }) {
   const q = useQuery({
     queryKey: ["manut-os", "descontos-frete", inicio, termino],
     queryFn: async () => {
       const { data, error } = await supabase.from("manut_os")
-        .select("id,numero,veiculo_id,contract_id,status,oc_emitida_em,oc_desconto,oc_frete,fornecedor")
+        .select("id,numero,veiculo_id,contract_id,status,tipo,oc_emitida_em,oc_desconto,oc_frete,fornecedor")
         .not("oc_numero", "is", null).gte("oc_emitida_em", `${inicio}T00:00:00`).lte("oc_emitida_em", `${termino}T23:59:59`).order("oc_emitida_em");
       if (error) throw error;
       const os = (data ?? []) as OsOc[];
-      type Linha = { orcamento_id: string | null; tipo: TipoItemCompra; quantidade: number; valor_unitario: number };
-      const itens = new Map<string, Linha[]>();
-      const aprov = new Map<string, { id: string; fornecedor: string; oc_numero: string | null; oc_desconto: number; oc_frete: number }[]>();
+      const itens: ItemCustoIn[] = [], aprov: AprovadoIn[] = [];
       for (let i = 0; i < os.length; i += 150) {
         const ids = os.slice(i, i + 150).map((o) => o.id);
         const [it, orc] = await Promise.all([
           supabase.from("manut_os_compra_itens").select("os_id,orcamento_id,tipo,quantidade,valor_unitario").in("os_id", ids),
-          supabase.from("manut_os_orcamentos").select("id,os_id,fornecedor,oc_numero,oc_desconto,oc_frete").eq("escolhido", true).in("os_id", ids),
+          supabase.from("manut_os_orcamentos").select("id,os_id,fornecedor,oc_desconto,oc_frete").eq("escolhido", true).in("os_id", ids),
         ]);
         if (it.error) throw it.error;
         if (orc.error) throw orc.error;
-        for (const x of it.data ?? []) itens.set(x.os_id, [...(itens.get(x.os_id) ?? []), { orcamento_id: x.orcamento_id, tipo: x.tipo as TipoItemCompra, quantidade: Number(x.quantidade), valor_unitario: Number(x.valor_unitario) }]);
-        for (const x of orc.data ?? []) aprov.set(x.os_id, [...(aprov.get(x.os_id) ?? []), { id: x.id, fornecedor: x.fornecedor, oc_numero: x.oc_numero, oc_desconto: Number(x.oc_desconto ?? 0), oc_frete: Number(x.oc_frete ?? 0) }]);
+        itens.push(...(it.data ?? [])); aprov.push(...(orc.data ?? []));
       }
-      // Uma linha por ordem de compra: cada fornecedor aprovado com seu desconto/frete; itens sem fornecedor ficam numa linha própria.
-      return os.flatMap((o) => {
-        const its = itens.get(o.id) ?? [];
-        const fs = aprov.get(o.id) ?? [];
-        if (!fs.length) return [{ ...o, chave: o.id, bruto: totaisCompra(its).total, desconto: Number(o.oc_desconto ?? 0), frete: Number(o.oc_frete ?? 0) }];
-        const ids = new Set(fs.map((f) => f.id));
-        const linhas = fs.map((f) => ({ ...o, chave: `${o.id}:${f.id}`, fornecedor: f.fornecedor, bruto: totaisCompra(its.filter((x) => x.orcamento_id === f.id)).total, desconto: f.oc_desconto, frete: f.oc_frete }));
-        const avulsos = its.filter((x) => !x.orcamento_id || !ids.has(x.orcamento_id));
-        return avulsos.length ? [...linhas, { ...o, chave: `${o.id}:avulso`, fornecedor: null, bruto: totaisCompra(avulsos).total, desconto: 0, frete: 0 }] : linhas;
-      });
+      // Uma linha por ordem de compra (mesma regra do relatório de custos por contrato).
+      return linhasCustoOs(os, itens, aprov).map((l) => ({ ...l, oc_emitida_em: l.data, bruto: Math.round((l.pecas + l.maoObra) * 100) / 100 }));
     },
   });
 
