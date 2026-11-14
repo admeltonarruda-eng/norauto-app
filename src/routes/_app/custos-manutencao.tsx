@@ -106,6 +106,9 @@ function Page() {
     return { ...l, placa: v?.placa ?? "—", tag: v?.tag_cliente ?? null, modelo: v?.modelo ?? null };
   };
   const t = resumo.totais;
+  // Participação de cada parcela sobre o valor antes do desconto (peças + mão de obra + frete), para somar 100%.
+  const bruto = t.pecas + t.maoObra + t.frete;
+  const parte = (v: number) => (bruto ? `${pct(v / bruto)} do valor antes do desconto` : "sem custos no período");
   const contratoSel = (contratos.data ?? []).find((c) => c.id === contrato);
   const periodo = `${dBr(a)} a ${dBr(b)}`;
   const subtitulo = [periodo, contratoSel ? `${contratoSel.contratada} · ${contratoSel.numero_contrato ?? ""}` : "todos os contratos", tipo ? TIPOS[tipo] : null].filter(Boolean).join(" · ");
@@ -183,9 +186,9 @@ function Page() {
 
           <TabsContent value="painel" className="space-y-4 sm:space-y-6">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Kpi icon={Package} titulo="Peças" valor={brl(t.pecas)} detalhe={t.total ? `${pct(t.pecas / t.total)} do total` : "sem custos no período"} />
-              <Kpi icon={Wrench} titulo="Mão de obra" valor={brl(t.maoObra)} detalhe={t.total ? `${pct(t.maoObra / t.total)} do total` : "sem custos no período"} />
-              <Kpi icon={Truck} titulo="Frete" valor={brl(t.frete)} detalhe={t.total ? `${pct(t.frete / t.total)} do total` : "sem custos no período"} />
+              <Kpi icon={Package} titulo="Peças" valor={brl(t.pecas)} detalhe={parte(t.pecas)} />
+              <Kpi icon={Wrench} titulo="Mão de obra" valor={brl(t.maoObra)} detalhe={parte(t.maoObra)} />
+              <Kpi icon={Truck} titulo="Frete" valor={brl(t.frete)} detalhe={parte(t.frete)} />
               <Kpi icon={Receipt} titulo="Custo total" valor={brl(t.total)} detalhe={`${t.os} O.S. · ${t.desconto ? `descontos ${brl(t.desconto)}` : "sem descontos"}${t.custoMedioOs != null ? ` · média ${brl(t.custoMedioOs)}/O.S.` : ""}`} />
             </div>
 
@@ -285,12 +288,12 @@ function Page() {
                           <TableCell className="font-medium">{l.numero}</TableCell><TableCell>{dBr(l.data)}</TableCell><TableCell>{l.placa}</TableCell>
                           <TableCell className="text-xs">{l.tag || "—"}</TableCell><TableCell>{TIPOS[l.tipo] ?? l.tipo}</TableCell><TableCell className="text-xs">{l.fornecedor || "—"}</TableCell>
                           <TableCell className="text-right">{brl(l.pecas)}</TableCell><TableCell className="text-right">{brl(l.maoObra)}</TableCell><TableCell className="text-right">{l.frete ? brl(l.frete) : "—"}</TableCell>
-                          <TableCell className="text-right">{l.desconto ? `− ${brl(l.desconto)}` : "—"}</TableCell><TableCell className="text-right font-semibold">{brl(l.total)}</TableCell>
+                          <TableCell className="whitespace-nowrap text-right">{l.desconto ? `− ${brl(l.desconto)}` : "—"}</TableCell><TableCell className="text-right font-semibold">{brl(l.total)}</TableCell>
                         </TableRow>
                       ))}
                       <TableRow className="font-semibold"><TableCell colSpan={6}>Total do contrato</TableCell>
                         <TableCell className="text-right">{brl(g.pecas)}</TableCell><TableCell className="text-right">{brl(g.maoObra)}</TableCell><TableCell className="text-right">{brl(g.frete)}</TableCell>
-                        <TableCell className="text-right">{g.desconto ? `− ${brl(g.desconto)}` : "—"}</TableCell><TableCell className="text-right">{brl(g.total)}</TableCell></TableRow>
+                        <TableCell className="whitespace-nowrap text-right">{g.desconto ? `− ${brl(g.desconto)}` : "—"}</TableCell><TableCell className="text-right">{brl(g.total)}</TableCell></TableRow>
                     </TableBody>
                   </Table>
                 </div>
@@ -315,7 +318,7 @@ function ValoresCells({ t }: { t: Totais }) {
       <TableCell className="text-right">{brl(t.pecas)}</TableCell>
       <TableCell className="text-right">{brl(t.maoObra)}</TableCell>
       <TableCell className="text-right">{t.frete ? brl(t.frete) : "—"}</TableCell>
-      <TableCell className="text-right">{t.desconto ? `− ${brl(t.desconto)}` : "—"}</TableCell>
+      <TableCell className="whitespace-nowrap text-right">{t.desconto ? `− ${brl(t.desconto)}` : "—"}</TableCell>
       <TableCell className="text-right font-semibold">{brl(t.total)}</TableCell>
     </>
   );
