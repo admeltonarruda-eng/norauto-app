@@ -157,3 +157,46 @@ describe("agendar próxima preventiva ao concluir a O.S.", () => {
     expect(agendarProximas([MAu, M1T], VA, [], { planos: ["MA"], km_fechamento: 10100, concluida_em: "2026-11-11T12:00:00Z" })).toEqual([]);
   });
 });
+
+describe("próxima preventiva com os mesmos itens da O.S.", () => {
+  const { itensDaProxima, proximaPreventivaDaOs, planoDoVeiculo, itensNovaPreventiva } = require("./manutencao");
+  const VA = V({ zero_km: false, km_inicial: 0, km_atual: 24000 });
+  const it = (plano_codigo, ordem, descricao, codigo = String(ordem)) => ({ plano_codigo, ordem, codigo, descricao, acao: "verificar" });
+  const itensOs = [it("M1", 2, "Trocar filtro de ar"), it("M1", 1, "Trocar óleo"), it("MA", 3, "Revisão de amaciamento"), it(null, 9, "Trocar palheta", "A1")];
+
+  test("repete os itens dos planos que voltam e os incluídos à mão, na ordem da O.S.; plano de uma vez fica de fora", () => {
+    expect(itensDaProxima(itensOs, ["M1"]).map((i) => i.descricao)).toEqual(["Trocar óleo", "Trocar filtro de ar", "Trocar palheta"]);
+    expect(itensDaProxima(itensOs, [])).toEqual([]);
+  });
+  test("O.S. aberta mostra a previsão pelo hodômetro informado", () => {
+    const os = { tipo: "preventiva", status: "em_execucao", planos: ["M1"], proximas: null, km_abertura: 24000, km_fechamento: null };
+    const r = proximaPreventivaDaOs([M1], VA, [], os, itensOs, { km: 25300, hoje: "2026-11-13" });
+    expect(r.situacao).toBe("prevista");
+    expect(r.agendamentos[0].proximoKm).toBe(50300);
+    expect(r.itens).toHaveLength(3);
+  });
+  test("O.S. concluída usa o agendamento gravado", () => {
+    const os = { tipo: "preventiva", status: "concluida", planos: ["M1"], proximas: [{ codigo: "M1", nome: "M1", proximoKm: 50000, proximaData: null }], km_abertura: 24000, km_fechamento: 25000 };
+    const r = proximaPreventivaDaOs([M1], VA, [], os, itensOs);
+    expect(r.situacao).toBe("agendada");
+    expect(r.agendamentos[0].proximoKm).toBe(50000);
+  });
+  test("corretiva e cancelada não têm próxima preventiva", () => {
+    expect(proximaPreventivaDaOs([M1], VA, [], { tipo: "corretiva", status: "aberta", planos: [], km_abertura: 1, km_fechamento: null }, [])).toBeNull();
+    expect(proximaPreventivaDaOs([M1], VA, [], { tipo: "preventiva", status: "cancelada", planos: ["M1"], km_abertura: 1, km_fechamento: null }, [])).toBeNull();
+  });
+  test("plano do veículo conta esta O.S. como executada", () => {
+    const linhas = planoDoVeiculo([M1, M2, ZF], VA, [], { planos: ["M1"], km: 25300, data: "2026-11-13" });
+    expect(linhas.map((l) => l.codigo)).toEqual(["M1", "M2"]);
+    expect(linhas[0]).toMatchObject({ nestaOs: true, proximoKm: 50300 });
+    expect(linhas[1]).toMatchObject({ nestaOs: false, proximoKm: 75000 });
+  });
+  test("nova O.S. copia os mesmos itens da O.S. que agendou; plano sem agendamento usa o modelo", () => {
+    const planos = [{ codigo: "M1", ordem: 1, itens: [{ codigo: "1", descricao: "Modelo M1", acao: "trocar" }] }, { codigo: "M2", ordem: 2, itens: [{ codigo: "1", descricao: "Modelo M2", acao: "trocar" }] }];
+    const ag = [{ id: "a", veiculo_id: "v", planos: ["M1"], created_at: "2026-11-13", itens: itensDaProxima(itensOs, ["M1"]) }];
+    const r = itensNovaPreventiva(["M1", "M2"], planos, ag);
+    expect(r.itens.map((i) => i.descricao)).toEqual(["Trocar óleo", "Trocar filtro de ar", "Modelo M2", "Trocar palheta"]);
+    expect(r.origens).toHaveLength(1);
+    expect(itensNovaPreventiva(["M1"], planos, ag, false).itens.map((i) => i.descricao)).toEqual(["Trocar óleo", "Trocar filtro de ar"]);
+  });
+});

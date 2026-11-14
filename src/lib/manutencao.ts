@@ -269,3 +269,99 @@ export const CAUSAS_CORRETIVA: Record<string, string> = {
 };
 
 export const PRIORIDADE_LABEL: Record<string, string> = { baixa: "Baixa", normal: "Normal", alta: "Alta", urgente: "Urgente (veículo parado)" };
+
+// ---------------------------------------------------------------------------------------------
+// Plano do veículo e próxima preventiva na própria O.S. (acima das assinaturas)
+
+/** Item do checklist copiado de uma O.S. para a próxima preventiva. */
+export type ItemCopia = { plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string };
+
+/**
+ * Itens que a próxima preventiva repete: os mesmos itens desta O.S. dos planos que voltam
+ * e os incluídos à mão; itens excluídos da O.S. não voltam, planos de uma única vez também não.
+ */
+export function itensDaProxima(itens: ItemCopia[], agendados: string[]): ItemCopia[] {
+  if (!agendados.length) return [];
+  return [...itens]
+    .filter((i) => i.plano_codigo == null || agendados.includes(i.plano_codigo))
+    .sort((a, b) => a.ordem - b.ordem)
+    .map(({ plano_codigo, ordem, codigo, descricao, acao }) => ({ plano_codigo, ordem, codigo, descricao, acao }));
+}
+
+export type ProximaDaOs = {
+  /** "agendada" = gravada no sistema na conclusão; "prevista" = O.S. ainda aberta (vale o hodômetro informado). */
+  situacao: "agendada" | "prevista";
+  agendamentos: Agendamento[];
+  itens: ItemCopia[];
+};
+
+type OsParaProxima = {
+  tipo: string; status: string; planos: string[]; proximas?: Agendamento[] | null;
+  km_abertura: number | null; km_fechamento: number | null; concluida_em?: string | null;
+};
+
+/** Próxima preventiva de uma O.S.: a agendada na conclusão ou, com a O.S. aberta, a previsão pelo km informado e pela data de hoje. */
+export function proximaPreventivaDaOs(
+  planos: Plano[], v: VeiculoManut, historico: OsHistorico[], os: OsParaProxima, itens: ItemCopia[],
+  opts: { km?: number | null; hoje?: string } = {},
+): ProximaDaOs | null {
+  if (os.tipo !== "preventiva" || os.status === "cancelada") return null;
+  if (os.status === "concluida" && os.proximas) {
+    return { situacao: "agendada", agendamentos: os.proximas, itens: itensDaProxima(itens, os.proximas.map((a) => a.codigo)) };
+  }
+  const km = Math.max(opts.km ?? 0, os.km_fechamento ?? 0, os.km_abertura ?? 0, 0);
+  const data = (os.status === "concluida" && os.concluida_em ? os.concluida_em : opts.hoje ?? new Date().toISOString()).slice(0, 10);
+  const ag = agendarProximas(planos, v, historico, { planos: os.planos, km_fechamento: km, concluida_em: data });
+  return { situacao: "prevista", agendamentos: ag, itens: itensDaProxima(itens, ag.map((a) => a.codigo)) };
+}
+
+export type LinhaPlanoVeiculo = Previsao & { nome: string; intervalo: string; nestaOs: boolean };
+
+/** Plano de manutenção do veículo depois desta O.S.: todos os planos que se aplicam a ele, contando esta O.S. como executada. */
+export function planoDoVeiculo(
+  planos: Plano[], v: VeiculoManut, historico: OsHistorico[], os: { planos: string[]; km: number; data: string } | null,
+): LinhaPlanoVeiculo[] {
+  const hist = os ? [...historico, { status: "concluida", km_fechamento: os.km, concluida_em: os.data, planos: os.planos }] : historico;
+  const veic = os ? { ...v, km_atual: Math.max(v.km_atual, os.km) } : v;
+  const hoje = os?.data.slice(0, 10);
+  return planos.filter((p) => planoAplica(p, veic)).map((p) => ({
+    ...preverPlano(p, veic, hist, TOLERANCIA_PADRAO_KM, hoje),
+    nome: textoNorauto(p.nome), intervalo: intervaloLabel(p), nestaOs: !!os?.planos.includes(p.codigo),
+  }));
+}
+
+/** Próxima preventiva gravada no sistema na conclusão de uma O.S. (cópia dos itens dela). */
+export type PreventivaAgendada = { id: string; veiculo_id: string; planos: string[]; itens: ItemCopia[]; created_at: string; origem_numero?: number | null };
+
+type PlanoComItens = { codigo: string; ordem: number; itens: { codigo: string | null; descricao: string; acao: string }[] };
+
+/**
+ * Itens da nova O.S. preventiva: para cada plano escolhido, os mesmos itens da última O.S. que o agendou;
+ * plano sem agendamento (ou sem itens copiados) usa o modelo do plano. Os itens incluídos à mão na O.S.
+ * anterior voltam quando `extras` (sem repetir descrição).
+ */
+export function itensNovaPreventiva(sel: string[], planos: PlanoComItens[], agendadas: PreventivaAgendada[], extras = true) {
+  const recentes = [...agendadas].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const usadas: PreventivaAgendada[] = [];
+  const itens: ItemCopia[] = [];
+  for (const p of planos.filter((x) => sel.includes(x.codigo))) {
+    const ag = recentes.find((a) => a.planos.includes(p.codigo) && a.itens.some((i) => i.plano_codigo === p.codigo));
+    const fonte = ag
+      ? [...ag.itens].filter((i) => i.plano_codigo === p.codigo).sort((a, b) => a.ordem - b.ordem).map((i) => ({ codigo: i.codigo, descricao: i.descricao, acao: i.acao }))
+      : p.itens;
+    if (ag && !usadas.includes(ag)) usadas.push(ag);
+    fonte.forEach((i, idx) => itens.push({ plano_codigo: p.codigo, ordem: p.ordem * 1000 + idx, codigo: i.codigo, descricao: i.descricao, acao: i.acao }));
+  }
+  const avulsos: ItemCopia[] = [];
+  const vistos = new Set<string>();
+  for (const ag of usadas) {
+    for (const i of [...ag.itens].filter((x) => x.plano_codigo == null).sort((a, b) => a.ordem - b.ordem)) {
+      const k = i.descricao.trim().toLowerCase();
+      if (vistos.has(k)) continue;
+      vistos.add(k);
+      avulsos.push(i);
+    }
+  }
+  if (extras) avulsos.forEach((i, idx) => itens.push({ plano_codigo: null, ordem: 900000 + idx, codigo: i.codigo ?? `A${idx + 1}`, descricao: i.descricao, acao: i.acao }));
+  return { itens, origens: usadas, extras: avulsos.length };
+}
