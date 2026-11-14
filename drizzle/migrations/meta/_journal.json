@@ -309,6 +309,13 @@
       "when": 1794614933445,
       "tag": "0043_veiculo_qr_tag",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1794617392639,
+      "tag": "0044_manut_preventivas_agendadas",
+      "breakpoints": true
     }
   ]
 }

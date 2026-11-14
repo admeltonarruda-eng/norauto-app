@@ -4549,6 +4549,79 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_preventivas_agendadas: {
+        Row: {
+          created_at: string
+          fornecedor: string | null
+          fornecedor_telefone: string | null
+          id: string
+          itens: Json
+          os_gerada_id: string | null
+          os_origem_id: string
+          planos: string[]
+          proxima_data: string | null
+          proximas: Json
+          proximo_km: number | null
+          status: string
+          updated_at: string
+          veiculo_id: string
+        }
+        Insert: {
+          created_at?: string
+          fornecedor?: string | null
+          fornecedor_telefone?: string | null
+          id?: string
+          itens?: Json
+          os_gerada_id?: string | null
+          os_origem_id: string
+          planos: string[]
+          proxima_data?: string | null
+          proximas: Json
+          proximo_km?: number | null
+          status?: string
+          updated_at?: string
+          veiculo_id: string
+        }
+        Update: {
+          created_at?: string
+          fornecedor?: string | null
+          fornecedor_telefone?: string | null
+          id?: string
+          itens?: Json
+          os_gerada_id?: string | null
+          os_origem_id?: string
+          planos?: string[]
+          proxima_data?: string | null
+          proximas?: Json
+          proximo_km?: number | null
+          status?: string
+          updated_at?: string
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_preventivas_agendadas_os_gerada_id_fkey"
+            columns: ["os_gerada_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_preventivas_agendadas_os_origem_id_fkey"
+            columns: ["os_origem_id"]
+            isOneToOne: true
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_preventivas_agendadas_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_solicitacao_historico: {
         Row: {
           acao: string

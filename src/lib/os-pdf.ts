@@ -1,6 +1,7 @@
 // PDF da O.S. completa (gerado no navegador): dados da O.S., checklist, mapa de cotação, ordem de compra
 // (peças e serviços), fotos de antes e depois e assinaturas. Orçamentos em PDF entram como anexo depois (pdf-anexos).
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem, type ItemOrcamento } from "./os-compra";
+import { SITUACAO_LABEL, agendamentoLabel, fmtData, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs } from "./manutencao";
 
 export type ImagemPdf = { dataUrl: string; w: number; h: number };
 export type DadosPdfOs = {
@@ -28,6 +29,8 @@ export type DadosPdfOs = {
   rotulos: { tipo: string; status: string; causa?: string | null; prioridade?: string | null };
   /** Assinaturas eletrônicas feitas pelo link (mecânico executor e responsável Norauto). */
   assinaturas?: { papel: "mecanico" | "responsavel"; nome: string; documento: string | null; assinado_em: string; png: string | null; codigo: string; ip: string | null }[];
+  /** Plano de manutenção do veículo e próxima preventiva (mesmos itens desta O.S.), impressos acima das assinaturas. */
+  proxima?: (ProximaDaOs & { linhas: LinhaPlanoVeiculo[] }) | null;
 };
 
 const NAVY: [number, number, number] = [37, 38, 122];
@@ -224,8 +227,34 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
       { direita: [5], larguras: { 0: 62, 4: 36, 5: 62, 6: 50 } });
   }
 
+  // Plano de manutenção do veículo e próxima preventiva (acima das assinaturas)
+  let secao = d.historico?.length ? 7 : 6;
+  if (d.proxima) {
+    titulo(`${secao++}. Plano de manutenção do veículo e próxima preventiva${d.proxima.situacao === "agendada" ? " — agendada no sistema" : " — previsão (agenda ao concluir a O.S.)"}`);
+    const desta = d.proxima.linhas.filter((l) => l.nestaOs);
+    const outros = d.proxima.linhas.filter((l) => !l.nestaOs);
+    if (desta.length) {
+      tabela(["Plano", "Intervalo", "Próxima por km", "Próxima por data", "Situação"],
+        desta.map((l) => [`${l.codigo} ${l.nome}${l.nestaOs ? " (nesta O.S.)" : ""}`, l.intervalo, km(l.proximoKm), fmtData(l.proximaData), SITUACAO_LABEL[l.situacao]]),
+        { larguras: { 2: 70, 3: 70, 4: 56 } });
+    } else y += 8;
+    if (outros.length) {
+      const alerta = outros.filter((l) => l.situacao === "vencido" || l.situacao === "proximo");
+      paragrafo(`Demais planos do veículo: ${outros.length}${alerta.length ? ` — vencidos ou próximos: ${alerta.slice(0, 8).map((l) => `${l.codigo} (${km(l.proximoKm)}${l.proximaData ? ` / ${fmtData(l.proximaData)}` : ""})`).join(", ")}${alerta.length > 8 ? ` e mais ${alerta.length - 8}` : ""}` : ", todos em dia"}. Detalhes na Agenda de preventivas.`, 7.5);
+    }
+    paragrafo(d.proxima.agendamentos.length
+      ? `Próxima preventiva: ${d.proxima.agendamentos.map((a) => `${a.codigo} ${textoNorauto(a.nome)} — ${agendamentoLabel(a)}`).join("; ")}. Vale o que ocorrer primeiro: quilometragem ou data.`
+      : "Os planos desta O.S. não se repetem (execução única).");
+    if (d.proxima.itens.length) {
+      garantir(60);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(20);
+      doc.text(`Itens da próxima preventiva — os mesmos da O.S. nº ${d.os.numero} (${d.proxima.itens.length})`, M, y); y += 2;
+      tabela(["Plano", "Item", "Descrição"], d.proxima.itens.map((i) => [i.plano_codigo ?? "Adicional", i.codigo ?? "", textoNorauto(i.descricao)]), { larguras: { 0: 60, 1: 34 } });
+    }
+  }
+
   // Encerramento e assinaturas
-  titulo(`${d.historico?.length ? 7 : 6}. Encerramento`); y += 8;
+  titulo(`${secao}. Encerramento`); y += 8;
   campos([["Mecânico executor", d.os.mecanico ?? "—"], ["Líder de oficina", d.os.lider ?? "—"], ["Km encerramento", km(d.os.km_fechamento)]]);
   if (d.os.observacoes) paragrafo(`Observações: ${d.os.observacoes}`);
   const assinMec = d.assinaturas?.find((a) => a.papel === "mecanico");

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Check, FileDown, FileSpreadsheet, Layers, List, Loader2, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
+import { Check, FileDown, FileSpreadsheet, Layers, List, Loader2, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
@@ -25,7 +25,8 @@ import { OsCompra, useAnexosOs } from "@/components/manutencao/OsCompra";
 import { gerarPdfOsCompleta } from "@/components/manutencao/os-pdf-completa";
 import { OsAssinaturas, useAssinaturasOs } from "@/components/manutencao/OsAssinaturas";
 import { assinaturaAtual, codigoAssinatura } from "@/lib/os-assinatura";
-import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, textoNorauto } from "@/lib/manutencao";
+import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, planoDoVeiculo, proximaPreventivaDaOs, textoNorauto } from "@/lib/manutencao";
+import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
 import { normTag, TAG_MAX } from "@/lib/tag-cliente";
 
 export const Route = createFileRoute("/_app/manutencao/os")({
@@ -194,6 +195,13 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const contrato = (contratos.data ?? []).find((c) => c.id === (os.contract_id ?? veiculo?.contract_id));
   const lista = itens.data ?? [];
   const feitos = lista.filter((i) => i.feito).length;
+  // Plano do veículo e próxima preventiva (mesmos itens desta O.S.), mostrados acima das assinaturas e no PDF.
+  const historicoVeiculo = ordens.filter((o) => o.veiculo_id === os.veiculo_id && o.id !== os.id);
+  const proxima = veiculo ? proximaPreventivaDaOs(planos, veiculo, historicoVeiculo, os, lista, { km: Number(f.km) || null }) : null;
+  const kmBase = Math.max(Number(f.km) || 0, os.km_fechamento ?? 0, os.km_abertura ?? 0);
+  const linhasPlano = veiculo && proxima
+    ? planoDoVeiculo(planos, veiculo, historicoVeiculo, { planos: os.planos, km: kmBase, data: (os.concluida_em ?? new Date().toISOString()).slice(0, 10) }, proxima.agendamentos)
+    : [];
 
   const marcar = async (i: ItemOs, feito: boolean) => {
     const { error } = await supabase.from("manut_os_itens").update({ feito }).eq("id", i.id);
@@ -225,7 +233,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     if (veiculo && normTag(f.tag) && !normTag(veiculo.tag_cliente)) await supabase.from("manut_veiculos").update({ tag_cliente: normTag(f.tag) }).eq("id", veiculo.id);
     void aprender([{ tipo: "mecanico", nome: f.mecanico }, { tipo: "lider", nome: f.lider }]);
     if (proximas?.length) {
-      toast.success("O.S. concluída. Próxima preventiva agendada.", {
+      toast.success(`O.S. concluída. Próxima preventiva agendada${proxima?.itens.length ? ` com os mesmos ${proxima.itens.length} itens` : ""}.`, {
         description: proximas.map((a) => `${a.codigo}: ${agendamentoLabel(a)}`).join(" · "), duration: 10000,
       });
     } else toast.success(novo === "concluida" ? "O.S. concluída e hodômetro atualizado." : novo === "cancelada" ? "O.S. cancelada." : "Salvo.");
@@ -250,6 +258,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         assinaturas: (["mecanico", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
           papel: a!.papel as "mecanico" | "responsavel", nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
           png: a!.assinatura_png, codigo: codigoAssinatura(a!.conteudo_hash), ip: a!.ip })),
+        proxima: proxima ? { ...proxima, linhas: linhasPlano } : null,
       }, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], anexos.historico.data ?? []);
       const url = URL.createObjectURL(r.blob);
       const a = document.createElement("a"); a.href = url; a.download = `OS-${os.numero}-${veiculo?.placa ?? ""}.pdf`; a.click();
@@ -354,15 +363,6 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
             </div>
           )}
         </div>
-        {os.tipo === "preventiva" && fechada && os.proximas && (
-          <div className="rounded-md border border-primary/40 bg-primary/5 p-3 text-sm">
-            <div className="mb-1 flex items-center gap-1 font-semibold"><CalendarClock className="h-4 w-4 text-primary" />Próxima preventiva agendada</div>
-            {os.proximas.length ? (
-              <ul className="space-y-0.5">{os.proximas.map((a) => <li key={a.codigo}><b>{a.codigo}</b> {textoNorauto(a.nome)} — {agendamentoLabel(a)}</li>)}</ul>
-            ) : <p className="text-muted-foreground">Os planos desta O.S. não se repetem (execução única).</p>}
-            <p className="mt-1 text-xs text-muted-foreground">Vale o que ocorrer primeiro: quilometragem ou data.</p>
-          </div>
-        )}
         <OsCompra os={os} fechada={fechada} />
         <div className="grid grid-cols-3 gap-3">
           <div><Label>Hodômetro no encerramento</Label><Input type="number" disabled={fechada} value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
@@ -373,6 +373,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           <div><Label>TAG do cliente</Label><Input disabled={fechada} maxLength={TAG_MAX} value={f.tag} placeholder="Identificação no cliente" onChange={(e) => setF({ ...f, tag: e.target.value.toUpperCase() })} /></div>
           <div className="col-span-3"><Label>Observações</Label><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
         </div>
+        <ProximaPreventivaOs linhas={linhasPlano} proxima={proxima} numeroOs={os.numero} />
         <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "" }} />
         {os.concluida_em && <p className="text-xs text-muted-foreground">Concluída em {new Date(os.concluida_em).toLocaleString("pt-BR")}.</p>}
         <div className="flex flex-wrap justify-end gap-2 print:hidden">

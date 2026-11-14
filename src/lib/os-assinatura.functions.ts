@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { conteudoAssinado, situacaoAssinatura, type PapelAssinatura } from "@/lib/os-assinatura";
 import { gruposOrdemCompra, type ItemOrcamento } from "@/lib/os-compra";
+import { planoDoVeiculo, proximaPreventivaDaOs, type Agendamento, type Plano, type VeiculoManut } from "@/lib/manutencao";
 
 const TOKEN = z.string().regex(/^[a-f0-9]{64}$/);
 
@@ -18,12 +19,12 @@ async function carregar(token: string) {
     .select("id,os_id,papel,nome,expira_em,assinado_em,assinado_nome,revogado_em,conteudo_hash").eq("token", token).maybeSingle();
   if (!a) return null;
   const { data: os } = await db.from("manut_os")
-    .select("id,numero,tipo,status,planos,categoria,causa,prioridade,descricao,observacoes,aberta_em,concluida_em,data_agendada,km_abertura,km_fechamento,mecanico,lider,fornecedor,fornecedor_telefone,tag_cliente,oc_numero,oc_emitida_em,orcamento_justificativa,oc_desconto,oc_frete,veiculo_id,contract_id")
+    .select("id,numero,tipo,status,planos,categoria,causa,prioridade,descricao,observacoes,aberta_em,concluida_em,data_agendada,km_abertura,km_fechamento,mecanico,lider,fornecedor,fornecedor_telefone,tag_cliente,oc_numero,oc_emitida_em,orcamento_justificativa,oc_desconto,oc_frete,veiculo_id,contract_id,proximas")
     .eq("id", a.os_id).maybeSingle();
   if (!os) return null;
   const [{ data: v }, { data: itens }, { data: compra }, { data: orcs }, { data: fotos }, { data: c }] = await Promise.all([
-    db.from("manut_veiculos").select("placa,modelo,tag_cliente").eq("id", os.veiculo_id).maybeSingle(),
-    db.from("manut_os_itens").select("plano_codigo,ordem,codigo,descricao,feito").eq("os_id", os.id).order("ordem"),
+    db.from("manut_veiculos").select("placa,modelo,tag_cliente,km_inicial,km_atual,zero_km,cambio,acessibilidade,padrao_cattani,data_entrada,intervalo_meses").eq("id", os.veiculo_id).maybeSingle(),
+    db.from("manut_os_itens").select("plano_codigo,ordem,codigo,descricao,acao,feito").eq("os_id", os.id).order("ordem"),
     db.from("manut_os_compra_itens").select("id,orcamento_id,tipo,codigo,descricao,quantidade,unidade,valor_unitario,ordem").eq("os_id", os.id).order("ordem"),
     db.from("manut_os_orcamentos")
       .select("id,fornecedor,cnpj,telefone,numero,data_orcamento,prazo_dias,valor_pecas,valor_servicos,valor_desconto,valor_frete,valor_total,escolhido,itens,itens_aprovados,oc_numero,oc_desconto,oc_frete,arquivo_path,arquivo_nome,created_at")
@@ -34,6 +35,28 @@ async function carregar(token: string) {
   const raiz = String(c?.cnpj ?? "").replace(/\D/g, "").slice(0, 8);
   const { data: logo } = raiz.length === 8 ? await db.from("cliente_logos").select("logo_url").eq("cnpj_raiz", raiz).maybeSingle() : { data: null };
   return { db, a, os, v, itens: itens ?? [], compra: compra ?? [], orcs: orcs ?? [], fotos: fotos ?? [], c, logo: logo?.logo_url ?? null };
+}
+
+/** Plano de manutenção do veículo e próxima preventiva (mesmos itens desta O.S.) — a mesma regra da tela e do PDF. */
+async function planoEProxima(r: NonNullable<Awaited<ReturnType<typeof carregar>>>) {
+  const { db, os, v } = r;
+  if (os.tipo !== "preventiva" || os.status === "cancelada" || !v) return null;
+  const [{ data: planos }, { data: hist }] = await Promise.all([
+    db.from("manut_planos").select("codigo,nome,intervalo_km,intervalo_meses,intervalo_dias,unica_vez,condicao,abre_junto_com,ativo,ordem").order("ordem"),
+    db.from("manut_os").select("km_fechamento,concluida_em,planos,status").eq("veiculo_id", os.veiculo_id).eq("status", "concluida").neq("id", os.id),
+  ]);
+  const ps = (planos ?? []) as unknown as Plano[];
+  const veic: VeiculoManut = {
+    km_inicial: Number(v.km_inicial ?? 0), km_atual: Number(v.km_atual ?? 0), zero_km: !!v.zero_km, cambio: (v.cambio ?? "outro") as VeiculoManut["cambio"],
+    acessibilidade: !!v.acessibilidade, padrao_cattani: !!v.padrao_cattani, data_entrada: v.data_entrada ?? null, intervalo_meses: v.intervalo_meses ?? null,
+  };
+  const historico = (hist ?? []).map((h) => ({ ...h, planos: h.planos ?? [] }));
+  const itens = r.itens.map((i) => ({ plano_codigo: i.plano_codigo, ordem: i.ordem, codigo: i.codigo, descricao: i.descricao, acao: i.acao }));
+  const proxima = proximaPreventivaDaOs(ps, veic, historico, { ...os, planos: os.planos ?? [], proximas: (os.proximas as unknown as Agendamento[] | null) ?? null }, itens);
+  if (!proxima) return null;
+  const kmBase = Math.max(os.km_fechamento ?? 0, os.km_abertura ?? 0);
+  const linhas = planoDoVeiculo(ps, veic, historico, { planos: os.planos ?? [], km: kmBase, data: (os.concluida_em ?? new Date().toISOString()).slice(0, 10) }, proxima.agendamentos);
+  return { proxima, linhas };
 }
 
 /** Total da(s) ordem(ns) de compra, pela mesma regra do PDF oficial (peças + serviços − descontos + fretes). */
@@ -61,7 +84,9 @@ export const dadosAssinaturaOs = createServerFn({ method: "POST" })
       for (const u of assinadas ?? []) if (u.path && u.signedUrl) urls.set(u.path, u.signedUrl);
     }
     const n = (x: unknown) => Number(x ?? 0) || 0;
+    const plano = await planoEProxima(r);
     return {
+      plano,
       encontrado: true as const,
       situacao: situacaoAssinatura(a),
       papel: a.papel as PapelAssinatura, nome: a.nome, expira_em: a.expira_em,
