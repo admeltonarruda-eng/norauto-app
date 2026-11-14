@@ -26,6 +26,7 @@ import { gerarPdfOsCompleta } from "@/components/manutencao/os-pdf-completa";
 import { OsAssinaturas, useAssinaturasOs } from "@/components/manutencao/OsAssinaturas";
 import { assinaturaAtual, codigoAssinatura } from "@/lib/os-assinatura";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, textoNorauto } from "@/lib/manutencao";
+import { normTag, TAG_MAX } from "@/lib/tag-cliente";
 
 export const Route = createFileRoute("/_app/manutencao/os")({
   component: Page,
