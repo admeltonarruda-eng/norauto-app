@@ -58,13 +58,14 @@ function Page() {
       <div className="flex justify-end"><Button onClick={() => setEditar("novo")}><Plus className="mr-1 h-4 w-4" />Novo veículo</Button></div>
       <Table>
         <TableHeader><TableRow>
-          <TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Filial</TableHead><TableHead>Cliente</TableHead><TableHead>Configuração</TableHead>
+          <TableHead>Placa</TableHead><TableHead>TAG cliente</TableHead><TableHead>Modelo</TableHead><TableHead>Filial</TableHead><TableHead>Cliente</TableHead><TableHead>Configuração</TableHead>
           <TableHead>Hodômetro</TableHead><TableHead>Atualizar km</TableHead><TableHead></TableHead>
         </TableRow></TableHeader>
         <TableBody>
           {(veiculos.data ?? []).map((v) => (
             <TableRow key={v.id}>
               <TableCell className="font-semibold">{v.placa}</TableCell>
+              <TableCell className="text-sm">{v.tag_cliente ?? <span className="text-muted-foreground">—</span>}</TableCell>
               <TableCell className="text-sm">{v.modelo ?? "—"}</TableCell>
               <TableCell className="text-sm">{nomeFilial.get(v.filial_id ?? "") ?? "—"}</TableCell>
               <TableCell className="text-sm">{nomeContrato.get(v.contract_id ?? "") ?? "—"}</TableCell>
@@ -81,7 +82,7 @@ function Page() {
               <TableCell className="whitespace-nowrap"><Button size="sm" variant="ghost" onClick={() => setEditar(v)}>Editar</Button><Button size="sm" variant="ghost" onClick={() => setHistorico(v)}>Histórico</Button>{v.ativo && <Button size="sm" variant="ghost" onClick={() => setTransferir(v)}>Transferir</Button>}</TableCell>
             </TableRow>
           ))}
-          {!veiculos.data?.length && <TableRow><TableCell colSpan={8} className="text-sm text-muted-foreground">Nenhum veículo cadastrado.</TableCell></TableRow>}
+          {!veiculos.data?.length && <TableRow><TableCell colSpan={9} className="text-sm text-muted-foreground">Nenhum veículo cadastrado.</TableCell></TableRow>}
         </TableBody>
       </Table>
       <TransferirDialog veiculo={transferir} onClose={() => setTransferir(null)} />

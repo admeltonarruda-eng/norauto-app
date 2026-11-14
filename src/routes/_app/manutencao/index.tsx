@@ -57,7 +57,7 @@ function Page() {
   const corretivasAbertas = emAberto.filter((o) => o.tipo === "corretiva").length;
   const q = busca.trim().toLowerCase();
   const vis = linhas.filter((l) => (filtro === "todos" || l.sit === filtro) &&
-    (!q || buscaTemPlaca(l.v.placa, q) || `${l.v.placa} ${l.v.modelo ?? ""} ${nomeContrato.get(l.v.contract_id ?? "") ?? ""}`.toLowerCase().includes(q)));
+    (!q || buscaTemPlaca(l.v.placa, q) || `${l.v.placa} ${l.v.tag_cliente ?? ""} ${l.v.modelo ?? ""} ${nomeContrato.get(l.v.contract_id ?? "") ?? ""}`.toLowerCase().includes(q)));
   const ordem = { vencido: 0, proximo: 1, em_dia: 2, concluido: 3 };
   vis.sort((a, b) => ordem[a.sit] - ordem[b.sit] || a.v.placa.localeCompare(b.v.placa));
 
@@ -78,7 +78,7 @@ function Page() {
           <div className="text-xs text-muted-foreground">{corretivasAbertas} corretiva(s)</div></div>
       </div>
       <Card className="p-4 space-y-3">
-        <Input placeholder="Buscar placa, modelo ou cliente" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-sm" />
+        <Input placeholder="Buscar placa, TAG, modelo ou cliente" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-sm" />
         {linhas.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum veículo cadastrado. Cadastre a frota na aba "Veículos e hodômetro" para ver os vencimentos.</p>
         ) : (
@@ -90,7 +90,7 @@ function Page() {
             <TableBody>
               {vis.map(({ v, prev, sit, sug, aberta, corretivas }) => (
                 <TableRow key={v.id}>
-                  <TableCell><div className="font-semibold">{v.placa}</div><div className="text-xs text-muted-foreground">{v.modelo}</div></TableCell>
+                  <TableCell><div className="font-semibold">{v.placa}</div>{v.tag_cliente && <div className="text-xs font-medium text-primary">TAG {v.tag_cliente}</div>}<div className="text-xs text-muted-foreground">{v.modelo}</div></TableCell>
                   <TableCell className="text-sm">{nomeContrato.get(v.contract_id ?? "") ?? "—"}</TableCell>
                   <TableCell className="text-sm">{fmtKm(v.km_atual)}{v.km_atualizado_em && <div className="text-xs text-muted-foreground">em {new Date(v.km_atualizado_em + "T12:00").toLocaleDateString("pt-BR")}</div>}</TableCell>
                   <TableCell>

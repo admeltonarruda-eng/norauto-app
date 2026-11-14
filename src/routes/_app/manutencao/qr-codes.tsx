@@ -47,6 +47,7 @@ function Etiqueta({ v }: { v: VeiculoRow }) {
       <div className="mb-2 flex flex-col items-center gap-1">
         <img src={logoNorauto.url} alt="Norauto" className="h-7 w-auto" />
         <div className="font-display text-2xl font-black tracking-wider">{v.placa}</div>
+        {v.tag_cliente && <div className="text-xs font-bold tracking-wide">TAG {v.tag_cliente}</div>}
       </div>
       <div className="grid grid-cols-1 gap-2 text-center">
         {[{ src: a, t: "ABASTECIMENTO", d: "3 fotos: bomba, hodômetro e cupom" }, { src: m, t: "MANUTENÇÃO", d: "Pedir conserto ou revisão" }].map((q) => (
@@ -65,11 +66,11 @@ function Etiqueta({ v }: { v: VeiculoRow }) {
 function Page() {
   const veiculos = useVeiculos();
   const [busca, setBusca] = useState("");
-  const lista = useMemo(() => (veiculos.data ?? []).filter((v) => v.ativo && (!busca || buscaTemPlaca(v.placa, busca) || `${v.placa} ${v.modelo ?? ""}`.toLowerCase().includes(busca.toLowerCase()))), [veiculos.data, busca]);
+  const lista = useMemo(() => (veiculos.data ?? []).filter((v) => v.ativo && (!busca || buscaTemPlaca(v.placa, busca) || `${v.placa} ${v.tag_cliente ?? ""} ${v.modelo ?? ""}`.toLowerCase().includes(busca.toLowerCase()))), [veiculos.data, busca]);
   return (
     <div className="space-y-3">
       <Card className="flex flex-wrap items-center gap-2 p-3 print:hidden">
-        <Input className="w-64" placeholder="Filtrar placa ou modelo" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <Input className="w-64" placeholder="Filtrar placa, TAG ou modelo" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <span className="text-sm text-muted-foreground">{lista.length} veículo(s)</span>
         <Button className="ml-auto" onClick={() => window.print()} disabled={!lista.length}><Printer className="mr-1 h-4 w-4" />Imprimir etiquetas</Button>
         <p className="w-full text-xs text-muted-foreground">Cada etiqueta é estreita, com os 2 QR codes um embaixo do outro para não criar ponto cego no veículo: abastecimento (o motorista lança com 3 fotos) e manutenção (o pedido cai na Esteira). O motorista entra com o próprio usuário, criado em Matriz e filiais › Logins com o perfil Motorista.</p>

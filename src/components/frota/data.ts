@@ -5,7 +5,7 @@ export type VeiculoFrota = {
   id: string; placa: string; modelo: string | null; tipo: string | null; contract_id: string | null; filial_id: string | null;
   km_atual: number; km_atualizado_em: string | null; ativo: boolean; observacoes: string | null;
   valor_compra: number | null; valor_fipe: number | null; data_compra: string | null;
-  montadora?: string | null; ano_modelo?: string | null; chassi?: string | null; renavam?: string | null;
+  montadora?: string | null; ano_modelo?: string | null; chassi?: string | null; renavam?: string | null; tag_cliente?: string | null;
 };
 
 const PAGE = 1000;
@@ -24,7 +24,7 @@ export function useFrotaVeiculos() {
   return useQuery({
     queryKey: ["frota-veiculos"],
     queryFn: () => todas<VeiculoFrota>((a, b) => supabase.from("manut_veiculos")
-      .select("id,placa,modelo,tipo,contract_id,filial_id,km_atual,km_atualizado_em,ativo,observacoes,valor_compra,valor_fipe,data_compra,montadora,ano_modelo,chassi,renavam")
+      .select("id,placa,modelo,tipo,contract_id,filial_id,km_atual,km_atualizado_em,ativo,observacoes,valor_compra,valor_fipe,data_compra,montadora,ano_modelo,chassi,renavam,tag_cliente")
       .order("placa").range(a, b)),
   });
 }

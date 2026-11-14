@@ -17,11 +17,12 @@ import { linkFoto } from "@/lib/foto-evidencia";
 import { AbrirOsDialog, usePlanos, useVeiculos, type OrigemSolicitacao, type VeiculoRow } from "@/components/manutencao/shared";
 import { colunas, diasNaEtapa, exigeMotivoMover, ordemNovaEtapa, type Etapa } from "@/lib/qr-frota";
 import { buscaTemPlaca } from "@/lib/placa";
+import { buscaTemTag } from "@/lib/tag-cliente";
 
 type Sol = {
   id: string; numero: number; placa: string; categoria: string; descricao: string; km: number | null; foto: string | null; etapa_id: string;
   prioridade: string; data_agendada: string | null; oficina: string | null; responsavel: string | null; solicitante_nome: string | null;
-  created_at: string; updated_at: string; concluida_em: string | null; veiculo_id?: string; os_id?: string | null;
+  created_at: string; updated_at: string; concluida_em: string | null; veiculo_id?: string; os_id?: string | null; tag_cliente?: string | null;
 };
 const PRIORIDADES = [{ k: "baixa", l: "Baixa" }, { k: "normal", l: "Normal" }, { k: "alta", l: "Alta" }, { k: "urgente", l: "Urgente (veículo parado)" }];
 const dataBR = (d: string) => new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString("pt-BR");
@@ -36,12 +37,15 @@ export function Esteira() {
   const { isAnyRole } = useAuth();
   const podeEtapas = isAnyRole(["admin", "gestor", "gerente_geral"]);
   const etapas = useEtapas();
+  const frota = useVeiculos();
+  const tagVeic = useMemo(() => new Map((frota.data ?? []).map((v) => [v.id, v.tag_cliente ?? null])), [frota.data]);
+  const tagDe = (s: Sol) => s.tag_cliente ?? (s.veiculo_id ? tagVeic.get(s.veiculo_id) : null) ?? null;
   const sols = useQuery({
     queryKey: KEY,
     queryFn: async () => {
       const desde = new Date(Date.now() - 30 * 864e5).toISOString();
       const { data, error } = await supabase.from("manut_solicitacoes")
-        .select("id,numero,placa,categoria,descricao,km,foto,etapa_id,prioridade,data_agendada,oficina,responsavel,solicitante_nome,created_at,updated_at,concluida_em")
+        .select("id,numero,placa,veiculo_id,tag_cliente,categoria,descricao,km,foto,etapa_id,prioridade,data_agendada,oficina,responsavel,solicitante_nome,created_at,updated_at,concluida_em")
         .or(`concluida_em.is.null,concluida_em.gte.${desde}`).order("created_at").limit(1000);
       if (error) throw error;
       return (data ?? []) as Sol[];
@@ -55,7 +59,7 @@ export function Esteira() {
   const [arrastando, setArrastando] = useState<string | null>(null);
   const cols = colunas(etapas.data ?? []);
   const porId = new Map((etapas.data ?? []).map((e) => [e.id, e]));
-  const filtradas = (sols.data ?? []).filter((s) => !busca || buscaTemPlaca(s.placa, busca) || `${s.placa} ${s.numero} ${s.descricao} ${s.categoria}`.toLowerCase().includes(busca.toLowerCase()));
+  const filtradas = (sols.data ?? []).filter((s) => !busca || buscaTemPlaca(s.placa, busca) || buscaTemTag(tagDe(s), busca) || `${s.placa} ${s.numero} ${s.descricao} ${s.categoria}`.toLowerCase().includes(busca.toLowerCase()));
   // Seleção só vale para cartões ainda visíveis (busca/atualização podem escondê-los).
   const selecionados = filtradas.filter((s) => sel.has(s.id));
 
@@ -107,7 +111,7 @@ export function Esteira() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Input className="w-64" placeholder="Buscar placa, nº ou problema" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <Input className="w-64" placeholder="Buscar placa, TAG, nº ou problema" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <span className="text-sm text-muted-foreground">{filtradas.filter((s) => !s.concluida_em).length} em aberto · marque vários cartões e arraste qualquer um deles para mover todos de uma vez</span>
         {podeEtapas && <Button size="sm" variant="outline" className="ml-auto" onClick={() => setGerirEtapas(true)}><Settings2 className="mr-1 h-4 w-4" />Etapas</Button>}
       </div>
@@ -152,6 +156,7 @@ export function Esteira() {
                         <span className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                           <Checkbox aria-label={`Selecionar nº ${s.numero} ${s.placa}`} checked={marcado} onCheckedChange={() => alternar(s.id)} />
                           <span className="font-display text-sm font-bold">{s.placa}</span>
+                          {tagDe(s) && <Badge variant="outline" className="px-1 py-0 text-[10px]">TAG {tagDe(s)}</Badge>}
                         </span>
                         <span className="text-muted-foreground">nº {s.numero}</span>
                       </div>

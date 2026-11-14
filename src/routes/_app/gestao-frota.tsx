@@ -25,6 +25,7 @@ import { CLASSE_LABEL, classeDe, clienteDe, situacaoDe, sugestoesFrota } from "@
 import { alertasFrotaPrevista, economiaVeiculo, receitaPorVeiculo } from "@/lib/frota-economia";
 import { brl, hojeISO, num, useAbastecimentos, useFrotaPrevista, useFrotaVeiculos, useMensalContratos, type VeiculoFrota } from "@/components/frota/data";
 import { buscaTemPlaca } from "@/lib/placa";
+import { buscaTemTag } from "@/lib/tag-cliente";
 
 export const Route = createFileRoute("/_app/gestao-frota")({
   component: Page,
@@ -174,7 +175,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
   const b = busca.trim().toUpperCase();
   const lista = veiculos.filter((v) => (classe === "todos" || (classe === "ativos" ? v.ativo : classeDe(v) === classe))
     && (!b || buscaTemPlaca(v.placa, b) || (v.modelo ?? "").toUpperCase().includes(b) || (clienteDe(v) ?? "").toUpperCase().includes(b)
-      || (v.chassi ?? "").includes(b) || (!!v.renavam && b.length >= 4 && v.renavam.includes(b))));
+      || buscaTemTag(v.tag_cliente, b) || (v.chassi ?? "").includes(b) || (!!v.renavam && b.length >= 4 && v.renavam.includes(b))));
   const abrir = async (v: VeiculoFrota, acao: "editar" | "transferir") => {
     const { data } = await supabase.from("manut_veiculos").select("*").eq("id", v.id).single();
     if (!data) return;
@@ -184,7 +185,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1"><Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Buscar placa, modelo, cliente, chassi ou renavam" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+          <Input className="pl-8" placeholder="Buscar placa, TAG, modelo, cliente, chassi ou renavam" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
         <Select value={classe} onValueChange={setClasse}>
           <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -205,7 +206,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
           <TableBody>
             {lista.slice(0, 300).map((v) => (
               <TableRow key={v.id}>
-                <TableCell className="font-semibold">{v.placa}</TableCell>
+                <TableCell className="font-semibold">{v.placa}{v.tag_cliente && <div className="text-[10px] font-medium text-primary">TAG {v.tag_cliente}</div>}</TableCell>
                 <TableCell className="text-xs">{textoNorauto(v.modelo ?? "—")}{v.chassi && <div className="text-[10px] text-muted-foreground">Chassi {v.chassi}</div>}</TableCell>
                 <TableCell className="text-xs">{v.ano_modelo ?? "—"}</TableCell>
                 <TableCell><Badge variant="secondary">{CLASSE_LABEL[classeDe(v)]}</Badge></TableCell>
@@ -273,7 +274,7 @@ function Alocacao({ veiculos, contratos, prevista }: {
                 {p > 0 && <Badge variant={vs.length < p ? "destructive" : "secondary"}>previsto {p}</Badge>}
                 <Select value="" onValueChange={(id) => alocar(c.id, id)}>
                   <SelectTrigger className="h-8 w-48"><SelectValue placeholder="Alocar veículo livre" /></SelectTrigger>
-                  <SelectContent>{livres.map((v) => <SelectItem key={v.id} value={v.id}>{v.placa} · {textoNorauto(v.modelo ?? "").slice(0, 24)}</SelectItem>)}</SelectContent>
+                  <SelectContent>{livres.map((v) => <SelectItem key={v.id} value={v.id}>{v.placa}{v.tag_cliente ? ` · TAG ${v.tag_cliente}` : ""} · {textoNorauto(v.modelo ?? "").slice(0, 24)}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>
