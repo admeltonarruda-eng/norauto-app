@@ -6922,6 +6922,7 @@ export type Database = {
           km_atual: number
           modelo: string
           placa: string
+          tag_cliente: string
         }[]
       }
       veiculo_qr_ok: { Args: { _filial: string; _u: string }; Returns: boolean }

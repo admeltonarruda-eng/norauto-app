@@ -302,6 +302,13 @@
       "when": 1794614769357,
       "tag": "0042_tag_cliente_veiculo",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1794614933445,
+      "tag": "0043_veiculo_qr_tag",
+      "breakpoints": true
     }
   ]
 }
