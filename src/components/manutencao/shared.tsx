@@ -90,14 +90,15 @@ export function usePreventivasAgendadas() {
     queryKey: ["manut-os", "agendadas"],
     queryFn: async () => {
       const { data, error } = await supabase.from("manut_preventivas_agendadas")
-        .select("id,veiculo_id,planos,itens,created_at,proximo_km,proxima_data,origem:manut_os!manut_preventivas_agendadas_os_origem_id_fkey(numero)")
+        .select("id,veiculo_id,planos,itens,proximas,created_at,proximo_km,proxima_data,origem:manut_os!manut_preventivas_agendadas_os_origem_id_fkey(numero)")
         .eq("status", "agendada");
       if (error) throw error;
       return (data ?? []).map((r) => ({
         id: r.id, veiculo_id: r.veiculo_id, planos: r.planos, created_at: r.created_at, proximo_km: r.proximo_km, proxima_data: r.proxima_data,
         itens: (Array.isArray(r.itens) ? r.itens : []) as unknown as ItemCopia[],
+        proximas: (Array.isArray(r.proximas) ? r.proximas : []) as unknown as Agendamento[],
         origem_numero: (r.origem as { numero: number } | null)?.numero ?? null,
-      })) as (PreventivaAgendada & { proximo_km: number | null; proxima_data: string | null })[];
+      })) as (PreventivaAgendada & { proximas: Agendamento[]; proximo_km: number | null; proxima_data: string | null })[];
     },
   });
 }

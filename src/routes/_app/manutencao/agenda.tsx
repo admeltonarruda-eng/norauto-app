@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { AbrirOsDialog, SituacaoBadge, useOrdens, usePlanos, usePreventivasAgendadas, useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
-import { fmtData, fmtKm, intervaloLabel, preverVeiculo } from "@/lib/manutencao";
+import { fmtData, fmtKm, intervaloLabel, preverVeiculo, previsaoDeAgendamento } from "@/lib/manutencao";
 import { buscaTemPlaca } from "@/lib/placa";
 
 export const Route = createFileRoute("/_app/manutencao/agenda")({
@@ -45,9 +45,15 @@ function Page() {
     return (veiculos.data ?? []).filter((v) => v.ativo).flatMap((v) => {
       const hist = (ordens.data ?? []).filter((o) => o.veiculo_id === v.id);
       const aberta = hist.some((o) => o.tipo === "preventiva" && (o.status === "aberta" || o.status === "em_execucao"));
-      return preverVeiculo(ps, v, hist).filter((p) => p.situacao !== "concluido").map((p) => ({ v, p, plano: nome.get(p.codigo)!, aberta }));
+      const prev = preverVeiculo(ps, v, hist).filter((p) => p.situacao !== "concluido");
+      // Preventiva agendada numa O.S. com plano que não se aplica pelo cadastro (ex.: MA usada como revisão): entra pela data/km gravados.
+      const vistos = new Set(prev.map((p) => p.codigo));
+      const extras = (agendadas.data ?? []).filter((a) => a.veiculo_id === v.id).flatMap((a) => a.proximas)
+        .filter((a) => !vistos.has(a.codigo) && nome.has(a.codigo) && (vistos.add(a.codigo), true))
+        .map((a) => previsaoDeAgendamento(a, v.km_atual));
+      return [...prev, ...extras].map((p) => ({ v, p, plano: nome.get(p.codigo)!, aberta }));
     });
-  }, [veiculos.data, planos.data, ordens.data]);
+  }, [veiculos.data, planos.data, ordens.data, agendadas.data]);
 
   // Plano agendado na conclusão de uma O.S.: a próxima repete os mesmos itens dela.
   const agendadaDe = (veiculoId: string, codigo: string) => [...(agendadas.data ?? [])]
