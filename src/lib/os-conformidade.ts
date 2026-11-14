@@ -156,8 +156,8 @@ export type DadosConformidade = {
   aceite_parecer: string | null; aceite_obs: string | null;
   mecanico: string | null; lider: string | null;
   itens: { codigo: string | null; descricao: string; resultado?: string | null; medicao?: string | null }[];
-  orcamentosAprovados: { fornecedor: string; garantia_pecas_dias: number | null; garantia_servicos_dias: number | null; temOc: boolean }[];
-  fiscal: { fornecedor: string; nf_numero: string | null; nf_emissao: string | null; nf_valor: number | null; pagamento_condicao: string | null; pagamento_vencimento: string | null }[];
+  orcamentosAprovados: { id: string; fornecedor: string; garantia_pecas_dias: number | null; garantia_servicos_dias: number | null; temOc: boolean }[];
+  fiscal: { orcamento_id: string | null; nf_numero: string | null; nf_emissao: string | null; nf_valor: number | null; pagamento_condicao: string | null; pagamento_vencimento: string | null }[];
   pecas: { descricao: string; numero_serie: string | null; lote: string | null }[];
 };
 export function pendenciasConformidade(d: DadosConformidade): string[] {
@@ -175,7 +175,7 @@ export function pendenciasConformidade(d: DadosConformidade): string[] {
   if (semEv.length) p.push(`resultado e medição em ${semEv.length} item(ns) do checklist`);
   for (const o of d.orcamentosAprovados) {
     if (o.garantia_pecas_dias == null && o.garantia_servicos_dias == null) p.push(`garantia de ${o.fornecedor}`);
-    const f = d.fiscal.find((x) => x.fornecedor === o.fornecedor);
+    const f = d.fiscal.find((x) => x.orcamento_id === o.id);
     if (!f || !(f.nf_numero ?? "").trim() || !f.nf_emissao || f.nf_valor == null) p.push(`nota fiscal de ${o.fornecedor}`);
     if (!f || !(f.pagamento_condicao ?? "").trim() || !f.pagamento_vencimento) p.push(`condição e vencimento do pagamento de ${o.fornecedor}`);
   }
@@ -184,6 +184,7 @@ export function pendenciasConformidade(d: DadosConformidade): string[] {
   if (!d.aceite_parecer) p.push("parecer técnico de aceite");
   else if (d.aceite_parecer === "reprovado") p.push("serviço reprovado no aceite — refazer antes de concluir");
   else if (d.aceite_parecer === "aprovado_ressalva" && (d.aceite_obs ?? "").trim().length < 10) p.push("descrição da ressalva do aceite");
+  else if (d.aceite_parecer === "aprovado" && d.itens.some((i) => i.resultado === "nao_conforme")) p.push("item não conforme no checklist — aceite só com ressalva");
   return p;
 }
 

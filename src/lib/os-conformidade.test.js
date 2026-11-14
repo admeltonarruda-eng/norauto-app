@@ -6,8 +6,8 @@ const base = {
   autorizacao_por: null, autorizacao_em: null, temDocAutorizacao: false, limite_alcada: null, alcada_aprovado_por: null, totalAprovado: 844,
   aceite_parecer: "aprovado", aceite_obs: null, mecanico: "João", lider: "Pedro",
   itens: [{ codigo: "1.1", descricao: "Freio", resultado: "conforme", medicao: "pastilhas com 4 mm" }],
-  orcamentosAprovados: [{ fornecedor: "Costa", garantia_pecas_dias: 90, garantia_servicos_dias: 90, temOc: true }],
-  fiscal: [{ fornecedor: "Costa", nf_numero: "1234", nf_emissao: "2026-11-10", nf_valor: 844, pagamento_condicao: "28 dias", pagamento_vencimento: "2026-12-08" }],
+  orcamentosAprovados: [{ id: "o1", fornecedor: "Costa", garantia_pecas_dias: 90, garantia_servicos_dias: 90, temOc: true }],
+  fiscal: [{ orcamento_id: "o1", nf_numero: "1234", nf_emissao: "2026-11-10", nf_valor: 844, pagamento_condicao: "28 dias", pagamento_vencimento: "2026-12-08" }],
   pecas: [{ descricao: "Pastilha", numero_serie: null, lote: "L2026" }],
 };
 
@@ -30,11 +30,11 @@ describe("conformidade da O.S.", () => {
     expect(pendenciasConformidade({ ...base, limite_alcada: 500 })).toContain("aprovação de alçada (valor acima do limite)");
   });
   test("fornecedor aprovado precisa de NF, pagamento e garantia declarada", () => {
-    const p = pendenciasConformidade({ ...base, fiscal: [], orcamentosAprovados: [{ fornecedor: "Costa", garantia_pecas_dias: null, garantia_servicos_dias: null, temOc: true }] });
+    const p = pendenciasConformidade({ ...base, fiscal: [], orcamentosAprovados: [{ id: "o1", fornecedor: "Costa", garantia_pecas_dias: null, garantia_servicos_dias: null, temOc: true }] });
     expect(p).toContain("garantia de Costa");
     expect(p).toContain("nota fiscal de Costa");
     expect(p).toContain("condição e vencimento do pagamento de Costa");
-    expect(pendenciasConformidade({ ...base, orcamentosAprovados: [{ fornecedor: "Costa", garantia_pecas_dias: 0, garantia_servicos_dias: null, temOc: true }] })).toEqual([]);
+    expect(pendenciasConformidade({ ...base, orcamentosAprovados: [{ id: "o1", fornecedor: "Costa", garantia_pecas_dias: 0, garantia_servicos_dias: null, temOc: true }] })).toEqual([]);
   });
   test("peça sem série nem lote fica pendente", () => {
     expect(pendenciasConformidade({ ...base, pecas: [{ descricao: "Filtro", numero_serie: " ", lote: null }] })).toContain("nº de série ou lote em 1 peça(s)");
@@ -42,6 +42,11 @@ describe("conformidade da O.S.", () => {
   test("aceite reprovado bloqueia e ressalva precisa de descrição", () => {
     expect(pendenciasConformidade({ ...base, aceite_parecer: "reprovado" })).toContain("serviço reprovado no aceite — refazer antes de concluir");
     expect(pendenciasConformidade({ ...base, aceite_parecer: "aprovado_ressalva", aceite_obs: "curto" })).toContain("descrição da ressalva do aceite");
+  });
+  test("item não conforme impede aceite sem restrição", () => {
+    const itens = [{ codigo: "1", descricao: "Freio", resultado: "nao_conforme", medicao: "disco abaixo do mínimo" }];
+    expect(pendenciasConformidade({ ...base, itens })).toContain("item não conforme no checklist — aceite só com ressalva");
+    expect(pendenciasConformidade({ ...base, itens, aceite_parecer: "aprovado_ressalva", aceite_obs: "trocar disco na próxima parada" })).toEqual([]);
   });
   test("mecânico e líder obrigatórios", () => {
     expect(pendenciasConformidade({ ...base, mecanico: "", lider: null })).toEqual(["mecânico executor", "líder de oficina"]);
