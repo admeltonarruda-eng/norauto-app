@@ -16,6 +16,7 @@ describe("permissões", () => {
     expect(moduloDoCaminho("/medicoes/emails")).toBe("medicoes_emails");
     expect(moduloDoCaminho("/medicoes/processo")).toBe("medicoes");
     expect(moduloDoCaminho("/painel-manutencao")).toBe("manutencao");
+    expect(moduloDoCaminho("/custos-manutencao")).toBe("manutencao");
     expect(moduloDoCaminho("/receita")).toBe("dashboard");
   });
 });

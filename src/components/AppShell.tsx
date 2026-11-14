@@ -98,6 +98,7 @@ const NAV: NavGroup[] = [
     label: "Controle de manutenção",
     items: [
       { to: "/painel-manutencao", label: "Painel de manutenção", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/custos-manutencao", label: "Custos por contrato", icon: Receipt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/gestao-frota", label: "Gestão da frota", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/manutencao", label: "Manutenção da frota", icon: Cog, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/frota", label: "Frota e vida útil de peças", icon: Wrench, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
@@ -149,6 +150,7 @@ const TITLES: Record<string, string> = {
   "/frota": "Frota e vida útil de peças",
   "/manutencao": "Manutenção da frota",
   "/painel-manutencao": "Painel de manutenção e custos",
+  "/custos-manutencao": "Custos de manutenção por contrato",
   "/relatorios": "Relatórios executivos",
   "/gestao-frota": "Gestão da frota",
   "/pneus": "Gestão de pneus",
