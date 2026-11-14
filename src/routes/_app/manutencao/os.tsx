@@ -233,7 +233,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     if (veiculo && normTag(f.tag) && !normTag(veiculo.tag_cliente)) await supabase.from("manut_veiculos").update({ tag_cliente: normTag(f.tag) }).eq("id", veiculo.id);
     void aprender([{ tipo: "mecanico", nome: f.mecanico }, { tipo: "lider", nome: f.lider }]);
     if (proximas?.length) {
-      toast.success("O.S. concluída. Próxima preventiva agendada.", {
+      toast.success(`O.S. concluída. Próxima preventiva agendada${proxima?.itens.length ? ` com os mesmos ${proxima.itens.length} itens` : ""}.`, {
         description: proximas.map((a) => `${a.codigo}: ${agendamentoLabel(a)}`).join(" · "), duration: 10000,
       });
     } else toast.success(novo === "concluida" ? "O.S. concluída e hodômetro atualizado." : novo === "cancelada" ? "O.S. cancelada." : "Salvo.");
