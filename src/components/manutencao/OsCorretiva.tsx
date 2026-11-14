@@ -280,7 +280,7 @@ function ChecklistDialog({ os, momento, atual, entrada, kmSugerido, responsavelS
                       <span className="min-w-0 flex-1 text-sm">{i.descricao}</span>
                       <div className="flex gap-1" role="radiogroup" aria-label={i.descricao}>
                         {(["ok", "avaria", "na"] as EstadoItem[]).map((e) => (
-                          <button key={e} type="button" role="radio" aria-checked={i.estado === e} onClick={() => set(i.codigo, { estado: e })}
+                          <button key={e} type="button" role="radio" aria-checked={i.estado === e} onClick={() => set(i.codigo, { estado: e, obs: e === "avaria" ? i.obs : null })}
                             className={cn("rounded-md border px-2 py-0.5 text-xs", i.estado === e ? ESTADO_CLS[e] : "bg-background text-muted-foreground")}>{ESTADO_LABEL[e]}</button>
                         ))}
                       </div>

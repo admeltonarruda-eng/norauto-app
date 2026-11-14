@@ -259,6 +259,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   if (laudo) {
     // Relatório técnico: peça a peça — avaria, causa, decisão, justificativa, valor e fotos de antes e depois.
     const pecas = d.itens.filter((i) => i.tipo === "peca");
+    garantir(ch + 140);
     titulo(`${sec()}. Relatório técnico de avarias (${pecas.length} peça${pecas.length === 1 ? "" : "s"})`); y += 10;
     if (!pecas.length) paragrafo("Nenhuma peça na ordem de compra.");
     pecas.forEach((p, idx) => {
@@ -312,7 +313,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     campos([["Hodômetro", km(cor.saida.km)], ["Combustível", cor.saida.combustivel ?? "—"], ["Responsável", cor.saida.responsavel ?? "—"], ["Realizado em", dh(cor.saida.realizado_em)]], 4);
     const res: Record<string, string> = { corrigido: "Corrigido", nova_avaria: "AVARIA NOVA", mantida: "Continua", ok: "OK" };
     tabela(["Item", "Entrada", "Saída", "Resultado", "Observação na saída"], compararChecklists(cor.entrada, cor.saida).map((c) => [
-      c.descricao, c.entrada ? ESTADO_LABEL[c.entrada] : "—", c.saida ? ESTADO_LABEL[c.saida] : "—", res[c.resultado], cor.saida!.itens.find((i) => i.codigo === c.codigo)?.obs ?? ""]),
+      c.descricao, c.entrada ? ESTADO_LABEL[c.entrada] : "—", c.saida ? ESTADO_LABEL[c.saida] : "—", res[c.resultado], c.saida === "avaria" ? cor.saida!.itens.find((i) => i.codigo === c.codigo)?.obs ?? "" : ""]),
       { larguras: { 0: 150, 1: 60, 2: 60, 3: 62 } });
     if (cor.saida.observacoes) paragrafo(`Observações: ${cor.saida.observacoes}`, 8);
   }
