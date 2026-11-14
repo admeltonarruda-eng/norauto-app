@@ -261,13 +261,13 @@ function ChecklistDialog({ os, momento, atual, entrada, kmSugerido, responsavelS
   const grupos = [...new Set(CHECKLIST_VEICULO.map((i) => i.grupo))];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>{momento === "entrada" ? "Checklist de entrada" : "Checklist de saída"} — O.S. {os.numero}</DialogTitle>
           <DialogDescription>{momento === "entrada" ? "Estado do veículo ao chegar. Descreva toda avaria ou falta encontrada." : "Estado na liberação. Vem preenchido com a entrada — atualize o que mudou."}</DialogDescription></DialogHeader>
         <div className="grid gap-2 sm:grid-cols-3">
-          <div><Label>Hodômetro</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
+          <div><Label htmlFor="ck-km">Hodômetro</Label><Input id="ck-km" type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
           <div><Label>Combustível</Label><Select value={comb} onValueChange={setComb}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{NIVEIS_COMBUSTIVEL.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent></Select></div>
-          <div><Label>Responsável pelo checklist</Label><Input value={resp} onChange={(e) => setResp(e.target.value)} /></div>
+          <div><Label htmlFor="ck-resp">Responsável pelo checklist</Label><Input id="ck-resp" value={resp} onChange={(e) => setResp(e.target.value)} /></div>
         </div>
         <div className="space-y-3">
           {grupos.map((g) => (
