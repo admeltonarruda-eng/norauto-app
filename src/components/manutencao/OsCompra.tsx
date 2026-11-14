@@ -726,27 +726,39 @@ function FotosAntesDepois({ os, itens, fotos, fechada, onChange }: { os: OsRef; 
         </div>
       )}
       {faltando.length > 0 && <p className="text-xs text-muted-foreground">Peças sem foto completa: {faltando.map((p) => `${p.descricao} (${[!p.antes && "antes", !p.depois && "depois"].filter(Boolean).join(" e ")})`).join(" · ")}</p>}
-      {grupos.map((g) => (
-        <div key={g} className="rounded-md border p-2">
-          <div className="mb-1 text-xs font-semibold">{nome(g)}</div>
-          <div className="grid grid-cols-2 gap-2">
-            {(["antes", "depois"] as const).map((m) => (
-              <div key={m}>
-                <div className={`text-[11px] font-bold uppercase ${m === "antes" ? "text-destructive" : "text-primary"}`}>{m}</div>
-                <div className="flex flex-wrap gap-2">
-                  {fotos.filter((f) => (f.compra_item_id ?? "geral") === g && f.momento === m).map((f) => (
-                    <figure key={f.id} className="relative w-32">
-                      {urls.data?.get(f.arquivo_path) ? <a href={urls.data.get(f.arquivo_path) ?? undefined} target="_blank" rel="noopener noreferrer"><img src={urls.data.get(f.arquivo_path) ?? undefined} alt={f.legenda ?? `Foto ${m}`} className="h-24 w-32 rounded object-cover" /></a> : <div className="h-24 w-32 animate-pulse rounded bg-muted" />}
-                      {f.legenda && <figcaption className="line-clamp-2 text-[10px] text-muted-foreground">{f.legenda}</figcaption>}
-                      {!fechada && <Button size="icon" variant="secondary" className="absolute right-1 top-1 h-6 w-6 print:hidden" onClick={() => remover(f)}><Trash2 className="h-3 w-3" /></Button>}
-                    </figure>
-                  ))}
+      {grupos.map((g) => {
+        const doGrupo = (m: "antes" | "depois") => fotos.filter((f) => (f.compra_item_id ?? "geral") === g && f.momento === m);
+        const antes = doGrupo("antes"), depois = doGrupo("depois");
+        const pares = Array.from({ length: Math.max(antes.length, depois.length) }, (_, i) => [antes[i], depois[i]] as const);
+        const quadro = (f: FotoRow | undefined, m: "antes" | "depois") => (
+          <figure className="relative min-w-0">
+            {!f ? (
+              <div className="flex aspect-[4/3] w-full items-center justify-center rounded-md border border-dashed bg-muted/40 text-xs text-muted-foreground">Sem foto {m === "antes" ? "do antes" : "do depois"}</div>
+            ) : urls.data?.get(f.arquivo_path) ? (
+              <a href={urls.data.get(f.arquivo_path) ?? undefined} target="_blank" rel="noopener noreferrer" className="block">
+                <img src={urls.data.get(f.arquivo_path) ?? undefined} alt={f.legenda ?? `Foto ${m}`} className="aspect-[4/3] w-full rounded-md border bg-muted object-contain" />
+              </a>
+            ) : <div className="aspect-[4/3] w-full animate-pulse rounded-md bg-muted" />}
+            {f?.legenda && <figcaption className="mt-1 line-clamp-2 text-xs text-muted-foreground">{f.legenda}</figcaption>}
+            {f && !fechada && <Button size="icon" variant="secondary" className="absolute right-2 top-2 h-7 w-7 print:hidden" title="Excluir foto" onClick={() => remover(f)}><Trash2 className="h-3.5 w-3.5" /></Button>}
+          </figure>
+        );
+        return (
+          <div key={g} className="break-inside-avoid rounded-md border p-3" style={{ pageBreakInside: "avoid" }}>
+            <div className="mb-2 text-sm font-semibold">{nome(g)}</div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="text-xs font-bold uppercase text-destructive">Antes</div>
+              <div className="text-xs font-bold uppercase text-primary">Depois</div>
+              {pares.map(([a, d], i) => (
+                <div key={a?.id ?? d?.id ?? i} className="contents">
+                  {quadro(a, "antes")}
+                  {quadro(d, "depois")}
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </section>
   );
 }
