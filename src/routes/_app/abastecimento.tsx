@@ -423,7 +423,7 @@ function PostoDialog({ tipo, onClose }: { tipo: "interno" | "externo" | null; on
   );
 }
 
-function LancarAbastecimento({ posto, turnoId, veiculos, precoPadrao }: { posto: Posto; turnoId?: string; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean }[]; precoPadrao?: number | null }) {
+function LancarAbastecimento({ posto, turnoId, veiculos, precoPadrao }: { posto: Posto; turnoId?: string; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean; tag_cliente?: string | null }[]; precoPadrao?: number | null }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ placa: "", litros: "", km: "", valor: "", motorista: "", data: hojeISO() });
   const lancar = async () => {
@@ -463,7 +463,7 @@ function LancarAbastecimento({ posto, turnoId, veiculos, precoPadrao }: { posto:
   );
 }
 
-function PostoInterno({ posto, turnos, abast, veiculos }: { posto: Posto; turnos: Turno[]; abast: { turno_id: string | null; litros: number; valor_total: number; data: string }[]; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean }[] }) {
+function PostoInterno({ posto, turnos, abast, veiculos }: { posto: Posto; turnos: Turno[]; abast: { turno_id: string | null; litros: number; valor_total: number; data: string }[]; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean; tag_cliente?: string | null }[] }) {
   const qc = useQueryClient();
   const hoje = hojeISO();
   const turnoHoje = turnos.find((t) => t.data === hoje);
@@ -587,7 +587,7 @@ function useFaturasPostos() {
   } });
 }
 
-function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: string; abast: { data: string; litros: number; valor_total: number; combustivel: string | null }[]; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean; filial_id: string | null }[] }) {
+function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: string; abast: { data: string; litros: number; valor_total: number; combustivel: string | null }[]; veiculos: { id: string; placa: string; km_atual: number; ativo: boolean; filial_id: string | null; tag_cliente?: string | null }[] }) {
   const qc = useQueryClient();
   const { ativa, trocar } = useFilial();
   const tipo = posto.periodicidade_fechamento ?? "mensal";
