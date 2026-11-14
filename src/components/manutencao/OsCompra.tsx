@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { readBmFile } from "@/lib/bm-file-reader";
+import { orcamentoIncompleto } from "@/lib/os-conformidade";
 import { prepararFoto } from "@/lib/foto-evidencia";
 import { lerOrcamentoOs } from "@/lib/orcamento-os.functions";
 import {
@@ -208,7 +209,8 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
             <TableBody>
               {orcs.map((o) => (
                 <TableRow key={o.id} className={o.escolhido ? "bg-primary/5" : undefined}>
-                  <TableCell className="text-sm"><div className="font-medium">{o.fornecedor}</div><div className="text-xs text-muted-foreground">{[o.cnpj, o.telefone].filter(Boolean).join(" · ")}</div></TableCell>
+                  <TableCell className="text-sm"><div className="font-medium">{o.fornecedor}</div><div className="text-xs text-muted-foreground">{[o.cnpj, o.telefone].filter(Boolean).join(" · ")}</div>
+                    {orcamentoIncompleto(o).length > 0 && <div className="mt-0.5 flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3 w-3" />Falta: {orcamentoIncompleto(o).join(", ")}</div>}</TableCell>
                   <TableCell className="text-xs">{o.numero ?? "—"}<div className="text-muted-foreground">{dataBr(o.data_orcamento)}</div></TableCell>
                   <TableCell className="text-xs">{o.prazo_dias != null ? `${o.prazo_dias} dia(s)` : "—"}</TableCell>
                   <TableCell className="text-right text-sm">{brl(o.valor_pecas)}</TableCell>
@@ -243,6 +245,7 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
         {!fechada && orcs.length > 0 && (
           <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
             {!sit.podeEscolher && <span className="text-xs text-muted-foreground">Mínimo de {MIN_ORCAMENTOS} orçamentos para montar a ordem de compra.</span>}
+            {sit.podeEscolher && orcs.some((o) => orcamentoIncompleto(o).length) && <span className="text-xs text-destructive">Complete nº, CNPJ, telefone e data de todos os orçamentos do mapa para aprovar.</span>}
             <Button size="sm" disabled={!sit.podeEscolher} onClick={() => setMontar(selecaoAtual(orcs))}>
               <ListChecks className="mr-1 h-4 w-4" />{aprovados.length ? "Alterar seleção da ordem de compra" : "Montar ordem de compra (completo ou parcial)"}
             </Button>
@@ -318,6 +321,9 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
             <div><Label htmlFor="orc-10">Valor serviços</Label><Input id="orc-10" inputMode="decimal" value={r.valor_servicos} onChange={(e) => setR({ ...r, valor_servicos: e.target.value })} /></div>
           </>}
         </div>
+        {orcamentoIncompleto({ numero: r.numero, cnpj: r.cnpj, telefone: r.telefone, data_orcamento: r.data_orcamento || null }).length > 0 && (
+          <p className="flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3 w-3" />Para entrar no mapa de cotação aprovado falta: {orcamentoIncompleto({ numero: r.numero, cnpj: r.cnpj, telefone: r.telefone, data_orcamento: r.data_orcamento || null }).join(", ")}.</p>
+        )}
         <div className="space-y-1">
           <div className="flex items-center justify-between"><Label>Peças e serviços</Label>
             <Button size="sm" variant="outline" onClick={() => setR({ ...r, itens: [...r.itens, { tipo: "peca", codigo: null, descricao: "", quantidade: 1, unidade: "UN", valor_unitario: 0 }] })}><Plus className="mr-1 h-4 w-4" />Item</Button></div>
@@ -404,6 +410,8 @@ function MontarOcDialog({ os, orcs, inicial, onClose }: { os: OsRef; orcs: Orcam
   const gravar = async (selecao: SelecaoOrcamentos) => {
     const erro = validarSelecao(orcs, selecao, just);
     if (erro) return toast.error(erro);
+    const incompletos = Object.keys(selecao).length ? orcs.filter((o) => orcamentoIncompleto(o).length) : [];
+    if (incompletos.length) return toast.error("Mapa de cotação incompleto — complete antes de aprovar.", { description: incompletos.map((o) => `${o.fornecedor}: ${orcamentoIncompleto(o).join(", ")}`).join(" · "), duration: 10000 });
     const lista = Object.entries(selecao).map(([orcamento_id, itens]) => ({ orcamento_id, itens }));
     if (!lista.length && !confirm("Retirar a aprovação de todos os orçamentos? As linhas copiadas deles saem da ordem de compra (fica registrado no histórico).")) return;
     setSalvando(true);
@@ -507,10 +515,10 @@ type AtualizarItem = (id: string, p: { tipo?: TipoItemCompra; codigo?: string | 
 function TabelaItensOc({ itens, fechada, atualizar, remover }: { itens: CompraItemRow[]; fechada: boolean; atualizar: AtualizarItem; remover: (id: string) => void }) {
   return (
     <Table>
-      <TableHeader><TableRow><TableHead className="w-24">Tipo</TableHead><TableHead className="w-24">Código</TableHead><TableHead>Descrição</TableHead><TableHead className="w-20">Qtd</TableHead><TableHead className="w-16">Un</TableHead><TableHead className="w-28">Valor unit.</TableHead><TableHead className="w-24 text-right">Total</TableHead>{!fechada && <TableHead className="w-10" />}</TableRow></TableHeader>
+      <TableHeader><TableRow><TableHead className="w-24">Tipo</TableHead><TableHead className="w-24">Código</TableHead><TableHead>Descrição</TableHead><TableHead className="w-20">Qtd</TableHead><TableHead className="w-16">Un</TableHead><TableHead className="w-28">Valor unit.</TableHead><TableHead className="w-24 text-right">Total</TableHead><TableHead className="w-28">Nº série</TableHead><TableHead className="w-24">Lote</TableHead>{!fechada && <TableHead className="w-10" />}</TableRow></TableHeader>
       <TableBody>
         {itens.map((i) => fechada ? (
-          <TableRow key={i.id}><TableCell className="text-xs">{i.tipo === "peca" ? "Peça" : "Serviço"}</TableCell><TableCell className="text-xs">{i.codigo}</TableCell><TableCell className="text-sm">{i.descricao}</TableCell><TableCell className="text-sm">{i.quantidade}</TableCell><TableCell className="text-xs">{i.unidade}</TableCell><TableCell className="text-sm">{brl(i.valor_unitario)}</TableCell><TableCell className="text-right text-sm">{brl(totalItem(i))}</TableCell></TableRow>
+          <TableRow key={i.id}><TableCell className="text-xs">{i.tipo === "peca" ? "Peça" : "Serviço"}</TableCell><TableCell className="text-xs">{i.codigo}</TableCell><TableCell className="text-sm">{i.descricao}</TableCell><TableCell className="text-sm">{i.quantidade}</TableCell><TableCell className="text-xs">{i.unidade}</TableCell><TableCell className="text-sm">{brl(i.valor_unitario)}</TableCell><TableCell className="text-right text-sm">{brl(totalItem(i))}</TableCell><TableCell className="text-xs">{i.tipo === "peca" ? i.numero_serie ?? "—" : ""}</TableCell><TableCell className="text-xs">{i.tipo === "peca" ? i.lote ?? "—" : ""}</TableCell></TableRow>
         ) : (
           <TableRow key={`${i.id}-${i.quantidade}-${i.valor_unitario}-${i.tipo}`}>
             <TableCell><Select value={i.tipo} onValueChange={(v) => atualizar(i.id, { tipo: v as TipoItemCompra })}><SelectTrigger className="h-8"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="peca">Peça</SelectItem><SelectItem value="servico">Serviço</SelectItem></SelectContent></Select></TableCell>
@@ -520,10 +528,12 @@ function TabelaItensOc({ itens, fechada, atualizar, remover }: { itens: CompraIt
             <TableCell><Input className="h-8" defaultValue={i.unidade ?? ""} onBlur={(e) => e.target.value !== (i.unidade ?? "") && atualizar(i.id, { unidade: e.target.value.toUpperCase() || "UN" })} /></TableCell>
             <TableCell><Input className="h-8" type="number" min={0} step="0.01" defaultValue={i.valor_unitario} onBlur={(e) => Number(e.target.value) >= 0 && Number(e.target.value) !== i.valor_unitario && atualizar(i.id, { valor_unitario: Number(e.target.value) })} /></TableCell>
             <TableCell className="text-right text-sm">{brl(totalItem(i))}</TableCell>
+            <TableCell>{i.tipo === "peca" && <Input className={`h-8 ${!(i.numero_serie ?? "").trim() && !(i.lote ?? "").trim() ? "border-destructive/60" : ""}`} aria-label={`Nº de série de ${i.descricao}`} placeholder="Série" defaultValue={i.numero_serie ?? ""} onBlur={(e) => e.target.value.trim() !== (i.numero_serie ?? "") && atualizar(i.id, { numero_serie: e.target.value.trim() || null })} />}</TableCell>
+            <TableCell>{i.tipo === "peca" && <Input className="h-8" aria-label={`Lote de ${i.descricao}`} placeholder="Lote" defaultValue={i.lote ?? ""} onBlur={(e) => e.target.value.trim() !== (i.lote ?? "") && atualizar(i.id, { lote: e.target.value.trim() || null })} />}</TableCell>
             <TableCell><Button size="icon" variant="ghost" title="Excluir linha" onClick={() => remover(i.id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
           </TableRow>
         ))}
-        {!itens.length && <TableRow><TableCell colSpan={fechada ? 7 : 8} className="text-sm text-muted-foreground">Sem peças ou serviços.</TableCell></TableRow>}
+        {!itens.length && <TableRow><TableCell colSpan={fechada ? 9 : 10} className="text-sm text-muted-foreground">Sem peças ou serviços.</TableCell></TableRow>}
       </TableBody>
     </Table>
   );
