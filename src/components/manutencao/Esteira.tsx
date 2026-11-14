@@ -21,7 +21,7 @@ import { buscaTemPlaca } from "@/lib/placa";
 type Sol = {
   id: string; numero: number; placa: string; categoria: string; descricao: string; km: number | null; foto: string | null; etapa_id: string;
   prioridade: string; data_agendada: string | null; oficina: string | null; responsavel: string | null; solicitante_nome: string | null;
-  created_at: string; updated_at: string; concluida_em: string | null; veiculo_id?: string; os_id?: string | null;
+  created_at: string; updated_at: string; concluida_em: string | null; veiculo_id?: string; os_id?: string | null; tag_cliente?: string | null;
 };
 const PRIORIDADES = [{ k: "baixa", l: "Baixa" }, { k: "normal", l: "Normal" }, { k: "alta", l: "Alta" }, { k: "urgente", l: "Urgente (veículo parado)" }];
 const dataBR = (d: string) => new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString("pt-BR");
@@ -41,7 +41,7 @@ export function Esteira() {
     queryFn: async () => {
       const desde = new Date(Date.now() - 30 * 864e5).toISOString();
       const { data, error } = await supabase.from("manut_solicitacoes")
-        .select("id,numero,placa,categoria,descricao,km,foto,etapa_id,prioridade,data_agendada,oficina,responsavel,solicitante_nome,created_at,updated_at,concluida_em")
+        .select("id,numero,placa,veiculo_id,tag_cliente,categoria,descricao,km,foto,etapa_id,prioridade,data_agendada,oficina,responsavel,solicitante_nome,created_at,updated_at,concluida_em")
         .or(`concluida_em.is.null,concluida_em.gte.${desde}`).order("created_at").limit(1000);
       if (error) throw error;
       return (data ?? []) as Sol[];
