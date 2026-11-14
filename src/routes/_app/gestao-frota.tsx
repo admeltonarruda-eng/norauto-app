@@ -274,7 +274,7 @@ function Alocacao({ veiculos, contratos, prevista }: {
                 {p > 0 && <Badge variant={vs.length < p ? "destructive" : "secondary"}>previsto {p}</Badge>}
                 <Select value="" onValueChange={(id) => alocar(c.id, id)}>
                   <SelectTrigger className="h-8 w-48"><SelectValue placeholder="Alocar veículo livre" /></SelectTrigger>
-                  <SelectContent>{livres.map((v) => <SelectItem key={v.id} value={v.id}>{v.placa} · {textoNorauto(v.modelo ?? "").slice(0, 24)}</SelectItem>)}</SelectContent>
+                  <SelectContent>{livres.map((v) => <SelectItem key={v.id} value={v.id}>{v.placa}{v.tag_cliente ? ` · TAG ${v.tag_cliente}` : ""} · {textoNorauto(v.modelo ?? "").slice(0, 24)}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>

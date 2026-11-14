@@ -18,7 +18,7 @@ type P = {
   id: string; numero_fogo: string; marca: string | null; medida: string | null; sulco_atual: number; status: string;
   veiculo_id: string | null; posicao: string | null; km_montagem: number | null; km_acumulado: number; filial_id: string | null;
 };
-type V = { id: string; placa: string; modelo?: string | null; km_atual: number; filial_id: string | null };
+type V = { id: string; placa: string; modelo?: string | null; tag_cliente?: string | null; km_atual: number; filial_id: string | null };
 
 const TIPOS: Record<string, string> = {
   montagem: "Montagem", desmontagem: "Desmontagem", rodizio: "Rodízio", inspecao: "Inspeção", calibragem: "Calibragem",
@@ -86,7 +86,7 @@ export function Montagem({ lista, veiculos, onServico, onAlinhar }: {
       <Card className="grid gap-3 p-3 md:grid-cols-3">
         <div><Label>Veículo</Label>
           <Select value={vid} onValueChange={(x) => { setVid(x); setLayoutId(""); setOrigem(null); }}><SelectTrigger><SelectValue placeholder="Escolha a placa" /></SelectTrigger>
-            <SelectContent>{veiculos.map((x) => <SelectItem key={x.id} value={x.id}>{x.placa}{x.modelo ? ` — ${x.modelo}` : ""}</SelectItem>)}</SelectContent></Select></div>
+            <SelectContent>{veiculos.map((x) => <SelectItem key={x.id} value={x.id}>{x.placa}{x.tag_cliente ? ` · TAG ${x.tag_cliente}` : ""}{x.modelo ? ` — ${x.modelo}` : ""}</SelectItem>)}</SelectContent></Select></div>
         <div><Label>Configuração de eixos</Label>
           <Select value={layout.id} onValueChange={setLayoutId} disabled={!vid}><SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>{LAYOUTS.map((l) => <SelectItem key={l.id} value={l.id}>{l.nome}</SelectItem>)}</SelectContent></Select></div>

@@ -577,7 +577,7 @@ const ACOES: Record<string, { label: string; quando: string[] }> = {
 };
 
 function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
-  pneu: Pneu | null; onClose: () => void; veiculos: { id: string; placa: string; km_atual: number; filial_id: string | null }[]; montadosNoVeiculo: Map<string, Pneu[]>;
+  pneu: Pneu | null; onClose: () => void; veiculos: { id: string; placa: string; km_atual: number; filial_id: string | null; tag_cliente?: string | null }[]; montadosNoVeiculo: Map<string, Pneu[]>;
 }) {
   const qc = useQueryClient();
   const { permitidas } = useFilial();
@@ -667,7 +667,7 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
           {acao === "montagem" && (
             <div><Label>Veículo</Label>
               <Select value={veiculo} onValueChange={setVeiculo}><SelectTrigger><SelectValue placeholder="Placa" /></SelectTrigger>
-                <SelectContent>{veiculos.map((v) => <SelectItem key={v.id} value={v.id}>{v.placa}</SelectItem>)}</SelectContent></Select></div>
+                <SelectContent>{veiculos.map((v) => <SelectItem key={v.id} value={v.id}>{v.placa}{v.tag_cliente ? ` · TAG ${v.tag_cliente}` : ""}</SelectItem>)}</SelectContent></Select></div>
           )}
           {(acao === "montagem" || acao === "rodizio") && (
             <div><Label>Posição</Label>
