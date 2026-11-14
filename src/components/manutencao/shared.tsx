@@ -16,6 +16,7 @@ import { useContratos } from "@/components/sgg/shared";
 import { useFilial } from "@/hooks/use-filial";
 import { cn } from "@/lib/utils";
 import { normChassi, normRenavam } from "@/lib/relatorio-locacao";
+import { normTag, rotuloVeiculo, tagsRepetidas, TAG_MAX } from "@/lib/tag-cliente";
 import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, PRIORIDADE_LABEL, SITUACAO_LABEL, intervaloLabel, textoNorauto, type Agendamento, type Plano, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
 
 export const PODE_VER = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
@@ -26,6 +27,7 @@ export type VeiculoRow = VeiculoManut & {
   id: string; placa: string; modelo: string | null; tipo: string | null; contract_id: string | null; filial_id: string | null;
   km_atualizado_em: string | null; ativo: boolean; observacoes: string | null; data_entrada: string | null;
   montadora?: string | null; ano_modelo?: string | null; chassi?: string | null; renavam?: string | null; cor?: string | null;
+  tag_cliente?: string | null;
   proprietario?: string | null; seguradora?: string | null; locacao_cliente_nome?: string | null; locacao_contrato?: string | null;
   locacao_contrato_comercial?: string | null; locacao_tipo_contrato?: string | null; locacao_inicio?: string | null; locacao_termino?: string | null;
 };
@@ -36,6 +38,8 @@ export type OsRow = {
   fornecedor?: string | null; fornecedor_telefone?: string | null; data_agendada?: string | null;
   /** Contrato do veículo quando a O.S. foi aberta (gravado pelo banco). */
   contract_id?: string | null;
+  /** TAG do cliente do veículo na abertura (gravada pelo banco; editável enquanto aberta). */
+  tag_cliente?: string | null;
   /** Ordem de compra emitida ao escolher o orçamento (3 ou mais orçamentos). */
   oc_numero?: string | null; oc_emitida_em?: string | null; orcamento_justificativa?: string | null;
   /** Desconto e frete aprovados na ordem de compra (do orçamento escolhido). */
@@ -94,13 +98,14 @@ export const TIPO_OS: Record<string, string> = { preventiva: "Preventiva", corre
 export type TipoOs = "preventiva" | "corretiva";
 
 type VeicForm = { placa: string; modelo: string; tipo: string; contract_id: string; filial_id: string; km_inicial: string; km_atual: string; zero_km: boolean; cambio: string; acessibilidade: boolean; padrao_cattani: boolean; data_entrada: string; intervalo_meses: string;
-  montadora: string; ano_modelo: string; chassi: string; renavam: string; cor: string; proprietario: string; seguradora: string };
+  montadora: string; ano_modelo: string; chassi: string; renavam: string; cor: string; proprietario: string; seguradora: string; tag_cliente: string };
 
 export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: VeiculoRow | null; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
   const contratos = useContratos();
   const { permitidas } = useFilial();
   const filialPadraoId = permitidas[0]?.id ?? "";
+  const frota = useVeiculos();
   const [f, setF] = useState<VeicForm | null>(null);
   const [salvando, setSalvando] = useState(false);
   useEffect(() => {
@@ -116,10 +121,12 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
       intervalo_meses: veiculo?.intervalo_meses ? String(veiculo.intervalo_meses) : "nenhum",
       montadora: veiculo?.montadora ?? "", ano_modelo: veiculo?.ano_modelo ?? "", chassi: veiculo?.chassi ?? "", renavam: veiculo?.renavam ?? "",
       cor: veiculo?.cor ?? "", proprietario: veiculo?.proprietario ?? "", seguradora: veiculo?.seguradora ?? "",
+      tag_cliente: veiculo?.tag_cliente ?? "",
     });
   }, [open, veiculo, filialPadraoId]);
   if (!f) return null;
   const set = (p: Partial<VeicForm>) => setF({ ...f, ...p });
+  const repetidas = tagsRepetidas(f.tag_cliente, frota.data ?? [], veiculo?.id);
   const salvar = async () => {
     if (!f.placa.trim()) return toast.error("Informe a placa.");
     setSalvando(true);
@@ -134,6 +141,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
       montadora: f.montadora.trim() || null, ano_modelo: f.ano_modelo.trim() || null,
       chassi: f.chassi.trim() ? normChassi(f.chassi) : null, renavam: f.renavam.trim() ? normRenavam(f.renavam) : null,
       cor: f.cor.trim() || null, proprietario: f.proprietario.trim() || null, seguradora: f.seguradora.trim() || null,
+      tag_cliente: normTag(f.tag_cliente),
     };
     if (f.chassi.trim() && !payload.chassi) { setSalvando(false); return toast.error("Chassi inválido."); }
     if (f.renavam.trim() && !payload.renavam) { setSalvando(false); return toast.error("Renavam inválido: use 9 a 11 números."); }
@@ -155,6 +163,8 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
         <div className="grid grid-cols-2 gap-3">
           <div><Label>Placa</Label><Input value={f.placa} onChange={(e) => set({ placa: e.target.value })} /></div>
           <div><Label>Modelo</Label><Input value={f.modelo} onChange={(e) => set({ modelo: e.target.value })} placeholder="Ex.: VW 17.230 OD" /></div>
+          <div><Label>TAG do cliente</Label><Input value={f.tag_cliente} maxLength={TAG_MAX} placeholder="Ex.: FRT-045" onChange={(e) => set({ tag_cliente: e.target.value.toUpperCase() })} />
+            {repetidas.length > 0 && <p className="mt-1 text-xs text-destructive">TAG já usada em {repetidas.map((v) => v.placa).join(", ")}.</p>}</div>
           <div><Label>Tipo</Label><Input value={f.tipo} onChange={(e) => set({ tipo: e.target.value })} /></div>
           <div><Label>Câmbio</Label>
             <Select value={f.cambio} onValueChange={(v) => set({ cambio: v })}><SelectTrigger><SelectValue /></SelectTrigger>
@@ -223,6 +233,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
   const [fornecedor, setFornecedor] = useState("");
   const [telefone, setTelefone] = useState("");
   const [agendada, setAgendada] = useState("");
+  const [tag, setTag] = useState("");
   const [salvando, setSalvando] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -231,6 +242,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     setDesc(solicitacao?.descricao ?? ""); setServicos("");
     setCategoria(solicitacao && (CATEGORIAS_CORRETIVA as readonly string[]).includes(solicitacao.categoria) ? solicitacao.categoria : "Outro");
     setFornecedor(""); setTelefone(""); setAgendada(new Date().toLocaleDateString("en-CA")); setCausa("falha"); setPrioridade(solicitacao?.prioridade ?? "normal");
+    setTag(veiculo?.tag_cliente ?? "");
   }, [open, sugeridos, veiculo, tipoInicial, solicitacao]);
   if (!veiculo) return null;
   const abrir = async () => {
@@ -245,8 +257,14 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
       km_abertura: Number(km) || veiculo.km_atual, descricao: desc.trim() || null, created_by: user?.id ?? null,
       categoria: corretiva ? categoria : null, causa: corretiva ? causa : null, prioridade: corretiva ? prioridade : "normal",
       fornecedor: fornecedor.trim() || null, fornecedor_telefone: telefone.trim() || null, data_agendada: agendada,
+      tag_cliente: normTag(tag),
     }).select("id,numero").single();
     if (error || !os) { setSalvando(false); return toast.error(error?.message ?? "Erro ao abrir O.S."); }
+    // Veículo sem TAG: a TAG digitada na O.S. passa a valer no cadastro do veículo.
+    if (normTag(tag) && !normTag(veiculo.tag_cliente)) {
+      const r = await supabase.from("manut_veiculos").update({ tag_cliente: normTag(tag) }).eq("id", veiculo.id);
+      if (!r.error) qc.invalidateQueries({ queryKey: ["manut-veiculos"] });
+    }
     const itens: { os_id: string; plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string }[] = corretiva
       ? servicos.split("\n").map((l) => l.trim()).filter(Boolean).map((l, idx) => ({
           os_id: os.id, plano_codigo: null, ordem: idx, codigo: String(idx + 1), descricao: l, acao: "corrigir",
@@ -276,7 +294,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
-        <DialogHeader><DialogTitle>Abrir O.S. — {veiculo.placa}</DialogTitle>
+        <DialogHeader><DialogTitle>Abrir O.S. — {rotuloVeiculo(veiculo.placa, veiculo.tag_cliente)}</DialogTitle>
           <DialogDescription>
             {tipo === "preventiva" ? "Planos vencidos ou próximos já vêm marcados. M2 entra junto com o M1." : "Para quebras, defeitos e avarias. Não altera o agendamento das preventivas."}
             {solicitacao ? ` Origem: solicitação nº ${solicitacao.numero} da esteira.` : ""}
@@ -321,6 +339,8 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
           <div className="grid grid-cols-2 gap-3">
             <div><Label>Hodômetro na abertura</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
             <div><Label>Data de agendamento</Label><Input type="date" value={agendada} onChange={(e) => setAgendada(e.target.value)} /></div>
+            <div className="col-span-2"><Label>TAG do cliente</Label><Input value={tag} maxLength={TAG_MAX} placeholder="Identificação do veículo no cliente" onChange={(e) => setTag(e.target.value.toUpperCase())} />
+              {!veiculo.tag_cliente && <p className="mt-1 text-xs text-muted-foreground">O veículo ainda não tem TAG — a informada aqui fica salva no cadastro dele.</p>}</div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label>Fornecedor / oficina<GerenciarCadastroBotao tipo="fornecedor" /></Label><Input list="cad-os-fornecedor" value={fornecedor} placeholder="Ex.: Oficina Central"
@@ -349,18 +369,19 @@ export function HistoricoManutencaoDialog({ veiculo, onClose }: { veiculo: Veicu
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-        <DialogHeader><DialogTitle>Histórico de manutenção — {veiculo.placa}</DialogTitle>
+        <DialogHeader><DialogTitle>Histórico de manutenção — {rotuloVeiculo(veiculo.placa, veiculo.tag_cliente)}</DialogTitle>
           <DialogDescription>Cada O.S. aberta entra aqui automaticamente, com o contrato do veículo na abertura, a data de agendamento e o fornecedor.</DialogDescription></DialogHeader>
         {ordens.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !lista.length ? <p className="text-sm text-muted-foreground">Nenhuma O.S. para este veículo.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="py-1 pr-2">O.S.</th><th className="pr-2">Tipo</th><th className="pr-2">Contrato</th><th className="pr-2">Serviço</th><th className="pr-2">Agendada para</th>
+                <th className="py-1 pr-2">O.S.</th><th className="pr-2">TAG</th><th className="pr-2">Tipo</th><th className="pr-2">Contrato</th><th className="pr-2">Serviço</th><th className="pr-2">Agendada para</th>
                 <th className="pr-2">Fornecedor / oficina</th><th className="pr-2">Km</th><th className="pr-2">Concluída</th><th>Status</th>
               </tr></thead>
               <tbody>{lista.map((o) => (
                 <tr key={o.id} className="border-b last:border-0 align-top">
                   <td className="py-1.5 pr-2 font-semibold">{o.numero}</td>
+                  <td className="pr-2">{o.tag_cliente ?? "—"}</td>
                   <td className="pr-2">{TIPO_OS[o.tipo] ?? o.tipo}</td>
                   <td className="max-w-[12rem] pr-2">{(() => { const c = contratoDe(o.contract_id); return c ? <>{c.contratada}<div className="text-xs text-muted-foreground">{c.numero_contrato}</div></> : <span className="text-muted-foreground">Sem contrato</span>; })()}</td>
                   <td className="max-w-[14rem] pr-2">{o.tipo === "corretiva" ? (o.categoria ?? "Corretiva") : o.planos.join(" + ")}</td>
