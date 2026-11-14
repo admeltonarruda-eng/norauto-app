@@ -15,7 +15,8 @@ import { PAPEIS_ASSINATURA, codigoAssinatura } from "@/lib/os-assinatura";
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem } from "@/lib/os-compra";
 import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
 import { ESTADO_LABEL, compararChecklists, laudoDaPeca, rotuloDocumento } from "@/lib/os-corretiva";
-import { CAUSAS_CORRETIVA } from "@/lib/manutencao";
+import { CAUSAS_CORRETIVA, textoNorauto } from "@/lib/manutencao";
+import { LOCAL_LABEL, NATUREZA_LABEL, PARECER_LABEL, RESPONSAVEL_LABEL, RESULTADO_LABEL, itemSemEvidencia, type LocalExecucao, type Natureza, type Parecer, type ResponsavelPagamento, type Resultado } from "@/lib/os-conformidade";
 
 export const Route = createFileRoute("/assinar/os/$token")({
   ssr: false,
