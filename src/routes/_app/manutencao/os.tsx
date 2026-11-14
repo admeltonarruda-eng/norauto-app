@@ -68,7 +68,7 @@ function Page() {
     try {
       const linhas = (o: OsRow): LinhaOs => {
         const v = vMap.get(o.veiculo_id);
-        return { ...o, placa: v?.placa ?? "—", modelo: v?.modelo ?? null, servico: servicoTexto(o), prioridade: o.tipo === "corretiva" ? PRIORIDADE_LABEL[o.prioridade] ?? o.prioridade : null,
+        return { ...o, placa: v?.placa ?? "—", tag: o.tag_cliente ?? v?.tag_cliente ?? null, modelo: v?.modelo ?? null, servico: servicoTexto(o), prioridade: o.tipo === "corretiva" ? PRIORIDADE_LABEL[o.prioridade] ?? o.prioridade : null,
           statusLabel: STATUS_OS[o.status] ?? o.status, tipoLabel: TIPO_OS[o.tipo] ?? o.tipo, km: o.km_fechamento ?? o.km_abertura, agendada: o.data_agendada ?? null,
           fornecedor: o.fornecedor ?? null, telefone: o.fornecedor_telefone ?? null };
       };
@@ -93,7 +93,7 @@ function Page() {
   const linha = (o: OsRow) => (
     <TableRow key={o.id} className="cursor-pointer" onClick={() => setSel(o)}>
       <TableCell className="font-semibold">{o.numero}</TableCell>
-      <TableCell>{vMap.get(o.veiculo_id)?.placa ?? "—"}{vMap.get(o.veiculo_id)?.modelo && <div className="text-xs text-muted-foreground">{vMap.get(o.veiculo_id)?.modelo}</div>}</TableCell>
+      <TableCell>{vMap.get(o.veiculo_id)?.placa ?? "—"}{(o.tag_cliente ?? vMap.get(o.veiculo_id)?.tag_cliente) && <div className="text-xs font-medium text-primary">TAG {o.tag_cliente ?? vMap.get(o.veiculo_id)?.tag_cliente}</div>}{vMap.get(o.veiculo_id)?.modelo && <div className="text-xs text-muted-foreground">{vMap.get(o.veiculo_id)?.modelo}</div>}</TableCell>
       <TableCell><Badge variant={o.tipo === "corretiva" ? "destructive" : "secondary"}>{TIPO_OS[o.tipo] ?? o.tipo}</Badge>
         {o.tipo === "corretiva" && (o.prioridade === "urgente" || o.prioridade === "alta") && <div className="mt-1 text-xs text-destructive">{PRIORIDADE_LABEL[o.prioridade]}</div>}</TableCell>
       <TableCell className="max-w-xs text-sm">{o.tipo === "corretiva"
@@ -176,14 +176,14 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
       return (data ?? []) as ItemOs[];
     },
   });
-  const [f, setF] = useState({ km: "", mecanico: "", lider: "", obs: "" });
+  const [f, setF] = useState({ km: "", mecanico: "", lider: "", obs: "", tag: "" });
   const [novoServ, setNovoServ] = useState("");
   const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const [gerando, setGerando] = useState(false);
   const anexos = useAnexosOs(os?.id);
   const assinaturas = useAssinaturasOs(os?.id);
-  useEffect(() => { setNovoServ(""); setEditando(false); setRascunho({}); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "" });
+  useEffect(() => { setNovoServ(""); setEditando(false); setRascunho({}); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "", tag: os.tag_cliente ?? veiculo?.tag_cliente ?? "" });
   // Só ao trocar de O.S.: atualizações da lista não apagam o que está sendo digitado.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [os?.id]);
@@ -215,11 +215,13 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         })
       : null;
     const { error } = await supabase.from("manut_os").update({
-      km_fechamento: Number(f.km) || null, mecanico: f.mecanico || null, lider: f.lider || null, observacoes: f.obs || null,
+      km_fechamento: Number(f.km) || null, mecanico: f.mecanico || null, lider: f.lider || null, observacoes: f.obs || null, tag_cliente: normTag(f.tag),
       ...(novo ? { status: novo } : {}),
       ...(proximas ? { proximas } : {}),
     }).eq("id", os.id);
     if (error) return toast.error(error.message);
+    // Veículo sem TAG: a TAG informada na O.S. passa a valer no cadastro do veículo.
+    if (veiculo && normTag(f.tag) && !normTag(veiculo.tag_cliente)) await supabase.from("manut_veiculos").update({ tag_cliente: normTag(f.tag) }).eq("id", veiculo.id);
     void aprender([{ tipo: "mecanico", nome: f.mecanico }, { tipo: "lider", nome: f.lider }]);
     if (proximas?.length) {
       toast.success("O.S. concluída. Próxima preventiva agendada.", {
@@ -240,7 +242,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           mecanico: os.mecanico ?? (f.mecanico || null), lider: os.lider ?? (f.lider || null), observacoes: os.observacoes ?? (f.obs || null),
           oc_numero: os.oc_numero ?? null, oc_emitida_em: os.oc_emitida_em ?? null, orcamento_justificativa: os.orcamento_justificativa ?? null,
           oc_desconto: os.oc_desconto ?? 0, oc_frete: os.oc_frete ?? 0 },
-        veiculo: veiculo ? { placa: veiculo.placa, modelo: veiculo.modelo } : null,
+        veiculo: veiculo ? { placa: veiculo.placa, modelo: veiculo.modelo, tag: os.tag_cliente ?? veiculo.tag_cliente ?? null } : null,
         contrato: os.contract_id && contrato ? { id: contrato.id, cnpj: contrato.cnpj ?? null, contratada: contrato.contratada ?? null, numero_contrato: contrato.numero_contrato ?? null } : null,
         checklist: lista.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: textoNorauto(i.descricao), feito: i.feito })),
         rotulos: { tipo: TIPO_OS[os.tipo] ?? os.tipo, status: STATUS_OS[os.status] ?? os.status, causa: os.causa ? CAUSAS_CORRETIVA[os.causa] ?? os.causa : null, prioridade: PRIORIDADE_LABEL[os.prioridade] ?? os.prioridade },
@@ -291,7 +293,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-5xl sm:max-w-5xl overflow-y-auto print:max-h-none print:max-w-none print:border-0 print:shadow-none">
         <ReportLogosHeader sempreVisivel cnpj={contrato?.cnpj} nome={contrato?.contratada} titulo={`Ordem de serviço nº ${os.numero}`}
-          subtitulo={`${veiculo?.placa ?? ""} ${veiculo?.modelo ?? ""} · ${os.tipo === "corretiva" ? `Corretiva${os.categoria ? ` — ${os.categoria}` : ""}` : `Preventiva ${os.planos.join(" + ")}`} · ${STATUS_OS[os.status]}`} />
+          subtitulo={`${veiculo?.placa ?? ""}${(os.tag_cliente ?? veiculo?.tag_cliente) ? ` · TAG ${os.tag_cliente ?? veiculo?.tag_cliente}` : ""} ${veiculo?.modelo ?? ""} · ${os.tipo === "corretiva" ? `Corretiva${os.categoria ? ` — ${os.categoria}` : ""}` : `Preventiva ${os.planos.join(" + ")}`} · ${STATUS_OS[os.status]}`} />
         <DialogHeader className="print:hidden"><DialogTitle className="sr-only">O.S. {os.numero}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-3 gap-2 text-sm">
           <div><span className="text-muted-foreground">Abertura:</span> {new Date(os.aberta_em).toLocaleDateString("pt-BR")}</div>
@@ -299,6 +301,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           <div><span className="text-muted-foreground">Checklist:</span> {feitos}/{lista.length}</div>
           <div><span className="text-muted-foreground">Agendada para:</span> {os.data_agendada ? os.data_agendada.split("-").reverse().join("/") : "—"}</div>
           <div><span className="text-muted-foreground">Contrato:</span> {os.contract_id && contrato ? `${contrato.contratada} · ${contrato.numero_contrato}` : "Sem contrato"}</div>
+          <div><span className="text-muted-foreground">TAG do cliente:</span> {os.tag_cliente ?? veiculo?.tag_cliente ?? "—"}</div>
           <div className="col-span-2"><span className="text-muted-foreground">Fornecedor:</span> {os.fornecedor ?? "—"}{os.fornecedor_telefone ? ` · ${os.fornecedor_telefone}` : ""}</div>
         </div>
         {os.tipo === "corretiva" && (
@@ -366,6 +369,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           <div><Label>Líder de oficina{!fechada && <GerenciarCadastroBotao tipo="lider" />}</Label><Input disabled={fechada} list="cad-os-lider" value={f.lider} onChange={(e) => setF({ ...f, lider: e.target.value })} /></div>
           <CadastroOsDatalist id="cad-os-mecanico" tipo="mecanico" />
           <CadastroOsDatalist id="cad-os-lider" tipo="lider" />
+          <div><Label>TAG do cliente</Label><Input disabled={fechada} maxLength={TAG_MAX} value={f.tag} placeholder="Identificação no cliente" onChange={(e) => setF({ ...f, tag: e.target.value.toUpperCase() })} /></div>
           <div className="col-span-3"><Label>Observações</Label><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
         </div>
         <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "" }} />

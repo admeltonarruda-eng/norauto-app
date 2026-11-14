@@ -12,7 +12,7 @@ export type DadosPdfOs = {
     oc_numero: string | null; oc_emitida_em: string | null; orcamento_justificativa: string | null;
     oc_desconto?: number | null; oc_frete?: number | null;
   };
-  veiculo: { placa: string; modelo: string | null } | null;
+  veiculo: { placa: string; modelo: string | null; tag?: string | null } | null;
   contrato: { id: string; cnpj: string | null; contratada: string | null; numero_contrato: string | null } | null;
   checklist: { plano_codigo: string | null; codigo: string | null; descricao: string; feito: boolean }[];
   orcamentos: {
@@ -103,13 +103,14 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(...NAVY);
   doc.text(`Ordem de serviço nº ${d.os.numero}`, W / 2, y, { align: "center" }); y += 15;
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(80);
-  const sub = `${d.veiculo?.placa ?? ""} ${d.veiculo?.modelo ?? ""} · ${d.rotulos.tipo}${d.os.tipo === "preventiva" && d.os.planos.length ? ` ${d.os.planos.join(" + ")}` : d.os.categoria ? ` — ${d.os.categoria}` : ""} · ${d.rotulos.status}`;
+  const sub = `${d.veiculo?.placa ?? ""}${d.veiculo?.tag ? ` · TAG ${d.veiculo.tag}` : ""} ${d.veiculo?.modelo ?? ""} · ${d.rotulos.tipo}${d.os.tipo === "preventiva" && d.os.planos.length ? ` ${d.os.planos.join(" + ")}` : d.os.categoria ? ` — ${d.os.categoria}` : ""} · ${d.rotulos.status}`;
   doc.text(sub, W / 2, y, { align: "center" }); y += 22;
 
   titulo("1. Dados da O.S."); y += 8;
   campos([
     ["Abertura", dataBr(d.os.aberta_em)], ["Agendada para", dataBr(d.os.data_agendada)], ["Conclusão", d.os.concluida_em ? dataBr(d.os.concluida_em) : "—"],
     ["Km abertura", km(d.os.km_abertura)], ["Km encerramento", km(d.os.km_fechamento)], ["Ordem de compra", d.os.oc_numero ?? "Não emitida"],
+    ["TAG do cliente", d.veiculo?.tag || "—"],
     ["Contrato", d.contrato ? `${d.contrato.contratada ?? ""} · ${d.contrato.numero_contrato ?? ""}` : "Sem contrato"],
     (d.orcamentos.filter((o) => o.escolhido).length > 1
       ? ["Fornecedores", d.orcamentos.filter((o) => o.escolhido).map((o) => o.fornecedor).join(" / ")]
