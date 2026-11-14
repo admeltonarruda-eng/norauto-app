@@ -4,7 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { conteudoAssinado, situacaoAssinatura, type PapelAssinatura } from "@/lib/os-assinatura";
 import { gruposOrdemCompra, type ItemOrcamento } from "@/lib/os-compra";
-import { planoDoVeiculo, proximaPreventivaDaOs, type Agendamento, type Plano } from "@/lib/manutencao";
+import { planoDoVeiculo, proximaPreventivaDaOs, type Agendamento, type Plano, type VeiculoManut } from "@/lib/manutencao";
 
 const TOKEN = z.string().regex(/^[a-f0-9]{64}$/);
 
@@ -46,7 +46,10 @@ async function planoEProxima(r: NonNullable<Awaited<ReturnType<typeof carregar>>
     db.from("manut_os").select("km_fechamento,concluida_em,planos,status").eq("veiculo_id", os.veiculo_id).eq("status", "concluida").neq("id", os.id),
   ]);
   const ps = (planos ?? []) as unknown as Plano[];
-  const veic = { ...v, cambio: v.cambio as "mineral" | "zf" | "outro" };
+  const veic: VeiculoManut = {
+    km_inicial: Number(v.km_inicial ?? 0), km_atual: Number(v.km_atual ?? 0), zero_km: !!v.zero_km, cambio: (v.cambio ?? "outro") as VeiculoManut["cambio"],
+    acessibilidade: !!v.acessibilidade, padrao_cattani: !!v.padrao_cattani, data_entrada: v.data_entrada ?? null, intervalo_meses: v.intervalo_meses ?? null,
+  };
   const historico = (hist ?? []).map((h) => ({ ...h, planos: h.planos ?? [] }));
   const itens = r.itens.map((i) => ({ plano_codigo: i.plano_codigo, ordem: i.ordem, codigo: i.codigo, descricao: i.descricao, acao: i.acao }));
   const proxima = proximaPreventivaDaOs(ps, veic, historico, { ...os, planos: os.planos ?? [], proximas: (os.proximas as unknown as Agendamento[] | null) ?? null }, itens);

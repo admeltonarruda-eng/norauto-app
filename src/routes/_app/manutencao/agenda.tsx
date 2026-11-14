@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { ReportLogosHeader } from "@/components/ClientLogo";
-import { AbrirOsDialog, SituacaoBadge, useOrdens, usePlanos, useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
+import { AbrirOsDialog, SituacaoBadge, useOrdens, usePlanos, usePreventivasAgendadas, useVeiculos, type VeiculoRow } from "@/components/manutencao/shared";
 import { fmtData, fmtKm, intervaloLabel, preverVeiculo } from "@/lib/manutencao";
 import { buscaTemPlaca } from "@/lib/placa";
 
@@ -33,6 +33,7 @@ function Page() {
   const veiculos = useVeiculos();
   const planos = usePlanos();
   const ordens = useOrdens();
+  const agendadas = usePreventivasAgendadas();
   const [janela, setJanela] = useState<Janela>("30");
   const [plano, setPlano] = useState("todos");
   const [busca, setBusca] = useState("");
@@ -48,6 +49,9 @@ function Page() {
     });
   }, [veiculos.data, planos.data, ordens.data]);
 
+  // Plano agendado na conclusão de uma O.S.: a próxima repete os mesmos itens dela.
+  const agendadaDe = (veiculoId: string, codigo: string) => [...(agendadas.data ?? [])]
+    .filter((a) => a.veiculo_id === veiculoId && a.planos.includes(codigo)).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const err = veiculos.error ?? planos.error ?? ordens.error;
   if (err) return <QueryErrorCard error={err} onRetry={() => { veiculos.refetch(); planos.refetch(); ordens.refetch(); }} />;
 
@@ -91,7 +95,8 @@ function Page() {
           {vis.slice(0, 500).map(({ v, p, plano: pl, aberta }) => (
             <TableRow key={`${v.id}-${p.codigo}`}>
               <TableCell><div className="font-semibold">{v.placa}</div>{v.tag_cliente && <div className="text-xs font-medium text-primary">TAG {v.tag_cliente}</div>}<div className="text-xs text-muted-foreground">{v.modelo}</div></TableCell>
-              <TableCell><div className="font-medium">{p.codigo} — {pl.nome}</div><div className="text-xs text-muted-foreground">{intervaloLabel(pl)}</div></TableCell>
+              <TableCell><div className="font-medium">{p.codigo} — {pl.nome}</div><div className="text-xs text-muted-foreground">{intervaloLabel(pl)}</div>
+                {(() => { const ag = agendadaDe(v.id, p.codigo); return ag ? <div className="text-xs font-medium text-primary">Agendada na O.S. nº {ag.origem_numero ?? "—"} · {ag.itens.filter((i) => i.plano_codigo === p.codigo || i.plano_codigo == null).length} itens iguais</div> : null; })()}</TableCell>
               <TableCell className="text-sm">{p.proximoKm != null ? <>{fmtKm(p.proximoKm)}<div className="text-xs text-muted-foreground">{p.faltamKm! <= 0 ? `passou ${fmtKm(-p.faltamKm!)}` : `faltam ${fmtKm(p.faltamKm)}`}</div></> : "—"}</TableCell>
               <TableCell className="text-sm">{p.proximaData ? <>{fmtData(p.proximaData)}<div className="text-xs text-muted-foreground">{p.faltamDias! <= 0 ? `atrasada ${-p.faltamDias!} dia(s)` : `em ${p.faltamDias} dia(s)`}</div></> : "—"}</TableCell>
               <TableCell><SituacaoBadge s={p.situacao} /></TableCell>
