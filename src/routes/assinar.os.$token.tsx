@@ -279,19 +279,51 @@ function AssinarOs() {
             {r.os.descricao && <p className="text-sm"><b>{r.os.tipo === "corretiva" ? "Problema relatado:" : "Observação:"}</b> {r.os.descricao}</p>}
 
             <section>
-              <h2 className="mb-1 text-sm font-bold uppercase text-primary">Serviços da O.S. ({r.itens.filter((i) => i.feito).length}/{r.itens.length} feitos)</h2>
+              <h2 className="mb-1 text-sm font-bold uppercase text-primary">Identificação do ativo</h2>
+              <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 rounded-md border p-2 text-sm sm:grid-cols-2">
+                {r.identificacao.map(([k, v]) => <div key={k}><dt className="inline text-muted-foreground">{k}: </dt><dd className="inline font-medium">{v}</dd></div>)}
+              </dl>
+            </section>
+            <section>
+              <h2 className="mb-1 text-sm font-bold uppercase text-primary">Responsabilidade contratual</h2>
+              <dl className="grid grid-cols-1 gap-x-4 gap-y-0.5 rounded-md border p-2 text-sm sm:grid-cols-2">
+                <div><dt className="inline text-muted-foreground">Natureza: </dt><dd className="inline">{r.responsabilidade.natureza ? NATUREZA_LABEL[r.responsabilidade.natureza as Natureza] ?? r.responsabilidade.natureza : "—"}</dd></div>
+                <div><dt className="inline text-muted-foreground">Quem paga: </dt><dd className="inline">{r.responsabilidade.pagador ? RESPONSAVEL_LABEL[r.responsabilidade.pagador as ResponsavelPagamento] ?? r.responsabilidade.pagador : "—"}</dd></div>
+                <div><dt className="inline text-muted-foreground">Local de execução: </dt><dd className="inline">{r.responsabilidade.local ? LOCAL_LABEL[r.responsabilidade.local as LocalExecucao] ?? r.responsabilidade.local : "—"}</dd></div>
+                {r.responsabilidade.autorizacao_por && <div><dt className="inline text-muted-foreground">Autorizado por: </dt><dd className="inline">{r.responsabilidade.autorizacao_por}{r.responsabilidade.autorizacao_em ? ` em ${dia(r.responsabilidade.autorizacao_em)}` : ""}</dd></div>}
+                <div className="sm:col-span-2"><dt className="inline text-muted-foreground">Base contratual: </dt><dd className="inline">{r.responsabilidade.base ?? "—"}</dd></div>
+              </dl>
+            </section>
+
+            <section>
+              <h2 className="mb-1 text-sm font-bold uppercase text-primary">Serviços da O.S. ({r.itens.filter((i) => !itemSemEvidencia(i)).length}/{r.itens.length} com resultado e medição)</h2>
               <ul className="divide-y rounded-md border text-sm">
                 {r.itens.map((i, k) => (
                   <li key={k} className="flex items-start gap-2 px-2 py-1.5">
-                    {i.feito ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
+                    {!itemSemEvidencia(i) ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
                     <span className="w-10 shrink-0 text-muted-foreground">{i.codigo}</span>
-                    <span className={i.feito ? "" : "text-muted-foreground"}>{i.descricao}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className={i.resultado ? "" : "text-muted-foreground"}>{textoNorauto(i.descricao)}</span>
+                      <span className="block text-xs text-muted-foreground">{i.resultado ? RESULTADO_LABEL[i.resultado as Resultado] ?? i.resultado : "Sem resultado"}{i.medicao ? ` — ${i.medicao}` : ""}</span>
+                    </span>
                   </li>
                 ))}
                 {!r.itens.length && <li className="px-2 py-1.5 text-muted-foreground">Nenhum item listado.</li>}
               </ul>
             </section>
             <ValoresEFotos r={r} />
+            {r.fiscal.length > 0 && (
+              <section>
+                <h2 className="mb-1 text-sm font-bold uppercase text-primary">Nota fiscal</h2>
+                <ul className="divide-y rounded-md border text-sm">
+                  {r.fiscal.map((f, k) => <li key={k} className="px-2 py-1.5">{f.oc_numero ?? ""} {f.fornecedor}: NF {f.nf_numero ?? "não informada"}{f.nf_emissao ? ` de ${dia(f.nf_emissao)}` : ""}{f.nf_valor != null ? ` · ${f.nf_valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}{f.pagamento_vencimento ? ` · vencimento ${dia(f.pagamento_vencimento)}` : ""}</li>)}
+                </ul>
+              </section>
+            )}
+            <section>
+              <h2 className="mb-1 text-sm font-bold uppercase text-primary">Aceite técnico</h2>
+              <p className="rounded-md border p-2 text-sm">{r.aceite ? <><b>{PARECER_LABEL[r.aceite.parecer as Parecer] ?? r.aceite.parecer}</b>{r.aceite.por ? ` — ${r.aceite.por}` : ""}{r.aceite.obs ? `: ${r.aceite.obs}` : ""}</> : "Parecer de aceite ainda não registrado."}</p>
+            </section>
             <CorretivaResumo r={r} />
             {r.plano && <ProximaPreventivaOs linhas={r.plano.linhas} proxima={r.plano.proxima} numeroOs={r.os.numero} />}
 
