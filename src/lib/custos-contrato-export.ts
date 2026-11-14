@@ -16,7 +16,7 @@ const dBr = (s: string) => s.slice(0, 10).split("-").reverse().join("/");
 const pct = (v: number | null) => (v == null ? "—" : `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`);
 const tipoLabel = (t: string) => (t === "corretiva" ? "Corretiva" : t === "lavagem" ? "Lavagem" : "Preventiva");
 export const nomeGrupoCusto = (g: { nome: string; numero: string | null }) => (g.numero ? `${g.nome} · Contrato ${g.numero}` : g.nome);
-const valores = (t: Totais) => [brl(t.pecas), brl(t.maoObra), brl(t.frete), t.desconto ? `− ${brl(t.desconto)}` : "—", brl(t.total)];
+const valores = (t: Totais) => [brl(t.pecas), brl(t.maoObra), brl(t.frete), t.desconto ? `- ${brl(t.desconto)}` : "-", brl(t.total)];
 
 export async function gerarPdfCustos(d: DadosCustos): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
@@ -39,6 +39,8 @@ export async function gerarPdfCustos(d: DadosCustos): Promise<Blob> {
   };
   const cabCustos = ["Peças", "Mão de obra", "Frete", "Desconto", "Total"];
   const dir = (de: number, ate: number) => Object.fromEntries(Array.from({ length: ate - de + 1 }, (_, i) => [de + i, { halign: "right" as const }]));
+  // Cabeçalho alinhado como a coluna (colunas de valores à direita).
+  const alinharCab = (de: number) => (c: { section: string; column: { index: number }; cell: { styles: { halign?: string } } }) => { if (c.section === "head" && c.column.index >= de) c.cell.styles.halign = "right"; };
 
   // Página 1: resumo por contrato e por mês.
   topo();
@@ -47,7 +49,7 @@ export async function gerarPdfCustos(d: DadosCustos): Promise<Blob> {
     head: [["Cliente / contrato", "O.S.", ...cabCustos, "% do total"]],
     body: [...d.grupos.map((g) => [nomeGrupoCusto(g), g.os, ...valores(g), pct(g.participacao)]), ["Total geral", d.totais.os, ...valores(d.totais), d.totais.total ? "100,0%" : "—"]],
     styles: { fontSize: 8.5 }, headStyles: { fillColor: NAVY }, columnStyles: dir(1, 7),
-    didParseCell: (c) => { if (c.section === "body" && c.row.index === d.grupos.length) c.cell.styles.fontStyle = "bold"; },
+    didParseCell: (c) => { alinharCab(1)(c); if (c.section === "body" && c.row.index === d.grupos.length) c.cell.styles.fontStyle = "bold"; },
     didDrawPage: () => { topo(); rodape(); },
   });
   const y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18;
@@ -55,7 +57,7 @@ export async function gerarPdfCustos(d: DadosCustos): Promise<Blob> {
     startY: y, margin: { left: 28, right: 28, top: 58, bottom: 28 },
     head: [["Mês", "O.S.", ...cabCustos]],
     body: d.porMes.map((m) => [rotuloMes(m.mes), m.os, ...valores(m)]),
-    styles: { fontSize: 8.5 }, headStyles: { fillColor: NAVY }, columnStyles: dir(1, 6),
+    styles: { fontSize: 8.5 }, headStyles: { fillColor: NAVY }, columnStyles: dir(1, 6), didParseCell: alinharCab(1),
     didDrawPage: () => { topo(); rodape(); },
   });
 
@@ -73,7 +75,7 @@ export async function gerarPdfCustos(d: DadosCustos): Promise<Blob> {
       body: [...g.linhas.map((l) => [String(l.numero), dBr(l.data), l.placa, l.tag || "—", tipoLabel(l.tipo), l.fornecedor || "—", ...valores(l as unknown as Totais)]),
         ["", "", "", "", "", "Total do contrato", ...valores(g)]],
       styles: { fontSize: 7.5, cellPadding: 3 }, headStyles: { fillColor: NAVY, fontSize: 7.5 }, columnStyles: { 5: { cellWidth: 170 }, ...dir(6, 10) },
-      didParseCell: (c) => { if (c.section === "body" && c.row.index === g.linhas.length) c.cell.styles.fontStyle = "bold"; },
+      didParseCell: (c) => { alinharCab(6)(c); if (c.section === "body" && c.row.index === g.linhas.length) c.cell.styles.fontStyle = "bold"; },
       didDrawPage: () => { topo(); rodape(); },
     });
   });
