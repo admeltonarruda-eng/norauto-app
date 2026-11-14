@@ -233,7 +233,8 @@ export type Agendamento = { codigo: string; nome: string; proximoKm: number | nu
 /**
  * Ao concluir uma O.S. preventiva, agenda a próxima execução de cada plano feito nela
  * (km e/ou prazo, o que vier primeiro), já contando esta O.S. como a última execução.
- * Planos de uma única vez (MA) não geram nova data.
+ * Planos de uma única vez (MA) não geram nova data no veículo 0 km; usados como revisão em veículo
+ * que não se enquadra (ex.: MA em veículo usado), repetem pelo km do plano.
  */
 export function agendarProximas(
   planos: Plano[],
@@ -247,6 +248,17 @@ export function agendarProximas(
   return planos
     .filter((p) => os.planos.includes(p.codigo))
     .map((p) => {
+      // Plano de uma vez usado como revisão periódica (ex.: MA num veículo que não chegou 0 km):
+      // a próxima repete pelo km do plano e pelo prazo do veículo, contados desta O.S.
+      if (p.unica_vez && !planoAplica({ ...p, ativo: true }, veic)) {
+        const dias = p.intervalo_dias ?? null;
+        const meses = veic.intervalo_meses ?? p.intervalo_meses ?? null;
+        return {
+          codigo: p.codigo, nome: p.nome,
+          proximoKm: p.intervalo_km != null ? os.km_fechamento + p.intervalo_km : null,
+          proximaData: dias != null ? addDias(hoje, dias) : meses != null ? addMeses(hoje, meses) : null,
+        };
+      }
       const prev = preverPlano(p, veic, hist, TOLERANCIA_PADRAO_KM, hoje);
       return { codigo: p.codigo, nome: p.nome, proximoKm: prev.proximoKm, proximaData: prev.proximaData };
     })
@@ -317,17 +329,38 @@ export function proximaPreventivaDaOs(
 
 export type LinhaPlanoVeiculo = Previsao & { nome: string; intervalo: string; nestaOs: boolean };
 
-/** Plano de manutenção do veículo depois desta O.S.: todos os planos que se aplicam a ele, contando esta O.S. como executada. */
+/** Situação de um agendamento já gravado (km e/ou data), pelo hodômetro atual e pela data de hoje. */
+export function previsaoDeAgendamento(a: Agendamento, kmAtual: number, hoje = new Date().toISOString().slice(0, 10), tolerancia = TOLERANCIA_PADRAO_KM): Previsao {
+  const faltamKm = a.proximoKm != null ? a.proximoKm - kmAtual : null;
+  const faltamDias = a.proximaData ? diffDias(hoje, a.proximaData) : null;
+  const sitKm: SituacaoPlano | null = faltamKm == null ? null : faltamKm <= 0 ? "vencido" : faltamKm <= tolerancia ? "proximo" : "em_dia";
+  const sitTempo: SituacaoPlano | null = faltamDias == null ? null : faltamDias <= 0 ? "vencido" : faltamDias <= TOLERANCIA_PADRAO_DIAS ? "proximo" : "em_dia";
+  const situacao = sitKm && sitTempo ? pior(sitKm, sitTempo) : sitKm ?? sitTempo ?? "em_dia";
+  return { codigo: a.codigo, proximoKm: a.proximoKm, faltamKm, ultimaKm: null, proximaData: a.proximaData, faltamDias, situacao };
+}
+
+/**
+ * Plano de manutenção do veículo depois desta O.S.: os planos que se aplicam a ele, contando esta O.S. como executada;
+ * os planos desta O.S. usam a próxima preventiva dela. Planos desta O.S. primeiro, depois o que vence antes.
+ */
 export function planoDoVeiculo(
   planos: Plano[], v: VeiculoManut, historico: OsHistorico[], os: { planos: string[]; km: number; data: string } | null,
+  agendamentos: Agendamento[] = [],
 ): LinhaPlanoVeiculo[] {
   const hist = os ? [...historico, { status: "concluida", km_fechamento: os.km, concluida_em: os.data, planos: os.planos }] : historico;
   const veic = os ? { ...v, km_atual: Math.max(v.km_atual, os.km) } : v;
-  const hoje = os?.data.slice(0, 10);
-  return planos.filter((p) => planoAplica(p, veic)).map((p) => ({
-    ...preverPlano(p, veic, hist, TOLERANCIA_PADRAO_KM, hoje),
-    nome: textoNorauto(p.nome), intervalo: intervaloLabel(p), nestaOs: !!os?.planos.includes(p.codigo),
-  }));
+  const hoje = os?.data.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
+  const ag = new Map(agendamentos.map((a) => [a.codigo, a]));
+  const nesta = (c: string) => !!os?.planos.includes(c);
+  return planos
+    .filter((p) => planoAplica(p, veic) || (nesta(p.codigo) && ag.has(p.codigo)))
+    .map((p) => {
+      const a = nesta(p.codigo) ? ag.get(p.codigo) : undefined;
+      const prev = a ? previsaoDeAgendamento(a, veic.km_atual, hoje) : preverPlano(p, veic, hist, TOLERANCIA_PADRAO_KM, hoje);
+      return { ...prev, nome: textoNorauto(p.nome), intervalo: intervaloLabel(p), nestaOs: nesta(p.codigo) };
+    })
+    .sort((a, b) => Number(b.nestaOs) - Number(a.nestaOs) || ORDEM_SIT[a.situacao] - ORDEM_SIT[b.situacao]
+      || (a.faltamKm ?? Infinity) - (b.faltamKm ?? Infinity) || (a.proximaData ?? "9999").localeCompare(b.proximaData ?? "9999"));
 }
 
 /** Próxima preventiva gravada no sistema na conclusão de uma O.S. (cópia dos itens dela). */

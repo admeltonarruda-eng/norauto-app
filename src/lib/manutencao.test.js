@@ -184,6 +184,18 @@ describe("próxima preventiva com os mesmos itens da O.S.", () => {
     expect(proximaPreventivaDaOs([M1], VA, [], { tipo: "corretiva", status: "aberta", planos: [], km_abertura: 1, km_fechamento: null }, [])).toBeNull();
     expect(proximaPreventivaDaOs([M1], VA, [], { tipo: "preventiva", status: "cancelada", planos: ["M1"], km_abertura: 1, km_fechamento: null }, [])).toBeNull();
   });
+  test("MA usada como revisão em veículo que não chegou 0 km repete os mesmos itens a cada 10.000 km", () => {
+    const MAz = P("MA", 10000, { unica_vez: true, condicao: "zero_km" });
+    const usado = V({ zero_km: false, km_inicial: 20000, km_atual: 30000 });
+    const os = { tipo: "preventiva", status: "aberta", planos: ["MA"], proximas: null, km_abertura: 30000, km_fechamento: null };
+    const r = proximaPreventivaDaOs([MAz, M1], usado, [], os, [it("MA", 1, "Trocar óleo")], { km: 30500, hoje: "2026-11-13" });
+    expect(r.agendamentos).toEqual([{ codigo: "MA", nome: "MA", proximoKm: 40500, proximaData: null }]);
+    expect(r.itens.map((i) => i.descricao)).toEqual(["Trocar óleo"]);
+    const linhas = planoDoVeiculo([MAz, M1], usado, [], { planos: ["MA"], km: 30500, data: "2026-11-13" }, r.agendamentos);
+    expect(linhas[0]).toMatchObject({ codigo: "MA", nestaOs: true, proximoKm: 40500 });
+    // No veículo 0 km a MA continua sendo de uma vez só.
+    expect(proximaPreventivaDaOs([MAz], V({ km_atual: 10000 }), [], os, [], { km: 10100, hoje: "2026-11-13" }).agendamentos).toEqual([]);
+  });
   test("plano do veículo conta esta O.S. como executada", () => {
     const linhas = planoDoVeiculo([M1, M2, ZF], VA, [], { planos: ["M1"], km: 25300, data: "2026-11-13" });
     expect(linhas.map((l) => l.codigo)).toEqual(["M1", "M2"]);

@@ -55,7 +55,7 @@ async function planoEProxima(r: NonNullable<Awaited<ReturnType<typeof carregar>>
   const proxima = proximaPreventivaDaOs(ps, veic, historico, { ...os, planos: os.planos ?? [], proximas: (os.proximas as unknown as Agendamento[] | null) ?? null }, itens);
   if (!proxima) return null;
   const kmBase = Math.max(os.km_fechamento ?? 0, os.km_abertura ?? 0);
-  const linhas = planoDoVeiculo(ps, veic, historico, { planos: os.planos ?? [], km: kmBase, data: (os.concluida_em ?? new Date().toISOString()).slice(0, 10) });
+  const linhas = planoDoVeiculo(ps, veic, historico, { planos: os.planos ?? [], km: kmBase, data: (os.concluida_em ?? new Date().toISOString()).slice(0, 10) }, proxima.agendamentos);
   return { proxima, linhas };
 }
 

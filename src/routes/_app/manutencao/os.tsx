@@ -200,7 +200,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const proxima = veiculo ? proximaPreventivaDaOs(planos, veiculo, historicoVeiculo, os, lista, { km: Number(f.km) || null }) : null;
   const kmBase = Math.max(Number(f.km) || 0, os.km_fechamento ?? 0, os.km_abertura ?? 0);
   const linhasPlano = veiculo && proxima
-    ? planoDoVeiculo(planos, veiculo, historicoVeiculo, { planos: os.planos, km: kmBase, data: (os.concluida_em ?? new Date().toISOString()).slice(0, 10) })
+    ? planoDoVeiculo(planos, veiculo, historicoVeiculo, { planos: os.planos, km: kmBase, data: (os.concluida_em ?? new Date().toISOString()).slice(0, 10) }, proxima.agendamentos)
     : [];
 
   const marcar = async (i: ItemOs, feito: boolean) => {
