@@ -29,6 +29,7 @@ import { OsAssinaturas, useAssinaturasOs } from "@/components/manutencao/OsAssin
 import { assinaturaAtual, codigoAssinatura } from "@/lib/os-assinatura";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, planoDoVeiculo, proximaPreventivaDaOs, textoNorauto } from "@/lib/manutencao";
 import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
+import { BotaoIaOs } from "@/components/manutencao/BotaoIaOs";
 import { normTag, TAG_MAX } from "@/lib/tag-cliente";
 import { gruposOrdemCompra } from "@/lib/os-compra";
 import {
@@ -461,7 +462,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           <CadastroOsDatalist id="cad-os-mecanico" tipo="mecanico" />
           <CadastroOsDatalist id="cad-os-lider" tipo="lider" />
           <div><Label>TAG do cliente</Label><Input disabled={fechada} maxLength={TAG_MAX} value={f.tag} placeholder="Identificação no cliente" onChange={(e) => setF({ ...f, tag: e.target.value.toUpperCase() })} /></div>
-          <div className="col-span-3"><Label>Observações</Label><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
+          <div className="col-span-3"><div className="flex items-center justify-between gap-2"><Label>Observações</Label><BotaoIaOs osId={os.id} campo="observacoes" disabled={fechada} atual={f.obs} extra={[f.km && `Hodômetro no encerramento: ${f.km}`, f.mecanico && `Mecânico: ${f.mecanico}`, f.lider && `Líder: ${f.lider}`].filter(Boolean).join("\n")} onTexto={(t) => setF((p) => ({ ...p, obs: t }))} /></div><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
         </div>
         {corretiva && <>
           <ChecklistVeiculo os={os} momento="saida" atual={cor.saida} entrada={cor.entrada} fechada={fechada} kmSugerido={Number(f.km) || os.km_abertura} responsavelSugerido={f.lider || os.lider || ""} />

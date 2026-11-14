@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { BotaoIaOs } from "./BotaoIaOs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -493,7 +494,9 @@ function MontarOcDialog({ os, orcs, inicial, onClose }: { os: OsRef; orcs: Orcam
           </div>
           {r.repetidos.length > 0 && <p className="flex items-start gap-1 text-xs text-destructive"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />Item marcado em mais de um fornecedor — confira para não comprar em dobro.</p>}
           <div>
-            <Label htmlFor="oc-just" className="text-xs">Justificativa da escolha {r.exigeJustificativa ? "(obrigatória: total acima do menor orçamento)" : "(opcional)"}</Label>
+            <div className="flex items-center justify-between gap-2"><Label htmlFor="oc-just" className="text-xs">Justificativa da escolha {r.exigeJustificativa ? "(obrigatória: total acima do menor orçamento)" : "(opcional)"}</Label>
+              <BotaoIaOs osId={os.id} campo="justificativa_orcamento" atual={just} onTexto={setJust}
+                extra={[`Seleção atual: ${r.fornecedores.map((f) => `${f.orc.fornecedor} — ${f.aprovacao === "completo" ? "completo" : `parcial ${f.qtdItens} de ${f.qtdTotal} itens`} — ${brl(f.total)}`).join("; ") || "nenhum fornecedor marcado"}`, `Total aprovado: ${brl(r.total)}`, menor && `Menor orçamento: ${menor.fornecedor} ${brl(menor.valor_total)}`, r.acima && `Acima do menor em ${brl(r.acima.valor)}`].filter(Boolean).join("\n")} /></div>
             <Textarea id="oc-just" value={just} onChange={(e) => setJust(e.target.value)} placeholder="Ex.: peças com JMM pelo prazo, mão de obra com a Costa pela garantia" />
           </div>
           <p className="text-xs text-muted-foreground">Linhas incluídas à mão na ordem de compra continuam. Desconto de orçamento parcial é proporcional aos itens marcados e o frete vai inteiro — dá para ajustar depois em cada ordem de compra.</p>

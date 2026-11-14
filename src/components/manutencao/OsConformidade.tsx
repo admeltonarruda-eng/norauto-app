@@ -21,6 +21,7 @@ import {
 } from "@/lib/os-conformidade";
 import { BUCKET_OS, type OrcamentoRow } from "./OsCompra";
 import type { DocumentoRow } from "./OsCorretiva";
+import { BotaoIaOs } from "./BotaoIaOs";
 import type { OsRow, VeiculoRow } from "./shared";
 
 export { identificacaoAtivo };
@@ -392,7 +393,8 @@ export function AceiteTecnicoOs({ os, fechada, sugestaoNome }: { os: OsRow; fech
             <SelectContent>{Object.entries(PARECER_LABEL).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></div>
         <div><Label htmlFor="ac-por">Aceite dado por</Label><Input id="ac-por" disabled={fechada} value={por} onChange={(e) => setPor(e.target.value)} /></div>
         <div className="text-xs text-muted-foreground md:pt-6">{os.aceite_em ? `Registrado em ${new Date(os.aceite_em).toLocaleString("pt-BR")}` : "Ainda sem parecer."}</div>
-        <div className="md:col-span-3"><Label htmlFor="ac-obs">{p === "aprovado_ressalva" ? "Ressalva / pendência (obrigatória)" : p === "reprovado" ? "Motivo da reprovação" : "Observações do aceite"}</Label>
+        <div className="md:col-span-3"><div className="flex items-center justify-between gap-2"><Label htmlFor="ac-obs">{p === "aprovado_ressalva" ? "Ressalva / pendência (obrigatória)" : p === "reprovado" ? "Motivo da reprovação" : "Observações do aceite"}</Label>
+          <BotaoIaOs osId={os.id} campo="aceite_obs" disabled={fechada} atual={obs} onTexto={setObs} extra={[p ? `Parecer escolhido: ${PARECER_LABEL[p as Parecer]}` : "Parecer ainda não escolhido", por && `Aceite dado por: ${por}`].filter(Boolean).join("\n")} /></div>
           <Textarea id="ac-obs" disabled={fechada} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: serviço conferido em teste de rodagem de 5 km, sem ruídos" /></div>
       </div>
       {!fechada && <div className="flex justify-end"><Button size="sm" disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Registrar parecer</Button></div>}
