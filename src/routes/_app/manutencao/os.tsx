@@ -22,7 +22,9 @@ import { useContratos } from "@/components/sgg/shared";
 import { CadastroOsDatalist, CadastrosOsBotao, GerenciarCadastroBotao, useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
 import { STATUS_OS, TIPO_OS, useOrdens, usePlanos, useVeiculos, type OsRow, type PlanoRow, type VeiculoRow } from "@/components/manutencao/shared";
 import { OsCompra, useAnexosOs } from "@/components/manutencao/OsCompra";
-import { gerarPdfOsCompleta } from "@/components/manutencao/os-pdf-completa";
+import { gerarPdfLaudoAvarias, gerarPdfOsCompleta } from "@/components/manutencao/os-pdf-completa";
+import { ChecklistVeiculo, LaudoAvarias, PendenciasCorretiva, SinistroDocumentos, useCorretivaOs } from "@/components/manutencao/OsCorretiva";
+import { pendenciasCorretiva } from "@/lib/os-corretiva";
 import { OsAssinaturas, useAssinaturasOs } from "@/components/manutencao/OsAssinaturas";
 import { assinaturaAtual, codigoAssinatura } from "@/lib/os-assinatura";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, planoDoVeiculo, proximaPreventivaDaOs, textoNorauto } from "@/lib/manutencao";
@@ -183,7 +185,9 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const [gerando, setGerando] = useState(false);
+  const [gerandoLaudo, setGerandoLaudo] = useState(false);
   const anexos = useAnexosOs(os?.id);
+  const cor = useCorretivaOs(os?.id, os?.tipo === "corretiva");
   const assinaturas = useAssinaturasOs(os?.id);
   useEffect(() => { setNovoServ(""); setEditando(false); setRascunho({}); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "", tag: os.tag_cliente ?? veiculo?.tag_cliente ?? "" });
   // Só ao trocar de O.S.: atualizações da lista não apagam o que está sendo digitado.
@@ -195,6 +199,17 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const contrato = (contratos.data ?? []).find((c) => c.id === (os.contract_id ?? veiculo?.contract_id));
   const lista = itens.data ?? [];
   const feitos = lista.filter((i) => i.feito).length;
+  const corretiva = os.tipo === "corretiva";
+  const pendCor = corretiva ? pendenciasCorretiva({
+    sinistro: !!os.sinistro, sinistro_bo: os.sinistro_bo ?? null, documentos: cor.documentos.data ?? [], entrada: cor.entrada, saida: cor.saida,
+    itens: anexos.itens.data ?? [], laudos: cor.laudos.data ?? [], fotos: anexos.fotos.data ?? [],
+  }) : [];
+  const dadosCorretiva = corretiva ? {
+    sinistro: os.sinistro ? { bo: os.sinistro_bo ?? null, data: os.sinistro_data ?? null, local: os.sinistro_local ?? null, condutor: os.sinistro_condutor ?? null,
+      terceiros: !!os.sinistro_terceiros, seguradora: os.sinistro_seguradora ?? null, numero: os.sinistro_numero ?? null, relato: os.sinistro_relato ?? null } : null,
+    documentos: (cor.documentos.data ?? []).map((x) => ({ tipo: x.tipo, nome: x.arquivo_nome, created_at: x.created_at })),
+    entrada: cor.entrada, saida: cor.saida, laudos: cor.laudos.data ?? [],
+  } : null;
   // Plano do veículo e próxima preventiva (mesmos itens desta O.S.), mostrados acima das assinaturas e no PDF.
   const historicoVeiculo = ordens.filter((o) => o.veiculo_id === os.veiculo_id && o.id !== os.id);
   const proxima = veiculo ? proximaPreventivaDaOs(planos, veiculo, historicoVeiculo, os, lista, { km: Number(f.km) || null }) : null;
@@ -216,6 +231,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
       if (!Number(f.km)) return toast.error("Informe o hodômetro no encerramento da O.S.");
       if (veiculo && Number(f.km) < (os.km_abertura ?? 0)) return toast.error("Hodômetro menor que o da abertura.");
       if (!f.mecanico.trim() || !f.lider.trim()) return toast.error("Informe o mecânico executor e o líder de oficina.");
+      if (pendCor.length) return toast.error("Corretiva incompleta — não dá para concluir ainda.", { description: pendCor.join(" "), duration: 10000 });
     }
     // Preventiva concluída: agenda a próxima de cada plano (km e/ou prazo) já contando esta O.S.
     const proximas = novo === "concluida" && os.tipo === "preventiva" && veiculo
@@ -242,10 +258,10 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     if (novo) onClose();
   };
 
-  const baixarPdf = async () => {
-    setGerando(true);
+  const baixarPdf = async (modo: "os" | "laudo" = "os") => {
+    (modo === "laudo" ? setGerandoLaudo : setGerando)(true);
     try {
-      const r = await gerarPdfOsCompleta({
+      const base = {
         os: { ...os, fornecedor: os.fornecedor ?? null, fornecedor_telefone: os.fornecedor_telefone ?? null, data_agendada: os.data_agendada ?? null,
           descricao: os.descricao ? textoNorauto(os.descricao) : null, km_fechamento: os.km_fechamento ?? (Number(f.km) || null),
           mecanico: os.mecanico ?? (f.mecanico || null), lider: os.lider ?? (f.lider || null), observacoes: os.observacoes ?? (f.obs || null),
@@ -259,14 +275,18 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           papel: a!.papel as "mecanico" | "responsavel", nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
           png: a!.assinatura_png, codigo: codigoAssinatura(a!.conteudo_hash), ip: a!.ip })),
         proxima: proxima ? { ...proxima, linhas: linhasPlano } : null,
-      }, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], anexos.historico.data ?? []);
+        corretiva: dadosCorretiva,
+      };
+      const r = modo === "laudo"
+        ? await gerarPdfLaudoAvarias(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], cor.documentos.data ?? [])
+        : await gerarPdfOsCompleta(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], anexos.historico.data ?? [], cor.documentos.data ?? []);
       const url = URL.createObjectURL(r.blob);
-      const a = document.createElement("a"); a.href = url; a.download = `OS-${os.numero}-${veiculo?.placa ?? ""}.pdf`; a.click();
+      const a = document.createElement("a"); a.href = url; a.download = `${modo === "laudo" ? "Relatorio-tecnico-avarias" : "OS"}-${os.numero}-${veiculo?.placa ?? ""}.pdf`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      toast.success(`PDF da O.S. ${os.numero} gerado${r.anexados ? ` com ${r.anexados} orçamento(s) anexado(s)` : ""}.`, r.falhas.length ? { description: `Não foi possível incluir: ${r.falhas.join(", ")}` } : undefined);
+      toast.success(`${modo === "laudo" ? "Relatório técnico de avarias" : "PDF"} da O.S. ${os.numero} gerado${r.anexados ? ` com ${r.anexados} anexo(s) em PDF` : ""}.`, r.falhas.length ? { description: `Não foi possível incluir: ${r.falhas.join(", ")}` } : undefined);
     } catch (e) {
       toast.error(e instanceof Error ? `Falha ao gerar o PDF: ${e.message}` : "Falha ao gerar o PDF.");
-    } finally { setGerando(false); }
+    } finally { (modo === "laudo" ? setGerandoLaudo : setGerando)(false); }
   };
 
   const incluirServico = async () => {
@@ -322,6 +342,10 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           </div>
         )}
         {os.descricao && <p className="text-sm"><b>{os.tipo === "corretiva" ? "Problema relatado:" : "Observação:"}</b> {textoNorauto(os.descricao)}</p>}
+        {corretiva && <>
+          <SinistroDocumentos os={os} fechada={fechada} docs={cor.documentos.data ?? []} />
+          <ChecklistVeiculo os={os} momento="entrada" atual={cor.entrada} entrada={cor.entrada} fechada={fechada} kmSugerido={os.km_abertura} responsavelSugerido={os.lider ?? ""} />
+        </>}
         <div className="space-y-1">
           {!fechada && (
             <div className="flex items-center justify-between gap-2 print:hidden">
@@ -364,6 +388,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           )}
         </div>
         <OsCompra os={os} fechada={fechada} />
+        {corretiva && <LaudoAvarias os={os} fechada={fechada} itens={anexos.itens.data ?? []} fotos={anexos.fotos.data ?? []} laudos={cor.laudos.data ?? []} />}
         <div className="grid grid-cols-3 gap-3">
           <div><Label>Hodômetro no encerramento</Label><Input type="number" disabled={fechada} value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
           <div><Label>Mecânico executor{!fechada && <GerenciarCadastroBotao tipo="mecanico" />}</Label><Input disabled={fechada} list="cad-os-mecanico" value={f.mecanico} onChange={(e) => setF({ ...f, mecanico: e.target.value })} /></div>
@@ -373,12 +398,17 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           <div><Label>TAG do cliente</Label><Input disabled={fechada} maxLength={TAG_MAX} value={f.tag} placeholder="Identificação no cliente" onChange={(e) => setF({ ...f, tag: e.target.value.toUpperCase() })} /></div>
           <div className="col-span-3"><Label>Observações</Label><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
         </div>
+        {corretiva && <>
+          <ChecklistVeiculo os={os} momento="saida" atual={cor.saida} entrada={cor.entrada} fechada={fechada} kmSugerido={Number(f.km) || os.km_abertura} responsavelSugerido={f.lider || os.lider || ""} />
+          {!fechada && <PendenciasCorretiva pendencias={pendCor} />}
+        </>}
         <ProximaPreventivaOs linhas={linhasPlano} proxima={proxima} numeroOs={os.numero} />
         <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "" }} />
         {os.concluida_em && <p className="text-xs text-muted-foreground">Concluída em {new Date(os.concluida_em).toLocaleString("pt-BR")}.</p>}
         <div className="flex flex-wrap justify-end gap-2 print:hidden">
           <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
-          <Button variant="outline" disabled={gerando} onClick={baixarPdf}>{gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}PDF da O.S. completa</Button>
+          {corretiva && <Button variant="outline" disabled={gerandoLaudo} onClick={() => baixarPdf("laudo")}>{gerandoLaudo ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Relatório técnico de avarias</Button>}
+          <Button variant="outline" disabled={gerando} onClick={() => baixarPdf()}>{gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}PDF da O.S. completa</Button>
           {!fechada && <>
             <Button variant="ghost" onClick={() => salvar("cancelada")}>Cancelar O.S.</Button>
             <Button variant="outline" onClick={() => salvar()}>Salvar</Button>
