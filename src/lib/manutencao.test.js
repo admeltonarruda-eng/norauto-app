@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { preverPlano, planosParaOs, preverVeiculo, planoAplica, addMeses, intervaloLabel, agendarProximas, agendamentoLabel } from "./manutencao";
+import { preverPlano, planosParaOs, preverVeiculo, planoAplica, addMeses, intervaloLabel, agendarProximas, agendamentoLabel, itensDaProxima, proximaPreventivaDaOs, planoDoVeiculo, itensNovaPreventiva } from "./manutencao";
 
 const P = (codigo, intervalo_km, extra = {}) => ({ codigo, nome: codigo, intervalo_km, intervalo_meses: null, unica_vez: false, condicao: "todos", abre_junto_com: null, ativo: true, ...extra });
 const MA = P("MA", 10000, { unica_vez: true, condicao: "zero_km" });
@@ -159,7 +159,6 @@ describe("agendar próxima preventiva ao concluir a O.S.", () => {
 });
 
 describe("próxima preventiva com os mesmos itens da O.S.", () => {
-  const { itensDaProxima, proximaPreventivaDaOs, planoDoVeiculo, itensNovaPreventiva } = require("./manutencao");
   const VA = V({ zero_km: false, km_inicial: 0, km_atual: 24000 });
   const it = (plano_codigo, ordem, descricao, codigo = String(ordem)) => ({ plano_codigo, ordem, codigo, descricao, acao: "verificar" });
   const itensOs = [it("M1", 2, "Trocar filtro de ar"), it("M1", 1, "Trocar óleo"), it("MA", 3, "Revisão de amaciamento"), it(null, 9, "Trocar palheta", "A1")];
