@@ -137,14 +137,14 @@ export function SinistroDocumentos({ os, fechada, docs }: { os: { id: string } &
       </div>
       {sinistro && (
         <div className="grid gap-2 sm:grid-cols-3">
-          <div><Label className="text-xs">Nº do boletim de ocorrência</Label><Input disabled={fechada} value={f.sinistro_bo ?? ""} onChange={(e) => setF({ ...f, sinistro_bo: e.target.value })} /></div>
-          <div><Label className="text-xs">Data e hora da ocorrência</Label><Input disabled={fechada} type="datetime-local" value={f.sinistro_data ?? ""} onChange={(e) => setF({ ...f, sinistro_data: e.target.value })} /></div>
-          <div><Label className="text-xs">Local</Label><Input disabled={fechada} value={f.sinistro_local ?? ""} onChange={(e) => setF({ ...f, sinistro_local: e.target.value })} /></div>
-          <div><Label className="text-xs">Condutor</Label><Input disabled={fechada} value={f.sinistro_condutor ?? ""} onChange={(e) => setF({ ...f, sinistro_condutor: e.target.value })} /></div>
-          <div><Label className="text-xs">Seguradora</Label><Input disabled={fechada} value={f.sinistro_seguradora ?? ""} onChange={(e) => setF({ ...f, sinistro_seguradora: e.target.value })} /></div>
-          <div><Label className="text-xs">Nº do sinistro na seguradora</Label><Input disabled={fechada} value={f.sinistro_numero ?? ""} onChange={(e) => setF({ ...f, sinistro_numero: e.target.value })} /></div>
+          <div><Label className="text-xs" htmlFor={`sin-bo-${os.id}`}>Nº do boletim de ocorrência</Label><Input id={`sin-bo-${os.id}`} disabled={fechada} value={f.sinistro_bo ?? ""} onChange={(e) => setF({ ...f, sinistro_bo: e.target.value })} /></div>
+          <div><Label className="text-xs" htmlFor={`sin-data-${os.id}`}>Data e hora da ocorrência</Label><Input id={`sin-data-${os.id}`} disabled={fechada} type="datetime-local" value={f.sinistro_data ?? ""} onChange={(e) => setF({ ...f, sinistro_data: e.target.value })} /></div>
+          <div><Label className="text-xs" htmlFor={`sin-local-${os.id}`}>Local</Label><Input id={`sin-local-${os.id}`} disabled={fechada} value={f.sinistro_local ?? ""} onChange={(e) => setF({ ...f, sinistro_local: e.target.value })} /></div>
+          <div><Label className="text-xs" htmlFor={`sin-condutor-${os.id}`}>Condutor</Label><Input id={`sin-condutor-${os.id}`} disabled={fechada} value={f.sinistro_condutor ?? ""} onChange={(e) => setF({ ...f, sinistro_condutor: e.target.value })} /></div>
+          <div><Label className="text-xs" htmlFor={`sin-seguradora-${os.id}`}>Seguradora</Label><Input id={`sin-seguradora-${os.id}`} disabled={fechada} value={f.sinistro_seguradora ?? ""} onChange={(e) => setF({ ...f, sinistro_seguradora: e.target.value })} /></div>
+          <div><Label className="text-xs" htmlFor={`sin-numero-${os.id}`}>Nº do sinistro na seguradora</Label><Input id={`sin-numero-${os.id}`} disabled={fechada} value={f.sinistro_numero ?? ""} onChange={(e) => setF({ ...f, sinistro_numero: e.target.value })} /></div>
           <label className="flex items-center gap-2 text-sm sm:col-span-3"><Checkbox disabled={fechada} checked={!!f.sinistro_terceiros} onCheckedChange={(v) => setF({ ...f, sinistro_terceiros: !!v })} />Houve terceiro envolvido</label>
-          <div className="sm:col-span-3"><Label className="text-xs">Relato da ocorrência</Label><Textarea disabled={fechada} rows={2} value={f.sinistro_relato ?? ""} onChange={(e) => setF({ ...f, sinistro_relato: e.target.value })} /></div>
+          <div className="sm:col-span-3"><Label className="text-xs" htmlFor={`sin-relato-${os.id}`}>Relato da ocorrência</Label><Textarea id={`sin-relato-${os.id}`} disabled={fechada} rows={2} value={f.sinistro_relato ?? ""} onChange={(e) => setF({ ...f, sinistro_relato: e.target.value })} /></div>
         </div>
       )}
       {!fechada && <div className="flex justify-end print:hidden"><Button size="sm" variant="outline" disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salvar dados do sinistro</Button></div>}
@@ -339,12 +339,12 @@ function LaudoPeca({ os, fechada, peca, laudo, antes, depois }: { os: { id: stri
         <Badge variant={depois ? "secondary" : "outline"} className={cn(!depois && "text-destructive")}>{depois ? "Foto depois ✓" : "Sem foto depois"}</Badge>
       </div>
       <div className="grid gap-2 sm:grid-cols-4">
-        <div className="sm:col-span-2"><Label className="text-xs">Avaria constatada</Label><Input disabled={fechada} value={f.avaria} placeholder="Ex.: disco com trinca e espessura abaixo do mínimo" onChange={(e) => setF({ ...f, avaria: e.target.value })} /></div>
+        <div className="sm:col-span-2"><Label className="text-xs" htmlFor={`laudo-avaria-${peca.id}`}>Avaria constatada</Label><Input id={`laudo-avaria-${peca.id}`} disabled={fechada} value={f.avaria} placeholder="Ex.: disco com trinca e espessura abaixo do mínimo" onChange={(e) => setF({ ...f, avaria: e.target.value })} /></div>
         <div><Label className="text-xs">Causa</Label><Select disabled={fechada} value={f.causa} onValueChange={(v) => setF({ ...f, causa: v })}><SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent>{Object.entries(CAUSAS_CORRETIVA).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>
         <div><Label className="text-xs">Decisão</Label><Select disabled={fechada} value={f.decisao} onValueChange={(v) => setF({ ...f, decisao: v as "troca" | "reparo" })}><SelectTrigger><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="troca">Troca da peça</SelectItem><SelectItem value="reparo">Reparo</SelectItem></SelectContent></Select></div>
-        <div className="sm:col-span-4"><Label className="text-xs">Justificativa técnica</Label><Textarea disabled={fechada} rows={2} value={f.justificativa} placeholder="Por que a peça precisou ser trocada (medição, norma, risco, sem reparo viável)" onChange={(e) => setF({ ...f, justificativa: e.target.value })} /></div>
+        <div className="sm:col-span-4"><Label className="text-xs" htmlFor={`laudo-just-${peca.id}`}>Justificativa técnica</Label><Textarea id={`laudo-just-${peca.id}`} disabled={fechada} rows={2} value={f.justificativa} placeholder="Por que a peça precisou ser trocada (medição, norma, risco, sem reparo viável)" onChange={(e) => setF({ ...f, justificativa: e.target.value })} /></div>
       </div>
       {!fechada && mudou && <div className="flex justify-end"><Button size="sm" disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salvar justificativa</Button></div>}
     </div>
