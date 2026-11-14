@@ -3,6 +3,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { conteudoAssinado, situacaoAssinatura, type PapelAssinatura } from "@/lib/os-assinatura";
+import { gruposOrdemCompra, type ItemOrcamento } from "@/lib/os-compra";
 
 const TOKEN = z.string().regex(/^[a-f0-9]{64}$/);
 
@@ -17,18 +18,33 @@ async function carregar(token: string) {
     .select("id,os_id,papel,nome,expira_em,assinado_em,assinado_nome,revogado_em,conteudo_hash").eq("token", token).maybeSingle();
   if (!a) return null;
   const { data: os } = await db.from("manut_os")
-    .select("id,numero,tipo,status,planos,categoria,descricao,aberta_em,concluida_em,km_abertura,km_fechamento,mecanico,lider,fornecedor,veiculo_id,contract_id")
+    .select("id,numero,tipo,status,planos,categoria,causa,prioridade,descricao,observacoes,aberta_em,concluida_em,data_agendada,km_abertura,km_fechamento,mecanico,lider,fornecedor,fornecedor_telefone,tag_cliente,oc_numero,oc_emitida_em,orcamento_justificativa,oc_desconto,oc_frete,veiculo_id,contract_id")
     .eq("id", a.os_id).maybeSingle();
   if (!os) return null;
-  const [{ data: v }, { data: itens }, { data: compra }, { data: c }] = await Promise.all([
-    db.from("manut_veiculos").select("placa,modelo").eq("id", os.veiculo_id).maybeSingle(),
+  const [{ data: v }, { data: itens }, { data: compra }, { data: orcs }, { data: fotos }, { data: c }] = await Promise.all([
+    db.from("manut_veiculos").select("placa,modelo,tag_cliente").eq("id", os.veiculo_id).maybeSingle(),
     db.from("manut_os_itens").select("plano_codigo,ordem,codigo,descricao,feito").eq("os_id", os.id).order("ordem"),
-    db.from("manut_os_compra_itens").select("tipo,descricao,quantidade,unidade,ordem").eq("os_id", os.id).order("ordem"),
+    db.from("manut_os_compra_itens").select("id,orcamento_id,tipo,codigo,descricao,quantidade,unidade,valor_unitario,ordem").eq("os_id", os.id).order("ordem"),
+    db.from("manut_os_orcamentos")
+      .select("id,fornecedor,cnpj,telefone,numero,data_orcamento,prazo_dias,valor_pecas,valor_servicos,valor_desconto,valor_frete,valor_total,escolhido,itens,itens_aprovados,oc_numero,oc_desconto,oc_frete,arquivo_path,arquivo_nome,created_at")
+      .eq("os_id", os.id).order("created_at"),
+    db.from("manut_os_fotos").select("id,compra_item_id,momento,legenda,arquivo_path,created_at").eq("os_id", os.id).order("created_at"),
     os.contract_id ? db.from("contracts").select("contratada,numero_contrato,cnpj").eq("id", os.contract_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const raiz = String(c?.cnpj ?? "").replace(/\D/g, "").slice(0, 8);
   const { data: logo } = raiz.length === 8 ? await db.from("cliente_logos").select("logo_url").eq("cnpj_raiz", raiz).maybeSingle() : { data: null };
-  return { db, a, os, v, itens: itens ?? [], compra: compra ?? [], c, logo: logo?.logo_url ?? null };
+  return { db, a, os, v, itens: itens ?? [], compra: compra ?? [], orcs: orcs ?? [], fotos: fotos ?? [], c, logo: logo?.logo_url ?? null };
+}
+
+/** Total da(s) ordem(ns) de compra, pela mesma regra do PDF oficial (peças + serviços − descontos + fretes). */
+function totalOs(r: NonNullable<Awaited<ReturnType<typeof carregar>>>) {
+  const orcs = r.orcs.map((o) => ({
+    id: o.id, fornecedor: o.fornecedor, valor_total: Number(o.valor_total ?? 0), valor_pecas: Number(o.valor_pecas ?? 0), valor_servicos: Number(o.valor_servicos ?? 0),
+    escolhido: !!o.escolhido, itens: (Array.isArray(o.itens) ? o.itens : []) as unknown as ItemOrcamento[], itens_aprovados: (o.itens_aprovados as number[] | null) ?? null,
+    oc_numero: o.oc_numero, oc_desconto: Number(o.oc_desconto ?? 0), oc_frete: Number(o.oc_frete ?? 0),
+  }));
+  const itens = r.compra.map((i) => ({ tipo: i.tipo as "peca" | "servico", quantidade: Number(i.quantidade), valor_unitario: Number(i.valor_unitario ?? 0), orcamento_id: i.orcamento_id }));
+  return gruposOrdemCompra(itens, orcs, { desconto: Number(r.os.oc_desconto ?? 0), frete: Number(r.os.oc_frete ?? 0) }).totais.total;
 }
 
 export const dadosAssinaturaOs = createServerFn({ method: "POST" })
@@ -36,21 +52,43 @@ export const dadosAssinaturaOs = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const r = await carregar(data.token);
     if (!r) return { encontrado: false as const };
-    const { a, os, v, itens, compra, c, logo } = r;
+    const { db, a, os, v, itens, compra, orcs, fotos, c, logo } = r;
+    // Fotos e orçamentos originais: links temporários (4 h) só dos arquivos desta O.S.; o caminho no armazenamento não sai do servidor.
+    const caminhos = [...fotos.map((f) => f.arquivo_path), ...orcs.map((o) => o.arquivo_path).filter((p): p is string => !!p)];
+    const urls = new Map<string, string>();
+    if (caminhos.length) {
+      const { data: assinadas } = await db.storage.from("manut-os-anexos").createSignedUrls(caminhos, 60 * 60 * 4);
+      for (const u of assinadas ?? []) if (u.path && u.signedUrl) urls.set(u.path, u.signedUrl);
+    }
+    const n = (x: unknown) => Number(x ?? 0) || 0;
     return {
       encontrado: true as const,
       situacao: situacaoAssinatura(a),
       papel: a.papel as PapelAssinatura, nome: a.nome, expira_em: a.expira_em,
       assinado_em: a.assinado_em, assinado_nome: a.assinado_nome, conteudo_hash: a.conteudo_hash,
       os: {
-        numero: os.numero, tipo: os.tipo, status: os.status, planos: os.planos ?? [], categoria: os.categoria, descricao: os.descricao,
-        aberta_em: os.aberta_em, concluida_em: os.concluida_em, km_abertura: os.km_abertura, km_fechamento: os.km_fechamento,
-        mecanico: os.mecanico, lider: os.lider, fornecedor: os.fornecedor,
+        numero: os.numero, tipo: os.tipo, status: os.status, planos: os.planos ?? [], categoria: os.categoria, causa: os.causa, prioridade: os.prioridade,
+        descricao: os.descricao, observacoes: os.observacoes, aberta_em: os.aberta_em, concluida_em: os.concluida_em, data_agendada: os.data_agendada,
+        km_abertura: os.km_abertura, km_fechamento: os.km_fechamento, mecanico: os.mecanico, lider: os.lider,
+        fornecedor: os.fornecedor, fornecedor_telefone: os.fornecedor_telefone,
+        oc_numero: os.oc_numero, oc_emitida_em: os.oc_emitida_em, orcamento_justificativa: os.orcamento_justificativa,
+        oc_desconto: n(os.oc_desconto), oc_frete: n(os.oc_frete),
       },
-      veiculo: v ? { placa: v.placa, modelo: v.modelo } : null,
+      veiculo: v ? { placa: v.placa, modelo: v.modelo, tag: os.tag_cliente ?? v.tag_cliente ?? null } : null,
       contrato: c ? { contratada: c.contratada, numero_contrato: c.numero_contrato, logo } : null,
       itens: itens.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: i.descricao, feito: i.feito })),
-      compra: compra.map((i) => ({ tipo: i.tipo, descricao: i.descricao, quantidade: Number(i.quantidade), unidade: i.unidade })),
+      compra: compra.map((i) => ({
+        id: i.id, orcamento_id: i.orcamento_id, tipo: i.tipo as "peca" | "servico", codigo: i.codigo, descricao: i.descricao,
+        quantidade: n(i.quantidade), unidade: i.unidade, valor_unitario: n(i.valor_unitario),
+      })),
+      orcamentos: orcs.map((o) => ({
+        id: o.id, fornecedor: o.fornecedor, cnpj: o.cnpj, telefone: o.telefone, numero: o.numero, data_orcamento: o.data_orcamento, prazo_dias: o.prazo_dias,
+        valor_pecas: n(o.valor_pecas), valor_servicos: n(o.valor_servicos), valor_desconto: n(o.valor_desconto), valor_frete: n(o.valor_frete), valor_total: n(o.valor_total),
+        escolhido: !!o.escolhido, itens: (Array.isArray(o.itens) ? o.itens : []) as unknown as ItemOrcamento[], itens_aprovados: (o.itens_aprovados as number[] | null) ?? null,
+        oc_numero: o.oc_numero, oc_desconto: n(o.oc_desconto), oc_frete: n(o.oc_frete),
+        arquivo_nome: o.arquivo_nome, arquivo_url: o.arquivo_path ? urls.get(o.arquivo_path) ?? null : null,
+      })),
+      fotos: fotos.map((f) => ({ id: f.id, compra_item_id: f.compra_item_id, momento: f.momento as "antes" | "depois", legenda: f.legenda, url: urls.get(f.arquivo_path) ?? null })),
     };
   });
 
@@ -73,7 +111,8 @@ export const assinarOs = createServerFn({ method: "POST" })
     const papel = r.a.papel as PapelAssinatura;
     const conteudo = conteudoAssinado({
       numero: r.os.numero, placa: r.v?.placa ?? null, tipo: r.os.tipo, km_fechamento: r.os.km_fechamento, mecanico: r.os.mecanico,
-      itens: r.itens, compra: r.compra.map((i) => ({ tipo: i.tipo, descricao: i.descricao, quantidade: Number(i.quantidade) })),
+      itens: r.itens, compra: r.compra.map((i) => ({ tipo: i.tipo, descricao: i.descricao, quantidade: Number(i.quantidade), valor_unitario: Number(i.valor_unitario ?? 0) })),
+      total: totalOs(r), fotos: r.fotos.length,
     }, papel, data.nome);
     const hash = await sha256Hex(`${conteudo}|${data.assinatura}`);
     const { getRequestIP, getRequestHeader } = await import("@tanstack/react-start/server");

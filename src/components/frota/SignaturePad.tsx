@@ -4,11 +4,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-const W = 520;
-const H = 160;
+const TAMANHOS = {
+  normal: { W: 520, H: 160, traco: 2.4, fonte: 52 },
+  // Quadro grande (links de assinatura no celular): mais altura para assinar com o dedo.
+  grande: { W: 720, H: 450, traco: 3.6, fonte: 96 },
+} as const;
+
+/** Recorta a área em branco em volta do traço, para a assinatura sair grande no PDF e na tela. */
+function recortado(canvas: HTMLCanvasElement) {
+  const c = canvas.getContext("2d")!;
+  const { width: w, height: h } = canvas;
+  const px = c.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (px[(y * w + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 < 0) return canvas.toDataURL("image/png");
+  const pad = 12;
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  const out = document.createElement("canvas");
+  out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+  out.getContext("2d")!.drawImage(canvas, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  return out.toDataURL("image/png");
+}
 
 /** Captura a assinatura desenhada (mouse, dedo ou caneta) ou digitada. Devolve PNG em data URL. */
-export function SignaturePad({ nome, onChange }: { nome: string; onChange: (png: string | null) => void }) {
+export function SignaturePad({ nome, onChange, tamanho = "normal" }: { nome: string; onChange: (png: string | null) => void; tamanho?: keyof typeof TAMANHOS }) {
+  const { W, H, traco, fonte } = TAMANHOS[tamanho];
+  const exportar = (cv: HTMLCanvasElement) => (tamanho === "grande" ? recortado(cv) : cv.toDataURL("image/png"));
   const ref = useRef<HTMLCanvasElement>(null);
   const [modo, setModo] = useState<"desenhar" | "digitar">("desenhar");
   const [texto, setTexto] = useState(nome);
@@ -17,7 +40,7 @@ export function SignaturePad({ nome, onChange }: { nome: string; onChange: (png:
 
   const ctx = () => {
     const c = ref.current!.getContext("2d")!;
-    c.lineWidth = 2.4;
+    c.lineWidth = traco;
     c.lineCap = "round";
     c.lineJoin = "round";
     c.strokeStyle = "#1b1c5e";
@@ -36,12 +59,12 @@ export function SignaturePad({ nome, onChange }: { nome: string; onChange: (png:
     c.clearRect(0, 0, W, H);
     const t = texto.trim();
     if (!t) return onChange(null);
-    let size = 52;
+    let size = fonte;
     do { c.font = `italic ${size}px "Brush Script MT", "Segoe Script", "Lucida Handwriting", cursive`; size -= 2; } while (c.measureText(t).width > W - 40 && size > 18);
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.fillText(t, W / 2, H / 2 + 4);
-    onChange(ref.current!.toDataURL("image/png"));
+    onChange(exportar(ref.current!));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modo, texto]);
 
@@ -66,7 +89,7 @@ export function SignaturePad({ nome, onChange }: { nome: string; onChange: (png:
         width={W}
         height={H}
         aria-label="Área de assinatura"
-        className={cn("w-full touch-none rounded-md border-2 border-dashed bg-card", modo === "desenhar" ? "cursor-crosshair" : "pointer-events-none")}
+        className={cn("w-full touch-none rounded-md border-2 border-dashed bg-card", tamanho === "grande" && "border-primary/40", modo === "desenhar" ? "cursor-crosshair" : "pointer-events-none")}
         style={{ aspectRatio: `${W} / ${H}` }}
         onPointerDown={(e) => {
           if (modo !== "desenhar") return;
@@ -88,10 +111,10 @@ export function SignaturePad({ nome, onChange }: { nome: string; onChange: (png:
           if (!desenhando.current) return;
           desenhando.current = false;
           tracos.current += 1;
-          onChange(ref.current!.toDataURL("image/png"));
+          onChange(exportar(ref.current!));
         }}
       />
-      <p className="text-xs text-muted-foreground">{modo === "desenhar" ? "Assine com o mouse, o dedo ou a caneta." : "A assinatura é gerada a partir do nome digitado."}</p>
+      <p className="text-xs text-muted-foreground">{modo === "desenhar" ? `Assine com o mouse, o dedo ou a caneta.${tamanho === "grande" ? " No celular, deite a tela para ter ainda mais espaço." : ""}` : "A assinatura é gerada a partir do nome digitado."}</p>
     </div>
   );
 }
