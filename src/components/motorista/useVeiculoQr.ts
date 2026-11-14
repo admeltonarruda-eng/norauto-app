@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type VeiculoQr = { id: string; placa: string; modelo: string | null; km_atual: number | null; filial: string | null };
+export type VeiculoQr = { id: string; placa: string; modelo: string | null; km_atual: number | null; filial: string | null; tag_cliente?: string | null };
 
 /** Veículo da placa lida no QR code (só se o usuário tiver acesso à filial do veículo). */
 export function useVeiculoQr(placa: string) {
