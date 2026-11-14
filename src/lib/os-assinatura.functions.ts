@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { conteudoAssinado, situacaoAssinatura, type PapelAssinatura } from "@/lib/os-assinatura";
 import { gruposOrdemCompra, type ItemOrcamento } from "@/lib/os-compra";
+import type { ItemChecklist } from "@/lib/os-corretiva";
 import { planoDoVeiculo, proximaPreventivaDaOs, type Agendamento, type Plano, type VeiculoManut } from "@/lib/manutencao";
 
 const TOKEN = z.string().regex(/^[a-f0-9]{64}$/);
@@ -19,7 +20,7 @@ async function carregar(token: string) {
     .select("id,os_id,papel,nome,expira_em,assinado_em,assinado_nome,revogado_em,conteudo_hash").eq("token", token).maybeSingle();
   if (!a) return null;
   const { data: os } = await db.from("manut_os")
-    .select("id,numero,tipo,status,planos,categoria,causa,prioridade,descricao,observacoes,aberta_em,concluida_em,data_agendada,km_abertura,km_fechamento,mecanico,lider,fornecedor,fornecedor_telefone,tag_cliente,oc_numero,oc_emitida_em,orcamento_justificativa,oc_desconto,oc_frete,veiculo_id,contract_id,proximas")
+    .select("id,numero,tipo,status,planos,categoria,causa,prioridade,descricao,observacoes,aberta_em,concluida_em,data_agendada,km_abertura,km_fechamento,mecanico,lider,fornecedor,fornecedor_telefone,tag_cliente,oc_numero,oc_emitida_em,orcamento_justificativa,oc_desconto,oc_frete,veiculo_id,contract_id,proximas,sinistro,sinistro_bo,sinistro_data,sinistro_local,sinistro_condutor,sinistro_terceiros,sinistro_seguradora,sinistro_numero,sinistro_relato")
     .eq("id", a.os_id).maybeSingle();
   if (!os) return null;
   const [{ data: v }, { data: itens }, { data: compra }, { data: orcs }, { data: fotos }, { data: c }] = await Promise.all([
@@ -35,6 +36,28 @@ async function carregar(token: string) {
   const raiz = String(c?.cnpj ?? "").replace(/\D/g, "").slice(0, 8);
   const { data: logo } = raiz.length === 8 ? await db.from("cliente_logos").select("logo_url").eq("cnpj_raiz", raiz).maybeSingle() : { data: null };
   return { db, a, os, v, itens: itens ?? [], compra: compra ?? [], orcs: orcs ?? [], fotos: fotos ?? [], c, logo: logo?.logo_url ?? null };
+}
+
+/** Corretiva: sinistro, documentos anexados (só nomes), checklists de entrada/saída e justificativas por peça. */
+async function dadosCorretiva(r: NonNullable<Awaited<ReturnType<typeof carregar>>>) {
+  const { db, os } = r;
+  if (os.tipo !== "corretiva") return null;
+  const [{ data: docs }, { data: cks }, { data: laudos }] = await Promise.all([
+    db.from("manut_os_documentos").select("tipo,arquivo_nome,created_at").eq("os_id", os.id).order("created_at"),
+    db.from("manut_os_checklists").select("momento,itens,km,combustivel,responsavel,observacoes,realizado_em").eq("os_id", os.id),
+    db.from("manut_os_laudo_itens").select("compra_item_id,peca,avaria,causa,decisao,justificativa").eq("os_id", os.id),
+  ]);
+  const ck = (m: string) => {
+    const c = (cks ?? []).find((x) => x.momento === m);
+    return c ? { ...c, momento: m as "entrada" | "saida", itens: (Array.isArray(c.itens) ? c.itens : []) as unknown as ItemChecklist[] } : null;
+  };
+  return {
+    sinistro: os.sinistro ? { bo: os.sinistro_bo, data: os.sinistro_data, local: os.sinistro_local, condutor: os.sinistro_condutor, terceiros: !!os.sinistro_terceiros,
+      seguradora: os.sinistro_seguradora, numero: os.sinistro_numero, relato: os.sinistro_relato } : null,
+    documentos: (docs ?? []).map((d) => ({ tipo: d.tipo, nome: d.arquivo_nome })),
+    entrada: ck("entrada"), saida: ck("saida"),
+    laudos: (laudos ?? []).map((l) => ({ ...l, decisao: l.decisao as "troca" | "reparo" })),
+  };
 }
 
 /** Plano de manutenção do veículo e próxima preventiva (mesmos itens desta O.S.) — a mesma regra da tela e do PDF. */
@@ -84,9 +107,9 @@ export const dadosAssinaturaOs = createServerFn({ method: "POST" })
       for (const u of assinadas ?? []) if (u.path && u.signedUrl) urls.set(u.path, u.signedUrl);
     }
     const n = (x: unknown) => Number(x ?? 0) || 0;
-    const plano = await planoEProxima(r);
+    const [plano, corretiva] = await Promise.all([planoEProxima(r), dadosCorretiva(r)]);
     return {
-      plano,
+      plano, corretiva,
       encontrado: true as const,
       situacao: situacaoAssinatura(a),
       papel: a.papel as PapelAssinatura, nome: a.nome, expira_em: a.expira_em,
