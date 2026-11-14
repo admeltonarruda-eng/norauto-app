@@ -510,7 +510,7 @@ function MontarOcDialog({ os, orcs, inicial, onClose }: { os: OsRef; orcs: Orcam
   );
 }
 
-type AtualizarItem = (id: string, p: { tipo?: TipoItemCompra; codigo?: string | null; descricao?: string; quantidade?: number; unidade?: string; valor_unitario?: number }) => void;
+type AtualizarItem = (id: string, p: { tipo?: TipoItemCompra; codigo?: string | null; descricao?: string; quantidade?: number; unidade?: string; valor_unitario?: number; numero_serie?: string | null; lote?: string | null }) => void;
 
 function TabelaItensOc({ itens, fechada, atualizar, remover }: { itens: CompraItemRow[]; fechada: boolean; atualizar: AtualizarItem; remover: (id: string) => void }) {
   return (
