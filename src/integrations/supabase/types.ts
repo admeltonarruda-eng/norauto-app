@@ -3900,6 +3900,15 @@ export type Database = {
           planos: string[]
           prioridade: string
           proximas: Json | null
+          sinistro: boolean
+          sinistro_bo: string | null
+          sinistro_condutor: string | null
+          sinistro_data: string | null
+          sinistro_local: string | null
+          sinistro_numero: string | null
+          sinistro_relato: string | null
+          sinistro_seguradora: string | null
+          sinistro_terceiros: boolean
           status: string
           tag_cliente: string | null
           tipo: string
@@ -3935,6 +3944,15 @@ export type Database = {
           planos?: string[]
           prioridade?: string
           proximas?: Json | null
+          sinistro?: boolean
+          sinistro_bo?: string | null
+          sinistro_condutor?: string | null
+          sinistro_data?: string | null
+          sinistro_local?: string | null
+          sinistro_numero?: string | null
+          sinistro_relato?: string | null
+          sinistro_seguradora?: string | null
+          sinistro_terceiros?: boolean
           status?: string
           tag_cliente?: string | null
           tipo?: string
@@ -3970,6 +3988,15 @@ export type Database = {
           planos?: string[]
           prioridade?: string
           proximas?: Json | null
+          sinistro?: boolean
+          sinistro_bo?: string | null
+          sinistro_condutor?: string | null
+          sinistro_data?: string | null
+          sinistro_local?: string | null
+          sinistro_numero?: string | null
+          sinistro_relato?: string | null
+          sinistro_seguradora?: string | null
+          sinistro_terceiros?: boolean
           status?: string
           tag_cliente?: string | null
           tipo?: string
@@ -4117,6 +4144,56 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_os_checklists: {
+        Row: {
+          combustivel: string | null
+          created_by: string | null
+          id: string
+          itens: Json
+          km: number | null
+          momento: string
+          observacoes: string | null
+          os_id: string
+          realizado_em: string
+          responsavel: string | null
+          updated_at: string
+        }
+        Insert: {
+          combustivel?: string | null
+          created_by?: string | null
+          id?: string
+          itens?: Json
+          km?: number | null
+          momento: string
+          observacoes?: string | null
+          os_id: string
+          realizado_em?: string
+          responsavel?: string | null
+          updated_at?: string
+        }
+        Update: {
+          combustivel?: string | null
+          created_by?: string | null
+          id?: string
+          itens?: Json
+          km?: number | null
+          momento?: string
+          observacoes?: string | null
+          os_id?: string
+          realizado_em?: string
+          responsavel?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_checklists_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os_compra_historico: {
         Row: {
           acao: string
@@ -4261,6 +4338,47 @@ export type Database = {
           },
         ]
       }
+      manut_os_documentos: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_path: string
+          created_at: string
+          created_by: string | null
+          id: string
+          observacao: string | null
+          os_id: string
+          tipo: string
+        }
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_path: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          observacao?: string | null
+          os_id: string
+          tipo: string
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          observacao?: string | null
+          os_id?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_documentos_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os_fotos: {
         Row: {
           arquivo_path: string
@@ -4346,6 +4464,63 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "manut_os_itens_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_os_laudo_itens: {
+        Row: {
+          avaria: string
+          causa: string | null
+          compra_item_id: string | null
+          created_at: string
+          created_by: string | null
+          decisao: string
+          id: string
+          justificativa: string
+          os_id: string
+          peca: string
+          updated_at: string
+        }
+        Insert: {
+          avaria: string
+          causa?: string | null
+          compra_item_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decisao?: string
+          id?: string
+          justificativa: string
+          os_id: string
+          peca: string
+          updated_at?: string
+        }
+        Update: {
+          avaria?: string
+          causa?: string | null
+          compra_item_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          decisao?: string
+          id?: string
+          justificativa?: string
+          os_id?: string
+          peca?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_laudo_itens_compra_item_id_fkey"
+            columns: ["compra_item_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os_compra_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_laudo_itens_os_id_fkey"
             columns: ["os_id"]
             isOneToOne: false
             referencedRelation: "manut_os"

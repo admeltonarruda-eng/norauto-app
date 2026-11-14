@@ -316,6 +316,13 @@
       "when": 1794617392639,
       "tag": "0044_manut_preventivas_agendadas",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1794618502110,
+      "tag": "0045_manut_os_corretiva_sinistro_laudo",
+      "breakpoints": true
     }
   ]
 }
