@@ -14,6 +14,8 @@ import { assinarOs, dadosAssinaturaOs } from "@/lib/os-assinatura.functions";
 import { PAPEIS_ASSINATURA, codigoAssinatura } from "@/lib/os-assinatura";
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem } from "@/lib/os-compra";
 import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
+import { ESTADO_LABEL, compararChecklists, laudoDaPeca, rotuloDocumento } from "@/lib/os-corretiva";
+import { CAUSAS_CORRETIVA } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/assinar/os/$token")({
   ssr: false,
@@ -159,6 +161,57 @@ function ValoresEFotos({ r }: { r: Dados }) {
   );
 }
 
+/** Corretiva: sinistro, documentos, checklist de entrada × saída e a justificativa técnica de cada peça. */
+function CorretivaResumo({ r }: { r: Dados }) {
+  const c = r.corretiva;
+  if (!c) return null;
+  const comp = compararChecklists(c.entrada, c.saida);
+  const pecas = r.compra.filter((i) => i.tipo === "peca");
+  const res: Record<string, string> = { corrigido: "Corrigido", nova_avaria: "Avaria nova", mantida: "Continua", ok: "OK" };
+  return (
+    <>
+      {(c.sinistro || c.documentos.length > 0) && (
+        <section className="space-y-1">
+          <h2 className="text-sm font-bold uppercase text-primary">{c.sinistro ? "Sinistro" : "Documentos"}</h2>
+          {c.sinistro && <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">Boletim de ocorrência</dt><dd>{c.sinistro.bo ?? "—"}</dd>
+            <dt className="text-muted-foreground">Ocorrência</dt><dd>{dataBr(c.sinistro.data)}{c.sinistro.local ? ` · ${c.sinistro.local}` : ""}</dd>
+            <dt className="text-muted-foreground">Condutor</dt><dd>{c.sinistro.condutor ?? "—"}</dd>
+            <dt className="text-muted-foreground">Seguradora / nº sinistro</dt><dd>{[c.sinistro.seguradora, c.sinistro.numero].filter(Boolean).join(" · ") || "—"}</dd>
+          </dl>}
+          {c.sinistro?.relato && <p className="text-sm"><b>Relato:</b> {c.sinistro.relato}</p>}
+          {c.documentos.length > 0 && <p className="text-xs text-muted-foreground">Documentos anexados: {c.documentos.map((d) => rotuloDocumento(d.tipo)).join(", ")}.</p>}
+        </section>
+      )}
+      {pecas.length > 0 && (
+        <section>
+          <h2 className="mb-1 text-sm font-bold uppercase text-primary">Relatório técnico de avarias</h2>
+          <ul className="space-y-1.5">{pecas.map((p) => {
+            const l = laudoDaPeca(p, c.laudos);
+            return <li key={p.id} className="rounded-md border p-2 text-sm">
+              <p className="font-semibold">{p.descricao}{l ? ` — ${l.decisao === "reparo" ? "reparo" : "troca"}` : ""}</p>
+              {l ? <><p><span className="text-muted-foreground">Avaria:</span> {l.avaria}{l.causa ? ` (${CAUSAS_CORRETIVA[l.causa] ?? l.causa})` : ""}</p><p><span className="text-muted-foreground">Justificativa:</span> {l.justificativa}</p></>
+                : <p className="text-muted-foreground">Justificativa não registrada.</p>}
+            </li>;
+          })}</ul>
+        </section>
+      )}
+      {(c.entrada || c.saida) && (
+        <section>
+          <h2 className="mb-1 text-sm font-bold uppercase text-primary">Checklist do veículo — entrada × saída</h2>
+          <p className="mb-1 text-xs text-muted-foreground">Entrada: {c.entrada ? `${c.entrada.km?.toLocaleString("pt-BR") ?? "—"} km · ${c.entrada.responsavel ?? "—"}` : "não feito"} · Saída: {c.saida ? `${c.saida.km?.toLocaleString("pt-BR") ?? "—"} km · ${c.saida.responsavel ?? "—"}` : "não feito"}</p>
+          <ul className="divide-y rounded-md border text-xs">{comp.filter((x) => x.resultado !== "ok").map((x) => (
+            <li key={x.codigo} className="flex justify-between gap-2 px-2 py-1"><span>{x.descricao}</span>
+              <span className={x.resultado === "nova_avaria" ? "font-semibold text-destructive" : x.resultado === "corrigido" ? "text-success" : "text-muted-foreground"}>
+                {x.entrada ? ESTADO_LABEL[x.entrada] : "—"} → {x.saida ? ESTADO_LABEL[x.saida] : "—"} · {res[x.resultado]}</span></li>))}
+            {!comp.some((x) => x.resultado !== "ok") && <li className="px-2 py-1 text-muted-foreground">Sem avarias registradas.</li>}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
 function AssinarOs() {
   const { token } = Route.useParams();
   const buscar = useServerFn(dadosAssinaturaOs);
@@ -239,6 +292,7 @@ function AssinarOs() {
               </ul>
             </section>
             <ValoresEFotos r={r} />
+            <CorretivaResumo r={r} />
             {r.plano && <ProximaPreventivaOs linhas={r.plano.linhas} proxima={r.plano.proxima} numeroOs={r.os.numero} />}
 
             {(feito || r.situacao === "assinado") ? (
