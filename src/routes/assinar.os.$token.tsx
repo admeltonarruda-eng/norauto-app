@@ -12,6 +12,7 @@ import { SignaturePad } from "@/components/frota/SignaturePad";
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { assinarOs, dadosAssinaturaOs } from "@/lib/os-assinatura.functions";
 import { PAPEIS_ASSINATURA, codigoAssinatura } from "@/lib/os-assinatura";
+import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem } from "@/lib/os-compra";
 
 export const Route = createFileRoute("/assinar/os/$token")({
   ssr: false,
@@ -31,6 +32,131 @@ export const Route = createFileRoute("/assinar/os/$token")({
 
 const dataBr = (s: string | null | undefined) => (s ? new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
 const km = (v: number | null | undefined) => (v == null ? "—" : `${v.toLocaleString("pt-BR")} km`);
+const dia = (d: string | null | undefined) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : "—");
+const brl = (v: number | null | undefined) => Number(v ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const qtd = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+
+type Dados = Extract<Awaited<ReturnType<typeof dadosAssinaturaOs>>, { encontrado: true }>;
+
+/** Mapa de cotação, ordem(ns) de compra com valores e fotos de antes/depois — o mesmo conteúdo da O.S. oficial em PDF. */
+function ValoresEFotos({ r }: { r: Dados }) {
+  const menor = menorOrcamento(r.orcamentos);
+  const g = gruposOrdemCompra(r.compra, r.orcamentos, { desconto: r.os.oc_desconto, frete: r.os.oc_frete });
+  const temOc = r.compra.length > 0;
+  const nomeItem = new Map(r.compra.map((i) => [i.id, i.descricao]));
+  const grupos = new Map<string, Dados["fotos"]>();
+  for (const f of r.fotos) { const k = f.compra_item_id ?? ""; grupos.set(k, [...(grupos.get(k) ?? []), f]); }
+  const foto = (f: Dados["fotos"][number] | undefined, lado: "antes" | "depois") => (
+    <figure className="min-w-0 space-y-1">
+      <figcaption className={`text-center text-xs font-bold uppercase ${lado === "antes" ? "text-muted-foreground" : "text-primary"}`}>{lado === "antes" ? "Antes" : "Depois"}</figcaption>
+      {f?.url ? (
+        <a href={f.url} target="_blank" rel="noreferrer" className="block aspect-[4/3] overflow-hidden rounded-md border bg-muted">
+          <img src={f.url} alt={`${lado === "antes" ? "Antes" : "Depois"}${f.legenda ? ` — ${f.legenda}` : ""}`} loading="lazy" className="h-full w-full object-contain" />
+        </a>
+      ) : (
+        <div className="grid aspect-[4/3] place-items-center rounded-md border border-dashed text-xs text-muted-foreground">{f ? "Foto indisponível" : `Sem foto do ${lado}`}</div>
+      )}
+      {f?.legenda && <p className="text-center text-xs text-muted-foreground">{f.legenda}</p>}
+    </figure>
+  );
+
+  return (
+    <>
+      {r.orcamentos.length > 0 && (
+        <section>
+          <h2 className="mb-1 text-sm font-bold uppercase text-primary">Mapa de cotação ({r.orcamentos.length} orçamento{r.orcamentos.length === 1 ? "" : "s"})</h2>
+          <ul className="space-y-2">
+            {r.orcamentos.map((o) => (
+              <li key={o.id} className={`rounded-md border p-2 text-sm ${o.escolhido ? "border-success/50 bg-success/5" : ""}`}>
+                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{o.fornecedor}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {[o.numero ? `nº ${o.numero}` : null, o.data_orcamento ? dia(o.data_orcamento) : null, o.prazo_dias != null ? `prazo ${o.prazo_dias} dia(s)` : null, o.cnpj, o.telefone].filter(Boolean).join(" · ") || "—"}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-base font-bold">{brl(o.valor_total)}</p>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Peças {brl(o.valor_pecas)} · Serviços {brl(o.valor_servicos)}
+                  {o.valor_desconto > 0 && <> · Desconto − {brl(o.valor_desconto)}</>}
+                  {o.valor_frete > 0 && <> · Frete {brl(o.valor_frete)}</>}
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                  {o.escolhido && <span className="rounded bg-success/15 px-1.5 py-0.5 font-semibold text-success">Aprovado {aprovacaoDe(o, o.itens_aprovados ?? [])}{o.oc_numero ? ` · ${o.oc_numero}` : ""}</span>}
+                  {menor?.id === o.id && <span className="rounded bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">Menor valor</span>}
+                  {o.arquivo_url && <a href={o.arquivo_url} target="_blank" rel="noreferrer" className="font-medium text-primary underline">Ver orçamento original</a>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {r.os.orcamento_justificativa && <p className="mt-1 text-xs"><b>Justificativa da escolha:</b> {r.os.orcamento_justificativa}</p>}
+        </section>
+      )}
+
+      {temOc && (
+        <section>
+          <h2 className="mb-1 text-sm font-bold uppercase text-primary">
+            Ordem de compra {g.grupos.length === 1 ? r.os.oc_numero ?? g.grupos[0].orc?.oc_numero ?? "" : "(por fornecedor)"}
+            {r.os.oc_emitida_em ? ` — emitida em ${dataBr(r.os.oc_emitida_em).slice(0, 10)}` : ""}
+          </h2>
+          <div className="space-y-3">
+            {g.grupos.filter((gr) => gr.itens.length).map((gr, k) => (
+              <div key={k} className="overflow-hidden rounded-md border text-sm">
+                {gr.orc && <p className="bg-muted/60 px-2 py-1 text-xs font-semibold">{gr.orc.oc_numero ? `${gr.orc.oc_numero} · ` : ""}{gr.orc.fornecedor} · aprovação {gr.aprovacao}</p>}
+                <ul className="divide-y">
+                  {gr.itens.map((i) => (
+                    <li key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-2 py-1.5">
+                      <span className="min-w-0">
+                        <span className="text-xs text-muted-foreground">{i.tipo === "servico" ? "Serviço" : "Peça"}{i.codigo ? ` · ${i.codigo}` : ""}</span>
+                        <span className="block">{i.descricao}</span>
+                        <span className="text-xs text-muted-foreground">{qtd(i.quantidade)} {i.unidade ?? "UN"} × {brl(i.valor_unitario)}</span>
+                      </span>
+                      <span className="self-center font-semibold">{brl(totalItem(i))}</span>
+                    </li>
+                  ))}
+                </ul>
+                <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-t bg-muted/30 px-2 py-1.5 text-xs">
+                  {gr.pecas > 0 && <><dt>Subtotal de peças</dt><dd className="text-right">{brl(gr.pecas)}</dd></>}
+                  {gr.servicos > 0 && <><dt>Subtotal de serviços</dt><dd className="text-right">{brl(gr.servicos)}</dd></>}
+                  {gr.desconto > 0 && <><dt>Desconto</dt><dd className="text-right">− {brl(gr.desconto)}</dd></>}
+                  {gr.frete > 0 && <><dt>Frete</dt><dd className="text-right">{brl(gr.frete)}</dd></>}
+                  <dt className="text-sm font-bold">Total{gr.orc?.oc_numero ? ` ${gr.orc.oc_numero}` : ""}</dt><dd className="text-right text-sm font-bold">{brl(gr.total)}</dd>
+                </dl>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex items-center justify-between rounded-md bg-primary px-3 py-2 text-primary-foreground">
+            <span className="text-sm font-semibold">Total {g.grupos.filter((x) => x.itens.length).length > 1 ? "geral das ordens de compra" : "da O.S."}</span>
+            <span className="text-lg font-bold">{brl(g.totais.total)}</span>
+          </div>
+        </section>
+      )}
+
+      {r.fotos.length > 0 && (
+        <section>
+          <h2 className="mb-1 text-sm font-bold uppercase text-primary">Fotos de antes e depois ({r.fotos.length})</h2>
+          <div className="space-y-3">
+            {[...grupos.entries()].map(([k, fs]) => {
+              const antes = fs.filter((f) => f.momento === "antes"), depois = fs.filter((f) => f.momento === "depois");
+              const pares = Array.from({ length: Math.max(antes.length, depois.length) }, (_, i) => [antes[i], depois[i]] as const);
+              return (
+                <div key={k || "geral"} className="space-y-2 rounded-md border p-2">
+                  <p className="text-sm font-semibold">{k ? nomeItem.get(k) ?? "Item da ordem de compra" : "Fotos gerais da O.S."}</p>
+                  {pares.map(([a, d], i) => (
+                    <div key={i} className="grid grid-cols-2 gap-2">{foto(a, "antes")}{foto(d, "depois")}</div>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Toque em uma foto para ver em tamanho real.</p>
+        </section>
+      )}
+      {r.os.observacoes && <p className="text-sm"><b>Observações:</b> {r.os.observacoes}</p>}
+    </>
+  );
+}
 
 function AssinarOs() {
   const { token } = Route.useParams();
@@ -70,7 +196,7 @@ function AssinarOs() {
 
   return (
     <div className="flex min-h-screen items-start justify-center bg-muted/40 p-3 pt-6 sm:pt-10">
-      <Card className="w-full max-w-2xl space-y-4 p-4 sm:p-6">
+      <Card className="w-full max-w-3xl space-y-4 p-3 sm:p-6">
         <div className="flex items-center justify-between gap-3 border-b pb-3">
           <img src={logoNorauto.url} alt="Norauto" className="h-10" />
           {r?.encontrado && r.contrato?.logo && <img src={r.contrato.logo} alt={r.contrato.contratada ?? "Cliente"} className="h-10 max-w-[140px] object-contain" />}
@@ -83,7 +209,7 @@ function AssinarOs() {
             <div>
               <h1 className="text-xl font-bold">Ordem de serviço nº {r.os.numero}</h1>
               <p className="text-sm text-muted-foreground">
-                {r.veiculo?.placa} {r.veiculo?.modelo} · {r.os.tipo === "corretiva" ? `Corretiva${r.os.categoria ? ` — ${r.os.categoria}` : ""}` : `Preventiva ${r.os.planos.join(" + ")}`}
+                {r.veiculo?.placa}{r.veiculo?.tag ? ` · TAG ${r.veiculo.tag}` : ""} {r.veiculo?.modelo} · {r.os.tipo === "corretiva" ? `Corretiva${r.os.categoria ? ` — ${r.os.categoria}` : ""}` : `Preventiva ${r.os.planos.join(" + ")}`}
               </p>
               {r.contrato && <p className="text-sm text-muted-foreground">{r.contrato.contratada} · Contrato {r.contrato.numero_contrato}</p>}
             </div>
@@ -91,7 +217,10 @@ function AssinarOs() {
               <dt className="text-muted-foreground">Abertura</dt><dd>{dataBr(r.os.aberta_em).slice(0, 10)}</dd>
               <dt className="text-muted-foreground">Km abertura / encerramento</dt><dd>{km(r.os.km_abertura)} / {km(r.os.km_fechamento)}</dd>
               <dt className="text-muted-foreground">Mecânico executor</dt><dd>{r.os.mecanico ?? "—"}</dd>
-              <dt className="text-muted-foreground">Fornecedor / oficina</dt><dd>{r.os.fornecedor ?? "—"}</dd>
+              <dt className="text-muted-foreground">Líder de oficina</dt><dd>{r.os.lider ?? "—"}</dd>
+              <dt className="text-muted-foreground">Fornecedor / oficina</dt><dd>{r.os.fornecedor ?? "—"}{r.os.fornecedor_telefone ? ` · ${r.os.fornecedor_telefone}` : ""}</dd>
+              {r.os.data_agendada && <><dt className="text-muted-foreground">Agendada para</dt><dd>{dia(r.os.data_agendada)}</dd></>}
+              {r.os.concluida_em && <><dt className="text-muted-foreground">Concluída em</dt><dd>{dataBr(r.os.concluida_em).slice(0, 10)}</dd></>}
             </dl>
             {r.os.descricao && <p className="text-sm"><b>{r.os.tipo === "corretiva" ? "Problema relatado:" : "Observação:"}</b> {r.os.descricao}</p>}
 
@@ -108,19 +237,7 @@ function AssinarOs() {
                 {!r.itens.length && <li className="px-2 py-1.5 text-muted-foreground">Nenhum item listado.</li>}
               </ul>
             </section>
-            {r.compra.length > 0 && (
-              <section>
-                <h2 className="mb-1 text-sm font-bold uppercase text-primary">Peças e serviços da ordem de compra</h2>
-                <ul className="divide-y rounded-md border text-sm">
-                  {r.compra.map((i, k) => (
-                    <li key={k} className="flex justify-between gap-2 px-2 py-1.5">
-                      <span>{i.tipo === "peca" ? "Peça" : "Serviço"}: {i.descricao}</span>
-                      <span className="shrink-0 text-muted-foreground">{i.quantidade.toLocaleString("pt-BR")} {i.unidade}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            <ValoresEFotos r={r} />
 
             {(feito || r.situacao === "assinado") ? (
               <div className="flex items-start gap-2 rounded-md border border-success/40 bg-success/10 p-3 text-sm">
@@ -140,7 +257,7 @@ function AssinarOs() {
                     <div><Label htmlFor="nome">Nome completo</Label><Input id="nome" value={nomeAtual} onChange={(e) => setNome(e.target.value)} /></div>
                     <div><Label htmlFor="doc">CPF ou matrícula (opcional)</Label><Input id="doc" value={documento} onChange={(e) => setDocumento(e.target.value)} /></div>
                   </div>
-                  <SignaturePad nome={nomeAtual} onChange={setPng} />
+                  <div><Label>Sua assinatura</Label><SignaturePad nome={nomeAtual} onChange={setPng} tamanho="grande" /></div>
                   <label className="flex items-start gap-2 text-sm">
                     <Checkbox checked={aceite} onCheckedChange={(v) => setAceite(!!v)} className="mt-0.5" />
                     <span>{PAPEIS_ASSINATURA[r.papel].declaracao}</span>
