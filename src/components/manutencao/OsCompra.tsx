@@ -34,8 +34,9 @@ export type OrcamentoRow = {
   arquivo_path: string | null; arquivo_nome: string | null; escolhido: boolean; observacao: string | null; created_at: string;
   /** Posições dos itens aprovados (todas = completo, algumas = parcial). */
   itens_aprovados: number[] | null; oc_numero: string | null; oc_desconto: number; oc_frete: number; aprovado_em: string | null;
+  garantia_pecas_dias: number | null; garantia_servicos_dias: number | null; garantia_km: number | null; garantia_obs: string | null;
 };
-export type CompraItemRow = ItemOrcamento & { id: string; os_id: string; orcamento_id: string | null; orcamento_item: number | null; ordem: number };
+export type CompraItemRow = ItemOrcamento & { id: string; os_id: string; orcamento_id: string | null; orcamento_item: number | null; ordem: number; numero_serie?: string | null; lote?: string | null };
 export type FotoRow = { id: string; os_id: string; compra_item_id: string | null; momento: "antes" | "depois"; arquivo_path: string; legenda: string | null; created_at: string };
 export type HistoricoCompraRow = {
   id: string; orcamento_id: string | null; acao: "incluido" | "excluido" | "aprovado" | "retirado" | "ajuste"; fornecedor: string; aprovacao: "completo" | "parcial" | null;
