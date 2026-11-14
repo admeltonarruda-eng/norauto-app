@@ -19,8 +19,9 @@ export const DOCUMENTOS_CORRETIVA: DocumentoTipo[] = [
   { tipo: "laudo_tecnico", rotulo: "Laudo técnico externo", obrigatorio: false },
   { tipo: "outro", rotulo: "Outro documento", obrigatorio: false },
 ];
+const OUTROS_DOCUMENTOS: Record<string, string> = { autorizacao_locador: "Autorização do locador", nota_fiscal: "Nota fiscal", comprovante_pagamento: "Comprovante de pagamento" };
 export const rotuloDocumento = (tipo: string) =>
-  [...DOCUMENTOS_SINISTRO, ...DOCUMENTOS_CORRETIVA].find((d) => d.tipo === tipo)?.rotulo ?? tipo;
+  [...DOCUMENTOS_SINISTRO, ...DOCUMENTOS_CORRETIVA].find((d) => d.tipo === tipo)?.rotulo ?? OUTROS_DOCUMENTOS[tipo] ?? tipo;
 
 /** Documentos obrigatórios que ainda não foram anexados (só vale para sinistro). */
 export function documentosFaltando(sinistro: boolean, docs: { tipo: string }[]): DocumentoTipo[] {
