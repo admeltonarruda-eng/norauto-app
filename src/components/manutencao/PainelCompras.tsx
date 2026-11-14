@@ -41,7 +41,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
         itens.push(...(it.data ?? [])); aprov.push(...(orc.data ?? []));
       }
       // Uma linha por ordem de compra (mesma regra do relatório de custos por contrato).
-      return linhasCustoOs(os, itens, aprov).map((l) => ({ ...l, oc_emitida_em: l.data, bruto: Math.round((l.pecas + l.maoObra) * 100) / 100 }));
+      return linhasCustoOs(os, itens, aprov).map((l) => ({ ...l, oc_emitida_em: l.emitidaEm, bruto: Math.round((l.pecas + l.maoObra) * 100) / 100 }));
     },
   });
 

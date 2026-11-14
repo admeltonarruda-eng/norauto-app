@@ -1,7 +1,7 @@
 // Custos de manutenção por contrato (peças, mão de obra, frete e desconto) — browser-safe, sem acesso ao banco.
 // Fonte única: ordens de compra emitidas das O.S. (orçamento aprovado, completo ou parcial). Uma linha por fornecedor
 // aprovado; itens sem fornecedor aprovado ficam numa linha própria. O.S. canceladas não contam.
-// Período = data de emissão da ordem de compra. Contrato = o gravado na O.S. na abertura.
+// Período = dia de emissão da ordem de compra (horário de Brasília). Contrato = o gravado na O.S. na abertura.
 // Total = peças + mão de obra − desconto + frete.
 
 export type OsCustoIn = {
@@ -13,8 +13,16 @@ export type AprovadoIn = { id: string; os_id: string; fornecedor: string; oc_des
 
 export type LinhaCusto = {
   chave: string; os_id: string; numero: number; veiculo_id: string; contract_id: string | null; tipo: string; status: string;
-  data: string; fornecedor: string | null; pecas: number; maoObra: number; frete: number; desconto: number; total: number;
+  /** Dia da emissão da OC no horário de Brasília (AAAA-MM-DD). */
+  data: string; emitidaEm: string; fornecedor: string | null; pecas: number; maoObra: number; frete: number; desconto: number; total: number;
 };
+
+/** Dia (AAAA-MM-DD) de um instante no horário de Brasília — OC emitida às 22h do dia 31 conta no próprio mês. */
+export function diaBrasilia(ts: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ts)) return ts;
+  const d = new Date(ts);
+  return Number.isNaN(d.getTime()) ? ts.slice(0, 10) : d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -29,7 +37,7 @@ function linha(o: OsCustoIn, chave: string, fornecedor: string | null, its: Item
   const s = somaItens(its);
   const d = Math.max(0, r2(num(desconto))), f = Math.max(0, r2(num(frete)));
   return { chave, os_id: o.id, numero: o.numero, veiculo_id: o.veiculo_id, contract_id: o.contract_id, tipo: o.tipo, status: o.status,
-    data: o.oc_emitida_em!.slice(0, 10), fornecedor, pecas: s.pecas, maoObra: s.maoObra, frete: f, desconto: d, total: r2(s.pecas + s.maoObra - d + f) };
+    data: diaBrasilia(o.oc_emitida_em!), emitidaEm: o.oc_emitida_em!, fornecedor, pecas: s.pecas, maoObra: s.maoObra, frete: f, desconto: d, total: r2(s.pecas + s.maoObra - d + f) };
 }
 
 /** Linhas de custo (uma por ordem de compra/fornecedor) das O.S. com OC emitida e não canceladas. */

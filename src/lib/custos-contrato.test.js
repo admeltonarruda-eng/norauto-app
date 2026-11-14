@@ -21,13 +21,17 @@ describe("custos de manutenção por contrato", () => {
   });
   it("o período usa a data da ordem de compra e a soma dos contratos é o total geral", () => {
     const ls = linhasCustoOs(
-      [OS({}), OS({ id: "o2", numero: 2, contract_id: "c2", oc_emitida_em: "2026-11-03T00:00:00Z", oc_frete: 50 }), OS({ id: "o3", numero: 3, contract_id: null }), OS({ id: "o4", numero: 4, oc_emitida_em: "2026-12-01T00:00:00Z" })],
+      [OS({}), OS({ id: "o2", numero: 2, contract_id: "c2", oc_emitida_em: "2026-11-03T00:00:00Z", oc_frete: 50 }), OS({ id: "o3", numero: 3, contract_id: null }), OS({ id: "o4", numero: 4, oc_emitida_em: "2026-12-01T15:00:00Z" })],
       [IT({}), IT({ os_id: "o2", tipo: "servico", valor_unitario: 400 }), IT({ os_id: "o3", valor_unitario: 30 }), IT({ os_id: "o4" })], []);
     const r = resumoCustos(ls, "2026-10-01", "2026-11-30", C);
     expect(r.totais).toMatchObject({ os: 3, pecas: 130, maoObra: 400, frete: 50, total: 580 });
     expect(r.porContrato.map((g) => [g.nome, g.total])).toEqual([["DOW", 450], ["ALCOA", 100], ["Sem contrato", 30]]);
     expect(r.porContrato.reduce((s, g) => s + g.total, 0)).toBe(r.totais.total);
     expect(r.porMes.map((m) => [m.mes, m.total])).toEqual([["2026-10", 130], ["2026-11", 450]]);
+  });
+  it("OC emitida à noite no último dia do mês (horário de Brasília) conta no próprio mês", () => {
+    const [l] = linhasCustoOs([OS({ oc_emitida_em: "2026-11-01T01:30:00Z" })], [IT({})], []);
+    expect(l.data).toBe("2026-10-31");
   });
   it("lista os meses do período, virando o ano", () => {
     expect(mesesDoPeriodo("2025-12-15", "2026-02-03")).toEqual(["2025-12", "2026-01", "2026-02"]);
