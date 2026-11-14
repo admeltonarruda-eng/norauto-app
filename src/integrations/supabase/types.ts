@@ -3901,6 +3901,7 @@ export type Database = {
           prioridade: string
           proximas: Json | null
           status: string
+          tag_cliente: string | null
           tipo: string
           updated_at: string
           veiculo_id: string
@@ -3935,6 +3936,7 @@ export type Database = {
           prioridade?: string
           proximas?: Json | null
           status?: string
+          tag_cliente?: string | null
           tipo?: string
           updated_at?: string
           veiculo_id: string
@@ -3969,6 +3971,7 @@ export type Database = {
           prioridade?: string
           proximas?: Json | null
           status?: string
+          tag_cliente?: string | null
           tipo?: string
           updated_at?: string
           veiculo_id?: string
@@ -4609,6 +4612,7 @@ export type Database = {
           solicitante: string | null
           solicitante_colaborador_id: string | null
           solicitante_nome: string | null
+          tag_cliente: string | null
           updated_at: string
           veiculo_id: string
         }
@@ -4633,6 +4637,7 @@ export type Database = {
           solicitante?: string | null
           solicitante_colaborador_id?: string | null
           solicitante_nome?: string | null
+          tag_cliente?: string | null
           updated_at?: string
           veiculo_id: string
         }
@@ -4657,6 +4662,7 @@ export type Database = {
           solicitante?: string | null
           solicitante_colaborador_id?: string | null
           solicitante_nome?: string | null
+          tag_cliente?: string | null
           updated_at?: string
           veiculo_id?: string
         }
@@ -4807,6 +4813,7 @@ export type Database = {
           proprietario: string | null
           renavam: string | null
           seguradora: string | null
+          tag_cliente: string | null
           tipo: string | null
           updated_at: string
           valor_compra: number | null
@@ -4846,6 +4853,7 @@ export type Database = {
           proprietario?: string | null
           renavam?: string | null
           seguradora?: string | null
+          tag_cliente?: string | null
           tipo?: string | null
           updated_at?: string
           valor_compra?: number | null
@@ -4885,6 +4893,7 @@ export type Database = {
           proprietario?: string | null
           renavam?: string | null
           seguradora?: string | null
+          tag_cliente?: string | null
           tipo?: string | null
           updated_at?: string
           valor_compra?: number | null
