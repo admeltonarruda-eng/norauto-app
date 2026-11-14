@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, FileDown, FileSpreadsheet, Layers, List, Loader2, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
+import { AlertTriangle, Check, FileDown, FileSpreadsheet, Layers, List, Loader2, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -30,6 +30,13 @@ import { assinaturaAtual, codigoAssinatura } from "@/lib/os-assinatura";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, planoDoVeiculo, proximaPreventivaDaOs, textoNorauto } from "@/lib/manutencao";
 import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
 import { normTag, TAG_MAX } from "@/lib/tag-cliente";
+import { gruposOrdemCompra } from "@/lib/os-compra";
+import {
+  LOCAL_LABEL, NATUREZA_LABEL, PARECER_LABEL, RESPONSAVEL_LABEL, RESULTADO_LABEL, corrigirGrafia, itemSemEvidencia, itensRedundantes, pendenciasConformidade, situacaoExecucao, sugestaoMedicao,
+  type Resultado,
+} from "@/lib/os-conformidade";
+import { AceiteTecnicoOs, ConformidadeOs, FiscalGarantiaOs, identificacaoAtivo, useContratoManut, useFiscalOs } from "@/components/manutencao/OsConformidade";
+import { useFiliais } from "@/hooks/use-filial";
 
 export const Route = createFileRoute("/_app/manutencao/os")({
   component: Page,
@@ -45,7 +52,7 @@ export const Route = createFileRoute("/_app/manutencao/os")({
   }),
 });
 
-type ItemOs = { id: string; plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string; feito: boolean; observacao: string | null };
+type ItemOs = { id: string; plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string; feito: boolean; observacao: string | null; resultado: string | null; medicao: string | null };
 
 const STATUS_FILTRO: Record<string, string> = { abertas: "Em andamento", concluida: "Concluídas", cancelada: "Canceladas", todas: "Todas" };
 const TIPO_FILTRO: Record<string, string> = { todos: "Preventivas e corretivas", preventiva: "Preventivas", corretiva: "Corretivas" };
@@ -187,18 +194,39 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const [gerando, setGerando] = useState(false);
   const [gerandoLaudo, setGerandoLaudo] = useState(false);
   const anexos = useAnexosOs(os?.id);
-  const cor = useCorretivaOs(os?.id, os?.tipo === "corretiva");
+  const cor = useCorretivaOs(os?.id, !!os);
   const assinaturas = useAssinaturasOs(os?.id);
+  const fiscal = useFiscalOs(os?.id);
+  const contratoManut = useContratoManut(os?.contract_id ?? null);
+  const filiais = useFiliais();
+  const [medicoes, setMedicoes] = useState<Record<string, string>>({});
   useEffect(() => { setNovoServ(""); setEditando(false); setRascunho({}); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "", tag: os.tag_cliente ?? veiculo?.tag_cliente ?? "" });
   // Só ao trocar de O.S.: atualizações da lista não apagam o que está sendo digitado.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [os?.id]);
+  // Mecânico que assinou pelo link preenche o encerramento quando o campo ficou vazio (sem "—" com assinatura feita).
+  const assinMec = assinaturaAtual(assinaturas.data ?? [], "mecanico");
+  useEffect(() => {
+    const nome = assinMec?.assinado_em ? assinMec.assinado_nome ?? assinMec.nome : null;
+    if (nome) setF((x) => (x.mecanico.trim() ? x : { ...x, mecanico: nome }));
+  }, [assinMec?.assinado_em, assinMec?.assinado_nome, assinMec?.nome]);
   if (!os) return null;
   const fechada = os.status === "concluida" || os.status === "cancelada";
   // Contrato gravado na abertura da O.S.; O.S. sem contrato usa o atual do veículo só para o logo.
   const contrato = (contratos.data ?? []).find((c) => c.id === (os.contract_id ?? veiculo?.contract_id));
   const lista = itens.data ?? [];
-  const feitos = lista.filter((i) => i.feito).length;
+  const feitos = lista.filter((i) => !itemSemEvidencia(i)).length;
+  const redundantes = itensRedundantes(lista);
+  const ocTotais = gruposOrdemCompra(anexos.itens.data ?? [], anexos.orcamentos.data ?? [], { desconto: os.oc_desconto, frete: os.oc_frete }).totais;
+  const pendConf = pendenciasConformidade({
+    natureza: os.natureza_despesa ?? null, responsavel_pagamento: os.responsavel_pagamento ?? null, base_contratual: os.base_contratual ?? null,
+    local_execucao: os.local_execucao ?? null, autorizacao_por: os.autorizacao_por ?? null, autorizacao_em: os.autorizacao_em ?? null,
+    temDocAutorizacao: (cor.documentos.data ?? []).some((d) => d.tipo === "autorizacao_locador"),
+    limite_alcada: os.limite_alcada ?? null, alcada_aprovado_por: os.alcada_aprovado_por ?? null, totalAprovado: ocTotais.total,
+    aceite_parecer: os.aceite_parecer ?? null, aceite_obs: os.aceite_obs ?? null, mecanico: f.mecanico, lider: f.lider,
+    itens: lista, orcamentosAprovados: (anexos.orcamentos.data ?? []).filter((o) => o.escolhido).map((o) => ({ id: o.id, fornecedor: o.fornecedor, garantia_pecas_dias: o.garantia_pecas_dias, garantia_servicos_dias: o.garantia_servicos_dias, temOc: !!o.oc_numero })),
+    fiscal: fiscal.data ?? [], pecas: (anexos.itens.data ?? []).filter((i) => i.tipo === "peca").map((i) => ({ descricao: i.descricao, numero_serie: i.numero_serie ?? null, lote: i.lote ?? null })),
+  });
   const corretiva = os.tipo === "corretiva";
   const pendCor = corretiva ? pendenciasCorretiva({
     sinistro: !!os.sinistro, sinistro_bo: os.sinistro_bo ?? null, documentos: cor.documentos.data ?? [], entrada: cor.entrada, saida: cor.saida,
@@ -218,8 +246,9 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     ? planoDoVeiculo(planos, veiculo, historicoVeiculo, { planos: os.planos, km: kmBase, data: (os.concluida_em ?? new Date().toISOString()).slice(0, 10) }, proxima.agendamentos)
     : [];
 
-  const marcar = async (i: ItemOs, feito: boolean) => {
-    const { error } = await supabase.from("manut_os_itens").update({ feito }).eq("id", i.id);
+  const marcar = async (i: ItemOs, p: { resultado?: string | null; medicao?: string | null }) => {
+    const resultado = p.resultado !== undefined ? p.resultado : i.resultado;
+    const { error } = await supabase.from("manut_os_itens").update({ ...p, resultado: resultado as never, feito: !!resultado }).eq("id", i.id);
     if (error) return toast.error(error.message);
     if (os.status === "aberta") await supabase.from("manut_os").update({ status: "em_execucao" }).eq("id", os.id);
     qc.invalidateQueries({ queryKey: ["manut-os-itens", os.id] });
@@ -227,11 +256,10 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   };
   const salvar = async (novo?: "concluida" | "cancelada") => {
     if (novo === "concluida") {
-      if (feitos < lista.length) return toast.error(`Faltam ${lista.length - feitos} item(ns) do checklist.`);
       if (!Number(f.km)) return toast.error("Informe o hodômetro no encerramento da O.S.");
       if (veiculo && Number(f.km) < (os.km_abertura ?? 0)) return toast.error("Hodômetro menor que o da abertura.");
-      if (!f.mecanico.trim() || !f.lider.trim()) return toast.error("Informe o mecânico executor e o líder de oficina.");
-      if (pendCor.length) return toast.error("Corretiva incompleta — não dá para concluir ainda.", { description: pendCor.join(" "), duration: 10000 });
+      const pend = [...pendCor, ...pendConf];
+      if (pend.length) return toast.error("O.S. incompleta — não dá para concluir ainda.", { description: pend.join("; "), duration: 12000 });
     }
     // Preventiva concluída: agenda a próxima de cada plano (km e/ou prazo) já contando esta O.S.
     const proximas = novo === "concluida" && os.tipo === "preventiva" && veiculo
@@ -264,12 +292,24 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
       const base = {
         os: { ...os, fornecedor: os.fornecedor ?? null, fornecedor_telefone: os.fornecedor_telefone ?? null, data_agendada: os.data_agendada ?? null,
           descricao: os.descricao ? textoNorauto(os.descricao) : null, km_fechamento: os.km_fechamento ?? (Number(f.km) || null),
-          mecanico: os.mecanico ?? (f.mecanico || null), lider: os.lider ?? (f.lider || null), observacoes: os.observacoes ?? (f.obs || null),
+          mecanico: os.mecanico || f.mecanico || assinMec?.assinado_nome || null, lider: os.lider || f.lider || null, observacoes: os.observacoes ?? (f.obs || null),
           oc_numero: os.oc_numero ?? null, oc_emitida_em: os.oc_emitida_em ?? null, orcamento_justificativa: os.orcamento_justificativa ?? null,
           oc_desconto: os.oc_desconto ?? 0, oc_frete: os.oc_frete ?? 0 },
         veiculo: veiculo ? { placa: veiculo.placa, modelo: veiculo.modelo, tag: os.tag_cliente ?? veiculo.tag_cliente ?? null } : null,
+        identificacao: identificacaoAtivo(os, veiculo, contratoManut.data ?? null, (filiais.data ?? []).find((x) => x.id === veiculo?.filial_id)?.nome ?? null),
+        responsabilidade: {
+          natureza: os.natureza_despesa ? NATUREZA_LABEL[os.natureza_despesa as keyof typeof NATUREZA_LABEL] ?? os.natureza_despesa : null,
+          pagador: os.responsavel_pagamento ? RESPONSAVEL_LABEL[os.responsavel_pagamento as keyof typeof RESPONSAVEL_LABEL] ?? os.responsavel_pagamento : null,
+          base: os.base_contratual ?? null, local: os.local_execucao ? LOCAL_LABEL[os.local_execucao as keyof typeof LOCAL_LABEL] ?? os.local_execucao : null,
+          autorizacao: os.autorizacao_por ? `${os.autorizacao_por}${os.autorizacao_em ? ` em ${os.autorizacao_em.split("-").reverse().join("/")}` : ""}` : null,
+          limite: os.limite_alcada ?? null, alcadaPor: os.alcada_aprovado_por ?? null, total: ocTotais.total,
+        },
+        aceite: os.aceite_parecer ? { parecer: PARECER_LABEL[os.aceite_parecer as keyof typeof PARECER_LABEL] ?? os.aceite_parecer, obs: os.aceite_obs ?? null, por: os.aceite_por ?? null, em: os.aceite_em ?? null } : null,
+        fiscal: fiscal.data ?? [],
+        situacao: situacaoExecucao(os, [...pendCor, ...pendConf]),
         contrato: os.contract_id && contrato ? { id: contrato.id, cnpj: contrato.cnpj ?? null, contratada: contrato.contratada ?? null, numero_contrato: contrato.numero_contrato ?? null } : null,
-        checklist: lista.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: textoNorauto(i.descricao), feito: i.feito })),
+        checklist: lista.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: textoNorauto(i.descricao), feito: i.feito,
+          resultado: i.resultado ? RESULTADO_LABEL[i.resultado as Resultado] ?? i.resultado : null, medicao: i.medicao ?? i.observacao ?? null })),
         rotulos: { tipo: TIPO_OS[os.tipo] ?? os.tipo, status: STATUS_OS[os.status] ?? os.status, causa: os.causa ? CAUSAS_CORRETIVA[os.causa] ?? os.causa : null, prioridade: PRIORIDADE_LABEL[os.prioridade] ?? os.prioridade },
         assinaturas: (["mecanico", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
           papel: a!.papel as "mecanico" | "responsavel", nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
@@ -290,7 +330,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   };
 
   const incluirServico = async () => {
-    const d = novoServ.trim();
+    const d = corrigirGrafia(novoServ.trim());
     if (!d) return;
     const prox = lista.length ? Math.max(...lista.map((i) => i.ordem)) + 1 : 0;
     const extras = lista.filter((i) => !i.plano_codigo).length;
@@ -302,7 +342,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     qc.invalidateQueries({ queryKey: ["manut-os-itens", os.id] });
   };
   const salvarItem = async (i: ItemOs) => {
-    const d = (rascunho[i.id] ?? i.descricao).trim();
+    const d = corrigirGrafia((rascunho[i.id] ?? i.descricao).trim());
     if (!d) return toast.error("O item precisa de uma descrição. Para tirar o item, use excluir.");
     if (d === i.descricao) { setRascunho(({ [i.id]: _, ...r }) => r); return; }
     const { error } = await supabase.from("manut_os_itens").update({ descricao: d }).eq("id", i.id);
@@ -328,12 +368,14 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         <div className="grid grid-cols-3 gap-2 text-sm">
           <div><span className="text-muted-foreground">Abertura:</span> {new Date(os.aberta_em).toLocaleDateString("pt-BR")}</div>
           <div><span className="text-muted-foreground">Km abertura:</span> {fmtKm(os.km_abertura)}</div>
-          <div><span className="text-muted-foreground">Checklist:</span> {feitos}/{lista.length}</div>
+          <div><span className="text-muted-foreground">Checklist com evidência:</span> {feitos}/{lista.length}</div>
           <div><span className="text-muted-foreground">Agendada para:</span> {os.data_agendada ? os.data_agendada.split("-").reverse().join("/") : "—"}</div>
           <div><span className="text-muted-foreground">Contrato:</span> {os.contract_id && contrato ? `${contrato.contratada} · ${contrato.numero_contrato}` : "Sem contrato"}</div>
           <div><span className="text-muted-foreground">TAG do cliente:</span> {os.tag_cliente ?? veiculo?.tag_cliente ?? "—"}</div>
           <div className="col-span-2"><span className="text-muted-foreground">Fornecedor:</span> {os.fornecedor ?? "—"}{os.fornecedor_telefone ? ` · ${os.fornecedor_telefone}` : ""}</div>
+          <div className="col-span-3"><span className="text-muted-foreground">Situação:</span> <b className={!fechada && !pendCor.length && !pendConf.length ? "text-success" : ""}>{situacaoExecucao(os, [...pendCor, ...pendConf])}</b></div>
         </div>
+        <ConformidadeOs os={os} veiculo={veiculo} contrato={contratoManut.data ?? null} docs={cor.documentos.data ?? []} fechada={fechada} totalAprovado={ocTotais.total} />
         {os.tipo === "corretiva" && (
           <div className="grid grid-cols-3 gap-2 text-sm">
             <div><span className="text-muted-foreground">Sistema:</span> {os.categoria ?? "—"}</div>
@@ -371,14 +413,32 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
                   <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Excluir item" aria-label={`Excluir item ${i.codigo ?? ""}`} onClick={() => excluirItem(i)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </div>
               ) : (
-                <label className="flex items-start gap-2 text-sm">
-                  <Checkbox checked={i.feito} disabled={fechada} onCheckedChange={(v) => marcar(i, !!v)} className="mt-0.5" />
-                  <span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span><span>{textoNorauto(i.descricao)}</span>
-                </label>
+                <div className="grid grid-cols-1 items-center gap-1 py-0.5 text-sm md:grid-cols-[1fr_170px_260px]">
+                  <div className="flex items-start gap-2"><span className="w-8 shrink-0 text-muted-foreground">{i.codigo}</span><span>{textoNorauto(i.descricao)}</span></div>
+                  <Select disabled={fechada} value={i.resultado ?? undefined} onValueChange={(v) => marcar(i, { resultado: v })}>
+                    <SelectTrigger className={`h-8 ${!i.resultado ? "border-destructive/60" : ""}`} aria-label={`Resultado do item ${i.codigo ?? ""}`}><SelectValue placeholder="Resultado" /></SelectTrigger>
+                    <SelectContent>{Object.entries(RESULTADO_LABEL).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Input className={`h-8 ${i.resultado && itemSemEvidencia(i) ? "border-destructive/60" : ""}`} disabled={fechada} aria-label={`Medição ou evidência do item ${i.codigo ?? ""}`}
+                    placeholder={i.resultado === "nao_aplicavel" ? "Motivo (opcional)" : sugestaoMedicao(i.descricao)}
+                    value={medicoes[i.id] ?? i.medicao ?? ""} onChange={(e) => setMedicoes({ ...medicoes, [i.id]: e.target.value })}
+                    onBlur={(e) => { const v = e.target.value.trim(); setMedicoes(({ [i.id]: _, ...r }) => r); if (v !== (i.medicao ?? "")) void marcar(i, { medicao: v || null }); }} />
+                </div>
               )}
             </div>
           ))}
           {!lista.length && <p className="text-sm text-muted-foreground">Nenhum item listado ainda.</p>}
+          {!fechada && redundantes.length > 0 && (
+            <div className="rounded-md border border-warning/50 bg-warning/10 p-2 text-xs print:hidden">
+              <p className="mb-1 flex items-center gap-1 font-semibold"><AlertTriangle className="h-4 w-4 text-warning" />Itens que parecem descrever o mesmo serviço:</p>
+              {redundantes.map(([a, b]) => (
+                <div key={`${a.id}-${b.id}`} className="flex flex-wrap items-center gap-2">
+                  <span>{a.codigo} “{textoNorauto(a.descricao)}” × {b.codigo} “{textoNorauto(b.descricao)}”</span>
+                  <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => excluirItem(b)}><Trash2 className="mr-1 h-3 w-3" />Excluir {b.codigo}</Button>
+                </div>
+              ))}
+            </div>
+          )}
           {!fechada && (os.tipo === "corretiva" || editando) && (
             <div className="flex gap-2 pt-1 print:hidden">
               <Input value={novoServ} onChange={(e) => setNovoServ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && incluirServico()}
@@ -388,6 +448,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           )}
         </div>
         <OsCompra os={os} fechada={fechada} />
+        <FiscalGarantiaOs os={os} orcs={anexos.orcamentos.data ?? []} fiscal={fiscal.data ?? []} fechada={fechada} cancelada={os.status === "cancelada"} />
         {corretiva && <LaudoAvarias os={os} fechada={fechada} itens={anexos.itens.data ?? []} fotos={anexos.fotos.data ?? []} laudos={cor.laudos.data ?? []} />}
         <div className="grid grid-cols-3 gap-3">
           <div><Label>Hodômetro no encerramento</Label><Input type="number" disabled={fechada} value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
@@ -400,8 +461,9 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         </div>
         {corretiva && <>
           <ChecklistVeiculo os={os} momento="saida" atual={cor.saida} entrada={cor.entrada} fechada={fechada} kmSugerido={Number(f.km) || os.km_abertura} responsavelSugerido={f.lider || os.lider || ""} />
-          {!fechada && <PendenciasCorretiva pendencias={pendCor} />}
         </>}
+        <AceiteTecnicoOs os={os} fechada={fechada} sugestaoNome={f.lider || os.lider || ""} />
+        {!fechada && <PendenciasCorretiva pendencias={[...pendCor, ...pendConf]} corretiva={corretiva} />}
         <ProximaPreventivaOs linhas={linhasPlano} proxima={proxima} numeroOs={os.numero} />
         <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "" }} />
         {os.concluida_em && <p className="text-xs text-muted-foreground">Concluída em {new Date(os.concluida_em).toLocaleString("pt-BR")}.</p>}
