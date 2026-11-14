@@ -25,6 +25,7 @@ import { CLASSE_LABEL, classeDe, clienteDe, situacaoDe, sugestoesFrota } from "@
 import { alertasFrotaPrevista, economiaVeiculo, receitaPorVeiculo } from "@/lib/frota-economia";
 import { brl, hojeISO, num, useAbastecimentos, useFrotaPrevista, useFrotaVeiculos, useMensalContratos, type VeiculoFrota } from "@/components/frota/data";
 import { buscaTemPlaca } from "@/lib/placa";
+import { buscaTemTag } from "@/lib/tag-cliente";
 
 export const Route = createFileRoute("/_app/gestao-frota")({
   component: Page,
