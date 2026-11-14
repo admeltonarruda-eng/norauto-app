@@ -1,4 +1,5 @@
-import { CalendarClock } from "lucide-react";
+import { useState } from "react";
+import { CalendarClock, ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { SITUACAO_LABEL, agendamentoLabel, fmtData, fmtKm, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs, type SituacaoPlano } from "@/lib/manutencao";
@@ -15,7 +16,12 @@ const CLS: Record<SituacaoPlano, string> = {
  * e a próxima preventiva com os mesmos itens desta O.S. Só exibe — usado na tela, na impressão e no link de assinatura.
  */
 export function ProximaPreventivaOs({ linhas, proxima, numeroOs }: { linhas: LinhaPlanoVeiculo[]; proxima: ProximaDaOs | null; numeroOs: number }) {
+  const [completo, setCompleto] = useState(false);
   if (!proxima) return null;
+  const desta = linhas.filter((l) => l.nestaOs);
+  const outros = linhas.filter((l) => !l.nestaOs);
+  const alerta = outros.filter((l) => l.situacao === "vencido" || l.situacao === "proximo").length;
+  const vis = completo ? linhas : desta;
   const grupos = new Map<string, ProximaDaOs["itens"]>();
   for (const i of proxima.itens) { const k = i.plano_codigo ?? ""; grupos.set(k, [...(grupos.get(k) ?? []), i]); }
   return (
@@ -27,13 +33,13 @@ export function ProximaPreventivaOs({ linhas, proxima, numeroOs }: { linhas: Lin
         </Badge>
       </div>
 
-      {linhas.length > 0 && (
+      {vis.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead><tr className="border-b text-left text-muted-foreground">
               <th className="py-1 pr-2">Plano</th><th className="pr-2">Intervalo</th><th className="pr-2">Próxima por km</th><th className="pr-2">Próxima por data</th><th>Situação</th>
             </tr></thead>
-            <tbody>{linhas.map((l) => (
+            <tbody>{vis.map((l) => (
               <tr key={l.codigo} className={cn("border-b last:border-0", l.nestaOs && "font-medium")}>
                 <td className="py-1 pr-2"><b>{l.codigo}</b> {l.nome}{l.nestaOs && <span className="ml-1 text-primary">(nesta O.S.)</span>}</td>
                 <td className="pr-2">{l.intervalo}</td>
@@ -43,6 +49,12 @@ export function ProximaPreventivaOs({ linhas, proxima, numeroOs }: { linhas: Lin
               </tr>))}</tbody>
           </table>
         </div>
+      )}
+      {outros.length > 0 && (
+        <button type="button" className="flex items-center gap-1 text-xs font-medium text-primary hover:underline print:hidden" onClick={() => setCompleto(!completo)}>
+          {completo ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          {completo ? "Mostrar só os planos desta O.S." : `Ver plano completo do veículo (+${outros.length} planos${alerta ? `, ${alerta} vencido(s) ou próximo(s)` : ""})`}
+        </button>
       )}
 
       <div>

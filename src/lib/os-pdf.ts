@@ -231,11 +231,17 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   let secao = d.historico?.length ? 7 : 6;
   if (d.proxima) {
     titulo(`${secao++}. Plano de manutenção do veículo e próxima preventiva${d.proxima.situacao === "agendada" ? " — agendada no sistema" : " — previsão (agenda ao concluir a O.S.)"}`);
-    if (d.proxima.linhas.length) {
+    const desta = d.proxima.linhas.filter((l) => l.nestaOs);
+    const outros = d.proxima.linhas.filter((l) => !l.nestaOs);
+    if (desta.length) {
       tabela(["Plano", "Intervalo", "Próxima por km", "Próxima por data", "Situação"],
-        d.proxima.linhas.map((l) => [`${l.codigo} ${l.nome}${l.nestaOs ? " (nesta O.S.)" : ""}`, l.intervalo, km(l.proximoKm), fmtData(l.proximaData), SITUACAO_LABEL[l.situacao]]),
+        desta.map((l) => [`${l.codigo} ${l.nome}${l.nestaOs ? " (nesta O.S.)" : ""}`, l.intervalo, km(l.proximoKm), fmtData(l.proximaData), SITUACAO_LABEL[l.situacao]]),
         { larguras: { 2: 70, 3: 70, 4: 56 } });
     } else y += 8;
+    if (outros.length) {
+      const alerta = outros.filter((l) => l.situacao === "vencido" || l.situacao === "proximo");
+      paragrafo(`Demais planos do veículo: ${outros.length}${alerta.length ? ` — vencidos ou próximos: ${alerta.slice(0, 8).map((l) => `${l.codigo} (${km(l.proximoKm)}${l.proximaData ? ` / ${fmtData(l.proximaData)}` : ""})`).join(", ")}${alerta.length > 8 ? ` e mais ${alerta.length - 8}` : ""}` : ", todos em dia"}. Detalhes na Agenda de preventivas.`, 7.5);
+    }
     paragrafo(d.proxima.agendamentos.length
       ? `Próxima preventiva: ${d.proxima.agendamentos.map((a) => `${a.codigo} ${textoNorauto(a.nome)} — ${agendamentoLabel(a)}`).join("; ")}. Vale o que ocorrer primeiro: quilometragem ou data.`
       : "Os planos desta O.S. não se repetem (execução única).");
