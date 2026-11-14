@@ -54,7 +54,7 @@ function Page() {
   const limite = janela === "todas" || janela === "atrasadas" ? Infinity : Number(janela);
   const q = busca.trim().toLowerCase();
   const vis = linhas
-    .filter(({ v, p }) => (plano === "todos" || p.codigo === plano) && (!q || buscaTemPlaca(v.placa, q) || `${v.placa} ${v.modelo ?? ""}`.toLowerCase().includes(q)))
+    .filter(({ v, p }) => (plano === "todos" || p.codigo === plano) && (!q || buscaTemPlaca(v.placa, q) || `${v.placa} ${v.tag_cliente ?? ""} ${v.modelo ?? ""}`.toLowerCase().includes(q)))
     .filter(({ p }) => janela === "atrasadas" ? p.situacao === "vencido"
       : janela === "todas" ? true
       : p.situacao !== "em_dia" || (p.faltamDias != null && p.faltamDias <= limite))
@@ -90,7 +90,7 @@ function Page() {
         <TableBody>
           {vis.slice(0, 500).map(({ v, p, plano: pl, aberta }) => (
             <TableRow key={`${v.id}-${p.codigo}`}>
-              <TableCell><div className="font-semibold">{v.placa}</div><div className="text-xs text-muted-foreground">{v.modelo}</div></TableCell>
+              <TableCell><div className="font-semibold">{v.placa}</div>{v.tag_cliente && <div className="text-xs font-medium text-primary">TAG {v.tag_cliente}</div>}<div className="text-xs text-muted-foreground">{v.modelo}</div></TableCell>
               <TableCell><div className="font-medium">{p.codigo} — {pl.nome}</div><div className="text-xs text-muted-foreground">{intervaloLabel(pl)}</div></TableCell>
               <TableCell className="text-sm">{p.proximoKm != null ? <>{fmtKm(p.proximoKm)}<div className="text-xs text-muted-foreground">{p.faltamKm! <= 0 ? `passou ${fmtKm(-p.faltamKm!)}` : `faltam ${fmtKm(p.faltamKm)}`}</div></> : "—"}</TableCell>
               <TableCell className="text-sm">{p.proximaData ? <>{fmtData(p.proximaData)}<div className="text-xs text-muted-foreground">{p.faltamDias! <= 0 ? `atrasada ${-p.faltamDias!} dia(s)` : `em ${p.faltamDias} dia(s)`}</div></> : "—"}</TableCell>
