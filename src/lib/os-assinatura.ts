@@ -56,11 +56,15 @@ export function codigoAssinatura(hash: string | null | undefined) {
 export function conteudoAssinado(os: {
   numero: number; placa: string | null; tipo: string; km_fechamento: number | null; mecanico: string | null;
   itens: { codigo: string | null; descricao: string; feito: boolean }[];
-  compra: { tipo: string; descricao: string; quantidade: number }[];
+  compra: { tipo: string; descricao: string; quantidade: number; valor_unitario?: number }[];
+  /** Total da(s) ordem(ns) de compra e quantidade de fotos mostradas na página de assinatura. */
+  total?: number; fotos?: number;
 }, papel: PapelAssinatura, nome: string) {
   return JSON.stringify({
     os: os.numero, placa: os.placa, tipo: os.tipo, km: os.km_fechamento, mecanico: os.mecanico, papel, nome: nome.trim(),
     itens: os.itens.map((i) => [i.codigo ?? "", i.descricao, i.feito ? 1 : 0]),
-    compra: os.compra.map((c) => [c.tipo, c.descricao, Number(c.quantidade)]),
+    compra: os.compra.map((c) => (c.valor_unitario == null ? [c.tipo, c.descricao, Number(c.quantidade)] : [c.tipo, c.descricao, Number(c.quantidade), Number(c.valor_unitario)])),
+    ...(os.total != null ? { total: Math.round(Number(os.total) * 100) / 100 } : {}),
+    ...(os.fotos != null ? { fotos: os.fotos } : {}),
   });
 }
