@@ -13,6 +13,7 @@ import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { assinarOs, dadosAssinaturaOs } from "@/lib/os-assinatura.functions";
 import { PAPEIS_ASSINATURA, codigoAssinatura } from "@/lib/os-assinatura";
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem } from "@/lib/os-compra";
+import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
 
 export const Route = createFileRoute("/assinar/os/$token")({
   ssr: false,
@@ -238,6 +239,7 @@ function AssinarOs() {
               </ul>
             </section>
             <ValoresEFotos r={r} />
+            {r.plano && <ProximaPreventivaOs linhas={r.plano.linhas} proxima={r.plano.proxima} numeroOs={r.os.numero} />}
 
             {(feito || r.situacao === "assinado") ? (
               <div className="flex items-start gap-2 rounded-md border border-success/40 bg-success/10 p-3 text-sm">
