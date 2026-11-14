@@ -239,7 +239,7 @@ function ChecklistDialog({ os, momento, atual, entrada, kmSugerido, responsavelS
   });
   const [km, setKm] = useState(String(atual?.km ?? (momento === "saida" ? entrada?.km ?? kmSugerido : kmSugerido) ?? ""));
   const [comb, setComb] = useState(atual?.combustivel ?? "1/2");
-  const [resp, setResp] = useState(atual?.responsavel ?? responsavelSugerido ?? "");
+  const [resp, setResp] = useState(atual?.responsavel ?? (responsavelSugerido || entrada?.responsavel || ""));
   const [obs, setObs] = useState(atual?.observacoes ?? "");
   const [salvando, setSalvando] = useState(false);
   const set = (codigo: string, p: Partial<ItemChecklist>) => setItens(itens.map((i) => (i.codigo === codigo ? { ...i, ...p } : i)));
@@ -300,7 +300,7 @@ function ChecklistDialog({ os, momento, atual, entrada, kmSugerido, responsavelS
 }
 
 /** Relatório técnico de avarias: justificativa de cada peça da ordem de compra, com as fotos de antes e depois. */
-export function LaudoAvarias({ os, fechada, itens, fotos, laudos }: { os: { id: string }; fechada: boolean; itens: CompraItemRow[]; fotos: FotoRow[]; laudos: LaudoRow[] }) {
+export function LaudoAvarias({ os, fechada, itens, fotos, laudos }: { os: { id: string; causa?: string | null }; fechada: boolean; itens: CompraItemRow[]; fotos: FotoRow[]; laudos: LaudoRow[] }) {
   const sit = situacaoPecas(itens, laudos, fotos);
   return (
     <section className="space-y-2 rounded-md border p-3 text-sm break-inside-avoid">
@@ -314,12 +314,13 @@ export function LaudoAvarias({ os, fechada, itens, fotos, laudos }: { os: { id: 
   );
 }
 
-function LaudoPeca({ os, fechada, peca, laudo, antes, depois }: { os: { id: string }; fechada: boolean; peca: CompraItemRow; laudo: LaudoRow | undefined; antes: boolean; depois: boolean }) {
+function LaudoPeca({ os, fechada, peca, laudo, antes, depois }: { os: { id: string; causa?: string | null }; fechada: boolean; peca: CompraItemRow; laudo: LaudoRow | undefined; antes: boolean; depois: boolean }) {
   const qc = useQueryClient();
-  const [f, setF] = useState({ avaria: "", causa: "desgaste", decisao: "troca" as "troca" | "reparo", justificativa: "" });
+  const causaPadrao = os.causa ?? "desgaste";
+  const [f, setF] = useState({ avaria: "", causa: causaPadrao, decisao: "troca" as "troca" | "reparo", justificativa: "" });
   const [salvando, setSalvando] = useState(false);
-  useEffect(() => { setF({ avaria: laudo?.avaria ?? "", causa: laudo?.causa ?? "desgaste", decisao: laudo?.decisao ?? "troca", justificativa: laudo?.justificativa ?? "" }); }, [laudo?.id, laudo?.avaria, laudo?.justificativa, laudo?.causa, laudo?.decisao]);
-  const mudou = !laudo || f.avaria !== laudo.avaria || f.justificativa !== laudo.justificativa || f.causa !== (laudo.causa ?? "desgaste") || f.decisao !== laudo.decisao;
+  useEffect(() => { setF({ avaria: laudo?.avaria ?? "", causa: laudo?.causa ?? causaPadrao, decisao: laudo?.decisao ?? "troca", justificativa: laudo?.justificativa ?? "" }); }, [laudo?.id, laudo?.avaria, laudo?.justificativa, laudo?.causa, laudo?.decisao]);
+  const mudou = !laudo || f.avaria !== laudo.avaria || f.justificativa !== laudo.justificativa || f.causa !== (laudo.causa ?? causaPadrao) || f.decisao !== laudo.decisao;
   const salvar = async () => {
     if (f.avaria.trim().length < LAUDO_MIN.avaria) return toast.error("Descreva a avaria constatada na peça.");
     if (f.justificativa.trim().length < LAUDO_MIN.justificativa) return toast.error("Justifique tecnicamente a troca (por que não dá para reaproveitar).");
