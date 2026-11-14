@@ -1601,6 +1601,10 @@ export type Database = {
           gestor_id: string | null
           id: string
           indice_reajuste: string | null
+          manut_alcada: string | null
+          manut_clausula: string | null
+          manut_limite_valor: number | null
+          manut_matriz: Json | null
           mes_reajuste: string | null
           numero_contrato: string
           objeto: string | null
@@ -1645,6 +1649,10 @@ export type Database = {
           gestor_id?: string | null
           id?: string
           indice_reajuste?: string | null
+          manut_alcada?: string | null
+          manut_clausula?: string | null
+          manut_limite_valor?: number | null
+          manut_matriz?: Json | null
           mes_reajuste?: string | null
           numero_contrato: string
           objeto?: string | null
@@ -1689,6 +1697,10 @@ export type Database = {
           gestor_id?: string | null
           id?: string
           indice_reajuste?: string | null
+          manut_alcada?: string | null
+          manut_clausula?: string | null
+          manut_limite_valor?: number | null
+          manut_matriz?: Json | null
           mes_reajuste?: string | null
           numero_contrato?: string
           objeto?: string | null
@@ -3873,8 +3885,18 @@ export type Database = {
       manut_os: {
         Row: {
           aberta_em: string
+          aceite_em: string | null
+          aceite_obs: string | null
+          aceite_parecer: string | null
+          aceite_por: string | null
+          alcada_aprovado_em: string | null
+          alcada_aprovado_por: string | null
+          autorizacao_em: string | null
+          autorizacao_por: string | null
+          base_contratual: string | null
           categoria: string | null
           causa: string | null
+          centro_custo: string | null
           concluida_em: string | null
           contract_id: string | null
           created_at: string
@@ -3888,8 +3910,12 @@ export type Database = {
           km_fechamento: number | null
           lider: string | null
           lider_id: string | null
+          limite_alcada: number | null
+          locacao_contrato: string | null
+          local_execucao: string | null
           mecanico: string | null
           mecanico_id: string | null
+          natureza_despesa: string | null
           numero: number
           observacoes: string | null
           oc_desconto: number
@@ -3900,6 +3926,8 @@ export type Database = {
           planos: string[]
           prioridade: string
           proximas: Json | null
+          responsavel_locacao: string | null
+          responsavel_pagamento: string | null
           sinistro: boolean
           sinistro_bo: string | null
           sinistro_condutor: string | null
@@ -3917,8 +3945,18 @@ export type Database = {
         }
         Insert: {
           aberta_em?: string
+          aceite_em?: string | null
+          aceite_obs?: string | null
+          aceite_parecer?: string | null
+          aceite_por?: string | null
+          alcada_aprovado_em?: string | null
+          alcada_aprovado_por?: string | null
+          autorizacao_em?: string | null
+          autorizacao_por?: string | null
+          base_contratual?: string | null
           categoria?: string | null
           causa?: string | null
+          centro_custo?: string | null
           concluida_em?: string | null
           contract_id?: string | null
           created_at?: string
@@ -3932,8 +3970,12 @@ export type Database = {
           km_fechamento?: number | null
           lider?: string | null
           lider_id?: string | null
+          limite_alcada?: number | null
+          locacao_contrato?: string | null
+          local_execucao?: string | null
           mecanico?: string | null
           mecanico_id?: string | null
+          natureza_despesa?: string | null
           numero?: never
           observacoes?: string | null
           oc_desconto?: number
@@ -3944,6 +3986,8 @@ export type Database = {
           planos?: string[]
           prioridade?: string
           proximas?: Json | null
+          responsavel_locacao?: string | null
+          responsavel_pagamento?: string | null
           sinistro?: boolean
           sinistro_bo?: string | null
           sinistro_condutor?: string | null
@@ -3961,8 +4005,18 @@ export type Database = {
         }
         Update: {
           aberta_em?: string
+          aceite_em?: string | null
+          aceite_obs?: string | null
+          aceite_parecer?: string | null
+          aceite_por?: string | null
+          alcada_aprovado_em?: string | null
+          alcada_aprovado_por?: string | null
+          autorizacao_em?: string | null
+          autorizacao_por?: string | null
+          base_contratual?: string | null
           categoria?: string | null
           causa?: string | null
+          centro_custo?: string | null
           concluida_em?: string | null
           contract_id?: string | null
           created_at?: string
@@ -3976,8 +4030,12 @@ export type Database = {
           km_fechamento?: number | null
           lider?: string | null
           lider_id?: string | null
+          limite_alcada?: number | null
+          locacao_contrato?: string | null
+          local_execucao?: string | null
           mecanico?: string | null
           mecanico_id?: string | null
+          natureza_despesa?: string | null
           numero?: never
           observacoes?: string | null
           oc_desconto?: number
@@ -3988,6 +4046,8 @@ export type Database = {
           planos?: string[]
           prioridade?: string
           proximas?: Json | null
+          responsavel_locacao?: string | null
+          responsavel_pagamento?: string | null
           sinistro?: boolean
           sinistro_bo?: string | null
           sinistro_condutor?: string | null
@@ -4284,6 +4344,8 @@ export type Database = {
           created_at: string
           descricao: string
           id: string
+          lote: string | null
+          numero_serie: string | null
           orcamento_id: string | null
           orcamento_item: number | null
           ordem: number
@@ -4298,6 +4360,8 @@ export type Database = {
           created_at?: string
           descricao: string
           id?: string
+          lote?: string | null
+          numero_serie?: string | null
           orcamento_id?: string | null
           orcamento_item?: number | null
           ordem?: number
@@ -4312,6 +4376,8 @@ export type Database = {
           created_at?: string
           descricao?: string
           id?: string
+          lote?: string | null
+          numero_serie?: string | null
           orcamento_id?: string | null
           orcamento_item?: number | null
           ordem?: number
@@ -4379,6 +4445,99 @@ export type Database = {
           },
         ]
       }
+      manut_os_fiscal: {
+        Row: {
+          cnpj: string | null
+          comprovante_nome: string | null
+          comprovante_path: string | null
+          created_at: string
+          created_by: string | null
+          fornecedor: string
+          id: string
+          nf_arquivo_nome: string | null
+          nf_arquivo_path: string | null
+          nf_chave: string | null
+          nf_emissao: string | null
+          nf_numero: string | null
+          nf_serie: string | null
+          nf_valor: number | null
+          oc_numero: string | null
+          orcamento_id: string | null
+          os_id: string
+          pagamento_condicao: string | null
+          pagamento_data: string | null
+          pagamento_forma: string | null
+          pagamento_valor: number | null
+          pagamento_vencimento: string | null
+          updated_at: string
+        }
+        Insert: {
+          cnpj?: string | null
+          comprovante_nome?: string | null
+          comprovante_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          fornecedor: string
+          id?: string
+          nf_arquivo_nome?: string | null
+          nf_arquivo_path?: string | null
+          nf_chave?: string | null
+          nf_emissao?: string | null
+          nf_numero?: string | null
+          nf_serie?: string | null
+          nf_valor?: number | null
+          oc_numero?: string | null
+          orcamento_id?: string | null
+          os_id: string
+          pagamento_condicao?: string | null
+          pagamento_data?: string | null
+          pagamento_forma?: string | null
+          pagamento_valor?: number | null
+          pagamento_vencimento?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cnpj?: string | null
+          comprovante_nome?: string | null
+          comprovante_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          fornecedor?: string
+          id?: string
+          nf_arquivo_nome?: string | null
+          nf_arquivo_path?: string | null
+          nf_chave?: string | null
+          nf_emissao?: string | null
+          nf_numero?: string | null
+          nf_serie?: string | null
+          nf_valor?: number | null
+          oc_numero?: string | null
+          orcamento_id?: string | null
+          os_id?: string
+          pagamento_condicao?: string | null
+          pagamento_data?: string | null
+          pagamento_forma?: string | null
+          pagamento_valor?: number | null
+          pagamento_vencimento?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_fiscal_orcamento_id_fkey"
+            columns: ["orcamento_id"]
+            isOneToOne: true
+            referencedRelation: "manut_os_orcamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_fiscal_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os_fotos: {
         Row: {
           arquivo_path: string
@@ -4434,10 +4593,12 @@ export type Database = {
           descricao: string
           feito: boolean
           id: string
+          medicao: string | null
           observacao: string | null
           ordem: number
           os_id: string
           plano_codigo: string | null
+          resultado: string | null
         }
         Insert: {
           acao?: string
@@ -4445,10 +4606,12 @@ export type Database = {
           descricao: string
           feito?: boolean
           id?: string
+          medicao?: string | null
           observacao?: string | null
           ordem?: number
           os_id: string
           plano_codigo?: string | null
+          resultado?: string | null
         }
         Update: {
           acao?: string
@@ -4456,10 +4619,12 @@ export type Database = {
           descricao?: string
           feito?: boolean
           id?: string
+          medicao?: string | null
           observacao?: string | null
           ordem?: number
           os_id?: string
           plano_codigo?: string | null
+          resultado?: string | null
         }
         Relationships: [
           {
@@ -4541,6 +4706,10 @@ export type Database = {
           desconto_origem: string | null
           escolhido: boolean
           fornecedor: string
+          garantia_km: number | null
+          garantia_obs: string | null
+          garantia_pecas_dias: number | null
+          garantia_servicos_dias: number | null
           id: string
           itens: Json
           itens_aprovados: number[] | null
@@ -4571,6 +4740,10 @@ export type Database = {
           desconto_origem?: string | null
           escolhido?: boolean
           fornecedor: string
+          garantia_km?: number | null
+          garantia_obs?: string | null
+          garantia_pecas_dias?: number | null
+          garantia_servicos_dias?: number | null
           id?: string
           itens?: Json
           itens_aprovados?: number[] | null
@@ -4601,6 +4774,10 @@ export type Database = {
           desconto_origem?: string | null
           escolhido?: boolean
           fornecedor?: string
+          garantia_km?: number | null
+          garantia_obs?: string | null
+          garantia_pecas_dias?: number | null
+          garantia_servicos_dias?: number | null
           id?: string
           itens?: Json
           itens_aprovados?: number[] | null
