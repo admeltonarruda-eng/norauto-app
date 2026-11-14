@@ -45,6 +45,9 @@ export type OsRow = {
   /** Desconto e frete aprovados na ordem de compra (do orçamento escolhido). */
   oc_desconto?: number | null; oc_frete?: number | null;
   categoria: string | null; causa: string | null; prioridade: string; proximas: Agendamento[] | null;
+  /** Corretiva de sinistro (acidente com boletim de ocorrência). */
+  sinistro?: boolean; sinistro_bo?: string | null; sinistro_data?: string | null; sinistro_local?: string | null; sinistro_condutor?: string | null;
+  sinistro_terceiros?: boolean; sinistro_seguradora?: string | null; sinistro_numero?: string | null; sinistro_relato?: string | null;
 };
 
 export function usePlanos() {
@@ -254,11 +257,14 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
   const [agendada, setAgendada] = useState("");
   const [tag, setTag] = useState("");
   const [extras, setExtras] = useState(true);
+  const [sinistro, setSinistro] = useState(false);
+  const [bo, setBo] = useState("");
+  const [condutor, setCondutor] = useState("");
   const [salvando, setSalvando] = useState(false);
   const agendadas = usePreventivasAgendadas();
   useEffect(() => {
     if (!open) return;
-    setExtras(true);
+    setExtras(true); setSinistro(false); setBo(""); setCondutor("");
     setTipo(tipoInicial); setSel(tipoInicial === "preventiva" ? sugeridos : []);
     setKm(String(Math.max(veiculo?.km_atual ?? 0, solicitacao?.km ?? 0) || ""));
     setDesc(solicitacao?.descricao ?? ""); setServicos("");
@@ -279,7 +285,8 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     const { data: os, error } = await supabase.from("manut_os").insert({
       veiculo_id: veiculo.id, planos: corretiva ? [] : sel, tipo,
       km_abertura: Number(km) || veiculo.km_atual, descricao: desc.trim() || null, created_by: user?.id ?? null,
-      categoria: corretiva ? categoria : null, causa: corretiva ? causa : null, prioridade: corretiva ? prioridade : "normal",
+      categoria: corretiva ? categoria : null, causa: corretiva ? (sinistro ? "acidente" : causa) : null, prioridade: corretiva ? prioridade : "normal",
+      sinistro: corretiva && sinistro, sinistro_bo: corretiva && sinistro ? bo.trim() || null : null, sinistro_condutor: corretiva && sinistro ? condutor.trim() || null : null,
       fornecedor: fornecedor.trim() || null, fornecedor_telefone: telefone.trim() || null, data_agendada: agendada,
       tag_cliente: normTag(tag),
     }).select("id,numero").single();
@@ -357,6 +364,14 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
               <div><Label>Causa</Label>
                 <Select value={causa} onValueChange={setCausa}><SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{Object.entries(CAUSAS_CORRETIVA).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>
+              <label className="col-span-2 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-2 text-sm">
+                <Checkbox checked={sinistro} onCheckedChange={(v) => { setSinistro(!!v); if (v) setCausa("acidente"); }} className="mt-0.5" />
+                <span><b>Sinistro</b> — acidente ou avaria com boletim de ocorrência. A O.S. passa a exigir B.O., fotos da avaria, CNH do condutor e CRLV, além dos checklists de entrada e saída.</span>
+              </label>
+              {sinistro && <>
+                <div><Label>Nº do boletim de ocorrência</Label><Input value={bo} onChange={(e) => setBo(e.target.value)} placeholder="Pode informar depois" /></div>
+                <div><Label>Condutor</Label><Input value={condutor} onChange={(e) => setCondutor(e.target.value)} /></div>
+              </>}
               <div className="col-span-2"><Label>Prioridade</Label>
                 <Select value={prioridade} onValueChange={setPrioridade}><SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{Object.entries(PRIORIDADE_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>
