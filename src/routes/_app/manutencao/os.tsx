@@ -319,7 +319,11 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
       };
       const r = modo === "laudo"
         ? await gerarPdfLaudoAvarias(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], cor.documentos.data ?? [])
-        : await gerarPdfOsCompleta(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], anexos.historico.data ?? [], cor.documentos.data ?? []);
+        : await gerarPdfOsCompleta(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], anexos.historico.data ?? [], [...(cor.documentos.data ?? []),
+          ...(fiscal.data ?? []).flatMap((x) => [
+            ...(x.nf_arquivo_path ? [{ id: `${x.id}-nf`, os_id: os.id, tipo: "nota_fiscal", arquivo_path: x.nf_arquivo_path, arquivo_nome: `${x.fornecedor} — NF ${x.nf_numero ?? ""}`, observacao: null, created_at: x.nf_emissao ?? "" }] : []),
+            ...(x.comprovante_path ? [{ id: `${x.id}-cp`, os_id: os.id, tipo: "comprovante_pagamento", arquivo_path: x.comprovante_path, arquivo_nome: `${x.fornecedor}`, observacao: null, created_at: x.pagamento_data ?? "" }] : []),
+          ])]);
       const url = URL.createObjectURL(r.blob);
       const a = document.createElement("a"); a.href = url; a.download = `${modo === "laudo" ? "Relatorio-tecnico-avarias" : "OS"}-${os.numero}-${veiculo?.placa ?? ""}.pdf`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
