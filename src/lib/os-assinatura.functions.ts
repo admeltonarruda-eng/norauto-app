@@ -3,6 +3,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { conteudoAssinado, situacaoAssinatura, type PapelAssinatura } from "@/lib/os-assinatura";
+import { identificacaoAtivo } from "@/lib/os-conformidade";
 import { gruposOrdemCompra, type ItemOrcamento } from "@/lib/os-compra";
 import type { ItemChecklist } from "@/lib/os-corretiva";
 import { planoDoVeiculo, proximaPreventivaDaOs, type Agendamento, type Plano, type VeiculoManut } from "@/lib/manutencao";
@@ -20,22 +21,23 @@ async function carregar(token: string) {
     .select("id,os_id,papel,nome,expira_em,assinado_em,assinado_nome,revogado_em,conteudo_hash").eq("token", token).maybeSingle();
   if (!a) return null;
   const { data: os } = await db.from("manut_os")
-    .select("id,numero,tipo,status,planos,categoria,causa,prioridade,descricao,observacoes,aberta_em,concluida_em,data_agendada,km_abertura,km_fechamento,mecanico,lider,fornecedor,fornecedor_telefone,tag_cliente,oc_numero,oc_emitida_em,orcamento_justificativa,oc_desconto,oc_frete,veiculo_id,contract_id,proximas,sinistro,sinistro_bo,sinistro_data,sinistro_local,sinistro_condutor,sinistro_terceiros,sinistro_seguradora,sinistro_numero,sinistro_relato")
+    .select("id,numero,tipo,status,planos,categoria,causa,prioridade,descricao,observacoes,aberta_em,concluida_em,data_agendada,km_abertura,km_fechamento,mecanico,lider,fornecedor,fornecedor_telefone,tag_cliente,oc_numero,oc_emitida_em,orcamento_justificativa,oc_desconto,oc_frete,veiculo_id,contract_id,proximas,sinistro,sinistro_bo,sinistro_data,sinistro_local,sinistro_condutor,sinistro_terceiros,sinistro_seguradora,sinistro_numero,sinistro_relato,locacao_contrato,centro_custo,responsavel_locacao,natureza_despesa,responsavel_pagamento,base_contratual,local_execucao,autorizacao_por,autorizacao_em,aceite_parecer,aceite_obs,aceite_por,aceite_em")
     .eq("id", a.os_id).maybeSingle();
   if (!os) return null;
-  const [{ data: v }, { data: itens }, { data: compra }, { data: orcs }, { data: fotos }, { data: c }] = await Promise.all([
-    db.from("manut_veiculos").select("placa,modelo,tag_cliente,km_inicial,km_atual,zero_km,cambio,acessibilidade,padrao_cattani,data_entrada,intervalo_meses").eq("id", os.veiculo_id).maybeSingle(),
-    db.from("manut_os_itens").select("plano_codigo,ordem,codigo,descricao,acao,feito").eq("os_id", os.id).order("ordem"),
-    db.from("manut_os_compra_itens").select("id,orcamento_id,tipo,codigo,descricao,quantidade,unidade,valor_unitario,ordem").eq("os_id", os.id).order("ordem"),
+  const [{ data: v }, { data: itens }, { data: compra }, { data: orcs }, { data: fotos }, { data: c }, { data: fiscal }] = await Promise.all([
+    db.from("manut_veiculos").select("placa,modelo,tag_cliente,montadora,ano_modelo,chassi,renavam,cor,proprietario,locacao_contrato,locacao_cliente_nome,locacao_contrato_comercial,filial_id,km_inicial,km_atual,zero_km,cambio,acessibilidade,padrao_cattani,data_entrada,intervalo_meses").eq("id", os.veiculo_id).maybeSingle(),
+    db.from("manut_os_itens").select("plano_codigo,ordem,codigo,descricao,acao,feito,resultado,medicao").eq("os_id", os.id).order("ordem"),
+    db.from("manut_os_compra_itens").select("id,orcamento_id,tipo,codigo,descricao,quantidade,unidade,valor_unitario,ordem,numero_serie,lote").eq("os_id", os.id).order("ordem"),
     db.from("manut_os_orcamentos")
       .select("id,fornecedor,cnpj,telefone,numero,data_orcamento,prazo_dias,valor_pecas,valor_servicos,valor_desconto,valor_frete,valor_total,escolhido,itens,itens_aprovados,oc_numero,oc_desconto,oc_frete,arquivo_path,arquivo_nome,created_at")
       .eq("os_id", os.id).order("created_at"),
     db.from("manut_os_fotos").select("id,compra_item_id,momento,legenda,arquivo_path,created_at").eq("os_id", os.id).order("created_at"),
-    os.contract_id ? db.from("contracts").select("contratada,numero_contrato,cnpj").eq("id", os.contract_id).maybeSingle() : Promise.resolve({ data: null }),
+    os.contract_id ? db.from("contracts").select("contratada,numero_contrato,cnpj,empresa_norauto,unidade_negocio,responsavel_faturamento").eq("id", os.contract_id).maybeSingle() : Promise.resolve({ data: null }),
+    db.from("manut_os_fiscal").select("orcamento_id,fornecedor,oc_numero,nf_numero,nf_serie,nf_emissao,nf_valor,pagamento_condicao,pagamento_vencimento,pagamento_data").eq("os_id", os.id),
   ]);
   const raiz = String(c?.cnpj ?? "").replace(/\D/g, "").slice(0, 8);
   const { data: logo } = raiz.length === 8 ? await db.from("cliente_logos").select("logo_url").eq("cnpj_raiz", raiz).maybeSingle() : { data: null };
-  return { db, a, os, v, itens: itens ?? [], compra: compra ?? [], orcs: orcs ?? [], fotos: fotos ?? [], c, logo: logo?.logo_url ?? null };
+  return { db, a, os, v, itens: itens ?? [], compra: compra ?? [], orcs: orcs ?? [], fotos: fotos ?? [], c, logo: logo?.logo_url ?? null, fiscal: fiscal ?? [] };
 }
 
 /** Corretiva: sinistro, documentos anexados (só nomes), checklists de entrada/saída e justificativas por peça. */
@@ -98,7 +100,8 @@ export const dadosAssinaturaOs = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const r = await carregar(data.token);
     if (!r) return { encontrado: false as const };
-    const { db, a, os, v, itens, compra, orcs, fotos, c, logo } = r;
+    const { db, a, os, v, itens, compra, orcs, fotos, c, logo, fiscal } = r;
+    const { data: filial } = v?.filial_id ? await db.from("filiais").select("nome").eq("id", v.filial_id).maybeSingle() : { data: null };
     // Fotos e orçamentos originais: links temporários (4 h) só dos arquivos desta O.S.; o caminho no armazenamento não sai do servidor.
     const caminhos = [...fotos.map((f) => f.arquivo_path), ...orcs.map((o) => o.arquivo_path).filter((p): p is string => !!p)];
     const urls = new Map<string, string>();
@@ -124,10 +127,14 @@ export const dadosAssinaturaOs = createServerFn({ method: "POST" })
       },
       veiculo: v ? { placa: v.placa, modelo: v.modelo, tag: os.tag_cliente ?? v.tag_cliente ?? null } : null,
       contrato: c ? { contratada: c.contratada, numero_contrato: c.numero_contrato, logo } : null,
-      itens: itens.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: i.descricao, feito: i.feito })),
+      itens: itens.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: i.descricao, feito: i.feito, resultado: i.resultado, medicao: i.medicao })),
+      identificacao: identificacaoAtivo(os, v ? { ...v, placa: v.placa } : null, c ? { ...c, gestor_nome: null } : null, filial?.nome ?? null),
+      responsabilidade: { natureza: os.natureza_despesa, pagador: os.responsavel_pagamento, base: os.base_contratual, local: os.local_execucao, autorizacao_por: os.autorizacao_por, autorizacao_em: os.autorizacao_em },
+      aceite: os.aceite_parecer ? { parecer: os.aceite_parecer, obs: os.aceite_obs, por: os.aceite_por, em: os.aceite_em } : null,
+      fiscal: fiscal.map((f) => ({ ...f, nf_valor: f.nf_valor == null ? null : n(f.nf_valor) })),
       compra: compra.map((i) => ({
         id: i.id, orcamento_id: i.orcamento_id, tipo: i.tipo as "peca" | "servico", codigo: i.codigo, descricao: i.descricao,
-        quantidade: n(i.quantidade), unidade: i.unidade, valor_unitario: n(i.valor_unitario),
+        quantidade: n(i.quantidade), unidade: i.unidade, valor_unitario: n(i.valor_unitario), numero_serie: i.numero_serie, lote: i.lote,
       })),
       orcamentos: orcs.map((o) => ({
         id: o.id, fornecedor: o.fornecedor, cnpj: o.cnpj, telefone: o.telefone, numero: o.numero, data_orcamento: o.data_orcamento, prazo_dias: o.prazo_dias,

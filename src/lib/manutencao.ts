@@ -1,8 +1,10 @@
+import { corrigirGrafia } from "./os-conformidade";
 // Regras do plano de manutenção (browser-safe, sem dependências).
 
 /** Identidade exibida; os registros e arquivos originais permanecem intactos. */
+/** Apresentação: marca Norauto e grafia técnica corrigida (o texto de origem fica intacto no banco). */
 export function textoNorauto(texto: string): string {
-  return texto.replace(/cattani/gi, "Norauto");
+  return corrigirGrafia(texto.replace(/cattani/gi, "Norauto"));
 }
 
 export type Condicao = "todos" | "zero_km" | "cambio_mineral" | "cambio_zf" | "acessibilidade" | "cattani";

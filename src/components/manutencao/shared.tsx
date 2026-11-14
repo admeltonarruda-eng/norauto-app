@@ -48,6 +48,12 @@ export type OsRow = {
   /** Corretiva de sinistro (acidente com boletim de ocorrência). */
   sinistro?: boolean; sinistro_bo?: string | null; sinistro_data?: string | null; sinistro_local?: string | null; sinistro_condutor?: string | null;
   sinistro_terceiros?: boolean; sinistro_seguradora?: string | null; sinistro_numero?: string | null; sinistro_relato?: string | null;
+  /** Identificação/rateio e responsabilidade contratual (regras em os-conformidade). */
+  locacao_contrato?: string | null; centro_custo?: string | null; responsavel_locacao?: string | null;
+  natureza_despesa?: string | null; responsavel_pagamento?: string | null; base_contratual?: string | null;
+  limite_alcada?: number | null; alcada_aprovado_por?: string | null; alcada_aprovado_em?: string | null;
+  local_execucao?: string | null; autorizacao_por?: string | null; autorizacao_em?: string | null;
+  aceite_parecer?: string | null; aceite_obs?: string | null; aceite_por?: string | null; aceite_em?: string | null;
 };
 
 export function usePlanos() {

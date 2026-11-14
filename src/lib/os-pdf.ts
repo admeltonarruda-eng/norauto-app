@@ -16,13 +16,24 @@ export type DadosPdfOs = {
   };
   veiculo: { placa: string; modelo: string | null; tag?: string | null } | null;
   contrato: { id: string; cnpj: string | null; contratada: string | null; numero_contrato: string | null } | null;
-  checklist: { plano_codigo: string | null; codigo: string | null; descricao: string; feito: boolean }[];
+  checklist: { plano_codigo: string | null; codigo: string | null; descricao: string; feito: boolean; resultado?: string | null; medicao?: string | null }[];
+  /** Identificação do ativo e rateio (pares rótulo/valor de identificacaoAtivo). */
+  identificacao?: [string, string][];
+  /** Responsabilidade contratual: natureza, quem paga, base contratual, local/autorização e alçada. */
+  responsabilidade?: { natureza: string | null; pagador: string | null; base: string | null; local: string | null; autorizacao: string | null; limite: number | null; alcadaPor: string | null; total: number } | null;
+  aceite?: { parecer: string; obs: string | null; por: string | null; em: string | null } | null;
+  /** Nota fiscal e pagamento por fornecedor aprovado. */
+  fiscal?: { orcamento_id: string | null; fornecedor: string; oc_numero: string | null; nf_numero: string | null; nf_serie: string | null; nf_emissao: string | null; nf_valor: number | null; nf_chave: string | null;
+    pagamento_condicao: string | null; pagamento_vencimento: string | null; pagamento_data: string | null; pagamento_valor: number | null }[];
+  /** Situação real da execução (ex.: "Execução concluída — aguardando encerramento"). */
+  situacao?: string;
   orcamentos: {
     id: string; fornecedor: string; cnpj: string | null; telefone: string | null; numero: string | null; data_orcamento: string | null; prazo_dias: number | null;
     valor_pecas: number; valor_servicos: number; valor_total: number; valor_desconto?: number; valor_frete?: number; escolhido: boolean; arquivo_nome: string | null;
     itens: ItemOrcamento[]; itens_aprovados?: number[] | null; oc_numero?: string | null; oc_desconto?: number; oc_frete?: number; created_at?: string;
+    garantia_pecas_dias?: number | null; garantia_servicos_dias?: number | null; garantia_km?: number | null; garantia_obs?: string | null;
   }[];
-  itens: (ItemOrcamento & { id: string; orcamento_id: string | null })[];
+  itens: (ItemOrcamento & { id: string; orcamento_id: string | null; numero_serie?: string | null; lote?: string | null })[];
   /** Histórico da cotação (lançamentos, aprovações completas/parciais, retiradas, ajustes). */
   historico?: { created_at: string; usuario_nome: string | null; acao: string; aprovacao: string | null; fornecedor: string; qtd_itens: number | null; qtd_itens_orcamento: number | null; total: number | null; oc_numero: string | null; justificativa: string | null }[];
   fotos: { momento: "antes" | "depois"; compra_item_id: string | null; legenda: string | null; img: ImagemPdf | null }[];
@@ -135,7 +146,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
 
   titulo(`${sec()}. Dados da O.S.`); y += 8;
   campos([
-    ["Abertura", dataBr(d.os.aberta_em)], ["Agendada para", dataBr(d.os.data_agendada)], ["Conclusão", d.os.concluida_em ? dataBr(d.os.concluida_em) : "—"],
+    ["Abertura", dataBr(d.os.aberta_em)], ["Agendada para", dataBr(d.os.data_agendada)], ["Conclusão", d.os.concluida_em ? dataBr(d.os.concluida_em) : d.situacao ?? "Pendente"],
     ["Km abertura", km(d.os.km_abertura)], ["Km encerramento", km(d.os.km_fechamento)], ["Ordem de compra", d.os.oc_numero ?? "Não emitida"],
     ["TAG do cliente", d.veiculo?.tag || "—"],
     ["Contrato", d.contrato ? `${d.contrato.contratada ?? ""} · ${d.contrato.numero_contrato ?? ""}` : "Sem contrato"],
@@ -145,6 +156,19 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     ...(d.os.tipo === "corretiva" ? [["Causa", d.rotulos.causa ?? "—"], ["Prioridade", d.rotulos.prioridade ?? "—"]] as [string, string][] : []),
   ], 2);
   if (d.os.descricao) paragrafo(`${d.os.tipo === "corretiva" ? "Problema relatado" : "Observação"}: ${d.os.descricao}`);
+
+  if (d.identificacao?.length) {
+    titulo(`${sec()}. Identificação do ativo e rateio`); y += 8;
+    campos(d.identificacao, 2);
+  }
+  if (d.responsabilidade) {
+    const r = d.responsabilidade;
+    titulo(`${sec()}. Responsabilidade contratual`); y += 8;
+    campos([["Natureza da despesa", r.natureza ?? "Não informada"], ["Quem paga", r.pagador ?? "Não informado"],
+      ["Local de execução", r.local ?? "Não informado"], ["Autorização do locador", r.autorizacao ?? (r.local ? "Não exigida" : "—")],
+      ["Limite de alçada", r.limite ? brl(r.limite) : "Sem limite"], ["Total aprovado", `${brl(r.total)}${r.limite && r.total > r.limite ? ` — acima da alçada, aprovado por ${r.alcadaPor ?? "PENDENTE"}` : ""}`]], 2);
+    paragrafo(`Base contratual: ${r.base ?? "não informada"}`, 8);
+  }
 
   // Sinistro e documentos mínimos
   if (cor && (cor.sinistro || cor.documentos.length)) {
@@ -162,7 +186,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
 
   if (d.checklist.length) {
     titulo(`${sec()}. ${d.os.tipo === "corretiva" ? "Serviços executados" : "Checklist da preventiva"}`);
-    tabela(["Plano", "Item", "Descrição", "Situação"], d.checklist.map((i) => [i.plano_codigo ?? "Corretiva", i.codigo ?? "", i.descricao, i.feito ? "Feito" : "Pendente"]), { larguras: { 0: 60, 1: 34, 3: 52 } });
+    tabela(["Plano", "Item", "Descrição", "Resultado", "Medição / evidência"], d.checklist.map((i) => [i.plano_codigo ?? "Corretiva", i.codigo ?? "", i.descricao, i.resultado ?? "Pendente", i.medicao ?? "—"]), { larguras: { 0: 54, 1: 30, 3: 70, 4: 150 } });
   }
 
   if (cor?.entrada) { titulo(`${sec()}. Checklist de entrada do veículo`); y += 8; checklistTabela(cor.entrada); }
@@ -195,7 +219,9 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   y += 8;
   if (d.itens.length) {
     const g = gruposOrdemCompra(d.itens, d.orcamentos, { desconto: d.os.oc_desconto, frete: d.os.oc_frete });
-    const linha = (i: ItemOrcamento) => [i.tipo === "servico" ? "Serviço" : "Peça", i.codigo ?? "", i.descricao, qtd(i.quantidade), i.unidade ?? "UN", brl(i.valor_unitario), brl(totalItem(i))];
+    const serieLote = (i: ItemOrcamento & { numero_serie?: string | null; lote?: string | null }) =>
+      i.tipo === "peca" ? [i.numero_serie ? `Série: ${i.numero_serie}` : "", i.lote ? `Lote: ${i.lote}` : ""].filter(Boolean).join(" · ") || "Série/lote: não informado" : "";
+    const linha = (i: ItemOrcamento) => [i.tipo === "servico" ? "Serviço" : "Peça", i.codigo ?? "", [i.descricao, serieLote(i)].filter(Boolean).join("\n"), qtd(i.quantidade), i.unidade ?? "UN", brl(i.valor_unitario), brl(totalItem(i))];
     for (const gr of g.grupos) {
       if (!gr.itens.length && !gr.orc) continue;
       const o = gr.orc;
@@ -220,6 +246,22 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...NAVY);
     doc.text(`Total ${g.grupos.length > 1 ? "geral das ordens de compra" : "da ordem de compra"}: ${brl(g.totais.total)}`, W - M, y, { align: "right" }); y += 20;
   } else paragrafo("Sem peças ou serviços lançados.");
+
+  // Nota fiscal, pagamento e garantia por fornecedor aprovado
+  const aprovadosNf = d.orcamentos.filter((o) => o.escolhido);
+  if (aprovadosNf.length) {
+    titulo(`${sec()}. Nota fiscal, pagamento e garantia`);
+    const dias = (v: number | null | undefined) => (v == null ? null : v === 0 ? "sem garantia" : `${v} dias`);
+    tabela(["OC / fornecedor", "NF nº / série", "Emissão", "Valor NF", "Condição / vencimento", "Pagamento", "Garantia"], aprovadosNf.map((o) => {
+      const f = d.fiscal?.find((x) => x.orcamento_id === o.id);
+      const gar = [dias(o.garantia_pecas_dias) && `peças ${dias(o.garantia_pecas_dias)}`, dias(o.garantia_servicos_dias) && `serviços ${dias(o.garantia_servicos_dias)}`, o.garantia_km ? `${o.garantia_km.toLocaleString("pt-BR")} km` : null, o.garantia_obs].filter(Boolean).join(" · ");
+      return [`${o.oc_numero ?? ""} ${o.fornecedor}`, f?.nf_numero ? `${f.nf_numero}${f.nf_serie ? ` / ${f.nf_serie}` : ""}` : "NÃO INFORMADA", dataBr(f?.nf_emissao), f?.nf_valor != null ? brl(f.nf_valor) : "—",
+        `${f?.pagamento_condicao ?? "—"}${f?.pagamento_vencimento ? ` · venc. ${dataBr(f.pagamento_vencimento)}` : ""}`,
+        f?.pagamento_data ? `Pago em ${dataBr(f.pagamento_data)}${f.pagamento_valor != null ? ` (${brl(f.pagamento_valor)})` : ""}` : "A pagar", gar || "NÃO DECLARADA"];
+    }), { direita: [3], larguras: { 0: 96, 2: 50, 3: 58, 6: 96 } });
+    const chaves = (d.fiscal ?? []).filter((f) => f.nf_chave);
+    if (chaves.length) paragrafo(`Chaves de acesso: ${chaves.map((f) => `${f.fornecedor} ${f.nf_chave}`).join("; ")}`, 7);
+  }
 
   } // fim do bloco só da O.S. (cotação e ordem de compra)
 
@@ -343,9 +385,18 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     }
   }
 
+  // Aceite técnico
+  titulo(`${sec()}. Aceite técnico`); y += 8;
+  if (d.aceite) {
+    campos([["Parecer", d.aceite.parecer], ["Aceite dado por", d.aceite.por ?? "—"], ["Data", dh(d.aceite.em)]]);
+    if (d.aceite.obs) paragrafo(`${d.aceite.parecer.startsWith("Aprovado com") ? "Ressalva" : "Observações"}: ${d.aceite.obs}`);
+  } else paragrafo("Parecer técnico de aceite ainda não registrado.");
+
   // Encerramento e assinaturas
+  const assinMecNome = d.assinaturas?.find((a) => a.papel === "mecanico")?.nome;
   titulo(`${sec()}. ${laudo ? "Conclusão técnica e assinaturas" : "Encerramento"}`); y += 8;
-  campos([["Mecânico executor", d.os.mecanico ?? "—"], ["Líder de oficina", d.os.lider ?? "—"], ["Km encerramento", km(d.os.km_fechamento)]]);
+  campos([["Mecânico executor", d.os.mecanico || assinMecNome || "Não informado"], ["Líder de oficina", d.os.lider || "Não informado"], ["Km encerramento", km(d.os.km_fechamento)],
+    ["Situação", d.os.concluida_em ? `Concluída em ${dataBr(d.os.concluida_em)}` : d.situacao ?? d.rotulos.status]], 3);
   if (d.os.observacoes) paragrafo(`Observações: ${d.os.observacoes}`);
   const assinMec = d.assinaturas?.find((a) => a.papel === "mecanico");
   const assinResp = d.assinaturas?.find((a) => a.papel === "responsavel");

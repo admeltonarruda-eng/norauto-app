@@ -352,11 +352,11 @@ function LaudoPeca({ os, fechada, peca, laudo, antes, depois }: { os: { id: stri
   );
 }
 
-export function PendenciasCorretiva({ pendencias }: { pendencias: string[] }) {
-  if (!pendencias.length) return <p className="flex items-center gap-1.5 text-xs text-success print:hidden"><CheckCircle2 className="h-4 w-4" />Corretiva completa: checklists, documentos e relatório técnico em dia.</p>;
+export function PendenciasCorretiva({ pendencias, corretiva = true }: { pendencias: string[]; corretiva?: boolean }) {
+  if (!pendencias.length) return <p className="flex items-center gap-1.5 text-xs text-success print:hidden"><CheckCircle2 className="h-4 w-4" />{corretiva ? "O.S. completa: checklists, documentos, relatório técnico, nota fiscal e aceite em dia." : "O.S. completa: checklist com evidências, nota fiscal, garantia e aceite em dia."}</p>;
   return (
     <div className="rounded-md border border-warning/50 bg-warning/10 p-2 text-xs print:hidden">
-      <p className="mb-0.5 flex items-center gap-1 font-semibold"><AlertTriangle className="h-4 w-4 text-warning" />Para concluir esta corretiva falta:</p>
+      <p className="mb-0.5 flex items-center gap-1 font-semibold"><AlertTriangle className="h-4 w-4 text-warning" />Para concluir esta O.S. falta:</p>
       <ul className="list-disc pl-5">{pendencias.map((p) => <li key={p}>{p}</li>)}</ul>
     </div>
   );
