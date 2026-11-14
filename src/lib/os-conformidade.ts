@@ -202,3 +202,21 @@ export function statusPagamento(f: { nf_numero: string | null; pagamento_data: s
   return f.pagamento_vencimento && f.pagamento_vencimento < hoje ? "vencido" : "a_pagar";
 }
 export const STATUS_PAGAMENTO_LABEL: Record<StatusPagamento, string> = { sem_nf: "Sem NF", a_pagar: "A pagar", vencido: "Vencido", pago: "Pago" };
+
+// ---------- Identificação do ativo (cabeçalho da O.S., PDF e link de assinatura) ----------
+type VeicIdent = { placa: string; modelo: string | null; montadora?: string | null; ano_modelo?: string | null; chassi?: string | null; renavam?: string | null; cor?: string | null;
+  tag_cliente?: string | null; proprietario?: string | null; locacao_contrato?: string | null; locacao_cliente_nome?: string | null; locacao_contrato_comercial?: string | null };
+type ContratoIdent = { numero_contrato: string | null; contratada: string | null; empresa_norauto: string | null; unidade_negocio: string | null; gestor_nome?: string | null; responsavel_faturamento?: string | null };
+export function identificacaoAtivo(os: { tag_cliente?: string | null; locacao_contrato?: string | null; centro_custo?: string | null; responsavel_locacao?: string | null },
+  v: VeicIdent | null, c: ContratoIdent | null, filialNome: string | null): [string, string][] {
+  return [
+    ["Placa", v?.placa ?? "—"], ["TAG do cliente", os.tag_cliente ?? v?.tag_cliente ?? "—"],
+    ["Marca / modelo", [v?.montadora, v?.modelo].filter(Boolean).join(" ") || "—"], ["Ano / modelo", v?.ano_modelo ?? "—"],
+    ["Chassi (VIN)", v?.chassi ?? "—"], ["RENAVAM", v?.renavam ?? "—"], ["Cor", v?.cor ?? "—"],
+    ["Contrato de locação do ativo", os.locacao_contrato ?? v?.locacao_contrato ?? "—"],
+    ["Locador × locatário", `${c?.empresa_norauto ?? v?.proprietario ?? "Norauto"} × ${c?.contratada ?? v?.locacao_cliente_nome ?? "—"}`],
+    ["Contrato do cliente", c?.numero_contrato ?? v?.locacao_contrato_comercial ?? "—"],
+    ["Filial", filialNome ?? "—"], ["Obra / unidade", c?.unidade_negocio ?? "—"],
+    ["Centro de custo", os.centro_custo ?? "—"], ["Responsável pela locação", os.responsavel_locacao ?? c?.gestor_nome ?? c?.responsavel_faturamento ?? "—"],
+  ];
+}

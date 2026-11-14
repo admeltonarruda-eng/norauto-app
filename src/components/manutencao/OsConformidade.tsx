@@ -16,12 +16,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useFiliais } from "@/hooks/use-filial";
 import {
   LOCAL_LABEL, NATUREZA_LABEL, PARECER_LABEL, RESPONSAVEL_LABEL, RESPONSAVEL_SUGERIDO, STATUS_PAGAMENTO_LABEL,
-  excedeAlcada, exigeAutorizacao, naturezaSugerida, statusPagamento,
+  excedeAlcada, exigeAutorizacao, identificacaoAtivo, naturezaSugerida, statusPagamento,
   type LocalExecucao, type Natureza, type Parecer, type ResponsavelPagamento,
 } from "@/lib/os-conformidade";
 import { BUCKET_OS, type OrcamentoRow } from "./OsCompra";
 import type { DocumentoRow } from "./OsCorretiva";
 import type { OsRow, VeiculoRow } from "./shared";
+
+export { identificacaoAtivo };
 
 export type FiscalRow = {
   id: string; os_id: string; orcamento_id: string | null; fornecedor: string; cnpj: string | null; oc_numero: string | null;
@@ -70,21 +72,6 @@ export function useContratoManut(contractId: string | null | undefined) {
         manut_matriz: (data.manut_matriz ?? null) as Record<string, string> | null, gestor_nome: g?.full_name ?? null } as ContratoManut;
     },
   });
-}
-
-/** Linhas de identificação do ativo (cabeçalho da O.S., PDF e link de assinatura). */
-export function identificacaoAtivo(os: Pick<OsRow, "tag_cliente"> & { locacao_contrato?: string | null; centro_custo?: string | null; responsavel_locacao?: string | null },
-  v: VeiculoRow | null, c: ContratoManut | null, filialNome: string | null): [string, string][] {
-  return [
-    ["Placa", v?.placa ?? "—"], ["TAG do cliente", os.tag_cliente ?? v?.tag_cliente ?? "—"],
-    ["Marca / modelo", [v?.montadora, v?.modelo].filter(Boolean).join(" ") || "—"], ["Ano / modelo", v?.ano_modelo ?? "—"],
-    ["Chassi (VIN)", v?.chassi ?? "—"], ["RENAVAM", v?.renavam ?? "—"], ["Cor", v?.cor ?? "—"],
-    ["Contrato de locação do ativo", os.locacao_contrato ?? v?.locacao_contrato ?? "—"],
-    ["Locador × locatário", `${c?.empresa_norauto ?? v?.proprietario ?? "Norauto"} × ${c?.contratada ?? v?.locacao_cliente_nome ?? "—"}`],
-    ["Contrato do cliente", c?.numero_contrato ?? v?.locacao_contrato_comercial ?? "—"],
-    ["Filial", filialNome ?? "—"], ["Obra / unidade", c?.unidade_negocio ?? "—"],
-    ["Centro de custo", os.centro_custo ?? "—"], ["Responsável pela locação", os.responsavel_locacao ?? c?.gestor_nome ?? c?.responsavel_faturamento ?? "—"],
-  ];
 }
 
 type FormConf = {
