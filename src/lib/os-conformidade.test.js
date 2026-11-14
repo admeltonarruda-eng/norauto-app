@@ -61,6 +61,7 @@ describe("conformidade da O.S.", () => {
     expect(corrigirGrafia("VERIFIÇÃO DO SISTEMA DE FERIO E PARTILHAS")).toBe("VERIFICAÇÃO DO SISTEMA DE FREIO E PASTILHAS");
     expect(corrigirGrafia("LUBRIFIÇÃO DOS CADANS, OLÉO SITÉTICO")).toBe("LUBRIFICAÇÃO DOS CARDANS, ÓLEO SINTÉTICO");
     expect(corrigirGrafia("NORALTO RENT A CAR")).toBe("NORAUTO RENT A CAR");
+    expect(corrigirGrafia("NOMINAL RENT A CAR")).toBe("NORAUTO RENT A CAR");
     expect(corrigirGrafia("óleo do freio")).toBe("óleo do freio");
   });
   test("itens redundantes detectados", () => {

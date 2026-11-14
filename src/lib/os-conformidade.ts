@@ -89,6 +89,7 @@ const GRAFIA: [RegExp, string][] = [
   [/\bverifi[cç][aã]o\b/gi, "verificação"],
   [/\bol[eé]o\b/gi, "óleo"],
   [/\bnoralto\b/gi, "Norauto"],
+  [/\bnominal(?= rent a car\b)/gi, "Norauto"],
   [/\bembreiagem\b/gi, "embreagem"],
   [/\bamortecdor(es)?\b/gi, "amortecedor$1"],
   [/\bsuspen[cç][aã]o\b/gi, "suspensão"],
