@@ -1,7 +1,8 @@
 // PDF da O.S. completa (gerado no navegador): dados da O.S., checklist, mapa de cotação, ordem de compra
 // (peças e serviços), fotos de antes e depois e assinaturas. Orçamentos em PDF entram como anexo depois (pdf-anexos).
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem, type ItemOrcamento } from "./os-compra";
-import { SITUACAO_LABEL, agendamentoLabel, fmtData, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs } from "./manutencao";
+import { SITUACAO_LABEL, agendamentoLabel, fmtData, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs, CAUSAS_CORRETIVA } from "./manutencao";
+import { ESTADO_LABEL, compararChecklists, documentosFaltando, rotuloDocumento, type ChecklistES, type LaudoItem } from "./os-corretiva";
 
 export type ImagemPdf = { dataUrl: string; w: number; h: number };
 export type DadosPdfOs = {
@@ -31,6 +32,18 @@ export type DadosPdfOs = {
   assinaturas?: { papel: "mecanico" | "responsavel"; nome: string; documento: string | null; assinado_em: string; png: string | null; codigo: string; ip: string | null }[];
   /** Plano de manutenção do veículo e próxima preventiva (mesmos itens desta O.S.), impressos acima das assinaturas. */
   proxima?: (ProximaDaOs & { linhas: LinhaPlanoVeiculo[] }) | null;
+  /** Corretiva: sinistro e documentos, checklist de entrada/saída e relatório técnico de avarias. */
+  corretiva?: {
+    sinistro: { bo: string | null; data: string | null; local: string | null; condutor: string | null; terceiros: boolean; seguradora: string | null; numero: string | null; relato: string | null } | null;
+    documentos: { tipo: string; nome: string | null; created_at: string }[];
+    entrada: (ChecklistES & { observacoes?: string | null }) | null;
+    saida: (ChecklistES & { observacoes?: string | null }) | null;
+    laudos: LaudoItem[];
+  } | null;
+  /** "laudo" = Relatório técnico de avarias (sem cotação/OC; peça a peça com justificativa e fotos). */
+  modo?: "os" | "laudo";
+  /** Documentos enviados como foto (B.O., CNH…): uma página por imagem no final. */
+  documentosImagens?: { nome: string; img: ImagemPdf }[];
 };
 
 const NAVY: [number, number, number] = [37, 38, 122];
@@ -100,16 +113,27 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     y += 4;
   };
 
+  let nSec = 0;
+  const sec = () => ++nSec;
+  const laudo = d.modo === "laudo";
+  const cor = d.os.tipo === "corretiva" ? d.corretiva ?? null : null;
+  const dh = (s: string | null | undefined) => (s ? new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "—");
+  const checklistTabela = (c: ChecklistES & { observacoes?: string | null }) => {
+    campos([["Hodômetro", km(c.km)], ["Combustível", c.combustivel ?? "—"], ["Responsável", c.responsavel ?? "—"], ["Realizado em", dh(c.realizado_em)]], 4);
+    tabela(["Item", "Estado", "Observação"], c.itens.map((i) => [i.descricao, ESTADO_LABEL[i.estado], i.obs ?? ""]), { larguras: { 0: 190, 1: 80 } });
+    if (c.observacoes) paragrafo(`Observações: ${c.observacoes}`, 8);
+  };
+
   // Cabeçalho
   topo();
   y = 70;
   doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(...NAVY);
-  doc.text(`Ordem de serviço nº ${d.os.numero}`, W / 2, y, { align: "center" }); y += 15;
+  doc.text(laudo ? `Relatório técnico de avarias — O.S. nº ${d.os.numero}` : `Ordem de serviço nº ${d.os.numero}`, W / 2, y, { align: "center" }); y += 15;
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(80);
   const sub = `${d.veiculo?.placa ?? ""}${d.veiculo?.tag ? ` · TAG ${d.veiculo.tag}` : ""} ${d.veiculo?.modelo ?? ""} · ${d.rotulos.tipo}${d.os.tipo === "preventiva" && d.os.planos.length ? ` ${d.os.planos.join(" + ")}` : d.os.categoria ? ` — ${d.os.categoria}` : ""} · ${d.rotulos.status}`;
   doc.text(sub, W / 2, y, { align: "center" }); y += 22;
 
-  titulo("1. Dados da O.S."); y += 8;
+  titulo(`${sec()}. Dados da O.S.`); y += 8;
   campos([
     ["Abertura", dataBr(d.os.aberta_em)], ["Agendada para", dataBr(d.os.data_agendada)], ["Conclusão", d.os.concluida_em ? dataBr(d.os.concluida_em) : "—"],
     ["Km abertura", km(d.os.km_abertura)], ["Km encerramento", km(d.os.km_fechamento)], ["Ordem de compra", d.os.oc_numero ?? "Não emitida"],
@@ -122,13 +146,30 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   ], 2);
   if (d.os.descricao) paragrafo(`${d.os.tipo === "corretiva" ? "Problema relatado" : "Observação"}: ${d.os.descricao}`);
 
+  // Sinistro e documentos mínimos
+  if (cor && (cor.sinistro || cor.documentos.length)) {
+    titulo(`${sec()}. ${cor.sinistro ? "Sinistro e documentos" : "Documentos da O.S."}`); y += 8;
+    if (cor.sinistro) {
+      const si = cor.sinistro;
+      campos([["Boletim de ocorrência", si.bo ?? "—"], ["Data da ocorrência", dh(si.data)], ["Local", si.local ?? "—"], ["Condutor", si.condutor ?? "—"],
+        ["Seguradora", si.seguradora ?? "—"], ["Nº do sinistro", si.numero ?? "—"], ["Terceiro envolvido", si.terceiros ? "Sim" : "Não"]], 2);
+      if (si.relato) paragrafo(`Relato: ${si.relato}`);
+    }
+    if (cor.documentos.length) tabela(["Documento", "Arquivo", "Anexado em"], cor.documentos.map((x) => [rotuloDocumento(x.tipo), x.nome ?? "—", dh(x.created_at)]), { larguras: { 0: 170, 2: 90 } });
+    const falta = documentosFaltando(!!cor.sinistro, cor.documentos);
+    if (falta.length) paragrafo(`Documentos obrigatórios não anexados: ${falta.map((x) => x.rotulo).join(", ")}.`, 8);
+  }
+
   if (d.checklist.length) {
-    titulo(d.os.tipo === "corretiva" ? "2. Serviços executados" : "2. Checklist da preventiva");
+    titulo(`${sec()}. ${d.os.tipo === "corretiva" ? "Serviços executados" : "Checklist da preventiva"}`);
     tabela(["Plano", "Item", "Descrição", "Situação"], d.checklist.map((i) => [i.plano_codigo ?? "Corretiva", i.codigo ?? "", i.descricao, i.feito ? "Feito" : "Pendente"]), { larguras: { 0: 60, 1: 34, 3: 52 } });
   }
 
+  if (cor?.entrada) { titulo(`${sec()}. Checklist de entrada do veículo`); y += 8; checklistTabela(cor.entrada); }
+
+  if (!laudo) {
   // Mapa de cotação
-  titulo(`3. Mapa de cotação (${d.orcamentos.length} orçamento${d.orcamentos.length === 1 ? "" : "s"})`);
+  titulo(`${sec()}. Mapa de cotação (${d.orcamentos.length} orçamento${d.orcamentos.length === 1 ? "" : "s"})`);
   if (d.orcamentos.length) {
     const menor = menorOrcamento(d.orcamentos);
     tabela(["Fornecedor", "CNPJ / telefone", "Nº / data", "Prazo", "Peças", "Serviços", "Desconto", "Frete", "Total", ""],
@@ -150,7 +191,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
 
   // Ordem de compra
   garantir(90);
-  titulo(`4. Ordem de compra ${d.os.oc_numero ?? "(não emitida)"}${d.os.oc_emitida_em ? ` — emitida em ${dataBr(d.os.oc_emitida_em)}` : ""}`);
+  titulo(`${sec()}. Ordem de compra ${d.os.oc_numero ?? "(não emitida)"}${d.os.oc_emitida_em ? ` — emitida em ${dataBr(d.os.oc_emitida_em)}` : ""}`);
   y += 8;
   if (d.itens.length) {
     const g = gruposOrdemCompra(d.itens, d.orcamentos, { desconto: d.os.oc_desconto, frete: d.os.oc_frete });
