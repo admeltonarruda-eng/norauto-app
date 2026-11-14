@@ -17,7 +17,7 @@ import { useFilial } from "@/hooks/use-filial";
 import { cn } from "@/lib/utils";
 import { normChassi, normRenavam } from "@/lib/relatorio-locacao";
 import { normTag, rotuloVeiculo, tagsRepetidas, TAG_MAX } from "@/lib/tag-cliente";
-import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, PRIORIDADE_LABEL, SITUACAO_LABEL, intervaloLabel, textoNorauto, type Agendamento, type Plano, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
+import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, PRIORIDADE_LABEL, SITUACAO_LABEL, intervaloLabel, itensNovaPreventiva, textoNorauto, type Agendamento, type ItemCopia, type Plano, type PreventivaAgendada, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
 
 export const PODE_VER = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
 
@@ -80,6 +80,24 @@ export function useOrdens() {
       const { data, error } = await supabase.from("manut_os").select("*").order("numero", { ascending: false });
       if (error) throw error;
       return (data ?? []) as OsRow[];
+    },
+  });
+}
+
+/** Próximas preventivas gravadas na conclusão das O.S. (com os mesmos itens), ainda não abertas. Chave sob "manut-os": atualiza junto com as O.S. */
+export function usePreventivasAgendadas() {
+  return useQuery({
+    queryKey: ["manut-os", "agendadas"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("manut_preventivas_agendadas")
+        .select("id,veiculo_id,planos,itens,created_at,proximo_km,proxima_data,origem:manut_os!manut_preventivas_agendadas_os_origem_id_fkey(numero)")
+        .eq("status", "agendada");
+      if (error) throw error;
+      return (data ?? []).map((r) => ({
+        id: r.id, veiculo_id: r.veiculo_id, planos: r.planos, created_at: r.created_at, proximo_km: r.proximo_km, proxima_data: r.proxima_data,
+        itens: (Array.isArray(r.itens) ? r.itens : []) as unknown as ItemCopia[],
+        origem_numero: (r.origem as { numero: number } | null)?.numero ?? null,
+      })) as (PreventivaAgendada & { proximo_km: number | null; proxima_data: string | null })[];
     },
   });
 }
@@ -234,9 +252,12 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
   const [telefone, setTelefone] = useState("");
   const [agendada, setAgendada] = useState("");
   const [tag, setTag] = useState("");
+  const [extras, setExtras] = useState(true);
   const [salvando, setSalvando] = useState(false);
+  const agendadas = usePreventivasAgendadas();
   useEffect(() => {
     if (!open) return;
+    setExtras(true);
     setTipo(tipoInicial); setSel(tipoInicial === "preventiva" ? sugeridos : []);
     setKm(String(Math.max(veiculo?.km_atual ?? 0, solicitacao?.km ?? 0) || ""));
     setDesc(solicitacao?.descricao ?? ""); setServicos("");
@@ -245,6 +266,8 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     setTag(veiculo?.tag_cliente ?? "");
   }, [open, sugeridos, veiculo, tipoInicial, solicitacao]);
   if (!veiculo) return null;
+  // Preventiva já agendada por uma O.S. anterior: a nova O.S. repete os mesmos itens dela.
+  const copia = itensNovaPreventiva(sel, planos, (agendadas.data ?? []).filter((a) => a.veiculo_id === veiculo.id), extras);
   const abrir = async () => {
     if (tipo === "preventiva" && !sel.length) return toast.error("Escolha ao menos um plano preventivo.");
     if (tipo === "corretiva" && desc.trim().length < 5) return toast.error("Descreva o problema da manutenção corretiva.");
@@ -269,9 +292,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
       ? servicos.split("\n").map((l) => l.trim()).filter(Boolean).map((l, idx) => ({
           os_id: os.id, plano_codigo: null, ordem: idx, codigo: String(idx + 1), descricao: l, acao: "corrigir",
         }))
-      : planos.filter((p) => sel.includes(p.codigo)).flatMap((p) => p.itens.map((i, idx) => ({
-          os_id: os.id, plano_codigo: p.codigo, ordem: p.ordem * 1000 + idx, codigo: i.codigo, descricao: i.descricao, acao: i.acao,
-        })));
+      : copia.itens.map((i) => ({ os_id: os.id, plano_codigo: i.plano_codigo, ordem: i.ordem, codigo: i.codigo, descricao: i.descricao, acao: i.acao }));
     if (itens.length) {
       const r = await supabase.from("manut_os_itens").insert(itens);
       if (r.error) toast.error(r.error.message);
@@ -317,6 +338,15 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
                   <span className="text-xs text-muted-foreground">({intervaloLabel(p).toLowerCase()} · {p.itens.length} itens)</span>
                 </label>
               ))}
+              {copia.origens.length > 0 && (
+                <div className="rounded-md border border-primary/40 bg-primary/5 p-2 text-xs">
+                  <p>Preventiva agendada na conclusão da{copia.origens.length > 1 ? "s" : ""} O.S. nº {copia.origens.map((o) => o.origem_numero ?? "—").join(", ")}: a nova O.S. repete os mesmos itens ({copia.itens.length}).</p>
+                  {copia.extras > 0 && (
+                    <label className="mt-1 flex items-center gap-2"><Checkbox checked={extras} onCheckedChange={(v) => setExtras(!!v)} />
+                      Incluir os {copia.extras} item(ns) adicional(is) da O.S. anterior</label>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3">
