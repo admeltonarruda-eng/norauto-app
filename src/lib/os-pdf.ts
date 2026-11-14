@@ -287,7 +287,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
         tabela(["Peça", "Avaria constatada", "Causa", "Decisão", "Justificativa", "Fotos"], pecas.map((p) => {
           const l = laudoDe(p.id); const fs = gruposFotos.get(p.id) ?? [];
           return [p.descricao, l?.avaria ?? "—", l?.causa ? CAUSAS_CORRETIVA[l.causa] ?? l.causa : "—", l ? (l.decisao === "reparo" ? "Reparo" : "Troca") : "—", l?.justificativa ?? "Não registrada",
-            `${fs.some((f) => f.momento === "antes") ? "antes ✓" : "sem antes"} / ${fs.some((f) => f.momento === "depois") ? "depois ✓" : "sem depois"}`];
+            `${fs.some((f) => f.momento === "antes") ? "antes: sim" : "antes: não"} / ${fs.some((f) => f.momento === "depois") ? "depois: sim" : "depois: não"}`];
         }), { larguras: { 0: 90, 2: 58, 3: 40, 5: 62 } });
       }
     }
