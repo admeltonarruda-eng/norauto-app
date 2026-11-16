@@ -34,7 +34,7 @@ export function useAtestadoOs(osId: string | null | undefined) {
 const ESTADOS: { v: EstadoAtestado; rot: string; cls: string }[] = [
   { v: "ok", rot: "OK", cls: "bg-success text-success-foreground border-transparent" },
   { v: "nc", rot: "NC", cls: "bg-destructive text-destructive-foreground border-transparent" },
-  { v: "na", rot: "NA", cls: "bg-muted text-foreground" },
+  { v: "na", rot: "NA", cls: "bg-muted-foreground text-background border-transparent" },
 ];
 const dataHora = (s: string) => new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
@@ -111,7 +111,7 @@ function AtestadoDialog({ os, atual, pesado, kmSugerido, responsavelSugerido, on
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Atestado de freio, rodas e direção — O.S. {os.numero}</DialogTitle>
+          <DialogTitle className="pr-6">Atestado de freio, rodas e direção — O.S. {os.numero}</DialogTitle>
           <DialogDescription>Marque cada item como conforme (OK), não conforme (NC) ou não se aplica (NA). Item NC precisa de observação.</DialogDescription>
         </DialogHeader>
         <div className="flex justify-end">
