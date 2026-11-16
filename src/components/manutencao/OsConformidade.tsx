@@ -375,7 +375,7 @@ function FiscalFornecedor({ os, orc, oc, f, fechada, cancelada }: { os: OsRow; o
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
         {campo("g_pecas", "Garantia peças (dias)", { type: "number", ph: "0 = sem garantia" })}{campo("g_serv", "Garantia serviços (dias)", { type: "number", ph: "0 = sem garantia" })}
-        {campo("g_km", "Garantia (km)", { type: "number" })}{campo("g_obs", "Condições da garantia", { cls: "col-span-3", ph: "Ex.: 90 dias ou 10.000 km, o que vier primeiro" })}
+        {campo("g_km", "Garantia (km)", { type: "number" })}{campo("g_obs", "Condições da garantia", { cls: "col-span-2 md:col-span-3", ph: "Ex.: 90 dias ou 10.000 km, o que vier primeiro" })}
       </div>
       {!achados && f?.nf_valor != null && Math.abs(f.nf_valor - oc.valor_total) > 0.009 && Math.abs(f.nf_valor - oc.valor_pecas) > 0.009 && Math.abs(f.nf_valor - oc.valor_servicos) > 0.009 &&
         <p className="text-xs text-warning">Valor da NF difere da ordem de compra ({brl(oc.valor_total)}) em {brl(f.nf_valor - oc.valor_total)}.</p>}
