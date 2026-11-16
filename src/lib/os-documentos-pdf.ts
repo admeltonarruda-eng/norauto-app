@@ -1,6 +1,6 @@
 // Documentos para impressão junto com a O.S. (gerados no navegador): Plano de preventiva, Atestado de freio, rodas e direção
 // e Plano de manutenção do veículo (histórico + programadas). As assinaturas são as mesmas da O.S. (link de assinatura).
-import { ESTADO_ATESTADO_LABEL, faixaLabel, itensAtestado, veiculoPesado, type Atestado, type Cronograma, type EstadoAtestado, type GrupoPlanoPreventiva } from "./os-documentos";
+import { faixaLabel, itensAtestado, veiculoPesado, type Atestado, type Cronograma, type EstadoAtestado, type GrupoPlanoPreventiva } from "./os-documentos";
 import { SITUACAO_LABEL, agendamentoLabel, fmtData, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs } from "./manutencao";
 
 export type QualDocumento = "preventiva" | "atestado" | "manutencao";
@@ -227,4 +227,3 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
   return doc.output("blob");
 }
 
-export { ESTADO_ATESTADO_LABEL };
