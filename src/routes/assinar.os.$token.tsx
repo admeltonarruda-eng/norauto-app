@@ -325,6 +325,21 @@ function AssinarOs() {
               <h2 className="mb-1 text-sm font-bold uppercase text-primary">Aceite técnico</h2>
               <p className="rounded-md border p-2 text-sm">{r.aceite ? <><b>{PARECER_LABEL[r.aceite.parecer as Parecer] ?? r.aceite.parecer}</b>{r.aceite.por ? ` — ${r.aceite.por}` : ""}{r.aceite.obs ? `: ${r.aceite.obs}` : ""}</> : "Parecer de aceite ainda não registrado."}</p>
             </section>
+            {r.atestado && (
+              <section>
+                <h2 className="mb-1 text-sm font-bold uppercase text-primary">Atestado de freio, rodas e direção</h2>
+                <p className="mb-1 text-xs text-muted-foreground">Inspeção em {dataBr(r.atestado.inspecao_em)} por {r.atestado.responsavel ?? "—"}{r.atestado.funcao ? ` (${r.atestado.funcao})` : ""}{r.atestado.km != null ? ` · ${km(r.atestado.km)}` : ""}</p>
+                <ul className="divide-y rounded-md border text-sm">
+                  {r.atestado.itens.map((i) => (
+                    <li key={i.codigo} className="flex items-start justify-between gap-2 px-2 py-1">
+                      <span>{i.descricao}{i.obs ? <span className="block text-xs text-muted-foreground">{i.obs}</span> : null}</span>
+                      <b className={i.estado === "nc" ? "text-destructive" : i.estado ? "" : "text-muted-foreground"}>{i.estado ? i.estado.toUpperCase() : "—"}</b>
+                    </li>
+                  ))}
+                </ul>
+                {r.atestado.observacoes && <p className="mt-1 text-xs"><b>Observações:</b> {r.atestado.observacoes}</p>}
+              </section>
+            )}
             <CorretivaResumo r={r} />
             {r.plano && <ProximaPreventivaOs linhas={r.plano.linhas} proxima={r.plano.proxima} numeroOs={r.os.numero} />}
 

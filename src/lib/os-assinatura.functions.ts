@@ -6,6 +6,7 @@ import { conteudoAssinado, situacaoAssinatura, type PapelAssinatura } from "@/li
 import { identificacaoAtivo } from "@/lib/os-conformidade";
 import { gruposOrdemCompra, type ItemOrcamento } from "@/lib/os-compra";
 import type { ItemChecklist } from "@/lib/os-corretiva";
+import { itensAtestado, type ItemAtestado } from "@/lib/os-documentos";
 import { planoDoVeiculo, proximaPreventivaDaOs, type Agendamento, type Plano, type VeiculoManut } from "@/lib/manutencao";
 
 const TOKEN = z.string().regex(/^[a-f0-9]{64}$/);
@@ -24,7 +25,7 @@ async function carregar(token: string) {
     .select("id,numero,tipo,status,planos,categoria,causa,prioridade,descricao,observacoes,aberta_em,concluida_em,data_agendada,km_abertura,km_fechamento,mecanico,lider,fornecedor,fornecedor_telefone,tag_cliente,oc_numero,oc_emitida_em,orcamento_justificativa,oc_desconto,oc_frete,veiculo_id,contract_id,proximas,sinistro,sinistro_bo,sinistro_data,sinistro_local,sinistro_condutor,sinistro_terceiros,sinistro_seguradora,sinistro_numero,sinistro_relato,locacao_contrato,centro_custo,responsavel_locacao,natureza_despesa,responsavel_pagamento,base_contratual,local_execucao,autorizacao_por,autorizacao_em,aceite_parecer,aceite_obs,aceite_por,aceite_em")
     .eq("id", a.os_id).maybeSingle();
   if (!os) return null;
-  const [{ data: v }, { data: itens }, { data: compra }, { data: orcs }, { data: fotos }, { data: c }, { data: fiscal }] = await Promise.all([
+  const [{ data: v }, { data: itens }, { data: compra }, { data: orcs }, { data: fotos }, { data: c }, { data: fiscal }, { data: at }] = await Promise.all([
     db.from("manut_veiculos").select("placa,modelo,tag_cliente,montadora,ano_modelo,chassi,renavam,cor,proprietario,locacao_contrato,locacao_cliente_nome,locacao_contrato_comercial,filial_id,km_inicial,km_atual,zero_km,cambio,acessibilidade,padrao_cattani,data_entrada,intervalo_meses").eq("id", os.veiculo_id).maybeSingle(),
     db.from("manut_os_itens").select("plano_codigo,ordem,codigo,descricao,acao,feito,resultado,medicao").eq("os_id", os.id).order("ordem"),
     db.from("manut_os_compra_itens").select("id,orcamento_id,tipo,codigo,descricao,quantidade,unidade,valor_unitario,ordem,numero_serie,lote").eq("os_id", os.id).order("ordem"),
@@ -34,10 +35,12 @@ async function carregar(token: string) {
     db.from("manut_os_fotos").select("id,compra_item_id,momento,legenda,arquivo_path,created_at").eq("os_id", os.id).order("created_at"),
     os.contract_id ? db.from("contracts").select("contratada,numero_contrato,cnpj,empresa_norauto,unidade_negocio,responsavel_faturamento").eq("id", os.contract_id).maybeSingle() : Promise.resolve({ data: null }),
     db.from("manut_os_fiscal").select("orcamento_id,fornecedor,oc_numero,nf_numero,nf_serie,nf_emissao,nf_valor,pagamento_condicao,pagamento_vencimento,pagamento_data").eq("os_id", os.id),
+    db.from("manut_os_atestados").select("itens,km,inspecao_em,responsavel,funcao,observacoes").eq("os_id", os.id).maybeSingle(),
   ]);
+  const atestado = at ? { ...at, itens: itensAtestado((Array.isArray(at.itens) ? at.itens : []) as unknown as ItemAtestado[]) } : null;
   const raiz = String(c?.cnpj ?? "").replace(/\D/g, "").slice(0, 8);
   const { data: logo } = raiz.length === 8 ? await db.from("cliente_logos").select("logo_url").eq("cnpj_raiz", raiz).maybeSingle() : { data: null };
-  return { db, a, os, v, itens: itens ?? [], compra: compra ?? [], orcs: orcs ?? [], fotos: fotos ?? [], c, logo: logo?.logo_url ?? null, fiscal: fiscal ?? [] };
+  return { db, a, os, v, itens: itens ?? [], compra: compra ?? [], orcs: orcs ?? [], fotos: fotos ?? [], c, logo: logo?.logo_url ?? null, fiscal: fiscal ?? [], atestado };
 }
 
 /** Corretiva: sinistro, documentos anexados (só nomes), checklists de entrada/saída e justificativas por peça. */
@@ -112,7 +115,7 @@ export const dadosAssinaturaOs = createServerFn({ method: "POST" })
     const n = (x: unknown) => Number(x ?? 0) || 0;
     const [plano, corretiva] = await Promise.all([planoEProxima(r), dadosCorretiva(r)]);
     return {
-      plano, corretiva,
+      plano, corretiva, atestado: r.atestado,
       encontrado: true as const,
       situacao: situacaoAssinatura(a),
       papel: a.papel as PapelAssinatura, nome: a.nome, expira_em: a.expira_em,
@@ -168,6 +171,7 @@ export const assinarOs = createServerFn({ method: "POST" })
       numero: r.os.numero, placa: r.v?.placa ?? null, tipo: r.os.tipo, km_fechamento: r.os.km_fechamento, mecanico: r.os.mecanico,
       itens: r.itens, compra: r.compra.map((i) => ({ tipo: i.tipo, descricao: i.descricao, quantidade: Number(i.quantidade), valor_unitario: Number(i.valor_unitario ?? 0) })),
       total: totalOs(r), fotos: r.fotos.length,
+      freio: r.atestado?.itens.map((i) => [i.descricao, i.estado ?? "", (i.obs ?? "").trim()] as [string, string, string]),
     }, papel, data.nome);
     const hash = await sha256Hex(`${conteudo}|${data.assinatura}`);
     const { getRequestIP, getRequestHeader } = await import("@tanstack/react-start/server");
