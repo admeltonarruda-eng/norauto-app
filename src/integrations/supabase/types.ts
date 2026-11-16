@@ -4165,6 +4165,56 @@ export type Database = {
           },
         ]
       }
+      manut_os_atestados: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          funcao: string | null
+          id: string
+          inspecao_em: string
+          itens: Json
+          km: number | null
+          observacoes: string | null
+          os_id: string
+          responsavel: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          funcao?: string | null
+          id?: string
+          inspecao_em?: string
+          itens?: Json
+          km?: number | null
+          observacoes?: string | null
+          os_id: string
+          responsavel?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          funcao?: string | null
+          id?: string
+          inspecao_em?: string
+          itens?: Json
+          km?: number | null
+          observacoes?: string | null
+          os_id?: string
+          responsavel?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_atestados_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: true
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os_cadastros: {
         Row: {
           ativo: boolean
