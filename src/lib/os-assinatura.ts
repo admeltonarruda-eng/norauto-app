@@ -59,6 +59,8 @@ export function conteudoAssinado(os: {
   compra: { tipo: string; descricao: string; quantidade: number; valor_unitario?: number }[];
   /** Total da(s) ordem(ns) de compra e quantidade de fotos mostradas na página de assinatura. */
   total?: number; fotos?: number;
+  /** Atestado de freio, rodas e direção: [item, OK/NC/NA, observação]. */
+  freio?: [string, string, string][];
 }, papel: PapelAssinatura, nome: string) {
   return JSON.stringify({
     os: os.numero, placa: os.placa, tipo: os.tipo, km: os.km_fechamento, mecanico: os.mecanico, papel, nome: nome.trim(),
@@ -66,5 +68,6 @@ export function conteudoAssinado(os: {
     compra: os.compra.map((c) => (c.valor_unitario == null ? [c.tipo, c.descricao, Number(c.quantidade)] : [c.tipo, c.descricao, Number(c.quantidade), Number(c.valor_unitario)])),
     ...(os.total != null ? { total: Math.round(Number(os.total) * 100) / 100 } : {}),
     ...(os.fotos != null ? { fotos: os.fotos } : {}),
+    ...(os.freio?.length ? { freio: os.freio } : {}),
   });
 }

@@ -2,6 +2,7 @@
 // (peças e serviços), fotos de antes e depois e assinaturas. Orçamentos em PDF entram como anexo depois (pdf-anexos).
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem, type ItemOrcamento } from "./os-compra";
 import { SITUACAO_LABEL, agendamentoLabel, fmtData, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs, CAUSAS_CORRETIVA } from "./manutencao";
+import { itensAtestado, type Atestado } from "./os-documentos";
 import { ESTADO_LABEL, compararChecklists, documentosFaltando, rotuloDocumento, type ChecklistES, type LaudoItem } from "./os-corretiva";
 
 export type ImagemPdf = { dataUrl: string; w: number; h: number };
@@ -53,6 +54,8 @@ export type DadosPdfOs = {
   } | null;
   /** "laudo" = Relatório técnico de avarias (sem cotação/OC; peça a peça com justificativa e fotos). */
   modo?: "os" | "laudo";
+  /** Atestado de freio, rodas e direção (null = obrigatório e ainda não preenchido; ausente = não se aplica). */
+  atestado?: Atestado | null;
   /** Documentos enviados como foto (B.O., CNH…): uma página por imagem no final. */
   documentosImagens?: { nome: string; img: ImagemPdf }[];
 };
@@ -383,6 +386,18 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
       doc.text(`Itens da próxima preventiva — os mesmos da O.S. nº ${d.os.numero} (${d.proxima.itens.length})`, M, y); y += 2;
       tabela(["Plano", "Item", "Descrição"], d.proxima.itens.map((i) => [i.plano_codigo ?? "Adicional", i.codigo ?? "", textoNorauto(i.descricao)]), { larguras: { 0: 60, 1: 34 } });
     }
+  }
+
+  // Atestado de freio, rodas e direção (assinado junto com a O.S.)
+  if (d.atestado !== undefined && !laudo) {
+    titulo(`${sec()}. Atestado de sistema de freio, rodas e direção`);
+    if (d.atestado) {
+      y += 8;
+      campos([["Inspeção", dh(d.atestado.inspecao_em)], ["Responsável", `${d.atestado.responsavel ?? "—"}${d.atestado.funcao ? ` (${d.atestado.funcao})` : ""}`], ["Hodômetro", km(d.atestado.km)]]);
+      const rot = { ok: "Conforme (OK)", nc: "NÃO CONFORME (NC)", na: "Não se aplica (NA)" } as const;
+      tabela(["Item", "Avaliação", "Observação"], itensAtestado(d.atestado.itens).map((i) => [i.descricao, i.estado ? rot[i.estado] : "PENDENTE", i.obs ?? ""]), { larguras: { 0: 170, 1: 100 } });
+      if (d.atestado.observacoes) paragrafo(`Observações: ${d.atestado.observacoes}`, 8);
+    } else { y += 8; paragrafo("Atestado ainda não preenchido."); }
   }
 
   // Aceite técnico

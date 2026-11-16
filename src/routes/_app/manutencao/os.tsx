@@ -38,6 +38,9 @@ import {
 } from "@/lib/os-conformidade";
 import { AceiteTecnicoOs, ConformidadeOs, FiscalGarantiaOs, identificacaoAtivo, useContratoManut, useFiscalOs } from "@/components/manutencao/OsConformidade";
 import { useFiliais } from "@/hooks/use-filial";
+import { AtestadoFreioOs, DocumentosImpressao, useAtestadoOs } from "@/components/manutencao/OsDocumentos";
+import { cronogramaManutencao, exigeAtestado, kmProgramado, pendenciasAtestado, planoPreventivaDaOs } from "@/lib/os-documentos";
+import type { DadosDocumentosOs } from "@/lib/os-documentos-pdf";
 
 export const Route = createFileRoute("/_app/manutencao/os")({
   component: Page,
@@ -200,6 +203,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const fiscal = useFiscalOs(os?.id);
   const contratoManut = useContratoManut(os?.contract_id ?? null);
   const filiais = useFiliais();
+  const atestado = useAtestadoOs(os?.id);
   const [medicoes, setMedicoes] = useState<Record<string, string>>({});
   useEffect(() => { setNovoServ(""); setEditando(false); setRascunho({}); if (os) setF({ km: String(os.km_fechamento ?? ""), mecanico: os.mecanico ?? "", lider: os.lider ?? "", obs: os.observacoes ?? "", tag: os.tag_cliente ?? veiculo?.tag_cliente ?? "" });
   // Só ao trocar de O.S.: atualizações da lista não apagam o que está sendo digitado.
@@ -228,6 +232,9 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     itens: lista, orcamentosAprovados: (anexos.orcamentos.data ?? []).filter((o) => o.escolhido).map((o) => ({ id: o.id, fornecedor: o.fornecedor, garantia_pecas_dias: o.garantia_pecas_dias, garantia_servicos_dias: o.garantia_servicos_dias, temOc: !!o.oc_numero })),
     fiscal: fiscal.data ?? [], pecas: (anexos.itens.data ?? []).filter((i) => i.tipo === "peca").map((i) => ({ descricao: i.descricao, numero_serie: i.numero_serie ?? null, lote: i.lote ?? null })),
   });
+  // Atestado de freio, rodas e direção: toda O.S. (exceto preventiva só de lavagem); o banco confere o mesmo na conclusão.
+  const exigeAt = exigeAtestado(os, planos);
+  const pendAt = exigeAt ? pendenciasAtestado(atestado.data ?? null) : [];
   const corretiva = os.tipo === "corretiva";
   const pendCor = corretiva ? pendenciasCorretiva({
     sinistro: !!os.sinistro, sinistro_bo: os.sinistro_bo ?? null, documentos: cor.documentos.data ?? [], entrada: cor.entrada, saida: cor.saida,
@@ -259,7 +266,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     if (novo === "concluida") {
       if (!Number(f.km)) return toast.error("Informe o hodômetro no encerramento da O.S.");
       if (veiculo && Number(f.km) < (os.km_abertura ?? 0)) return toast.error("Hodômetro menor que o da abertura.");
-      const pend = [...pendCor, ...pendConf];
+      const pend = [...pendCor, ...pendConf, ...pendAt];
       if (pend.length) return toast.error("O.S. incompleta — não dá para concluir ainda.", { description: pend.join("; "), duration: 12000 });
     }
     // Preventiva concluída: agenda a próxima de cada plano (km e/ou prazo) já contando esta O.S.
@@ -287,6 +294,38 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     if (novo) onClose();
   };
 
+  const assinaturasFeitas = (["mecanico", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
+    papel: a!.papel as "mecanico" | "responsavel", nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
+    png: a!.assinatura_png, codigo: codigoAssinatura(a!.conteudo_hash), ip: a!.ip }));
+
+  // Documentos para impressão (plano de preventiva, atestado de freio, plano de manutenção do veículo) com as assinaturas da O.S.
+  const montarDocumentos = (): DadosDocumentosOs => {
+    const dataOs = (os.concluida_em ?? new Date().toISOString()).slice(0, 10);
+    const histCron = os.tipo === "preventiva" && os.status !== "cancelada"
+      ? [...historicoVeiculo, { ...os, status: "concluida", km_fechamento: kmBase, concluida_em: dataOs }] : historicoVeiculo;
+    return {
+      os: { numero: os.numero, tipo: os.tipo, planos: os.planos, aberta_em: os.aberta_em, concluida_em: os.concluida_em, data_agendada: os.data_agendada ?? null,
+        km_abertura: os.km_abertura, km_fechamento: os.km_fechamento ?? (Number(f.km) || null),
+        mecanico: os.mecanico || f.mecanico || assinMec?.assinado_nome || null, lider: os.lider || f.lider || null, observacoes: os.observacoes ?? (f.obs || null), fornecedor: os.fornecedor ?? null },
+      veiculo: veiculo ? { placa: veiculo.placa, modelo: veiculo.modelo, montadora: veiculo.montadora ?? null, ano_modelo: veiculo.ano_modelo ?? null, chassi: veiculo.chassi ?? null,
+        tipo: veiculo.tipo, tag: os.tag_cliente ?? veiculo.tag_cliente ?? null, km_atual: Math.max(veiculo.km_atual, kmBase) } : null,
+      contrato: os.contract_id && contrato ? { id: contrato.id, cnpj: contrato.cnpj ?? null, contratada: contrato.contratada ?? null, numero_contrato: contrato.numero_contrato ?? null,
+        unidade: contratoManut.data?.unidade_negocio ?? null } : null,
+      preventiva: os.tipo === "preventiva" ? { grupos: planoPreventivaDaOs(lista, planos), kmProgramado: veiculo ? kmProgramado(planos, veiculo, historicoVeiculo, os.planos) : null } : null,
+      atestado: atestado.data ?? null,
+      manutencao: veiculo ? {
+        cronograma: cronogramaManutencao(planos, { ...veiculo, km_atual: Math.max(veiculo.km_atual, kmBase) }, histCron, { agendamentos: proxima?.agendamentos ?? [] }),
+        linhas: linhasPlano.length ? linhasPlano : planoDoVeiculo(planos, veiculo, historicoVeiculo, null),
+        historico: ordens.filter((o) => o.veiculo_id === os.veiculo_id).sort((a, b) => b.aberta_em.localeCompare(a.aberta_em)).map((o) => ({
+          numero: o.numero, tipo: TIPO_OS[o.tipo] ?? o.tipo, aberta_em: o.aberta_em, concluida_em: o.concluida_em, km: o.km_fechamento ?? o.km_abertura,
+          servico: o.tipo === "corretiva" ? [o.categoria ?? "Corretiva", o.descricao ? textoNorauto(o.descricao) : ""].filter(Boolean).join(" — ") : o.planos.join(" + "),
+          fornecedor: o.fornecedor ?? null, status: STATUS_OS[o.status] ?? o.status })),
+        proxima,
+      } : null,
+      assinaturas: assinaturasFeitas,
+    };
+  };
+
   const baixarPdf = async (modo: "os" | "laudo" = "os") => {
     (modo === "laudo" ? setGerandoLaudo : setGerando)(true);
     try {
@@ -307,14 +346,13 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         },
         aceite: os.aceite_parecer ? { parecer: PARECER_LABEL[os.aceite_parecer as keyof typeof PARECER_LABEL] ?? os.aceite_parecer, obs: os.aceite_obs ?? null, por: os.aceite_por ?? null, em: os.aceite_em ?? null } : null,
         fiscal: fiscal.data ?? [],
-        situacao: situacaoExecucao(os, [...pendCor, ...pendConf]),
+        situacao: situacaoExecucao(os, [...pendCor, ...pendConf, ...pendAt]),
         contrato: os.contract_id && contrato ? { id: contrato.id, cnpj: contrato.cnpj ?? null, contratada: contrato.contratada ?? null, numero_contrato: contrato.numero_contrato ?? null } : null,
         checklist: lista.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: textoNorauto(i.descricao), feito: i.feito,
           resultado: i.resultado ? RESULTADO_LABEL[i.resultado as Resultado] ?? i.resultado : null, medicao: i.medicao ?? i.observacao ?? null })),
         rotulos: { tipo: TIPO_OS[os.tipo] ?? os.tipo, status: STATUS_OS[os.status] ?? os.status, causa: os.causa ? CAUSAS_CORRETIVA[os.causa] ?? os.causa : null, prioridade: PRIORIDADE_LABEL[os.prioridade] ?? os.prioridade },
-        assinaturas: (["mecanico", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
-          papel: a!.papel as "mecanico" | "responsavel", nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
-          png: a!.assinatura_png, codigo: codigoAssinatura(a!.conteudo_hash), ip: a!.ip })),
+        assinaturas: assinaturasFeitas,
+        atestado: exigeAt || atestado.data ? atestado.data ?? null : undefined,
         proxima: proxima ? { ...proxima, linhas: linhasPlano } : null,
         corretiva: dadosCorretiva,
       };
@@ -378,7 +416,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           <div><span className="text-muted-foreground">Contrato:</span> {os.contract_id && contrato ? `${contrato.contratada} · ${contrato.numero_contrato}` : "Sem contrato"}</div>
           <div><span className="text-muted-foreground">TAG do cliente:</span> {os.tag_cliente ?? veiculo?.tag_cliente ?? "—"}</div>
           <div className="col-span-2"><span className="text-muted-foreground">Fornecedor:</span> {os.fornecedor ?? "—"}{os.fornecedor_telefone ? ` · ${os.fornecedor_telefone}` : ""}</div>
-          <div className="col-span-3"><span className="text-muted-foreground">Situação:</span> <b className={!fechada && !pendCor.length && !pendConf.length ? "text-success" : ""}>{situacaoExecucao(os, [...pendCor, ...pendConf])}</b></div>
+          <div className="col-span-3"><span className="text-muted-foreground">Situação:</span> <b className={!fechada && !pendCor.length && !pendConf.length && !pendAt.length ? "text-success" : ""}>{situacaoExecucao(os, [...pendCor, ...pendConf, ...pendAt])}</b></div>
         </div>
         <ConformidadeOs os={os} veiculo={veiculo} contrato={contratoManut.data ?? null} docs={cor.documentos.data ?? []} fechada={fechada} totalAprovado={ocTotais.total} />
         {os.tipo === "corretiva" && (
@@ -467,14 +505,17 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         {corretiva && <>
           <ChecklistVeiculo os={os} momento="saida" atual={cor.saida} entrada={cor.entrada} fechada={fechada} kmSugerido={Number(f.km) || os.km_abertura} responsavelSugerido={f.lider || os.lider || ""} />
         </>}
+        <AtestadoFreioOs os={os} atestado={atestado.data ?? null} exige={exigeAt} fechada={fechada} tipoVeiculo={veiculo?.tipo ?? null}
+          kmSugerido={Number(f.km) || os.km_fechamento || os.km_abertura} responsavelSugerido={f.mecanico || os.mecanico || ""} />
         <AceiteTecnicoOs os={os} fechada={fechada} sugestaoNome={f.lider || os.lider || ""} />
-        {!fechada && <PendenciasCorretiva pendencias={[...pendCor, ...pendConf]} corretiva={corretiva} />}
+        {!fechada && <PendenciasCorretiva pendencias={[...pendCor, ...pendConf, ...pendAt]} corretiva={corretiva} />}
         <ProximaPreventivaOs linhas={linhasPlano} proxima={proxima} numeroOs={os.numero} />
         <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "" }} />
         {os.concluida_em && <p className="text-xs text-muted-foreground">Concluída em {new Date(os.concluida_em).toLocaleString("pt-BR")}.</p>}
         <div className="flex flex-wrap justify-end gap-2 print:hidden">
           <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
           {corretiva && <Button variant="outline" disabled={gerandoLaudo} onClick={() => baixarPdf("laudo")}>{gerandoLaudo ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Relatório técnico de avarias</Button>}
+          <DocumentosImpressao preventiva={os.tipo === "preventiva"} montar={montarDocumentos} numero={os.numero} placa={veiculo?.placa ?? null} />
           <Button variant="outline" disabled={gerando} onClick={() => baixarPdf()}>{gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}PDF da O.S. completa</Button>
           {!fechada && <>
             <Button variant="ghost" onClick={() => salvar("cancelada")}>Cancelar O.S.</Button>
