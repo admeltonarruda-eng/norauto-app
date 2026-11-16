@@ -284,7 +284,7 @@ function FiscalFornecedor({ os, orc, f, fechada, cancelada }: { os: OsRow; orc: 
   const [tipoNf, setTipoNf] = useState<TipoNf>("produto");
   const [achados, setAchados] = useState<Achado[] | null>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => setX(vazio()), [f?.id, orc.id]);
+  useEffect(() => setX(vazio()), [orc.id]); // não zera os dados lidos quando a NF anexada cria a linha fiscal
   const st = statusPagamento(f, hoje);
   const so_pagamento = fechada && !cancelada;
   const int = (s: string) => (s.trim() === "" ? null : Math.max(0, Math.round(Number(s) || 0)));

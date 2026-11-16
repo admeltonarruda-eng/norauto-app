@@ -26,7 +26,9 @@ export function conferirNf(nf: NfLida, tipo: TipoNf, oc: OcRef, tolerancia = 0.0
   if (nf.valor_total == null) out.push({ nivel: "erro", texto: "Valor total não encontrado na nota." });
   else {
     const d = Math.round((nf.valor_total - esp) * 100) / 100;
+    const notaUnica = esp !== oc.valor_total && Math.abs(nf.valor_total - oc.valor_total) <= tolerancia;
     if (Math.abs(d) <= tolerancia) out.push({ nivel: "ok", texto: `Valor confere com a OC (${brl(esp)}).` });
+    else if (notaUnica) out.push({ nivel: "ok", texto: `Nota única com o valor total da OC (${brl(oc.valor_total)}: peças ${brl(oc.valor_pecas)} + serviços ${brl(oc.valor_servicos)}).` });
     else out.push({ nivel: "erro", texto: `Valor da nota ${brl(nf.valor_total)} difere da OC (${brl(esp)}) em ${brl(d)}.` });
   }
   const c1 = dig(nf.cnpj_emitente), c2 = dig(oc.cnpj);
