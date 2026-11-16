@@ -19,7 +19,9 @@ import {
   excedeAlcada, exigeAutorizacao, identificacaoAtivo, naturezaSugerida, statusPagamento,
   type LocalExecucao, type Natureza, type Parecer, type ResponsavelPagamento,
 } from "@/lib/os-conformidade";
-import { BUCKET_OS, type OrcamentoRow } from "./OsCompra";
+import { BUCKET_OS, useAnexosOs, type OrcamentoRow } from "./OsCompra";
+import { totaisOrdemCompra } from "@/lib/os-compra";
+import type { OcRef } from "@/lib/nf-os";
 import type { DocumentoRow } from "./OsCorretiva";
 import { BotaoIaOs } from "./BotaoIaOs";
 import { useServerFn } from "@tanstack/react-start";
@@ -256,16 +258,24 @@ function MatrizContratoDialog({ contrato, onClose }: { contrato: ContratoManut; 
 /** Nota fiscal, pagamento e garantia de cada fornecedor aprovado (uma linha por ordem de compra). */
 export function FiscalGarantiaOs({ os, orcs, fiscal, fechada, cancelada }: { os: OsRow; orcs: OrcamentoRow[]; fiscal: FiscalRow[]; fechada: boolean; cancelada: boolean }) {
   const aprovados = orcs.filter((o) => o.escolhido);
+  const { itens } = useAnexosOs(os.id);
+  // Valor da ordem de compra = itens aprovados desse fornecedor com o desconto/frete da OC (parcial ou completo).
+  const ocDe = (o: OrcamentoRow): OcRef => {
+    const its = (itens.data ?? []).filter((i) => i.orcamento_id === o.id);
+    if (!its.length) return { fornecedor: o.fornecedor, cnpj: o.cnpj, valor_pecas: o.valor_pecas, valor_servicos: o.valor_servicos, valor_total: o.valor_total };
+    const t = totaisOrdemCompra(its, o.oc_desconto, o.oc_frete);
+    return { fornecedor: o.fornecedor, cnpj: o.cnpj, valor_pecas: t.pecas, valor_servicos: t.servicos, valor_total: t.total };
+  };
   if (!aprovados.length) return null;
   return (
     <section className="space-y-2 rounded-lg border p-3">
       <h3 className="flex items-center gap-2 text-sm font-semibold"><Receipt className="h-4 w-4 text-primary" />Nota fiscal, pagamento e garantia</h3>
-      {aprovados.map((o) => <FiscalFornecedor key={o.id} os={os} orc={o} f={fiscal.find((x) => x.orcamento_id === o.id) ?? null} fechada={fechada} cancelada={cancelada} />)}
+      {aprovados.map((o) => <FiscalFornecedor key={o.id} os={os} orc={o} oc={ocDe(o)} f={fiscal.find((x) => x.orcamento_id === o.id) ?? null} fechada={fechada} cancelada={cancelada} />)}
     </section>
   );
 }
 
-function FiscalFornecedor({ os, orc, f, fechada, cancelada }: { os: OsRow; orc: OrcamentoRow; f: FiscalRow | null; fechada: boolean; cancelada: boolean }) {
+function FiscalFornecedor({ os, orc, oc, f, fechada, cancelada }: { os: OsRow; orc: OrcamentoRow; oc: OcRef; f: FiscalRow | null; fechada: boolean; cancelada: boolean }) {
   const qc = useQueryClient();
   const hoje = new Date().toISOString().slice(0, 10);
   const vazio = () => ({
@@ -337,7 +347,7 @@ function FiscalFornecedor({ os, orc, f, fechada, cancelada }: { os: OsRow; orc: 
           setX((o) => ({ ...o, nf_numero: r.numero ?? o.nf_numero, nf_serie: r.serie ?? o.nf_serie, nf_emissao: d(r.emissao) || o.nf_emissao,
             nf_valor: r.valor_total != null ? String(r.valor_total) : o.nf_valor, nf_chave: (r.chave ?? "").replace(/\D/g, "").length === 44 ? r.chave!.replace(/\D/g, "") : o.nf_chave,
             pagamento_vencimento: d(r.vencimento) || o.pagamento_vencimento, pagamento_condicao: r.condicao_pagamento ?? o.pagamento_condicao }));
-          const a = conferirNf(r, tipoNf, { fornecedor: orc.fornecedor, cnpj: orc.cnpj, valor_pecas: orc.valor_pecas, valor_servicos: orc.valor_servicos, valor_total: orc.valor_total });
+          const a = conferirNf(r, tipoNf, oc);
           setAchados(a);
           toast[a.some((i) => i.nivel === "erro") ? "warning" : "success"]("Nota lida. Confira os campos e clique em Salvar.");
         } catch (e) { toast.warning(e instanceof Error ? e.message : "Não consegui ler a nota. Preencha à mão."); }
@@ -367,8 +377,8 @@ function FiscalFornecedor({ os, orc, f, fechada, cancelada }: { os: OsRow; orc: 
         {campo("g_pecas", "Garantia peças (dias)", { type: "number", ph: "0 = sem garantia" })}{campo("g_serv", "Garantia serviços (dias)", { type: "number", ph: "0 = sem garantia" })}
         {campo("g_km", "Garantia (km)", { type: "number" })}{campo("g_obs", "Condições da garantia", { cls: "col-span-3", ph: "Ex.: 90 dias ou 10.000 km, o que vier primeiro" })}
       </div>
-      {f?.nf_valor != null && Math.abs(f.nf_valor - (orc.valor_total ?? 0)) > 0.009 && orc.itens_aprovados?.length === orc.itens.length &&
-        <p className="text-xs text-warning">Valor da NF difere do orçamento aprovado ({brl(orc.valor_total)}) em {brl(f.nf_valor - orc.valor_total)}.</p>}
+      {!achados && f?.nf_valor != null && Math.abs(f.nf_valor - oc.valor_total) > 0.009 && Math.abs(f.nf_valor - oc.valor_pecas) > 0.009 && Math.abs(f.nf_valor - oc.valor_servicos) > 0.009 &&
+        <p className="text-xs text-warning">Valor da NF difere da ordem de compra ({brl(oc.valor_total)}) em {brl(f.nf_valor - oc.valor_total)}.</p>}
       <div className="flex flex-wrap items-center gap-2">
         {f?.nf_arquivo_path && <Button size="sm" variant="ghost" className="h-7" onClick={() => abrir(f.nf_arquivo_path!)}><FileText className="mr-1 h-3 w-3" />{f.nf_arquivo_nome ?? "Nota fiscal"}</Button>}
         {f?.comprovante_path && <Button size="sm" variant="ghost" className="h-7" onClick={() => abrir(f.comprovante_path!)}><BadgeCheck className="mr-1 h-3 w-3" />{f.comprovante_nome ?? "Comprovante"}</Button>}
