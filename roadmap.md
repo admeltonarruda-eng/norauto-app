@@ -88,5 +88,5 @@
 - [x] O.S.: aprovar orçamento completo ou parcial (itens), vários fornecedores na mesma O.S. (uma OC por fornecedor), histórico das aprovações e orçamentos originais anexados no PDF final
 - [x] O.S. (todas): identificação do ativo e rateio, responsabilidade contratual e matriz do contrato, autorização do locador, alçada, NF/pagamento/garantia por fornecedor, série/lote das peças, resultado + medição por item, aceite técnico, grafia técnica, itens redundantes e mapa de cotação completo
 - [ ] O.S.: confirmar com o usuário quem paga cada natureza por contrato (preencher a "Matriz do contrato") e os centros de custo
-- [ ] O.S.: documentos para impressão — plano de preventiva, atestado de freio/rodas/direção (obrigatório em toda O.S.) e plano de manutenção do veículo (histórico + programadas), com as mesmas assinaturas da O.S.
-- [ ] Reconectar o Microsoft SharePoint no novo workspace (sincronização da planilha de abastecimento)
+- [x] O.S.: documentos para impressão — plano de preventiva, atestado de freio/rodas/direção (obrigatório em toda O.S.) e plano de manutenção do veículo (histórico + programadas), com as mesmas assinaturas da O.S.
+- [x] Reconectar o Microsoft SharePoint no novo workspace (sincronização da planilha de abastecimento)
