@@ -22,6 +22,10 @@ import {
 import { BUCKET_OS, type OrcamentoRow } from "./OsCompra";
 import type { DocumentoRow } from "./OsCorretiva";
 import { BotaoIaOs } from "./BotaoIaOs";
+import { useServerFn } from "@tanstack/react-start";
+import { readBmFile } from "@/lib/bm-file-reader";
+import { lerNotaFiscalOs } from "@/lib/nf-os.functions";
+import { conferirNf, type Achado, type TipoNf } from "@/lib/nf-os";
 import type { OsRow, VeiculoRow } from "./shared";
 
 export { identificacaoAtivo };
@@ -276,6 +280,9 @@ function FiscalFornecedor({ os, orc, f, fechada, cancelada }: { os: OsRow; orc: 
   const [enviando, setEnviando] = useState<"nf" | "comp" | null>(null);
   const refNf = useRef<HTMLInputElement>(null);
   const refComp = useRef<HTMLInputElement>(null);
+  const lerNf = useServerFn(lerNotaFiscalOs);
+  const [tipoNf, setTipoNf] = useState<TipoNf>("produto");
+  const [achados, setAchados] = useState<Achado[] | null>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => setX(vazio()), [f?.id, orc.id]);
   const st = statusPagamento(f, hoje);
@@ -321,7 +328,20 @@ function FiscalFornecedor({ os, orc, f, fechada, cancelada }: { os: OsRow; orc: 
       if (up.error) throw new Error(up.error.message);
       const { error } = await gravar(qual === "nf" ? { nf_arquivo_path: path, nf_arquivo_nome: file.name } : { comprovante_path: path, comprovante_nome: file.name });
       if (error) { await supabase.storage.from(BUCKET_OS).remove([path]); throw new Error(error.message); }
-      toast.success(qual === "nf" ? "Nota fiscal anexada." : "Comprovante de pagamento anexado.");
+      toast.success(qual === "nf" ? "Nota fiscal anexada. Lendo os dados…" : "Comprovante de pagamento anexado.");
+      if (qual === "nf") {
+        try {
+          const c = await readBmFile(file);
+          const r = await lerNf({ data: { fileName: file.name, tipo: tipoNf, text: c.text, images: c.images } });
+          const d = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
+          setX((o) => ({ ...o, nf_numero: r.numero ?? o.nf_numero, nf_serie: r.serie ?? o.nf_serie, nf_emissao: d(r.emissao) || o.nf_emissao,
+            nf_valor: r.valor_total != null ? String(r.valor_total) : o.nf_valor, nf_chave: (r.chave ?? "").replace(/\D/g, "").length === 44 ? r.chave!.replace(/\D/g, "") : o.nf_chave,
+            pagamento_vencimento: d(r.vencimento) || o.pagamento_vencimento, pagamento_condicao: r.condicao_pagamento ?? o.pagamento_condicao }));
+          const a = conferirNf(r, tipoNf, { fornecedor: orc.fornecedor, cnpj: orc.cnpj, valor_pecas: orc.valor_pecas, valor_servicos: orc.valor_servicos, valor_total: orc.valor_total });
+          setAchados(a);
+          toast[a.some((i) => i.nivel === "erro") ? "warning" : "success"]("Nota lida. Confira os campos e clique em Salvar.");
+        } catch (e) { toast.warning(e instanceof Error ? e.message : "Não consegui ler a nota. Preencha à mão."); }
+      }
       qc.invalidateQueries({ queryKey: ["manut-os-fiscal", os.id] });
     } catch (e) { toast.error(e instanceof Error ? `Não foi possível anexar: ${e.message}` : "Falha ao anexar."); }
     finally { setEnviando(null); (qual === "nf" ? refNf : refComp).current!.value = ""; }
@@ -355,11 +375,12 @@ function FiscalFornecedor({ os, orc, f, fechada, cancelada }: { os: OsRow; orc: 
         {!cancelada && <>
           <input ref={refNf} type="file" accept="application/pdf,image/*,.xml" className="hidden" aria-label={`Anexar nota fiscal de ${orc.fornecedor}`} onChange={(e) => anexar("nf", e.target.files)} />
           <input ref={refComp} type="file" accept="application/pdf,image/*" className="hidden" aria-label={`Anexar comprovante de ${orc.fornecedor}`} onChange={(e) => anexar("comp", e.target.files)} />
-          {!fechada && <Button size="sm" variant="outline" className="h-7" disabled={!!enviando} onClick={() => refNf.current?.click()}>{enviando === "nf" ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Upload className="mr-1 h-3 w-3" />}Anexar NF</Button>}
+          {!fechada && (["produto", "servico"] as const).map((tp) => <Button key={tp} size="sm" variant="outline" className="h-7" disabled={!!enviando} onClick={() => { setTipoNf(tp); refNf.current?.click(); }}>{enviando === "nf" && tipoNf === tp ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Upload className="mr-1 h-3 w-3" />}{tp === "produto" ? "Anexar NF de produto" : "Anexar NF de serviço"}</Button>)}
           <Button size="sm" variant="outline" className="h-7" disabled={!!enviando} onClick={() => refComp.current?.click()}>{enviando === "comp" ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Upload className="mr-1 h-3 w-3" />}Anexar comprovante</Button>
           <Button size="sm" className="ml-auto h-7" disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}{so_pagamento ? "Registrar pagamento" : "Salvar"}</Button>
         </>}
       </div>
+      {achados && <ul className="space-y-0.5 rounded-md bg-muted/50 p-2 text-xs">{achados.map((a, i) => <li key={i} className={a.nivel === "ok" ? "text-success" : a.nivel === "erro" ? "text-destructive" : "text-warning"}>{a.nivel === "ok" ? "✓" : "⚠"} {a.texto}</li>)}</ul>}
       {f?.pagamento_vencimento && <p className="text-xs text-muted-foreground">Vencimento {dataBr(f.pagamento_vencimento)}{f.pagamento_data ? ` · pago em ${dataBr(f.pagamento_data)}${f.pagamento_valor != null ? ` (${brl(f.pagamento_valor)})` : ""}` : ""}</p>}
     </div>
   );
