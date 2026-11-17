@@ -212,7 +212,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
         [o.escolhido ? statusAprov(o) : "", menor?.id === o.id ? "Menor valor" : ""].filter(Boolean).join(" · ")]),
       { direita: [4, 5, 6, 7, 8] });
     for (const o of d.orcamentos.filter((x) => x.reuso_origem_numero != null))
-      paragrafo(`Orçamento de ${o.fornecedor} reaproveitado da O.S. nº ${o.reuso_origem_numero} (mesmo modelo e plano, aprovado em ${o.reuso_base_em ? dataBr(o.reuso_base_em.slice(0, 10)) : "—"}; regra de reuso em 30 dias). Itens, valores e fotos das peças vieram dessa O.S. e estão marcados como reuso; o mapa de cotação completo está na O.S. de origem.`, 7.5);
+      paragrafo(`Orçamento de ${o.fornecedor} reaproveitado da O.S. nº ${o.reuso_origem_numero} (mesmo modelo e plano, aprovado em ${o.reuso_base_em ? new Date(o.reuso_base_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—"}; regra de reuso em 30 dias). Itens, valores e fotos das peças vieram dessa O.S. e estão marcados como reuso; o mapa de cotação completo está na O.S. de origem.`, 7.5);
     const aprov = d.orcamentos.filter((o) => o.escolhido);
     if (aprov.length) {
       const g = gruposOrdemCompra(d.itens, d.orcamentos);
