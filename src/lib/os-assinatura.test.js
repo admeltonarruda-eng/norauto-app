@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assinaturaAtual, codigoAssinatura, conteudoAssinado, linkWhatsapp, situacaoAssinatura, urlAssinatura } from "./os-assinatura";
+import { assinaturaAtual, codigoAssinatura, conteudoAssinado, linkWhatsapp, papeisAssinatura, rotuloPapel, situacaoAssinatura, urlAssinatura } from "./os-assinatura";
 
 const agora = new Date("2026-11-13T12:00:00Z");
 describe("assinatura da O.S. por link", () => {
