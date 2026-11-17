@@ -94,4 +94,4 @@
 - [x] O.S. preventiva: só 3 assinaturas (líder da oficina/fornecedor, assistente de manutenção, gestor Norauto)
 - [x] O.S.: reaproveitar orçamento, OC, fotos e valores da última O.S. do mesmo modelo + plano em até 30 dias (já aprovado), com regras reusar/confirmar/descartar, histórico de exceções e aprendizado visível
 - [x] O.S.: PDF sem páginas de índice/em branco, sem informação repetida (estrutura revisada)
-- [ ] Preventiva Hilux: plano puxando planos de micro, Iveco etc. — analisar e padronizar os planos por modelo
+- [x] Preventiva Hilux: plano puxando planos de micro, Iveco etc. — analisar e padronizar os planos por modelo
