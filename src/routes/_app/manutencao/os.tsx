@@ -222,14 +222,21 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const lista = itens.data ?? [];
   const feitos = lista.filter((i) => !itemSemEvidencia(i)).length;
   const redundantes = itensRedundantes(lista);
-  const ocTotais = gruposOrdemCompra(anexos.itens.data ?? [], anexos.orcamentos.data ?? [], { desconto: os.oc_desconto, frete: os.oc_frete }).totais;
+  const gruposOc = gruposOrdemCompra(anexos.itens.data ?? [], anexos.orcamentos.data ?? [], { desconto: os.oc_desconto, frete: os.oc_frete });
+  const ocTotais = gruposOc.totais;
+  // Valor da OC de cada fornecedor: a soma das notas precisa bater para validar o custo final (mesma regra do banco).
+  const ocDoOrc = (o: { id: string; fornecedor: string; cnpj: string | null; valor_pecas: number; valor_servicos: number; valor_total: number }) => {
+    const g = gruposOc.grupos.find((x) => x.orc?.id === o.id);
+    return g && g.itens.length ? { fornecedor: o.fornecedor, cnpj: o.cnpj, valor_pecas: g.pecas, valor_servicos: g.servicos, valor_total: g.total }
+      : { fornecedor: o.fornecedor, cnpj: o.cnpj, valor_pecas: o.valor_pecas, valor_servicos: o.valor_servicos, valor_total: o.valor_total };
+  };
   const pendConf = pendenciasConformidade({
     natureza: os.natureza_despesa ?? null, responsavel_pagamento: os.responsavel_pagamento ?? null, base_contratual: os.base_contratual ?? null,
     local_execucao: os.local_execucao ?? null, autorizacao_por: os.autorizacao_por ?? null, autorizacao_em: os.autorizacao_em ?? null,
     temDocAutorizacao: (cor.documentos.data ?? []).some((d) => d.tipo === "autorizacao_locador"),
     limite_alcada: os.limite_alcada ?? null, alcada_aprovado_por: os.alcada_aprovado_por ?? null, totalAprovado: ocTotais.total,
     aceite_parecer: os.aceite_parecer ?? null, aceite_obs: os.aceite_obs ?? null, mecanico: f.mecanico, lider: f.lider,
-    itens: lista, orcamentosAprovados: (anexos.orcamentos.data ?? []).filter((o) => o.escolhido).map((o) => ({ id: o.id, fornecedor: o.fornecedor, garantia_pecas_dias: o.garantia_pecas_dias, garantia_servicos_dias: o.garantia_servicos_dias, temOc: !!o.oc_numero })),
+    itens: lista, orcamentosAprovados: (anexos.orcamentos.data ?? []).filter((o) => o.escolhido).map((o) => ({ id: o.id, fornecedor: o.fornecedor, garantia_pecas_dias: o.garantia_pecas_dias, garantia_servicos_dias: o.garantia_servicos_dias, temOc: !!o.oc_numero, oc: ocDoOrc(o) })),
     fiscal: fiscal.data ?? [], pecas: (anexos.itens.data ?? []).filter((i) => i.tipo === "peca").map((i) => ({ descricao: i.descricao, numero_serie: i.numero_serie ?? null, lote: i.lote ?? null })),
   });
   // Atestado de freio, rodas e direção: toda O.S. (exceto preventiva só de lavagem); o banco confere o mesmo na conclusão.
@@ -361,6 +368,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         : await gerarPdfOsCompleta(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], anexos.historico.data ?? [], [...(cor.documentos.data ?? []),
           ...(fiscal.data ?? []).flatMap((x) => [
             ...(x.nf_arquivo_path ? [{ id: `${x.id}-nf`, os_id: os.id, tipo: "nota_fiscal", arquivo_path: x.nf_arquivo_path, arquivo_nome: `${x.fornecedor} — NF ${x.nf_numero ?? ""}`, observacao: null, created_at: x.nf_emissao ?? "" }] : []),
+            ...(x.nf2_arquivo_path ? [{ id: `${x.id}-nf2`, os_id: os.id, tipo: "nota_fiscal", arquivo_path: x.nf2_arquivo_path, arquivo_nome: `${x.fornecedor} — NF ${x.nf2_numero ?? ""}`, observacao: null, created_at: x.nf2_emissao ?? "" }] : []),
             ...(x.comprovante_path ? [{ id: `${x.id}-cp`, os_id: os.id, tipo: "comprovante_pagamento", arquivo_path: x.comprovante_path, arquivo_nome: `${x.fornecedor}`, observacao: null, created_at: x.pagamento_data ?? "" }] : []),
           ])]);
       const url = URL.createObjectURL(r.blob);
