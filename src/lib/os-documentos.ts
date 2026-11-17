@@ -90,7 +90,9 @@ export function planoPreventivaDaOs(itens: ItemOsPlano[], planos: Pick<Plano, "c
       g = { codigo: i.plano_codigo, nome: i.plano_codigo == null ? "Itens adicionais" : p ? `${p.codigo} — ${textoNorauto(p.nome)} (${intervaloLabel(p as Plano).toLowerCase()})` : i.plano_codigo, itens: [] };
       grupos.push(g);
     }
-    g.itens.push({ codigo: i.codigo, descricao: textoNorauto(i.descricao), marca: marcaPlano(i.resultado), medicao: i.medicao ?? null });
+    // Ajustado/substituído contam como OK na folha: a ação vai junto da medição para não perder a informação do checklist.
+    const acao = i.resultado === "substituido" ? "Substituído" : i.resultado === "ajustado" ? "Ajustado / completado" : null;
+    g.itens.push({ codigo: i.codigo, descricao: textoNorauto(i.descricao), marca: marcaPlano(i.resultado), medicao: [acao, /^[\s\-—–.]*$/.test(i.medicao ?? "") ? null : i.medicao!.trim()].filter(Boolean).join(" — ") || null });
   }
   return grupos;
 }

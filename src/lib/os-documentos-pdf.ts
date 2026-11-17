@@ -30,36 +30,72 @@ const dh = (s: string | null | undefined) => (s ? new Date(s).toLocaleString("pt
 const hora = (s: string | null | undefined) => (s ? new Date(s).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }) : "—");
 const diaSp = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
 
+type Logos = typeof import("./client-logo");
+/** jsPDF já aberto (o da O.S. ou um novo) para desenhar os documentos nele. */
+export type ContextoPdfDocumentos = {
+  doc: import("jspdf").jsPDF; autoTable: typeof import("jspdf-autotable").default; logos: Logos; faixa: Awaited<ReturnType<Logos["prepararFaixaLogos"]>>;
+};
+
+/** Ordem dos documentos que acompanham a O.S. (atestado só quando exigido ou preenchido). */
+export function documentosDaOs(tipo: string, comAtestado: boolean): QualDocumento[] {
+  return [...(tipo === "preventiva" ? ["preventiva" as const] : []), ...(comAtestado ? ["atestado" as const] : []), "manutencao" as const];
+}
+
 export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocumento[]): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
   const faixa = await logos.prepararFaixaLogos(d.contrato ? { contractId: d.contrato.id, cnpj: d.contrato.cnpj, nome: d.contrato.contratada } : null);
   const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const { rodapes } = desenharDocumentosOs({ doc, autoTable, logos, faixa }, d, quais, false);
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const total = doc.getNumberOfPages();
+  for (let p = 1; p <= total; p++) {
+    doc.setPage(p); doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(140);
+    doc.text(`${rodapes[p] ?? `O.S. nº ${d.os.numero}`} · gerado em ${new Date().toLocaleString("pt-BR")} · página ${p} de ${total}`, W / 2, H - 18, { align: "center" });
+  }
+  return doc.output("blob");
+}
+
+/**
+ * Desenha os documentos, cada um começando em página própria. `continuar` = o jsPDF já tem páginas (a O.S.): o primeiro
+ * documento abre página nova. Devolve o rótulo de rodapé de cada página desenhada e a página inicial de cada documento.
+ */
+export function desenharDocumentosOs(ctx: ContextoPdfDocumentos, d: DadosDocumentosOs, quais: QualDocumento[], continuar: boolean) {
+  const { doc, autoTable, logos, faixa } = ctx;
+  const inicio: Partial<Record<QualDocumento, number>> = {};
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
   const M = 36;
   const ultimoY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
-  const rodapes: string[] = [];
+  const rodapes: Record<number, string> = {};
   let atual = "";
-  let y = 0;
-  const topo = () => { logos.desenharFaixaLogos(doc, faixa, { top: 14, margin: M, altura: 30 }); rodapes[doc.getNumberOfPages() - 1] = atual; };
+  let y = continuar ? 1 : 0;
+  const topo = () => { logos.desenharFaixaLogos(doc, faixa, { top: 14, margin: M, altura: 30 }); rodapes[doc.getNumberOfPages()] = atual; };
   const novaPagina = () => { doc.addPage(); topo(); y = 64; };
   const garantir = (alt: number) => { if (y + alt > H - 40) novaPagina(); };
   const titulo = (t: string) => { garantir(40); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(t, M, y); y += 6; };
   const paragrafo = (t: string, tam = 8.5) => { doc.setFont("helvetica", "normal"); doc.setFontSize(tam); doc.setTextColor(30); const ls = doc.splitTextToSize(t, W - 2 * M); garantir(ls.length * 11 + 4); doc.text(ls, M, y); y += ls.length * 11 + 6; };
+  // Valor longo quebra em até 2 linhas (a linha cresce junto) em vez de ser cortado.
   const campos = (pares: [string, string][], colunas = 3) => {
     const cw = (W - 2 * M) / colunas;
-    const linhas = Math.ceil(pares.length / colunas);
-    garantir(linhas * 16 + 8);
-    doc.setDrawColor(200); doc.rect(M, y - 10, W - 2 * M, linhas * 16 + 4);
-    for (let i = 0; i < pares.length; i += colunas) {
-      pares.slice(i, i + colunas).forEach(([k, v], j) => {
+    const linhas: { k: string; kw: number; ls: string[] }[][] = [];
+    for (let i = 0; i < pares.length; i += colunas) linhas.push(pares.slice(i, i + colunas).map(([k, v]) => {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.5);
+      const kw = doc.getTextWidth(`${k}: `);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(8);
+      return { k, kw, ls: (doc.splitTextToSize(v || "—", cw - kw - 10) as string[]).slice(0, 2) };
+    }));
+    const alturas = linhas.map((l) => 16 + (Math.max(...l.map((c) => c.ls.length)) - 1) * 9);
+    const total = alturas.reduce((a, b) => a + b, 0);
+    garantir(total + 8);
+    doc.setDrawColor(200); doc.rect(M, y - 10, W - 2 * M, total + 4);
+    linhas.forEach((l, li) => {
+      l.forEach(({ k, kw, ls }, j) => {
         doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(110); doc.text(`${k}:`, M + 4 + j * cw, y);
-        const kw = doc.getTextWidth(`${k}: `);
         doc.setTextColor(20); doc.setFont("helvetica", "bold"); doc.setFontSize(8);
-        doc.text(doc.splitTextToSize(v || "—", cw - kw - 10)[0] ?? "", M + 4 + j * cw + kw, y);
+        ls.forEach((t, n) => doc.text(t, M + 4 + j * cw + kw, y + n * 9));
       });
-      y += 16;
-    }
+      y += alturas[li];
+    });
     y += 6;
   };
   const tabela = (head: string[], body: (string | number)[][], opts: { centro?: number[]; larguras?: Record<number, number>; cor?: (lin: number, col: number) => [number, number, number] | null; fonte?: number; grupo?: (lin: number) => boolean } = {}) => {
@@ -83,6 +119,7 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
   const cabecalho = (t: string, sub: string) => {
     if (doc.getNumberOfPages() > 1 || y > 0) { doc.addPage(); }
     topo(); y = 68;
+    inicio[qAtual] = doc.getNumberOfPages();
     doc.setFont("helvetica", "bold"); doc.setFontSize(12.5); doc.setTextColor(...NAVY);
     doc.splitTextToSize(t, W - 2 * M).forEach((l: string) => { doc.text(l, W / 2, y, { align: "center" }); y += 15; });
     doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(90);
@@ -125,12 +162,16 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
     doc.text(`Assinaturas eletrônicas da O.S. nº ${d.os.numero} (link individual de cada assinante) — as mesmas da ordem de serviço.`, M, y); y += 10;
   };
   const v = d.veiculo;
-  const veicNome = [v?.montadora, v?.modelo].filter(Boolean).join(" ") || "—";
+  // "TOYOTA (AUTOMÓVEIS)" + "TOYOTA HILUX…": o modelo já traz a marca, então sai só o modelo (cabe no campo, sem repetir).
+  const marca1 = (v?.montadora ?? "").trim().split(/\s+/)[0]?.toUpperCase() ?? "";
+  const veicNome = (v?.modelo && marca1 && v.modelo.toUpperCase().startsWith(marca1) ? v.modelo : [v?.montadora, v?.modelo].filter(Boolean).join(" ")) || "—";
   const unidade = [d.contrato?.contratada, d.contrato?.unidade].filter(Boolean).join(" · ") || "Norauto";
   const X = (m: EstadoAtestado | null, alvo: EstadoAtestado) => (m === alvo ? "X" : "");
   const corMarca: Record<EstadoAtestado, [number, number, number]> = { ok: [214, 240, 220], nc: [250, 214, 214], na: [236, 236, 236] };
 
+  let qAtual: QualDocumento = quais[0] ?? "manutencao";
   for (const q of quais) {
+    qAtual = q;
     atual = `O.S. nº ${d.os.numero} · ${DOCUMENTO_LABEL[q]}`;
 
     if (q === "preventiva" && d.preventiva) {
@@ -153,7 +194,8 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
         cor: (l, c) => { const m = marcas[l]; return m && ((m === "ok" && c === 2) || (m === "nc" && c === 3) || (m === "na" && c === 4)) ? corMarca[m] : null; },
       });
       titulo("Observações"); y += 6;
-      paragrafo(d.os.observacoes ? textoNorauto(d.os.observacoes) : "Sem observações.");
+      // Junto da O.S. as observações gerais já saem no encerramento: aqui só a referência, sem repetir o texto.
+      paragrafo(continuar && d.os.observacoes ? `Observações gerais no encerramento da O.S. nº ${d.os.numero}.` : d.os.observacoes ? textoNorauto(d.os.observacoes) : "Sem observações.");
       assinar(blocosOs("Responsável pela manutenção — oficina", d.os.mecanico));
     }
 
@@ -215,7 +257,13 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
           { larguras: { 1: 92, 2: 62, 3: 62, 4: 60, 5: 50 } });
       } else { y += 8; paragrafo("Sem planos programados."); }
       if (mt.proxima?.agendamentos.length) paragrafo(`Próxima preventiva ${mt.proxima.situacao === "agendada" ? "agendada no sistema" : "prevista (agenda ao concluir a O.S.)"}: ${mt.proxima.agendamentos.map((a) => `${a.codigo} — ${agendamentoLabel(a)}`).join("; ")}.`);
-      if (mt.proxima?.itens.length) {
+      // Mesmo arquivo com a folha da preventiva e itens iguais: cita a folha em vez de repetir a lista.
+      const norm = (t: string) => textoNorauto(t).trim().toLowerCase();
+      const daFolha = (d.preventiva?.grupos ?? []).flatMap((g) => g.itens.map((i) => norm(i.descricao)));
+      const iguais = !!mt.proxima?.itens.length && quais.includes("preventiva") && inicio.preventiva != null
+        && mt.proxima.itens.length === daFolha.length && mt.proxima.itens.every((i) => daFolha.includes(norm(i.descricao)));
+      if (iguais) paragrafo(`Itens da próxima preventiva: os mesmos ${mt.proxima!.itens.length} itens do Plano de manutenção preventiva desta O.S. (p. ${inicio.preventiva}).`, 8);
+      else if (mt.proxima?.itens.length) {
         titulo(`Itens da próxima preventiva — os mesmos da O.S. nº ${d.os.numero} (${mt.proxima.itens.length})`);
         tabela(["Plano", "Item", "Descrição"], mt.proxima.itens.map((i) => [i.plano_codigo ?? "Adicional", i.codigo ?? "", textoNorauto(i.descricao)]), { larguras: { 0: 60, 1: 34 }, fonte: 7 });
       }
@@ -230,11 +278,6 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
     }
   }
 
-  const total = doc.getNumberOfPages();
-  for (let p = 1; p <= total; p++) {
-    doc.setPage(p); doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(140);
-    doc.text(`${rodapes[p - 1] ?? `O.S. nº ${d.os.numero}`} · gerado em ${new Date().toLocaleString("pt-BR")} · página ${p} de ${total}`, W / 2, H - 18, { align: "center" });
-  }
-  return doc.output("blob");
+  return { rodapes, inicio };
 }
 

@@ -6,6 +6,7 @@ import { rotuloPapel, type PapelAssinatura } from "@/lib/os-assinatura";
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem, type ItemOrcamento } from "./os-compra";
 import { SITUACAO_LABEL, agendamentoLabel, fmtData, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs, CAUSAS_CORRETIVA } from "./manutencao";
 import { itensAtestado, type Atestado } from "./os-documentos";
+import { DOCUMENTO_LABEL, desenharDocumentosOs, type DadosDocumentosOs, type QualDocumento } from "./os-documentos-pdf";
 import { ESTADO_LABEL, compararChecklists, documentosFaltando, rotuloDocumento, type ChecklistES, type LaudoItem } from "./os-corretiva";
 
 export type ImagemPdf = { dataUrl: string; w: number; h: number };
@@ -68,6 +69,11 @@ export type DadosPdfOs = {
   atestado?: Atestado | null;
   /** Documentos enviados como foto (B.O., CNH…): uma página por imagem no final. */
   documentosImagens?: { chave?: string; nome: string; img: ImagemPdf }[];
+  /**
+   * Documentos que vêm logo após a O.S. (plano de preventiva, atestado, plano de manutenção do veículo), cada um em página
+   * própria com as mesmas assinaturas. O que vai num documento sai da O.S. (só fica a referência à página).
+   */
+  documentos?: { dados: DadosDocumentosOs; quais: QualDocumento[] } | null;
 };
 export type ResultadoPdfOs = { blob: Blob; paginas: number; paginasImagens: Record<string, number> };
 
@@ -143,6 +149,10 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
   let nSec = 0;
   const sec = () => ++nSec;
   const laudo = d.modo === "laudo";
+  const docs = !laudo && d.documentos?.quais.length ? d.documentos : null;
+  const temDoc = (q: QualDocumento) => !!docs?.quais.includes(q);
+  /** Página inicial do documento (2ª passada em diante; na 1ª fica a provisória para a largura do texto). */
+  const pagDoc = (q: QualDocumento) => d.anexos?.inicio[`documento:${q}`] ?? 88;
   const cor = d.os.tipo === "corretiva" ? d.corretiva ?? null : null;
   const dh = (s: string | null | undefined) => (s ? new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "—");
   const checklistTabela = (c: ChecklistES & { observacoes?: string | null }) => {
@@ -206,7 +216,13 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
   if (d.checklist.length) {
     secChecklist = sec();
     titulo(`${secChecklist}. ${d.os.tipo === "corretiva" ? "Serviços executados" : "Checklist da preventiva"}`);
-    tabela(["Plano", "Item", "Descrição", "Resultado", "Medição / evidência"], d.checklist.map((i) => [i.plano_codigo ?? "Corretiva", i.codigo ?? "", i.descricao, i.resultado ?? "Pendente", i.medicao ?? "—"]), { larguras: { 0: 54, 1: 30, 3: 70, 4: 150 } });
+    if (d.os.tipo === "preventiva" && temDoc("preventiva")) {
+      // O item a item (OK/NC/NA e medições) fica só na folha do plano de preventiva, logo após a O.S.
+      y += 8;
+      const nc = d.checklist.filter((i) => i.resultado === "Não conforme").length;
+      const pend = d.checklist.filter((i) => !i.resultado).length;
+      paragrafo(`${d.checklist.length} itens${nc ? ` · ${nc} não conforme(s)` : ""}${pend ? ` · ${pend} pendente(s)` : ""} — registrados item a item no Plano de manutenção preventiva (p. ${pagDoc("preventiva")}).`);
+    } else tabela(["Plano", "Item", "Descrição", "Resultado", "Medição / evidência"], d.checklist.map((i) => [i.plano_codigo ?? "Corretiva", i.codigo ?? "", i.descricao, i.resultado ?? "Pendente", i.medicao ?? "—"]), { larguras: { 0: 54, 1: 30, 3: 70, 4: 150 } });
   }
 
   if (cor?.entrada) { titulo(`${sec()}. Checklist de entrada do veículo`); y += 8; checklistTabela(cor.entrada); }
@@ -391,7 +407,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
   }
 
   // Plano de manutenção do veículo e próxima preventiva (acima das assinaturas)
-  if (d.proxima && !laudo) {
+  if (d.proxima && !laudo && !temDoc("manutencao")) {
     titulo(`${sec()}. Plano de manutenção do veículo e próxima preventiva${d.proxima.situacao === "agendada" ? " — agendada no sistema" : " — previsão (agenda ao concluir a O.S.)"}`);
     const desta = d.proxima.linhas.filter((l) => l.nestaOs);
     const outros = d.proxima.linhas.filter((l) => !l.nestaOs);
@@ -422,7 +438,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
   }
 
   // Atestado de freio, rodas e direção (assinado junto com a O.S.)
-  if (d.atestado !== undefined && !laudo) {
+  if (d.atestado !== undefined && !laudo && !temDoc("atestado")) {
     titulo(`${sec()}. Atestado de sistema de freio, rodas e direção`);
     if (d.atestado) {
       y += 8;
@@ -444,6 +460,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
   // Mecânico, líder, km e situação já estão em "Dados da O.S.": aqui só as observações finais e as assinaturas.
   titulo(`${sec()}. ${laudo ? "Conclusão técnica e assinaturas" : "Encerramento e assinaturas"}`); y += 8;
   if (d.os.observacoes) paragrafo(`Observações: ${d.os.observacoes}`);
+  if (docs) paragrafo(`Documentos desta O.S., cada um em página própria e com as mesmas assinaturas: ${docs.quais.map((q) => `${DOCUMENTO_LABEL[q]} (p. ${pagDoc(q)})`).join(" · ")}.`, 8);
   const assinMec = d.assinaturas?.find((a) => a.papel === "mecanico");
   const assinResp = d.assinaturas?.find((a) => a.papel === "responsavel");
   garantir(110); y += 52;
@@ -483,6 +500,14 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
     paragrafo("Assinaturas feitas pelo link individual enviado a cada assinante, após conferência dos serviços desta O.S.", 7.5);
   }
 
+  // Documentos da O.S. logo após o relatório (antes dos anexos), com rodapé próprio de cada documento.
+  const rodapesDocs: Record<number, string> = {};
+  if (docs) {
+    const r = desenharDocumentosOs({ doc, autoTable, logos, faixa }, docs.dados, docs.quais, true);
+    Object.assign(rodapesDocs, r.rodapes);
+    for (const [q, p] of Object.entries(r.inicio)) paginasImagens[`documento:${q}`] = p;
+  }
+
   // Documentos enviados como foto (B.O., CNH, CRLV…): uma página por imagem.
   for (const o of d.documentosImagens ?? []) {
     novaPagina();
@@ -508,7 +533,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
   const total = Math.max(paginas, d.anexos?.total ?? 0);
   for (let p = 1; p <= paginas; p++) {
     doc.setPage(p); doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(140);
-    doc.text(`O.S. nº ${d.os.numero} · gerado em ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · página ${p} de ${total}`, W / 2, H - 18, { align: "center" });
+    doc.text(`${rodapesDocs[p] ?? `O.S. nº ${d.os.numero}`} · gerado em ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · página ${p} de ${total}`, W / 2, H - 18, { align: "center" });
   }
   return { blob: doc.output("blob"), paginas, paginasImagens };
 }

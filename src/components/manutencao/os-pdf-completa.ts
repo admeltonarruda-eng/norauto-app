@@ -48,7 +48,8 @@ async function montar(dados: DadosPdfOs, pdfs: AnexoPdf[], falhas: string[]) {
   const prep = await prepararAnexos(pdfs);
   falhas.push(...prep.falhas);
   // 1ª passada com páginas provisórias (mesma largura de texto) para saber quantas páginas o relatório ocupa.
-  const provisorio = Object.fromEntries([...pdfs.map((a) => a.chave), ...dados.orcamentosImagens.map((o) => o.chave), ...(dados.documentosImagens ?? []).map((o) => o.chave)]
+  const provisorio = Object.fromEntries([...pdfs.map((a) => a.chave), ...dados.orcamentosImagens.map((o) => o.chave), ...(dados.documentosImagens ?? []).map((o) => o.chave),
+    ...(dados.documentos?.quais ?? []).map((q) => `documento:${q}`)]
     .filter((k): k is string => !!k).map((k) => [k, 88]));
   let r = await gerarPdfOs({ ...dados, anexos: { inicio: provisorio, total: 88 } });
   for (let i = 0; i < 3; i++) {
