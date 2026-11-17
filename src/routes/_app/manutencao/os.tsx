@@ -26,7 +26,7 @@ import { gerarPdfLaudoAvarias, gerarPdfOsCompleta } from "@/components/manutenca
 import { ChecklistVeiculo, LaudoAvarias, PendenciasCorretiva, SinistroDocumentos, useCorretivaOs } from "@/components/manutencao/OsCorretiva";
 import { pendenciasCorretiva } from "@/lib/os-corretiva";
 import { OsAssinaturas, useAssinaturasOs } from "@/components/manutencao/OsAssinaturas";
-import { assinaturaAtual, codigoAssinatura } from "@/lib/os-assinatura";
+import { assinaturaAtual, codigoAssinatura, type PapelAssinatura } from "@/lib/os-assinatura";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, planoDoVeiculo, proximaPreventivaDaOs, textoNorauto } from "@/lib/manutencao";
 import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
 import { BotaoIaOs } from "@/components/manutencao/BotaoIaOs";
