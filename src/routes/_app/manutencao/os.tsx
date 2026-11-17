@@ -353,7 +353,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         },
         aceite: os.aceite_parecer ? { parecer: PARECER_LABEL[os.aceite_parecer as keyof typeof PARECER_LABEL] ?? os.aceite_parecer, obs: os.aceite_obs ?? null, por: os.aceite_por ?? null, em: os.aceite_em ?? null } : null,
         fiscal: fiscal.data ?? [],
-        custoFinal: os.custo_final != null && os.custo_final_oc != null ? { nf: os.custo_final, oc: os.custo_final_oc, validado_em: os.custo_final_validado_em ?? null } : null,
+        custoFinal: os.custo_final != null && os.custo_final_oc != null ? { nf: Number(os.custo_final), oc: Number(os.custo_final_oc), validado_em: os.custo_final_validado_em ?? null } : null,
         situacao: situacaoExecucao(os, [...pendCor, ...pendConf, ...pendAt]),
         contrato: os.contract_id && contrato ? { id: contrato.id, cnpj: contrato.cnpj ?? null, contratada: contrato.contratada ?? null, numero_contrato: contrato.numero_contrato ?? null } : null,
         checklist: lista.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: textoNorauto(i.descricao), feito: i.feito,
