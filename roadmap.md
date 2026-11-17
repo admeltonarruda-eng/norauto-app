@@ -95,3 +95,6 @@
 - [x] O.S.: reaproveitar orçamento, OC, fotos e valores da última O.S. do mesmo modelo + plano em até 30 dias (já aprovado), com regras reusar/confirmar/descartar, histórico de exceções e aprendizado visível
 - [x] O.S.: PDF sem páginas de índice/em branco, sem informação repetida (estrutura revisada)
 - [x] Preventiva Hilux: plano puxando planos de micro, Iveco etc. — analisar e padronizar os planos por modelo
+
+- [ ] Planos por veículo real com base no manual de cada modelo (Hilux, Polo, Saveiro, moto, Iveco, Volare…) e manual disponível para consulta
+- [ ] Tela de planos com histórico de reuso e aprovação (quais planos reaproveitados e em quais O.S.)
