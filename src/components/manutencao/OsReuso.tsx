@@ -39,11 +39,11 @@ function MotivoLinha({ m }: { m: Motivo }) {
 /** Copia para a pasta desta O.S. os arquivos que vieram da origem (se falhar, continua lendo o da origem). */
 async function trazerArquivos(osId: string, fotos: { id: string; path: string }[], orcamentoId: string) {
   const fora = (p: string | null | undefined) => !!p && !p.startsWith(`${osId}/`);
-  for (const f of fotos.filter((x) => fora(x.path))) {
+  await Promise.all(fotos.filter((x) => fora(x.path)).map(async (f) => {
     const dest = `${osId}/fotos/reuso-${crypto.randomUUID()}.${f.path.split(".").pop() ?? "jpg"}`;
     const c = await supabase.storage.from(BUCKET_OS).copy(f.path, dest);
     if (!c.error) await supabase.from("manut_os_fotos").update({ arquivo_path: dest }).eq("id", f.id);
-  }
+  }));
   const { data: o } = await supabase.from("manut_os_orcamentos").select("arquivo_path").eq("id", orcamentoId).maybeSingle();
   if (o?.arquivo_path && fora(o.arquivo_path)) {
     const dest = `${osId}/orcamentos/reuso-${crypto.randomUUID()}.${o.arquivo_path.split(".").pop() ?? "pdf"}`;
@@ -149,10 +149,11 @@ export function ReusoOrcamentoOs({ os, modelo, fechada }: { os: OsRow; modelo: s
     });
     if (error) { setTrabalhando(false); atualizar(); return void (automatica ? toast.info(error.message) : toast.error(error.message)); }
     const r = data as { orcamento_id: string; oc_numero: string; itens: number; total: number; fotos: { id: string; path: string }[] };
-    await trazerArquivos(os.id, r.fotos ?? [], r.orcamento_id).catch(() => undefined);
     setTrabalhando(false);
     toast.success(`${automatica ? "Reaproveitado automaticamente" : "Reaproveitado"} da O.S. nº ${origem.os_numero}: ${r.oc_numero} aprovada (${r.itens} itens, ${brl(r.total)}).`);
     atualizar();
+    // Cópia dos arquivos para a pasta desta O.S. em segundo plano (até lá, as fotos abrem da origem).
+    void trazerArquivos(os.id, r.fotos ?? [], r.orcamento_id).catch(() => undefined).then(atualizar);
   };
 
   // Automático: dentro das regras, lança e já aprova uma única vez por O.S.
