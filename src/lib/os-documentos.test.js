@@ -52,6 +52,8 @@ describe("plano de preventiva impresso", () => {
   test("item substituído sai como OK com a ação junto da medição", () => {
     const g = planoPreventivaDaOs([{ plano_codigo: "M1", ordem: 1, codigo: "1", descricao: "Filtro", resultado: "substituido", medicao: "Filtro novo Mann" }], [plano("M1", 25000)]);
     expect(g[0].itens[0]).toMatchObject({ marca: "ok", medicao: "Substituído — Filtro novo Mann" });
+    const h = planoPreventivaDaOs([{ plano_codigo: "M1", ordem: 1, codigo: "1", descricao: "Freio", resultado: "ajustado", medicao: "-" }], [plano("M1", 25000)]);
+    expect(h[0].itens[0].medicao).toBe("Ajustado / completado");
   });
   test("km programado = próximo km do plano sem contar a própria O.S.", () => {
     const hist = [{ status: "concluida", km_fechamento: 26000, concluida_em: "2026-01-10", planos: ["M1"] }];

@@ -74,20 +74,28 @@ export function desenharDocumentosOs(ctx: ContextoPdfDocumentos, d: DadosDocumen
   const garantir = (alt: number) => { if (y + alt > H - 40) novaPagina(); };
   const titulo = (t: string) => { garantir(40); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(t, M, y); y += 6; };
   const paragrafo = (t: string, tam = 8.5) => { doc.setFont("helvetica", "normal"); doc.setFontSize(tam); doc.setTextColor(30); const ls = doc.splitTextToSize(t, W - 2 * M); garantir(ls.length * 11 + 4); doc.text(ls, M, y); y += ls.length * 11 + 6; };
+  // Valor longo quebra em até 2 linhas (a linha cresce junto) em vez de ser cortado.
   const campos = (pares: [string, string][], colunas = 3) => {
     const cw = (W - 2 * M) / colunas;
-    const linhas = Math.ceil(pares.length / colunas);
-    garantir(linhas * 16 + 8);
-    doc.setDrawColor(200); doc.rect(M, y - 10, W - 2 * M, linhas * 16 + 4);
-    for (let i = 0; i < pares.length; i += colunas) {
-      pares.slice(i, i + colunas).forEach(([k, v], j) => {
+    const linhas: { k: string; kw: number; ls: string[] }[][] = [];
+    for (let i = 0; i < pares.length; i += colunas) linhas.push(pares.slice(i, i + colunas).map(([k, v]) => {
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.5);
+      const kw = doc.getTextWidth(`${k}: `);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(8);
+      return { k, kw, ls: (doc.splitTextToSize(v || "—", cw - kw - 10) as string[]).slice(0, 2) };
+    }));
+    const alturas = linhas.map((l) => 16 + (Math.max(...l.map((c) => c.ls.length)) - 1) * 9);
+    const total = alturas.reduce((a, b) => a + b, 0);
+    garantir(total + 8);
+    doc.setDrawColor(200); doc.rect(M, y - 10, W - 2 * M, total + 4);
+    linhas.forEach((l, li) => {
+      l.forEach(({ k, kw, ls }, j) => {
         doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(110); doc.text(`${k}:`, M + 4 + j * cw, y);
-        const kw = doc.getTextWidth(`${k}: `);
         doc.setTextColor(20); doc.setFont("helvetica", "bold"); doc.setFontSize(8);
-        doc.text(doc.splitTextToSize(v || "—", cw - kw - 10)[0] ?? "", M + 4 + j * cw + kw, y);
+        ls.forEach((t, n) => doc.text(t, M + 4 + j * cw + kw, y + n * 9));
       });
-      y += 16;
-    }
+      y += alturas[li];
+    });
     y += 6;
   };
   const tabela = (head: string[], body: (string | number)[][], opts: { centro?: number[]; larguras?: Record<number, number>; cor?: (lin: number, col: number) => [number, number, number] | null; fonte?: number; grupo?: (lin: number) => boolean } = {}) => {
@@ -184,7 +192,8 @@ export function desenharDocumentosOs(ctx: ContextoPdfDocumentos, d: DadosDocumen
         cor: (l, c) => { const m = marcas[l]; return m && ((m === "ok" && c === 2) || (m === "nc" && c === 3) || (m === "na" && c === 4)) ? corMarca[m] : null; },
       });
       titulo("Observações"); y += 6;
-      paragrafo(d.os.observacoes ? textoNorauto(d.os.observacoes) : "Sem observações.");
+      // Junto da O.S. as observações gerais já saem no encerramento: aqui só a referência, sem repetir o texto.
+      paragrafo(continuar && d.os.observacoes ? `Observações gerais no encerramento da O.S. nº ${d.os.numero}.` : d.os.observacoes ? textoNorauto(d.os.observacoes) : "Sem observações.");
       assinar(blocosOs("Responsável pela manutenção — oficina", d.os.mecanico));
     }
 
