@@ -9,6 +9,8 @@ const Input = z.object({
   tipo: z.enum(["produto", "servico"]),
   text: z.string().max(200_000).nullable(),
   images: z.array(z.string().startsWith("data:image/").max(6_000_000)).max(4),
+  /** O que já se sabe do fornecedor e da OC (aprendido nas notas anteriores). */
+  dica: z.string().max(1000).optional(),
 });
 const num = { type: ["number", "null"] } as const;
 const str = { type: ["string", "null"] } as const;
@@ -28,6 +30,7 @@ export const lerNotaFiscalOs = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<NfLida> => {
     if (!data.text?.trim() && data.images.length === 0) throw new Error("O arquivo não tem conteúdo legível.");
     const content: Array<{ type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "high" }> = [
+      ...(data.dica ? [{ type: "input_text" as const, text: `CONTEXTO (use só para desambiguar; o documento manda): ${data.dica}` }] : []),
       { type: "input_text", text: `NOTA FISCAL (${data.tipo === "produto" ? "produto / NF-e" : "serviço / NFS-e"} informada pelo usuário) — arquivo "${data.fileName}":\n${data.text?.slice(0, 150_000) ?? "(ver imagens)"}` },
       ...data.images.map((url) => ({ type: "input_image" as const, image_url: url, detail: "high" as const })),
     ];

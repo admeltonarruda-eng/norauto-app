@@ -3901,6 +3901,9 @@ export type Database = {
           contract_id: string | null
           created_at: string
           created_by: string | null
+          custo_final: number | null
+          custo_final_oc: number | null
+          custo_final_validado_em: string | null
           data_agendada: string | null
           descricao: string | null
           fornecedor: string | null
@@ -3961,6 +3964,9 @@ export type Database = {
           contract_id?: string | null
           created_at?: string
           created_by?: string | null
+          custo_final?: number | null
+          custo_final_oc?: number | null
+          custo_final_validado_em?: string | null
           data_agendada?: string | null
           descricao?: string | null
           fornecedor?: string | null
@@ -4021,6 +4027,9 @@ export type Database = {
           contract_id?: string | null
           created_at?: string
           created_by?: string | null
+          custo_final?: number | null
+          custo_final_oc?: number | null
+          custo_final_validado_em?: string | null
           data_agendada?: string | null
           descricao?: string | null
           fornecedor?: string | null
@@ -4218,36 +4227,60 @@ export type Database = {
       manut_os_cadastros: {
         Row: {
           ativo: boolean
+          cnpj: string | null
           contato: string | null
           created_at: string
           criado_por: string | null
+          garantia_km: number | null
+          garantia_pecas_dias: number | null
+          garantia_servicos_dias: number | null
           id: string
+          nf_conferidas: number
+          nf_lidas: number
+          nf_padrao: string | null
           nome: string
           nome_chave: string | null
+          pagamento_condicao: string | null
           tipo: string
           ultimo_uso: string | null
           usos: number
         }
         Insert: {
           ativo?: boolean
+          cnpj?: string | null
           contato?: string | null
           created_at?: string
           criado_por?: string | null
+          garantia_km?: number | null
+          garantia_pecas_dias?: number | null
+          garantia_servicos_dias?: number | null
           id?: string
+          nf_conferidas?: number
+          nf_lidas?: number
+          nf_padrao?: string | null
           nome: string
           nome_chave?: string | null
+          pagamento_condicao?: string | null
           tipo: string
           ultimo_uso?: string | null
           usos?: number
         }
         Update: {
           ativo?: boolean
+          cnpj?: string | null
           contato?: string | null
           created_at?: string
           criado_por?: string | null
+          garantia_km?: number | null
+          garantia_pecas_dias?: number | null
+          garantia_servicos_dias?: number | null
           id?: string
+          nf_conferidas?: number
+          nf_lidas?: number
+          nf_padrao?: string | null
           nome?: string
           nome_chave?: string | null
+          pagamento_condicao?: string | null
           tipo?: string
           ultimo_uso?: string | null
           usos?: number
@@ -4502,15 +4535,26 @@ export type Database = {
           comprovante_path: string | null
           created_at: string
           created_by: string | null
+          custo_justificativa: string | null
           fornecedor: string
           id: string
           nf_arquivo_nome: string | null
           nf_arquivo_path: string | null
           nf_chave: string | null
           nf_emissao: string | null
+          nf_lida_ia: boolean
           nf_numero: string | null
           nf_serie: string | null
+          nf_tipo: string | null
           nf_valor: number | null
+          nf2_arquivo_nome: string | null
+          nf2_arquivo_path: string | null
+          nf2_chave: string | null
+          nf2_emissao: string | null
+          nf2_numero: string | null
+          nf2_serie: string | null
+          nf2_tipo: string | null
+          nf2_valor: number | null
           oc_numero: string | null
           orcamento_id: string | null
           os_id: string
@@ -4527,15 +4571,26 @@ export type Database = {
           comprovante_path?: string | null
           created_at?: string
           created_by?: string | null
+          custo_justificativa?: string | null
           fornecedor: string
           id?: string
           nf_arquivo_nome?: string | null
           nf_arquivo_path?: string | null
           nf_chave?: string | null
           nf_emissao?: string | null
+          nf_lida_ia?: boolean
           nf_numero?: string | null
           nf_serie?: string | null
+          nf_tipo?: string | null
           nf_valor?: number | null
+          nf2_arquivo_nome?: string | null
+          nf2_arquivo_path?: string | null
+          nf2_chave?: string | null
+          nf2_emissao?: string | null
+          nf2_numero?: string | null
+          nf2_serie?: string | null
+          nf2_tipo?: string | null
+          nf2_valor?: number | null
           oc_numero?: string | null
           orcamento_id?: string | null
           os_id: string
@@ -4552,15 +4607,26 @@ export type Database = {
           comprovante_path?: string | null
           created_at?: string
           created_by?: string | null
+          custo_justificativa?: string | null
           fornecedor?: string
           id?: string
           nf_arquivo_nome?: string | null
           nf_arquivo_path?: string | null
           nf_chave?: string | null
           nf_emissao?: string | null
+          nf_lida_ia?: boolean
           nf_numero?: string | null
           nf_serie?: string | null
+          nf_tipo?: string | null
           nf_valor?: number | null
+          nf2_arquivo_nome?: string | null
+          nf2_arquivo_path?: string | null
+          nf2_chave?: string | null
+          nf2_emissao?: string | null
+          nf2_numero?: string | null
+          nf2_serie?: string | null
+          nf2_tipo?: string | null
+          nf2_valor?: number | null
           oc_numero?: string | null
           orcamento_id?: string | null
           os_id?: string
@@ -7235,6 +7301,7 @@ export type Database = {
       }
       is_master: { Args: { _u: string }; Returns: boolean }
       is_org_admin: { Args: { _org: string }; Returns: boolean }
+      manut_brl: { Args: { _v: number }; Returns: string }
       manut_mover_solicitacao: {
         Args: { _etapa: string; _id: string; _nota: string }
         Returns: undefined
@@ -7255,6 +7322,10 @@ export type Database = {
           _orcamento: string
         }
         Returns: string
+      }
+      manut_os_fornecedor_aprender_nf: {
+        Args: { _dados: Json; _nome: string }
+        Returns: undefined
       }
       manut_os_link_assinatura: {
         Args: {

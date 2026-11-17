@@ -26,7 +26,7 @@ import { gerarPdfLaudoAvarias, gerarPdfOsCompleta } from "@/components/manutenca
 import { ChecklistVeiculo, LaudoAvarias, PendenciasCorretiva, SinistroDocumentos, useCorretivaOs } from "@/components/manutencao/OsCorretiva";
 import { pendenciasCorretiva } from "@/lib/os-corretiva";
 import { OsAssinaturas, useAssinaturasOs } from "@/components/manutencao/OsAssinaturas";
-import { assinaturaAtual, codigoAssinatura } from "@/lib/os-assinatura";
+import { assinaturaAtual, codigoAssinatura, type PapelAssinatura } from "@/lib/os-assinatura";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, planoDoVeiculo, proximaPreventivaDaOs, textoNorauto } from "@/lib/manutencao";
 import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
 import { BotaoIaOs } from "@/components/manutencao/BotaoIaOs";
@@ -215,6 +215,12 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     const nome = assinMec?.assinado_em ? assinMec.assinado_nome ?? assinMec.nome : null;
     if (nome) setF((x) => (x.mecanico.trim() ? x : { ...x, mecanico: nome }));
   }, [assinMec?.assinado_em, assinMec?.assinado_nome, assinMec?.nome]);
+  // Líder da oficina que assinou pelo link (preventiva) preenche o campo líder quando ficou vazio.
+  const assinLider = assinaturaAtual(assinaturas.data ?? [], "lider");
+  useEffect(() => {
+    const nome = assinLider?.assinado_em ? assinLider.assinado_nome ?? assinLider.nome : null;
+    if (nome) setF((x) => (x.lider.trim() ? x : { ...x, lider: nome }));
+  }, [assinLider?.assinado_em, assinLider?.assinado_nome, assinLider?.nome]);
   if (!os) return null;
   const fechada = os.status === "concluida" || os.status === "cancelada";
   // Contrato gravado na abertura da O.S.; O.S. sem contrato usa o atual do veículo só para o logo.
@@ -222,14 +228,21 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const lista = itens.data ?? [];
   const feitos = lista.filter((i) => !itemSemEvidencia(i)).length;
   const redundantes = itensRedundantes(lista);
-  const ocTotais = gruposOrdemCompra(anexos.itens.data ?? [], anexos.orcamentos.data ?? [], { desconto: os.oc_desconto, frete: os.oc_frete }).totais;
+  const gruposOc = gruposOrdemCompra(anexos.itens.data ?? [], anexos.orcamentos.data ?? [], { desconto: os.oc_desconto, frete: os.oc_frete });
+  const ocTotais = gruposOc.totais;
+  // Valor da OC de cada fornecedor: a soma das notas precisa bater para validar o custo final (mesma regra do banco).
+  const ocDoOrc = (o: { id: string; fornecedor: string; cnpj: string | null; valor_pecas: number; valor_servicos: number; valor_total: number }) => {
+    const g = gruposOc.grupos.find((x) => x.orc?.id === o.id);
+    return g && g.itens.length ? { fornecedor: o.fornecedor, cnpj: o.cnpj, valor_pecas: g.pecas, valor_servicos: g.servicos, valor_total: g.total }
+      : { fornecedor: o.fornecedor, cnpj: o.cnpj, valor_pecas: o.valor_pecas, valor_servicos: o.valor_servicos, valor_total: o.valor_total };
+  };
   const pendConf = pendenciasConformidade({
     natureza: os.natureza_despesa ?? null, responsavel_pagamento: os.responsavel_pagamento ?? null, base_contratual: os.base_contratual ?? null,
     local_execucao: os.local_execucao ?? null, autorizacao_por: os.autorizacao_por ?? null, autorizacao_em: os.autorizacao_em ?? null,
     temDocAutorizacao: (cor.documentos.data ?? []).some((d) => d.tipo === "autorizacao_locador"),
     limite_alcada: os.limite_alcada ?? null, alcada_aprovado_por: os.alcada_aprovado_por ?? null, totalAprovado: ocTotais.total,
     aceite_parecer: os.aceite_parecer ?? null, aceite_obs: os.aceite_obs ?? null, mecanico: f.mecanico, lider: f.lider,
-    itens: lista, orcamentosAprovados: (anexos.orcamentos.data ?? []).filter((o) => o.escolhido).map((o) => ({ id: o.id, fornecedor: o.fornecedor, garantia_pecas_dias: o.garantia_pecas_dias, garantia_servicos_dias: o.garantia_servicos_dias, temOc: !!o.oc_numero })),
+    itens: lista, orcamentosAprovados: (anexos.orcamentos.data ?? []).filter((o) => o.escolhido).map((o) => ({ id: o.id, fornecedor: o.fornecedor, garantia_pecas_dias: o.garantia_pecas_dias, garantia_servicos_dias: o.garantia_servicos_dias, temOc: !!o.oc_numero, oc: ocDoOrc(o) })),
     fiscal: fiscal.data ?? [], pecas: (anexos.itens.data ?? []).filter((i) => i.tipo === "peca").map((i) => ({ descricao: i.descricao, numero_serie: i.numero_serie ?? null, lote: i.lote ?? null })),
   });
   // Atestado de freio, rodas e direção: toda O.S. (exceto preventiva só de lavagem); o banco confere o mesmo na conclusão.
@@ -294,8 +307,8 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     if (novo) onClose();
   };
 
-  const assinaturasFeitas = (["mecanico", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
-    papel: a!.papel as "mecanico" | "responsavel", nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
+  const assinaturasFeitas = (["mecanico", "lider", "assistente", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
+    papel: a!.papel as PapelAssinatura, nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
     png: a!.assinatura_png, codigo: codigoAssinatura(a!.conteudo_hash), ip: a!.ip }));
 
   // Documentos para impressão (plano de preventiva, atestado de freio, plano de manutenção do veículo) com as assinaturas da O.S.
@@ -346,6 +359,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         },
         aceite: os.aceite_parecer ? { parecer: PARECER_LABEL[os.aceite_parecer as keyof typeof PARECER_LABEL] ?? os.aceite_parecer, obs: os.aceite_obs ?? null, por: os.aceite_por ?? null, em: os.aceite_em ?? null } : null,
         fiscal: fiscal.data ?? [],
+        custoFinal: os.custo_final != null && os.custo_final_oc != null ? { nf: Number(os.custo_final), oc: Number(os.custo_final_oc), validado_em: os.custo_final_validado_em ?? null } : null,
         situacao: situacaoExecucao(os, [...pendCor, ...pendConf, ...pendAt]),
         contrato: os.contract_id && contrato ? { id: contrato.id, cnpj: contrato.cnpj ?? null, contratada: contrato.contratada ?? null, numero_contrato: contrato.numero_contrato ?? null } : null,
         checklist: lista.map((i) => ({ plano_codigo: i.plano_codigo, codigo: i.codigo, descricao: textoNorauto(i.descricao), feito: i.feito,
@@ -361,6 +375,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         : await gerarPdfOsCompleta(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], anexos.historico.data ?? [], [...(cor.documentos.data ?? []),
           ...(fiscal.data ?? []).flatMap((x) => [
             ...(x.nf_arquivo_path ? [{ id: `${x.id}-nf`, os_id: os.id, tipo: "nota_fiscal", arquivo_path: x.nf_arquivo_path, arquivo_nome: `${x.fornecedor} — NF ${x.nf_numero ?? ""}`, observacao: null, created_at: x.nf_emissao ?? "" }] : []),
+            ...(x.nf2_arquivo_path ? [{ id: `${x.id}-nf2`, os_id: os.id, tipo: "nota_fiscal", arquivo_path: x.nf2_arquivo_path, arquivo_nome: `${x.fornecedor} — NF ${x.nf2_numero ?? ""}`, observacao: null, created_at: x.nf2_emissao ?? "" }] : []),
             ...(x.comprovante_path ? [{ id: `${x.id}-cp`, os_id: os.id, tipo: "comprovante_pagamento", arquivo_path: x.comprovante_path, arquivo_nome: `${x.fornecedor}`, observacao: null, created_at: x.pagamento_data ?? "" }] : []),
           ])]);
       const url = URL.createObjectURL(r.blob);
@@ -510,7 +525,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         <AceiteTecnicoOs os={os} fechada={fechada} sugestaoNome={f.lider || os.lider || ""} />
         {!fechada && <PendenciasCorretiva pendencias={[...pendCor, ...pendConf, ...pendAt]} corretiva={corretiva} />}
         <ProximaPreventivaOs linhas={linhasPlano} proxima={proxima} numeroOs={os.numero} />
-        <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "" }} />
+        <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "", lider: f.lider || os.lider || "" }} />
         {os.concluida_em && <p className="text-xs text-muted-foreground">Concluída em {new Date(os.concluida_em).toLocaleString("pt-BR")}.</p>}
         <div className="flex flex-wrap justify-end gap-2 print:hidden">
           <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>

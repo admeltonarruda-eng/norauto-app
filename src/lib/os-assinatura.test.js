@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assinaturaAtual, codigoAssinatura, conteudoAssinado, linkWhatsapp, situacaoAssinatura, urlAssinatura } from "./os-assinatura";
+import { assinaturaAtual, codigoAssinatura, conteudoAssinado, linkWhatsapp, papeisAssinatura, rotuloPapel, situacaoAssinatura, urlAssinatura } from "./os-assinatura";
 
 const agora = new Date("2026-11-13T12:00:00Z");
 describe("assinatura da O.S. por link", () => {
@@ -42,5 +42,16 @@ describe("conteudoAssinado — valores e fotos", () => {
   it("muda quando o total da O.S. ou o número de fotos muda", () => {
     expect(conteudoAssinado({ ...base, total: 900 }, "mecanico", "João")).not.toBe(conteudoAssinado(base, "mecanico", "João"));
     expect(conteudoAssinado({ ...base, fotos: 3 }, "mecanico", "João")).not.toBe(conteudoAssinado(base, "mecanico", "João"));
+  });
+});
+
+describe("assinaturas por tipo de O.S.", () => {
+  it("preventiva tem só líder da oficina/fornecedor, assistente de manutenção e gestor Norauto", () => {
+    expect(papeisAssinatura("preventiva")).toEqual(["lider", "assistente", "responsavel"]);
+    expect(papeisAssinatura("preventiva").map((p) => rotuloPapel(p, "preventiva"))).toEqual(["Líder da oficina / fornecedor", "Assistente de manutenção", "Gestor Norauto"]);
+  });
+  it("corretiva continua com mecânico executor e responsável Norauto", () => {
+    expect(papeisAssinatura("corretiva")).toEqual(["mecanico", "responsavel"]);
+    expect(rotuloPapel("responsavel", "corretiva")).toBe("Responsável Norauto pela manutenção");
   });
 });

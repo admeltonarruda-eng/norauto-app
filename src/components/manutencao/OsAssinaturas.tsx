@@ -1,4 +1,4 @@
-// Pedidos de assinatura da O.S. por link: mecânico executor e responsável Norauto pela manutenção.
+// Pedidos de assinatura da O.S. por link. Preventiva: líder da oficina/fornecedor, assistente de manutenção e gestor Norauto; demais: mecânico executor e responsável Norauto.
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Copy, ExternalLink, Link2, Loader2, Mail, MessageCircle, RotateCcw, XCircle } from "lucide-react";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  PAPEIS_ASSINATURA, PRAZO_LINK_DIAS, assinaturaAtual, codigoAssinatura, ehEmail, linkWhatsapp, mensagemConvite,
+  PRAZO_LINK_DIAS, papeisAssinatura, rotuloPapel, assinaturaAtual, codigoAssinatura, ehEmail, linkWhatsapp, mensagemConvite,
   situacaoAssinatura, urlAssinatura, type PapelAssinatura,
 } from "@/lib/os-assinatura";
 import { contatoDoCadastro, type TipoCadastroOs } from "@/lib/os-cadastros";
@@ -36,17 +36,18 @@ export function useAssinaturasOs(osId: string | undefined) {
 const dataBr = (s: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
 
 export function OsAssinaturas({ os, placa, sugestoes, cancelada }: {
-  os: { id: string; numero: number }; placa: string | null; sugestoes: Partial<Record<PapelAssinatura, string>>; cancelada: boolean;
+  os: { id: string; numero: number; tipo: string }; placa: string | null; sugestoes: Partial<Record<PapelAssinatura, string>>; cancelada: boolean;
 }) {
   const q = useAssinaturasOs(os.id);
+  const papeis = papeisAssinatura(os.tipo);
   return (
     <div className="space-y-2 rounded-md border p-3 print:hidden">
       <div>
         <div className="font-semibold">Assinaturas da O.S.</div>
         <p className="text-xs text-muted-foreground">Gere o link e envie por WhatsApp ou e-mail. A pessoa abre no celular, confere os serviços e assina — sem precisar de login. O link vale {PRAZO_LINK_DIAS} dias.</p>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        {(["mecanico", "responsavel"] as const).map((p) => (
+      <div className={`grid gap-3 ${papeis.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        {papeis.map((p) => (
           <PapelCard key={p} papel={p} os={os} placa={placa} sugestao={sugestoes[p] ?? ""} cancelada={cancelada} atual={assinaturaAtual(q.data ?? [], p)} />
         ))}
       </div>
@@ -55,10 +56,11 @@ export function OsAssinaturas({ os, placa, sugestoes, cancelada }: {
 }
 
 function PapelCard({ papel, os, placa, sugestao, cancelada, atual }: {
-  papel: PapelAssinatura; os: { id: string; numero: number }; placa: string | null; sugestao: string; cancelada: boolean; atual: AssinaturaRow | null;
+  papel: PapelAssinatura; os: { id: string; numero: number; tipo: string }; placa: string | null; sugestao: string; cancelada: boolean; atual: AssinaturaRow | null;
 }) {
   const qc = useQueryClient();
-  const tipoCad: TipoCadastroOs = papel === "mecanico" ? "mecanico" : "responsavel";
+  // Assistente e gestor são da Norauto: usam a mesma lista de nomes do responsável.
+  const tipoCad: TipoCadastroOs = papel === "mecanico" ? "mecanico" : papel === "lider" ? "lider" : "responsavel";
   const cadastros = useCadastrosOs();
   const aprender = useAprenderCadastros();
   const [nome, setNome] = useState<string | null>(null);
@@ -90,7 +92,7 @@ function PapelCard({ papel, os, placa, sugestao, cancelada, atual }: {
   };
 
   const url = atual ? urlAssinatura(atual.token) : "";
-  const msg = atual ? mensagemConvite({ nome: atual.nome, papel, numero: os.numero, placa, url, expira_em: atual.expira_em }) : "";
+  const msg = atual ? mensagemConvite({ nome: atual.nome, papel, numero: os.numero, placa, url, expira_em: atual.expira_em, tipo: os.tipo }) : "";
   const copiar = async () => {
     try { await navigator.clipboard.writeText(url); toast.success("Link copiado."); }
     catch { window.prompt("Copie o link:", url); }
@@ -100,7 +102,7 @@ function PapelCard({ papel, os, placa, sugestao, cancelada, atual }: {
   return (
     <div className="space-y-2 rounded-md border bg-muted/30 p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium">{PAPEIS_ASSINATURA[papel].rotulo}</span>
+        <span className="font-medium">{rotuloPapel(papel, os.tipo)}</span>
         {sit === "assinado" && <Badge className="bg-success text-success-foreground">Assinado</Badge>}
         {sit === "pendente" && <Badge variant="outline">Aguardando assinatura</Badge>}
         {sit === "expirado" && <Badge variant="destructive">Link vencido</Badge>}

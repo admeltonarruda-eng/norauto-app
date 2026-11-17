@@ -1,11 +1,24 @@
 // Regras (browser-safe) da assinatura eletrônica da O.S. por link: quem assina, situação do link,
 // endereço público e mensagem de convite. Usadas pela tela da O.S., pela página de assinatura e pelo PDF.
 
-export type PapelAssinatura = "mecanico" | "responsavel";
+export type PapelAssinatura = "mecanico" | "lider" | "assistente" | "responsavel";
 export const PAPEIS_ASSINATURA: Record<PapelAssinatura, { rotulo: string; declaracao: string }> = {
   mecanico: { rotulo: "Mecânico executor", declaracao: "Declaro que executei os serviços descritos nesta ordem de serviço." },
+  lider: { rotulo: "Líder da oficina / fornecedor", declaracao: "Declaro, pela oficina/fornecedor, que os serviços descritos nesta ordem de serviço foram executados." },
+  assistente: { rotulo: "Assistente de manutenção", declaracao: "Declaro que acompanhei e conferi a execução dos serviços desta ordem de serviço." },
   responsavel: { rotulo: "Responsável Norauto pela manutenção", declaracao: "Declaro que conferi e aprovo os serviços executados nesta ordem de serviço." },
 };
+
+/** Quem assina cada tipo de O.S.: preventiva = líder da oficina/fornecedor, assistente de manutenção e gestor Norauto. */
+export function papeisAssinatura(tipo: string | null | undefined): PapelAssinatura[] {
+  return tipo === "preventiva" ? ["lider", "assistente", "responsavel"] : ["mecanico", "responsavel"];
+}
+
+/** Nome do papel na O.S. (na preventiva o responsável Norauto aparece como gestor Norauto). */
+export function rotuloPapel(papel: string, tipo: string | null | undefined): string {
+  if (papel === "responsavel" && tipo === "preventiva") return "Gestor Norauto";
+  return PAPEIS_ASSINATURA[papel as PapelAssinatura]?.rotulo ?? papel;
+}
 /** Prazo padrão do link, em dias. */
 export const PRAZO_LINK_DIAS = 7;
 /** Endereço do sistema publicado: o link precisa abrir sem login, inclusive quando gerado na pré-visualização. */
@@ -30,9 +43,9 @@ export function urlAssinatura(token: string, base = URL_PUBLICA) {
   return `${base.replace(/\/+$/, "")}/assinar/os/${token}`;
 }
 
-export function mensagemConvite(p: { nome: string; papel: PapelAssinatura; numero: number; placa?: string | null; url: string; expira_em: string }) {
+export function mensagemConvite(p: { nome: string; papel: PapelAssinatura; numero: number; placa?: string | null; url: string; expira_em: string; tipo?: string | null }) {
   const ate = new Date(p.expira_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  return `Olá, ${p.nome.split(" ")[0]}! Norauto: assine a O.S. nº ${p.numero}${p.placa ? ` (${p.placa})` : ""} como ${PAPEIS_ASSINATURA[p.papel].rotulo.toLowerCase()}. Abra o link, confira os serviços e assine: ${p.url} (válido até ${ate}).`;
+  return `Olá, ${p.nome.split(" ")[0]}! Norauto: assine a O.S. nº ${p.numero}${p.placa ? ` (${p.placa})` : ""} como ${rotuloPapel(p.papel, p.tipo).toLowerCase()}. Abra o link, confira os serviços e assine: ${p.url} (válido até ${ate}).`;
 }
 
 /** Link do WhatsApp: com telefone (DDD, com ou sem 55) abre a conversa direto; sem, deixa escolher o contato. */

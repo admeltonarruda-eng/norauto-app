@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { SignaturePad } from "@/components/frota/SignaturePad";
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { assinarOs, dadosAssinaturaOs } from "@/lib/os-assinatura.functions";
-import { PAPEIS_ASSINATURA, codigoAssinatura } from "@/lib/os-assinatura";
+import { PAPEIS_ASSINATURA, codigoAssinatura, rotuloPapel } from "@/lib/os-assinatura";
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem } from "@/lib/os-compra";
 import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
 import { ESTADO_LABEL, compararChecklists, laudoDaPeca, rotuloDocumento } from "@/lib/os-corretiva";
@@ -317,7 +317,7 @@ function AssinarOs() {
               <section>
                 <h2 className="mb-1 text-sm font-bold uppercase text-primary">Nota fiscal</h2>
                 <ul className="divide-y rounded-md border text-sm">
-                  {r.fiscal.map((f, k) => <li key={k} className="px-2 py-1.5">{f.oc_numero ?? ""} {f.fornecedor}: NF {f.nf_numero ?? "não informada"}{f.nf_emissao ? ` de ${dia(f.nf_emissao)}` : ""}{f.nf_valor != null ? ` · ${f.nf_valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}{f.pagamento_vencimento ? ` · vencimento ${dia(f.pagamento_vencimento)}` : ""}</li>)}
+                  {r.fiscal.map((f, k) => <li key={k} className="px-2 py-1.5">{f.oc_numero ?? ""} {f.fornecedor}: NF {f.nf_numero ?? "não informada"}{f.nf2_numero ? ` + ${f.nf2_numero}` : ""}{f.nf_emissao ? ` de ${dia(f.nf_emissao)}` : ""}{f.nf_valor != null ? ` · ${(f.nf_valor + (f.nf2_valor ?? 0)).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}{f.pagamento_vencimento ? ` · vencimento ${dia(f.pagamento_vencimento)}` : ""}</li>)}
                 </ul>
               </section>
             )}
@@ -347,7 +347,7 @@ function AssinarOs() {
               <div className="flex items-start gap-2 rounded-md border border-success/40 bg-success/10 p-3 text-sm">
                 <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" />
                 <span>
-                  <b>O.S. assinada</b> por {feito ? nomeAtual : r.assinado_nome} como {PAPEIS_ASSINATURA[r.papel].rotulo.toLowerCase()} em {dataBr(feito?.assinado_em ?? r.assinado_em)}.
+                  <b>O.S. assinada</b> por {feito ? nomeAtual : r.assinado_nome} como {rotuloPapel(r.papel, r.os.tipo).toLowerCase()} em {dataBr(feito?.assinado_em ?? r.assinado_em)}.
                   <br />Código de conferência: <span className="font-mono">{codigoAssinatura(feito?.conteudo_hash ?? r.conteudo_hash)}</span>. Você já pode fechar esta página.
                 </span>
               </div>
@@ -356,7 +356,7 @@ function AssinarOs() {
               : r.os.status === "cancelada" ? aviso("Esta O.S. foi cancelada e não precisa mais de assinatura.")
               : (
                 <section className="space-y-3 rounded-md border border-primary/30 bg-primary/5 p-3">
-                  <h2 className="font-semibold">Assinatura — {PAPEIS_ASSINATURA[r.papel].rotulo}</h2>
+                  <h2 className="font-semibold">Assinatura — {rotuloPapel(r.papel, r.os.tipo)}</h2>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div><Label htmlFor="nome">Nome completo</Label><Input id="nome" value={nomeAtual} onChange={(e) => setNome(e.target.value)} /></div>
                     <div><Label htmlFor="doc">CPF ou matrícula (opcional)</Label><Input id="doc" value={documento} onChange={(e) => setDocumento(e.target.value)} /></div>
