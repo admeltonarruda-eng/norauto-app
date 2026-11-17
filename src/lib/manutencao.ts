@@ -504,7 +504,8 @@ export function planosPorModelo(
     const e = mapa.get(k) ?? { modelo: k, grupo: grupoVeiculo(v), veiculos: 0, tipos: new Set<string>(), planos: new Set<string>() };
     e.veiculos++;
     e.tipos.add(v.tipo?.trim() || "em branco");
-    for (const p of planos) if (planoAplica(p, v)) e.planos.add(p.codigo);
+    // Por modelo: sem os ajustes de uma placa (esses ficam no plano da própria placa).
+    for (const p of planos) if (planoAplica(p, { ...v, ajustes: [] })) e.planos.add(p.codigo);
     mapa.set(k, e);
   }
   const ordem = new Map(planos.map((p, i) => [p.codigo, i]));
