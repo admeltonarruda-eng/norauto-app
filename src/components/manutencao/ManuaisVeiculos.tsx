@@ -321,7 +321,7 @@ function PainelPlaca({ veiculo: v }: { veiculo: VeiculoRow }) {
     },
   });
   const linhas = useMemo(() => planosDaPlaca(planos.data ?? [], v), [planos.data, v]);
-  const listados = new Set(linhas.map((l) => l.plano.codigo));
+  const listados = new Set(linhas.filter((l) => !l.porCondicao).map((l) => l.plano.codigo));
   const paraIncluir = (planos.data ?? []).filter((p) => p.ativo && !listados.has(p.codigo));
   const vigente = (codigo: string) => (ajustes.data ?? []).find((a) => a.plano_codigo === codigo && !a.removido_em);
   const atualizar = () => { qc.invalidateQueries({ queryKey: ["manut-ajustes", v.id] }); qc.invalidateQueries({ queryKey: ["manut-veiculos"] }); };
