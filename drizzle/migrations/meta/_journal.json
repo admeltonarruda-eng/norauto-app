@@ -351,6 +351,13 @@
       "when": 1794881098880,
       "tag": "0049_manut_os_nf_custo_final",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794881506199,
+      "tag": "0050_manut_os_custo_final_brl",
+      "breakpoints": true
     }
   ]
 }

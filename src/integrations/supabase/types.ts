@@ -7301,6 +7301,7 @@ export type Database = {
       }
       is_master: { Args: { _u: string }; Returns: boolean }
       is_org_admin: { Args: { _org: string }; Returns: boolean }
+      manut_brl: { Args: { _v: number }; Returns: string }
       manut_mover_solicitacao: {
         Args: { _etapa: string; _id: string; _nota: string }
         Returns: undefined
