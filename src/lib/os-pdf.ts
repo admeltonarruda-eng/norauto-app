@@ -60,7 +60,7 @@ export type DadosPdfOs = {
     saida: (ChecklistES & { observacoes?: string | null }) | null;
     laudos: LaudoItem[];
   } | null;
-  /** Página inicial de cada anexo no PDF final (chave = id do orçamento, `nf:<orcamento_id>`, `nf2:<orcamento_id>`, `doc:<id>`) e total de páginas. */
+  /** Página inicial de cada anexo no PDF final (chave = id do orçamento, `doc:<id do documento>`; NF do fornecedor = `doc:nf:<orcamento_id>`/`doc:nf2:<orcamento_id>`) e total de páginas. */
   anexos?: { inicio: Record<string, number>; total: number };
   /** "laudo" = Relatório técnico de avarias (sem cotação/OC; peça a peça com justificativa e fotos). */
   modo?: "os" | "laudo";
@@ -280,7 +280,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
       const gar = [dias(o.garantia_pecas_dias) && `peças ${dias(o.garantia_pecas_dias)}`, dias(o.garantia_servicos_dias) && `serviços ${dias(o.garantia_servicos_dias)}`, o.garantia_km ? `${o.garantia_km.toLocaleString("pt-BR")} km` : null, o.garantia_obs].filter(Boolean).join(" · ");
       const n2 = f?.nf2_numero ? ` + ${f.nf2_numero}${f.nf2_serie ? ` / ${f.nf2_serie}` : ""}` : "";
       const v = f?.nf_valor != null ? (f.nf2_valor != null ? `${brl(f.nf_valor)} + ${brl(f.nf2_valor)}` : brl(f.nf_valor)) : "—";
-      const pags = [pagAnexo(`nf:${o.id}`), pagAnexo(`nf2:${o.id}`)].filter(Boolean).join(", ");
+      const pags = [pagAnexo(`doc:nf:${o.id}`), pagAnexo(`doc:nf2:${o.id}`)].filter(Boolean).join(", ");
       return [`${o.oc_numero ?? ""} ${o.fornecedor}`, f?.nf_numero ? `${f.nf_numero}${f.nf_serie ? ` / ${f.nf_serie}` : ""}${n2}${pags ? `\n(${pags})` : ""}` : "NÃO INFORMADA", `${dataBr(f?.nf_emissao)}${f?.nf2_emissao && f.nf2_emissao !== f.nf_emissao ? ` · ${dataBr(f.nf2_emissao)}` : ""}`, v,
         `${f?.pagamento_condicao ?? "—"}${f?.pagamento_vencimento ? ` · venc. ${dataBr(f.pagamento_vencimento)}` : ""}`,
         f?.pagamento_data ? `Pago em ${dataBr(f.pagamento_data)}${f.pagamento_valor != null ? ` (${brl(f.pagamento_valor)})` : ""}` : "A pagar", gar || "NÃO DECLARADA"];

@@ -257,7 +257,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   const dadosCorretiva = corretiva ? {
     sinistro: os.sinistro ? { bo: os.sinistro_bo ?? null, data: os.sinistro_data ?? null, local: os.sinistro_local ?? null, condutor: os.sinistro_condutor ?? null,
       terceiros: !!os.sinistro_terceiros, seguradora: os.sinistro_seguradora ?? null, numero: os.sinistro_numero ?? null, relato: os.sinistro_relato ?? null } : null,
-    documentos: (cor.documentos.data ?? []).map((x) => ({ tipo: x.tipo, nome: x.arquivo_nome, created_at: x.created_at })),
+    documentos: (cor.documentos.data ?? []).map((x) => ({ id: x.id, tipo: x.tipo, nome: x.arquivo_nome, created_at: x.created_at })),
     entrada: cor.entrada, saida: cor.saida, laudos: cor.laudos.data ?? [],
   } : null;
   // Plano do veículo e próxima preventiva (mesmos itens desta O.S.), mostrados acima das assinaturas e no PDF.
@@ -375,9 +375,9 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         ? await gerarPdfLaudoAvarias(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], cor.documentos.data ?? [])
         : await gerarPdfOsCompleta(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], anexos.historico.data ?? [], [...(cor.documentos.data ?? []),
           ...(fiscal.data ?? []).flatMap((x) => [
-            ...(x.nf_arquivo_path ? [{ id: `${x.id}-nf`, os_id: os.id, tipo: "nota_fiscal", arquivo_path: x.nf_arquivo_path, arquivo_nome: `${x.fornecedor} — NF ${x.nf_numero ?? ""}`, observacao: null, created_at: x.nf_emissao ?? "" }] : []),
-            ...(x.nf2_arquivo_path ? [{ id: `${x.id}-nf2`, os_id: os.id, tipo: "nota_fiscal", arquivo_path: x.nf2_arquivo_path, arquivo_nome: `${x.fornecedor} — NF ${x.nf2_numero ?? ""}`, observacao: null, created_at: x.nf2_emissao ?? "" }] : []),
-            ...(x.comprovante_path ? [{ id: `${x.id}-cp`, os_id: os.id, tipo: "comprovante_pagamento", arquivo_path: x.comprovante_path, arquivo_nome: `${x.fornecedor}`, observacao: null, created_at: x.pagamento_data ?? "" }] : []),
+            ...(x.nf_arquivo_path ? [{ id: `nf:${x.orcamento_id ?? x.id}`, os_id: os.id, tipo: "nota_fiscal", arquivo_path: x.nf_arquivo_path, arquivo_nome: `${x.fornecedor} — NF ${x.nf_numero ?? ""}`, observacao: null, created_at: x.nf_emissao ?? "" }] : []),
+            ...(x.nf2_arquivo_path ? [{ id: `nf2:${x.orcamento_id ?? x.id}`, os_id: os.id, tipo: "nota_fiscal", arquivo_path: x.nf2_arquivo_path, arquivo_nome: `${x.fornecedor} — NF ${x.nf2_numero ?? ""}`, observacao: null, created_at: x.nf2_emissao ?? "" }] : []),
+            ...(x.comprovante_path ? [{ id: `cp:${x.orcamento_id ?? x.id}`, os_id: os.id, tipo: "comprovante_pagamento", arquivo_path: x.comprovante_path, arquivo_nome: `${x.fornecedor}`, observacao: null, created_at: x.pagamento_data ?? "" }] : []),
           ])]);
       const url = URL.createObjectURL(r.blob);
       const a = document.createElement("a"); a.href = url; a.download = `${modo === "laudo" ? "Relatorio-tecnico-avarias" : "OS"}-${os.numero}-${veiculo?.placa ?? ""}.pdf`; a.click();
