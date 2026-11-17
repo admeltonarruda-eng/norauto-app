@@ -106,11 +106,13 @@ export async function prepararAnexos(anexos: AnexoPdf[]) {
   const prontos: AnexoPronto[] = [];
   const falhas: string[] = [], repetidos: string[] = [];
   const vistos = new Map<string, string>();
+  /** Chave de um arquivo repetido → chave do anexo idêntico que ficou (aponta para as mesmas páginas). */
+  const alias: Record<string, string> = {};
   let brancas = 0;
   for (const a of anexos) {
     try {
       const h = await hashDe(a.dados);
-      if (vistos.has(h)) { repetidos.push(a.nome); continue; }
+      if (vistos.has(h)) { repetidos.push(a.nome); alias[a.chave] = vistos.get(h)!; continue; }
       const doc = await lib.PDFDocument.load(a.dados, { ignoreEncryption: true });
       const paginas: number[] = [];
       for (const [i, pg] of doc.getPages().entries()) (await paginaEmBranco(lib, pg)) ? brancas++ : paginas.push(i);
@@ -119,15 +121,15 @@ export async function prepararAnexos(anexos: AnexoPdf[]) {
       prontos.push({ chave: a.chave, nome: a.nome, doc, paginas });
     } catch { falhas.push(a.nome); }
   }
-  /** Chave de um arquivo repetido → chave do anexo que ficou (para apontar a mesma página). */
-  return { prontos, falhas, repetidos, brancas };
+  return { prontos, falhas, repetidos, brancas, alias };
 }
 
 /** Página inicial de cada anexo no PDF final, dado o nº de páginas do relatório. */
-export function paginasDosAnexos(paginasRelatorio: number, prontos: Pick<AnexoPronto, "chave" | "paginas">[]) {
+export function paginasDosAnexos(paginasRelatorio: number, prontos: Pick<AnexoPronto, "chave" | "paginas">[], alias: Record<string, string> = {}) {
   const ini: Record<string, number> = {};
   let p = paginasRelatorio + 1;
   for (const a of prontos) { ini[a.chave] = p; p += a.paginas.length; }
+  for (const [k, v] of Object.entries(alias)) if (ini[v] != null) ini[k] = ini[v];
   return { inicio: ini, total: p - 1 };
 }
 
@@ -142,10 +144,12 @@ export async function juntarAnexos(relatorio: Blob, prontos: AnexoPronto[], roda
       final.addPage(pg);
       const t = rodape({ nome: a.nome, pagina: final.getPageCount(), total });
       const txt = t.length > 120 ? `${t.slice(0, 119)}…` : t;
-      const { width } = pg.getSize();
+      if (pg.getRotation().angle % 360 !== 0) continue; // página girada: não carimba para não sobrepor o conteúdo
+      const cb = pg.getCropBox();
       const w = fonte.widthOfTextAtSize(txt, 6.5);
-      pg.drawRectangle({ x: (width - w) / 2 - 4, y: 4, width: w + 8, height: 10, color: rgb(1, 1, 1), opacity: 0.85 });
-      pg.drawText(txt, { x: (width - w) / 2, y: 7, size: 6.5, font: fonte, color: rgb(0.45, 0.45, 0.5) });
+      const x = cb.x + (cb.width - w) / 2;
+      pg.drawRectangle({ x: x - 4, y: cb.y + 4, width: w + 8, height: 10, color: rgb(1, 1, 1), opacity: 0.85 });
+      pg.drawText(txt, { x, y: cb.y + 7, size: 6.5, font: fonte, color: rgb(0.45, 0.45, 0.5) });
     }
   }
   return new Blob([(await final.save()) as BlobPart], { type: "application/pdf" });
