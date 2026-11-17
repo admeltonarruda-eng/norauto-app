@@ -54,6 +54,8 @@ export type OsRow = {
   limite_alcada?: number | null; alcada_aprovado_por?: string | null; alcada_aprovado_em?: string | null;
   local_execucao?: string | null; autorizacao_por?: string | null; autorizacao_em?: string | null;
   aceite_parecer?: string | null; aceite_obs?: string | null; aceite_por?: string | null; aceite_em?: string | null;
+  /** Custo final validado na conclusão (soma das notas × ordens de compra), gravado pelo banco. */
+  custo_final?: number | null; custo_final_oc?: number | null; custo_final_validado_em?: string | null;
 };
 
 export function usePlanos() {
