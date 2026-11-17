@@ -4664,6 +4664,7 @@ export type Database = {
           legenda: string | null
           momento: string
           os_id: string
+          reuso_origem_foto: string | null
         }
         Insert: {
           arquivo_path: string
@@ -4674,6 +4675,7 @@ export type Database = {
           legenda?: string | null
           momento: string
           os_id: string
+          reuso_origem_foto?: string | null
         }
         Update: {
           arquivo_path?: string
@@ -4684,6 +4686,7 @@ export type Database = {
           legenda?: string | null
           momento?: string
           os_id?: string
+          reuso_origem_foto?: string | null
         }
         Relationships: [
           {
@@ -4698,6 +4701,13 @@ export type Database = {
             columns: ["os_id"]
             isOneToOne: false
             referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_fotos_reuso_origem_foto_fkey"
+            columns: ["reuso_origem_foto"]
+            isOneToOne: false
+            referencedRelation: "manut_os_fotos"
             referencedColumns: ["id"]
           },
         ]
@@ -4836,6 +4846,10 @@ export type Database = {
           oc_numero: string | null
           os_id: string
           prazo_dias: number | null
+          reuso_base_em: string | null
+          reuso_origem_numero: number | null
+          reuso_origem_orcamento: string | null
+          reuso_origem_os: string | null
           telefone: string | null
           validade: string | null
           valor_desconto: number
@@ -4870,6 +4884,10 @@ export type Database = {
           oc_numero?: string | null
           os_id: string
           prazo_dias?: number | null
+          reuso_base_em?: string | null
+          reuso_origem_numero?: number | null
+          reuso_origem_orcamento?: string | null
+          reuso_origem_os?: string | null
           telefone?: string | null
           validade?: string | null
           valor_desconto?: number
@@ -4904,6 +4922,10 @@ export type Database = {
           oc_numero?: string | null
           os_id?: string
           prazo_dias?: number | null
+          reuso_base_em?: string | null
+          reuso_origem_numero?: number | null
+          reuso_origem_orcamento?: string | null
+          reuso_origem_os?: string | null
           telefone?: string | null
           validade?: string | null
           valor_desconto?: number
@@ -4915,6 +4937,89 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "manut_os_orcamentos_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_orcamentos_reuso_origem_orcamento_fkey"
+            columns: ["reuso_origem_orcamento"]
+            isOneToOne: false
+            referencedRelation: "manut_os_orcamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_orcamentos_reuso_origem_os_fkey"
+            columns: ["reuso_origem_os"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_os_reuso_decisoes: {
+        Row: {
+          acao: string
+          chave: string
+          created_at: string
+          decisao: string
+          fornecedor: string | null
+          id: string
+          justificativa: string | null
+          motivos: Json
+          origem_numero: number | null
+          origem_orcamento_id: string | null
+          origem_os_id: string | null
+          os_id: string
+          usuario_id: string | null
+          usuario_nome: string | null
+          valor: number | null
+        }
+        Insert: {
+          acao: string
+          chave: string
+          created_at?: string
+          decisao: string
+          fornecedor?: string | null
+          id?: string
+          justificativa?: string | null
+          motivos?: Json
+          origem_numero?: number | null
+          origem_orcamento_id?: string | null
+          origem_os_id?: string | null
+          os_id: string
+          usuario_id?: string | null
+          usuario_nome?: string | null
+          valor?: number | null
+        }
+        Update: {
+          acao?: string
+          chave?: string
+          created_at?: string
+          decisao?: string
+          fornecedor?: string | null
+          id?: string
+          justificativa?: string | null
+          motivos?: Json
+          origem_numero?: number | null
+          origem_orcamento_id?: string | null
+          origem_os_id?: string | null
+          os_id?: string
+          usuario_id?: string | null
+          usuario_nome?: string | null
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_reuso_decisoes_origem_os_id_fkey"
+            columns: ["origem_os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_reuso_decisoes_os_id_fkey"
             columns: ["os_id"]
             isOneToOne: false
             referencedRelation: "manut_os"
@@ -7372,6 +7477,32 @@ export type Database = {
         Returns: number
       }
       manut_os_para_esteira: { Args: { _os: string }; Returns: string }
+      manut_os_reuso_aplicar: {
+        Args: {
+          _automatica: boolean
+          _decisao: string
+          _justificativa: string
+          _motivos: Json
+          _origem: string
+          _os: string
+        }
+        Returns: Json
+      }
+      manut_os_reuso_descartar: {
+        Args: {
+          _decisao: string
+          _justificativa: string
+          _motivos: Json
+          _origem: string
+          _os: string
+        }
+        Returns: Json
+      }
+      manut_os_reuso_pode: { Args: { _os: string }; Returns: boolean }
+      manut_reuso_chave: {
+        Args: { _modelo: string; _planos: string[] }
+        Returns: string
+      }
       minha_visao_filial: { Args: never; Returns: Json }
       motorista_lancar_abastecimento: {
         Args: {

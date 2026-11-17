@@ -22,6 +22,7 @@ import { useContratos } from "@/components/sgg/shared";
 import { CadastroOsDatalist, CadastrosOsBotao, GerenciarCadastroBotao, useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
 import { STATUS_OS, TIPO_OS, useOrdens, usePlanos, useVeiculos, type OsRow, type PlanoRow, type VeiculoRow } from "@/components/manutencao/shared";
 import { OsCompra, useAnexosOs } from "@/components/manutencao/OsCompra";
+import { ReusoOrcamentoOs } from "@/components/manutencao/OsReuso";
 import { gerarPdfLaudoAvarias, gerarPdfOsCompleta } from "@/components/manutencao/os-pdf-completa";
 import { ChecklistVeiculo, LaudoAvarias, PendenciasCorretiva, SinistroDocumentos, useCorretivaOs } from "@/components/manutencao/OsCorretiva";
 import { pendenciasCorretiva } from "@/lib/os-corretiva";
@@ -505,6 +506,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
             </div>
           )}
         </div>
+        <ReusoOrcamentoOs os={os} modelo={veiculo?.modelo ?? null} fechada={fechada} />
         <OsCompra os={os} fechada={fechada} />
         <FiscalGarantiaOs os={os} orcs={anexos.orcamentos.data ?? []} fiscal={fiscal.data ?? []} fechada={fechada} cancelada={os.status === "cancelada"} />
         {corretiva && <LaudoAvarias os={os} fechada={fechada} itens={anexos.itens.data ?? []} fotos={anexos.fotos.data ?? []} laudos={cor.laudos.data ?? []} />}
