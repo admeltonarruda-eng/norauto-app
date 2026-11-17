@@ -14,6 +14,9 @@ export function papeisAssinatura(tipo: string | null | undefined): PapelAssinatu
   return tipo === "preventiva" ? ["lider", "assistente", "responsavel"] : ["mecanico", "responsavel"];
 }
 
+/** Papel no meio de uma frase ("como gestor Norauto"): só a primeira letra minúscula, nomes próprios mantidos. */
+export const papelNaFrase = (papel: string, tipo: string | null | undefined) => rotuloPapel(papel, tipo).replace(/^\S/, (c) => c.toLowerCase());
+
 /** Nome do papel na O.S. (na preventiva o responsável Norauto aparece como gestor Norauto). */
 export function rotuloPapel(papel: string, tipo: string | null | undefined): string {
   if (papel === "responsavel" && tipo === "preventiva") return "Gestor Norauto";
@@ -45,7 +48,7 @@ export function urlAssinatura(token: string, base = URL_PUBLICA) {
 
 export function mensagemConvite(p: { nome: string; papel: PapelAssinatura; numero: number; placa?: string | null; url: string; expira_em: string; tipo?: string | null }) {
   const ate = new Date(p.expira_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  return `Olá, ${p.nome.split(" ")[0]}! Norauto: assine a O.S. nº ${p.numero}${p.placa ? ` (${p.placa})` : ""} como ${rotuloPapel(p.papel, p.tipo).toLowerCase()}. Abra o link, confira os serviços e assine: ${p.url} (válido até ${ate}).`;
+  return `Olá, ${p.nome.split(" ")[0]}! Norauto: assine a O.S. nº ${p.numero}${p.placa ? ` (${p.placa})` : ""} como ${papelNaFrase(p.papel, p.tipo)}. Abra o link, confira os serviços e assine: ${p.url} (válido até ${ate}).`;
 }
 
 /** Link do WhatsApp: com telefone (DDD, com ou sem 55) abre a conversa direto; sem, deixa escolher o contato. */

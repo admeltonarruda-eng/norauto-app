@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { SignaturePad } from "@/components/frota/SignaturePad";
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { assinarOs, dadosAssinaturaOs } from "@/lib/os-assinatura.functions";
-import { PAPEIS_ASSINATURA, codigoAssinatura, rotuloPapel } from "@/lib/os-assinatura";
+import { PAPEIS_ASSINATURA, codigoAssinatura, papelNaFrase, rotuloPapel } from "@/lib/os-assinatura";
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem } from "@/lib/os-compra";
 import { ProximaPreventivaOs } from "@/components/manutencao/ProximaPreventiva";
 import { ESTADO_LABEL, compararChecklists, laudoDaPeca, rotuloDocumento } from "@/lib/os-corretiva";
@@ -347,7 +347,7 @@ function AssinarOs() {
               <div className="flex items-start gap-2 rounded-md border border-success/40 bg-success/10 p-3 text-sm">
                 <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" />
                 <span>
-                  <b>O.S. assinada</b> por {feito ? nomeAtual : r.assinado_nome} como {rotuloPapel(r.papel, r.os.tipo).toLowerCase()} em {dataBr(feito?.assinado_em ?? r.assinado_em)}.
+                  <b>O.S. assinada</b> por {feito ? nomeAtual : r.assinado_nome} como {papelNaFrase(r.papel, r.os.tipo)} em {dataBr(feito?.assinado_em ?? r.assinado_em)}.
                   <br />Código de conferência: <span className="font-mono">{codigoAssinatura(feito?.conteudo_hash ?? r.conteudo_hash)}</span>. Você já pode fechar esta página.
                 </span>
               </div>

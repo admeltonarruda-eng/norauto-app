@@ -508,14 +508,14 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         <OsCompra os={os} fechada={fechada} />
         <FiscalGarantiaOs os={os} orcs={anexos.orcamentos.data ?? []} fiscal={fiscal.data ?? []} fechada={fechada} cancelada={os.status === "cancelada"} />
         {corretiva && <LaudoAvarias os={os} fechada={fechada} itens={anexos.itens.data ?? []} fotos={anexos.fotos.data ?? []} laudos={cor.laudos.data ?? []} />}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div><Label>Hodômetro no encerramento</Label><Input type="number" disabled={fechada} value={f.km} onChange={(e) => setF({ ...f, km: e.target.value })} /></div>
           <div><Label>Mecânico executor{!fechada && <GerenciarCadastroBotao tipo="mecanico" />}</Label><Input disabled={fechada} list="cad-os-mecanico" value={f.mecanico} onChange={(e) => setF({ ...f, mecanico: e.target.value })} /></div>
           <div><Label>Líder de oficina{!fechada && <GerenciarCadastroBotao tipo="lider" />}</Label><Input disabled={fechada} list="cad-os-lider" value={f.lider} onChange={(e) => setF({ ...f, lider: e.target.value })} /></div>
           <CadastroOsDatalist id="cad-os-mecanico" tipo="mecanico" />
           <CadastroOsDatalist id="cad-os-lider" tipo="lider" />
           <div><Label>TAG do cliente</Label><Input disabled={fechada} maxLength={TAG_MAX} value={f.tag} placeholder="Identificação no cliente" onChange={(e) => setF({ ...f, tag: e.target.value.toUpperCase() })} /></div>
-          <div className="col-span-3"><div className="flex items-center justify-between gap-2"><Label>Observações</Label><BotaoIaOs osId={os.id} campo="observacoes" disabled={fechada} atual={f.obs} extra={[f.km && `Hodômetro no encerramento: ${f.km}`, f.mecanico && `Mecânico: ${f.mecanico}`, f.lider && `Líder: ${f.lider}`].filter(Boolean).join("\n")} onTexto={(t) => setF((p) => ({ ...p, obs: t }))} /></div><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
+          <div className="sm:col-span-3"><div className="flex items-center justify-between gap-2"><Label>Observações</Label><BotaoIaOs osId={os.id} campo="observacoes" disabled={fechada} atual={f.obs} extra={[f.km && `Hodômetro no encerramento: ${f.km}`, f.mecanico && `Mecânico: ${f.mecanico}`, f.lider && `Líder: ${f.lider}`].filter(Boolean).join("\n")} onTexto={(t) => setF((p) => ({ ...p, obs: t }))} /></div><Textarea disabled={fechada} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} /></div>
         </div>
         {corretiva && <>
           <ChecklistVeiculo os={os} momento="saida" atual={cor.saida} entrada={cor.entrada} fechada={fechada} kmSugerido={Number(f.km) || os.km_abertura} responsavelSugerido={f.lider || os.lider || ""} />

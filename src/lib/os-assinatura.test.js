@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assinaturaAtual, codigoAssinatura, conteudoAssinado, linkWhatsapp, papeisAssinatura, rotuloPapel, situacaoAssinatura, urlAssinatura } from "./os-assinatura";
+import { assinaturaAtual, codigoAssinatura, conteudoAssinado, linkWhatsapp, papeisAssinatura, papelNaFrase, rotuloPapel, situacaoAssinatura, urlAssinatura } from "./os-assinatura";
 
 const agora = new Date("2026-11-13T12:00:00Z");
 describe("assinatura da O.S. por link", () => {
@@ -53,5 +53,12 @@ describe("assinaturas por tipo de O.S.", () => {
   it("corretiva continua com mecânico executor e responsável Norauto", () => {
     expect(papeisAssinatura("corretiva")).toEqual(["mecanico", "responsavel"]);
     expect(rotuloPapel("responsavel", "corretiva")).toBe("Responsável Norauto pela manutenção");
+  });
+});
+
+describe("papel no convite", () => {
+  it("mantém Norauto com maiúscula no meio da frase", () => {
+    expect(papelNaFrase("responsavel", "preventiva")).toBe("gestor Norauto");
+    expect(papelNaFrase("lider", "preventiva")).toBe("líder da oficina / fornecedor");
   });
 });
