@@ -90,5 +90,5 @@
 - [ ] O.S.: confirmar com o usuário quem paga cada natureza por contrato (preencher a "Matriz do contrato") e os centros de custo
 - [x] O.S.: documentos para impressão — plano de preventiva, atestado de freio/rodas/direção (obrigatório em toda O.S.) e plano de manutenção do veículo (histórico + programadas), com as mesmas assinaturas da O.S.
 - [x] Reconectar o Microsoft SharePoint no novo workspace (sincronização da planilha de abastecimento)
-- [ ] O.S.: ao anexar a NF, lançar os dados sozinho, conferir com a OC, validar o custo final e aprender com cada fornecedor
-- [ ] O.S. preventiva: só 3 assinaturas (líder da oficina/fornecedor, assistente de manutenção, gestor Norauto)
+- [x] O.S.: ao anexar a NF, lançar os dados sozinho, conferir com a OC, validar o custo final e aprender com cada fornecedor
+- [x] O.S. preventiva: só 3 assinaturas (líder da oficina/fornecedor, assistente de manutenção, gestor Norauto)
