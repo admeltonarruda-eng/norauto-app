@@ -24,7 +24,16 @@ export type Plano = {
   grupos?: string[] | null;
   /** Palavras exigidas no modelo/montadora (ex.: IVECO); vazio/nulo = qualquer modelo do tipo. */
   modelos?: string[] | null;
+  /** Plano tirado do manual do veículo: vale só para veículos desse manual, e só depois de o manual ser aprovado. */
+  manual_id?: string | null;
+  /** Plano geral (Norauto) que deixa de valer quando o manual aprovado do veículo cobre toda a mecânica. */
+  substituido_por_manual?: boolean | null;
 };
+
+/** Manual do veículo já resolvido (escolhido na placa ou pelo modelo) — ver `manut-manuais`. */
+export type ManualDoVeiculo = { id: string; aprovado: boolean; substitui_gerais: boolean; codigo?: string; nome?: string; link_url?: string | null; arquivo_path?: string | null; escolhido?: boolean };
+/** Ajuste vigente de um plano numa placa: incluir, excluir ou mudar o intervalo (sempre com motivo, no banco). */
+export type AjustePlano = { plano_codigo: string; acao: "incluir" | "excluir" | "ajustar"; intervalo_km: number | null; intervalo_meses: number | null };
 
 // ───────── Tipo de veículo pelo modelo (padroniza a aplicação dos planos: o mesmo modelo recebe sempre os mesmos planos,
 // mesmo quando o "tipo" do cadastro veio diferente na importação — ex.: Hilux "PICK-UP" ou em branco).
@@ -76,9 +85,42 @@ export type VeiculoManut = {
   montadora?: string | null;
   /** Entrada na frota (AAAA-MM-DD); base do cálculo por tempo quando não há histórico. */
   data_entrada?: string | null;
-  /** Prazo por tempo escolhido para o veículo (6 ou 12 meses); vale para todo plano recorrente, junto com o km do plano. */
+  /** Prazo por tempo escolhido para o veículo (6 ou 12 meses); vale para planos gerais recorrentes (não para os do manual). */
   intervalo_meses?: number | null;
+  /** Manual do veículo (pelo modelo ou escolhido na placa). */
+  manual?: ManualDoVeiculo | null;
+  /** Ajustes vigentes dos planos nesta placa. */
+  ajustes?: AjustePlano[] | null;
 };
+
+export const ajusteDoPlano = (v: Pick<VeiculoManut, "ajustes">, codigo: string): AjustePlano | null =>
+  v.ajustes?.find((a) => a.plano_codigo === codigo) ?? null;
+
+/**
+ * O plano vale para esta placa? (não olha se está ativo nem a condição)
+ * Ordem: ajuste da placa (excluir/incluir) → plano do manual (só o manual aprovado do veículo) →
+ * plano geral substituído pelo manual aprovado que cobre toda a mecânica → tipo/modelo.
+ */
+export function planoServeAoVeiculo(plano: Pick<Plano, "codigo" | "grupos" | "modelos" | "manual_id" | "substituido_por_manual">, v: VeiculoManut): boolean {
+  const aj = ajusteDoPlano(v, plano.codigo);
+  if (aj?.acao === "excluir") return false;
+  if (aj?.acao === "incluir") return true;
+  if (plano.manual_id) return !!v.manual?.aprovado && v.manual.id === plano.manual_id;
+  if (plano.substituido_por_manual && v.manual?.aprovado && v.manual.substitui_gerais) return false;
+  return planoServeAoModelo(plano, v);
+}
+
+/** Plano com o intervalo ajustado nesta placa (quando houver ajuste). */
+export function planoEfetivo<P extends Plano>(plano: P, v: VeiculoManut): P {
+  const aj = ajusteDoPlano(v, plano.codigo);
+  if (aj?.acao !== "ajustar") return plano;
+  return {
+    ...plano,
+    intervalo_km: aj.intervalo_km ?? plano.intervalo_km,
+    intervalo_meses: aj.intervalo_meses ?? plano.intervalo_meses,
+    intervalo_dias: aj.intervalo_meses != null ? null : plano.intervalo_dias,
+  };
+}
 
 /** O.S. concluída: km de fechamento, data de conclusão e os planos executados nela. */
 export type OsHistorico = { km_fechamento: number | null; concluida_em?: string | null; planos: string[]; status: string };
@@ -90,7 +132,8 @@ export const TOLERANCIA_PADRAO_DIAS = 30;
 
 export function planoAplica(plano: Plano, v: VeiculoManut): boolean {
   if (!plano.ativo) return false;
-  if (!planoServeAoModelo(plano, v)) return false;
+  if (!planoServeAoVeiculo(plano, v)) return false;
+  if (ajusteDoPlano(v, plano.codigo)?.acao === "incluir") return true;
   switch (plano.condicao) {
     case "todos": return true;
     case "zero_km": return v.zero_km;
@@ -171,6 +214,8 @@ export function preverPlano(
   tolerancia = TOLERANCIA_PADRAO_KM,
   hoje = new Date().toISOString().slice(0, 10),
 ): Previsao {
+  const aj = ajusteDoPlano(v, plano.codigo);
+  plano = planoEfetivo(plano, v);
   const ultimaKm = ultimaExecucao(plano.codigo, historico);
   const ultimaData = ultimaExecucaoData(plano.codigo, historico);
 
@@ -195,9 +240,11 @@ export function preverPlano(
   let faltamDias: number | null = null;
   let sitTempo: SituacaoPlano | null = null;
   // Prazo em dias do plano (lavagem) prevalece; senão o prazo do veículo (6/12 meses) vale para
-  // planos recorrentes; senão o prazo em meses do próprio plano.
+  // planos gerais recorrentes; senão o prazo em meses do próprio plano. Planos do manual e prazos ajustados na placa
+  // usam o prazo deles (o manual manda).
   const dias = plano.intervalo_dias ?? null;
-  const meses = dias != null ? null : !plano.unica_vez && v.intervalo_meses ? v.intervalo_meses : plano.intervalo_meses;
+  const prazoProprio = !!plano.manual_id || aj?.acao === "ajustar" && aj.intervalo_meses != null;
+  const meses = dias != null ? null : !plano.unica_vez && v.intervalo_meses && !prazoProprio ? v.intervalo_meses : plano.intervalo_meses;
   if ((dias != null || meses != null) && !(plano.unica_vez && ultimaData != null)) {
     const base = ultimaData ?? v.data_entrada ?? null;
     if (base) {
@@ -405,7 +452,7 @@ export function planoDoVeiculo(
     .map((p) => {
       const a = nesta(p.codigo) ? ag.get(p.codigo) : undefined;
       const prev = a ? previsaoDeAgendamento(a, veic.km_atual, hoje) : preverPlano(p, veic, hist, TOLERANCIA_PADRAO_KM, hoje);
-      return { ...prev, nome: textoNorauto(p.nome), intervalo: intervaloLabel(p), nestaOs: nesta(p.codigo) };
+      return { ...prev, nome: textoNorauto(p.nome), intervalo: intervaloLabel(planoEfetivo(p, veic)), nestaOs: nesta(p.codigo) };
     })
     .sort((a, b) => Number(b.nestaOs) - Number(a.nestaOs) || ORDEM_SIT[a.situacao] - ORDEM_SIT[b.situacao]
       || (a.faltamKm ?? Infinity) - (b.faltamKm ?? Infinity) || (a.proximaData ?? "9999").localeCompare(b.proximaData ?? "9999"));
