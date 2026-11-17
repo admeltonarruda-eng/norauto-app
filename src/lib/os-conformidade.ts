@@ -3,6 +3,7 @@
 // do locador, alçada de valor, aceite técnico, garantia, nota fiscal/pagamento por fornecedor, série/lote das peças,
 // resultado + medição por item do checklist, grafia técnica, itens redundantes e mapa de cotação completo.
 // O banco confere as mesmas pendências na conclusão (trigger) — nenhuma tela pula etapa.
+import { pendenciaCusto, type NotaFiscalSalva, type OcRef } from "./nf-os";
 
 // ---------- Responsabilidade contratual ----------
 export type Natureza = "preventiva_locador" | "corretiva_uso" | "desgaste_natural" | "mau_uso" | "sinistro" | "pneus" | "combustivel" | "outro";
@@ -157,8 +158,9 @@ export type DadosConformidade = {
   aceite_parecer: string | null; aceite_obs: string | null;
   mecanico: string | null; lider: string | null;
   itens: { codigo: string | null; descricao: string; resultado?: string | null; medicao?: string | null }[];
-  orcamentosAprovados: { id: string; fornecedor: string; garantia_pecas_dias: number | null; garantia_servicos_dias: number | null; temOc: boolean }[];
-  fiscal: { orcamento_id: string | null; nf_numero: string | null; nf_emissao: string | null; nf_valor: number | null; pagamento_condicao: string | null; pagamento_vencimento: string | null }[];
+  /** `oc` = valor da ordem de compra do fornecedor; com ele, a soma das notas precisa bater (ou ter justificativa). */
+  orcamentosAprovados: { id: string; fornecedor: string; garantia_pecas_dias: number | null; garantia_servicos_dias: number | null; temOc: boolean; oc?: OcRef }[];
+  fiscal: ({ orcamento_id: string | null; nf_numero: string | null; nf_emissao: string | null; nf_valor: number | null; pagamento_condicao: string | null; pagamento_vencimento: string | null } & Partial<NotaFiscalSalva>)[];
   pecas: { descricao: string; numero_serie: string | null; lote: string | null }[];
 };
 export function pendenciasConformidade(d: DadosConformidade): string[] {
@@ -179,6 +181,8 @@ export function pendenciasConformidade(d: DadosConformidade): string[] {
     const f = d.fiscal.find((x) => x.orcamento_id === o.id);
     if (!f || !(f.nf_numero ?? "").trim() || !f.nf_emissao || f.nf_valor == null) p.push(`nota fiscal de ${o.fornecedor}`);
     if (!f || !(f.pagamento_condicao ?? "").trim() || !f.pagamento_vencimento) p.push(`condição e vencimento do pagamento de ${o.fornecedor}`);
+    const custo = o.oc && f ? pendenciaCusto(o.fornecedor, o.oc, f) : null;
+    if (custo) p.push(custo);
   }
   const semSerie = d.pecas.filter((x) => !(x.numero_serie ?? "").trim() && !(x.lote ?? "").trim());
   if (semSerie.length) p.push(`nº de série ou lote em ${semSerie.length} peça(s)`);
