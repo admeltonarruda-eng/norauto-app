@@ -43,3 +43,103 @@ export function conferirNf(nf: NfLida, tipo: TipoNf, oc: OcRef, tolerancia = 0.0
   if (!nf.emissao) out.push({ nivel: "alerta", texto: "Data de emissão não encontrada." });
   return out;
 }
+
+// ---------- Lançamento automático, custo final e aprendizado por fornecedor ----------
+export type NotaFiscalSalva = {
+  nf_numero: string | null; nf_valor: number | null; nf_tipo?: string | null;
+  nf2_numero?: string | null; nf2_valor?: number | null; nf2_tipo?: string | null; custo_justificativa?: string | null;
+};
+export type PadraoNf = "produto" | "servico" | "unica_produto" | "unica_servico" | "separada";
+export type PerfilFornecedor = {
+  cnpj: string | null; nf_padrao: PadraoNf | null; pagamento_condicao: string | null;
+  garantia_pecas_dias: number | null; garantia_servicos_dias: number | null; garantia_km: number | null; nf_lidas: number; nf_conferidas: number;
+};
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const temNf = (f: NotaFiscalSalva | null | undefined) => !!f && (f.nf_numero ?? "").trim() !== "" && f.nf_valor != null;
+
+/**
+ * Onde gravar a nota lida: 1 = nota principal (substitui), 2 = nota complementar.
+ * Vai para a 2 só quando já há uma nota de outro tipo que não cobre sozinha o total da OC (produto + serviço separados).
+ */
+export function vagaDaNota(f: NotaFiscalSalva | null | undefined, tipo: TipoNf, oc: OcRef, tolerancia = 0.011): 1 | 2 {
+  if (!temNf(f)) return 1;
+  if (f!.nf_tipo && f!.nf_tipo === tipo) return 1;
+  if (Math.abs((f!.nf_valor ?? 0) - oc.valor_total) <= tolerancia) return 1;
+  return 2;
+}
+
+/** Soma das notas do fornecedor (principal + complementar). */
+export const totalNotas = (f: NotaFiscalSalva | null | undefined) => (f?.nf_valor == null ? null : r2(Number(f.nf_valor) + Number(f.nf2_valor ?? 0)));
+
+export type StatusCusto = "sem_nf" | "confere" | "justificado" | "divergente";
+/** Custo de um fornecedor: notas × valor da OC. Diferença só passa com justificativa (10+ letras) — igual ao banco na conclusão. */
+export function custoFornecedor(oc: OcRef, f: NotaFiscalSalva | null | undefined, tolerancia = 0.011) {
+  const nf = temNf(f) ? totalNotas(f) : null;
+  const diferenca = nf == null ? null : r2(nf - oc.valor_total);
+  const status: StatusCusto = nf == null ? "sem_nf" : Math.abs(diferenca!) <= tolerancia ? "confere"
+    : (f?.custo_justificativa ?? "").trim().length >= 10 ? "justificado" : "divergente";
+  return { oc: r2(oc.valor_total), nf, diferenca, status };
+}
+
+/** Custo final da O.S.: validado quando todos os fornecedores têm nota e o valor confere (ou a diferença foi justificada). */
+export function custoFinalOs(linhas: { fornecedor: string; oc: OcRef; fiscal: NotaFiscalSalva | null | undefined }[]) {
+  const porFornecedor = linhas.map((l) => ({ fornecedor: l.fornecedor, ...custoFornecedor(l.oc, l.fiscal) }));
+  const totalOc = r2(porFornecedor.reduce((s, x) => s + x.oc, 0));
+  const totalNf = r2(porFornecedor.reduce((s, x) => s + (x.nf ?? 0), 0));
+  const semNf = porFornecedor.filter((x) => x.status === "sem_nf").length;
+  const divergentes = porFornecedor.filter((x) => x.status === "divergente").length;
+  return { porFornecedor, totalOc, totalNf, diferenca: r2(totalNf - totalOc), semNf, divergentes, validado: porFornecedor.length > 0 && semNf === 0 && divergentes === 0 };
+}
+
+/** Texto de pendência (o mesmo do banco ao concluir). */
+export function pendenciaCusto(fornecedor: string, oc: OcRef, f: NotaFiscalSalva | null | undefined): string | null {
+  const c = custoFornecedor(oc, f);
+  if (c.status !== "divergente") return null;
+  const v = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `custo final de ${fornecedor} (NF R$ ${v(c.nf!)} × OC R$ ${v(c.oc)} — justifique a diferença)`;
+}
+
+/** Como o fornecedor emitiu as notas desta OC — vira o padrão aprendido para as próximas. */
+export function padraoEmissao(f: NotaFiscalSalva | null | undefined, oc: OcRef): PadraoNf | null {
+  if (!temNf(f)) return null;
+  if (f!.nf2_valor != null && (f!.nf2_numero ?? "").trim()) return "separada";
+  const tipo = (f!.nf_tipo as TipoNf | null) ?? null;
+  if (!tipo) return null;
+  const mista = oc.valor_pecas > 0 && oc.valor_servicos > 0;
+  if (mista && Math.abs((f!.nf_valor ?? 0) - oc.valor_total) <= 0.011) return tipo === "servico" ? "unica_servico" : "unica_produto";
+  return tipo;
+}
+
+/** Tipo de nota sugerido para o próximo anexo, pelo que já foi lançado nesta OC ou pelo hábito do fornecedor. */
+export function tipoSugerido(perfil: Pick<PerfilFornecedor, "nf_padrao"> | null | undefined, f: NotaFiscalSalva | null | undefined, oc: OcRef): TipoNf {
+  if (temNf(f) && f!.nf_tipo && Math.abs((f!.nf_valor ?? 0) - oc.valor_total) > 0.011) return f!.nf_tipo === "produto" ? "servico" : "produto";
+  const p = perfil?.nf_padrao;
+  if (p === "servico" || p === "unica_servico") return "servico";
+  if (p === "produto" || p === "unica_produto" || p === "separada") return "produto";
+  return oc.valor_pecas > 0 ? "produto" : "servico";
+}
+
+const PALAVRAS_VAZIAS = new Set(["ltda", "me", "epp", "eireli", "sa", "s/a", "de", "da", "do", "das", "dos", "e", "comercio", "servicos", "servico", "industria", "cia"]);
+const tokens = (s: string | null | undefined) =>
+  (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((t) => t.length >= 3 && !PALAVRAS_VAZIAS.has(t));
+/** Mesmo fornecedor? (alguma palavra significativa em comum no nome) — só então o CNPJ lido é aprendido. */
+export function mesmoFornecedor(a: string | null | undefined, b: string | null | undefined) {
+  const ta = new Set(tokens(a));
+  return tokens(b).some((t) => ta.has(t));
+}
+
+/** CNPJ que vale para conferir: o da OC; sem ele, o aprendido do fornecedor. */
+export const cnpjReferencia = (ocCnpj: string | null | undefined, perfil: Pick<PerfilFornecedor, "cnpj"> | null | undefined) => (ocCnpj ?? "").trim() || perfil?.cnpj || null;
+
+/** Dica para a leitura da IA com o que já se sabe do fornecedor. */
+export function dicaLeitura(fornecedor: string, perfil: PerfilFornecedor | null | undefined, oc: OcRef): string {
+  const brl2 = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const partes = [`Fornecedor da ordem de compra: ${fornecedor}. Valor da OC: ${brl2(oc.valor_total)} (peças ${brl2(oc.valor_pecas)}, serviços ${brl2(oc.valor_servicos)}).`];
+  if (perfil?.cnpj) partes.push(`CNPJ já conhecido deste fornecedor: ${perfil.cnpj}.`);
+  if (perfil?.nf_padrao) partes.push(`Hábito aprendido: ${PADRAO_LABEL[perfil.nf_padrao]}.`);
+  return partes.join(" ");
+}
+export const PADRAO_LABEL: Record<PadraoNf, string> = {
+  produto: "emite só NF de produto", servico: "emite só nota de serviço", unica_produto: "emite uma NF de produto com o valor total",
+  unica_servico: "emite uma nota de serviço única com o valor total", separada: "emite NF de produto e nota de serviço separadas",
+};
