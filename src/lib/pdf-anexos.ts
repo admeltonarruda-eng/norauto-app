@@ -65,3 +65,92 @@ export async function anexarPdfs(
   const bytes = await final.save();
   return { blob: new Blob([bytes as BlobPart], { type: "application/pdf" }), falhas, anexados: carregados.length };
 }
+
+// ───────── Anexos sem página de índice (O.S.): cada anexo é carregado uma vez, sem páginas em branco nem arquivos repetidos,
+// e a referência de página fica no próprio relatório (ex.: "anexo p. 8") e no rodapé carimbado em cada página anexada.
+type PdfLib = typeof import("pdf-lib");
+export type AnexoPdf = { chave: string; nome: string; dados: ArrayBuffer };
+export type AnexoPronto = { chave: string; nome: string; doc: import("pdf-lib").PDFDocument; paginas: number[] };
+
+async function inflar(bytes: Uint8Array): Promise<string> {
+  const s = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate"));
+  return new TextDecoder("latin1").decode(await new Response(s).arrayBuffer());
+}
+
+/** Página sem nada desenhado: sem imagens/formulários e sem operadores de texto, imagem ou pintura de traço/área. */
+async function paginaEmBranco(lib: PdfLib, pg: import("pdf-lib").PDFPage): Promise<boolean> {
+  const { PDFName, PDFDict, PDFArray, PDFRawStream } = lib;
+  const xo = pg.node.Resources()?.lookup(PDFName.of("XObject"));
+  if (xo instanceof PDFDict && xo.keys().length) return false;
+  const c = pg.node.Contents();
+  const streams = c instanceof PDFArray ? c.asArray().map((r) => pg.doc.context.lookup(r)) : c ? [c] : [];
+  let texto = "";
+  for (const st of streams) {
+    if (!(st instanceof PDFRawStream)) return false;
+    const filtro = st.dict.lookup(PDFName.of("Filter"));
+    const nome = filtro instanceof PDFArray ? (filtro.size() === 1 ? String(filtro.get(0)) : "multi") : filtro ? String(filtro) : "";
+    try {
+      if (!nome) texto += new TextDecoder("latin1").decode(st.getContents());
+      else if (nome === "/FlateDecode") texto += await inflar(st.getContents());
+      else return false;
+    } catch { return false; }
+  }
+  return !/(^|\s)(Tj|TJ|'|"|Do|sh|BI|f\*?|F|S|s|B\*?|b\*?)(?=\s|$)/.test(texto);
+}
+
+const hashDe = async (dados: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", dados))).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+/** Carrega os anexos uma vez, descarta arquivos idênticos e páginas em branco. */
+export async function prepararAnexos(anexos: AnexoPdf[]) {
+  const lib = await import("pdf-lib");
+  const prontos: AnexoPronto[] = [];
+  const falhas: string[] = [], repetidos: string[] = [];
+  const vistos = new Map<string, string>();
+  /** Chave de um arquivo repetido → chave do anexo idêntico que ficou (aponta para as mesmas páginas). */
+  const alias: Record<string, string> = {};
+  let brancas = 0;
+  for (const a of anexos) {
+    try {
+      const h = await hashDe(a.dados);
+      if (vistos.has(h)) { repetidos.push(a.nome); alias[a.chave] = vistos.get(h)!; continue; }
+      const doc = await lib.PDFDocument.load(a.dados, { ignoreEncryption: true });
+      const paginas: number[] = [];
+      for (const [i, pg] of doc.getPages().entries()) (await paginaEmBranco(lib, pg)) ? brancas++ : paginas.push(i);
+      if (!paginas.length) { brancas -= doc.getPageCount(); falhas.push(`${a.nome} (arquivo sem conteúdo)`); continue; }
+      vistos.set(h, a.chave);
+      prontos.push({ chave: a.chave, nome: a.nome, doc, paginas });
+    } catch { falhas.push(a.nome); }
+  }
+  return { prontos, falhas, repetidos, brancas, alias };
+}
+
+/** Página inicial de cada anexo no PDF final, dado o nº de páginas do relatório. */
+export function paginasDosAnexos(paginasRelatorio: number, prontos: Pick<AnexoPronto, "chave" | "paginas">[], alias: Record<string, string> = {}) {
+  const ini: Record<string, number> = {};
+  let p = paginasRelatorio + 1;
+  for (const a of prontos) { ini[a.chave] = p; p += a.paginas.length; }
+  for (const [k, v] of Object.entries(alias)) if (ini[v] != null) ini[k] = ini[v];
+  return { inicio: ini, total: p - 1 };
+}
+
+/** Junta relatório + anexos (sem índice) e carimba um rodapé discreto em cada página anexada. */
+export async function juntarAnexos(relatorio: Blob, prontos: AnexoPronto[], rodape: (a: { nome: string; pagina: number; total: number }) => string): Promise<Blob> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const final = await PDFDocument.load(await relatorio.arrayBuffer());
+  const fonte = await final.embedFont(StandardFonts.Helvetica);
+  const total = final.getPageCount() + prontos.reduce((s, a) => s + a.paginas.length, 0);
+  for (const a of prontos) {
+    for (const pg of await final.copyPages(a.doc, a.paginas)) {
+      final.addPage(pg);
+      const t = rodape({ nome: a.nome, pagina: final.getPageCount(), total });
+      const txt = t.length > 120 ? `${t.slice(0, 119)}…` : t;
+      if (pg.getRotation().angle % 360 !== 0) continue; // página girada: não carimba para não sobrepor o conteúdo
+      const cb = pg.getCropBox();
+      const w = fonte.widthOfTextAtSize(txt, 6.5);
+      const x = cb.x + (cb.width - w) / 2;
+      pg.drawRectangle({ x: x - 4, y: cb.y + 4, width: w + 8, height: 10, color: rgb(1, 1, 1), opacity: 0.85 });
+      pg.drawText(txt, { x, y: cb.y + 7, size: 6.5, font: fonte, color: rgb(0.45, 0.45, 0.5) });
+    }
+  }
+  return new Blob([(await final.save()) as BlobPart], { type: "application/pdf" });
+}

@@ -17,7 +17,7 @@ import { useFilial } from "@/hooks/use-filial";
 import { cn } from "@/lib/utils";
 import { normChassi, normRenavam } from "@/lib/relatorio-locacao";
 import { normTag, rotuloVeiculo, tagsRepetidas, TAG_MAX } from "@/lib/tag-cliente";
-import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, PRIORIDADE_LABEL, SITUACAO_LABEL, intervaloLabel, itensNovaPreventiva, textoNorauto, type Agendamento, type ItemCopia, type Plano, type PreventivaAgendada, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
+import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, GRUPO_CURTO, PRIORIDADE_LABEL, SITUACAO_LABEL, grupoVeiculo, intervaloLabel, planoServeAoModelo, itensNovaPreventiva, textoNorauto, type Agendamento, type ItemCopia, type Plano, type PreventivaAgendada, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
 
 export const PODE_VER = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
 
@@ -349,7 +349,9 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
         <div className="space-y-3">
           {tipo === "preventiva" ? (
             <div className="space-y-2">
-              {planos.filter((p) => p.ativo).map((p) => (
+              {/* Só os planos do tipo/modelo deste veículo (ex.: Hilux não recebe planos de micro-ônibus ou IVECO). */}
+              <p className="text-xs text-muted-foreground">Planos para {GRUPO_CURTO[grupoVeiculo(veiculo)].toLowerCase()}{veiculo.modelo ? ` · ${veiculo.modelo}` : ""}{(() => { const n = planos.filter((p) => p.ativo && !planoServeAoModelo(p, veiculo)).length; return n ? ` (${n} de outros tipos/modelos ocultos)` : ""; })()}</p>
+              {planos.filter((p) => p.ativo && (planoServeAoModelo(p, veiculo) || sel.includes(p.codigo))).map((p) => (
                 <label key={p.codigo} className="flex items-center gap-2 text-sm">
                   <Checkbox checked={sel.includes(p.codigo)} onCheckedChange={(v) => setSel(v ? [...sel, p.codigo] : sel.filter((c) => c !== p.codigo))} />
                   <span className="font-semibold">{p.codigo}</span> {p.nome}

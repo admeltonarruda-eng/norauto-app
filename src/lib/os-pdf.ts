@@ -1,5 +1,7 @@
 // PDF da O.S. completa (gerado no navegador): dados da O.S., checklist, mapa de cotação, ordem de compra
-// (peças e serviços), fotos de antes e depois e assinaturas. Orçamentos em PDF entram como anexo depois (pdf-anexos).
+// (peças e serviços), fotos de antes e depois e assinaturas. Orçamentos/documentos em PDF entram depois como anexo
+// (pdf-anexos), sem página de índice: a página de cada anexo aparece onde ele é citado ("anexo p. 8").
+// Cada informação sai uma vez só: dados gerais em "Dados da O.S.", fornecedor/CNPJ/total na ordem de compra, situação no topo.
 import { rotuloPapel, type PapelAssinatura } from "@/lib/os-assinatura";
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem, type ItemOrcamento } from "./os-compra";
 import { SITUACAO_LABEL, agendamentoLabel, fmtData, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs, CAUSAS_CORRETIVA } from "./manutencao";
@@ -44,7 +46,7 @@ export type DadosPdfOs = {
   /** Histórico da cotação (lançamentos, aprovações completas/parciais, retiradas, ajustes). */
   historico?: { created_at: string; usuario_nome: string | null; acao: string; aprovacao: string | null; fornecedor: string; qtd_itens: number | null; qtd_itens_orcamento: number | null; total: number | null; oc_numero: string | null; justificativa: string | null }[];
   fotos: { momento: "antes" | "depois"; compra_item_id: string | null; legenda: string | null; img: ImagemPdf | null }[];
-  orcamentosImagens: { nome: string; img: ImagemPdf }[];
+  orcamentosImagens: { chave?: string; nome: string; img: ImagemPdf }[];
   rotulos: { tipo: string; status: string; causa?: string | null; prioridade?: string | null };
   /** Assinaturas eletrônicas feitas pelo link (mecânico executor e responsável Norauto). */
   assinaturas?: { papel: PapelAssinatura; nome: string; documento: string | null; assinado_em: string; png: string | null; codigo: string; ip: string | null }[];
@@ -53,18 +55,21 @@ export type DadosPdfOs = {
   /** Corretiva: sinistro e documentos, checklist de entrada/saída e relatório técnico de avarias. */
   corretiva?: {
     sinistro: { bo: string | null; data: string | null; local: string | null; condutor: string | null; terceiros: boolean; seguradora: string | null; numero: string | null; relato: string | null } | null;
-    documentos: { tipo: string; nome: string | null; created_at: string }[];
+    documentos: { id?: string; tipo: string; nome: string | null; created_at: string }[];
     entrada: (ChecklistES & { observacoes?: string | null }) | null;
     saida: (ChecklistES & { observacoes?: string | null }) | null;
     laudos: LaudoItem[];
   } | null;
+  /** Página inicial de cada anexo no PDF final (chave = id do orçamento, `doc:<id do documento>`; NF do fornecedor = `doc:nf:<orcamento_id>`/`doc:nf2:<orcamento_id>`) e total de páginas. */
+  anexos?: { inicio: Record<string, number>; total: number };
   /** "laudo" = Relatório técnico de avarias (sem cotação/OC; peça a peça com justificativa e fotos). */
   modo?: "os" | "laudo";
   /** Atestado de freio, rodas e direção (null = obrigatório e ainda não preenchido; ausente = não se aplica). */
   atestado?: Atestado | null;
   /** Documentos enviados como foto (B.O., CNH…): uma página por imagem no final. */
-  documentosImagens?: { nome: string; img: ImagemPdf }[];
+  documentosImagens?: { chave?: string; nome: string; img: ImagemPdf }[];
 };
+export type ResultadoPdfOs = { blob: Blob; paginas: number; paginasImagens: Record<string, number> };
 
 const NAVY: [number, number, number] = [37, 38, 122];
 const brl = (v: number | null | undefined) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -88,7 +93,7 @@ export async function imagemParaPdf(blob: Blob, max = 1200): Promise<ImagemPdf> 
 export const statusAprov = (o: { itens: ItemOrcamento[]; itens_aprovados?: number[] | null }) =>
   aprovacaoDe(o, o.itens_aprovados ?? []) === "completo" ? "Aprovado completo" : `Aprovado parcial (${o.itens_aprovados?.length ?? 0} de ${o.itens.length} itens)`;
 
-export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
+export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
   const faixa = await logos.prepararFaixaLogos(d.contrato ? { contractId: d.contrato.id, cnpj: d.contrato.cnpj, nome: d.contrato.contratada } : null);
   const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -133,6 +138,8 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     y += 4;
   };
 
+  const paginasImagens: Record<string, number> = {};
+  const pagAnexo = (chave: string | undefined) => { const p = chave ? d.anexos?.inicio[chave] : undefined; return p ? `anexo p. ${p}` : ""; };
   let nSec = 0;
   const sec = () => ++nSec;
   const laudo = d.modo === "laudo";
@@ -154,14 +161,16 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   doc.text(sub, W / 2, y, { align: "center" }); y += 22;
 
   titulo(`${sec()}. Dados da O.S.`); y += 8;
+  // Placa/TAG/modelo já estão no subtítulo e na identificação do ativo; fornecedor, CNPJ e OC na ordem de compra.
+  const temAprovado = d.orcamentos.some((o) => o.escolhido);
+  const assinMecNome = d.assinaturas?.find((a) => a.papel === "mecanico")?.nome;
   campos([
-    ["Abertura", dataBr(d.os.aberta_em)], ["Agendada para", dataBr(d.os.data_agendada)], ["Conclusão", d.os.concluida_em ? dataBr(d.os.concluida_em) : d.situacao ?? "Pendente"],
-    ["Km abertura", km(d.os.km_abertura)], ["Km encerramento", km(d.os.km_fechamento)], ["Ordem de compra", d.os.oc_numero ?? "Não emitida"],
-    ["TAG do cliente", d.veiculo?.tag || "—"],
-    ["Contrato", d.contrato ? `${d.contrato.contratada ?? ""} · ${d.contrato.numero_contrato ?? ""}` : "Sem contrato"],
-    (d.orcamentos.filter((o) => o.escolhido).length > 1
-      ? ["Fornecedores", d.orcamentos.filter((o) => o.escolhido).map((o) => o.fornecedor).join(" / ")]
-      : ["Fornecedor", `${d.os.fornecedor ?? d.orcamentos.find((o) => o.escolhido)?.fornecedor ?? "—"}${d.os.fornecedor_telefone ? ` · ${d.os.fornecedor_telefone}` : ""}`]) as [string, string],
+    ["Abertura", dataBr(d.os.aberta_em)], ["Agendada para", dataBr(d.os.data_agendada)],
+    ["Situação", d.os.concluida_em ? `Concluída em ${dataBr(d.os.concluida_em)}` : d.situacao ?? d.rotulos.status],
+    ["Km abertura / encerramento", `${km(d.os.km_abertura)} / ${km(d.os.km_fechamento)}`],
+    ["Mecânico executor", d.os.mecanico || assinMecNome || "Não informado"], ["Líder de oficina", d.os.lider || "Não informado"],
+    ...(d.identificacao?.length ? [] : [["Contrato", d.contrato ? `${d.contrato.contratada ?? ""} · ${d.contrato.numero_contrato ?? ""}` : "Sem contrato"]] as [string, string][]),
+    ...(temAprovado || laudo ? [] : [["Fornecedor", `${d.os.fornecedor ?? "—"}${d.os.fornecedor_telefone ? ` · ${d.os.fornecedor_telefone}` : ""}`]] as [string, string][]),
     ...(d.os.tipo === "corretiva" ? [["Causa", d.rotulos.causa ?? "—"], ["Prioridade", d.rotulos.prioridade ?? "—"]] as [string, string][] : []),
   ], 2);
   if (d.os.descricao) paragrafo(`${d.os.tipo === "corretiva" ? "Problema relatado" : "Observação"}: ${d.os.descricao}`);
@@ -175,7 +184,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     titulo(`${sec()}. Responsabilidade contratual`); y += 8;
     campos([["Natureza da despesa", r.natureza ?? "Não informada"], ["Quem paga", r.pagador ?? "Não informado"],
       ["Local de execução", r.local ?? "Não informado"], ["Autorização do locador", r.autorizacao ?? (r.local ? "Não exigida" : "—")],
-      ["Limite de alçada", r.limite ? brl(r.limite) : "Sem limite"], ["Total aprovado", `${brl(r.total)}${r.limite && r.total > r.limite ? ` — acima da alçada, aprovado por ${r.alcadaPor ?? "PENDENTE"}` : ""}`]], 2);
+      ["Limite de alçada", r.limite ? `${brl(r.limite)}${r.total > r.limite ? ` — total ${brl(r.total)} acima, aprovado por ${r.alcadaPor ?? "PENDENTE"}` : " — dentro da alçada"}` : "Sem limite"]], 2);
     paragrafo(`Base contratual: ${r.base ?? "não informada"}`, 8);
   }
 
@@ -188,13 +197,15 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
         ["Seguradora", si.seguradora ?? "—"], ["Nº do sinistro", si.numero ?? "—"], ["Terceiro envolvido", si.terceiros ? "Sim" : "Não"]], 2);
       if (si.relato) paragrafo(`Relato: ${si.relato}`);
     }
-    if (cor.documentos.length) tabela(["Documento", "Arquivo", "Anexado em"], cor.documentos.map((x) => [rotuloDocumento(x.tipo), x.nome ?? "—", dh(x.created_at)]), { larguras: { 0: 170, 2: 90 } });
+    if (cor.documentos.length) tabela(["Documento", "Arquivo", "Anexado em", "No PDF"], cor.documentos.map((x) => [rotuloDocumento(x.tipo), x.nome ?? "—", dh(x.created_at), pagAnexo(x.id && `doc:${x.id}`) || "—"]), { larguras: { 0: 150, 2: 80, 3: 56 } });
     const falta = documentosFaltando(!!cor.sinistro, cor.documentos);
     if (falta.length) paragrafo(`Documentos obrigatórios não anexados: ${falta.map((x) => x.rotulo).join(", ")}.`, 8);
   }
 
+  let secChecklist = 0;
   if (d.checklist.length) {
-    titulo(`${sec()}. ${d.os.tipo === "corretiva" ? "Serviços executados" : "Checklist da preventiva"}`);
+    secChecklist = sec();
+    titulo(`${secChecklist}. ${d.os.tipo === "corretiva" ? "Serviços executados" : "Checklist da preventiva"}`);
     tabela(["Plano", "Item", "Descrição", "Resultado", "Medição / evidência"], d.checklist.map((i) => [i.plano_codigo ?? "Corretiva", i.codigo ?? "", i.descricao, i.resultado ?? "Pendente", i.medicao ?? "—"]), { larguras: { 0: 54, 1: 30, 3: 70, 4: 150 } });
   }
 
@@ -209,17 +220,16 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
       d.orcamentos.map((o) => [o.fornecedor, [o.cnpj, o.telefone].filter(Boolean).join(" · ") || "—", `${o.numero ?? "—"} · ${dataBr(o.data_orcamento)}`,
         o.prazo_dias != null ? `${o.prazo_dias} dia(s)` : "—", brl(o.valor_pecas), brl(o.valor_servicos),
         o.valor_desconto ? `- ${brl(o.valor_desconto)}` : "—", o.valor_frete ? brl(o.valor_frete) : "—", brl(o.valor_total),
-        [o.escolhido ? statusAprov(o) : "", menor?.id === o.id ? "Menor valor" : ""].filter(Boolean).join(" · ")]),
+        [o.escolhido ? statusAprov(o) : "", menor?.id === o.id ? "Menor valor" : "", o.reuso_origem_numero != null ? `Reuso O.S. ${o.reuso_origem_numero}` : "", pagAnexo(o.id)].filter(Boolean).join(" · ")]),
       { direita: [4, 5, 6, 7, 8] });
     for (const o of d.orcamentos.filter((x) => x.reuso_origem_numero != null))
       paragrafo(`Orçamento de ${o.fornecedor} reaproveitado da O.S. nº ${o.reuso_origem_numero} (mesmo modelo e plano, aprovado em ${o.reuso_base_em ? new Date(o.reuso_base_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—"}; regra de reuso em 30 dias). Itens, valores e fotos das peças vieram dessa O.S. e estão marcados como reuso; o mapa de cotação completo está na O.S. de origem.`, 7.5);
-    const aprov = d.orcamentos.filter((o) => o.escolhido);
-    if (aprov.length) {
+    // Fornecedor e status já estão na tabela; aqui só a comparação com o menor orçamento (o total detalhado fica na ordem de compra).
+    if (d.orcamentos.some((o) => o.escolhido) && menor && !menor.escolhido) {
       const g = gruposOrdemCompra(d.itens, d.orcamentos);
       const totalAprov = g.grupos.filter((x) => x.orc).reduce((s2, x) => s2 + x.total, 0);
-      const dif = menor ? totalAprov - Number(menor.valor_total) : 0;
-      paragrafo(`Compra aprovada com ${aprov.length} fornecedor${aprov.length > 1 ? "es" : ""}: ${aprov.map((o) => `${o.fornecedor} — ${statusAprov(o).toLowerCase()}`).join("; ")}. `
-        + `Total aprovado ${brl(totalAprov)}${menor ? ` — ${dif > 0.009 ? `${brl(dif)} acima` : dif < -0.009 ? `${brl(-dif)} abaixo` : "igual"} do menor orçamento (${menor.fornecedor}, ${brl(menor.valor_total)})` : ""}.`);
+      const dif = totalAprov - Number(menor.valor_total);
+      paragrafo(`Total aprovado ${brl(totalAprov)}: ${dif > 0.009 ? `${brl(dif)} acima` : dif < -0.009 ? `${brl(-dif)} abaixo` : "igual"} do menor orçamento (${menor.fornecedor}, ${brl(menor.valor_total)}).`);
     }
     if (d.os.orcamento_justificativa) paragrafo(`Justificativa da escolha: ${d.os.orcamento_justificativa}`);
   } else { y += 8; paragrafo("Nenhum orçamento anexado."); }
@@ -239,7 +249,8 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
       if (o || g.grupos.length > 1) {
         garantir(70);
         doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(20);
-        doc.text(o ? `${o.oc_numero ?? ""} — ${o.fornecedor}${o.cnpj ? ` · CNPJ ${o.cnpj}` : ""} · ${statusAprov(o)}` : "Itens incluídos à mão (sem fornecedor)", M, y); y += 2;
+        const tel = o ? o.telefone ?? (g.grupos.length === 1 ? d.os.fornecedor_telefone : null) : null;
+        doc.text(o ? `${g.grupos.length > 1 && o.oc_numero ? `${o.oc_numero} — ` : ""}${o.fornecedor}${o.cnpj ? ` · CNPJ ${o.cnpj}` : ""}${tel ? ` · ${tel}` : ""} · ${statusAprov(o)}` : "Itens incluídos à mão (sem fornecedor)", M, y); y += 2;
       }
       tabela(["Tipo", "Código", "Descrição", "Qtd", "Un", "Valor unit.", "Total"], [...gr.itens.map(linha),
         ...(gr.pecas > 0 ? [["", "", "Subtotal de peças", "", "", "", brl(gr.pecas)]] : []),
@@ -249,13 +260,14 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
         ["", "", o ? `Total ${o.oc_numero ?? "da ordem de compra"}` : "Total", "", "", "", brl(gr.total)]],
         { direita: [3, 5, 6], negritoUltima: true, larguras: { 0: 44, 1: 54, 3: 36, 4: 28, 5: 64, 6: 70 } });
     }
-    garantir(40);
-    if (g.grupos.length > 1) {
+    // Com uma OC só, o "Total OC-n" da tabela já é o total: não repete a linha de total geral.
+    if (g.grupos.filter((x) => x.itens.length || x.orc).length > 1) {
+      garantir(40);
       doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(40);
       doc.text(`Peças e serviços: ${brl(g.totais.bruto)}${g.totais.desconto > 0 ? ` · Descontos: - ${brl(g.totais.desconto)}` : ""}${g.totais.frete > 0 ? ` · Fretes: ${brl(g.totais.frete)}` : ""}`, W - M, y, { align: "right" }); y += 13;
-    }
-    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...NAVY);
-    doc.text(`Total ${g.grupos.length > 1 ? "geral das ordens de compra" : "da ordem de compra"}: ${brl(g.totais.total)}`, W - M, y, { align: "right" }); y += 20;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...NAVY);
+      doc.text(`Total geral das ordens de compra: ${brl(g.totais.total)}`, W - M, y, { align: "right" }); y += 20;
+    } else y += 4;
   } else paragrafo("Sem peças ou serviços lançados.");
 
   // Nota fiscal, pagamento e garantia por fornecedor aprovado
@@ -268,7 +280,8 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
       const gar = [dias(o.garantia_pecas_dias) && `peças ${dias(o.garantia_pecas_dias)}`, dias(o.garantia_servicos_dias) && `serviços ${dias(o.garantia_servicos_dias)}`, o.garantia_km ? `${o.garantia_km.toLocaleString("pt-BR")} km` : null, o.garantia_obs].filter(Boolean).join(" · ");
       const n2 = f?.nf2_numero ? ` + ${f.nf2_numero}${f.nf2_serie ? ` / ${f.nf2_serie}` : ""}` : "";
       const v = f?.nf_valor != null ? (f.nf2_valor != null ? `${brl(f.nf_valor)} + ${brl(f.nf2_valor)}` : brl(f.nf_valor)) : "—";
-      return [`${o.oc_numero ?? ""} ${o.fornecedor}`, f?.nf_numero ? `${f.nf_numero}${f.nf_serie ? ` / ${f.nf_serie}` : ""}${n2}` : "NÃO INFORMADA", `${dataBr(f?.nf_emissao)}${f?.nf2_emissao && f.nf2_emissao !== f.nf_emissao ? ` · ${dataBr(f.nf2_emissao)}` : ""}`, v,
+      const pags = [pagAnexo(`doc:nf:${o.id}`), pagAnexo(`doc:nf2:${o.id}`)].filter(Boolean).join(", ");
+      return [`${o.oc_numero ?? ""} ${o.fornecedor}`, f?.nf_numero ? `${f.nf_numero}${f.nf_serie ? ` / ${f.nf_serie}` : ""}${n2}${pags ? `\n(${pags})` : ""}` : "NÃO INFORMADA", `${dataBr(f?.nf_emissao)}${f?.nf2_emissao && f.nf2_emissao !== f.nf_emissao ? ` · ${dataBr(f.nf2_emissao)}` : ""}`, v,
         `${f?.pagamento_condicao ?? "—"}${f?.pagamento_vencimento ? ` · venc. ${dataBr(f.pagamento_vencimento)}` : ""}`,
         f?.pagamento_data ? `Pago em ${dataBr(f.pagamento_data)}${f.pagamento_valor != null ? ` (${brl(f.pagamento_valor)})` : ""}` : "A pagar", gar || "NÃO DECLARADA"];
     }), { direita: [3], larguras: { 0: 96, 2: 50, 3: 58, 6: 96 } });
@@ -301,10 +314,11 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     const antes = fs.filter((f) => f.momento === "antes"), depois = fs.filter((f) => f.momento === "depois");
     const linhas = Math.max(antes.length, depois.length, 1);
     for (let i = 0; i < linhas; i++) {
-      garantir(ch + 30);
+      const legenda = !!(antes[i]?.legenda || depois[i]?.legenda);
+      garantir(ch + (legenda ? 40 : 30));
       desenhar(antes[i], M, "ANTES");
       desenhar(depois[i], M + cw + 12, "DEPOIS");
-      y += ch + 28;
+      y += ch + (legenda ? 38 : 28);
     }
   };
   const tituloGrupo = (t: string) => { garantir(ch + 50); doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(20); doc.text(t, M, y); y += 4; };
@@ -383,7 +397,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     const outros = d.proxima.linhas.filter((l) => !l.nestaOs);
     if (desta.length) {
       tabela(["Plano", "Intervalo", "Próxima por km", "Próxima por data", "Situação"],
-        desta.map((l) => [`${l.codigo} ${l.nome}${l.nestaOs ? " (nesta O.S.)" : ""}`, l.intervalo, km(l.proximoKm), fmtData(l.proximaData), SITUACAO_LABEL[l.situacao]]),
+        desta.map((l) => [`${l.codigo} ${l.nome}`, l.intervalo, km(l.proximoKm), fmtData(l.proximaData), SITUACAO_LABEL[l.situacao]]),
         { larguras: { 2: 70, 3: 70, 4: 56 } });
     } else y += 8;
     if (outros.length) {
@@ -393,7 +407,13 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     paragrafo(d.proxima.agendamentos.length
       ? `Próxima preventiva: ${d.proxima.agendamentos.map((a) => `${a.codigo} ${textoNorauto(a.nome)} — ${agendamentoLabel(a)}`).join("; ")}. Vale o que ocorrer primeiro: quilometragem ou data.`
       : "Os planos desta O.S. não se repetem (execução única).");
-    if (d.proxima.itens.length) {
+    // Itens da próxima = os mesmos do checklist: só cita a seção em vez de repetir a tabela inteira.
+    const chaveItem = (i: { plano_codigo: string | null; codigo: string | null; descricao: string }) => `${i.plano_codigo ?? ""}|${i.codigo ?? ""}|${textoNorauto(i.descricao).trim().toLowerCase()}`;
+    const doChecklist = new Set(d.checklist.map(chaveItem));
+    const iguais = d.proxima.itens.length === d.checklist.length && d.proxima.itens.every((i) => doChecklist.has(chaveItem(i)));
+    if (d.proxima.itens.length && iguais) {
+      paragrafo(`Itens da próxima preventiva: os mesmos ${d.proxima.itens.length} itens do checklist desta O.S. (seção ${secChecklist}).`, 8);
+    } else if (d.proxima.itens.length) {
       garantir(60);
       doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(20);
       doc.text(`Itens da próxima preventiva — os mesmos da O.S. nº ${d.os.numero} (${d.proxima.itens.length})`, M, y); y += 2;
@@ -421,10 +441,8 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   } else paragrafo("Parecer técnico de aceite ainda não registrado.");
 
   // Encerramento e assinaturas
-  const assinMecNome = d.assinaturas?.find((a) => a.papel === "mecanico")?.nome;
-  titulo(`${sec()}. ${laudo ? "Conclusão técnica e assinaturas" : "Encerramento"}`); y += 8;
-  campos([["Mecânico executor", d.os.mecanico || assinMecNome || "Não informado"], ["Líder de oficina", d.os.lider || "Não informado"], ["Km encerramento", km(d.os.km_fechamento)],
-    ["Situação", d.os.concluida_em ? `Concluída em ${dataBr(d.os.concluida_em)}` : d.situacao ?? d.rotulos.status]], 3);
+  // Mecânico, líder, km e situação já estão em "Dados da O.S.": aqui só as observações finais e as assinaturas.
+  titulo(`${sec()}. ${laudo ? "Conclusão técnica e assinaturas" : "Encerramento e assinaturas"}`); y += 8;
   if (d.os.observacoes) paragrafo(`Observações: ${d.os.observacoes}`);
   const assinMec = d.assinaturas?.find((a) => a.papel === "mecanico");
   const assinResp = d.assinaturas?.find((a) => a.papel === "responsavel");
@@ -468,6 +486,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   // Documentos enviados como foto (B.O., CNH, CRLV…): uma página por imagem.
   for (const o of d.documentosImagens ?? []) {
     novaPagina();
+    if (o.chave) paginasImagens[o.chave] = doc.getNumberOfPages();
     doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(...NAVY);
     doc.text(`Anexo — Documento: ${o.nome}`, M, y); y += 12;
     const s = Math.min((W - 2 * M) / o.img.w, (H - y - 40) / o.img.h);
@@ -477,16 +496,19 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   // Orçamentos enviados como foto: uma página por imagem (os PDFs entram depois como anexo).
   for (const o of laudo ? [] : d.orcamentosImagens) {
     novaPagina();
+    if (o.chave) paginasImagens[o.chave] = doc.getNumberOfPages();
     doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(...NAVY);
     doc.text(`Anexo — Orçamento: ${o.nome}`, M, y); y += 12;
     const s = Math.min((W - 2 * M) / o.img.w, (H - y - 40) / o.img.h);
     doc.addImage(o.img.dataUrl, "JPEG", M, y, o.img.w * s, o.img.h * s);
   }
 
-  const total = doc.getNumberOfPages();
-  for (let p = 1; p <= total; p++) {
+  // Numeração única do arquivo inteiro (relatório + anexos em PDF juntados depois).
+  const paginas = doc.getNumberOfPages();
+  const total = Math.max(paginas, d.anexos?.total ?? 0);
+  for (let p = 1; p <= paginas; p++) {
     doc.setPage(p); doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(140);
-    doc.text(`O.S. nº ${d.os.numero} · gerado em ${new Date().toLocaleString("pt-BR")} · página ${p} de ${total}`, W / 2, H - 18, { align: "center" });
+    doc.text(`O.S. nº ${d.os.numero} · gerado em ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · página ${p} de ${total}`, W / 2, H - 18, { align: "center" });
   }
-  return doc.output("blob");
+  return { blob: doc.output("blob"), paginas, paginasImagens };
 }

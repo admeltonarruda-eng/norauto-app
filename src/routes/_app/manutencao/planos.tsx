@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Printer } from "lucide-react";
+import { Pencil, Plus, Printer } from "lucide-react";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,13 +11,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { usePodeEditar } from "@/components/frota/shared";
-import { usePlanos } from "@/components/manutencao/shared";
-import { CONDICAO_LABEL, intervaloLabel, type Condicao } from "@/lib/manutencao";
+import { usePlanos, useVeiculos, type PlanoRow } from "@/components/manutencao/shared";
+import { CONDICAO_LABEL, GRUPO_LABEL, aplicacaoLabel, intervaloLabel, planosPorModelo, type Condicao, type GrupoVeiculo } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/_app/manutencao/planos")({
   component: Page,
@@ -38,6 +40,9 @@ function Page() {
   const podeEditar = usePodeEditar();
   const qc = useQueryClient();
   const [novo, setNovo] = useState(false);
+  const [editar, setEditar] = useState<PlanoRow | null>(null);
+  const veiculos = useVeiculos();
+  const porModelo = useMemo(() => planosPorModelo(planos.data ?? [], (veiculos.data ?? []).filter((v) => v.ativo)), [planos.data, veiculos.data]);
   const [soAtivos, setSoAtivos] = useState(false);
   const [soPlano, setSoPlano] = useState<string | null>(null);
   const imprimir = (id: string | null, ativos = false) => {
@@ -58,8 +63,8 @@ function Page() {
         subtitulo={`Emitido em ${new Date().toLocaleDateString("pt-BR")}${soAtivos ? " · somente planos ativos" : ""}`} />
       <Card className="p-4 text-sm text-muted-foreground print:border-0 print:p-0">
         Uso severo misto (plano geral Norauto): MA uma única vez aos 10.000 km no veículo 0 km; M1 a cada 25.000 km; M2 a cada 75.000 km,
-        executado na mesma visita do M1. Óleo de diferencial (OT): planos de 60.000 km e 20.000 km (micro-ônibus) cadastrados,
-        desativados até validar aplicação e intervalo no manual do fabricante. Os planos podem vencer por quilometragem,
+        executado na mesma visita do M1. Cada plano vale só para os tipos de veículo marcados nele (leves, vans, micro-ônibus,
+        ônibus, motos) e, quando indicado, para uma marca/modelo (ex.: IVECO); o tipo vem do modelo do veículo. Os planos podem vencer por quilometragem,
         por tempo (6 ou 12 meses) ou pelos dois — vale o que ocorrer primeiro. A lavagem completa (LAV) vence a cada 30 dias.
         Ao concluir uma O.S. preventiva, a próxima de cada plano é agendada automaticamente.
       </Card>
@@ -68,6 +73,25 @@ function Page() {
         <Button variant="outline" onClick={() => imprimir(null, true)}><Printer className="mr-1 h-4 w-4" />Imprimir ativos</Button>
         {podeEditar && <Button onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Novo plano</Button>}
       </div>
+      <Card className="p-4 print:hidden">
+        <h3 className="mb-1 font-semibold">Planos por modelo</h3>
+        <p className="mb-2 text-xs text-muted-foreground">Todo veículo do mesmo modelo recebe os mesmos planos. O tipo (leve, van, micro-ônibus, ônibus, moto) vem do modelo, mesmo quando o cadastro está com o tipo em branco ou diferente.</p>
+        <div className="max-h-96 overflow-auto">
+          <Table>
+            <TableHeader><TableRow><TableHead>Modelo</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Veículos</TableHead><TableHead>Planos ativos que se aplicam</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {porModelo.map((m) => (
+                <TableRow key={m.modelo}>
+                  <TableCell className="text-xs">{m.modelo}</TableCell>
+                  <TableCell className="text-xs">{GRUPO_LABEL[m.grupo]}{m.tiposCadastro.length > 1 ? <span className="block text-warning">cadastro: {m.tiposCadastro.join(" / ")}</span> : null}</TableCell>
+                  <TableCell className="text-right text-xs">{m.veiculos}</TableCell>
+                  <TableCell className="text-xs">{m.planos.join(", ") || "—"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
       <div className="grid gap-3 lg:grid-cols-2 print:block print:space-y-3">
         {(planos.data ?? []).map((p) => (
           <Card key={p.id} className={`p-4 space-y-2 print:break-inside-avoid print:shadow-none ${(soPlano && soPlano !== p.id) || (soAtivos && !p.ativo) ? "print:hidden" : ""}`}>
@@ -75,12 +99,13 @@ function Page() {
               <div>
                 <div className="font-bold">{p.codigo} — {p.nome}</div>
                 <div className="text-xs text-muted-foreground">
-                  {p.numero_plano ? `Plano ${p.numero_plano} · ` : ""}{intervaloLabel(p)} · {CONDICAO_LABEL[p.condicao]}
+                  {p.numero_plano ? `Plano ${p.numero_plano} · ` : ""}{intervaloLabel(p)} · {aplicacaoLabel(p)}{p.condicao !== "todos" ? ` · ${CONDICAO_LABEL[p.condicao]}` : ""}
                   {p.abre_junto_com ? ` · na mesma O.S. do ${p.abre_junto_com}` : ""}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {!p.ativo && <Badge variant="outline">Inativo</Badge>}
+                {podeEditar && <Button size="icon" variant="ghost" className="h-8 w-8 print:hidden" aria-label={`Tipos de veículo do plano ${p.codigo}`} onClick={() => setEditar(p)}><Pencil className="h-4 w-4" /></Button>}
                 <Button size="icon" variant="ghost" className="h-8 w-8 print:hidden" aria-label={`Imprimir plano ${p.codigo}`} onClick={() => imprimir(p.id)}><Printer className="h-4 w-4" /></Button>
                 {podeEditar && <Switch className="print:hidden" aria-label={`Ativar plano ${p.codigo}`} checked={p.ativo} onCheckedChange={(v) => toggle(p.id, v)} />}
               </div>
@@ -100,6 +125,7 @@ function Page() {
         ))}
       </div>
       <NovoPlano open={novo} onOpenChange={setNovo} />
+      <AplicacaoPlano plano={editar} onClose={() => setEditar(null)} />
     </div>
   );
 }
@@ -108,7 +134,7 @@ type TipoIntervalo = "km" | "tempo" | "ambos";
 
 function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
-  const [f, setF] = useState({ codigo: "", nome: "", numero: "", km: "", unica: false, condicao: "todos" as Condicao, junto: "", itens: "", tipo: "km" as TipoIntervalo, meses: "6", mesesOutro: "" });
+  const [f, setF] = useState({ codigo: "", nome: "", numero: "", km: "", unica: false, condicao: "todos" as Condicao, junto: "", itens: "", tipo: "km" as TipoIntervalo, meses: "6", mesesOutro: "", grupos: [] as GrupoVeiculo[], modelos: "" });
   const mesesNum = f.meses === "outro" || f.meses === "dias" ? Number(f.mesesOutro) : Number(f.meses);
   const emDias = f.meses === "dias";
   const salvar = async () => {
@@ -124,6 +150,7 @@ function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
       intervalo_meses: precisaTempo && !emDias ? mesesNum : null,
       intervalo_dias: precisaTempo && emDias ? mesesNum : null,
       unica_vez: f.unica, condicao: f.condicao, abre_junto_com: f.junto.trim().toUpperCase() || null, ordem: 100,
+      grupos: f.grupos.length ? f.grupos : null, modelos: listaModelos(f.modelos),
     }).select("id").single();
     if (error || !data) return toast.error(error?.message.includes("duplicate") ? "Já existe um plano com esse código." : error?.message);
     const itens = linhas.map((l, idx) => {
@@ -166,14 +193,59 @@ function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
               {(f.meses === "outro" || f.meses === "dias") && <Input className="mt-1" type="number" min={1} value={f.mesesOutro} onChange={(e) => setF({ ...f, mesesOutro: e.target.value })} placeholder={emDias ? "Dias" : "Meses"} />}
             </div>
           )}
-          <div><Label>Aplica a</Label>
+          <div><Label>Condição</Label>
             <Select value={f.condicao} onValueChange={(v) => setF({ ...f, condicao: v as Condicao })}><SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{Object.entries(CONDICAO_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>
+          <div className="col-span-2"><GruposCampo grupos={f.grupos} onChange={(g) => setF({ ...f, grupos: g })} modelos={f.modelos} onModelos={(m) => setF({ ...f, modelos: m })} /></div>
           <div><Label>Abrir junto com (código)</Label><Input value={f.junto} onChange={(e) => setF({ ...f, junto: e.target.value })} placeholder="M1" /></div>
           <label className="flex items-center gap-2 pt-6 text-sm"><Switch checked={f.unica} onCheckedChange={(v) => setF({ ...f, unica: v })} />Executa uma única vez</label>
           <div className="col-span-2"><Label>Itens</Label><Textarea rows={8} value={f.itens} onChange={(e) => setF({ ...f, itens: e.target.value })} /></div>
         </div>
         <DialogFooter><Button onClick={salvar}>Salvar plano</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const listaModelos = (t: string) => { const l = t.split(/[,;\n]/).map((x) => x.trim().toUpperCase()).filter(Boolean); return l.length ? l : null; };
+
+function GruposCampo({ grupos, onChange, modelos, onModelos }: { grupos: GrupoVeiculo[]; onChange: (g: GrupoVeiculo[]) => void; modelos: string; onModelos: (m: string) => void }) {
+  return (
+    <div className="space-y-2">
+      <Label>Tipos de veículo (nenhum marcado = todos)</Label>
+      <div className="flex flex-wrap gap-3">
+        {(Object.keys(GRUPO_LABEL) as GrupoVeiculo[]).map((g) => (
+          <label key={g} className="flex items-center gap-1.5 text-sm">
+            <Checkbox checked={grupos.includes(g)} onCheckedChange={(v) => onChange(v ? [...grupos, g] : grupos.filter((x) => x !== g))} />{GRUPO_LABEL[g]}
+          </label>
+        ))}
+      </div>
+      <div><Label>Só para modelos/marcas com (opcional, separe por vírgula)</Label><Input value={modelos} onChange={(e) => onModelos(e.target.value)} placeholder="Ex.: IVECO" /></div>
+    </div>
+  );
+}
+
+function AplicacaoPlano({ plano, onClose }: { plano: PlanoRow | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [g, setG] = useState<GrupoVeiculo[]>([]);
+  const [m, setM] = useState("");
+  const [aberto, setAberto] = useState<string | null>(null);
+  if (plano && aberto !== plano.id) { setAberto(plano.id); setG((plano.grupos ?? []) as GrupoVeiculo[]); setM((plano.modelos ?? []).join(", ")); }
+  const salvar = async () => {
+    if (!plano) return;
+    const { error } = await supabase.from("manut_planos").update({ grupos: g.length ? g : null, modelos: listaModelos(m) }).eq("id", plano.id);
+    if (error) return toast.error(error.message);
+    toast.success(`Plano ${plano.codigo} atualizado. A agenda de cada veículo já usa a nova regra.`);
+    qc.invalidateQueries({ queryKey: ["manut-planos"] });
+    setAberto(null); onClose();
+  };
+  return (
+    <Dialog open={!!plano} onOpenChange={(o) => { if (!o) { setAberto(null); onClose(); } }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader><DialogTitle>A que veículos o plano {plano?.codigo} se aplica</DialogTitle>
+          <DialogDescription>Vale para a agenda, para a abertura de O.S. e para o plano impresso na O.S. O.S. já abertas não mudam.</DialogDescription></DialogHeader>
+        <GruposCampo grupos={g} onChange={setG} modelos={m} onModelos={setM} />
+        <DialogFooter><Button onClick={salvar}>Salvar</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
