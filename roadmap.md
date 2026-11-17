@@ -92,4 +92,4 @@
 - [x] Reconectar o Microsoft SharePoint no novo workspace (sincronização da planilha de abastecimento)
 - [x] O.S.: ao anexar a NF, lançar os dados sozinho, conferir com a OC, validar o custo final e aprender com cada fornecedor
 - [x] O.S. preventiva: só 3 assinaturas (líder da oficina/fornecedor, assistente de manutenção, gestor Norauto)
-- [ ] O.S.: reaproveitar orçamento, OC, fotos e valores da última O.S. do mesmo modelo + plano em até 30 dias (já aprovado), com regras reusar/confirmar/descartar, histórico de exceções e aprendizado visível
+- [x] O.S.: reaproveitar orçamento, OC, fotos e valores da última O.S. do mesmo modelo + plano em até 30 dias (já aprovado), com regras reusar/confirmar/descartar, histórico de exceções e aprendizado visível
