@@ -48,15 +48,15 @@ export function OsAssinaturas({ os, placa, sugestoes, cancelada }: {
       </div>
       <div className={`grid gap-3 ${papeis.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
         {papeis.map((p) => (
-          <PapelCard key={p} papel={p} os={os} placa={placa} sugestao={sugestoes[p] ?? ""} cancelada={cancelada} atual={assinaturaAtual(q.data ?? [], p)} />
+          <PapelCard key={p} empilhar={papeis.length > 2} papel={p} os={os} placa={placa} sugestao={sugestoes[p] ?? ""} cancelada={cancelada} atual={assinaturaAtual(q.data ?? [], p)} />
         ))}
       </div>
     </div>
   );
 }
 
-function PapelCard({ papel, os, placa, sugestao, cancelada, atual }: {
-  papel: PapelAssinatura; os: { id: string; numero: number; tipo: string }; placa: string | null; sugestao: string; cancelada: boolean; atual: AssinaturaRow | null;
+function PapelCard({ empilhar, papel, os, placa, sugestao, cancelada, atual }: {
+  empilhar?: boolean; papel: PapelAssinatura; os: { id: string; numero: number; tipo: string }; placa: string | null; sugestao: string; cancelada: boolean; atual: AssinaturaRow | null;
 }) {
   const qc = useQueryClient();
   // Assistente e gestor são da Norauto: usam a mesma lista de nomes do responsável.
@@ -134,7 +134,7 @@ function PapelCard({ papel, os, placa, sugestao, cancelada, atual }: {
 
       {mostrarForm && (
         <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid grid-cols-1 gap-2 ${empilhar ? "" : "sm:grid-cols-2"}`}>
             <div><Label className="text-xs">Nome de quem assina<GerenciarCadastroBotao tipo={tipoCad} /></Label><Input className="h-8" aria-label="Nome de quem assina" list={`cad-os-assina-${papel}`} value={nome ?? (atual?.nome ?? sugestao)}
               onChange={(e) => { const v = e.target.value; setNome(v); const c = contatoDoCadastro(cadastros.data ?? [], tipoCad, v); if (c && !contato.trim()) setContato(c); }} />
               <CadastroOsDatalist id={`cad-os-assina-${papel}`} tipo={tipoCad} /></div>
