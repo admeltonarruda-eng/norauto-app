@@ -344,6 +344,13 @@
       "when": 1794834275875,
       "tag": "0048_manut_os_atestado_freio",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1794881098880,
+      "tag": "0049_manut_os_nf_custo_final",
+      "breakpoints": true
     }
   ]
 }
