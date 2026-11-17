@@ -25,7 +25,10 @@ export type DadosPdfOs = {
   aceite?: { parecer: string; obs: string | null; por: string | null; em: string | null } | null;
   /** Nota fiscal e pagamento por fornecedor aprovado. */
   fiscal?: { orcamento_id: string | null; fornecedor: string; oc_numero: string | null; nf_numero: string | null; nf_serie: string | null; nf_emissao: string | null; nf_valor: number | null; nf_chave: string | null;
-    pagamento_condicao: string | null; pagamento_vencimento: string | null; pagamento_data: string | null; pagamento_valor: number | null }[];
+    pagamento_condicao: string | null; pagamento_vencimento: string | null; pagamento_data: string | null; pagamento_valor: number | null;
+    nf2_numero?: string | null; nf2_serie?: string | null; nf2_emissao?: string | null; nf2_valor?: number | null; nf2_chave?: string | null; custo_justificativa?: string | null }[];
+  /** Custo final validado (gravado na conclusão) — notas × ordens de compra. */
+  custoFinal?: { nf: number; oc: number; validado_em: string | null } | null;
   /** Situação real da execução (ex.: "Execução concluída — aguardando encerramento"). */
   situacao?: string;
   orcamentos: {
@@ -258,12 +261,17 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
     tabela(["OC / fornecedor", "NF nº / série", "Emissão", "Valor NF", "Condição / vencimento", "Pagamento", "Garantia"], aprovadosNf.map((o) => {
       const f = d.fiscal?.find((x) => x.orcamento_id === o.id);
       const gar = [dias(o.garantia_pecas_dias) && `peças ${dias(o.garantia_pecas_dias)}`, dias(o.garantia_servicos_dias) && `serviços ${dias(o.garantia_servicos_dias)}`, o.garantia_km ? `${o.garantia_km.toLocaleString("pt-BR")} km` : null, o.garantia_obs].filter(Boolean).join(" · ");
-      return [`${o.oc_numero ?? ""} ${o.fornecedor}`, f?.nf_numero ? `${f.nf_numero}${f.nf_serie ? ` / ${f.nf_serie}` : ""}` : "NÃO INFORMADA", dataBr(f?.nf_emissao), f?.nf_valor != null ? brl(f.nf_valor) : "—",
+      const n2 = f?.nf2_numero ? ` + ${f.nf2_numero}${f.nf2_serie ? ` / ${f.nf2_serie}` : ""}` : "";
+      const v = f?.nf_valor != null ? (f.nf2_valor != null ? `${brl(f.nf_valor)} + ${brl(f.nf2_valor)}` : brl(f.nf_valor)) : "—";
+      return [`${o.oc_numero ?? ""} ${o.fornecedor}`, f?.nf_numero ? `${f.nf_numero}${f.nf_serie ? ` / ${f.nf_serie}` : ""}${n2}` : "NÃO INFORMADA", `${dataBr(f?.nf_emissao)}${f?.nf2_emissao && f.nf2_emissao !== f.nf_emissao ? ` · ${dataBr(f.nf2_emissao)}` : ""}`, v,
         `${f?.pagamento_condicao ?? "—"}${f?.pagamento_vencimento ? ` · venc. ${dataBr(f.pagamento_vencimento)}` : ""}`,
         f?.pagamento_data ? `Pago em ${dataBr(f.pagamento_data)}${f.pagamento_valor != null ? ` (${brl(f.pagamento_valor)})` : ""}` : "A pagar", gar || "NÃO DECLARADA"];
     }), { direita: [3], larguras: { 0: 96, 2: 50, 3: 58, 6: 96 } });
-    const chaves = (d.fiscal ?? []).filter((f) => f.nf_chave);
-    if (chaves.length) paragrafo(`Chaves de acesso: ${chaves.map((f) => `${f.fornecedor} ${f.nf_chave}`).join("; ")}`, 7);
+    const chaves = (d.fiscal ?? []).flatMap((f) => [f.nf_chave, f.nf2_chave].filter(Boolean).map((c) => `${f.fornecedor} ${c}`));
+    if (chaves.length) paragrafo(`Chaves de acesso: ${chaves.join("; ")}`, 7);
+    const justs = (d.fiscal ?? []).filter((f) => (f.custo_justificativa ?? "").trim());
+    if (justs.length) paragrafo(`Diferença NF × OC justificada: ${justs.map((f) => `${f.fornecedor} — ${f.custo_justificativa}`).join("; ")}`, 7);
+    if (d.custoFinal) paragrafo(`Custo final ${d.custoFinal.validado_em ? `validado em ${dataBr(d.custoFinal.validado_em)}` : "(prévia, O.S. não concluída)"}: notas fiscais ${brl(d.custoFinal.nf)} · ordens de compra ${brl(d.custoFinal.oc)}.`, 8);
   }
 
   } // fim do bloco só da O.S. (cotação e ordem de compra)
