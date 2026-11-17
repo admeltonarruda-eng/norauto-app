@@ -59,6 +59,8 @@ export function comManualEAjustes<V extends VeiculoManut & VeiculoModelo>(
 export type OrigemPlano = "manual" | "geral" | "incluido";
 export type LinhaPlanoPlaca<P extends Plano = Plano> = {
   plano: P; origem: OrigemPlano; aplica: boolean; motivo: string; intervalo: string; ajustado: boolean;
+  /** Plano geral que não vale só por condição do veículo (0 km, câmbio, acessibilidade, padrão Norauto). */
+  porCondicao: boolean;
 };
 
 /**
@@ -73,7 +75,7 @@ export function planosDaPlaca<P extends Plano>(planos: P[], v: VeiculoManut): Li
     const doManual = !!p.manual_id && p.manual_id === v.manual?.id;
     const intervalo = intervaloLabel(planoEfetivo(p, v));
     const ajustado = aj?.acao === "ajustar";
-    const linha = (origem: OrigemPlano, aplica: boolean, motivo: string) => out.push({ plano: p, origem, aplica, motivo, intervalo, ajustado });
+    const linha = (origem: OrigemPlano, aplica: boolean, motivo: string, porCondicao = false) => out.push({ plano: p, origem, aplica, motivo, intervalo, ajustado, porCondicao });
     if (aj?.acao === "incluir") { linha("incluido", true, "Incluído nesta placa"); continue; }
     if (p.manual_id && !doManual) continue;
     if (!p.manual_id && !planoServeAoModelo(p, v)) continue;
@@ -82,7 +84,7 @@ export function planosDaPlaca<P extends Plano>(planos: P[], v: VeiculoManut): Li
     if (doManual && !v.manual?.aprovado) { linha(origem, false, "Manual em rascunho: passa a valer quando for aprovado"); continue; }
     if (!doManual && p.substituido_por_manual && v.manual?.aprovado && v.manual.substitui_gerais) { linha(origem, false, "Substituído pelo manual aprovado"); continue; }
     if (planoAplica(p, v)) { linha(origem, true, ajustado ? "Vale com intervalo ajustado nesta placa" : doManual ? "Do manual aprovado" : "Plano geral Norauto"); continue; }
-    linha(origem, false, `Só para: ${CONDICAO_LABEL[p.condicao].toLowerCase()}`);
+    linha(origem, false, `Só para: ${CONDICAO_LABEL[p.condicao].toLowerCase()}`, true);
   }
   const peso = (l: LinhaPlanoPlaca<P>) => (l.aplica ? 0 : 1) * 10 + (l.origem === "manual" ? 0 : l.origem === "incluido" ? 1 : 2);
   return out.sort((a, b) => peso(a) - peso(b));

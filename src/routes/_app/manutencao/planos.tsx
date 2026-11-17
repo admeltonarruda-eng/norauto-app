@@ -19,7 +19,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { usePodeEditar } from "@/components/frota/shared";
 import { usePlanos, useVeiculos, type PlanoRow } from "@/components/manutencao/shared";
-import { CONDICAO_LABEL, GRUPO_LABEL, aplicacaoLabel, intervaloLabel, planosPorModelo, type Condicao, type GrupoVeiculo } from "@/lib/manutencao";
+import { useManuais } from "@/components/manutencao/ManuaisVeiculos";
+import { Link } from "@tanstack/react-router";
+import { CONDICAO_LABEL, GRUPO_LABEL, aplicacaoLabel, intervaloLabel, modeloPadrao, planosPorModelo, type Condicao, type GrupoVeiculo } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/_app/manutencao/planos")({
   component: Page,
@@ -43,8 +45,17 @@ function Page() {
   const [editar, setEditar] = useState<PlanoRow | null>(null);
   const veiculos = useVeiculos();
   const porModelo = useMemo(() => planosPorModelo(planos.data ?? [], (veiculos.data ?? []).filter((v) => v.ativo)), [planos.data, veiculos.data]);
+  const manualDoModelo = useMemo(() => {
+    const m = new Map<string, { nome: string; aprovado: boolean }>();
+    for (const v of veiculos.data ?? []) if (v.ativo && v.manual?.nome && !v.manual.escolhido) m.set(modeloPadrao(v.modelo), { nome: v.manual.nome, aprovado: v.manual.aprovado });
+    return m;
+  }, [veiculos.data]);
   const [soAtivos, setSoAtivos] = useState(false);
   const [soPlano, setSoPlano] = useState<string | null>(null);
+  const manuais = useManuais();
+  const manualPorId = useMemo(() => new Map((manuais.data ?? []).map((m) => [m.id, m])), [manuais.data]);
+  const [mostrar, setMostrar] = useState<"todos" | "gerais" | "manuais">("gerais");
+  const visiveis = (planos.data ?? []).filter((p) => mostrar === "todos" || (mostrar === "manuais" ? !!p.manual_id : !p.manual_id));
   const imprimir = (id: string | null, ativos = false) => {
     setSoPlano(id); setSoAtivos(ativos);
     setTimeout(() => { window.print(); setSoPlano(null); setSoAtivos(false); }, 50);
@@ -68,22 +79,32 @@ function Page() {
         por tempo (6 ou 12 meses) ou pelos dois — vale o que ocorrer primeiro. A lavagem completa (LAV) vence a cada 30 dias.
         Ao concluir uma O.S. preventiva, a próxima de cada plano é agendada automaticamente.
       </Card>
-      <div className="flex flex-wrap justify-end gap-2 print:hidden">
+      <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+        <Select value={mostrar} onValueChange={(v) => setMostrar(v as typeof mostrar)}>
+          <SelectTrigger className="w-full sm:w-56" aria-label="Quais planos mostrar"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="gerais">Planos gerais Norauto</SelectItem>
+            <SelectItem value="manuais">Planos dos manuais</SelectItem>
+            <SelectItem value="todos">Todos os planos</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button variant="outline" asChild><Link to="/manutencao/manuais">Manuais e plano por veículo</Link></Button>
         <Button variant="outline" onClick={() => imprimir(null)}><Printer className="mr-1 h-4 w-4" />Imprimir todos</Button>
         <Button variant="outline" onClick={() => imprimir(null, true)}><Printer className="mr-1 h-4 w-4" />Imprimir ativos</Button>
         {podeEditar && <Button onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Novo plano</Button>}
       </div>
       <Card className="p-4 print:hidden">
         <h3 className="mb-1 font-semibold">Planos por modelo</h3>
-        <p className="mb-2 text-xs text-muted-foreground">Todo veículo do mesmo modelo recebe os mesmos planos. O tipo (leve, van, micro-ônibus, ônibus, moto) vem do modelo, mesmo quando o cadastro está com o tipo em branco ou diferente.</p>
+        <p className="mb-2 text-xs text-muted-foreground">Planos que valem hoje para cada modelo (gerais + manual aprovado). O tipo (leve, van, micro-ônibus, ônibus, moto) vem do modelo, mesmo quando o cadastro está com o tipo em branco ou diferente. Ajustes de uma placa só aparecem em "Manuais e plano por veículo".</p>
         <div className="max-h-96 overflow-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Modelo</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Veículos</TableHead><TableHead>Planos ativos que se aplicam</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Modelo</TableHead><TableHead>Tipo</TableHead><TableHead>Manual</TableHead><TableHead className="text-right">Veículos</TableHead><TableHead>Planos ativos que se aplicam</TableHead></TableRow></TableHeader>
             <TableBody>
               {porModelo.map((m) => (
                 <TableRow key={m.modelo}>
                   <TableCell className="text-xs">{m.modelo}</TableCell>
                   <TableCell className="text-xs">{GRUPO_LABEL[m.grupo]}{m.tiposCadastro.length > 1 ? <span className="block text-warning">cadastro: {m.tiposCadastro.join(" / ")}</span> : null}</TableCell>
+                  <TableCell className="text-xs">{manualDoModelo.get(m.modelo) ? <>{manualDoModelo.get(m.modelo)!.nome}<span className={`block ${manualDoModelo.get(m.modelo)!.aprovado ? "text-muted-foreground" : "text-warning"}`}>{manualDoModelo.get(m.modelo)!.aprovado ? "aprovado" : "rascunho"}</span></> : <span className="text-muted-foreground">sem manual</span>}</TableCell>
                   <TableCell className="text-right text-xs">{m.veiculos}</TableCell>
                   <TableCell className="text-xs">{m.planos.join(", ") || "—"}</TableCell>
                 </TableRow>
@@ -93,23 +114,27 @@ function Page() {
         </div>
       </Card>
       <div className="grid gap-3 lg:grid-cols-2 print:block print:space-y-3">
-        {(planos.data ?? []).map((p) => (
+        {visiveis.map((p) => (
           <Card key={p.id} className={`p-4 space-y-2 print:break-inside-avoid print:shadow-none ${(soPlano && soPlano !== p.id) || (soAtivos && !p.ativo) ? "print:hidden" : ""}`}>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="font-bold">{p.codigo} — {p.nome}</div>
                 <div className="text-xs text-muted-foreground">
-                  {p.numero_plano ? `Plano ${p.numero_plano} · ` : ""}{intervaloLabel(p)} · {aplicacaoLabel(p)}{p.condicao !== "todos" ? ` · ${CONDICAO_LABEL[p.condicao]}` : ""}
+                  {p.numero_plano ? `Plano ${p.numero_plano} · ` : ""}{intervaloLabel(p)} · {p.manual_id ? "só veículos deste manual" : aplicacaoLabel(p)}{p.condicao !== "todos" ? ` · ${CONDICAO_LABEL[p.condicao]}` : ""}
                   {p.abre_junto_com ? ` · na mesma O.S. do ${p.abre_junto_com}` : ""}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {!p.ativo && <Badge variant="outline">Inativo</Badge>}
-                {podeEditar && <Button size="icon" variant="ghost" className="h-8 w-8 print:hidden" aria-label={`Tipos de veículo do plano ${p.codigo}`} onClick={() => setEditar(p)}><Pencil className="h-4 w-4" /></Button>}
+                {podeEditar && !p.manual_id && <Button size="icon" variant="ghost" className="h-8 w-8 print:hidden" aria-label={`Tipos de veículo do plano ${p.codigo}`} onClick={() => setEditar(p)}><Pencil className="h-4 w-4" /></Button>}
                 <Button size="icon" variant="ghost" className="h-8 w-8 print:hidden" aria-label={`Imprimir plano ${p.codigo}`} onClick={() => imprimir(p.id)}><Printer className="h-4 w-4" /></Button>
                 {podeEditar && <Switch className="print:hidden" aria-label={`Ativar plano ${p.codigo}`} checked={p.ativo} onCheckedChange={(v) => toggle(p.id, v)} />}
               </div>
             </div>
+            {p.manual_id && manualPorId.get(p.manual_id) && (
+              <p className="text-xs"><Badge variant={manualPorId.get(p.manual_id)!.status === "aprovado" ? "default" : "outline"} className="mr-1">{manualPorId.get(p.manual_id)!.status === "aprovado" ? "Manual aprovado" : "Manual em rascunho"}</Badge>{manualPorId.get(p.manual_id)!.nome}</p>
+            )}
+            {!p.manual_id && p.substituido_por_manual && <p className="text-xs text-muted-foreground">Deixa de valer para veículos cujo manual aprovado cobre toda a mecânica.</p>}
             {p.fonte && <p className="break-words text-xs text-muted-foreground">Origem: {p.fonte}</p>}
             {p.observacoes && <p className="text-sm text-warning">{p.observacoes}</p>}
             <ol className="space-y-1 text-sm">
@@ -134,6 +159,8 @@ type TipoIntervalo = "km" | "tempo" | "ambos";
 
 function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
+  const manuais = useManuais();
+  const [manualId, setManualId] = useState("nenhum");
   const [f, setF] = useState({ codigo: "", nome: "", numero: "", km: "", unica: false, condicao: "todos" as Condicao, junto: "", itens: "", tipo: "km" as TipoIntervalo, meses: "6", mesesOutro: "", grupos: [] as GrupoVeiculo[], modelos: "" });
   const mesesNum = f.meses === "outro" || f.meses === "dias" ? Number(f.mesesOutro) : Number(f.meses);
   const emDias = f.meses === "dias";
@@ -151,6 +178,7 @@ function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
       intervalo_dias: precisaTempo && emDias ? mesesNum : null,
       unica_vez: f.unica, condicao: f.condicao, abre_junto_com: f.junto.trim().toUpperCase() || null, ordem: 100,
       grupos: f.grupos.length ? f.grupos : null, modelos: listaModelos(f.modelos),
+      manual_id: manualId === "nenhum" ? null : manualId,
     }).select("id").single();
     if (error || !data) return toast.error(error?.message.includes("duplicate") ? "Já existe um plano com esse código." : error?.message);
     const itens = linhas.map((l, idx) => {
@@ -196,6 +224,13 @@ function NovoPlano({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bo
           <div><Label>Condição</Label>
             <Select value={f.condicao} onValueChange={(v) => setF({ ...f, condicao: v as Condicao })}><SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{Object.entries(CONDICAO_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select></div>
+          <div className="col-span-2"><Label>Manual do veículo (opcional)</Label>
+            <Select value={manualId} onValueChange={setManualId}><SelectTrigger aria-label="Manual do plano"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="nenhum">Plano geral (sem manual)</SelectItem>
+                {(manuais.data ?? []).map((m) => <SelectItem key={m.id} value={m.id}>{m.nome}</SelectItem>)}
+              </SelectContent></Select>
+            {manualId !== "nenhum" && <p className="mt-1 text-xs text-muted-foreground">Vale só para os veículos desse manual, depois que o manual for aprovado (tipos e modelos abaixo são ignorados).</p>}</div>
           <div className="col-span-2"><GruposCampo grupos={f.grupos} onChange={(g) => setF({ ...f, grupos: g })} modelos={f.modelos} onModelos={(m) => setF({ ...f, modelos: m })} /></div>
           <div><Label>Abrir junto com (código)</Label><Input value={f.junto} onChange={(e) => setF({ ...f, junto: e.target.value })} placeholder="M1" /></div>
           <label className="flex items-center gap-2 pt-6 text-sm"><Switch checked={f.unica} onCheckedChange={(v) => setF({ ...f, unica: v })} />Executa uma única vez</label>

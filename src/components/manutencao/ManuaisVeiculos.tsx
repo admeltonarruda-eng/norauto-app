@@ -296,7 +296,7 @@ export function PlanoPorPlaca({ placaInicial }: { placaInicial?: string }) {
         <ul className="divide-y rounded-md border">
           {achados.map((v) => (
             <li key={v.id}><button type="button" className="flex w-full flex-wrap justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => setSelId(v.id)}>
-              <span className="font-semibold">{v.placa}</span><span className="min-w-0 break-words text-xs text-muted-foreground">{v.modelo}</span></button></li>
+              <span className="font-semibold">{v.placa}{!v.ativo ? <span className="ml-1 text-xs font-normal text-muted-foreground">(inativo)</span> : null}</span><span className="min-w-0 break-words text-xs text-muted-foreground">{v.modelo}</span></button></li>
           ))}
         </ul>
       )}
@@ -321,7 +321,7 @@ function PainelPlaca({ veiculo: v }: { veiculo: VeiculoRow }) {
     },
   });
   const linhas = useMemo(() => planosDaPlaca(planos.data ?? [], v), [planos.data, v]);
-  const listados = new Set(linhas.map((l) => l.plano.codigo));
+  const listados = new Set(linhas.filter((l) => !l.porCondicao).map((l) => l.plano.codigo));
   const paraIncluir = (planos.data ?? []).filter((p) => p.ativo && !listados.has(p.codigo));
   const vigente = (codigo: string) => (ajustes.data ?? []).find((a) => a.plano_codigo === codigo && !a.removido_em);
   const atualizar = () => { qc.invalidateQueries({ queryKey: ["manut-ajustes", v.id] }); qc.invalidateQueries({ queryKey: ["manut-veiculos"] }); };
@@ -362,19 +362,20 @@ function PainelPlaca({ veiculo: v }: { veiculo: VeiculoRow }) {
       </div>
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader><TableRow><TableHead>Plano</TableHead><TableHead>Origem</TableHead><TableHead>Intervalo</TableHead><TableHead>Situação</TableHead>{podeEditar && <TableHead className="text-right">Ajustar</TableHead>}</TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Plano</TableHead><TableHead className="hidden sm:table-cell">Origem</TableHead><TableHead className="hidden sm:table-cell">Intervalo</TableHead><TableHead>Situação</TableHead>{podeEditar && <TableHead className="text-right">Ajustar</TableHead>}</TableRow></TableHeader>
           <TableBody>
-            {linhas.map((l) => {
+            {linhas.filter((l) => !l.porCondicao).map((l) => {
               const a = vigente(l.plano.codigo);
               return (
                 <TableRow key={l.plano.codigo}>
-                  <TableCell className="text-sm"><span className="font-semibold">{l.plano.codigo}</span> <span className="text-muted-foreground">{l.plano.nome}</span></TableCell>
-                  <TableCell><Badge variant={l.origem === "manual" ? "default" : "secondary"}>{l.origem === "manual" ? "Manual" : l.origem === "incluido" ? "Incluído" : "Geral"}</Badge></TableCell>
-                  <TableCell className="text-xs">{l.intervalo}{l.ajustado ? " (ajustado)" : ""}</TableCell>
+                  <TableCell className="text-sm"><span className="font-semibold">{l.plano.codigo}</span> <span className="text-muted-foreground">{l.plano.nome}</span>
+                    <div className="mt-1 text-xs text-muted-foreground sm:hidden">{l.origem === "manual" ? "Manual" : l.origem === "incluido" ? "Incluído" : "Geral"} · {l.intervalo}{l.ajustado ? " (ajustado)" : ""}</div></TableCell>
+                  <TableCell className="hidden sm:table-cell"><Badge variant={l.origem === "manual" ? "default" : "secondary"}>{l.origem === "manual" ? "Manual" : l.origem === "incluido" ? "Incluído" : "Geral"}</Badge></TableCell>
+                  <TableCell className="hidden text-xs sm:table-cell">{l.intervalo}{l.ajustado ? " (ajustado)" : ""}</TableCell>
                   <TableCell className={`text-xs ${l.aplica ? "" : "text-muted-foreground"}`}>{l.aplica ? "Vale" : "Não vale"} · {l.motivo}{a ? <span className="block">Motivo: {a.motivo}</span> : null}</TableCell>
                   {podeEditar && (
                     <TableCell className="text-right">
-                      <div className="flex flex-wrap justify-end gap-1">
+                      <div className="flex flex-col items-end gap-1 whitespace-nowrap sm:flex-row sm:justify-end">
                         {a ? <Button size="sm" variant="ghost" onClick={() => desfazer(a)}><Undo2 className="mr-1 h-4 w-4" />Desfazer</Button> : l.aplica ? <>
                           <Button size="sm" variant="ghost" onClick={() => setAjuste({ plano: l.plano, acao: "ajustar" })}>Intervalo</Button>
                           <Button size="sm" variant="ghost" onClick={() => setAjuste({ plano: l.plano, acao: "excluir" })}>Excluir</Button>
@@ -389,6 +390,14 @@ function PainelPlaca({ veiculo: v }: { veiculo: VeiculoRow }) {
           </TableBody>
         </Table>
       </div>
+      {linhas.some((l) => l.porCondicao) && (
+        <details className="text-xs">
+          <summary className="cursor-pointer font-medium">Planos gerais que não se aplicam a esta placa ({linhas.filter((l) => l.porCondicao).length})</summary>
+          <ul className="mt-1 space-y-0.5 text-muted-foreground">
+            {linhas.filter((l) => l.porCondicao).map((l) => <li key={l.plano.codigo}><span className="font-semibold">{l.plano.codigo}</span> {l.plano.nome} — {l.motivo}</li>)}
+          </ul>
+        </details>
+      )}
       {podeEditar && paraIncluir.length > 0 && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1"><Label className="text-xs">Incluir outro plano só nesta placa</Label>

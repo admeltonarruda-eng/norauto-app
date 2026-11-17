@@ -82,7 +82,7 @@ function Page() {
         <Select value={periodo} onValueChange={setPeriodo}><SelectTrigger className="w-full sm:w-52" aria-label="Período"><SelectValue /></SelectTrigger>
           <SelectContent>{Object.entries(PERIODOS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
       </div>
-      <div className="grid gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Card className="p-3"><div className="text-xs text-muted-foreground">Planos com reuso</div><div className="text-2xl font-bold">{resumo.filter((r) => r.osComReuso.length).length}</div></Card>
         <Card className="p-3"><div className="text-xs text-muted-foreground">O.S. com reuso valendo</div><div className="text-2xl font-bold">{valendo}</div></Card>
         <Card className="p-3"><div className="text-xs text-muted-foreground">Valor reaproveitado</div><div className="text-2xl font-bold">{brl(valor)}</div></Card>
