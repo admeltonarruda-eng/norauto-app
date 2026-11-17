@@ -17,7 +17,8 @@ import { useFilial } from "@/hooks/use-filial";
 import { cn } from "@/lib/utils";
 import { normChassi, normRenavam } from "@/lib/relatorio-locacao";
 import { normTag, rotuloVeiculo, tagsRepetidas, TAG_MAX } from "@/lib/tag-cliente";
-import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, GRUPO_CURTO, PRIORIDADE_LABEL, SITUACAO_LABEL, grupoVeiculo, intervaloLabel, planoServeAoModelo, itensNovaPreventiva, textoNorauto, type Agendamento, type ItemCopia, type Plano, type PreventivaAgendada, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
+import { comManualEAjustes, type Manual } from "@/lib/manut-manuais";
+import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, GRUPO_CURTO, PRIORIDADE_LABEL, SITUACAO_LABEL, grupoVeiculo, intervaloLabel, planoEfetivo, planoServeAoVeiculo, itensNovaPreventiva, textoNorauto, type AjustePlano, type Agendamento, type ItemCopia, type Plano, type PreventivaAgendada, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
 
 export const PODE_VER = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
 
@@ -28,6 +29,8 @@ export type VeiculoRow = VeiculoManut & {
   km_atualizado_em: string | null; ativo: boolean; observacoes: string | null; data_entrada: string | null;
   montadora?: string | null; ano_modelo?: string | null; chassi?: string | null; renavam?: string | null; cor?: string | null;
   tag_cliente?: string | null;
+  /** Manual escolhido na placa (vazio = o manual do modelo). */
+  manual_id?: string | null;
   proprietario?: string | null; seguradora?: string | null; locacao_cliente_nome?: string | null; locacao_contrato?: string | null;
   locacao_contrato_comercial?: string | null; locacao_tipo_contrato?: string | null; locacao_inicio?: string | null; locacao_termino?: string | null;
 };
@@ -80,9 +83,16 @@ export function useVeiculos() {
   return useQuery({
     queryKey: ["manut-veiculos"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("manut_veiculos").select("*").order("placa");
-      if (error) throw error;
-      return (data ?? []) as VeiculoRow[];
+      // Cada placa já vem com o manual dela (pelo modelo ou escolhido) e os ajustes de plano vigentes.
+      const [vs, ms] = await Promise.all([
+        supabase.from("manut_veiculos").select("*, ajustes:manut_veiculo_planos(plano_codigo,acao,intervalo_km,intervalo_meses,removido_em)").order("placa"),
+        supabase.from("manut_manuais").select("id,codigo,nome,modelos,status,substitui_gerais,link_url,arquivo_path"),
+      ]);
+      if (vs.error) throw vs.error;
+      if (ms.error) throw ms.error;
+      const manuais = (ms.data ?? []) as Pick<Manual, "id" | "codigo" | "nome" | "modelos" | "status" | "substitui_gerais" | "link_url" | "arquivo_path">[];
+      return ((vs.data ?? []) as unknown as (VeiculoRow & { ajustes: (AjustePlano & { removido_em: string | null })[] | null })[])
+        .map((v) => comManualEAjustes(v, manuais, v.ajustes));
     },
   });
 }
@@ -350,12 +360,15 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
           {tipo === "preventiva" ? (
             <div className="space-y-2">
               {/* Só os planos do tipo/modelo deste veículo (ex.: Hilux não recebe planos de micro-ônibus ou IVECO). */}
-              <p className="text-xs text-muted-foreground">Planos para {GRUPO_CURTO[grupoVeiculo(veiculo)].toLowerCase()}{veiculo.modelo ? ` · ${veiculo.modelo}` : ""}{(() => { const n = planos.filter((p) => p.ativo && !planoServeAoModelo(p, veiculo)).length; return n ? ` (${n} de outros tipos/modelos ocultos)` : ""; })()}</p>
-              {planos.filter((p) => p.ativo && (planoServeAoModelo(p, veiculo) || sel.includes(p.codigo))).map((p) => (
+              <p className="text-xs text-muted-foreground">Planos para {GRUPO_CURTO[grupoVeiculo(veiculo)].toLowerCase()}{veiculo.modelo ? ` · ${veiculo.modelo}` : ""}{(() => { const n = planos.filter((p) => p.ativo && !planoServeAoVeiculo(p, veiculo)).length; return n ? ` (${n} de outros modelos ou manuais ocultos)` : ""; })()}</p>
+              {veiculo.manual && (
+                <p className="text-xs">Manual: <BotaoManual manual={veiculo.manual} /> {veiculo.manual.aprovado ? "" : <span className="text-warning">(rascunho — os planos dele entram quando for aprovado)</span>}</p>
+              )}
+              {planos.filter((p) => p.ativo && (planoServeAoVeiculo(p, veiculo) || sel.includes(p.codigo))).map((p) => (
                 <label key={p.codigo} className="flex items-center gap-2 text-sm">
                   <Checkbox checked={sel.includes(p.codigo)} onCheckedChange={(v) => setSel(v ? [...sel, p.codigo] : sel.filter((c) => c !== p.codigo))} />
                   <span className="font-semibold">{p.codigo}</span> {p.nome}
-                  <span className="text-xs text-muted-foreground">({intervaloLabel(p).toLowerCase()} · {p.itens.length} itens)</span>
+                  <span className="text-xs text-muted-foreground">({intervaloLabel(planoEfetivo(p, veiculo)).toLowerCase()} · {p.itens.length} itens)</span>
                 </label>
               ))}
               {copia.origens.length > 0 && (
@@ -454,5 +467,25 @@ export function HistoricoManutencaoDialog({ veiculo, onClose }: { veiculo: Veicu
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Abre o manual do veículo: o PDF enviado (link temporário da pasta privada) ou o link oficial. */
+export async function abrirManual(m: { link_url?: string | null; arquivo_path?: string | null }) {
+  if (m.arquivo_path) {
+    const { data, error } = await supabase.storage.from("manut-manuais").createSignedUrl(m.arquivo_path, 600);
+    if (error || !data) return toast.error("Não foi possível abrir o PDF do manual.");
+    window.open(data.signedUrl, "_blank", "noopener");
+    return;
+  }
+  if (m.link_url) window.open(m.link_url, "_blank", "noopener");
+  else toast.error("Este manual ainda não tem PDF nem link.");
+}
+
+export function BotaoManual({ manual }: { manual: { nome?: string; codigo?: string; link_url?: string | null; arquivo_path?: string | null } }) {
+  return (
+    <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => abrirManual(manual)}>
+      {manual.nome ?? manual.codigo ?? "abrir manual"}
+    </button>
   );
 }
