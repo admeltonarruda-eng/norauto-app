@@ -37,6 +37,8 @@ export type DadosPdfOs = {
     valor_pecas: number; valor_servicos: number; valor_total: number; valor_desconto?: number; valor_frete?: number; escolhido: boolean; arquivo_nome: string | null;
     itens: ItemOrcamento[]; itens_aprovados?: number[] | null; oc_numero?: string | null; oc_desconto?: number; oc_frete?: number; created_at?: string;
     garantia_pecas_dias?: number | null; garantia_servicos_dias?: number | null; garantia_km?: number | null; garantia_obs?: string | null;
+    /** Reaproveitado de outra O.S. do mesmo modelo + plano (regra de 30 dias). */
+    reuso_origem_numero?: number | null; reuso_base_em?: string | null;
   }[];
   itens: (ItemOrcamento & { id: string; orcamento_id: string | null; numero_serie?: string | null; lote?: string | null })[];
   /** Histórico da cotação (lançamentos, aprovações completas/parciais, retiradas, ajustes). */
@@ -209,6 +211,8 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
         o.valor_desconto ? `- ${brl(o.valor_desconto)}` : "—", o.valor_frete ? brl(o.valor_frete) : "—", brl(o.valor_total),
         [o.escolhido ? statusAprov(o) : "", menor?.id === o.id ? "Menor valor" : ""].filter(Boolean).join(" · ")]),
       { direita: [4, 5, 6, 7, 8] });
+    for (const o of d.orcamentos.filter((x) => x.reuso_origem_numero != null))
+      paragrafo(`Orçamento de ${o.fornecedor} reaproveitado da O.S. nº ${o.reuso_origem_numero} (mesmo modelo e plano, aprovado em ${o.reuso_base_em ? dataBr(o.reuso_base_em.slice(0, 10)) : "—"}; regra de reuso em 30 dias). Itens, valores e fotos das peças vieram dessa O.S. e estão marcados como reuso; o mapa de cotação completo está na O.S. de origem.`, 7.5);
     const aprov = d.orcamentos.filter((o) => o.escolhido);
     if (aprov.length) {
       const g = gruposOrdemCompra(d.itens, d.orcamentos);

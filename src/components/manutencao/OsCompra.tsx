@@ -191,7 +191,8 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
           <div>
             <h3 className="text-sm font-semibold">Orçamentos ({sit.qtd})</h3>
             <p className="text-xs text-muted-foreground">
-              {sit.faltam ? `Anexe pelo menos ${MIN_ORCAMENTOS} orçamentos para escolher o fornecedor — faltam ${sit.faltam}.`
+              {aprovados.some((o) => o.reuso_origem_numero != null) ? `Compra aprovada por reuso da O.S. nº ${aprovados.find((o) => o.reuso_origem_numero != null)?.reuso_origem_numero} (mesmo modelo e plano, até 30 dias).`
+                : sit.faltam ? `Anexe pelo menos ${MIN_ORCAMENTOS} orçamentos para escolher o fornecedor — faltam ${sit.faltam}.`
                 : aprovados.length ? `Compra aprovada com ${aprovados.length} fornecedor${aprovados.length > 1 ? "es" : ""}: ${aprovados.map((o) => `${o.fornecedor} (${rotuloAprovacao(o).toLowerCase()})`).join(" · ")}.`
                 : "Cotação completa: use o orçamento inteiro ou só alguns itens de cada fornecedor para montar a ordem de compra."}
             </p>
@@ -247,7 +248,9 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
         )}
         {!fechada && orcs.length > 0 && (
           <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
-            {!sit.podeEscolher && <span className="text-xs text-muted-foreground">Mínimo de {MIN_ORCAMENTOS} orçamentos para montar a ordem de compra.</span>}
+            {aprovados.some((o) => o.reuso_origem_numero != null)
+              ? <span className="text-xs text-muted-foreground">Ordem de compra reaproveitada da O.S. nº {aprovados.find((o) => o.reuso_origem_numero != null)?.reuso_origem_numero} — para cotar de novo, desfaça o reuso no quadro acima.</span>
+              : !sit.podeEscolher && <span className="text-xs text-muted-foreground">Mínimo de {MIN_ORCAMENTOS} orçamentos para montar a ordem de compra.</span>}
             {sit.podeEscolher && orcs.some((o) => orcamentoIncompleto(o).length) && <span className="text-xs text-destructive">Complete nº, CNPJ, telefone e data de todos os orçamentos do mapa para aprovar.</span>}
             <Button size="sm" disabled={!sit.podeEscolher} onClick={() => setMontar(selecaoAtual(orcs))}>
               <ListChecks className="mr-1 h-4 w-4" />{aprovados.length ? "Alterar seleção da ordem de compra" : "Montar ordem de compra (completo ou parcial)"}
