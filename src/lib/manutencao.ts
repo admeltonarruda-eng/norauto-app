@@ -20,7 +20,48 @@ export type Plano = {
   condicao: Condicao;
   abre_junto_com: string | null;
   ativo: boolean;
+  /** Tipos de veículo a que o plano se aplica; vazio/nulo = todos. */
+  grupos?: string[] | null;
+  /** Palavras exigidas no modelo/montadora (ex.: IVECO); vazio/nulo = qualquer modelo do tipo. */
+  modelos?: string[] | null;
 };
+
+// ───────── Tipo de veículo pelo modelo (padroniza a aplicação dos planos: o mesmo modelo recebe sempre os mesmos planos,
+// mesmo quando o "tipo" do cadastro veio diferente na importação — ex.: Hilux "PICK-UP" ou em branco).
+export type GrupoVeiculo = "leve" | "van" | "micro" | "onibus" | "moto";
+export const GRUPO_LABEL: Record<GrupoVeiculo, string> = { leve: "Leves (carros, picapes, SUVs)", van: "Vans", micro: "Micro-ônibus", onibus: "Ônibus", moto: "Motos" };
+export const GRUPO_CURTO: Record<GrupoVeiculo, string> = { leve: "Leves", van: "Vans", micro: "Micro-ônibus", onibus: "Ônibus", moto: "Motos" };
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+
+/** Tipo do veículo para os planos: pelo modelo primeiro (padronizado), depois pelo tipo do cadastro; sem dados = leve. */
+export function grupoVeiculo(v: { tipo?: string | null; modelo?: string | null; montadora?: string | null }): GrupoVeiculo {
+  const m = semAcento(`${v.montadora ?? ""} ${v.modelo ?? ""}`);
+  const t = semAcento(v.tipo ?? "");
+  if (/\(MOTOS\)|\b(CG|NXR|BROS|BIZ|POP|TITAN|FAN|XRE|FACTOR|FAZER|LANDER)\b/.test(m) || t.startsWith("MOTO")) return "moto";
+  if (/VOLARE|GRAN MICRO|GRAN MINI|\bSENIOR\b|MICRO ?ONIBUS|MICROONIBUS/.test(m) || t.includes("MICRO")) return "micro";
+  if (/\b(DUCATO|MASTER|SPRINTER|DAILY|HIACE|TRANSIT|BOXER|JUMPER|KOMBI)\b/.test(m) || t === "VAN") return "van";
+  if (/\(CAMINHOES\)|\b(MPOLO|COMIL|IDEALE|VERSATILE|WORKER|ELLO|PARADISO|VIAGGIO|TORINO|APACHE)\b/.test(m) || t.includes("ONIBUS")) return "onibus";
+  return "leve";
+}
+
+/** Chave do modelo para padronizar (espaços e caixa normalizados). */
+export const modeloPadrao = (modelo: string | null | undefined) => semAcento(modelo ?? "") || "SEM MODELO";
+
+/** O plano vale para este tipo/modelo de veículo? (não olha condição nem se está ativo) */
+export function planoServeAoModelo(plano: Pick<Plano, "grupos" | "modelos">, v: { tipo?: string | null; modelo?: string | null; montadora?: string | null }): boolean {
+  if (plano.grupos?.length && !plano.grupos.includes(grupoVeiculo(v))) return false;
+  if (plano.modelos?.length) {
+    const m = semAcento(`${v.montadora ?? ""} ${v.modelo ?? ""}`);
+    if (!plano.modelos.some((k) => k.trim() && m.includes(semAcento(k)))) return false;
+  }
+  return true;
+}
+
+/** "Leves, Vans · modelo IVECO" ou "Todos os veículos". */
+export function aplicacaoLabel(plano: Pick<Plano, "grupos" | "modelos">): string {
+  const g = plano.grupos?.length ? plano.grupos.map((x) => GRUPO_CURTO[x as GrupoVeiculo] ?? x).join(", ") : "Todos os tipos";
+  return plano.modelos?.length ? `${g} · modelo ${plano.modelos.join(" / ")}` : g;
+}
 
 export type VeiculoManut = {
   km_inicial: number;
@@ -29,6 +70,10 @@ export type VeiculoManut = {
   cambio: "mineral" | "zf" | "outro";
   acessibilidade: boolean;
   padrao_cattani: boolean;
+  /** Tipo, modelo e montadora: definem quais planos servem ao veículo (grupoVeiculo). */
+  tipo?: string | null;
+  modelo?: string | null;
+  montadora?: string | null;
   /** Entrada na frota (AAAA-MM-DD); base do cálculo por tempo quando não há histórico. */
   data_entrada?: string | null;
   /** Prazo por tempo escolhido para o veículo (6 ou 12 meses); vale para todo plano recorrente, junto com o km do plano. */
@@ -45,6 +90,7 @@ export const TOLERANCIA_PADRAO_DIAS = 30;
 
 export function planoAplica(plano: Plano, v: VeiculoManut): boolean {
   if (!plano.ativo) return false;
+  if (!planoServeAoModelo(plano, v)) return false;
   switch (plano.condicao) {
     case "todos": return true;
     case "zero_km": return v.zero_km;
