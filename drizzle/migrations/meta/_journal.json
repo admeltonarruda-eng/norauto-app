@@ -358,6 +358,13 @@
       "when": 1794881506199,
       "tag": "0050_manut_os_custo_final_brl",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1794881580701,
+      "tag": "0051_manut_os_assinaturas_preventiva",
+      "breakpoints": true
     }
   ]
 }
