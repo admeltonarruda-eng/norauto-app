@@ -115,10 +115,12 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
       doc.setFont("helvetica", "normal"); doc.setTextColor(90);
       if (a?.nome ?? nome) doc.text(doc.splitTextToSize(a?.nome ?? nome ?? "", aw)[0], x + aw / 2, y + 19, { align: "center" });
       doc.setFontSize(6.5);
-      if (a) { doc.setTextColor(30, 120, 40); doc.text(`Assinado na O.S. em ${dh(a.assinado_em)} · código ${a.codigo}`, x + aw / 2, y + 28, { align: "center" }); }
-      else { doc.setTextColor(150); doc.text("Assinatura pendente na O.S. — data: ____/____/______", x + aw / 2, y + 28, { align: "center" }); }
+      // Texto quebrado na largura do bloco: com 3 assinaturas não invade o bloco vizinho nem a margem.
+      const status = a ? `Assinado na O.S. em ${dh(a.assinado_em)} · código ${a.codigo}` : "Assinatura pendente na O.S. — data: ____/____/______";
+      if (a) doc.setTextColor(30, 120, 40); else doc.setTextColor(150);
+      (doc.splitTextToSize(status, aw) as string[]).slice(0, 2).forEach((l, k) => doc.text(l, x + aw / 2, y + 28 + k * 8, { align: "center" }));
     });
-    y += 40;
+    y += 48;
     doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); doc.setTextColor(120);
     doc.text(`Assinaturas eletrônicas da O.S. nº ${d.os.numero} (link individual de cada assinante) — as mesmas da ordem de serviço.`, M, y); y += 10;
   };
