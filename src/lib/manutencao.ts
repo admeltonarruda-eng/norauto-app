@@ -40,7 +40,7 @@ export function grupoVeiculo(v: { tipo?: string | null; modelo?: string | null; 
   if (/\(MOTOS\)|\b(CG|NXR|BROS|BIZ|POP|TITAN|FAN|XRE|FACTOR|FAZER|LANDER)\b/.test(m) || t.startsWith("MOTO")) return "moto";
   if (/VOLARE|GRAN MICRO|GRAN MINI|\bSENIOR\b|MICRO ?ONIBUS|MICROONIBUS/.test(m) || t.includes("MICRO")) return "micro";
   if (/\b(DUCATO|MASTER|SPRINTER|DAILY|HIACE|TRANSIT|BOXER|JUMPER|KOMBI)\b/.test(m) || t === "VAN") return "van";
-  if (/\(CAMINHOES\)|\b(MPOLO|COMIL|IDEALE|VERSATILE|WORKER|ELLO|PARADISO|VIAGGIO|TORINO|APACHE)\b/.test(m) || t.includes("ONIBUS")) return "onibus";
+  if (/\(CAMINHOES\)|\b(BUS|MPOLO|COMIL|IDEALE|VERSATILE|WORKER|ELLO|PARADISO|VIAGGIO|TORINO|APACHE)\b/.test(m) || t.includes("ONIBUS")) return "onibus";
   return "leve";
 }
 
