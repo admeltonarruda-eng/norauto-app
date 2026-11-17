@@ -56,6 +56,8 @@ export type OsRow = {
   aceite_parecer?: string | null; aceite_obs?: string | null; aceite_por?: string | null; aceite_em?: string | null;
   /** Custo final validado na conclusão (soma das notas × ordens de compra), gravado pelo banco. */
   custo_final?: number | null; custo_final_oc?: number | null; custo_final_validado_em?: string | null;
+  /** Quem abriu a O.S. (pode confirmar ou desfazer o reaproveitamento). */
+  created_by?: string | null;
 };
 
 export function usePlanos() {

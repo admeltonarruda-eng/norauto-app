@@ -37,9 +37,11 @@ export type OrcamentoRow = {
   /** Posições dos itens aprovados (todas = completo, algumas = parcial). */
   itens_aprovados: number[] | null; oc_numero: string | null; oc_desconto: number; oc_frete: number; aprovado_em: string | null;
   garantia_pecas_dias: number | null; garantia_servicos_dias: number | null; garantia_km: number | null; garantia_obs: string | null;
+  /** Reaproveitado de outra O.S. (mesmo modelo + plano, até 30 dias). */
+  reuso_origem_os?: string | null; reuso_origem_orcamento?: string | null; reuso_origem_numero?: number | null; reuso_base_em?: string | null;
 };
 export type CompraItemRow = ItemOrcamento & { id: string; os_id: string; orcamento_id: string | null; orcamento_item: number | null; ordem: number; numero_serie?: string | null; lote?: string | null };
-export type FotoRow = { id: string; os_id: string; compra_item_id: string | null; momento: "antes" | "depois"; arquivo_path: string; legenda: string | null; created_at: string };
+export type FotoRow = { id: string; os_id: string; compra_item_id: string | null; momento: "antes" | "depois"; arquivo_path: string; legenda: string | null; created_at: string; reuso_origem_foto?: string | null };
 export type HistoricoCompraRow = {
   id: string; orcamento_id: string | null; acao: "incluido" | "excluido" | "aprovado" | "retirado" | "ajuste"; fornecedor: string; aprovacao: "completo" | "parcial" | null;
   itens: ItemOrcamento[]; qtd_itens: number | null; qtd_itens_orcamento: number | null; valor_itens: number | null; desconto: number | null; frete: number | null; total: number | null;
@@ -177,7 +179,7 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
     if (!confirm(`Excluir o orçamento de ${o.fornecedor}? A exclusão fica registrada no histórico da cotação.`)) return;
     const { error } = await supabase.from("manut_os_orcamentos").delete().eq("id", o.id);
     if (error) return toast.error(error.message);
-    if (o.arquivo_path) await supabase.storage.from(BUCKET_OS).remove([o.arquivo_path]);
+    if (o.arquivo_path?.startsWith(`${os.id}/`)) await supabase.storage.from(BUCKET_OS).remove([o.arquivo_path]);
     recarregar();
   };
 
@@ -210,7 +212,7 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
             <TableBody>
               {orcs.map((o) => (
                 <TableRow key={o.id} className={o.escolhido ? "bg-primary/5" : undefined}>
-                  <TableCell className="text-sm"><div className="font-medium">{o.fornecedor}</div><div className="text-xs text-muted-foreground">{[o.cnpj, o.telefone].filter(Boolean).join(" · ")}</div>
+                  <TableCell className="text-sm"><div className="font-medium">{o.fornecedor}{o.reuso_origem_numero != null && <Badge variant="outline" className="ml-1.5 align-middle text-[10px]">Reuso · O.S. nº {o.reuso_origem_numero}</Badge>}</div><div className="text-xs text-muted-foreground">{[o.cnpj, o.telefone].filter(Boolean).join(" · ")}</div>
                     {orcamentoIncompleto(o).length > 0 && <div className="mt-0.5 flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3 w-3" />Falta: {orcamentoIncompleto(o).join(", ")}</div>}</TableCell>
                   <TableCell className="text-xs">{o.numero ?? "—"}<div className="text-muted-foreground">{dataBr(o.data_orcamento)}</div></TableCell>
                   <TableCell className="text-xs">{o.prazo_dias != null ? `${o.prazo_dias} dia(s)` : "—"}</TableCell>
@@ -718,7 +720,7 @@ function FotosAntesDepois({ os, itens, fotos, fechada, onChange }: { os: OsRef; 
     if (!confirm("Excluir esta foto?")) return;
     const { error } = await supabase.from("manut_os_fotos").delete().eq("id", f.id);
     if (error) return toast.error(error.message);
-    await supabase.storage.from(BUCKET_OS).remove([f.arquivo_path]);
+    if (f.arquivo_path.startsWith(`${os.id}/`)) await supabase.storage.from(BUCKET_OS).remove([f.arquivo_path]);
     onChange();
   };
   const grupos = [...new Set(fotos.map((f) => f.compra_item_id ?? "geral"))];
@@ -753,6 +755,7 @@ function FotosAntesDepois({ os, itens, fotos, fechada, onChange }: { os: OsRef; 
                 <img src={urls.data.get(f.arquivo_path) ?? undefined} alt={f.legenda ?? `Foto ${m}`} className="aspect-[4/3] w-full rounded-md border bg-muted object-contain" />
               </a>
             ) : <div className="aspect-[4/3] w-full animate-pulse rounded-md bg-muted" />}
+            {f?.reuso_origem_foto && <Badge variant="secondary" className="absolute left-2 top-2 text-[10px]">Reuso</Badge>}
             {f?.legenda && <figcaption className="mt-1 line-clamp-2 text-xs text-muted-foreground">{f.legenda}</figcaption>}
             {f && !fechada && <Button size="icon" variant="secondary" className="absolute right-2 top-2 h-7 w-7 print:hidden" title="Excluir foto" onClick={() => remover(f)}><Trash2 className="h-3.5 w-3.5" /></Button>}
           </figure>
