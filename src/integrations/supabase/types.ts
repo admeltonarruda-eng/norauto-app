@@ -5073,10 +5073,12 @@ export type Database = {
           condicao: string
           created_at: string
           fonte: string | null
+          grupos: string[] | null
           id: string
           intervalo_dias: number | null
           intervalo_km: number | null
           intervalo_meses: number | null
+          modelos: string[] | null
           nome: string
           numero_plano: number | null
           observacoes: string | null
@@ -5091,10 +5093,12 @@ export type Database = {
           condicao?: string
           created_at?: string
           fonte?: string | null
+          grupos?: string[] | null
           id?: string
           intervalo_dias?: number | null
           intervalo_km?: number | null
           intervalo_meses?: number | null
+          modelos?: string[] | null
           nome: string
           numero_plano?: number | null
           observacoes?: string | null
@@ -5109,10 +5113,12 @@ export type Database = {
           condicao?: string
           created_at?: string
           fonte?: string | null
+          grupos?: string[] | null
           id?: string
           intervalo_dias?: number | null
           intervalo_km?: number | null
           intervalo_meses?: number | null
+          modelos?: string[] | null
           nome?: string
           numero_plano?: number | null
           observacoes?: string | null
