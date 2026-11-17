@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, Copy, FileDown, Loader2, MessageCircle, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Copy, FileDown, Loader2, MessageCircle, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -73,8 +73,9 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
   if (erro) return <QueryErrorCard error={erro} onRetry={() => { colabs.refetch(); entregas.refetch(); assinaturas.refetch(); }} />;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-      <Card className="flex max-h-[calc(100vh-14rem)] flex-col p-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+      {/* No celular, com alguém escolhido, a lista some e a ficha aparece no lugar (com botão para voltar). */}
+      <Card className={`min-w-0 max-h-[calc(100vh-14rem)] flex-col p-3 ${atual ? "hidden lg:flex" : "flex"}`}>
         <div className="relative mb-2">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input className="pl-8" placeholder="Buscar colaborador" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -111,8 +112,13 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
         </ul>
         <p className="pt-2 text-xs text-muted-foreground">{visiveis.length} colaborador(es)</p>
       </Card>
-      {atual ? <Ficha key={atual.id} colab={atual} categoria={categoria} /> : (
-        <Card className="grid place-items-center p-10 text-sm text-muted-foreground">Escolha um colaborador para ver a ficha de {categoria === "epi" ? "EPI" : "uniformes"}.</Card>
+      {atual ? (
+        <div className="min-w-0 space-y-2">
+          <Button size="sm" variant="ghost" className="lg:hidden" onClick={() => setSel(null)}><ArrowLeft className="mr-1 h-4 w-4" />Voltar à lista</Button>
+          <Ficha key={atual.id} colab={atual} categoria={categoria} />
+        </div>
+      ) : (
+        <Card className="hidden place-items-center p-10 text-sm text-muted-foreground lg:grid">Escolha um colaborador para ver a ficha de {categoria === "epi" ? "EPI" : "uniformes"}.</Card>
       )}
     </div>
   );
@@ -394,7 +400,7 @@ function NovaEntrega({ colab, categoria, tam, entregas, onClose }: { colab: Cola
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Registrar entrega de {CATEGORIA_LABEL[categoria]} — {colab.nome}</DialogTitle>
+          <DialogTitle className="pr-6">Registrar entrega de {CATEGORIA_LABEL[categoria]} — {colab.nome}</DialogTitle>
           <DialogDescription>Registre o que foi entregue fisicamente. Depois, envie o link para o colaborador assinar.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">

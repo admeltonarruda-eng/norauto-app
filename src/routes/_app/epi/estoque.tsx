@@ -121,10 +121,10 @@ function Estoque() {
                   <TableCell className="text-xs text-muted-foreground">{l.motivo}</TableCell>
                 </TableRow>
               ))}
-              {!linhas.length && <TableRow><TableCell colSpan={9} className="py-6 text-center text-sm text-muted-foreground">Sem saldo, trocas previstas ou consumo para esta seleção. Lance a entrada do estoque para começar.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
+        {!linhas.length && <p className="px-4 py-6 text-center text-sm text-muted-foreground">Sem saldo, trocas previstas ou consumo para esta seleção. Lance a entrada do estoque para começar.</p>}
       </Card>
 
       <Card className="p-0">

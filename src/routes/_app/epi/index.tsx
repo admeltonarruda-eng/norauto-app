@@ -73,7 +73,7 @@ function Painel() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Kpi icon={Users} label="Colaboradores ativos" valor={r.ativos.length} />
         <Kpi icon={ShieldAlert} label="Sem nenhum EPI entregue" valor={r.semEpi.length} tom="atencao" />
         <Kpi icon={AlertTriangle} label="Trocas vencidas" valor={r.trocas.filter((x) => x.s === "vencida").length} tom="ruim" />
