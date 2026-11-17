@@ -44,7 +44,8 @@ const normNome = (s: string | null | undefined) => (s ?? "").normalize("NFD").re
 
 const DIA = 86_400_000;
 const hojeSp = (agora: Date) => new Date(agora.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
-const dataBr = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
+/** Data no fuso de São Paulo (datas puras "aaaa-mm-dd" ficam como estão). */
+const dataBr = (iso: string) => (iso.length <= 10 ? iso : hojeSp(new Date(iso))).slice(0, 10).split("-").reverse().join("/");
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 /** Data em que a janela foi aberta (o reuso de um reuso herda a data do orçamento original). */
 export const baseDoCandidato = (c: Pick<CandidatoReuso, "aprovado_em" | "reuso_base_em">) => c.reuso_base_em ?? c.aprovado_em;

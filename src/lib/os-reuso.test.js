@@ -49,3 +49,10 @@ describe("reaproveitamento em 30 dias", () => {
     expect(decidirReuso(alvo({ tipo: "corretiva" }), cand(), [], agora).decisao).toBe("descartar");
   });
 });
+
+describe("datas da janela", () => {
+  it("vencimento da janela no fuso de São Paulo (aprovação 13/11 21:10 → vale até 13/12)", () => {
+    const r = decidirReuso(alvo(), cand({ aprovado_em: "2026-11-14T00:10:00Z" }), [], agora);
+    expect(r.motivos.find((m) => m.codigo === "janela").texto).toContain("13/12/2026");
+  });
+});
