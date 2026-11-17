@@ -50,6 +50,7 @@ import { Route as AppEscalasDimensionarRouteImport } from './routes/_app/escalas
 import { Route as AppEscalasImportarRouteImport } from './routes/_app/escalas/importar'
 import { Route as AppEscalasMensalRouteImport } from './routes/_app/escalas/mensal'
 import { Route as AppEscalasMontarRouteImport } from './routes/_app/escalas/montar'
+import { Route as AppEscalasSimularRouteImport } from './routes/_app/escalas/simular'
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
@@ -295,6 +296,11 @@ const AppEscalasMontarRoute = AppEscalasMontarRouteImport.update({
   path: '/montar',
   getParentRoute: () => AppEscalasRoute,
 } as any)
+const AppEscalasSimularRoute = AppEscalasSimularRouteImport.update({
+  id: '/simular',
+  path: '/simular',
+  getParentRoute: () => AppEscalasRoute,
+} as any)
 const AppFrotaIndexRoute = AppFrotaIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -537,6 +543,7 @@ export interface FileRoutesByFullPath {
   '/escalas/importar': typeof AppEscalasImportarRoute
   '/escalas/mensal': typeof AppEscalasMensalRoute
   '/escalas/montar': typeof AppEscalasMontarRoute
+  '/escalas/simular': typeof AppEscalasSimularRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -614,6 +621,7 @@ export interface FileRoutesByTo {
   '/escalas/importar': typeof AppEscalasImportarRoute
   '/escalas/mensal': typeof AppEscalasMensalRoute
   '/escalas/montar': typeof AppEscalasMontarRoute
+  '/escalas/simular': typeof AppEscalasSimularRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -697,6 +705,7 @@ export interface FileRoutesById {
   '/_app/escalas/importar': typeof AppEscalasImportarRoute
   '/_app/escalas/mensal': typeof AppEscalasMensalRoute
   '/_app/escalas/montar': typeof AppEscalasMontarRoute
+  '/_app/escalas/simular': typeof AppEscalasSimularRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -780,6 +789,7 @@ export interface FileRouteTypes {
     | '/escalas/importar'
     | '/escalas/mensal'
     | '/escalas/montar'
+    | '/escalas/simular'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -857,6 +867,7 @@ export interface FileRouteTypes {
     | '/escalas/importar'
     | '/escalas/mensal'
     | '/escalas/montar'
+    | '/escalas/simular'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -939,6 +950,7 @@ export interface FileRouteTypes {
     | '/_app/escalas/importar'
     | '/_app/escalas/mensal'
     | '/_app/escalas/montar'
+    | '/_app/escalas/simular'
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
     | '/_app/manutencao/agenda'
@@ -1290,6 +1302,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEscalasMontarRouteImport
       parentRoute: typeof AppEscalasRoute
     }
+    '/_app/escalas/simular': {
+      id: '/_app/escalas/simular'
+      path: '/simular'
+      fullPath: '/escalas/simular'
+      preLoaderRoute: typeof AppEscalasSimularRouteImport
+      parentRoute: typeof AppEscalasRoute
+    }
     '/_app/frota/': {
       id: '/_app/frota/'
       path: '/'
@@ -1573,6 +1592,7 @@ interface AppEscalasRouteChildren {
   AppEscalasImportarRoute: typeof AppEscalasImportarRoute
   AppEscalasMensalRoute: typeof AppEscalasMensalRoute
   AppEscalasMontarRoute: typeof AppEscalasMontarRoute
+  AppEscalasSimularRoute: typeof AppEscalasSimularRoute
   AppEscalasIndexRoute: typeof AppEscalasIndexRoute
 }
 
@@ -1583,6 +1603,7 @@ const AppEscalasRouteChildren: AppEscalasRouteChildren = {
   AppEscalasImportarRoute: AppEscalasImportarRoute,
   AppEscalasMensalRoute: AppEscalasMensalRoute,
   AppEscalasMontarRoute: AppEscalasMontarRoute,
+  AppEscalasSimularRoute: AppEscalasSimularRoute,
   AppEscalasIndexRoute: AppEscalasIndexRoute,
 }
 

@@ -10,6 +10,7 @@ const TABS: PageTab[] = [
   { to: "/escalas/mensal", label: "Quadro mensal" },
   { to: "/escalas/anual", label: "Visão anual" },
   { to: "/escalas/montar", label: "Montar escala legal" },
+  { to: "/escalas/simular", label: "Simular nova 5x2" },
   { to: "/escalas/dimensionar", label: "Dimensionar equipe" },
   { to: "/escalas/importar", label: "Importar planilha" },
 ];
