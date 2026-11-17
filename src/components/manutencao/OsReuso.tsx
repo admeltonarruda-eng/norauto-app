@@ -181,7 +181,8 @@ export function ReusoOrcamentoOs({ os, modelo, fechada }: { os: OsRow; modelo: s
     setDialogo(null); setMotivo(""); atualizar();
   };
 
-  if (os.tipo !== "preventiva") return null;
+  // Só preventiva; O.S. com compra própria aprovada (sem reuso) não precisa do quadro.
+  if (os.tipo !== "preventiva" || (!reusado && orcs.some((o) => o.escolhido))) return null;
   const motivosMostrar = reusado ? registroAqui?.motivos ?? [] : decisao?.motivos ?? [];
 
   return (
