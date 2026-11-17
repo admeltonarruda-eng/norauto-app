@@ -21,7 +21,7 @@ import { usePodeEditar } from "@/components/frota/shared";
 import { usePlanos, useVeiculos, type PlanoRow } from "@/components/manutencao/shared";
 import { useManuais } from "@/components/manutencao/ManuaisVeiculos";
 import { Link } from "@tanstack/react-router";
-import { CONDICAO_LABEL, GRUPO_LABEL, aplicacaoLabel, intervaloLabel, planosPorModelo, type Condicao, type GrupoVeiculo } from "@/lib/manutencao";
+import { CONDICAO_LABEL, GRUPO_LABEL, aplicacaoLabel, intervaloLabel, modeloPadrao, planosPorModelo, type Condicao, type GrupoVeiculo } from "@/lib/manutencao";
 
 export const Route = createFileRoute("/_app/manutencao/planos")({
   component: Page,
@@ -45,6 +45,11 @@ function Page() {
   const [editar, setEditar] = useState<PlanoRow | null>(null);
   const veiculos = useVeiculos();
   const porModelo = useMemo(() => planosPorModelo(planos.data ?? [], (veiculos.data ?? []).filter((v) => v.ativo)), [planos.data, veiculos.data]);
+  const manualDoModelo = useMemo(() => {
+    const m = new Map<string, { nome: string; aprovado: boolean }>();
+    for (const v of veiculos.data ?? []) if (v.ativo && v.manual?.nome && !v.manual.escolhido) m.set(modeloPadrao(v.modelo), { nome: v.manual.nome, aprovado: v.manual.aprovado });
+    return m;
+  }, [veiculos.data]);
   const [soAtivos, setSoAtivos] = useState(false);
   const [soPlano, setSoPlano] = useState<string | null>(null);
   const manuais = useManuais();
@@ -93,12 +98,13 @@ function Page() {
         <p className="mb-2 text-xs text-muted-foreground">Planos que valem hoje para cada modelo (gerais + manual aprovado). O tipo (leve, van, micro-ônibus, ônibus, moto) vem do modelo, mesmo quando o cadastro está com o tipo em branco ou diferente. Ajustes de uma placa só aparecem em "Manuais e plano por veículo".</p>
         <div className="max-h-96 overflow-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Modelo</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Veículos</TableHead><TableHead>Planos ativos que se aplicam</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Modelo</TableHead><TableHead>Tipo</TableHead><TableHead>Manual</TableHead><TableHead className="text-right">Veículos</TableHead><TableHead>Planos ativos que se aplicam</TableHead></TableRow></TableHeader>
             <TableBody>
               {porModelo.map((m) => (
                 <TableRow key={m.modelo}>
                   <TableCell className="text-xs">{m.modelo}</TableCell>
                   <TableCell className="text-xs">{GRUPO_LABEL[m.grupo]}{m.tiposCadastro.length > 1 ? <span className="block text-warning">cadastro: {m.tiposCadastro.join(" / ")}</span> : null}</TableCell>
+                  <TableCell className="text-xs">{manualDoModelo.get(m.modelo) ? <>{manualDoModelo.get(m.modelo)!.nome}<span className={`block ${manualDoModelo.get(m.modelo)!.aprovado ? "text-muted-foreground" : "text-warning"}`}>{manualDoModelo.get(m.modelo)!.aprovado ? "aprovado" : "rascunho"}</span></> : <span className="text-muted-foreground">sem manual</span>}</TableCell>
                   <TableCell className="text-right text-xs">{m.veiculos}</TableCell>
                   <TableCell className="text-xs">{m.planos.join(", ") || "—"}</TableCell>
                 </TableRow>
@@ -114,13 +120,13 @@ function Page() {
               <div>
                 <div className="font-bold">{p.codigo} — {p.nome}</div>
                 <div className="text-xs text-muted-foreground">
-                  {p.numero_plano ? `Plano ${p.numero_plano} · ` : ""}{intervaloLabel(p)} · {aplicacaoLabel(p)}{p.condicao !== "todos" ? ` · ${CONDICAO_LABEL[p.condicao]}` : ""}
+                  {p.numero_plano ? `Plano ${p.numero_plano} · ` : ""}{intervaloLabel(p)} · {p.manual_id ? "só veículos deste manual" : aplicacaoLabel(p)}{p.condicao !== "todos" ? ` · ${CONDICAO_LABEL[p.condicao]}` : ""}
                   {p.abre_junto_com ? ` · na mesma O.S. do ${p.abre_junto_com}` : ""}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {!p.ativo && <Badge variant="outline">Inativo</Badge>}
-                {podeEditar && <Button size="icon" variant="ghost" className="h-8 w-8 print:hidden" aria-label={`Tipos de veículo do plano ${p.codigo}`} onClick={() => setEditar(p)}><Pencil className="h-4 w-4" /></Button>}
+                {podeEditar && !p.manual_id && <Button size="icon" variant="ghost" className="h-8 w-8 print:hidden" aria-label={`Tipos de veículo do plano ${p.codigo}`} onClick={() => setEditar(p)}><Pencil className="h-4 w-4" /></Button>}
                 <Button size="icon" variant="ghost" className="h-8 w-8 print:hidden" aria-label={`Imprimir plano ${p.codigo}`} onClick={() => imprimir(p.id)}><Printer className="h-4 w-4" /></Button>
                 {podeEditar && <Switch className="print:hidden" aria-label={`Ativar plano ${p.codigo}`} checked={p.ativo} onCheckedChange={(v) => toggle(p.id, v)} />}
               </div>

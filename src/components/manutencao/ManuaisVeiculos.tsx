@@ -364,7 +364,7 @@ function PainelPlaca({ veiculo: v }: { veiculo: VeiculoRow }) {
         <Table>
           <TableHeader><TableRow><TableHead>Plano</TableHead><TableHead>Origem</TableHead><TableHead>Intervalo</TableHead><TableHead>Situação</TableHead>{podeEditar && <TableHead className="text-right">Ajustar</TableHead>}</TableRow></TableHeader>
           <TableBody>
-            {linhas.map((l) => {
+            {linhas.filter((l) => !l.porCondicao).map((l) => {
               const a = vigente(l.plano.codigo);
               return (
                 <TableRow key={l.plano.codigo}>
@@ -374,7 +374,7 @@ function PainelPlaca({ veiculo: v }: { veiculo: VeiculoRow }) {
                   <TableCell className={`text-xs ${l.aplica ? "" : "text-muted-foreground"}`}>{l.aplica ? "Vale" : "Não vale"} · {l.motivo}{a ? <span className="block">Motivo: {a.motivo}</span> : null}</TableCell>
                   {podeEditar && (
                     <TableCell className="text-right">
-                      <div className="flex flex-wrap justify-end gap-1">
+                      <div className="flex justify-end gap-1 whitespace-nowrap">
                         {a ? <Button size="sm" variant="ghost" onClick={() => desfazer(a)}><Undo2 className="mr-1 h-4 w-4" />Desfazer</Button> : l.aplica ? <>
                           <Button size="sm" variant="ghost" onClick={() => setAjuste({ plano: l.plano, acao: "ajustar" })}>Intervalo</Button>
                           <Button size="sm" variant="ghost" onClick={() => setAjuste({ plano: l.plano, acao: "excluir" })}>Excluir</Button>
@@ -389,6 +389,14 @@ function PainelPlaca({ veiculo: v }: { veiculo: VeiculoRow }) {
           </TableBody>
         </Table>
       </div>
+      {linhas.some((l) => l.porCondicao) && (
+        <details className="text-xs">
+          <summary className="cursor-pointer font-medium">Planos gerais que não se aplicam a esta placa ({linhas.filter((l) => l.porCondicao).length})</summary>
+          <ul className="mt-1 space-y-0.5 text-muted-foreground">
+            {linhas.filter((l) => l.porCondicao).map((l) => <li key={l.plano.codigo}><span className="font-semibold">{l.plano.codigo}</span> {l.plano.nome} — {l.motivo}</li>)}
+          </ul>
+        </details>
+      )}
       {podeEditar && paraIncluir.length > 0 && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1"><Label className="text-xs">Incluir outro plano só nesta placa</Label>
