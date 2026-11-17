@@ -12,6 +12,8 @@ import { FONTE_LABEL, type Classificacao, type Lanc } from "@/lib/fluxo-caixa";
 import { brl, dataBr } from "./dados";
 
 const grupos = PLANO_CONTAS.filter((c) => c.nivel === 2);
+// Conta analítica = não tem subcontas (algumas param no 3º nível).
+const folhas = PLANO_CONTAS.filter((c) => c.nivel >= 3 && !PLANO_CONTAS.some((o) => o.codigo.startsWith(`${c.codigo}.`)));
 /** Lista de contas analíticas (último nível) agrupadas por grupo — o navegador permite buscar digitando. */
 export function ContaSelect({ value, onChange, id }: { value: string; onChange: (v: string) => void; id?: string }) {
   return (
@@ -19,7 +21,7 @@ export function ContaSelect({ value, onChange, id }: { value: string; onChange: 
       <option value="">Escolha a conta…</option>
       {grupos.map((g) => (
         <optgroup key={g.codigo} label={`${g.codigo} ${g.nome}`}>
-          {PLANO_CONTAS.filter((c) => c.nivel === 4 && c.codigo.startsWith(`${g.codigo}.`)).map((c) => (
+          {folhas.filter((c) => c.codigo.startsWith(`${g.codigo}.`)).map((c) => (
             <option key={c.codigo} value={c.codigo}>{c.codigo} — {c.nome}</option>
           ))}
         </optgroup>
@@ -36,7 +38,14 @@ export async function confirmarFinalidade(finalidade_norm: string, tipo: "entrad
   if (error) throw error;
 }
 
-export function ReclassificarDialog({ lanc, atual, onClose, podeEditar }: { lanc: Lanc | null; atual: Classificacao | null; onClose: () => void; podeEditar: boolean }) {
+type DialogProps = { lanc: Lanc | null; atual: Classificacao | null; onClose: () => void; podeEditar: boolean };
+/** Remonta a cada lançamento para a conta escolhida antes não vazar para o próximo. */
+export function ReclassificarDialog(props: DialogProps) {
+  if (!props.lanc || !props.atual) return null;
+  return <ReclassificarConteudo key={`${props.lanc.empresa}|${props.lanc.origem_id}`} {...props} />;
+}
+
+function ReclassificarConteudo({ lanc, atual, onClose, podeEditar }: DialogProps) {
   const qc = useQueryClient();
   const [conta, setConta] = useState("");
   const [motivo, setMotivo] = useState("");

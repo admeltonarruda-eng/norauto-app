@@ -71,7 +71,7 @@ function PainelFinanceiro() {
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi titulo="Saldo hoje (calculado)" valor={brl(r.proj.saldoHoje)} tom={r.proj.saldoHoje < 0 ? "ruim" : undefined} sub={`Saldo inicial do ano ${brl(saldoInicial)}`} />
           <Kpi titulo={`Entradas ${r.mes ? mesBr(r.mes.competencia) : ""}`} valor={brl(r.mes?.entradas ?? 0)} sub={`${brl(r.mes?.entradasRealizadas ?? 0)} recebido · ${brl(r.mes?.entradasPrevistas ?? 0)} a receber`} />
           <Kpi titulo={`Saídas ${r.mes ? mesBr(r.mes.competencia) : ""}`} valor={brl(r.mes?.saidas ?? 0)} sub={`${brl(r.mes?.saidasRealizadas ?? 0)} pago · ${brl(r.mes?.saidasPrevistas ?? 0)} a pagar`} />

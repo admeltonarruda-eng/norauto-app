@@ -36,7 +36,7 @@ export function AgendaPlanilha({ tipo }: { tipo: "entrada" | "saida" }) {
   const total = r.futuros.reduce((a, l) => a + l.valor, 0);
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kpi titulo={tipo === "saida" ? "Total a pagar lançado" : "Total a receber lançado"} valor={brl(total)} sub={`${r.futuros.length} compromisso(s) a partir de hoje`} />
         {(["hoje", "7d", "30d", "depois"] as FaixaAgenda[]).map((k) => <Kpi key={k} titulo={FAIXA[k]} valor={brl(r.faixas[k])} tom={k === "hoje" && r.faixas[k] ? "atencao" : undefined} />)}
       </div>

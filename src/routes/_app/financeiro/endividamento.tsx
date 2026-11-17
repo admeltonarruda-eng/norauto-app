@@ -65,7 +65,7 @@ function Endividamento() {
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi titulo="Pago em dívidas até hoje (ano)" valor={brl(r.pago)} />
           <Kpi titulo="Parcelas programadas na planilha" valor={brl(r.programado)} sub="De hoje até o fim dos lançamentos" />
           <Kpi titulo="Comprometimento da receita" valor={`${(r.comprometimento * 100).toFixed(1)}%`} tom={r.comprometimento > 0.5 ? "ruim" : r.comprometimento > 0.3 ? "atencao" : "bom"} sub={`Dívidas pagas ÷ faturamento recebido (${brl(r.receitaOp)})`} />

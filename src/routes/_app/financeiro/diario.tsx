@@ -77,7 +77,7 @@ function FluxoDiario() {
           </div>
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente, fornecedor ou finalidade" className="h-9 max-w-xs" />
         </div>
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Kpi titulo="Saldo no início do mês" valor={brl(r.saldoAntes)} tom={r.saldoAntes < 0 ? "ruim" : undefined} />
           <Kpi titulo="Entradas do mês" valor={brl(r.ent)} />
           <Kpi titulo="Saídas do mês" valor={brl(r.sai)} />

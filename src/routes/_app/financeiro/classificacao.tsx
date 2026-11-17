@@ -88,7 +88,7 @@ function Classificacao() {
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Kpi titulo="Finalidades diferentes na planilha" valor={itens.length} sub="Cada uma × entrada/saída" />
           <Kpi titulo="Confirmadas por pessoa" valor={`${confirmadas} de ${itens.length}`} tom={confirmadas === itens.length ? "bom" : "atencao"} />
           <Kpi titulo="Sem sugestão" valor={itens.filter((i) => !i.conta).length} tom={itens.some((i) => !i.conta) ? "ruim" : "bom"} />
