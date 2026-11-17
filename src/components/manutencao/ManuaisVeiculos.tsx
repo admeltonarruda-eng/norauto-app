@@ -362,19 +362,20 @@ function PainelPlaca({ veiculo: v }: { veiculo: VeiculoRow }) {
       </div>
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader><TableRow><TableHead>Plano</TableHead><TableHead>Origem</TableHead><TableHead>Intervalo</TableHead><TableHead>Situação</TableHead>{podeEditar && <TableHead className="text-right">Ajustar</TableHead>}</TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Plano</TableHead><TableHead className="hidden sm:table-cell">Origem</TableHead><TableHead className="hidden sm:table-cell">Intervalo</TableHead><TableHead>Situação</TableHead>{podeEditar && <TableHead className="text-right">Ajustar</TableHead>}</TableRow></TableHeader>
           <TableBody>
             {linhas.filter((l) => !l.porCondicao).map((l) => {
               const a = vigente(l.plano.codigo);
               return (
                 <TableRow key={l.plano.codigo}>
-                  <TableCell className="text-sm"><span className="font-semibold">{l.plano.codigo}</span> <span className="text-muted-foreground">{l.plano.nome}</span></TableCell>
-                  <TableCell><Badge variant={l.origem === "manual" ? "default" : "secondary"}>{l.origem === "manual" ? "Manual" : l.origem === "incluido" ? "Incluído" : "Geral"}</Badge></TableCell>
-                  <TableCell className="text-xs">{l.intervalo}{l.ajustado ? " (ajustado)" : ""}</TableCell>
+                  <TableCell className="text-sm"><span className="font-semibold">{l.plano.codigo}</span> <span className="text-muted-foreground">{l.plano.nome}</span>
+                    <div className="mt-1 text-xs text-muted-foreground sm:hidden">{l.origem === "manual" ? "Manual" : l.origem === "incluido" ? "Incluído" : "Geral"} · {l.intervalo}{l.ajustado ? " (ajustado)" : ""}</div></TableCell>
+                  <TableCell className="hidden sm:table-cell"><Badge variant={l.origem === "manual" ? "default" : "secondary"}>{l.origem === "manual" ? "Manual" : l.origem === "incluido" ? "Incluído" : "Geral"}</Badge></TableCell>
+                  <TableCell className="hidden text-xs sm:table-cell">{l.intervalo}{l.ajustado ? " (ajustado)" : ""}</TableCell>
                   <TableCell className={`text-xs ${l.aplica ? "" : "text-muted-foreground"}`}>{l.aplica ? "Vale" : "Não vale"} · {l.motivo}{a ? <span className="block">Motivo: {a.motivo}</span> : null}</TableCell>
                   {podeEditar && (
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1 whitespace-nowrap">
+                      <div className="flex flex-col items-end gap-1 whitespace-nowrap sm:flex-row sm:justify-end">
                         {a ? <Button size="sm" variant="ghost" onClick={() => desfazer(a)}><Undo2 className="mr-1 h-4 w-4" />Desfazer</Button> : l.aplica ? <>
                           <Button size="sm" variant="ghost" onClick={() => setAjuste({ plano: l.plano, acao: "ajustar" })}>Intervalo</Button>
                           <Button size="sm" variant="ghost" onClick={() => setAjuste({ plano: l.plano, acao: "excluir" })}>Excluir</Button>
