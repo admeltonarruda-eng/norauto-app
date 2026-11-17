@@ -1,3 +1,4 @@
+import { comManualEAjustes } from "@/lib/manut-manuais";
 // Assinatura da O.S. pelo link enviado (mecânico executor e responsável Norauto). Endpoints públicos:
 // o próprio link (token aleatório de 64 caracteres, com prazo) é a autorização; nada além da O.S. do link é lido.
 import { createServerFn } from "@tanstack/react-start";
@@ -26,7 +27,7 @@ async function carregar(token: string) {
     .eq("id", a.os_id).maybeSingle();
   if (!os) return null;
   const [{ data: v }, { data: itens }, { data: compra }, { data: orcs }, { data: fotos }, { data: c }, { data: fiscal }, { data: at }] = await Promise.all([
-    db.from("manut_veiculos").select("placa,modelo,tipo,tag_cliente,montadora,ano_modelo,chassi,renavam,cor,proprietario,locacao_contrato,locacao_cliente_nome,locacao_contrato_comercial,filial_id,km_inicial,km_atual,zero_km,cambio,acessibilidade,padrao_cattani,data_entrada,intervalo_meses").eq("id", os.veiculo_id).maybeSingle(),
+    db.from("manut_veiculos").select("placa,modelo,tipo,tag_cliente,montadora,ano_modelo,chassi,renavam,cor,proprietario,locacao_contrato,locacao_cliente_nome,locacao_contrato_comercial,filial_id,km_inicial,km_atual,zero_km,cambio,acessibilidade,padrao_cattani,data_entrada,intervalo_meses,manual_id").eq("id", os.veiculo_id).maybeSingle(),
     db.from("manut_os_itens").select("plano_codigo,ordem,codigo,descricao,acao,feito,resultado,medicao").eq("os_id", os.id).order("ordem"),
     db.from("manut_os_compra_itens").select("id,orcamento_id,tipo,codigo,descricao,quantidade,unidade,valor_unitario,ordem,numero_serie,lote").eq("os_id", os.id).order("ordem"),
     db.from("manut_os_orcamentos")
@@ -69,16 +70,20 @@ async function dadosCorretiva(r: NonNullable<Awaited<ReturnType<typeof carregar>
 async function planoEProxima(r: NonNullable<Awaited<ReturnType<typeof carregar>>>) {
   const { db, os, v } = r;
   if (os.tipo !== "preventiva" || os.status === "cancelada" || !v) return null;
-  const [{ data: planos }, { data: hist }] = await Promise.all([
-    db.from("manut_planos").select("codigo,nome,intervalo_km,intervalo_meses,intervalo_dias,unica_vez,condicao,abre_junto_com,ativo,ordem,grupos,modelos").order("ordem"),
+  const [{ data: planos }, { data: hist }, { data: manuais }, { data: ajustes }] = await Promise.all([
+    db.from("manut_planos").select("codigo,nome,intervalo_km,intervalo_meses,intervalo_dias,unica_vez,condicao,abre_junto_com,ativo,ordem,grupos,modelos,manual_id,substituido_por_manual").order("ordem"),
     db.from("manut_os").select("km_fechamento,concluida_em,planos,status").eq("veiculo_id", os.veiculo_id).eq("status", "concluida").neq("id", os.id),
+    db.from("manut_manuais").select("id,codigo,nome,modelos,status,substitui_gerais,link_url,arquivo_path"),
+    db.from("manut_veiculo_planos").select("plano_codigo,acao,intervalo_km,intervalo_meses,removido_em").eq("veiculo_id", os.veiculo_id).is("removido_em", null),
   ]);
   const ps = (planos ?? []) as unknown as Plano[];
-  const veic: VeiculoManut = {
+  const veicBase: VeiculoManut = {
     km_inicial: Number(v.km_inicial ?? 0), km_atual: Number(v.km_atual ?? 0), zero_km: !!v.zero_km, cambio: (v.cambio ?? "outro") as VeiculoManut["cambio"],
     acessibilidade: !!v.acessibilidade, padrao_cattani: !!v.padrao_cattani, data_entrada: v.data_entrada ?? null, intervalo_meses: v.intervalo_meses ?? null,
     tipo: v.tipo ?? null, modelo: v.modelo ?? null, montadora: v.montadora ?? null,
   };
+  // Mesmo manual e mesmos ajustes da placa que a tela usa.
+  const veic = comManualEAjustes({ ...veicBase, manual_id: v.manual_id ?? null }, (manuais ?? []) as Parameters<typeof comManualEAjustes>[1], (ajustes ?? []) as Parameters<typeof comManualEAjustes>[2]);
   const historico = (hist ?? []).map((h) => ({ ...h, planos: h.planos ?? [] }));
   const itens = r.itens.map((i) => ({ plano_codigo: i.plano_codigo, ordem: i.ordem, codigo: i.codigo, descricao: i.descricao, acao: i.acao }));
   const proxima = proximaPreventivaDaOs(ps, veic, historico, { ...os, planos: os.planos ?? [], proximas: (os.proximas as unknown as Agendamento[] | null) ?? null }, itens);
