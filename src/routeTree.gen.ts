@@ -56,9 +56,11 @@ import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao
 import { Route as AppManutencaoIndexRouteImport } from './routes/_app/manutencao/index'
 import { Route as AppManutencaoAgendaRouteImport } from './routes/_app/manutencao/agenda'
 import { Route as AppManutencaoEsteiraRouteImport } from './routes/_app/manutencao/esteira'
+import { Route as AppManutencaoManuaisRouteImport } from './routes/_app/manutencao/manuais'
 import { Route as AppManutencaoOsRouteImport } from './routes/_app/manutencao/os'
 import { Route as AppManutencaoPlanosRouteImport } from './routes/_app/manutencao/planos'
 import { Route as AppManutencaoQrCodesRouteImport } from './routes/_app/manutencao/qr-codes'
+import { Route as AppManutencaoReusoRouteImport } from './routes/_app/manutencao/reuso'
 import { Route as AppManutencaoVeiculosRouteImport } from './routes/_app/manutencao/veiculos'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
@@ -323,6 +325,11 @@ const AppManutencaoEsteiraRoute = AppManutencaoEsteiraRouteImport.update({
   path: '/esteira',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
+const AppManutencaoManuaisRoute = AppManutencaoManuaisRouteImport.update({
+  id: '/manuais',
+  path: '/manuais',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
 const AppManutencaoOsRoute = AppManutencaoOsRouteImport.update({
   id: '/os',
   path: '/os',
@@ -336,6 +343,11 @@ const AppManutencaoPlanosRoute = AppManutencaoPlanosRouteImport.update({
 const AppManutencaoQrCodesRoute = AppManutencaoQrCodesRouteImport.update({
   id: '/qr-codes',
   path: '/qr-codes',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
+const AppManutencaoReusoRoute = AppManutencaoReusoRouteImport.update({
+  id: '/reuso',
+  path: '/reuso',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
 const AppManutencaoVeiculosRoute = AppManutencaoVeiculosRouteImport.update({
@@ -529,9 +541,11 @@ export interface FileRoutesByFullPath {
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
+  '/manutencao/manuais': typeof AppManutencaoManuaisRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
   '/manutencao/qr-codes': typeof AppManutencaoQrCodesRoute
+  '/manutencao/reuso': typeof AppManutencaoReusoRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -604,9 +618,11 @@ export interface FileRoutesByTo {
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
+  '/manutencao/manuais': typeof AppManutencaoManuaisRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
   '/manutencao/qr-codes': typeof AppManutencaoQrCodesRoute
+  '/manutencao/reuso': typeof AppManutencaoReusoRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -685,9 +701,11 @@ export interface FileRoutesById {
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/_app/manutencao/esteira': typeof AppManutencaoEsteiraRoute
+  '/_app/manutencao/manuais': typeof AppManutencaoManuaisRoute
   '/_app/manutencao/os': typeof AppManutencaoOsRoute
   '/_app/manutencao/planos': typeof AppManutencaoPlanosRoute
   '/_app/manutencao/qr-codes': typeof AppManutencaoQrCodesRoute
+  '/_app/manutencao/reuso': typeof AppManutencaoReusoRoute
   '/_app/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -766,9 +784,11 @@ export interface FileRouteTypes {
     | '/frota/emissao'
     | '/manutencao/agenda'
     | '/manutencao/esteira'
+    | '/manutencao/manuais'
     | '/manutencao/os'
     | '/manutencao/planos'
     | '/manutencao/qr-codes'
+    | '/manutencao/reuso'
     | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
@@ -841,9 +861,11 @@ export interface FileRouteTypes {
     | '/frota/emissao'
     | '/manutencao/agenda'
     | '/manutencao/esteira'
+    | '/manutencao/manuais'
     | '/manutencao/os'
     | '/manutencao/planos'
     | '/manutencao/qr-codes'
+    | '/manutencao/reuso'
     | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
@@ -921,9 +943,11 @@ export interface FileRouteTypes {
     | '/_app/frota/emissao'
     | '/_app/manutencao/agenda'
     | '/_app/manutencao/esteira'
+    | '/_app/manutencao/manuais'
     | '/_app/manutencao/os'
     | '/_app/manutencao/planos'
     | '/_app/manutencao/qr-codes'
+    | '/_app/manutencao/reuso'
     | '/_app/manutencao/veiculos'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
@@ -1308,6 +1332,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManutencaoEsteiraRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
+    '/_app/manutencao/manuais': {
+      id: '/_app/manutencao/manuais'
+      path: '/manuais'
+      fullPath: '/manutencao/manuais'
+      preLoaderRoute: typeof AppManutencaoManuaisRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
     '/_app/manutencao/os': {
       id: '/_app/manutencao/os'
       path: '/os'
@@ -1327,6 +1358,13 @@ declare module '@tanstack/react-router' {
       path: '/qr-codes'
       fullPath: '/manutencao/qr-codes'
       preLoaderRoute: typeof AppManutencaoQrCodesRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
+    '/_app/manutencao/reuso': {
+      id: '/_app/manutencao/reuso'
+      path: '/reuso'
+      fullPath: '/manutencao/reuso'
+      preLoaderRoute: typeof AppManutencaoReusoRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
     '/_app/manutencao/veiculos': {
@@ -1571,9 +1609,11 @@ const AppFrotaRouteWithChildren = AppFrotaRoute._addFileChildren(
 interface AppManutencaoRouteChildren {
   AppManutencaoAgendaRoute: typeof AppManutencaoAgendaRoute
   AppManutencaoEsteiraRoute: typeof AppManutencaoEsteiraRoute
+  AppManutencaoManuaisRoute: typeof AppManutencaoManuaisRoute
   AppManutencaoOsRoute: typeof AppManutencaoOsRoute
   AppManutencaoPlanosRoute: typeof AppManutencaoPlanosRoute
   AppManutencaoQrCodesRoute: typeof AppManutencaoQrCodesRoute
+  AppManutencaoReusoRoute: typeof AppManutencaoReusoRoute
   AppManutencaoVeiculosRoute: typeof AppManutencaoVeiculosRoute
   AppManutencaoIndexRoute: typeof AppManutencaoIndexRoute
 }
@@ -1581,9 +1621,11 @@ interface AppManutencaoRouteChildren {
 const AppManutencaoRouteChildren: AppManutencaoRouteChildren = {
   AppManutencaoAgendaRoute: AppManutencaoAgendaRoute,
   AppManutencaoEsteiraRoute: AppManutencaoEsteiraRoute,
+  AppManutencaoManuaisRoute: AppManutencaoManuaisRoute,
   AppManutencaoOsRoute: AppManutencaoOsRoute,
   AppManutencaoPlanosRoute: AppManutencaoPlanosRoute,
   AppManutencaoQrCodesRoute: AppManutencaoQrCodesRoute,
+  AppManutencaoReusoRoute: AppManutencaoReusoRoute,
   AppManutencaoVeiculosRoute: AppManutencaoVeiculosRoute,
   AppManutencaoIndexRoute: AppManutencaoIndexRoute,
 }
