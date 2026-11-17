@@ -296,7 +296,7 @@ export function PlanoPorPlaca({ placaInicial }: { placaInicial?: string }) {
         <ul className="divide-y rounded-md border">
           {achados.map((v) => (
             <li key={v.id}><button type="button" className="flex w-full flex-wrap justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => setSelId(v.id)}>
-              <span className="font-semibold">{v.placa}</span><span className="min-w-0 break-words text-xs text-muted-foreground">{v.modelo}</span></button></li>
+              <span className="font-semibold">{v.placa}{!v.ativo ? <span className="ml-1 text-xs font-normal text-muted-foreground">(inativo)</span> : null}</span><span className="min-w-0 break-words text-xs text-muted-foreground">{v.modelo}</span></button></li>
           ))}
         </ul>
       )}
