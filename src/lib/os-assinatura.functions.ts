@@ -34,7 +34,7 @@ async function carregar(token: string) {
       .eq("os_id", os.id).order("created_at"),
     db.from("manut_os_fotos").select("id,compra_item_id,momento,legenda,arquivo_path,created_at").eq("os_id", os.id).order("created_at"),
     os.contract_id ? db.from("contracts").select("contratada,numero_contrato,cnpj,empresa_norauto,unidade_negocio,responsavel_faturamento").eq("id", os.contract_id).maybeSingle() : Promise.resolve({ data: null }),
-    db.from("manut_os_fiscal").select("orcamento_id,fornecedor,oc_numero,nf_numero,nf_serie,nf_emissao,nf_valor,pagamento_condicao,pagamento_vencimento,pagamento_data").eq("os_id", os.id),
+    db.from("manut_os_fiscal").select("orcamento_id,fornecedor,oc_numero,nf_numero,nf_serie,nf_emissao,nf_valor,nf2_numero,nf2_valor,pagamento_condicao,pagamento_vencimento,pagamento_data").eq("os_id", os.id),
     db.from("manut_os_atestados").select("itens,km,inspecao_em,responsavel,funcao,observacoes").eq("os_id", os.id).maybeSingle(),
   ]);
   const atestado = at ? { ...at, itens: itensAtestado((Array.isArray(at.itens) ? at.itens : []) as unknown as ItemAtestado[]) } : null;
@@ -134,7 +134,7 @@ export const dadosAssinaturaOs = createServerFn({ method: "POST" })
       identificacao: identificacaoAtivo(os, v ? { ...v, placa: v.placa } : null, c ? { ...c, gestor_nome: null } : null, filial?.nome ?? null),
       responsabilidade: { natureza: os.natureza_despesa, pagador: os.responsavel_pagamento, base: os.base_contratual, local: os.local_execucao, autorizacao_por: os.autorizacao_por, autorizacao_em: os.autorizacao_em },
       aceite: os.aceite_parecer ? { parecer: os.aceite_parecer, obs: os.aceite_obs, por: os.aceite_por, em: os.aceite_em } : null,
-      fiscal: fiscal.map((f) => ({ ...f, nf_valor: f.nf_valor == null ? null : n(f.nf_valor) })),
+      fiscal: fiscal.map((f) => ({ ...f, nf_valor: f.nf_valor == null ? null : n(f.nf_valor), nf2_valor: f.nf2_valor == null ? null : n(f.nf2_valor) })),
       compra: compra.map((i) => ({
         id: i.id, orcamento_id: i.orcamento_id, tipo: i.tipo as "peca" | "servico", codigo: i.codigo, descricao: i.descricao,
         quantidade: n(i.quantidade), unidade: i.unidade, valor_unitario: n(i.valor_unitario), numero_serie: i.numero_serie, lote: i.lote,

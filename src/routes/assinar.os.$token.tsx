@@ -317,7 +317,7 @@ function AssinarOs() {
               <section>
                 <h2 className="mb-1 text-sm font-bold uppercase text-primary">Nota fiscal</h2>
                 <ul className="divide-y rounded-md border text-sm">
-                  {r.fiscal.map((f, k) => <li key={k} className="px-2 py-1.5">{f.oc_numero ?? ""} {f.fornecedor}: NF {f.nf_numero ?? "não informada"}{f.nf_emissao ? ` de ${dia(f.nf_emissao)}` : ""}{f.nf_valor != null ? ` · ${f.nf_valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}{f.pagamento_vencimento ? ` · vencimento ${dia(f.pagamento_vencimento)}` : ""}</li>)}
+                  {r.fiscal.map((f, k) => <li key={k} className="px-2 py-1.5">{f.oc_numero ?? ""} {f.fornecedor}: NF {f.nf_numero ?? "não informada"}{f.nf2_numero ? ` + ${f.nf2_numero}` : ""}{f.nf_emissao ? ` de ${dia(f.nf_emissao)}` : ""}{f.nf_valor != null ? ` · ${(f.nf_valor + (f.nf2_valor ?? 0)).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}{f.pagamento_vencimento ? ` · vencimento ${dia(f.pagamento_vencimento)}` : ""}</li>)}
                 </ul>
               </section>
             )}
