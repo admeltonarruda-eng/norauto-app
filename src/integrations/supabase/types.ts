@@ -3882,6 +3882,116 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_manuais: {
+        Row: {
+          anos: string | null
+          aprovado_em: string | null
+          aprovado_por: string | null
+          aprovado_por_nome: string | null
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          codigo: string
+          confianca: string
+          created_at: string
+          fonte: string | null
+          id: string
+          link_url: string | null
+          modelos: string[]
+          montadora: string | null
+          nome: string
+          observacoes: string | null
+          pendencias: string | null
+          regime: string
+          status: string
+          substitui_gerais: boolean
+          updated_at: string
+        }
+        Insert: {
+          anos?: string | null
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          aprovado_por_nome?: string | null
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          codigo: string
+          confianca?: string
+          created_at?: string
+          fonte?: string | null
+          id?: string
+          link_url?: string | null
+          modelos?: string[]
+          montadora?: string | null
+          nome: string
+          observacoes?: string | null
+          pendencias?: string | null
+          regime?: string
+          status?: string
+          substitui_gerais?: boolean
+          updated_at?: string
+        }
+        Update: {
+          anos?: string | null
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          aprovado_por_nome?: string | null
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          codigo?: string
+          confianca?: string
+          created_at?: string
+          fonte?: string | null
+          id?: string
+          link_url?: string | null
+          modelos?: string[]
+          montadora?: string | null
+          nome?: string
+          observacoes?: string | null
+          pendencias?: string | null
+          regime?: string
+          status?: string
+          substitui_gerais?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      manut_manuais_historico: {
+        Row: {
+          acao: string
+          created_at: string
+          detalhe: string | null
+          id: string
+          manual_id: string
+          usuario_id: string | null
+          usuario_nome: string | null
+        }
+        Insert: {
+          acao: string
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          manual_id: string
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Update: {
+          acao?: string
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          manual_id?: string
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_manuais_historico_manual_id_fkey"
+            columns: ["manual_id"]
+            isOneToOne: false
+            referencedRelation: "manut_manuais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os: {
         Row: {
           aberta_em: string
@@ -5078,11 +5188,13 @@ export type Database = {
           intervalo_dias: number | null
           intervalo_km: number | null
           intervalo_meses: number | null
+          manual_id: string | null
           modelos: string[] | null
           nome: string
           numero_plano: number | null
           observacoes: string | null
           ordem: number
+          substituido_por_manual: boolean
           unica_vez: boolean
           updated_at: string
         }
@@ -5098,11 +5210,13 @@ export type Database = {
           intervalo_dias?: number | null
           intervalo_km?: number | null
           intervalo_meses?: number | null
+          manual_id?: string | null
           modelos?: string[] | null
           nome: string
           numero_plano?: number | null
           observacoes?: string | null
           ordem?: number
+          substituido_por_manual?: boolean
           unica_vez?: boolean
           updated_at?: string
         }
@@ -5118,15 +5232,25 @@ export type Database = {
           intervalo_dias?: number | null
           intervalo_km?: number | null
           intervalo_meses?: number | null
+          manual_id?: string | null
           modelos?: string[] | null
           nome?: string
           numero_plano?: number | null
           observacoes?: string | null
           ordem?: number
+          substituido_por_manual?: boolean
           unica_vez?: boolean
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "manut_planos_manual_id_fkey"
+            columns: ["manual_id"]
+            isOneToOne: false
+            referencedRelation: "manut_manuais"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       manut_preventivas_agendadas: {
         Row: {
@@ -5431,6 +5555,59 @@ export type Database = {
           },
         ]
       }
+      manut_veiculo_planos: {
+        Row: {
+          acao: string
+          created_at: string
+          id: string
+          intervalo_km: number | null
+          intervalo_meses: number | null
+          motivo: string
+          plano_codigo: string
+          removido_em: string | null
+          removido_por_nome: string | null
+          usuario_id: string | null
+          usuario_nome: string | null
+          veiculo_id: string
+        }
+        Insert: {
+          acao: string
+          created_at?: string
+          id?: string
+          intervalo_km?: number | null
+          intervalo_meses?: number | null
+          motivo: string
+          plano_codigo: string
+          removido_em?: string | null
+          removido_por_nome?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+          veiculo_id: string
+        }
+        Update: {
+          acao?: string
+          created_at?: string
+          id?: string
+          intervalo_km?: number | null
+          intervalo_meses?: number | null
+          motivo?: string
+          plano_codigo?: string
+          removido_em?: string | null
+          removido_por_nome?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_veiculo_planos_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_veiculos: {
         Row: {
           acessibilidade: boolean
@@ -5457,6 +5634,7 @@ export type Database = {
           locacao_inicio: string | null
           locacao_termino: string | null
           locacao_tipo_contrato: string | null
+          manual_id: string | null
           modelo: string | null
           montadora: string | null
           observacoes: string | null
@@ -5497,6 +5675,7 @@ export type Database = {
           locacao_inicio?: string | null
           locacao_termino?: string | null
           locacao_tipo_contrato?: string | null
+          manual_id?: string | null
           modelo?: string | null
           montadora?: string | null
           observacoes?: string | null
@@ -5537,6 +5716,7 @@ export type Database = {
           locacao_inicio?: string | null
           locacao_termino?: string | null
           locacao_tipo_contrato?: string | null
+          manual_id?: string | null
           modelo?: string | null
           montadora?: string | null
           observacoes?: string | null
@@ -5565,6 +5745,13 @@ export type Database = {
             columns: ["filial_id"]
             isOneToOne: false
             referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_veiculos_manual_id_fkey"
+            columns: ["manual_id"]
+            isOneToOne: false
+            referencedRelation: "manut_manuais"
             referencedColumns: ["id"]
           },
         ]
