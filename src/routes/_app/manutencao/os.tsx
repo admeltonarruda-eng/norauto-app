@@ -215,6 +215,12 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     const nome = assinMec?.assinado_em ? assinMec.assinado_nome ?? assinMec.nome : null;
     if (nome) setF((x) => (x.mecanico.trim() ? x : { ...x, mecanico: nome }));
   }, [assinMec?.assinado_em, assinMec?.assinado_nome, assinMec?.nome]);
+  // Líder da oficina que assinou pelo link (preventiva) preenche o campo líder quando ficou vazio.
+  const assinLider = assinaturaAtual(assinaturas.data ?? [], "lider");
+  useEffect(() => {
+    const nome = assinLider?.assinado_em ? assinLider.assinado_nome ?? assinLider.nome : null;
+    if (nome) setF((x) => (x.lider.trim() ? x : { ...x, lider: nome }));
+  }, [assinLider?.assinado_em, assinLider?.assinado_nome, assinLider?.nome]);
   if (!os) return null;
   const fechada = os.status === "concluida" || os.status === "cancelada";
   // Contrato gravado na abertura da O.S.; O.S. sem contrato usa o atual do veículo só para o logo.
@@ -301,8 +307,8 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     if (novo) onClose();
   };
 
-  const assinaturasFeitas = (["mecanico", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
-    papel: a!.papel as "mecanico" | "responsavel", nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
+  const assinaturasFeitas = (["mecanico", "lider", "assistente", "responsavel"] as const).map((p) => assinaturaAtual(assinaturas.data ?? [], p)).filter((a) => !!a?.assinado_em).map((a) => ({
+    papel: a!.papel as PapelAssinatura, nome: a!.assinado_nome ?? a!.nome, documento: a!.assinado_documento, assinado_em: a!.assinado_em!,
     png: a!.assinatura_png, codigo: codigoAssinatura(a!.conteudo_hash), ip: a!.ip }));
 
   // Documentos para impressão (plano de preventiva, atestado de freio, plano de manutenção do veículo) com as assinaturas da O.S.
@@ -519,7 +525,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         <AceiteTecnicoOs os={os} fechada={fechada} sugestaoNome={f.lider || os.lider || ""} />
         {!fechada && <PendenciasCorretiva pendencias={[...pendCor, ...pendConf, ...pendAt]} corretiva={corretiva} />}
         <ProximaPreventivaOs linhas={linhasPlano} proxima={proxima} numeroOs={os.numero} />
-        <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "" }} />
+        <OsAssinaturas os={os} placa={veiculo?.placa ?? null} cancelada={os.status === "cancelada"} sugestoes={{ mecanico: f.mecanico || os.mecanico || "", lider: f.lider || os.lider || "" }} />
         {os.concluida_em && <p className="text-xs text-muted-foreground">Concluída em {new Date(os.concluida_em).toLocaleString("pt-BR")}.</p>}
         <div className="flex flex-wrap justify-end gap-2 print:hidden">
           <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>

@@ -1,5 +1,6 @@
 // Documentos para impressão junto com a O.S. (gerados no navegador): Plano de preventiva, Atestado de freio, rodas e direção
 // e Plano de manutenção do veículo (histórico + programadas). As assinaturas são as mesmas da O.S. (link de assinatura).
+import { rotuloPapel, type PapelAssinatura } from "@/lib/os-assinatura";
 import { faixaLabel, itensAtestado, veiculoPesado, type Atestado, type Cronograma, type EstadoAtestado, type GrupoPlanoPreventiva } from "./os-documentos";
 import { SITUACAO_LABEL, agendamentoLabel, fmtData, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs } from "./manutencao";
 
@@ -8,7 +9,7 @@ export const DOCUMENTO_LABEL: Record<QualDocumento, string> = {
   preventiva: "Plano de preventiva", atestado: "Atestado de freio, rodas e direção", manutencao: "Plano de manutenção do veículo",
 };
 
-export type AssinaturaDoc = { papel: "mecanico" | "responsavel"; nome: string; documento: string | null; assinado_em: string; png: string | null; codigo: string };
+export type AssinaturaDoc = { papel: PapelAssinatura; nome: string; documento: string | null; assinado_em: string; png: string | null; codigo: string };
 export type HistoricoDoc = { numero: number; tipo: string; aberta_em: string; concluida_em: string | null; km: number | null; servico: string; fornecedor: string | null; status: string };
 export type DadosDocumentosOs = {
   os: { numero: number; tipo: string; planos: string[]; aberta_em: string; concluida_em: string | null; data_agendada: string | null; km_abertura: number | null; km_fechamento: number | null;
@@ -18,7 +19,7 @@ export type DadosDocumentosOs = {
   preventiva?: { grupos: GrupoPlanoPreventiva[]; kmProgramado: number | null } | null;
   atestado?: Atestado | null;
   manutencao?: { cronograma: Cronograma; linhas: LinhaPlanoVeiculo[]; historico: HistoricoDoc[]; proxima: ProximaDaOs | null } | null;
-  /** Assinaturas já feitas na O.S. (mecânico executor e responsável Norauto). */
+  /** Assinaturas já feitas na O.S. (preventiva: líder da oficina/fornecedor, assistente e gestor Norauto; demais: mecânico e responsável Norauto). */
   assinaturas: AssinaturaDoc[];
 };
 
@@ -89,6 +90,14 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
   };
   const assinMec = d.assinaturas.find((a) => a.papel === "mecanico");
   const assinResp = d.assinaturas.find((a) => a.papel === "responsavel");
+  const assinLider = d.assinaturas.find((a) => a.papel === "lider");
+  const assinAssist = d.assinaturas.find((a) => a.papel === "assistente");
+  // Mesmas assinaturas da O.S.: na preventiva são o líder da oficina/fornecedor, o assistente de manutenção e o gestor Norauto.
+  const blocosOs = (rotOficina: string, nomeOficina: string | null | undefined) => d.os.tipo === "preventiva"
+    ? [{ rot: rotuloPapel("lider", "preventiva"), nome: assinLider?.nome ?? d.os.lider ?? d.os.fornecedor, a: assinLider },
+       { rot: rotuloPapel("assistente", "preventiva"), nome: assinAssist?.nome ?? null, a: assinAssist },
+       { rot: rotuloPapel("responsavel", "preventiva"), nome: assinResp?.nome ?? null, a: assinResp }]
+    : [{ rot: rotOficina, nome: nomeOficina, a: assinMec }, { rot: "Responsável Norauto", nome: null, a: assinResp }];
   const assinar = (blocos: { rot: string; nome: string | null | undefined; a?: AssinaturaDoc }[]) => {
     garantir(120); y += 54;
     const aw = (W - 2 * M - (blocos.length - 1) * 18) / blocos.length;
@@ -143,7 +152,7 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
       });
       titulo("Observações"); y += 6;
       paragrafo(d.os.observacoes ? textoNorauto(d.os.observacoes) : "Sem observações.");
-      assinar([{ rot: "Responsável pela manutenção — oficina", nome: d.os.mecanico, a: assinMec }, { rot: "Responsável Norauto", nome: null, a: assinResp }]);
+      assinar(blocosOs("Responsável pela manutenção — oficina", d.os.mecanico));
     }
 
     if (q === "atestado") {
@@ -164,7 +173,7 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
       if (nc.length) paragrafo(`Itens não conformes: ${nc.map((i) => `${i.descricao}${i.obs ? ` (${i.obs})` : ""}`).join("; ")}.`, 8);
       titulo("Inspeção executada"); y += 8;
       campos([["Data da inspeção", diaSp(a?.inspecao_em)], ["Horário", hora(a?.inspecao_em)], ["Responsável pela inspeção", a?.responsavel ?? "—"], ["Função", a?.funcao ?? "—"]], 2);
-      assinar([{ rot: "Responsável pela inspeção", nome: a?.responsavel ?? d.os.mecanico, a: assinMec }, { rot: "Responsável Norauto", nome: null, a: assinResp }]);
+      assinar(blocosOs("Responsável pela inspeção", a?.responsavel ?? d.os.mecanico));
     }
 
     if (q === "manutencao" && d.manutencao) {
@@ -215,7 +224,7 @@ export async function gerarPdfDocumentosOs(d: DadosDocumentosOs, quais: QualDocu
           mt.historico.map((h) => [h.numero, h.tipo, dataBr(h.aberta_em), h.concluida_em ? dataBr(h.concluida_em) : "—", km(h.km), h.servico, h.fornecedor ?? "—", h.status]),
           { larguras: { 0: 30, 1: 50, 2: 48, 3: 48, 4: 52, 7: 52 }, fonte: 7 });
       } else { y += 8; paragrafo("Nenhuma O.S. registrada para este veículo."); }
-      assinar([{ rot: "Responsável pela manutenção — oficina", nome: d.os.mecanico, a: assinMec }, { rot: "Responsável Norauto", nome: null, a: assinResp }]);
+      assinar(blocosOs("Responsável pela manutenção — oficina", d.os.mecanico));
     }
   }
 

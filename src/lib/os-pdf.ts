@@ -1,5 +1,6 @@
 // PDF da O.S. completa (gerado no navegador): dados da O.S., checklist, mapa de cotação, ordem de compra
 // (peças e serviços), fotos de antes e depois e assinaturas. Orçamentos em PDF entram como anexo depois (pdf-anexos).
+import { rotuloPapel, type PapelAssinatura } from "@/lib/os-assinatura";
 import { aprovacaoDe, gruposOrdemCompra, menorOrcamento, totalItem, type ItemOrcamento } from "./os-compra";
 import { SITUACAO_LABEL, agendamentoLabel, fmtData, textoNorauto, type LinhaPlanoVeiculo, type ProximaDaOs, CAUSAS_CORRETIVA } from "./manutencao";
 import { itensAtestado, type Atestado } from "./os-documentos";
@@ -44,7 +45,7 @@ export type DadosPdfOs = {
   orcamentosImagens: { nome: string; img: ImagemPdf }[];
   rotulos: { tipo: string; status: string; causa?: string | null; prioridade?: string | null };
   /** Assinaturas eletrônicas feitas pelo link (mecânico executor e responsável Norauto). */
-  assinaturas?: { papel: "mecanico" | "responsavel"; nome: string; documento: string | null; assinado_em: string; png: string | null; codigo: string; ip: string | null }[];
+  assinaturas?: { papel: PapelAssinatura; nome: string; documento: string | null; assinado_em: string; png: string | null; codigo: string; ip: string | null }[];
   /** Plano de manutenção do veículo e próxima preventiva (mesmos itens desta O.S.), impressos acima das assinaturas. */
   proxima?: (ProximaDaOs & { linhas: LinhaPlanoVeiculo[] }) | null;
   /** Corretiva: sinistro e documentos, checklist de entrada/saída e relatório técnico de avarias. */
@@ -424,10 +425,18 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   const assinMec = d.assinaturas?.find((a) => a.papel === "mecanico");
   const assinResp = d.assinaturas?.find((a) => a.papel === "responsavel");
   garantir(110); y += 52;
-  const assin: [string, string | null | undefined, NonNullable<DadosPdfOs["assinaturas"]>[number] | undefined][] = [
-    ["Mecânico executor", assinMec?.nome ?? d.os.mecanico, assinMec], ["Líder de oficina", d.os.lider, undefined],
-    [d.orcamentos.filter((o) => o.escolhido).length > 1 ? "Fornecedores" : "Fornecedor", d.orcamentos.filter((o) => o.escolhido).map((o) => o.fornecedor).join(" / ") || d.os.fornecedor, undefined], ["Responsável Norauto", assinResp?.nome, assinResp]];
-  const aw = (W - 2 * M - 3 * 14) / 4;
+  const fornecedoresOs = d.orcamentos.filter((o) => o.escolhido).map((o) => o.fornecedor).join(" / ") || d.os.fornecedor;
+  type BlocoAssin = [string, string | null | undefined, NonNullable<DadosPdfOs["assinaturas"]>[number] | undefined];
+  // Preventiva: só líder da oficina/fornecedor, assistente de manutenção e gestor Norauto.
+  const assinLider = d.assinaturas?.find((a) => a.papel === "lider");
+  const assinAssist = d.assinaturas?.find((a) => a.papel === "assistente");
+  const assin: BlocoAssin[] = d.os.tipo === "preventiva"
+    ? [[rotuloPapel("lider", "preventiva"), assinLider?.nome ?? ([d.os.lider, fornecedoresOs].filter(Boolean).join(" / ") || null), assinLider],
+       [rotuloPapel("assistente", "preventiva"), assinAssist?.nome, assinAssist],
+       [rotuloPapel("responsavel", "preventiva"), assinResp?.nome, assinResp]]
+    : [["Mecânico executor", assinMec?.nome ?? d.os.mecanico, assinMec], ["Líder de oficina", d.os.lider, undefined],
+       [d.orcamentos.filter((o) => o.escolhido).length > 1 ? "Fornecedores" : "Fornecedor", fornecedoresOs, undefined], ["Responsável Norauto", assinResp?.nome, assinResp]];
+  const aw = (W - 2 * M - (assin.length - 1) * 14) / assin.length;
   assin.forEach(([rot, nome, a], i) => {
     const x = M + i * (aw + 14);
     if (a?.png) {
@@ -447,7 +456,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<Blob> {
   if (d.assinaturas?.length) {
     titulo("Registro das assinaturas eletrônicas");
     tabela(["Papel", "Nome", "CPF / matrícula", "Data e hora", "Endereço de acesso", "Código de conferência"],
-      d.assinaturas.map((a) => [a.papel === "mecanico" ? "Mecânico executor" : "Responsável Norauto", a.nome, a.documento ?? "—",
+      d.assinaturas.map((a) => [rotuloPapel(a.papel, d.os.tipo), a.nome, a.documento ?? "—",
         new Date(a.assinado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }), a.ip ?? "—", a.codigo]));
     paragrafo("Assinaturas feitas pelo link individual enviado a cada assinante, após conferência dos serviços desta O.S.", 7.5);
   }
