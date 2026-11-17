@@ -63,8 +63,8 @@ function Page() {
         subtitulo={`Emitido em ${new Date().toLocaleDateString("pt-BR")}${soAtivos ? " · somente planos ativos" : ""}`} />
       <Card className="p-4 text-sm text-muted-foreground print:border-0 print:p-0">
         Uso severo misto (plano geral Norauto): MA uma única vez aos 10.000 km no veículo 0 km; M1 a cada 25.000 km; M2 a cada 75.000 km,
-        executado na mesma visita do M1. Óleo de diferencial (OT): planos de 60.000 km e 20.000 km (micro-ônibus) cadastrados,
-        desativados até validar aplicação e intervalo no manual do fabricante. Os planos podem vencer por quilometragem,
+        executado na mesma visita do M1. Cada plano vale só para os tipos de veículo marcados nele (leves, vans, micro-ônibus,
+        ônibus, motos) e, quando indicado, para uma marca/modelo (ex.: IVECO); o tipo vem do modelo do veículo. Os planos podem vencer por quilometragem,
         por tempo (6 ou 12 meses) ou pelos dois — vale o que ocorrer primeiro. A lavagem completa (LAV) vence a cada 30 dias.
         Ao concluir uma O.S. preventiva, a próxima de cada plano é agendada automaticamente.
       </Card>
