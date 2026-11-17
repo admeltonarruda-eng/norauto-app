@@ -162,7 +162,9 @@ export function desenharDocumentosOs(ctx: ContextoPdfDocumentos, d: DadosDocumen
     doc.text(`Assinaturas eletrônicas da O.S. nº ${d.os.numero} (link individual de cada assinante) — as mesmas da ordem de serviço.`, M, y); y += 10;
   };
   const v = d.veiculo;
-  const veicNome = [v?.montadora, v?.modelo].filter(Boolean).join(" ") || "—";
+  // "TOYOTA (AUTOMÓVEIS)" + "TOYOTA HILUX…": o modelo já traz a marca, então sai só o modelo (cabe no campo, sem repetir).
+  const marca1 = (v?.montadora ?? "").trim().split(/\s+/)[0]?.toUpperCase() ?? "";
+  const veicNome = (v?.modelo && marca1 && v.modelo.toUpperCase().startsWith(marca1) ? v.modelo : [v?.montadora, v?.modelo].filter(Boolean).join(" ")) || "—";
   const unidade = [d.contrato?.contratada, d.contrato?.unidade].filter(Boolean).join(" · ") || "Norauto";
   const X = (m: EstadoAtestado | null, alvo: EstadoAtestado) => (m === alvo ? "X" : "");
   const corMarca: Record<EstadoAtestado, [number, number, number]> = { ok: [214, 240, 220], nc: [250, 214, 214], na: [236, 236, 236] };
