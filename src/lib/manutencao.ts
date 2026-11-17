@@ -446,3 +446,21 @@ export function itensNovaPreventiva(sel: string[], planos: PlanoComItens[], agen
   if (extras) avulsos.forEach((i, idx) => itens.push({ plano_codigo: null, ordem: 900000 + idx, codigo: i.codigo ?? `A${idx + 1}`, descricao: i.descricao, acao: i.acao }));
   return { itens, origens: usadas, extras: avulsos.length };
 }
+
+/** Análise "planos por modelo": cada modelo (padronizado), o tipo que ele recebe, quantos veículos e quais planos ativos se aplicam. */
+export function planosPorModelo(
+  planos: Plano[], veiculos: (VeiculoManut & { modelo?: string | null; tipo?: string | null; montadora?: string | null })[],
+): { modelo: string; grupo: GrupoVeiculo; veiculos: number; tiposCadastro: string[]; planos: string[] }[] {
+  const mapa = new Map<string, { modelo: string; grupo: GrupoVeiculo; veiculos: number; tipos: Set<string>; planos: Set<string> }>();
+  for (const v of veiculos) {
+    const k = modeloPadrao(v.modelo);
+    const e = mapa.get(k) ?? { modelo: k, grupo: grupoVeiculo(v), veiculos: 0, tipos: new Set<string>(), planos: new Set<string>() };
+    e.veiculos++;
+    e.tipos.add(v.tipo?.trim() || "em branco");
+    for (const p of planos) if (planoAplica(p, v)) e.planos.add(p.codigo);
+    mapa.set(k, e);
+  }
+  const ordem = new Map(planos.map((p, i) => [p.codigo, i]));
+  return [...mapa.values()].sort((a, b) => b.veiculos - a.veiculos || a.modelo.localeCompare(b.modelo))
+    .map((e) => ({ modelo: e.modelo, grupo: e.grupo, veiculos: e.veiculos, tiposCadastro: [...e.tipos], planos: [...e.planos].sort((x, y) => (ordem.get(x) ?? 0) - (ordem.get(y) ?? 0)) }));
+}
