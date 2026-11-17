@@ -345,7 +345,15 @@ function FiscalFornecedor({ os, orc, oc: ocBase, f, fechada, cancelada, perfil }
   const [tipoNf, setTipoNf] = useState<TipoNf>("produto");
   const [achados, setAchados] = useState<Achado[] | null>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => setX(vazio()), [orc.id, !!perfil]); // não zera os dados lidos quando a NF anexada cria a linha fiscal
+  useEffect(() => setX(vazio()), [orc.id]); // não zera os dados lidos quando a NF anexada cria a linha fiscal
+  // Perfil aprendido chega depois: completa só os campos vazios (condição e garantia), sem apagar nada digitado ou lido.
+  useEffect(() => {
+    if (!perfil || fechada) return;
+    setX((o) => ({ ...o,
+      pagamento_condicao: o.pagamento_condicao || perfil.pagamento_condicao || "",
+      g_pecas: o.g_pecas || ns(perfil.garantia_pecas_dias), g_serv: o.g_serv || ns(perfil.garantia_servicos_dias), g_km: o.g_km || ns(perfil.garantia_km) }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orc.id, perfil?.pagamento_condicao, perfil?.garantia_pecas_dias, perfil?.garantia_servicos_dias, perfil?.garantia_km]);
   const st = statusPagamento(f, hoje);
   const so_pagamento = fechada && !cancelada;
   const int = (s: string) => (s.trim() === "" ? null : Math.max(0, Math.round(Number(s) || 0)));
