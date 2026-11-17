@@ -124,7 +124,7 @@ export function ReusoOrcamentoOs({ os, modelo, fechada }: { os: OsRow; modelo: s
   });
   const origem: CandidatoReuso | null = origemBase && conteudo.data
     ? { ...origemBase, qtd_itens: conteudo.data.qtd_itens, qtd_fotos: conteudo.data.qtd_fotos,
-        total_oc: Math.round((conteudo.data.bruto - (origemBase as { desconto: number }).desconto + (origemBase as { frete: number }).frete) * 100) / 100 }
+        total_oc: Math.round((conteudo.data.bruto - origemBase.desconto + origemBase.frete) * 100) / 100 }
     : null;
   const pronto = orcamentos.isSuccess && candidatos.isSuccess && historico.isSuccess && cadastros.isSuccess && (!origemBase || conteudo.isSuccess);
   const hist = historico.data ?? [];

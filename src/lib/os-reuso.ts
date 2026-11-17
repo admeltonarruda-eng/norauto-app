@@ -51,10 +51,10 @@ export const baseDoCandidato = (c: Pick<CandidatoReuso, "aprovado_em" | "reuso_b
 export const diasDesde = (iso: string, agora: Date) => Math.floor((agora.getTime() - new Date(iso).getTime()) / DIA);
 
 /** Origem mais recente do mesmo modelo + plano (não a própria O.S., nem cancelada), ainda na janela de 30 dias. */
-export function escolherOrigem(alvo: AlvoReuso, candidatos: CandidatoReuso[], agora: Date = new Date()): CandidatoReuso | null {
+export function escolherOrigem<T extends CandidatoReuso>(alvo: AlvoReuso, candidatos: T[], agora: Date = new Date()): T | null {
   const chave = chaveReuso(alvo.modelo, alvo.planos);
   const ok = candidatos.filter((c) => c.os_id !== alvo.os_id && c.os_status !== "cancelada" && chaveReuso(c.modelo, c.planos) === chave);
-  const ordenar = (l: CandidatoReuso[]) => [...l].sort((a, b) => baseDoCandidato(b).localeCompare(baseDoCandidato(a)) || b.aprovado_em.localeCompare(a.aprovado_em));
+  const ordenar = (l: T[]) => [...l].sort((a, b) => baseDoCandidato(b).localeCompare(baseDoCandidato(a)) || b.aprovado_em.localeCompare(a.aprovado_em));
   const naJanela = ordenar(ok.filter((c) => diasDesde(baseDoCandidato(c), agora) <= REUSO.janelaDias));
   return naJanela[0] ?? ordenar(ok)[0] ?? null;
 }
