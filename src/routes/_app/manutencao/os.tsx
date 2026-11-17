@@ -41,7 +41,7 @@ import { AceiteTecnicoOs, ConformidadeOs, FiscalGarantiaOs, identificacaoAtivo, 
 import { useFiliais } from "@/hooks/use-filial";
 import { AtestadoFreioOs, DocumentosImpressao, useAtestadoOs } from "@/components/manutencao/OsDocumentos";
 import { cronogramaManutencao, exigeAtestado, kmProgramado, pendenciasAtestado, planoPreventivaDaOs } from "@/lib/os-documentos";
-import type { DadosDocumentosOs } from "@/lib/os-documentos-pdf";
+import { documentosDaOs, type DadosDocumentosOs } from "@/lib/os-documentos-pdf";
 
 export const Route = createFileRoute("/_app/manutencao/os")({
   component: Page,
@@ -370,6 +370,8 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
         atestado: exigeAt || atestado.data ? atestado.data ?? null : undefined,
         proxima: proxima ? { ...proxima, linhas: linhasPlano } : null,
         corretiva: dadosCorretiva,
+        // Plano de preventiva, atestado e plano de manutenção do veículo vêm logo após a O.S., um por página, com as mesmas assinaturas.
+        documentos: modo === "os" ? { dados: montarDocumentos(), quais: documentosDaOs(os.tipo, exigeAt || !!atestado.data) } : null,
       };
       const r = modo === "laudo"
         ? await gerarPdfLaudoAvarias(base, anexos.orcamentos.data ?? [], anexos.itens.data ?? [], anexos.fotos.data ?? [], cor.documentos.data ?? [])
