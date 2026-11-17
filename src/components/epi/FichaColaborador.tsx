@@ -1,0 +1,491 @@
+import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { AlertTriangle, Copy, FileDown, Loader2, MessageCircle, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { useFilial } from "@/hooks/use-filial";
+import { hojeIso } from "@/lib/billing-status";
+import { norm } from "@/lib/sgg-import";
+import { linkWhatsapp } from "@/lib/os-assinatura";
+import {
+  CATEGORIA_LABEL, MOTIVO_LABEL, PRAZO_LINK_EPI_DIAS, SITUACAO_ASSINATURA_LABEL, SITUACAO_CA_LABEL, TAMANHOS_SUGERIDOS, TAMANHO_TIPO_LABEL,
+  chaveEstoque, emUso, mensagemConviteEpi, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoLink, situacaoTroca, tamanhoDoColaborador, trocaPrevista, urlAssinaturaEpi,
+  type Categoria, type ItemEpi, type Motivo, type SituacaoTroca, type Tamanhos,
+} from "@/lib/epi";
+import { fmtData } from "@/components/sgg/shared";
+import {
+  useAssinaturasEpi, useColabsEpi, useEntregasEpi, useInvalidarEpi, useItensEpi, useMovimentosEpi, useTamanhosEpi,
+  type AssinaturaRow, type ColabEpi, type EntregaRow,
+} from "./dados";
+
+export const TROCA_CLS: Record<SituacaoTroca, string> = {
+  vencida: "bg-destructive text-destructive-foreground",
+  proxima: "bg-warning text-warning-foreground",
+  ok: "bg-success text-success-foreground",
+  sem_prazo: "bg-muted text-muted-foreground",
+};
+
+/** Lista de colaboradores + ficha do escolhido (EPI ou uniformes). */
+export function Fichas({ categoria, colabInicial }: { categoria: Categoria; colabInicial?: string }) {
+  const hoje = hojeIso();
+  const colabs = useColabsEpi();
+  const entregas = useEntregasEpi();
+  const assinaturas = useAssinaturasEpi();
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("ativos");
+  const [sel, setSel] = useState<string | null>(colabInicial ?? null);
+
+  const porColab = useMemo(() => {
+    const m = new Map<string, { vencidas: number; proximas: number; semAssinatura: number; itens: number }>();
+    const lista = (entregas.data ?? []).filter((e) => e.categoria === categoria);
+    for (const e of lista) {
+      const r = m.get(e.colaborador_id) ?? { vencidas: 0, proximas: 0, semAssinatura: 0, itens: 0 };
+      if (situacaoAssinaturaEntrega(e.id, assinaturas.data ?? []) !== "assinada") r.semAssinatura++;
+      m.set(e.colaborador_id, r);
+    }
+    for (const e of emUso(lista)) {
+      const r = m.get(e.colaborador_id)!;
+      r.itens++;
+      const s = situacaoTroca(e.troca_prevista, hoje);
+      if (s === "vencida") r.vencidas++;
+      if (s === "proxima") r.proximas++;
+    }
+    return m;
+  }, [entregas.data, assinaturas.data, categoria, hoje]);
+
+  const q = norm(busca);
+  const visiveis = (colabs.data ?? []).filter((c) => {
+    const r = porColab.get(c.id);
+    return (filtro === "todos" || (filtro === "ativos" && c.ativo) || (filtro === "sem_ficha" && c.ativo && !r?.itens) || (filtro === "pendentes" && c.ativo && !!r && (r.vencidas > 0 || r.semAssinatura > 0)))
+      && (!q || norm(`${c.nome} ${c.cpf ?? ""} ${c.funcao ?? ""} ${c.matricula ?? ""}`).includes(q));
+  });
+  const atual = (colabs.data ?? []).find((c) => c.id === sel) ?? null;
+  const erro = colabs.error ?? entregas.error ?? assinaturas.error;
+  if (erro) return <QueryErrorCard error={erro} onRetry={() => { colabs.refetch(); entregas.refetch(); assinaturas.refetch(); }} />;
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <Card className="flex max-h-[calc(100vh-14rem)] flex-col p-3">
+        <div className="relative mb-2">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input className="pl-8" placeholder="Buscar colaborador" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+        <Select value={filtro} onValueChange={setFiltro}>
+          <SelectTrigger className="mb-2"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ativos">Ativos</SelectItem>
+            <SelectItem value="pendentes">Com troca vencida ou sem assinatura</SelectItem>
+            <SelectItem value="sem_ficha">Sem nenhuma entrega</SelectItem>
+            <SelectItem value="todos">Todos</SelectItem>
+          </SelectContent>
+        </Select>
+        <ul className="-mx-1 flex-1 divide-y overflow-y-auto">
+          {colabs.isLoading && <li className="p-2 text-sm text-muted-foreground">Carregando…</li>}
+          {visiveis.map((c) => {
+            const r = porColab.get(c.id);
+            return (
+              <li key={c.id}>
+                <button type="button" onClick={() => setSel(c.id)} className={`w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${sel === c.id ? "bg-primary/10" : ""}`}>
+                  <span className="block truncate font-medium">{c.nome}</span>
+                  <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                    {c.funcao ?? "—"}
+                    {!r?.itens && c.ativo && <Badge variant="outline" className="h-4 px-1 text-[10px]">sem entrega</Badge>}
+                    {!!r?.vencidas && <Badge className="h-4 bg-destructive px-1 text-[10px] text-destructive-foreground">{r.vencidas} troca vencida</Badge>}
+                    {!!r?.proximas && <Badge className="h-4 bg-warning px-1 text-[10px] text-warning-foreground">{r.proximas} a trocar</Badge>}
+                    {!!r?.semAssinatura && <Badge variant="outline" className="h-4 border-destructive/40 px-1 text-[10px] text-destructive">{r.semAssinatura} sem assinatura</Badge>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+          {!colabs.isLoading && !visiveis.length && <li className="p-2 text-sm text-muted-foreground">Nenhum colaborador.</li>}
+        </ul>
+        <p className="pt-2 text-xs text-muted-foreground">{visiveis.length} colaborador(es)</p>
+      </Card>
+      {atual ? <Ficha key={atual.id} colab={atual} categoria={categoria} /> : (
+        <Card className="grid place-items-center p-10 text-sm text-muted-foreground">Escolha um colaborador para ver a ficha de {categoria === "epi" ? "EPI" : "uniformes"}.</Card>
+      )}
+    </div>
+  );
+}
+
+function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) {
+  const hoje = hojeIso();
+  const itens = useItensEpi();
+  const entregasQ = useEntregasEpi();
+  const assinaturasQ = useAssinaturasEpi();
+  const tamanhosQ = useTamanhosEpi();
+  const invalidar = useInvalidarEpi();
+  const { todas: filiais } = useFilial();
+  const [nova, setNova] = useState(false);
+  const [devolver, setDevolver] = useState<EntregaRow | null>(null);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
+
+  const minhas = useMemo(() => (entregasQ.data ?? []).filter((e) => e.colaborador_id === colab.id), [entregasQ.data, colab.id]);
+  const daCategoria = minhas.filter((e) => e.categoria === categoria).sort((a, b) => b.entregue_em.localeCompare(a.entregue_em) || b.created_at.localeCompare(a.created_at));
+  const assinaturas = useMemo(() => (assinaturasQ.data ?? []).filter((a) => a.colaborador_id === colab.id), [assinaturasQ.data, colab.id]);
+  const emUsoIds = new Set(emUso(daCategoria).map((e) => e.id));
+  const itemPorId = new Map((itens.data ?? []).map((i) => [i.id, i]));
+  const tam = tamanhosQ.data?.get(colab.id) ?? null;
+  const filialNome = filiais.find((f) => f.id === colab.filial_id)?.nome ?? null;
+  const pendentes = minhas.filter((e) => situacaoAssinaturaEntrega(e.id, assinaturas) !== "assinada");
+
+  const apagar = async (e: EntregaRow) => {
+    if (!window.confirm(`Apagar a entrega de ${e.item_nome} em ${fmtData(e.entregue_em)}? A quantidade volta para o estoque.`)) return;
+    const { error } = await supabase.from("epi_entregas").delete().eq("id", e.id);
+    if (error) return toast.error(error.message);
+    toast.success("Entrega apagada e estoque devolvido.");
+    invalidar();
+  };
+
+  const imprimir = async () => {
+    setGerandoPdf(true);
+    try {
+      const { data: pngs, error } = await supabase.from("epi_assinaturas").select("id,entregas,assinado_nome,assinado_em,conteudo_hash,assinatura_png")
+        .eq("colaborador_id", colab.id).not("assinado_em", "is", null).is("revogado_em", null).order("assinado_em");
+      if (error) throw error;
+      const { gerarFichaPdf } = await import("@/lib/epi-pdf");
+      const blob = await gerarFichaPdf({ categoria, colaborador: colab, filial: filialNome, entregas: minhas, assinaturas: pngs ?? [] });
+      window.open(URL.createObjectURL(blob), "_blank");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível gerar a ficha.");
+    } finally { setGerandoPdf(false); }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold">{colab.nome}</h2>
+            <p className="text-sm text-muted-foreground">
+              {[colab.funcao, colab.matricula ? `Matrícula ${colab.matricula}` : null, colab.cpf ? `CPF ${colab.cpf}` : null, filialNome].filter(Boolean).join(" · ")}
+            </p>
+            {!colab.ativo && <Badge variant="secondary" className="mt-1">Inativo</Badge>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setNova(true)} disabled={!colab.ativo}><Plus className="mr-1 h-4 w-4" />Registrar entrega</Button>
+            <Button size="sm" variant="outline" onClick={imprimir} disabled={gerandoPdf}>
+              {gerandoPdf ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Ficha em PDF
+            </Button>
+          </div>
+        </div>
+        <TamanhosColab colabId={colab.id} tam={tam} />
+      </Card>
+
+      <PainelAssinatura colab={colab} pendentes={pendentes} assinaturas={assinaturas} />
+
+      <Card className="p-0">
+        <div className="border-b px-4 py-2 text-sm font-semibold">Entregas de {categoria === "epi" ? "EPI" : "uniforme"} ({daCategoria.length})</div>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Entrega</TableHead><TableHead>Item</TableHead>{categoria === "epi" && <TableHead>CA</TableHead>}
+                <TableHead className="text-right">Qtd</TableHead><TableHead>Tam.</TableHead><TableHead>Motivo</TableHead>
+                <TableHead>Troca</TableHead><TableHead>Assinatura</TableHead><TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {daCategoria.map((e) => {
+                const sa = situacaoAssinaturaEntrega(e.id, assinaturas);
+                const st = situacaoTroca(e.troca_prevista, hoje);
+                const item = itemPorId.get(e.item_id);
+                const ca = item ? situacaoCa(item, hoje) : null;
+                return (
+                  <TableRow key={e.id} className={emUsoIds.has(e.id) ? "" : "text-muted-foreground"}>
+                    <TableCell className="whitespace-nowrap">{fmtData(e.entregue_em)}</TableCell>
+                    <TableCell>{e.item_nome}{!emUsoIds.has(e.id) && <span className="block text-xs">{e.devolvido_em ? `Devolvido ${fmtData(e.devolvido_em)}${e.devolucao_motivo ? ` — ${e.devolucao_motivo}` : ""}` : "Substituído"}</span>}</TableCell>
+                    {categoria === "epi" && (
+                      <TableCell className="whitespace-nowrap">
+                        {e.ca_numero ?? <span className="text-destructive">sem CA</span>}
+                        {emUsoIds.has(e.id) && (ca === "vencido" || ca === "a_vencer") && <span className="block text-xs text-destructive">{SITUACAO_CA_LABEL[ca]}</span>}
+                      </TableCell>
+                    )}
+                    <TableCell className="text-right">{e.quantidade}</TableCell>
+                    <TableCell>{e.tamanho || "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap">{MOTIVO_LABEL[e.motivo as Motivo] ?? e.motivo}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {fmtData(e.troca_prevista)}
+                      {emUsoIds.has(e.id) && st !== "ok" && st !== "sem_prazo" && <Badge className={`ml-1 ${TROCA_CLS[st]}`}>{st === "vencida" ? "vencida" : "trocar"}</Badge>}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={sa === "assinada" ? "default" : "outline"} className={sa === "assinada" ? "bg-success text-success-foreground" : sa === "pendente" ? "border-destructive/40 text-destructive" : ""}>{SITUACAO_ASSINATURA_LABEL[sa]}</Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-right">
+                      {!e.devolvido_em && <Button size="icon" variant="ghost" className="h-7 w-7" title="Registrar devolução" onClick={() => setDevolver(e)}><Undo2 className="h-4 w-4" /></Button>}
+                      {sa !== "assinada" && <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Apagar entrega" onClick={() => apagar(e)}><Trash2 className="h-4 w-4" /></Button>}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {!daCategoria.length && <TableRow><TableCell colSpan={9} className="py-6 text-center text-sm text-muted-foreground">Nenhuma entrega registrada.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
+
+      {nova && <NovaEntrega colab={colab} categoria={categoria} tam={tam} entregas={minhas} onClose={() => setNova(false)} />}
+      {devolver && <Devolucao entrega={devolver} onClose={() => setDevolver(null)} />}
+    </div>
+  );
+}
+
+function TamanhosColab({ colabId, tam }: { colabId: string; tam: Tamanhos | null }) {
+  const invalidar = useInvalidarEpi();
+  const salvar = async (campo: keyof Tamanhos, valor: string) => {
+    const { error } = await supabase.from("epi_tamanhos").upsert({ colaborador_id: colabId, ...({ [campo]: valor || null } as Pick<Tamanhos, typeof campo>), updated_at: new Date().toISOString() }, { onConflict: "colaborador_id" });
+    if (error) return toast.error(error.message);
+    toast.success("Tamanho salvo.");
+    invalidar();
+  };
+  const campos: (keyof Tamanhos)[] = ["camisa", "calca", "calcado", "luva"];
+  return (
+    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {campos.map((c) => (
+        <div key={c}>
+          <Label className="text-xs text-muted-foreground">{TAMANHO_TIPO_LABEL[c]}</Label>
+          <Select value={tam?.[c] ?? ""} onValueChange={(v) => salvar(c, v === "_" ? "" : v)}>
+            <SelectTrigger className="h-8" aria-label={`Tamanho ${TAMANHO_TIPO_LABEL[c]}`}><SelectValue placeholder="Não informado" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_">Não informado</SelectItem>
+              {TAMANHOS_SUGERIDOS[c].map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PainelAssinatura({ colab, pendentes, assinaturas }: { colab: ColabEpi; pendentes: EntregaRow[]; assinaturas: AssinaturaRow[] }) {
+  const invalidar = useInvalidarEpi();
+  const [contato, setContato] = useState(colab.telefone ?? "");
+  const [gerando, setGerando] = useState(false);
+  const ativa = assinaturas.filter((a) => !a.revogado_em && !a.assinado_em).sort((a, b) => b.criado_em.localeCompare(a.criado_em))[0] ?? null;
+  const sit = ativa ? situacaoLink(ativa) : null;
+  const assinadas = assinaturas.filter((a) => a.assinado_em && !a.revogado_em);
+  const cobreTudo = !!ativa && sit === "pendente" && pendentes.every((e) => ativa.entregas.includes(e.id));
+
+  const gerar = async () => {
+    setGerando(true);
+    const { error } = await supabase.rpc("epi_link_assinatura", { _colaborador_id: colab.id, _contato: contato.trim() || undefined, _dias: PRAZO_LINK_EPI_DIAS });
+    setGerando(false);
+    if (error) return toast.error(error.message);
+    toast.success("Link gerado. Envie pelo WhatsApp.");
+    invalidar();
+  };
+  const cancelar = async () => {
+    if (!ativa || !window.confirm("Cancelar este link? Ele deixa de funcionar.")) return;
+    const { error } = await supabase.from("epi_assinaturas").update({ revogado_em: new Date().toISOString() }).eq("id", ativa.id);
+    if (error) return toast.error(error.message);
+    toast.success("Link cancelado.");
+    invalidar();
+  };
+  const url = ativa ? urlAssinaturaEpi(ativa.token) : "";
+  const msg = ativa ? mensagemConviteEpi({ nome: colab.nome, url, expira_em: ativa.expira_em, itens: ativa.entregas.length }) : "";
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(url); toast.success("Link copiado."); } catch { window.prompt("Copie o link:", url); }
+  };
+
+  if (!pendentes.length && !ativa) {
+    return assinadas.length ? (
+      <Card className="flex items-center gap-2 border-success/40 bg-success/5 p-3 text-sm">
+        <Badge className="bg-success text-success-foreground">Tudo assinado</Badge>
+        Última assinatura em {new Date(assinadas[assinadas.length - 1].assinado_em!).toLocaleString("pt-BR")}.
+      </Card>
+    ) : null;
+  }
+  return (
+    <Card className="space-y-2 border-primary/30 bg-primary/5 p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold">Assinatura do colaborador por link (WhatsApp)</span>
+        {pendentes.length > 0 && <Badge variant="outline" className="border-destructive/40 text-destructive">{pendentes.length} entrega(s) sem assinatura</Badge>}
+      </div>
+      {ativa && sit === "pendente" ? (
+        <div className="space-y-2">
+          <p className="text-muted-foreground">Link enviado para {ativa.entregas.length} item(ns), válido até {new Date(ativa.expira_em).toLocaleDateString("pt-BR")}. O colaborador abre no celular, confere e assina com o dedo.</p>
+          {!cobreTudo && <p className="flex items-center gap-1 text-warning-foreground"><AlertTriangle className="h-4 w-4" />Há entregas novas fora deste link — gere um novo link para incluir tudo.</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" asChild><a href={linkWhatsapp(ativa.contato ?? contato, msg)} target="_blank" rel="noreferrer"><MessageCircle className="mr-1 h-4 w-4" />Enviar no WhatsApp</a></Button>
+            <Button size="sm" variant="outline" onClick={copiar}><Copy className="mr-1 h-4 w-4" />Copiar link</Button>
+            {!cobreTudo && <Button size="sm" variant="outline" onClick={gerar} disabled={gerando}><Send className="mr-1 h-4 w-4" />Novo link com tudo</Button>}
+            <Button size="sm" variant="ghost" className="text-destructive" onClick={cancelar}><XCircle className="mr-1 h-4 w-4" />Cancelar link</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-48 flex-1">
+            <Label htmlFor="tel" className="text-xs">WhatsApp do colaborador (com DDD)</Label>
+            <Input id="tel" className="h-8" value={contato} onChange={(e) => setContato(e.target.value)} placeholder="(91) 98888-7777" />
+          </div>
+          <Button size="sm" onClick={gerar} disabled={gerando || !pendentes.length}>
+            {gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}Gerar link de assinatura
+          </Button>
+          {sit === "expirado" && <span className="text-xs text-destructive">O link anterior venceu.</span>}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+type Linha = { item_id: string; quantidade: number; tamanho: string };
+
+function NovaEntrega({ colab, categoria, tam, entregas, onClose }: { colab: ColabEpi; categoria: Categoria; tam: Tamanhos | null; entregas: EntregaRow[]; onClose: () => void }) {
+  const hoje = hojeIso();
+  const itensQ = useItensEpi();
+  const movs = useMovimentosEpi();
+  const invalidar = useInvalidarEpi();
+  const [data, setData] = useState(hoje);
+  const [motivo, setMotivo] = useState<Motivo>("primeira");
+  const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [salvando, setSalvando] = useState(false);
+  const itens = (itensQ.data ?? []).filter((i) => i.ativo && i.categoria === categoria);
+  const porId = new Map(itens.map((i) => [i.id, i]));
+  const saldo = useMemo(() => saldoEstoque(movs.data ?? []), [movs.data]);
+  const uso = new Map(emUso(entregas).map((e) => [e.item_id, e]));
+
+  const adicionar = (id: string) => {
+    const i = porId.get(id);
+    if (!i || linhas.some((l) => l.item_id === id)) return;
+    setLinhas([...linhas, { item_id: id, quantidade: i.qtd_padrao, tamanho: tamanhoDoColaborador(tam, i.tamanho_tipo) }]);
+  };
+  const mudar = (k: number, p: Partial<Linha>) => setLinhas(linhas.map((l, j) => (j === k ? { ...l, ...p } : l)));
+
+  const avisos = (l: Linha, i: ItemEpi) => {
+    const a: string[] = [];
+    const ca = situacaoCa(i, data);
+    if (ca === "vencido" || ca === "sem_ca") a.push(SITUACAO_CA_LABEL[ca]);
+    if (colab.filial_id) {
+      const s = saldo.get(chaveEstoque(colab.filial_id, i.id, l.tamanho)) ?? 0;
+      if (s < l.quantidade) a.push(`Estoque da filial: ${s} — ficará ${s - l.quantidade}`);
+    }
+    const anterior = uso.get(i.id);
+    if (anterior && motivo === "troca_prazo" && anterior.troca_prevista && anterior.troca_prevista > data) a.push(`Troca antecipada: previsto para ${fmtData(anterior.troca_prevista)}`);
+    if (i.tamanho_tipo !== "unico" && !l.tamanho) a.push("Informe o tamanho");
+    return a;
+  };
+
+  const salvar = async () => {
+    if (!linhas.length) return toast.error("Inclua ao menos um item.");
+    const semTam = linhas.find((l) => porId.get(l.item_id)?.tamanho_tipo !== "unico" && !l.tamanho.trim());
+    if (semTam) return toast.error(`Informe o tamanho de ${porId.get(semTam.item_id)?.nome}.`);
+    setSalvando(true);
+    const { error } = await supabase.from("epi_entregas").insert(linhas.map((l) => ({
+      colaborador_id: colab.id, item_id: l.item_id, quantidade: l.quantidade, tamanho: l.tamanho.trim(), entregue_em: data, motivo,
+    })));
+    setSalvando(false);
+    if (error) return toast.error(error.message);
+    toast.success(`${linhas.length} item(ns) entregue(s). Baixa feita no estoque — agora gere o link de assinatura.`);
+    invalidar();
+    onClose();
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Registrar entrega de {CATEGORIA_LABEL[categoria]} — {colab.nome}</DialogTitle>
+          <DialogDescription>Registre o que foi entregue fisicamente. Depois, envie o link para o colaborador assinar.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div><Label>Data da entrega</Label><Input type="date" value={data} max={hoje} onChange={(e) => setData(e.target.value)} /></div>
+          <div>
+            <Label>Motivo</Label>
+            <Select value={motivo} onValueChange={(v) => setMotivo(v as Motivo)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(MOTIVO_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div>
+          <Label>Adicionar item</Label>
+          <Select value="" onValueChange={adicionar}>
+            <SelectTrigger aria-label="Adicionar item"><SelectValue placeholder={itens.length ? "Escolha o item" : "Cadastre itens em Itens e prazos"} /></SelectTrigger>
+            <SelectContent>
+              {itens.map((i) => (
+                <SelectItem key={i.id} value={i.id} disabled={linhas.some((l) => l.item_id === i.id)}>
+                  {i.nome}{i.troca_dias ? ` · troca a cada ${i.troca_dias} dias` : ""}{uso.get(i.id) ? ` · em uso desde ${fmtData(uso.get(i.id)!.entregue_em)}` : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <ul className="space-y-2">
+          {linhas.map((l, k) => {
+            const i = porId.get(l.item_id)!;
+            const av = avisos(l, i);
+            const tamanhos = TAMANHOS_SUGERIDOS[i.tamanho_tipo];
+            return (
+              <li key={l.item_id} className="rounded-md border p-2">
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="min-w-40 flex-1">
+                    <p className="text-sm font-medium">{i.nome}</p>
+                    <p className="text-xs text-muted-foreground">{i.ca_numero ? `CA ${i.ca_numero} · ` : ""}{i.troca_dias ? `troca prevista ${fmtData(trocaPrevista(data, i.troca_dias))}` : "sem prazo de troca"}</p>
+                  </div>
+                  <div className="w-20"><Label className="text-xs">Qtd</Label><Input type="number" min={1} max={50} className="h-8" value={l.quantidade} onChange={(e) => mudar(k, { quantidade: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })} /></div>
+                  {i.tamanho_tipo !== "unico" && (
+                    <div className="w-28">
+                      <Label className="text-xs">Tamanho</Label>
+                      <Select value={l.tamanho} onValueChange={(v) => mudar(k, { tamanho: v })}>
+                        <SelectTrigger className="h-8"><SelectValue placeholder="—" /></SelectTrigger>
+                        <SelectContent>{tamanhos.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setLinhas(linhas.filter((_, j) => j !== k))}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+                {av.length > 0 && <p className="mt-1 flex items-start gap-1 text-xs text-warning-foreground"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{av.join(" · ")}</p>}
+              </li>
+            );
+          })}
+        </ul>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancelar</Button>
+          <Button onClick={salvar} disabled={salvando || !linhas.length}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Registrar entrega</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Devolucao({ entrega, onClose }: { entrega: EntregaRow; onClose: () => void }) {
+  const invalidar = useInvalidarEpi();
+  const [data, setData] = useState(hojeIso());
+  const [motivo, setMotivo] = useState("Desgaste — descartado");
+  const salvar = async () => {
+    const { error } = await supabase.from("epi_entregas").update({ devolvido_em: data, devolucao_motivo: motivo.trim() || null }).eq("id", entrega.id);
+    if (error) return toast.error(error.message);
+    toast.success("Devolução registrada.");
+    invalidar();
+    onClose();
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Devolução — {entrega.item_nome}</DialogTitle>
+          <DialogDescription>Entregue em {fmtData(entrega.entregue_em)}. A peça devolvida não volta ao estoque (EPI usado é descartado).</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3">
+          <div><Label>Data da devolução</Label><Input type="date" value={data} min={entrega.entregue_em} onChange={(e) => setData(e.target.value)} /></div>
+          <div><Label>Motivo / destino</Label><Input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>
+        </div>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar}>Registrar devolução</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function LinkFicha({ colabId, categoria, children }: { colabId: string; categoria: Categoria; children: React.ReactNode }) {
+  return <Link to={categoria === "epi" ? "/epi/fichas" : "/epi/uniformes"} search={{ colab: colabId }} className="text-primary hover:underline">{children}</Link>;
+}

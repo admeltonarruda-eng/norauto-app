@@ -25,6 +25,7 @@ export const MODULOS: { key: string; label: string; path: string }[] = [
   { key: "sla", label: "SLA / Avaliação", path: "/sla" },
   { key: "auditoria", label: "Auditoria", path: "/auditoria" },
   { key: "sgg", label: "SGG", path: "/sgg" },
+  { key: "epi", label: "EPI e uniformes", path: "/epi" },
   { key: "escalas", label: "Escalas de motoristas", path: "/escalas" },
   { key: "assistente", label: "Assistente IA", path: "/assistente" },
   { key: "regras", label: "Regras de medição", path: "/regras" },

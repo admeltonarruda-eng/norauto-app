@@ -18,7 +18,7 @@ import {
   Gauge,
   Receipt,
 } from "lucide-react";
-import { Bot, Building2, CalendarClock, CalendarRange, FolderUp, HardHat, MailCheck, Wrench, Cog, BarChart3, CircleDot, Fuel, SearchCheck } from "lucide-react";
+import { Bot, Building2, CalendarClock, CalendarRange, FolderUp, HardHat, MailCheck, Shirt, Wrench, Cog, BarChart3, CircleDot, Fuel, SearchCheck } from "lucide-react";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -113,6 +113,7 @@ const NAV: NavGroup[] = [
       { to: "/inconsistencias", label: "Inconsistências", icon: SearchCheck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
       { to: "/sgg", label: "SGG — Segurança e auditorias", icon: HardHat, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/epi", label: "EPI e uniformes", icon: Shirt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/escalas", label: "Escalas de motoristas", icon: CalendarClock, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/assistente", label: "Assistente IA", icon: Brain },
     ],
@@ -146,6 +147,7 @@ const TITLES: Record<string, string> = {
   "/auditoria": "Auditoria de Medições",
   "/inconsistencias": "Relatório de inconsistências",
   "/sgg": "SGG · Segurança e auditorias",
+  "/epi": "EPI e uniformes",
   "/escalas": "Escalas de motoristas",
   "/frota": "Frota e vida útil de peças",
   "/manutencao": "Manutenção da frota",

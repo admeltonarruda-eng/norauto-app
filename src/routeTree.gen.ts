@@ -20,6 +20,7 @@ import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
 import { Route as AppCustosManutencaoRouteImport } from './routes/_app/custos-manutencao'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppEpiRouteImport } from './routes/_app/epi'
 import { Route as AppEscalasRouteImport } from './routes/_app/escalas'
 import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
@@ -43,6 +44,11 @@ import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppContratosFaturamentoMensalRouteImport } from './routes/_app/contratos/faturamento-mensal'
 import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
 import { Route as AppContratosRepactuacaoRouteImport } from './routes/_app/contratos/repactuacao'
+import { Route as AppEpiIndexRouteImport } from './routes/_app/epi/index'
+import { Route as AppEpiEstoqueRouteImport } from './routes/_app/epi/estoque'
+import { Route as AppEpiFichasRouteImport } from './routes/_app/epi/fichas'
+import { Route as AppEpiItensRouteImport } from './routes/_app/epi/itens'
+import { Route as AppEpiUniformesRouteImport } from './routes/_app/epi/uniformes'
 import { Route as AppEscalasIndexRouteImport } from './routes/_app/escalas/index'
 import { Route as AppEscalasAnualRouteImport } from './routes/_app/escalas/anual'
 import { Route as AppEscalasDiariaRouteImport } from './routes/_app/escalas/diaria'
@@ -80,6 +86,7 @@ import { Route as AppSggChecklistsRouteImport } from './routes/_app/sgg/checklis
 import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colaboradores'
 import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
 import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
+import { Route as AssinarEpiTokenRouteImport } from './routes/assinar.epi.$token'
 import { Route as AssinarOsTokenRouteImport } from './routes/assinar.os.$token'
 import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
@@ -143,6 +150,11 @@ const AppCustosManutencaoRoute = AppCustosManutencaoRouteImport.update({
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEpiRoute = AppEpiRouteImport.update({
+  id: '/epi',
+  path: '/epi',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEscalasRoute = AppEscalasRouteImport.update({
@@ -260,6 +272,31 @@ const AppContratosRepactuacaoRoute = AppContratosRepactuacaoRouteImport.update({
   id: '/contratos/repactuacao',
   path: '/contratos/repactuacao',
   getParentRoute: () => AppRoute,
+} as any)
+const AppEpiIndexRoute = AppEpiIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppEpiRoute,
+} as any)
+const AppEpiEstoqueRoute = AppEpiEstoqueRouteImport.update({
+  id: '/estoque',
+  path: '/estoque',
+  getParentRoute: () => AppEpiRoute,
+} as any)
+const AppEpiFichasRoute = AppEpiFichasRouteImport.update({
+  id: '/fichas',
+  path: '/fichas',
+  getParentRoute: () => AppEpiRoute,
+} as any)
+const AppEpiItensRoute = AppEpiItensRouteImport.update({
+  id: '/itens',
+  path: '/itens',
+  getParentRoute: () => AppEpiRoute,
+} as any)
+const AppEpiUniformesRoute = AppEpiUniformesRouteImport.update({
+  id: '/uniformes',
+  path: '/uniformes',
+  getParentRoute: () => AppEpiRoute,
 } as any)
 const AppEscalasIndexRoute = AppEscalasIndexRouteImport.update({
   id: '/',
@@ -447,6 +484,11 @@ const AppSggVeiculosRoute = AppSggVeiculosRouteImport.update({
   path: '/veiculos',
   getParentRoute: () => AppSggRoute,
 } as any)
+const AssinarEpiTokenRoute = AssinarEpiTokenRouteImport.update({
+  id: '/assinar/epi/$token',
+  path: '/assinar/epi/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssinarOsTokenRoute = AssinarOsTokenRouteImport.update({
   id: '/assinar/os/$token',
   path: '/assinar/os/$token',
@@ -515,6 +557,7 @@ export interface FileRoutesByFullPath {
   '/auditoria': typeof AppAuditoriaRoute
   '/custos-manutencao': typeof AppCustosManutencaoRoute
   '/dashboard': typeof AppDashboardRoute
+  '/epi': typeof AppEpiRouteWithChildren
   '/escalas': typeof AppEscalasRouteWithChildren
   '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
@@ -537,6 +580,10 @@ export interface FileRoutesByFullPath {
   '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
+  '/epi/estoque': typeof AppEpiEstoqueRoute
+  '/epi/fichas': typeof AppEpiFichasRoute
+  '/epi/itens': typeof AppEpiItensRoute
+  '/epi/uniformes': typeof AppEpiUniformesRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
   '/escalas/diaria': typeof AppEscalasDiariaRoute
   '/escalas/dimensionar': typeof AppEscalasDimensionarRoute
@@ -568,10 +615,12 @@ export interface FileRoutesByFullPath {
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/contratos/': typeof AppContratosIndexRoute
+  '/epi/': typeof AppEpiIndexRoute
   '/escalas/': typeof AppEscalasIndexRoute
   '/frota/': typeof AppFrotaIndexRoute
   '/manutencao/': typeof AppManutencaoIndexRoute
@@ -615,6 +664,10 @@ export interface FileRoutesByTo {
   '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
+  '/epi/estoque': typeof AppEpiEstoqueRoute
+  '/epi/fichas': typeof AppEpiFichasRoute
+  '/epi/itens': typeof AppEpiItensRoute
+  '/epi/uniformes': typeof AppEpiUniformesRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
   '/escalas/diaria': typeof AppEscalasDiariaRoute
   '/escalas/dimensionar': typeof AppEscalasDimensionarRoute
@@ -646,10 +699,12 @@ export interface FileRoutesByTo {
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/contratos': typeof AppContratosIndexRoute
+  '/epi': typeof AppEpiIndexRoute
   '/escalas': typeof AppEscalasIndexRoute
   '/frota': typeof AppFrotaIndexRoute
   '/manutencao': typeof AppManutencaoIndexRoute
@@ -677,6 +732,7 @@ export interface FileRoutesById {
   '/_app/auditoria': typeof AppAuditoriaRoute
   '/_app/custos-manutencao': typeof AppCustosManutencaoRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/epi': typeof AppEpiRouteWithChildren
   '/_app/escalas': typeof AppEscalasRouteWithChildren
   '/_app/executivo': typeof AppExecutivoRoute
   '/_app/faturamento': typeof AppFaturamentoRoute
@@ -699,6 +755,10 @@ export interface FileRoutesById {
   '/_app/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/_app/contratos/painel': typeof AppContratosPainelRoute
   '/_app/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
+  '/_app/epi/estoque': typeof AppEpiEstoqueRoute
+  '/_app/epi/fichas': typeof AppEpiFichasRoute
+  '/_app/epi/itens': typeof AppEpiItensRoute
+  '/_app/epi/uniformes': typeof AppEpiUniformesRoute
   '/_app/escalas/anual': typeof AppEscalasAnualRoute
   '/_app/escalas/diaria': typeof AppEscalasDiariaRoute
   '/_app/escalas/dimensionar': typeof AppEscalasDimensionarRoute
@@ -730,10 +790,12 @@ export interface FileRoutesById {
   '/_app/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/_app/sgg/documentos': typeof AppSggDocumentosRoute
   '/_app/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
+  '/_app/epi/': typeof AppEpiIndexRoute
   '/_app/escalas/': typeof AppEscalasIndexRoute
   '/_app/frota/': typeof AppFrotaIndexRoute
   '/_app/manutencao/': typeof AppManutencaoIndexRoute
@@ -761,6 +823,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/custos-manutencao'
     | '/dashboard'
+    | '/epi'
     | '/escalas'
     | '/executivo'
     | '/faturamento'
@@ -783,6 +846,10 @@ export interface FileRouteTypes {
     | '/contratos/faturamento-mensal'
     | '/contratos/painel'
     | '/contratos/repactuacao'
+    | '/epi/estoque'
+    | '/epi/fichas'
+    | '/epi/itens'
+    | '/epi/uniformes'
     | '/escalas/anual'
     | '/escalas/diaria'
     | '/escalas/dimensionar'
@@ -814,10 +881,12 @@ export interface FileRouteTypes {
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/veiculos'
+    | '/assinar/epi/$token'
     | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
     | '/contratos/'
+    | '/epi/'
     | '/escalas/'
     | '/frota/'
     | '/manutencao/'
@@ -861,6 +930,10 @@ export interface FileRouteTypes {
     | '/contratos/faturamento-mensal'
     | '/contratos/painel'
     | '/contratos/repactuacao'
+    | '/epi/estoque'
+    | '/epi/fichas'
+    | '/epi/itens'
+    | '/epi/uniformes'
     | '/escalas/anual'
     | '/escalas/diaria'
     | '/escalas/dimensionar'
@@ -892,10 +965,12 @@ export interface FileRouteTypes {
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/veiculos'
+    | '/assinar/epi/$token'
     | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
     | '/contratos'
+    | '/epi'
     | '/escalas'
     | '/frota'
     | '/manutencao'
@@ -922,6 +997,7 @@ export interface FileRouteTypes {
     | '/_app/auditoria'
     | '/_app/custos-manutencao'
     | '/_app/dashboard'
+    | '/_app/epi'
     | '/_app/escalas'
     | '/_app/executivo'
     | '/_app/faturamento'
@@ -944,6 +1020,10 @@ export interface FileRouteTypes {
     | '/_app/contratos/faturamento-mensal'
     | '/_app/contratos/painel'
     | '/_app/contratos/repactuacao'
+    | '/_app/epi/estoque'
+    | '/_app/epi/fichas'
+    | '/_app/epi/itens'
+    | '/_app/epi/uniformes'
     | '/_app/escalas/anual'
     | '/_app/escalas/diaria'
     | '/_app/escalas/dimensionar'
@@ -975,10 +1055,12 @@ export interface FileRouteTypes {
     | '/_app/sgg/colaboradores'
     | '/_app/sgg/documentos'
     | '/_app/sgg/veiculos'
+    | '/assinar/epi/$token'
     | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
     | '/_app/contratos/'
+    | '/_app/epi/'
     | '/_app/escalas/'
     | '/_app/frota/'
     | '/_app/manutencao/'
@@ -1002,6 +1084,7 @@ export interface RootRouteChildren {
   MotoristaRoute: typeof MotoristaRoute
   ApiChatRoute: typeof ApiChatRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
+  AssinarEpiTokenRoute: typeof AssinarEpiTokenRoute
   AssinarOsTokenRoute: typeof AssinarOsTokenRoute
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
@@ -1090,6 +1173,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/epi': {
+      id: '/_app/epi'
+      path: '/epi'
+      fullPath: '/epi'
+      preLoaderRoute: typeof AppEpiRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/escalas': {
@@ -1252,6 +1342,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/contratos/repactuacao'
       preLoaderRoute: typeof AppContratosRepactuacaoRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/epi/': {
+      id: '/_app/epi/'
+      path: '/'
+      fullPath: '/epi/'
+      preLoaderRoute: typeof AppEpiIndexRouteImport
+      parentRoute: typeof AppEpiRoute
+    }
+    '/_app/epi/estoque': {
+      id: '/_app/epi/estoque'
+      path: '/estoque'
+      fullPath: '/epi/estoque'
+      preLoaderRoute: typeof AppEpiEstoqueRouteImport
+      parentRoute: typeof AppEpiRoute
+    }
+    '/_app/epi/fichas': {
+      id: '/_app/epi/fichas'
+      path: '/fichas'
+      fullPath: '/epi/fichas'
+      preLoaderRoute: typeof AppEpiFichasRouteImport
+      parentRoute: typeof AppEpiRoute
+    }
+    '/_app/epi/itens': {
+      id: '/_app/epi/itens'
+      path: '/itens'
+      fullPath: '/epi/itens'
+      preLoaderRoute: typeof AppEpiItensRouteImport
+      parentRoute: typeof AppEpiRoute
+    }
+    '/_app/epi/uniformes': {
+      id: '/_app/epi/uniformes'
+      path: '/uniformes'
+      fullPath: '/epi/uniformes'
+      preLoaderRoute: typeof AppEpiUniformesRouteImport
+      parentRoute: typeof AppEpiRoute
     }
     '/_app/escalas/': {
       id: '/_app/escalas/'
@@ -1512,6 +1637,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggVeiculosRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/assinar/epi/$token': {
+      id: '/assinar/epi/$token'
+      path: '/assinar/epi/$token'
+      fullPath: '/assinar/epi/$token'
+      preLoaderRoute: typeof AssinarEpiTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/assinar/os/$token': {
       id: '/assinar/os/$token'
       path: '/assinar/os/$token'
@@ -1584,6 +1716,25 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AppEpiRouteChildren {
+  AppEpiEstoqueRoute: typeof AppEpiEstoqueRoute
+  AppEpiFichasRoute: typeof AppEpiFichasRoute
+  AppEpiItensRoute: typeof AppEpiItensRoute
+  AppEpiUniformesRoute: typeof AppEpiUniformesRoute
+  AppEpiIndexRoute: typeof AppEpiIndexRoute
+}
+
+const AppEpiRouteChildren: AppEpiRouteChildren = {
+  AppEpiEstoqueRoute: AppEpiEstoqueRoute,
+  AppEpiFichasRoute: AppEpiFichasRoute,
+  AppEpiItensRoute: AppEpiItensRoute,
+  AppEpiUniformesRoute: AppEpiUniformesRoute,
+  AppEpiIndexRoute: AppEpiIndexRoute,
+}
+
+const AppEpiRouteWithChildren =
+  AppEpiRoute._addFileChildren(AppEpiRouteChildren)
 
 interface AppEscalasRouteChildren {
   AppEscalasAnualRoute: typeof AppEscalasAnualRoute
@@ -1687,6 +1838,7 @@ interface AppRouteChildren {
   AppAuditoriaRoute: typeof AppAuditoriaRoute
   AppCustosManutencaoRoute: typeof AppCustosManutencaoRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppEpiRoute: typeof AppEpiRouteWithChildren
   AppEscalasRoute: typeof AppEscalasRouteWithChildren
   AppExecutivoRoute: typeof AppExecutivoRoute
   AppFaturamentoRoute: typeof AppFaturamentoRoute
@@ -1727,6 +1879,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAuditoriaRoute: AppAuditoriaRoute,
   AppCustosManutencaoRoute: AppCustosManutencaoRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppEpiRoute: AppEpiRouteWithChildren,
   AppEscalasRoute: AppEscalasRouteWithChildren,
   AppExecutivoRoute: AppExecutivoRoute,
   AppFaturamentoRoute: AppFaturamentoRoute,
@@ -1770,6 +1923,7 @@ const rootRouteChildren: RootRouteChildren = {
   MotoristaRoute: MotoristaRoute,
   ApiChatRoute: ApiChatRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
+  AssinarEpiTokenRoute: AssinarEpiTokenRoute,
   AssinarOsTokenRoute: AssinarOsTokenRoute,
   QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,
   QrManutencaoPlacaRoute: QrManutencaoPlacaRoute,

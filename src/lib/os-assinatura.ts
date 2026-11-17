@@ -1,5 +1,6 @@
 // Regras (browser-safe) da assinatura eletrônica da O.S. por link: quem assina, situação do link,
 // endereço público e mensagem de convite. Usadas pela tela da O.S., pela página de assinatura e pelo PDF.
+import { URL_PUBLICA } from "./url-publica";
 
 export type PapelAssinatura = "mecanico" | "lider" | "assistente" | "responsavel";
 export const PAPEIS_ASSINATURA: Record<PapelAssinatura, { rotulo: string; declaracao: string }> = {
@@ -25,7 +26,7 @@ export function rotuloPapel(papel: string, tipo: string | null | undefined): str
 /** Prazo padrão do link, em dias. */
 export const PRAZO_LINK_DIAS = 7;
 /** Endereço do sistema publicado: o link precisa abrir sem login, inclusive quando gerado na pré-visualização. */
-export const URL_PUBLICA = "https://norauto-frota.lovable.app";
+export { URL_PUBLICA };
 
 export type LinkAssinatura = { expira_em: string; assinado_em: string | null; revogado_em: string | null };
 export type SituacaoAssinatura = "assinado" | "pendente" | "expirado" | "cancelado";

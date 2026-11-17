@@ -2023,6 +2023,308 @@ export type Database = {
         }
         Relationships: []
       }
+      epi_assinaturas: {
+        Row: {
+          assinado_documento: string | null
+          assinado_em: string | null
+          assinado_nome: string | null
+          assinatura_png: string | null
+          colaborador_id: string
+          contato: string | null
+          conteudo_hash: string | null
+          criado_em: string
+          criado_por: string | null
+          entregas: string[]
+          expira_em: string
+          id: string
+          ip: string | null
+          nome: string
+          revogado_em: string | null
+          revogado_por: string | null
+          token: string
+          user_agent: string | null
+        }
+        Insert: {
+          assinado_documento?: string | null
+          assinado_em?: string | null
+          assinado_nome?: string | null
+          assinatura_png?: string | null
+          colaborador_id: string
+          contato?: string | null
+          conteudo_hash?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          entregas: string[]
+          expira_em: string
+          id?: string
+          ip?: string | null
+          nome: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          token: string
+          user_agent?: string | null
+        }
+        Update: {
+          assinado_documento?: string | null
+          assinado_em?: string | null
+          assinado_nome?: string | null
+          assinatura_png?: string | null
+          colaborador_id?: string
+          contato?: string | null
+          conteudo_hash?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          entregas?: string[]
+          expira_em?: string
+          id?: string
+          ip?: string | null
+          nome?: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          token?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_assinaturas_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      epi_entregas: {
+        Row: {
+          ca_numero: string | null
+          categoria: string
+          colaborador_id: string
+          created_at: string
+          criado_por: string | null
+          devolucao_motivo: string | null
+          devolvido_em: string | null
+          entregue_em: string
+          filial_id: string | null
+          id: string
+          item_id: string
+          item_nome: string
+          motivo: string
+          observacoes: string | null
+          quantidade: number
+          tamanho: string
+          troca_prevista: string | null
+        }
+        Insert: {
+          ca_numero?: string | null
+          categoria?: string
+          colaborador_id: string
+          created_at?: string
+          criado_por?: string | null
+          devolucao_motivo?: string | null
+          devolvido_em?: string | null
+          entregue_em?: string
+          filial_id?: string | null
+          id?: string
+          item_id: string
+          item_nome?: string
+          motivo?: string
+          observacoes?: string | null
+          quantidade?: number
+          tamanho?: string
+          troca_prevista?: string | null
+        }
+        Update: {
+          ca_numero?: string | null
+          categoria?: string
+          colaborador_id?: string
+          created_at?: string
+          criado_por?: string | null
+          devolucao_motivo?: string | null
+          devolvido_em?: string | null
+          entregue_em?: string
+          filial_id?: string | null
+          id?: string
+          item_id?: string
+          item_nome?: string
+          motivo?: string
+          observacoes?: string | null
+          quantidade?: number
+          tamanho?: string
+          troca_prevista?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_entregas_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "epi_entregas_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "epi_entregas_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "epi_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      epi_estoque_movimentos: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          documento: string | null
+          entrega_id: string | null
+          filial_id: string
+          id: string
+          item_id: string
+          motivo: string | null
+          quantidade: number
+          tamanho: string
+          tipo: string
+        }
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          documento?: string | null
+          entrega_id?: string | null
+          filial_id: string
+          id?: string
+          item_id: string
+          motivo?: string | null
+          quantidade: number
+          tamanho?: string
+          tipo: string
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          documento?: string | null
+          entrega_id?: string | null
+          filial_id?: string
+          id?: string
+          item_id?: string
+          motivo?: string | null
+          quantidade?: number
+          tamanho?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_estoque_movimentos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "epi_estoque_movimentos_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "epi_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      epi_itens: {
+        Row: {
+          ativo: boolean
+          ca_numero: string | null
+          ca_validade: string | null
+          categoria: string
+          created_at: string
+          estoque_minimo: number
+          fabricante: string | null
+          id: string
+          nome: string
+          observacoes: string | null
+          qtd_padrao: number
+          tamanho_tipo: string
+          troca_dias: number | null
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          ca_numero?: string | null
+          ca_validade?: string | null
+          categoria: string
+          created_at?: string
+          estoque_minimo?: number
+          fabricante?: string | null
+          id?: string
+          nome: string
+          observacoes?: string | null
+          qtd_padrao?: number
+          tamanho_tipo?: string
+          troca_dias?: number | null
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          ca_numero?: string | null
+          ca_validade?: string | null
+          categoria?: string
+          created_at?: string
+          estoque_minimo?: number
+          fabricante?: string | null
+          id?: string
+          nome?: string
+          observacoes?: string | null
+          qtd_padrao?: number
+          tamanho_tipo?: string
+          troca_dias?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      epi_tamanhos: {
+        Row: {
+          calca: string | null
+          calcado: string | null
+          camisa: string | null
+          colaborador_id: string
+          luva: string | null
+          observacoes: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          calca?: string | null
+          calcado?: string | null
+          camisa?: string | null
+          colaborador_id: string
+          luva?: string | null
+          observacoes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          calca?: string | null
+          calcado?: string | null
+          camisa?: string | null
+          colaborador_id?: string
+          luva?: string | null
+          observacoes?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_tamanhos_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: true
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       escala_ajustes: {
         Row: {
           created_at: string
@@ -6942,6 +7244,7 @@ export type Database = {
           observacoes: string | null
           responsavel: string | null
           situacao: string | null
+          telefone: string | null
           tomador: string | null
           updated_at: string
         }
@@ -6965,6 +7268,7 @@ export type Database = {
           observacoes?: string | null
           responsavel?: string | null
           situacao?: string | null
+          telefone?: string | null
           tomador?: string | null
           updated_at?: string
         }
@@ -6988,6 +7292,7 @@ export type Database = {
           observacoes?: string | null
           responsavel?: string | null
           situacao?: string | null
+          telefone?: string | null
           tomador?: string | null
           updated_at?: string
         }
@@ -7517,6 +7822,35 @@ export type Database = {
       desfazer_correcao_placa: { Args: { _origem: string }; Returns: number }
       desfazer_vinculo_nome: { Args: { _nome: string }; Returns: number }
       e_motorista: { Args: { _u: string }; Returns: boolean }
+      epi_link_assinatura: {
+        Args: { _colaborador_id: string; _contato?: string; _dias?: number }
+        Returns: {
+          assinado_documento: string | null
+          assinado_em: string | null
+          assinado_nome: string | null
+          assinatura_png: string | null
+          colaborador_id: string
+          contato: string | null
+          conteudo_hash: string | null
+          criado_em: string
+          criado_por: string | null
+          entregas: string[]
+          expira_em: string
+          id: string
+          ip: string | null
+          nome: string
+          revogado_em: string | null
+          revogado_por: string | null
+          token: string
+          user_agent: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "epi_assinaturas"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       filiais_efetivas: { Args: { _u: string }; Returns: string[] }
       filiais_permitidas: { Args: { _u: string }; Returns: string[] }
       filial_filtro: { Args: { _u: string }; Returns: string }

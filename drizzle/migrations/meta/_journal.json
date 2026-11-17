@@ -386,6 +386,13 @@
       "when": 1794887754755,
       "tag": "0054_manut_manuais_e_plano_por_veiculo",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1794940749655,
+      "tag": "0055_epi_uniformes_fichas_estoque",
+      "breakpoints": true
     }
   ]
 }

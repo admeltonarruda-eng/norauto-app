@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { URL_PUBLICA } from "@/lib/url-publica";
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { Printer } from "lucide-react";
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/_app/manutencao/qr-codes")({
   }),
 });
 
-const PUBLICADO = "https://norauto-frota.lovable.app";
+const PUBLICADO = URL_PUBLICA;
 /** Link do QR sempre no endereço público (o da pré-visualização exige login do Lovable). */
 function origemQr() {
   if (typeof window === "undefined") return PUBLICADO;

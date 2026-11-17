@@ -1,0 +1,140 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo } from "react";
+import { AlertTriangle, BadgeCheck, CalendarClock, PackageX, PenLine, ShieldAlert, Users } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { hojeIso } from "@/lib/billing-status";
+import { fmtData } from "@/components/sgg/shared";
+import { CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
+import { LinkFicha, TROCA_CLS } from "@/components/epi/FichaColaborador";
+import { useAssinaturasEpi, useColabsEpi, useEntregasEpi, useItensEpi, useMovimentosEpi } from "@/components/epi/dados";
+import { useFiliaisVisiveis } from "@/components/sgg/shared";
+
+export const Route = createFileRoute("/_app/epi/")({
+  component: Painel,
+  head: () => ({
+    meta: [
+      { title: "Painel de EPI e uniformes | Norauto" },
+      { name: "description", content: "Trocas vencidas e próximas, fichas sem assinatura, CA vencido e estoque abaixo do mínimo por filial." },
+      { property: "og:title", content: "Painel de EPI e uniformes | Norauto" },
+      { property: "og:description", content: "Pendências de EPI e uniformes da equipe em um só lugar." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
+
+function Kpi({ icon: Icon, label, valor, tom }: { icon: React.ComponentType<{ className?: string }>; label: string; valor: number; tom?: "ruim" | "atencao" | "ok" }) {
+  const cls = tom === "ruim" && valor ? "text-destructive" : tom === "atencao" && valor ? "text-warning-foreground" : "text-foreground";
+  return (
+    <Card className="flex items-center gap-3 p-3">
+      <Icon className={`h-6 w-6 shrink-0 ${cls}`} />
+      <div><p className={`text-2xl font-bold leading-none ${cls}`}>{valor}</p><p className="text-xs text-muted-foreground">{label}</p></div>
+    </Card>
+  );
+}
+
+function Painel() {
+  const hoje = hojeIso();
+  const colabs = useColabsEpi();
+  const entregas = useEntregasEpi();
+  const assinaturas = useAssinaturasEpi();
+  const itens = useItensEpi();
+  const movs = useMovimentosEpi();
+  const { filiais } = useFiliaisVisiveis();
+
+  const r = useMemo(() => {
+    const ativos = (colabs.data ?? []).filter((c) => c.ativo);
+    const ativoIds = new Set(ativos.map((c) => c.id));
+    const nome = new Map((colabs.data ?? []).map((c) => [c.id, c.nome]));
+    const ents = entregas.data ?? [];
+    const uso = emUso(ents).filter((e) => ativoIds.has(e.colaborador_id));
+    const trocas = uso.map((e) => ({ e, s: situacaoTroca(e.troca_prevista, hoje) })).filter((x) => x.s === "vencida" || x.s === "proxima")
+      .sort((a, b) => (a.e.troca_prevista ?? "").localeCompare(b.e.troca_prevista ?? ""));
+    const semAss = ents.filter((e) => ativoIds.has(e.colaborador_id) && situacaoAssinaturaEntrega(e.id, assinaturas.data ?? []) !== "assinada");
+    const colabsSemAss = new Set(semAss.map((e) => e.colaborador_id));
+    const comEpi = new Set(uso.filter((e) => e.categoria === "epi").map((e) => e.colaborador_id));
+    const cas = (itens.data ?? []).filter((i) => i.ativo).map((i) => ({ i, s: situacaoCa(i, hoje) })).filter((x) => x.s !== "ok" && x.s !== "nao_se_aplica");
+    const saldo = saldoEstoque(movs.data ?? []);
+    const nomeFilial = new Map(filiais.map((f) => [f.id, f.nome]));
+    const baixos: { filial: string; item: string; tamanho: string; saldo: number; minimo: number }[] = [];
+    for (const [k, v] of saldo) {
+      const [f, id, t] = k.split("|");
+      const i = (itens.data ?? []).find((x) => x.id === id);
+      if (i?.ativo && nomeFilial.has(f) && v < Math.max(1, i.estoque_minimo)) baixos.push({ filial: nomeFilial.get(f)!, item: i.nome, tamanho: t, saldo: v, minimo: i.estoque_minimo });
+    }
+    return { ativos, nome, trocas, semAss, colabsSemAss, semEpi: ativos.filter((c) => !comEpi.has(c.id)), cas, baixos };
+  }, [colabs.data, entregas.data, assinaturas.data, itens.data, movs.data, filiais, hoje]);
+
+  const erro = colabs.error ?? entregas.error ?? assinaturas.error ?? itens.error ?? movs.error;
+  if (erro) return <QueryErrorCard error={erro} onRetry={() => { colabs.refetch(); entregas.refetch(); assinaturas.refetch(); itens.refetch(); movs.refetch(); }} />;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Kpi icon={Users} label="Colaboradores ativos" valor={r.ativos.length} />
+        <Kpi icon={ShieldAlert} label="Sem nenhum EPI entregue" valor={r.semEpi.length} tom="atencao" />
+        <Kpi icon={AlertTriangle} label="Trocas vencidas" valor={r.trocas.filter((x) => x.s === "vencida").length} tom="ruim" />
+        <Kpi icon={CalendarClock} label="Trocas nos próximos 30 dias" valor={r.trocas.filter((x) => x.s === "proxima").length} tom="atencao" />
+        <Kpi icon={PenLine} label="Colaboradores com ficha sem assinatura" valor={r.colabsSemAss.size} tom="ruim" />
+        <Kpi icon={PackageX} label="Itens abaixo do mínimo" valor={r.baixos.length} tom="atencao" />
+      </div>
+
+      <Card className="p-0">
+        <div className="border-b px-4 py-2 text-sm font-semibold">Trocas a fazer ({r.trocas.length})</div>
+        <div className="max-h-[420px] overflow-auto">
+          <Table>
+            <TableHeader><TableRow><TableHead>Colaborador</TableHead><TableHead>Item</TableHead><TableHead>Tipo</TableHead><TableHead>Entregue</TableHead><TableHead>Troca prevista</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {r.trocas.map(({ e, s }) => (
+                <TableRow key={e.id}>
+                  <TableCell><LinkFicha colabId={e.colaborador_id} categoria={e.categoria}>{r.nome.get(e.colaborador_id)}</LinkFicha></TableCell>
+                  <TableCell>{e.item_nome}{e.tamanho ? ` (${e.tamanho})` : ""}</TableCell>
+                  <TableCell>{CATEGORIA_LABEL[e.categoria]}</TableCell>
+                  <TableCell>{fmtData(e.entregue_em)}</TableCell>
+                  <TableCell>{fmtData(e.troca_prevista)}</TableCell>
+                  <TableCell><Badge className={TROCA_CLS[s]}>{SITUACAO_TROCA_LABEL[s]}</Badge></TableCell>
+                </TableRow>
+              ))}
+              {!r.trocas.length && <TableRow><TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground"><BadgeCheck className="mr-1 inline h-4 w-4 text-success" />Nenhuma troca vencida ou para os próximos 30 dias.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="p-4">
+          <h2 className="mb-2 text-sm font-semibold">Fichas sem assinatura</h2>
+          <ul className="max-h-64 space-y-1 overflow-auto text-sm">
+            {[...r.colabsSemAss].map((id) => {
+              const n = r.semAss.filter((e) => e.colaborador_id === id);
+              return <li key={id} className="flex justify-between gap-2"><LinkFicha colabId={id} categoria={n[0].categoria}>{r.nome.get(id)}</LinkFicha><span className="text-muted-foreground">{n.length} item(ns)</span></li>;
+            })}
+            {!r.colabsSemAss.size && <li className="text-muted-foreground">Todas as entregas estão assinadas.</li>}
+          </ul>
+        </Card>
+        <Card className="p-4">
+          <h2 className="mb-2 text-sm font-semibold">Validade do CA</h2>
+          <ul className="max-h-64 space-y-1 overflow-auto text-sm">
+            {r.cas.map(({ i, s }) => (
+              <li key={i.id} className="flex justify-between gap-2">
+                <Link to="/epi/itens" className="text-primary hover:underline">{i.nome}</Link>
+                <span className={s === "vencido" || s === "sem_ca" ? "text-destructive" : "text-warning-foreground"}>{SITUACAO_CA_LABEL[s]}{i.ca_validade ? ` (${fmtData(i.ca_validade)})` : ""}</span>
+              </li>
+            ))}
+            {!r.cas.length && <li className="text-muted-foreground">Todos os CAs válidos.</li>}
+          </ul>
+        </Card>
+        <Card className="p-4">
+          <h2 className="mb-2 text-sm font-semibold">Estoque abaixo do mínimo</h2>
+          <ul className="max-h-64 space-y-1 overflow-auto text-sm">
+            {r.baixos.map((b, k) => <li key={k} className="flex justify-between gap-2"><span>{b.item}{b.tamanho ? ` ${b.tamanho}` : ""} <span className="text-xs text-muted-foreground">· {b.filial}</span></span><span className={b.saldo < 0 ? "text-destructive" : ""}>{b.saldo} / mín. {b.minimo}</span></li>)}
+            {!r.baixos.length && <li className="text-muted-foreground">Nada abaixo do mínimo. <Link to="/epi/estoque" className="text-primary hover:underline">Ver estoque</Link></li>}
+          </ul>
+        </Card>
+      </div>
+    </div>
+  );
+}

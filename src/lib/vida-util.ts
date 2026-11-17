@@ -1,3 +1,4 @@
+import { URL_PUBLICA } from "./url-publica";
 // Regras da gestão de vida útil de peças por modelo de veículo e do documento
 // formal (Anexo de especificação técnica da frota + vida útil de peças).
 // Módulo puro: sem acesso a banco, usado pelas telas, pelo PDF e pelos testes.
@@ -391,7 +392,7 @@ export function codigoVerificacao(bytes: Uint8Array): string {
 }
 
 /** Endereço público fixo para conferir a autenticidade do anexo. */
-export const URL_VERIFICACAO_BASE = "https://norauto-comercial.lovable.app/verificar";
+export const URL_VERIFICACAO_BASE = `${URL_PUBLICA}/verificar`;
 
 /**
  * Lê uma lista colada (Word, Excel ou texto): uma peça por linha, com a quilometragem

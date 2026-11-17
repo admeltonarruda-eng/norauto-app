@@ -100,3 +100,8 @@
 - [x] Tela de planos com histórico de reuso e aprovação (quais planos reaproveitados e em quais O.S.)
 - [x] O.S.: documentos (plano de preventiva, atestado, plano de manutenção) após a O.S., um por página, com as mesmas assinaturas
 - [x] Escala de motoristas: simulador da nova 5x2 (melhor opção, quantos contratar, 100% do cliente sem hora extra; só simula; reserva 12%)
+
+- [x] Controle: Ficha de EPI (NR-6) digital — entrega física + assinatura por link no WhatsApp, validade do CA e prazo de troca por item
+- [x] Controle: Uniformes — tamanhos por colaborador, entregas, média de consumo e sugestão de reposição
+- [x] EPI/uniformes: estoque por filial com baixa automática em cada entrega (descontado na sugestão de reposição)
+- [x] Corrigir endereço público dos links (O.S., QR codes e verificação de anexos apontam para site que não abre)

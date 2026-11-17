@@ -21,7 +21,7 @@ describe("assinatura da O.S. por link", () => {
     expect(assinaturaAtual(l, "responsavel")?.criado_em).toBe("2026-11-12");
   });
   it("link aponta para o sistema publicado", () => {
-    expect(urlAssinatura("abc")).toBe("https://norauto-frota.lovable.app/assinar/os/abc");
+    expect(urlAssinatura("abc")).toBe("https://norauto-app.lovable.app/assinar/os/abc");
   });
   it("WhatsApp acrescenta 55 ao celular com DDD", () => {
     expect(linkWhatsapp("(91) 98888-7777", "oi")).toBe("https://wa.me/5591988887777?text=oi");
