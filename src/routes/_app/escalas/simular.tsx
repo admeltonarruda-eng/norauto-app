@@ -96,7 +96,7 @@ function Page() {
         </Card>
         <Card className="space-y-1 border-primary/40 p-4">
           <p className="flex items-center gap-1 text-xs font-semibold uppercase text-primary"><Sparkles className="h-3.5 w-3.5" />Melhor opção</p>
-          {!melhor ? <p className="text-sm text-muted-foreground">Informe ao menos um veículo com dia de operação.</p> : (
+          {!melhor ? <p className="text-sm text-muted-foreground">{semHorario && !linhas.length ? `As ${semHorario} escala(s) deste contrato estão sem horário: cadastre os horários na aba Escalas ou inclua o veículo/turno abaixo.` : "Informe ao menos um veículo com dia de operação."}</p> : (
             <>
               <p className="font-semibold">{melhor.opcao.titulo}</p>
               <p className="text-lg font-bold">{melhor.total} motoristas <span className="text-sm font-normal text-muted-foreground">({melhor.base} na escala + {melhor.reserva} de reserva)</span></p>
