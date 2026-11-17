@@ -18,7 +18,7 @@ import {
   Gauge,
   Receipt,
 } from "lucide-react";
-import { Bot, Building2, CalendarClock, CalendarRange, FolderUp, HardHat, MailCheck, Shirt, Wrench, Cog, BarChart3, CircleDot, Fuel, SearchCheck } from "lucide-react";
+import { Bot, Building2, Landmark, CalendarClock, CalendarRange, FolderUp, HardHat, MailCheck, Shirt, Wrench, Cog, BarChart3, CircleDot, Fuel, SearchCheck } from "lucide-react";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -95,6 +95,12 @@ const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Financeiro",
+    items: [
+      { to: "/financeiro", label: "Fluxo de caixa", icon: Landmark },
+    ],
+  },
+  {
     label: "Controle de manutenção",
     items: [
       { to: "/painel-manutencao", label: "Painel de manutenção", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
@@ -149,6 +155,7 @@ const TITLES: Record<string, string> = {
   "/sgg": "SGG · Segurança e auditorias",
   "/epi": "EPI e uniformes",
   "/escalas": "Escalas de motoristas",
+  "/financeiro": "Financeiro · Fluxo de caixa",
   "/frota": "Frota e vida útil de peças",
   "/manutencao": "Manutenção da frota",
   "/painel-manutencao": "Painel de manutenção e custos",

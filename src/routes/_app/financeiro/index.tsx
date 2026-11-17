@@ -1,0 +1,191 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo } from "react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CheckCircle2, AlertTriangle } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { brl, brlK, dataBr, mesBr, useFinanceiro } from "@/components/financeiro/dados";
+import { Estado, Kpi, valorCls } from "@/components/financeiro/ui";
+import { CONTA_POR_CODIGO } from "@/lib/fluxo-caixa-plano";
+import { contraparte, entreEmpresas, indicadoresProcesso, projecao, resumoMensal, saldoDiario } from "@/lib/fluxo-caixa";
+
+export const Route = createFileRoute("/_app/financeiro/")({
+  component: PainelFinanceiro,
+  head: () => ({
+    meta: [
+      { title: "Painel do fluxo de caixa | Norauto" },
+      { name: "description", content: "Saldo de hoje, entradas e saídas do mês (realizado e previsto), projeção de 30 dias, necessidade de caixa e indicadores do processo financeiro." },
+      { property: "og:title", content: "Painel do fluxo de caixa | Norauto" },
+      { property: "og:description", content: "Saldo, projeção e indicadores do processo financeiro da NRT e da LOG." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
+
+function PainelFinanceiro() {
+  const f = useFinanceiro();
+  const { lancs, saldoInicial, hoje, classificar, empresa } = f;
+  const r = useMemo(() => {
+    const consolidado = empresa === "TODAS";
+    const meses = resumoMensal(lancs, saldoInicial, hoje, consolidado);
+    const diario = saldoDiario(lancs, saldoInicial);
+    const proj = projecao(diario, saldoInicial, hoje, 30);
+    const compHoje = `${hoje.slice(0, 7)}-01`;
+    const mes = meses.find((m) => m.competencia === compHoje) ?? meses[meses.length - 1];
+    const fimMes = mes?.saldoFinal ?? proj.saldoHoje;
+    // Saídas do mês por grupo (nível 2) e maiores clientes do ano.
+    const grupos = new Map<string, number>();
+    const clientes = new Map<string, number>();
+    for (const l of lancs) {
+      if (consolidado && entreEmpresas(l)) continue;
+      const c = classificar(l).conta;
+      if (l.tipo === "saida" && l.competencia === mes?.competencia) {
+        const g = c ? c.split(".").slice(0, 2).join(".") : "—";
+        grupos.set(g, (grupos.get(g) ?? 0) + l.valor);
+      }
+      if (l.tipo === "entrada" && c?.startsWith("01.01") && l.data <= hoje) {
+        const k = contraparte(l.descricao) || "(sem descrição)";
+        clientes.set(k, (clientes.get(k) ?? 0) + l.valor);
+      }
+    }
+    const totCli = [...clientes.values()].reduce((a, b) => a + b, 0) || 1;
+    const quebras = f.empresas.flatMap((e) => {
+      const ult = f.execs.find((x) => x.empresa === e.codigo && x.status === "ok");
+      const q = ((ult?.amostra ?? []) as { linha: number; motivo: string }[]).find((a) => a.motivo.startsWith("quebra_saldo|"));
+      if (!q || (empresa !== "TODAS" && e.codigo !== empresa)) return [];
+      const [, pl, calc] = q.motivo.split("|");
+      return [{ empresa: e.codigo, linha: q.linha, diferenca: Math.round((Number(pl) - Number(calc)) * 100) / 100 }];
+    });
+    const ultimaSync = f.execs.find((x) => x.status === "ok")?.concluido_em ?? null;
+    const ind = indicadoresProcesso({ lancs, classificar, mesesPlanilha: f.meses.filter((m) => empresa === "TODAS" || m.empresa === empresa).map((m) => ({ ...m, total_receber_planilha: m.total_receber_planilha == null ? null : Number(m.total_receber_planilha), total_pagar_planilha: m.total_pagar_planilha == null ? null : Number(m.total_pagar_planilha) })), ultimaSync, agora: new Date(), quebras });
+    const serie = diario.map((d) => ({ data: d.data.slice(5).split("-").reverse().join("/"), iso: d.data, realizado: d.data <= hoje ? d.saldo : null, previsto: d.data >= (diario.filter((x) => x.data <= hoje).pop()?.data ?? "") ? d.saldo : null }));
+    return {
+      meses, proj, mes, fimMes, serie, ind,
+      grupos: [...grupos.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8),
+      clientes: [...clientes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => ({ k, v, p: v / totCli })),
+      entreEmpresas: consolidado ? meses.reduce((a, m) => a + m.entreEmpresas, 0) : 0,
+    };
+  }, [lancs, saldoInicial, hoje, classificar, empresa, f.empresas, f.execs, f.meses]);
+
+  return (
+    <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Kpi titulo="Saldo hoje (calculado)" valor={brl(r.proj.saldoHoje)} tom={r.proj.saldoHoje < 0 ? "ruim" : undefined} sub={`Saldo inicial do ano ${brl(saldoInicial)}`} />
+          <Kpi titulo={`Entradas ${r.mes ? mesBr(r.mes.competencia) : ""}`} valor={brl(r.mes?.entradas ?? 0)} sub={`${brl(r.mes?.entradasRealizadas ?? 0)} recebido · ${brl(r.mes?.entradasPrevistas ?? 0)} a receber`} />
+          <Kpi titulo={`Saídas ${r.mes ? mesBr(r.mes.competencia) : ""}`} valor={brl(r.mes?.saidas ?? 0)} sub={`${brl(r.mes?.saidasRealizadas ?? 0)} pago · ${brl(r.mes?.saidasPrevistas ?? 0)} a pagar`} />
+          <Kpi titulo="Saldo previsto no fim do mês" valor={brl(r.fimMes)} tom={r.fimMes < 0 ? "ruim" : "bom"} sub={`Resultado do mês ${brl(r.mes?.resultado ?? 0)}`} />
+          <Kpi titulo="Menor saldo nos próximos 30 dias" valor={brl(r.proj.menorSaldo)} tom={r.proj.menorSaldo < 0 ? "ruim" : "bom"} sub={`em ${dataBr(r.proj.dataMenor)} · ${r.proj.diasNegativos} dia(s) negativo(s)`} />
+          <Kpi titulo="Necessidade de caixa (30 dias)" valor={r.proj.necessidadeCaixa ? brl(r.proj.necessidadeCaixa) : "Nenhuma"} tom={r.proj.necessidadeCaixa ? "ruim" : "bom"} sub="Quanto falta para o saldo não ficar negativo" />
+          <Kpi titulo="A receber em 30 dias" valor={brl(r.proj.entradas)} sub="Previsões lançadas na planilha" />
+          <Kpi titulo="A pagar em 30 dias" valor={brl(r.proj.saidas)} sub={r.entreEmpresas ? `Consolidado sem ${brlK(r.entreEmpresas)} entre NRT e LOG` : "Compromissos lançados na planilha"} />
+        </div>
+
+        <Card className="p-3">
+          <p className="mb-2 text-sm font-semibold">Saldo dia a dia — realizado e previsto</p>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={r.serie}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                <XAxis dataKey="data" tick={{ fontSize: 10 }} minTickGap={24} />
+                <YAxis tickFormatter={(v) => brlK(v)} tick={{ fontSize: 10 }} width={80} />
+                <Tooltip formatter={(v: number) => brl(v)} />
+                <ReferenceLine y={0} stroke="var(--destructive)" strokeDasharray="4 4" />
+                <Area type="monotone" dataKey="realizado" name="Realizado" stroke="var(--primary)" fill="var(--primary)" fillOpacity={0.15} connectNulls={false} />
+                <Area type="monotone" dataKey="previsto" name="Previsto" stroke="var(--warning)" fill="var(--warning)" fillOpacity={0.12} strokeDasharray="5 3" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card className="p-3">
+            <p className="mb-2 text-sm font-semibold">Entradas × saídas por mês</p>
+            <div className="h-60">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={r.meses.map((m) => ({ mes: mesBr(m.competencia), Entradas: m.entradas, Saídas: m.saidas }))}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                  <XAxis dataKey="mes" tick={{ fontSize: 10 }} />
+                  <YAxis tickFormatter={(v) => brlK(v)} tick={{ fontSize: 10 }} width={80} />
+                  <Tooltip formatter={(v: number) => brl(v)} />
+                  <Legend />
+                  <Bar dataKey="Entradas" fill="var(--success)" />
+                  <Bar dataKey="Saídas" fill="var(--destructive)" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+          <Card className="p-3">
+            <p className="mb-2 text-sm font-semibold">Para onde vai o dinheiro em {r.mes ? mesBr(r.mes.competencia) : "—"}</p>
+            <Table>
+              <TableBody>
+                {r.grupos.map(([g, v]) => {
+                  const pct = (r.mes?.saidas ? v / r.mes.saidas : 0) * 100;
+                  return (
+                    <TableRow key={g}>
+                      <TableCell className="py-1.5 text-xs">{CONTA_POR_CODIGO.get(g)?.nome ?? "Sem classificação"}</TableCell>
+                      <TableCell className="w-40 py-1.5"><div className="h-2 rounded bg-muted"><div className="h-2 rounded bg-destructive/70" style={{ width: `${Math.min(100, pct)}%` }} /></div></TableCell>
+                      <TableCell className="py-1.5 text-right text-xs tabular-nums">{brl(v)}</TableCell>
+                      <TableCell className="py-1.5 text-right text-xs text-muted-foreground">{pct.toFixed(1)}%</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </Card>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card className="p-3">
+            <p className="mb-1 text-sm font-semibold">Saúde do processo</p>
+            <p className="mb-2 text-xs text-muted-foreground">Qualidade da informação que chega da planilha — quanto mais verde, mais confiável o caixa.</p>
+            <ul className="space-y-2">
+              {r.ind.map((i) => (
+                <li key={i.chave} className="flex items-start gap-2 text-sm">
+                  {i.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-foreground" />}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2"><span>{i.titulo}</span><span className="font-semibold tabular-nums">{i.valor} <span className="text-xs font-normal text-muted-foreground">meta {i.meta}</span></span></div>
+                    <p className="text-xs text-muted-foreground">{i.detalhe}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card className="p-3">
+            <p className="mb-2 text-sm font-semibold">Maiores clientes (recebido no ano)</p>
+            <Table>
+              <TableHeader><TableRow><TableHead>Cliente</TableHead><TableHead className="text-right">Recebido</TableHead><TableHead className="text-right">Participação</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {r.clientes.map((c) => (
+                  <TableRow key={c.k}><TableCell className="py-1.5 text-xs">{c.k}</TableCell><TableCell className="py-1.5 text-right text-xs tabular-nums">{brl(c.v)}</TableCell><TableCell className="py-1.5 text-right text-xs">{(c.p * 100).toFixed(1)}%</TableCell></TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <p className="mt-2 text-xs text-muted-foreground">Concentração alta num cliente aumenta o risco de caixa se ele atrasar.</p>
+          </Card>
+        </div>
+
+        <Card className="overflow-x-auto p-3">
+          <p className="mb-2 text-sm font-semibold">Resumo mensal</p>
+          <Table>
+            <TableHeader><TableRow><TableHead>Mês</TableHead><TableHead className="text-right">Saldo inicial</TableHead><TableHead className="text-right">Entradas</TableHead><TableHead className="text-right">Saídas</TableHead><TableHead className="text-right">Resultado</TableHead><TableHead className="text-right">Saldo final</TableHead><TableHead className="text-right">Ainda previsto</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {r.meses.map((m) => (
+                <TableRow key={m.competencia}>
+                  <TableCell className="text-xs font-medium">{mesBr(m.competencia)}</TableCell>
+                  <TableCell className={`text-right text-xs tabular-nums ${valorCls(m.saldoInicial)}`}>{brl(m.saldoInicial)}</TableCell>
+                  <TableCell className="text-right text-xs tabular-nums">{brl(m.entradas)}</TableCell>
+                  <TableCell className="text-right text-xs tabular-nums">{brl(m.saidas)}</TableCell>
+                  <TableCell className={`text-right text-xs tabular-nums ${valorCls(m.resultado)}`}>{brl(m.resultado)}</TableCell>
+                  <TableCell className={`text-right text-xs font-semibold tabular-nums ${valorCls(m.saldoFinal)}`}>{brl(m.saldoFinal)}</TableCell>
+                  <TableCell className="text-right text-xs text-muted-foreground tabular-nums">{m.entradasPrevistas || m.saidasPrevistas ? `+${brlK(m.entradasPrevistas)} / −${brlK(m.saidasPrevistas)}` : "—"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      </div>
+    </Estado>
+  );
+}

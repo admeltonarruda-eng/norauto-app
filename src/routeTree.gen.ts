@@ -25,6 +25,7 @@ import { Route as AppEscalasRouteImport } from './routes/_app/escalas'
 import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppFiliaisRouteImport } from './routes/_app/filiais'
+import { Route as AppFinanceiroRouteImport } from './routes/_app/financeiro'
 import { Route as AppFrotaRouteImport } from './routes/_app/frota'
 import { Route as AppGestaoFrotaRouteImport } from './routes/_app/gestao-frota'
 import { Route as AppInconsistenciasRouteImport } from './routes/_app/inconsistencias'
@@ -57,6 +58,14 @@ import { Route as AppEscalasImportarRouteImport } from './routes/_app/escalas/im
 import { Route as AppEscalasMensalRouteImport } from './routes/_app/escalas/mensal'
 import { Route as AppEscalasMontarRouteImport } from './routes/_app/escalas/montar'
 import { Route as AppEscalasSimularRouteImport } from './routes/_app/escalas/simular'
+import { Route as AppFinanceiroIndexRouteImport } from './routes/_app/financeiro/index'
+import { Route as AppFinanceiroClassificacaoRouteImport } from './routes/_app/financeiro/classificacao'
+import { Route as AppFinanceiroConciliacaoRouteImport } from './routes/_app/financeiro/conciliacao'
+import { Route as AppFinanceiroDfcRouteImport } from './routes/_app/financeiro/dfc'
+import { Route as AppFinanceiroDiarioRouteImport } from './routes/_app/financeiro/diario'
+import { Route as AppFinanceiroEndividamentoRouteImport } from './routes/_app/financeiro/endividamento'
+import { Route as AppFinanceiroPagarRouteImport } from './routes/_app/financeiro/pagar'
+import { Route as AppFinanceiroReceberRouteImport } from './routes/_app/financeiro/receber'
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
@@ -92,6 +101,7 @@ import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$pla
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
+import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/api/public/jobs/fluxo-caixa-planilha'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
@@ -175,6 +185,11 @@ const AppFaturamentoRoute = AppFaturamentoRouteImport.update({
 const AppFiliaisRoute = AppFiliaisRouteImport.update({
   id: '/filiais',
   path: '/filiais',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinanceiroRoute = AppFinanceiroRouteImport.update({
+  id: '/financeiro',
+  path: '/financeiro',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFrotaRoute = AppFrotaRouteImport.update({
@@ -337,6 +352,49 @@ const AppEscalasSimularRoute = AppEscalasSimularRouteImport.update({
   id: '/simular',
   path: '/simular',
   getParentRoute: () => AppEscalasRoute,
+} as any)
+const AppFinanceiroIndexRoute = AppFinanceiroIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppFinanceiroRoute,
+} as any)
+const AppFinanceiroClassificacaoRoute =
+  AppFinanceiroClassificacaoRouteImport.update({
+    id: '/classificacao',
+    path: '/classificacao',
+    getParentRoute: () => AppFinanceiroRoute,
+  } as any)
+const AppFinanceiroConciliacaoRoute =
+  AppFinanceiroConciliacaoRouteImport.update({
+    id: '/conciliacao',
+    path: '/conciliacao',
+    getParentRoute: () => AppFinanceiroRoute,
+  } as any)
+const AppFinanceiroDfcRoute = AppFinanceiroDfcRouteImport.update({
+  id: '/dfc',
+  path: '/dfc',
+  getParentRoute: () => AppFinanceiroRoute,
+} as any)
+const AppFinanceiroDiarioRoute = AppFinanceiroDiarioRouteImport.update({
+  id: '/diario',
+  path: '/diario',
+  getParentRoute: () => AppFinanceiroRoute,
+} as any)
+const AppFinanceiroEndividamentoRoute =
+  AppFinanceiroEndividamentoRouteImport.update({
+    id: '/endividamento',
+    path: '/endividamento',
+    getParentRoute: () => AppFinanceiroRoute,
+  } as any)
+const AppFinanceiroPagarRoute = AppFinanceiroPagarRouteImport.update({
+  id: '/pagar',
+  path: '/pagar',
+  getParentRoute: () => AppFinanceiroRoute,
+} as any)
+const AppFinanceiroReceberRoute = AppFinanceiroReceberRouteImport.update({
+  id: '/receber',
+  path: '/receber',
+  getParentRoute: () => AppFinanceiroRoute,
 } as any)
 const AppFrotaIndexRoute = AppFrotaIndexRouteImport.update({
   id: '/',
@@ -515,6 +573,12 @@ const ApiPublicJobsAbastecimentoPlanilhaRoute =
     path: '/api/public/jobs/abastecimento-planilha',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsFluxoCaixaPlanilhaRoute =
+  ApiPublicJobsFluxoCaixaPlanilhaRouteImport.update({
+    id: '/api/public/jobs/fluxo-caixa-planilha',
+    path: '/api/public/jobs/fluxo-caixa-planilha',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsMedicoesAutomaticasRoute =
   ApiPublicJobsMedicoesAutomaticasRouteImport.update({
     id: '/api/public/jobs/medicoes-automaticas',
@@ -562,6 +626,7 @@ export interface FileRoutesByFullPath {
   '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
   '/filiais': typeof AppFiliaisRoute
+  '/financeiro': typeof AppFinanceiroRouteWithChildren
   '/frota': typeof AppFrotaRouteWithChildren
   '/gestao-frota': typeof AppGestaoFrotaRoute
   '/inconsistencias': typeof AppInconsistenciasRoute
@@ -591,6 +656,13 @@ export interface FileRoutesByFullPath {
   '/escalas/mensal': typeof AppEscalasMensalRoute
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/escalas/simular': typeof AppEscalasSimularRoute
+  '/financeiro/classificacao': typeof AppFinanceiroClassificacaoRoute
+  '/financeiro/conciliacao': typeof AppFinanceiroConciliacaoRoute
+  '/financeiro/dfc': typeof AppFinanceiroDfcRoute
+  '/financeiro/diario': typeof AppFinanceiroDiarioRoute
+  '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
+  '/financeiro/pagar': typeof AppFinanceiroPagarRoute
+  '/financeiro/receber': typeof AppFinanceiroReceberRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -622,6 +694,7 @@ export interface FileRoutesByFullPath {
   '/contratos/': typeof AppContratosIndexRoute
   '/epi/': typeof AppEpiIndexRoute
   '/escalas/': typeof AppEscalasIndexRoute
+  '/financeiro/': typeof AppFinanceiroIndexRoute
   '/frota/': typeof AppFrotaIndexRoute
   '/manutencao/': typeof AppManutencaoIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
@@ -629,6 +702,7 @@ export interface FileRoutesByFullPath {
   '/sgg/': typeof AppSggIndexRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -675,6 +749,13 @@ export interface FileRoutesByTo {
   '/escalas/mensal': typeof AppEscalasMensalRoute
   '/escalas/montar': typeof AppEscalasMontarRoute
   '/escalas/simular': typeof AppEscalasSimularRoute
+  '/financeiro/classificacao': typeof AppFinanceiroClassificacaoRoute
+  '/financeiro/conciliacao': typeof AppFinanceiroConciliacaoRoute
+  '/financeiro/dfc': typeof AppFinanceiroDfcRoute
+  '/financeiro/diario': typeof AppFinanceiroDiarioRoute
+  '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
+  '/financeiro/pagar': typeof AppFinanceiroPagarRoute
+  '/financeiro/receber': typeof AppFinanceiroReceberRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -706,6 +787,7 @@ export interface FileRoutesByTo {
   '/contratos': typeof AppContratosIndexRoute
   '/epi': typeof AppEpiIndexRoute
   '/escalas': typeof AppEscalasIndexRoute
+  '/financeiro': typeof AppFinanceiroIndexRoute
   '/frota': typeof AppFrotaIndexRoute
   '/manutencao': typeof AppManutencaoIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
@@ -713,6 +795,7 @@ export interface FileRoutesByTo {
   '/sgg': typeof AppSggIndexRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -737,6 +820,7 @@ export interface FileRoutesById {
   '/_app/executivo': typeof AppExecutivoRoute
   '/_app/faturamento': typeof AppFaturamentoRoute
   '/_app/filiais': typeof AppFiliaisRoute
+  '/_app/financeiro': typeof AppFinanceiroRouteWithChildren
   '/_app/frota': typeof AppFrotaRouteWithChildren
   '/_app/gestao-frota': typeof AppGestaoFrotaRoute
   '/_app/inconsistencias': typeof AppInconsistenciasRoute
@@ -766,6 +850,13 @@ export interface FileRoutesById {
   '/_app/escalas/mensal': typeof AppEscalasMensalRoute
   '/_app/escalas/montar': typeof AppEscalasMontarRoute
   '/_app/escalas/simular': typeof AppEscalasSimularRoute
+  '/_app/financeiro/classificacao': typeof AppFinanceiroClassificacaoRoute
+  '/_app/financeiro/conciliacao': typeof AppFinanceiroConciliacaoRoute
+  '/_app/financeiro/dfc': typeof AppFinanceiroDfcRoute
+  '/_app/financeiro/diario': typeof AppFinanceiroDiarioRoute
+  '/_app/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
+  '/_app/financeiro/pagar': typeof AppFinanceiroPagarRoute
+  '/_app/financeiro/receber': typeof AppFinanceiroReceberRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -797,6 +888,7 @@ export interface FileRoutesById {
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/epi/': typeof AppEpiIndexRoute
   '/_app/escalas/': typeof AppEscalasIndexRoute
+  '/_app/financeiro/': typeof AppFinanceiroIndexRoute
   '/_app/frota/': typeof AppFrotaIndexRoute
   '/_app/manutencao/': typeof AppManutencaoIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
@@ -804,6 +896,7 @@ export interface FileRoutesById {
   '/_app/sgg/': typeof AppSggIndexRoute
   '/_app/sgg/auditorias_/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -828,6 +921,7 @@ export interface FileRouteTypes {
     | '/executivo'
     | '/faturamento'
     | '/filiais'
+    | '/financeiro'
     | '/frota'
     | '/gestao-frota'
     | '/inconsistencias'
@@ -857,6 +951,13 @@ export interface FileRouteTypes {
     | '/escalas/mensal'
     | '/escalas/montar'
     | '/escalas/simular'
+    | '/financeiro/classificacao'
+    | '/financeiro/conciliacao'
+    | '/financeiro/dfc'
+    | '/financeiro/diario'
+    | '/financeiro/endividamento'
+    | '/financeiro/pagar'
+    | '/financeiro/receber'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -888,6 +989,7 @@ export interface FileRouteTypes {
     | '/contratos/'
     | '/epi/'
     | '/escalas/'
+    | '/financeiro/'
     | '/frota/'
     | '/manutencao/'
     | '/medicoes/'
@@ -895,6 +997,7 @@ export interface FileRouteTypes {
     | '/sgg/'
     | '/sgg/auditorias/$id'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -941,6 +1044,13 @@ export interface FileRouteTypes {
     | '/escalas/mensal'
     | '/escalas/montar'
     | '/escalas/simular'
+    | '/financeiro/classificacao'
+    | '/financeiro/conciliacao'
+    | '/financeiro/dfc'
+    | '/financeiro/diario'
+    | '/financeiro/endividamento'
+    | '/financeiro/pagar'
+    | '/financeiro/receber'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -972,6 +1082,7 @@ export interface FileRouteTypes {
     | '/contratos'
     | '/epi'
     | '/escalas'
+    | '/financeiro'
     | '/frota'
     | '/manutencao'
     | '/medicoes'
@@ -979,6 +1090,7 @@ export interface FileRouteTypes {
     | '/sgg'
     | '/sgg/auditorias/$id'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -1002,6 +1114,7 @@ export interface FileRouteTypes {
     | '/_app/executivo'
     | '/_app/faturamento'
     | '/_app/filiais'
+    | '/_app/financeiro'
     | '/_app/frota'
     | '/_app/gestao-frota'
     | '/_app/inconsistencias'
@@ -1031,6 +1144,13 @@ export interface FileRouteTypes {
     | '/_app/escalas/mensal'
     | '/_app/escalas/montar'
     | '/_app/escalas/simular'
+    | '/_app/financeiro/classificacao'
+    | '/_app/financeiro/conciliacao'
+    | '/_app/financeiro/dfc'
+    | '/_app/financeiro/diario'
+    | '/_app/financeiro/endividamento'
+    | '/_app/financeiro/pagar'
+    | '/_app/financeiro/receber'
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
     | '/_app/manutencao/agenda'
@@ -1062,6 +1182,7 @@ export interface FileRouteTypes {
     | '/_app/contratos/'
     | '/_app/epi/'
     | '/_app/escalas/'
+    | '/_app/financeiro/'
     | '/_app/frota/'
     | '/_app/manutencao/'
     | '/_app/medicoes/'
@@ -1069,6 +1190,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/'
     | '/_app/sgg/auditorias_/$id'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -1089,6 +1211,7 @@ export interface RootRouteChildren {
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  ApiPublicJobsFluxoCaixaPlanilhaRoute: typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
@@ -1208,6 +1331,13 @@ declare module '@tanstack/react-router' {
       path: '/filiais'
       fullPath: '/filiais'
       preLoaderRoute: typeof AppFiliaisRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/financeiro': {
+      id: '/_app/financeiro'
+      path: '/financeiro'
+      fullPath: '/financeiro'
+      preLoaderRoute: typeof AppFinanceiroRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/frota': {
@@ -1433,6 +1563,62 @@ declare module '@tanstack/react-router' {
       fullPath: '/escalas/simular'
       preLoaderRoute: typeof AppEscalasSimularRouteImport
       parentRoute: typeof AppEscalasRoute
+    }
+    '/_app/financeiro/': {
+      id: '/_app/financeiro/'
+      path: '/'
+      fullPath: '/financeiro/'
+      preLoaderRoute: typeof AppFinanceiroIndexRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/classificacao': {
+      id: '/_app/financeiro/classificacao'
+      path: '/classificacao'
+      fullPath: '/financeiro/classificacao'
+      preLoaderRoute: typeof AppFinanceiroClassificacaoRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/conciliacao': {
+      id: '/_app/financeiro/conciliacao'
+      path: '/conciliacao'
+      fullPath: '/financeiro/conciliacao'
+      preLoaderRoute: typeof AppFinanceiroConciliacaoRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/dfc': {
+      id: '/_app/financeiro/dfc'
+      path: '/dfc'
+      fullPath: '/financeiro/dfc'
+      preLoaderRoute: typeof AppFinanceiroDfcRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/diario': {
+      id: '/_app/financeiro/diario'
+      path: '/diario'
+      fullPath: '/financeiro/diario'
+      preLoaderRoute: typeof AppFinanceiroDiarioRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/endividamento': {
+      id: '/_app/financeiro/endividamento'
+      path: '/endividamento'
+      fullPath: '/financeiro/endividamento'
+      preLoaderRoute: typeof AppFinanceiroEndividamentoRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/pagar': {
+      id: '/_app/financeiro/pagar'
+      path: '/pagar'
+      fullPath: '/financeiro/pagar'
+      preLoaderRoute: typeof AppFinanceiroPagarRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/receber': {
+      id: '/_app/financeiro/receber'
+      path: '/receber'
+      fullPath: '/financeiro/receber'
+      preLoaderRoute: typeof AppFinanceiroReceberRouteImport
+      parentRoute: typeof AppFinanceiroRoute
     }
     '/_app/frota/': {
       id: '/_app/frota/'
@@ -1679,6 +1865,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/fluxo-caixa-planilha': {
+      id: '/api/public/jobs/fluxo-caixa-planilha'
+      path: '/api/public/jobs/fluxo-caixa-planilha'
+      fullPath: '/api/public/jobs/fluxo-caixa-planilha'
+      preLoaderRoute: typeof ApiPublicJobsFluxoCaixaPlanilhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/medicoes-automaticas': {
       id: '/api/public/jobs/medicoes-automaticas'
       path: '/api/public/jobs/medicoes-automaticas'
@@ -1762,6 +1955,32 @@ const AppEscalasRouteWithChildren = AppEscalasRoute._addFileChildren(
   AppEscalasRouteChildren,
 )
 
+interface AppFinanceiroRouteChildren {
+  AppFinanceiroClassificacaoRoute: typeof AppFinanceiroClassificacaoRoute
+  AppFinanceiroConciliacaoRoute: typeof AppFinanceiroConciliacaoRoute
+  AppFinanceiroDfcRoute: typeof AppFinanceiroDfcRoute
+  AppFinanceiroDiarioRoute: typeof AppFinanceiroDiarioRoute
+  AppFinanceiroEndividamentoRoute: typeof AppFinanceiroEndividamentoRoute
+  AppFinanceiroPagarRoute: typeof AppFinanceiroPagarRoute
+  AppFinanceiroReceberRoute: typeof AppFinanceiroReceberRoute
+  AppFinanceiroIndexRoute: typeof AppFinanceiroIndexRoute
+}
+
+const AppFinanceiroRouteChildren: AppFinanceiroRouteChildren = {
+  AppFinanceiroClassificacaoRoute: AppFinanceiroClassificacaoRoute,
+  AppFinanceiroConciliacaoRoute: AppFinanceiroConciliacaoRoute,
+  AppFinanceiroDfcRoute: AppFinanceiroDfcRoute,
+  AppFinanceiroDiarioRoute: AppFinanceiroDiarioRoute,
+  AppFinanceiroEndividamentoRoute: AppFinanceiroEndividamentoRoute,
+  AppFinanceiroPagarRoute: AppFinanceiroPagarRoute,
+  AppFinanceiroReceberRoute: AppFinanceiroReceberRoute,
+  AppFinanceiroIndexRoute: AppFinanceiroIndexRoute,
+}
+
+const AppFinanceiroRouteWithChildren = AppFinanceiroRoute._addFileChildren(
+  AppFinanceiroRouteChildren,
+)
+
 interface AppFrotaRouteChildren {
   AppFrotaContratosRoute: typeof AppFrotaContratosRoute
   AppFrotaEmissaoRoute: typeof AppFrotaEmissaoRoute
@@ -1843,6 +2062,7 @@ interface AppRouteChildren {
   AppExecutivoRoute: typeof AppExecutivoRoute
   AppFaturamentoRoute: typeof AppFaturamentoRoute
   AppFiliaisRoute: typeof AppFiliaisRoute
+  AppFinanceiroRoute: typeof AppFinanceiroRouteWithChildren
   AppFrotaRoute: typeof AppFrotaRouteWithChildren
   AppGestaoFrotaRoute: typeof AppGestaoFrotaRoute
   AppInconsistenciasRoute: typeof AppInconsistenciasRoute
@@ -1884,6 +2104,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppExecutivoRoute: AppExecutivoRoute,
   AppFaturamentoRoute: AppFaturamentoRoute,
   AppFiliaisRoute: AppFiliaisRoute,
+  AppFinanceiroRoute: AppFinanceiroRouteWithChildren,
   AppFrotaRoute: AppFrotaRouteWithChildren,
   AppGestaoFrotaRoute: AppGestaoFrotaRoute,
   AppInconsistenciasRoute: AppInconsistenciasRoute,
@@ -1929,6 +2150,7 @@ const rootRouteChildren: RootRouteChildren = {
   QrManutencaoPlacaRoute: QrManutencaoPlacaRoute,
   ApiPublicJobsAbastecimentoPlanilhaRoute:
     ApiPublicJobsAbastecimentoPlanilhaRoute,
+  ApiPublicJobsFluxoCaixaPlanilhaRoute: ApiPublicJobsFluxoCaixaPlanilhaRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,

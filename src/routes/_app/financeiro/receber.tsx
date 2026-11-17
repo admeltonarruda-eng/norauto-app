@@ -1,0 +1,98 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { brl, dataBr, useFinanceiro } from "@/components/financeiro/dados";
+import { Estado, Kpi } from "@/components/financeiro/ui";
+import { AgendaPlanilha } from "@/components/financeiro/Agenda";
+import { empresaDoContrato, faixaAgenda, notasCitadas } from "@/lib/fluxo-caixa";
+
+export const Route = createFileRoute("/_app/financeiro/receber")({
+  component: ContasReceber,
+  head: () => ({
+    meta: [
+      { title: "Contas a receber | Norauto" },
+      { name: "description", content: "Recebimentos previstos no fluxo de caixa e notas emitidas no faturamento conferidas com o que já entrou na planilha." },
+      { property: "og:title", content: "Contas a receber | Norauto" },
+      { property: "og:description", content: "Previsões de recebimento e notas emitidas ainda sem entrada no caixa." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
+
+function ContasReceber() {
+  const f = useFinanceiro();
+  const nfs = useQuery({
+    queryKey: ["fin-nfs-emitidas"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("billing_cycles").select("id,competencia,documento_numero,documento_tipo,nf_emitida_em,vencimento,valor_faturado,pago_em,contracts(numero_contrato,contratada,empresa_norauto)").not("nf_emitida_em", "is", null).order("vencimento");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const r = useMemo(() => {
+    // Recebimentos da planilha por número de nota citado na descrição.
+    const recebidas = new Map<string, { data: string; valor: number }>();
+    for (const l of f.todos) {
+      if (l.tipo !== "entrada" || l.data > f.hoje) continue;
+      for (const n of notasCitadas(l.descricao)) if (!recebidas.has(`${l.empresa}|${n}`)) recebidas.set(`${l.empresa}|${n}`, { data: l.data, valor: l.valor });
+    }
+    const linhas = (nfs.data ?? []).map((c) => {
+      const ct = c.contracts as { numero_contrato: string; contratada: string; empresa_norauto: string | null } | null;
+      const emp = empresaDoContrato(ct?.empresa_norauto ?? null);
+      const num = c.documento_numero ? String(Number(String(c.documento_numero).replace(/\D/g, "")) || c.documento_numero) : null;
+      const rec = num ? recebidas.get(`${emp}|${num}`) ?? (emp ? undefined : recebidas.get(`NRT|${num}`) ?? recebidas.get(`LOG|${num}`)) : undefined;
+      return { c, ct, emp, num, rec, pago: !!c.pago_em || !!rec };
+    }).filter((x) => f.empresa === "TODAS" || !x.emp || x.emp === f.empresa);
+    const abertas = linhas.filter((x) => !x.pago);
+    const vencidas = abertas.filter((x) => x.c.vencimento && x.c.vencimento < f.hoje);
+    return { linhas, abertas, vencidas, totalAberto: abertas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0), totalVencido: vencidas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0) };
+  }, [nfs.data, f.todos, f.hoje, f.empresa]);
+
+  return (
+    <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
+      <div className="space-y-4">
+        <AgendaPlanilha tipo="entrada" />
+        <Card className="space-y-3 p-3">
+          <div>
+            <p className="text-sm font-semibold">Notas emitidas no faturamento × recebimento no caixa</p>
+            <p className="text-xs text-muted-foreground">Uma nota conta como recebida quando a planilha tem uma entrada citando o número dela (ex.: "NF 3520") ou quando o pagamento foi registrado no Faturamento.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Kpi titulo="Notas emitidas acompanhadas" valor={r.linhas.length} />
+            <Kpi titulo="Sem recebimento encontrado" valor={brl(r.totalAberto)} sub={`${r.abertas.length} nota(s)`} tom={r.abertas.length ? "atencao" : "bom"} />
+            <Kpi titulo="Vencidas sem recebimento" valor={brl(r.totalVencido)} sub={`${r.vencidas.length} nota(s)`} tom={r.vencidas.length ? "ruim" : "bom"} />
+          </div>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader><TableRow><TableHead>Cliente</TableHead><TableHead>Nota</TableHead><TableHead>Emissão</TableHead><TableHead>Vencimento</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {r.linhas.map(({ c, ct, emp, num, rec, pago }) => {
+                  const fx = c.vencimento ? faixaAgenda(c.vencimento, f.hoje) : null;
+                  return (
+                    <TableRow key={c.id}>
+                      <TableCell className="text-xs">{ct?.contratada ?? "—"}<div className="text-[11px] text-muted-foreground">{ct?.numero_contrato} · {emp ?? "?"}</div></TableCell>
+                      <TableCell className="text-xs">{c.documento_tipo ?? "NF"} {num ?? "—"}</TableCell>
+                      <TableCell className="text-xs">{dataBr(c.nf_emitida_em)}</TableCell>
+                      <TableCell className="text-xs">{dataBr(c.vencimento)}</TableCell>
+                      <TableCell className="text-right text-xs tabular-nums">{c.valor_faturado != null ? brl(Number(c.valor_faturado)) : "—"}</TableCell>
+                      <TableCell className="text-xs">
+                        {pago ? <Badge variant="secondary">Recebida {rec ? `em ${dataBr(rec.data)} (${brl(rec.valor)})` : `em ${dataBr(c.pago_em)}`}</Badge>
+                          : fx === "vencido" ? <Badge variant="destructive">Vencida</Badge> : <Badge variant="outline">A receber</Badge>}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            {!r.linhas.length && <p className="p-4 text-sm text-muted-foreground">Nenhuma nota emitida registrada no Faturamento.</p>}
+          </div>
+        </Card>
+      </div>
+    </Estado>
+  );
+}

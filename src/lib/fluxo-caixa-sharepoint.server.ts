@@ -1,0 +1,142 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { ORIGEM_FC, lerFluxoCaixa } from "./fluxo-caixa-planilha";
+
+/** Planilhas de fluxo de caixa (SharePoint › Financeiro › EXERCICIO 2026 NRT › FLUXO DE CAIXA GERAL), uma por empresa (fin_empresas).
+ *  Só leitura (GET no Microsoft Graph); a planilha nunca é alterada. O sistema espelha a aba diária: insere, atualiza e remove
+ *  o que saiu da planilha (previsões canceladas não podem continuar no caixa). Classificações ficam em tabelas próprias. */
+const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
+const LOCK = "fluxo_caixa_sharepoint";
+
+type Db = SupabaseClient<Database>;
+export type ResultadoFluxo = {
+  empresa: string; status: "ok" | "erro" | "ignorado"; linhas_lidas: number; lancamentos: number; inseridos: number; atualizados: number;
+  removidos: number; sem_mudanca: number; datas_corrigidas: number; sem_valor: number; erro?: string;
+};
+
+async function graph<T>(path: string): Promise<T> {
+  const lov = process.env["LOVABLE_API_KEY"];
+  const key = process.env["MICROSOFT_SHAREPOINT_API_KEY"];
+  if (!lov || !key) throw new Error("Conexão com o SharePoint não configurada.");
+  const r = await fetch(`${GATEWAY}${path}`, { headers: { Authorization: `Bearer ${lov}`, "X-Connection-Api-Key": key } });
+  if (!r.ok) {
+    const body = await r.text();
+    console.error(`SharePoint [${r.status}]: ${body.slice(0, 500)}`);
+    throw new Error(r.status === 401 || r.status === 403 ? "O SharePoint recusou o acesso à planilha (conexão expirada ou sem permissão)." : r.status === 404 ? "Planilha ou aba do fluxo de caixa não encontrada no SharePoint." : `Falha ao ler a planilha no SharePoint (${r.status}).`);
+  }
+  return (await r.json()) as T;
+}
+
+/** Colunas A:G da aba diária (o "usedRange" vai até XFD por causa de formatação; só a altura é aproveitada). */
+async function lerAba(drive: string, item: string, aba: string): Promise<unknown[][]> {
+  const base = `/drives/${drive}/items/${item}/workbook/worksheets/${encodeURIComponent(aba)}`;
+  const used = await graph<{ address: string }>(`${base}/usedRange(valuesOnly=true)?$select=address`);
+  // Endereço vem como "A1:XFD7274" ou, com linhas inteiras usadas, "1:7272".
+  const m = /!\$?[A-Z]*\$?\d+:\$?[A-Z]*\$?(\d+)$/.exec(used.address);
+  if (!m) throw new Error(`Não foi possível medir a aba ${aba} (${used.address}).`);
+  const fim = Number(m[1]);
+  const out: unknown[][] = [];
+  for (let ini = 1; ini <= fim; ini += 5000) {
+    const ate = Math.min(fim, ini + 4999);
+    const pg = await graph<{ values: unknown[][] }>(`${base}/range(address='A${ini}:G${ate}')?$select=values`);
+    out.push(...pg.values);
+  }
+  return out;
+}
+
+type Row = Database["public"]["Tables"]["fin_lancamentos"]["Insert"];
+const igual = (a: Row, b: Record<string, unknown>) =>
+  a.linha === b.linha && a.data === b.data && a.data_lida === b.data_lida && (a.descricao ?? null) === (b.descricao ?? null) &&
+  (a.finalidade ?? null) === (b.finalidade ?? null) && a.finalidade_norm === b.finalidade_norm && a.competencia === b.competencia;
+
+export async function sincronizarEmpresa(db: Db, empresa: string, gatilho: "automatico" | "manual", usuario: string | null): Promise<ResultadoFluxo> {
+  const res: ResultadoFluxo = { empresa, status: "ok", linhas_lidas: 0, lancamentos: 0, inseridos: 0, atualizados: 0, removidos: 0, sem_mudanca: 0, datas_corrigidas: 0, sem_valor: 0 };
+  const { data: emp, error: e0 } = await db.from("fin_empresas").select("*").eq("codigo", empresa).single();
+  if (e0 || !emp) return { ...res, status: "erro", erro: `Empresa ${empresa} não cadastrada.` };
+  await db.from("fin_sync_execucoes").update({ status: "erro", erro: "Interrompida antes de terminar (tempo esgotado).", concluido_em: new Date().toISOString() })
+    .eq("empresa", empresa).eq("status", "rodando").lt("iniciado_em", new Date(Date.now() - 15 * 60e3).toISOString());
+  const { data: exec } = await db.from("fin_sync_execucoes").insert({ empresa, gatilho, usuario }).select("id").single();
+  let amostra: { linha: number; motivo: string }[] = [];
+  let saldoPlanilha: number | null = null;
+  try {
+    const valores = await lerAba(emp.drive_id, emp.item_id, emp.aba);
+    res.linhas_lidas = valores.length;
+    const r = lerFluxoCaixa(valores);
+    if (r.saldoInicial == null) throw new Error(`A aba ${emp.aba} não tem a linha "SALDO INICIAL".`);
+    if (!r.lancamentos.length) throw new Error(`Nenhum lançamento encontrado na aba ${emp.aba}.`);
+    saldoPlanilha = r.saldoFinalPlanilha;
+    res.lancamentos = r.lancamentos.length;
+    res.sem_valor = r.semValor;
+    res.datas_corrigidas = r.lancamentos.filter((l) => l.data_corrigida).length;
+    amostra = [
+      ...(r.quebraSaldo ? [{ linha: r.quebraSaldo.linha, motivo: `quebra_saldo|${r.quebraSaldo.planilha}|${r.quebraSaldo.calculado}` }] : []),
+      ...r.avisos,
+    ].slice(0, 50);
+
+    const existentes = new Map<string, Record<string, unknown>>();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from("fin_lancamentos").select("id,origem_id,linha,data,data_lida,descricao,finalidade,finalidade_norm,competencia")
+        .eq("empresa", empresa).eq("origem", ORIGEM_FC).order("id").range(from, from + 999);
+      if (error) throw new Error(error.message);
+      (data ?? []).forEach((x) => existentes.set(x.origem_id, x));
+      if (!data || data.length < 1000) break;
+    }
+    const gravar: Row[] = [];
+    const vistos = new Set<string>();
+    for (const l of r.lancamentos) {
+      vistos.add(l.chave);
+      const row: Row = {
+        empresa, origem: ORIGEM_FC, origem_id: l.chave, linha: l.linha, competencia: l.competencia, data: l.data, data_lida: l.data_lida,
+        descricao: l.descricao, finalidade: l.finalidade, finalidade_norm: l.finalidade_norm, tipo: l.tipo, valor: l.valor, updated_at: new Date().toISOString(),
+      };
+      const at = existentes.get(l.chave);
+      if (at && igual(row, at)) { res.sem_mudanca++; continue; }
+      if (at) res.atualizados++; else res.inseridos++;
+      gravar.push(row);
+    }
+    for (let i = 0; i < gravar.length; i += 500) {
+      const { error } = await db.from("fin_lancamentos").upsert(gravar.slice(i, i + 500), { onConflict: "empresa,origem,origem_id" });
+      if (error) throw new Error(`Falha ao gravar lançamentos: ${error.message}`);
+    }
+    const remover = [...existentes.entries()].filter(([k]) => !vistos.has(k)).map(([, v]) => v.id as string);
+    for (let i = 0; i < remover.length; i += 200) {
+      const { error } = await db.from("fin_lancamentos").delete().in("id", remover.slice(i, i + 200));
+      if (error) throw new Error(`Falha ao remover lançamentos que saíram da planilha: ${error.message}`);
+    }
+    res.removidos = remover.length;
+
+    await db.from("fin_empresas").update({ saldo_inicial: r.saldoInicial, saldo_inicial_ref: r.saldoInicialRef }).eq("codigo", empresa);
+    await db.from("fin_saldos_iniciais").delete().eq("empresa", empresa);
+    const bancos = new Map<string, { banco: string; data: string | null; saldo: number }>();
+    for (const b of r.bancos) {
+      const k = b.banco.trim().toUpperCase();
+      bancos.set(k, { banco: b.banco.trim(), data: b.data, saldo: (bancos.get(k)?.saldo ?? 0) + b.saldo });
+    }
+    if (bancos.size) await db.from("fin_saldos_iniciais").insert([...bancos.values()].map((b) => ({ empresa, banco: b.banco, data: b.data, saldo: b.saldo })));
+    if (r.meses.length) await db.from("fin_meses").upsert(r.meses.map((m) => ({ empresa, competencia: m.competencia, total_receber_planilha: m.receber, total_pagar_planilha: m.pagar })), { onConflict: "empresa,competencia" });
+  } catch (e) {
+    res.status = "erro";
+    res.erro = e instanceof Error ? e.message : String(e);
+    console.error("sincronizarEmpresa", empresa, e);
+  }
+  if (exec) {
+    const { status, erro, empresa: _e, ...cont } = res;
+    await db.from("fin_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra, saldo_final_planilha: saldoPlanilha, concluido_em: new Date().toISOString() }).eq("id", exec.id);
+  }
+  return res;
+}
+
+/** Sincroniza todas as empresas ativas, uma por vez, sob um único lease. */
+export async function sincronizarFluxoCaixa(db: Db, gatilho: "automatico" | "manual", usuario: string | null, so?: string): Promise<ResultadoFluxo[]> {
+  const { data: got, error } = await db.rpc("try_automation_lock", { _name: LOCK, _minutes: 10 });
+  if (error) throw new Error(error.message);
+  if (!got) return [{ empresa: so ?? "todas", status: "ignorado", linhas_lidas: 0, lancamentos: 0, inseridos: 0, atualizados: 0, removidos: 0, sem_mudanca: 0, datas_corrigidas: 0, sem_valor: 0, erro: "Já existe uma leitura da planilha em andamento." }];
+  const out: ResultadoFluxo[] = [];
+  try {
+    const { data: emps } = await db.from("fin_empresas").select("codigo").eq("ativo", true).order("ordem");
+    for (const e of emps ?? []) if (!so || so === e.codigo) out.push(await sincronizarEmpresa(db, e.codigo, gatilho, usuario));
+  } finally {
+    await db.from("automation_locks").update({ locked_until: new Date().toISOString(), last_run_at: new Date().toISOString(), last_result: out as never }).eq("name", LOCK);
+  }
+  return out;
+}

@@ -2747,6 +2747,416 @@ export type Database = {
           },
         ]
       }
+      fin_classificacao_historico: {
+        Row: {
+          alvo: string
+          chave: string
+          conta_anterior: string | null
+          conta_nova: string | null
+          criado_em: string
+          id: string
+          situacao: string | null
+          usuario: string | null
+        }
+        Insert: {
+          alvo: string
+          chave: string
+          conta_anterior?: string | null
+          conta_nova?: string | null
+          criado_em?: string
+          id?: string
+          situacao?: string | null
+          usuario?: string | null
+        }
+        Update: {
+          alvo?: string
+          chave?: string
+          conta_anterior?: string | null
+          conta_nova?: string | null
+          criado_em?: string
+          id?: string
+          situacao?: string | null
+          usuario?: string | null
+        }
+        Relationships: []
+      }
+      fin_dividas_saldo: {
+        Row: {
+          created_at: string
+          credor: string
+          data_ref: string
+          empresa: string
+          id: string
+          informado_por: string | null
+          observacao: string | null
+          parcelas_restantes: number | null
+          saldo_devedor: number
+        }
+        Insert: {
+          created_at?: string
+          credor: string
+          data_ref: string
+          empresa: string
+          id?: string
+          informado_por?: string | null
+          observacao?: string | null
+          parcelas_restantes?: number | null
+          saldo_devedor: number
+        }
+        Update: {
+          created_at?: string
+          credor?: string
+          data_ref?: string
+          empresa?: string
+          id?: string
+          informado_por?: string | null
+          observacao?: string | null
+          parcelas_restantes?: number | null
+          saldo_devedor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_dividas_saldo_empresa_fkey"
+            columns: ["empresa"]
+            isOneToOne: false
+            referencedRelation: "fin_empresas"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
+      fin_empresas: {
+        Row: {
+          aba: string
+          arquivo: string
+          ativo: boolean
+          codigo: string
+          drive_id: string
+          item_id: string
+          nome: string
+          ordem: number
+          saldo_inicial: number | null
+          saldo_inicial_ref: string | null
+        }
+        Insert: {
+          aba?: string
+          arquivo: string
+          ativo?: boolean
+          codigo: string
+          drive_id: string
+          item_id: string
+          nome: string
+          ordem?: number
+          saldo_inicial?: number | null
+          saldo_inicial_ref?: string | null
+        }
+        Update: {
+          aba?: string
+          arquivo?: string
+          ativo?: boolean
+          codigo?: string
+          drive_id?: string
+          item_id?: string
+          nome?: string
+          ordem?: number
+          saldo_inicial?: number | null
+          saldo_inicial_ref?: string | null
+        }
+        Relationships: []
+      }
+      fin_finalidade_mapa: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          conta_codigo: string
+          finalidade_norm: string
+          situacao: string
+          tipo: string
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          conta_codigo: string
+          finalidade_norm: string
+          situacao?: string
+          tipo: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          conta_codigo?: string
+          finalidade_norm?: string
+          situacao?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
+      fin_lancamento_classificacao: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          conta_codigo: string
+          empresa: string
+          motivo: string | null
+          origem_id: string
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          conta_codigo: string
+          empresa: string
+          motivo?: string | null
+          origem_id: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          conta_codigo?: string
+          empresa?: string
+          motivo?: string | null
+          origem_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_lancamento_classificacao_empresa_fkey"
+            columns: ["empresa"]
+            isOneToOne: false
+            referencedRelation: "fin_empresas"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
+      fin_lancamentos: {
+        Row: {
+          competencia: string
+          created_at: string
+          data: string
+          data_lida: string | null
+          descricao: string | null
+          empresa: string
+          finalidade: string | null
+          finalidade_norm: string
+          id: string
+          linha: number | null
+          origem: string
+          origem_id: string
+          tipo: string
+          updated_at: string
+          valor: number
+        }
+        Insert: {
+          competencia: string
+          created_at?: string
+          data: string
+          data_lida?: string | null
+          descricao?: string | null
+          empresa: string
+          finalidade?: string | null
+          finalidade_norm?: string
+          id?: string
+          linha?: number | null
+          origem?: string
+          origem_id: string
+          tipo: string
+          updated_at?: string
+          valor: number
+        }
+        Update: {
+          competencia?: string
+          created_at?: string
+          data?: string
+          data_lida?: string | null
+          descricao?: string | null
+          empresa?: string
+          finalidade?: string | null
+          finalidade_norm?: string
+          id?: string
+          linha?: number | null
+          origem?: string
+          origem_id?: string
+          tipo?: string
+          updated_at?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_lancamentos_empresa_fkey"
+            columns: ["empresa"]
+            isOneToOne: false
+            referencedRelation: "fin_empresas"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
+      fin_meses: {
+        Row: {
+          competencia: string
+          empresa: string
+          total_pagar_planilha: number | null
+          total_receber_planilha: number | null
+        }
+        Insert: {
+          competencia: string
+          empresa: string
+          total_pagar_planilha?: number | null
+          total_receber_planilha?: number | null
+        }
+        Update: {
+          competencia?: string
+          empresa?: string
+          total_pagar_planilha?: number | null
+          total_receber_planilha?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_meses_empresa_fkey"
+            columns: ["empresa"]
+            isOneToOne: false
+            referencedRelation: "fin_empresas"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
+      fin_saldos_banco: {
+        Row: {
+          banco: string
+          created_at: string
+          data: string
+          empresa: string
+          id: string
+          informado_por: string | null
+          observacao: string | null
+          saldo_extrato: number
+        }
+        Insert: {
+          banco: string
+          created_at?: string
+          data: string
+          empresa: string
+          id?: string
+          informado_por?: string | null
+          observacao?: string | null
+          saldo_extrato: number
+        }
+        Update: {
+          banco?: string
+          created_at?: string
+          data?: string
+          empresa?: string
+          id?: string
+          informado_por?: string | null
+          observacao?: string | null
+          saldo_extrato?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_saldos_banco_empresa_fkey"
+            columns: ["empresa"]
+            isOneToOne: false
+            referencedRelation: "fin_empresas"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
+      fin_saldos_iniciais: {
+        Row: {
+          banco: string
+          data: string | null
+          empresa: string
+          saldo: number
+        }
+        Insert: {
+          banco: string
+          data?: string | null
+          empresa: string
+          saldo: number
+        }
+        Update: {
+          banco?: string
+          data?: string | null
+          empresa?: string
+          saldo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_saldos_iniciais_empresa_fkey"
+            columns: ["empresa"]
+            isOneToOne: false
+            referencedRelation: "fin_empresas"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
+      fin_sync_execucoes: {
+        Row: {
+          amostra: Json
+          atualizados: number
+          concluido_em: string | null
+          datas_corrigidas: number
+          empresa: string
+          erro: string | null
+          gatilho: string
+          id: string
+          iniciado_em: string
+          inseridos: number
+          lancamentos: number
+          linhas_lidas: number
+          removidos: number
+          saldo_final_planilha: number | null
+          sem_mudanca: number
+          sem_valor: number
+          status: string
+          usuario: string | null
+        }
+        Insert: {
+          amostra?: Json
+          atualizados?: number
+          concluido_em?: string | null
+          datas_corrigidas?: number
+          empresa: string
+          erro?: string | null
+          gatilho: string
+          id?: string
+          iniciado_em?: string
+          inseridos?: number
+          lancamentos?: number
+          linhas_lidas?: number
+          removidos?: number
+          saldo_final_planilha?: number | null
+          sem_mudanca?: number
+          sem_valor?: number
+          status?: string
+          usuario?: string | null
+        }
+        Update: {
+          amostra?: Json
+          atualizados?: number
+          concluido_em?: string | null
+          datas_corrigidas?: number
+          empresa?: string
+          erro?: string | null
+          gatilho?: string
+          id?: string
+          iniciado_em?: string
+          inseridos?: number
+          lancamentos?: number
+          linhas_lidas?: number
+          removidos?: number
+          saldo_final_planilha?: number | null
+          sem_mudanca?: number
+          sem_valor?: number
+          status?: string
+          usuario?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_sync_execucoes_empresa_fkey"
+            columns: ["empresa"]
+            isOneToOne: false
+            referencedRelation: "fin_empresas"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
       frota_abastecimento_ajustes: {
         Row: {
           abastecimento_id: string | null

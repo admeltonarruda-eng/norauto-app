@@ -393,6 +393,20 @@
       "when": 1794940749655,
       "tag": "0055_epi_uniformes_fichas_estoque",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1794947801195,
+      "tag": "0056_financeiro_fluxo_caixa",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1794948228191,
+      "tag": "0057_financeiro_saldo_devedor",
+      "breakpoints": true
     }
   ]
 }

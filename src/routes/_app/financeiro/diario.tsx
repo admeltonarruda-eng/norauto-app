@@ -1,0 +1,114 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { brl, dataBr, mesBr, useFinanceiro } from "@/components/financeiro/dados";
+import { Estado, Kpi, valorCls } from "@/components/financeiro/ui";
+import { ReclassificarDialog, nomeConta } from "@/components/financeiro/Reclassificar";
+import { assinado, realizado, type Lanc } from "@/lib/fluxo-caixa";
+import { normTexto } from "@/lib/fluxo-caixa-planilha";
+import { usePermissoes } from "@/hooks/use-permissoes";
+
+export const Route = createFileRoute("/_app/financeiro/diario")({
+  component: FluxoDiario,
+  head: () => ({
+    meta: [
+      { title: "Fluxo de caixa diário | Norauto" },
+      { name: "description", content: "Lançamentos do mês com saldo acumulado, realizado e previsto, conta do plano e filtros por tipo e classificação." },
+      { property: "og:title", content: "Fluxo de caixa diário | Norauto" },
+      { property: "og:description", content: "Lançamentos diários com saldo acumulado e classificação no plano de contas." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
+
+type Filtro = "todos" | "entrada" | "saida" | "previsto" | "sem_conta" | "sugerida";
+
+function FluxoDiario() {
+  const f = useFinanceiro();
+  const { pode } = usePermissoes();
+  const meses = useMemo(() => [...new Set(f.lancs.map((l) => l.competencia))].sort(), [f.lancs]);
+  const atual = `${f.hoje.slice(0, 7)}-01`;
+  const [mes, setMes] = useState<string>("");
+  const comp = mes || (meses.includes(atual) ? atual : meses[meses.length - 1] ?? "");
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [busca, setBusca] = useState("");
+  const [sel, setSel] = useState<Lanc | null>(null);
+
+  const r = useMemo(() => {
+    const ordenados = [...f.lancs].sort((a, b) => a.data.localeCompare(b.data) || ((a as { linha?: number }).linha ?? 0) - ((b as { linha?: number }).linha ?? 0));
+    let saldo = f.saldoInicial;
+    const linhas: { l: Lanc; saldo: number }[] = [];
+    let saldoAntes = f.saldoInicial;
+    for (const l of ordenados) {
+      if (l.competencia < comp) { saldo += assinado(l); saldoAntes = saldo; continue; }
+      if (l.competencia > comp) continue;
+      saldo += assinado(l);
+      linhas.push({ l, saldo });
+    }
+    const q = normTexto(busca);
+    const vis = linhas.filter(({ l }) => {
+      const c = f.classificar(l);
+      if (filtro === "entrada" && l.tipo !== "entrada") return false;
+      if (filtro === "saida" && l.tipo !== "saida") return false;
+      if (filtro === "previsto" && realizado(l, f.hoje)) return false;
+      if (filtro === "sem_conta" && c.conta) return false;
+      if (filtro === "sugerida" && !(c.fonte === "regra" || c.fonte === "historico")) return false;
+      return !q || normTexto(`${l.descricao} ${l.finalidade}`).includes(q);
+    });
+    const ent = linhas.filter((x) => x.l.tipo === "entrada").reduce((a, x) => a + x.l.valor, 0);
+    const sai = linhas.filter((x) => x.l.tipo === "saida").reduce((a, x) => a + x.l.valor, 0);
+    return { vis, saldoAntes, ent, sai, fim: linhas.length ? linhas[linhas.length - 1].saldo : saldoAntes, total: linhas.length };
+  }, [f.lancs, f.saldoInicial, f.classificar, f.hoje, comp, filtro, busca]);
+
+  const FILTROS: [Filtro, string][] = [["todos", "Todos"], ["entrada", "Entradas"], ["saida", "Saídas"], ["previsto", "Só previstos"], ["sem_conta", "Sem conta"], ["sugerida", "A confirmar"]];
+  return (
+    <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label="Mês" value={comp} onChange={(e) => setMes(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
+            {meses.map((m) => <option key={m} value={m}>{mesBr(m)}</option>)}
+          </select>
+          <div className="inline-flex flex-wrap gap-1">
+            {FILTROS.map(([k, l]) => <button key={k} onClick={() => setFiltro(k)} className={`rounded-md border px-2.5 py-1 text-xs ${filtro === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>)}
+          </div>
+          <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente, fornecedor ou finalidade" className="h-9 max-w-xs" />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Kpi titulo="Saldo no início do mês" valor={brl(r.saldoAntes)} tom={r.saldoAntes < 0 ? "ruim" : undefined} />
+          <Kpi titulo="Entradas do mês" valor={brl(r.ent)} />
+          <Kpi titulo="Saídas do mês" valor={brl(r.sai)} />
+          <Kpi titulo="Saldo no fim do mês" valor={brl(r.fim)} tom={r.fim < 0 ? "ruim" : "bom"} sub={`${r.total} lançamentos`} />
+        </div>
+        <Card className="overflow-x-auto">
+          <Table>
+            <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Cliente / fornecedor</TableHead><TableHead>Conta</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead><TableHead className="text-right">Saldo</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {r.vis.slice(0, 800).map(({ l, saldo }) => {
+                const c = f.classificar(l);
+                const prev = !realizado(l, f.hoje);
+                return (
+                  <TableRow key={`${l.empresa}${l.origem_id}`} className={`cursor-pointer ${prev ? "bg-warning/5" : ""}`} onClick={() => setSel(l)}>
+                    <TableCell className="whitespace-nowrap text-xs">{dataBr(l.data)}{prev && <Badge variant="outline" className="ml-1 text-[10px]">previsto</Badge>}{l.data_lida && l.data_lida !== l.data && <span className="ml-1 text-[10px] text-muted-foreground" title={`Digitado ${dataBr(l.data_lida)} na planilha`}>*</span>}</TableCell>
+                    <TableCell className="max-w-md text-xs">{f.empresa === "TODAS" && <Badge variant="secondary" className="mr-1 text-[10px]">{l.empresa}</Badge>}{l.descricao ?? "—"}<div className="text-[11px] text-muted-foreground">{l.finalidade ?? "sem finalidade"}</div></TableCell>
+                    <TableCell className={`max-w-[16rem] text-xs ${!c.conta ? "text-destructive" : c.fonte === "regra" || c.fonte === "historico" ? "text-muted-foreground" : ""}`}>{nomeConta(c.conta)}</TableCell>
+                    <TableCell className="text-right text-xs tabular-nums text-success">{l.tipo === "entrada" ? brl(l.valor) : ""}</TableCell>
+                    <TableCell className="text-right text-xs tabular-nums">{l.tipo === "saida" ? brl(l.valor) : ""}</TableCell>
+                    <TableCell className={`text-right text-xs font-medium tabular-nums ${valorCls(saldo)}`}>{brl(saldo)}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {r.vis.length > 800 && <p className="p-2 text-xs text-muted-foreground">Mostrando 800 de {r.vis.length}; use os filtros.</p>}
+          {!r.vis.length && <p className="p-4 text-sm text-muted-foreground">Nenhum lançamento com esse filtro.</p>}
+        </Card>
+        <p className="text-xs text-muted-foreground">* data digitada com ano/mês diferente do bloco da planilha — o sistema usa o mês do bloco. Conta em cinza = sugestão automática; clique para confirmar ou trocar.</p>
+        <ReclassificarDialog lanc={sel} atual={sel ? f.classificar(sel) : null} onClose={() => setSel(null)} podeEditar={pode("financeiro", "editar")} />
+      </div>
+    </Estado>
+  );
+}

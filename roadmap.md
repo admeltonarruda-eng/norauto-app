@@ -105,3 +105,10 @@
 - [x] Controle: Uniformes — tamanhos por colaborador, entregas, média de consumo e sugestão de reposição
 - [x] EPI/uniformes: estoque por filial com baixa automática em cada entrega (descontado na sugestão de reposição)
 - [x] Corrigir endereço público dos links (O.S., QR codes e verificação de anexos apontam para site que não abre)
+
+## Financeiro
+- [x] Fluxo de caixa NRT e LOG ligado às planilhas do SharePoint (diário, DFC por plano de contas, indicadores, consolidado)
+- [x] Contas a pagar programadas
+- [x] Endividamento (CDC, leasing, capital de giro, empréstimos)
+- [x] Contas a receber
+- [x] Conciliação bancária (saldo por banco × extrato)
