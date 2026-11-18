@@ -45,7 +45,8 @@ function Filtro({ label, value, onChange, opcoes }: { label: string; value: stri
 }
 
 function ListaContratos() {
-  const { contratos, hoje, carregando, erro } = useCarteira();
+  const { contratos, hoje, carregando, erro, empresa, importacoes } = useCarteira();
+  const pendentes = importacoes.filter((i) => i.status === "lido").length;
   const [f, setF] = useState<Filtros>(VAZIO);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [abrirFiltros, setAbrirFiltros] = useState(false);
@@ -140,7 +141,7 @@ function ListaContratos() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {lista.length === 0 && <TableRow><TableCell colSpan={9} className="py-6 text-center text-muted-foreground">Nenhum contrato com esses filtros.</TableCell></TableRow>}
+            {lista.length === 0 && <TableRow><TableCell colSpan={9} className="py-6 text-center text-muted-foreground">{contratos.length ? "Nenhum contrato com esses filtros." : <>Nenhum contrato{empresa === "TODAS" ? "" : ` da ${empresa}`} gravado ainda.{pendentes > 0 && <> {pendentes} arquivo(s) aguardando revisão — <Link to="/financiamento/importar" className="text-primary underline">revisar na Importação</Link>.</>}</>}</TableCell></TableRow>}
             {lista.map((c) => (
               <TableRow key={c.id}>
                 <TableCell><Checkbox aria-label={`Selecionar ${c.numero}`} checked={sel.has(c.id)} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(c.id); else n.delete(c.id); return n; })} /></TableCell>
