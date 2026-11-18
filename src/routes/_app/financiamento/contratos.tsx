@@ -141,7 +141,7 @@ function ListaContratos() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {lista.length === 0 && <TableRow><TableCell colSpan={9} className="py-6 text-center text-muted-foreground">{contratos.length ? "Nenhum contrato com esses filtros." : <>Nenhum contrato{empresa === "TODAS" ? "" : ` da ${empresa}`} gravado ainda.{pendentes > 0 && <> {pendentes} arquivo(s) aguardando revisão — <Link to="/financiamento/importar" className="text-primary underline">revisar na Importação</Link>.</>}</>}</TableCell></TableRow>}
+            {lista.length === 0 && <TableRow><TableCell colSpan={9} className="py-6 text-muted-foreground"><div className="sticky left-0 max-w-[calc(100vw-3rem)] whitespace-normal text-center sm:max-w-none">{contratos.length ? "Nenhum contrato com esses filtros." : <>Nenhum contrato{empresa === "TODAS" ? "" : ` da ${empresa}`} gravado ainda.{pendentes > 0 && <> {pendentes} arquivo(s) aguardando revisão — <Link to="/financiamento/importar" className="text-primary underline">revisar na Importação</Link>.</>}</>}</div></TableCell></TableRow>}
             {lista.map((c) => (
               <TableRow key={c.id}>
                 <TableCell><Checkbox aria-label={`Selecionar ${c.numero}`} checked={sel.has(c.id)} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(c.id); else n.delete(c.id); return n; })} /></TableCell>
