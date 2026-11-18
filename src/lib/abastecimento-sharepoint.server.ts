@@ -14,6 +14,8 @@ const ABA_EXTRA = "BASE_ABASTECIMENTO EXPORTAÇÃO";
 const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
 const LOCK = "abastecimento_planilha_sharepoint";
 const BLOCO = 10000;
+/** Prazo de cada chamada ao Graph: sem ele, uma conexão pendurada deixa a execução "rodando" e trava a hora seguinte. */
+const PRAZO_LEITURA_MS = 25_000;
 
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
@@ -21,11 +23,20 @@ export type ResultadoSync = {
   ignorados: number; fora_da_planilha: number; sem_veiculo: number; aba_extra_lidas: number; aba_extra_ignoradas: number; placas_corrigidas?: number; precos_corrigidos?: number; erro?: string;
 };
 
-async function graph<T>(path: string): Promise<T> {
+export async function graph<T>(path: string): Promise<T> {
   const lov = process.env["LOVABLE_API_KEY"];
   const key = process.env["MICROSOFT_SHAREPOINT_API_KEY"];
   if (!lov || !key) throw new Error("Conexão com o SharePoint não configurada.");
-  const r = await fetch(`${GATEWAY}${path}`, { headers: { Authorization: `Bearer ${lov}`, "X-Connection-Api-Key": key } });
+  let r: Response;
+  try {
+    r = await fetch(`${GATEWAY}${path}`, { headers: { Authorization: `Bearer ${lov}`, "X-Connection-Api-Key": key }, signal: AbortSignal.timeout(PRAZO_LEITURA_MS) });
+  } catch (e) {
+    // Chamada que não responde: registra o motivo em vez de deixar a execução presa.
+    if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) {
+      throw new Error(`A leitura da planilha no SharePoint passou de ${PRAZO_LEITURA_MS / 1000} s e foi interrompida.`);
+    }
+    throw e;
+  }
   if (!r.ok) {
     const body = await r.text();
     console.error(`SharePoint [${r.status}]: ${body.slice(0, 500)}`);
@@ -66,15 +77,17 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
   const res: ResultadoSync = { ...vazio, status: "ok" };
   let amostra: Ignorada[] = [];
   try {
-    const valores = await lerAba();
+    // As duas abas são lidas ao mesmo tempo: cada leitura leva ~10 s e uma não depende da outra.
+    const [valores, valoresExtra] = await Promise.all([
+      lerAba(),
+      // Aba extra: se não existir mais (ou falhar), a aba principal segue normalmente.
+      lerAba(ABA_EXTRA).catch((e) => { console.error(`Aba ${ABA_EXTRA}`, e); return [] as unknown[][]; }),
+    ]);
     const { linhas, ignoradas, faltando } = lerBaseAbastecimento(valores);
     if (faltando.length) throw new Error(`A aba ${ABA} não tem a(s) coluna(s): ${faltando.join(", ")}.`);
     res.linhas_lidas = Math.max(0, valores.length - 1);
     res.ignorados = ignoradas.length;
     amostra = ignoradas.slice(0, 50);
-    // Aba extra: se não existir mais (ou falhar), a aba principal segue normalmente.
-    let valoresExtra: unknown[][] = [];
-    try { valoresExtra = await lerAba(ABA_EXTRA); } catch (e) { console.error(`Aba ${ABA_EXTRA}`, e); }
     const extra = valoresExtra.length > 1 ? lerBaseAbastecimento(valoresExtra) : { linhas: [], ignoradas: [], faltando: [] };
     res.aba_extra_lidas = Math.max(0, valoresExtra.length - 1);
 
