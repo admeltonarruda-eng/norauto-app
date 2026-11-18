@@ -407,6 +407,13 @@
       "when": 1794948228191,
       "tag": "0057_financeiro_saldo_devedor",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1794958635808,
+      "tag": "0058_financiamento_frota",
+      "breakpoints": true
     }
   ]
 }

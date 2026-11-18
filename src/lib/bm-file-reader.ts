@@ -59,7 +59,7 @@ export async function readPdfLines(file: Blob, maxPages = 10): Promise<string[][
   return out;
 }
 
-async function readPdf(file: File): Promise<BmFileContent> {
+async function readPdf(file: File, maxImagePages = MAX_PAGES_AS_IMAGE): Promise<BmFileContent> {
   const doc = await loadPdf(file);
   const parts: string[] = [];
   for (let p = 1; p <= Math.min(doc.numPages, 30); p++) {
@@ -81,7 +81,7 @@ async function readPdf(file: File): Promise<BmFileContent> {
   const letters = text.replace(/[^A-Za-z0-9]/g, "").length;
   const images: string[] = [];
   // Sempre envia a 1ª página como imagem (layout ajuda a IA); escaneados enviam até 4.
-  const pagesAsImage = letters < 200 ? Math.min(doc.numPages, MAX_PAGES_AS_IMAGE) : 1;
+  const pagesAsImage = letters < 200 ? Math.min(doc.numPages, maxImagePages) : 1;
   for (let p = 1; p <= pagesAsImage; p++) {
     const page = await doc.getPage(p);
     const viewport = page.getViewport({ scale: 1.6 });
@@ -119,9 +119,10 @@ async function readSpreadsheet(file: File): Promise<BmFileContent> {
   return { text: out.join("\n").slice(0, 150_000), images: [] };
 }
 
-export async function readBmFile(file: File): Promise<BmFileContent> {
+/** `maxImagePages`: quantas páginas de um PDF escaneado viram imagem (padrão 4). */
+export async function readBmFile(file: File, opts: { maxImagePages?: number } = {}): Promise<BmFileContent> {
   const name = file.name.toLowerCase();
-  if (name.endsWith(".pdf") || file.type === "application/pdf") return readPdf(file);
+  if (name.endsWith(".pdf") || file.type === "application/pdf") return readPdf(file, opts.maxImagePages);
   if (name.endsWith(".xlsx") || name.endsWith(".xlsm")) return readSpreadsheet(file);
   if (name.endsWith(".csv") || name.endsWith(".txt")) return { text: (await file.text()).slice(0, 150_000), images: [] };
   if (file.type.startsWith("image/")) return { text: null, images: [await imageFileToJpeg(file)] };

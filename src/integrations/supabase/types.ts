@@ -2780,6 +2780,42 @@ export type Database = {
         }
         Relationships: []
       }
+      fin_credores: {
+        Row: {
+          agente_financeiro: string | null
+          ativo: boolean
+          codigo: string
+          conta_debito: string | null
+          created_at: string
+          id: string
+          layout: Json
+          nome: string
+          programa_repasse: string | null
+        }
+        Insert: {
+          agente_financeiro?: string | null
+          ativo?: boolean
+          codigo: string
+          conta_debito?: string | null
+          created_at?: string
+          id?: string
+          layout?: Json
+          nome: string
+          programa_repasse?: string | null
+        }
+        Update: {
+          agente_financeiro?: string | null
+          ativo?: boolean
+          codigo?: string
+          conta_debito?: string | null
+          created_at?: string
+          id?: string
+          layout?: Json
+          nome?: string
+          programa_repasse?: string | null
+        }
+        Relationships: []
+      }
       fin_dividas_saldo: {
         Row: {
           created_at: string
@@ -2889,6 +2925,806 @@ export type Database = {
           tipo?: string
         }
         Relationships: []
+      }
+      fin_financ_alertas: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          chave: string
+          contrato_id: string | null
+          nota: string | null
+          prazo: string | null
+          regra: string
+          responsavel: string | null
+          status: string
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          chave: string
+          contrato_id?: string | null
+          nota?: string | null
+          prazo?: string | null
+          regra: string
+          responsavel?: string | null
+          status?: string
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          chave?: string
+          contrato_id?: string | null
+          nota?: string | null
+          prazo?: string | null
+          regra?: string
+          responsavel?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_alertas_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financ_ativos: {
+        Row: {
+          alienacao_fiduciaria: boolean
+          ano_fabricacao: string | null
+          ano_modelo: string | null
+          carroceria: string | null
+          chassi: string | null
+          contrato_id: string
+          created_at: string
+          crv_status: string | null
+          descricao: string | null
+          gravame: boolean
+          id: string
+          marca: string | null
+          modelo: string | null
+          nota_fiscal: string | null
+          placa: string | null
+          placa_norm: string | null
+          renavam: string | null
+          tipo: string | null
+          updated_at: string
+          valor_unitario: number | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          alienacao_fiduciaria?: boolean
+          ano_fabricacao?: string | null
+          ano_modelo?: string | null
+          carroceria?: string | null
+          chassi?: string | null
+          contrato_id: string
+          created_at?: string
+          crv_status?: string | null
+          descricao?: string | null
+          gravame?: boolean
+          id?: string
+          marca?: string | null
+          modelo?: string | null
+          nota_fiscal?: string | null
+          placa?: string | null
+          placa_norm?: string | null
+          renavam?: string | null
+          tipo?: string | null
+          updated_at?: string
+          valor_unitario?: number | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          alienacao_fiduciaria?: boolean
+          ano_fabricacao?: string | null
+          ano_modelo?: string | null
+          carroceria?: string | null
+          chassi?: string | null
+          contrato_id?: string
+          created_at?: string
+          crv_status?: string | null
+          descricao?: string | null
+          gravame?: boolean
+          id?: string
+          marca?: string | null
+          modelo?: string | null
+          nota_fiscal?: string | null
+          placa?: string | null
+          placa_norm?: string | null
+          renavam?: string | null
+          tipo?: string | null
+          updated_at?: string
+          valor_unitario?: number | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_ativos_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fin_financ_ativos_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financ_config: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          dias_aviso: number
+          id: number
+          taxa_oportunidade_aa: number | null
+          tol_arredondamento: number
+          tol_dias: number
+          tol_pct_ajuste: number
+          tol_valor: number
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          dias_aviso?: number
+          id?: number
+          taxa_oportunidade_aa?: number | null
+          tol_arredondamento?: number
+          tol_dias?: number
+          tol_pct_ajuste?: number
+          tol_valor?: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          dias_aviso?: number
+          id?: number
+          taxa_oportunidade_aa?: number | null
+          tol_arredondamento?: number
+          tol_dias?: number
+          tol_pct_ajuste?: number
+          tol_valor?: number
+        }
+        Relationships: []
+      }
+      fin_financ_correcoes: {
+        Row: {
+          campo: string
+          contrato_id: string | null
+          criado_em: string
+          id: string
+          importacao_id: string | null
+          usuario: string | null
+          valor_corrigido: string | null
+          valor_lido: string | null
+        }
+        Insert: {
+          campo: string
+          contrato_id?: string | null
+          criado_em?: string
+          id?: string
+          importacao_id?: string | null
+          usuario?: string | null
+          valor_corrigido?: string | null
+          valor_lido?: string | null
+        }
+        Update: {
+          campo?: string
+          contrato_id?: string | null
+          criado_em?: string
+          id?: string
+          importacao_id?: string | null
+          usuario?: string | null
+          valor_corrigido?: string | null
+          valor_lido?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_correcoes_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fin_financ_correcoes_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financ_importacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financ_divergencias: {
+        Row: {
+          acao: string | null
+          acao_sugerida: string | null
+          contrato_id: string
+          created_at: string
+          encontrado: number | null
+          esperado: number | null
+          id: string
+          justificativa: string | null
+          motivo: string | null
+          parcela_ref: number
+          prazo: string | null
+          resolvido_em: string | null
+          resolvido_por: string | null
+          responsavel: string | null
+          status: string
+          tipo: string
+          tolerancia: number | null
+          updated_at: string
+        }
+        Insert: {
+          acao?: string | null
+          acao_sugerida?: string | null
+          contrato_id: string
+          created_at?: string
+          encontrado?: number | null
+          esperado?: number | null
+          id?: string
+          justificativa?: string | null
+          motivo?: string | null
+          parcela_ref?: number
+          prazo?: string | null
+          resolvido_em?: string | null
+          resolvido_por?: string | null
+          responsavel?: string | null
+          status?: string
+          tipo: string
+          tolerancia?: number | null
+          updated_at?: string
+        }
+        Update: {
+          acao?: string | null
+          acao_sugerida?: string | null
+          contrato_id?: string
+          created_at?: string
+          encontrado?: number | null
+          esperado?: number | null
+          id?: string
+          justificativa?: string | null
+          motivo?: string | null
+          parcela_ref?: number
+          prazo?: string | null
+          resolvido_em?: string | null
+          resolvido_por?: string | null
+          responsavel?: string | null
+          status?: string
+          tipo?: string
+          tolerancia?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_divergencias_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financ_documentos: {
+        Row: {
+          arquivo_path: string
+          contrato_id: string
+          created_at: string
+          enviado_por: string | null
+          id: string
+          importacao_id: string | null
+          nome: string
+          tipo: string
+          versao: number
+        }
+        Insert: {
+          arquivo_path: string
+          contrato_id: string
+          created_at?: string
+          enviado_por?: string | null
+          id?: string
+          importacao_id?: string | null
+          nome: string
+          tipo: string
+          versao?: number
+        }
+        Update: {
+          arquivo_path?: string
+          contrato_id?: string
+          created_at?: string
+          enviado_por?: string | null
+          id?: string
+          importacao_id?: string | null
+          nome?: string
+          tipo?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_documentos_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fin_financ_documentos_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financ_importacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financ_eventos: {
+        Row: {
+          contrato_id: string
+          criado_em: string
+          dados: Json | null
+          descricao: string
+          id: string
+          tipo: string
+          usuario: string | null
+        }
+        Insert: {
+          contrato_id: string
+          criado_em?: string
+          dados?: Json | null
+          descricao: string
+          id?: string
+          tipo: string
+          usuario?: string | null
+        }
+        Update: {
+          contrato_id?: string
+          criado_em?: string
+          dados?: Json | null
+          descricao?: string
+          id?: string
+          tipo?: string
+          usuario?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_eventos_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financ_garantias: {
+        Row: {
+          contrato_id: string
+          created_at: string
+          descricao: string | null
+          documento: string | null
+          id: string
+          nome: string | null
+          tipo: string
+        }
+        Insert: {
+          contrato_id: string
+          created_at?: string
+          descricao?: string | null
+          documento?: string | null
+          id?: string
+          nome?: string | null
+          tipo: string
+        }
+        Update: {
+          contrato_id?: string
+          created_at?: string
+          descricao?: string | null
+          documento?: string | null
+          id?: string
+          nome?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_garantias_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financ_importacoes: {
+        Row: {
+          arquivo_nome: string
+          arquivo_path: string | null
+          confirmado_em: string | null
+          confirmado_por: string | null
+          contrato_id: string | null
+          contrato_numero: string | null
+          created_at: string
+          created_by: string | null
+          credor_id: string | null
+          erro: string | null
+          hash: string
+          id: string
+          leitor: string | null
+          leitura: Json | null
+          log: Json
+          periodo_ref: string | null
+          status: string
+          tipo: string | null
+        }
+        Insert: {
+          arquivo_nome: string
+          arquivo_path?: string | null
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          contrato_id?: string | null
+          contrato_numero?: string | null
+          created_at?: string
+          created_by?: string | null
+          credor_id?: string | null
+          erro?: string | null
+          hash: string
+          id?: string
+          leitor?: string | null
+          leitura?: Json | null
+          log?: Json
+          periodo_ref?: string | null
+          status?: string
+          tipo?: string | null
+        }
+        Update: {
+          arquivo_nome?: string
+          arquivo_path?: string | null
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          contrato_id?: string | null
+          contrato_numero?: string | null
+          created_at?: string
+          created_by?: string | null
+          credor_id?: string | null
+          erro?: string | null
+          hash?: string
+          id?: string
+          leitor?: string | null
+          leitura?: Json | null
+          log?: Json
+          periodo_ref?: string | null
+          status?: string
+          tipo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_importacoes_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fin_financ_importacoes_credor_id_fkey"
+            columns: ["credor_id"]
+            isOneToOne: false
+            referencedRelation: "fin_credores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financ_pagamentos: {
+        Row: {
+          conta: string | null
+          contrato_id: string
+          created_at: string
+          created_by: string | null
+          data: string
+          id: string
+          importacao_id: string | null
+          observacao: string | null
+          origem: string
+          parcela_id: string | null
+          tipo: string
+          valor: number
+        }
+        Insert: {
+          conta?: string | null
+          contrato_id: string
+          created_at?: string
+          created_by?: string | null
+          data: string
+          id?: string
+          importacao_id?: string | null
+          observacao?: string | null
+          origem?: string
+          parcela_id?: string | null
+          tipo?: string
+          valor: number
+        }
+        Update: {
+          conta?: string | null
+          contrato_id?: string
+          created_at?: string
+          created_by?: string | null
+          data?: string
+          id?: string
+          importacao_id?: string | null
+          observacao?: string | null
+          origem?: string
+          parcela_id?: string | null
+          tipo?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_pagamentos_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fin_financ_pagamentos_parcela_id_fkey"
+            columns: ["parcela_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financ_parcelas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financ_parcelas: {
+        Row: {
+          conciliacao: string
+          contrato_id: string
+          data_efetiva: string | null
+          data_pagamento: string | null
+          dias: number | null
+          encargos: number
+          fonte: string
+          id: string
+          importacao_id: string | null
+          juros: number
+          juros_agente: number
+          juros_repasse: number
+          multiplas_amortizacoes: boolean
+          numero: number
+          principal: number
+          saldo_apos: number | null
+          status: string
+          total: number
+          updated_at: string
+          valor_liquidado: number | null
+          vencimento: string
+        }
+        Insert: {
+          conciliacao?: string
+          contrato_id: string
+          data_efetiva?: string | null
+          data_pagamento?: string | null
+          dias?: number | null
+          encargos?: number
+          fonte?: string
+          id?: string
+          importacao_id?: string | null
+          juros?: number
+          juros_agente?: number
+          juros_repasse?: number
+          multiplas_amortizacoes?: boolean
+          numero: number
+          principal?: number
+          saldo_apos?: number | null
+          status?: string
+          total?: number
+          updated_at?: string
+          valor_liquidado?: number | null
+          vencimento: string
+        }
+        Update: {
+          conciliacao?: string
+          contrato_id?: string
+          data_efetiva?: string | null
+          data_pagamento?: string | null
+          dias?: number | null
+          encargos?: number
+          fonte?: string
+          id?: string
+          importacao_id?: string | null
+          juros?: number
+          juros_agente?: number
+          juros_repasse?: number
+          multiplas_amortizacoes?: boolean
+          numero?: number
+          principal?: number
+          saldo_apos?: number | null
+          status?: string
+          total?: number
+          updated_at?: string
+          valor_liquidado?: number | null
+          vencimento?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financ_parcelas_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "fin_financiamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fin_financiamentos: {
+        Row: {
+          amortizacao_meses: number | null
+          base_dias: string
+          carencia_meses: number | null
+          conta_debito: string | null
+          created_at: string
+          created_by: string | null
+          credor_id: string
+          custo_financeiro: string | null
+          data_emissao: string | null
+          data_liberacao: string | null
+          empresa: string | null
+          entrada: number | null
+          filial_id: string | null
+          forma_pagamento: string | null
+          id: string
+          indexador: string | null
+          iof: number | null
+          linha: string | null
+          mora_am_pct: number | null
+          multa_pct: number | null
+          numero: string
+          observacoes: string | null
+          periodicidade_encargo_meses: number | null
+          periodicidade_indexador: string | null
+          primeira_amortizacao: string | null
+          primeira_importacao_em: string | null
+          primeiro_encargo: string | null
+          produto: string | null
+          programa: string | null
+          qtd_parcelas: number | null
+          saldo_banco: number | null
+          saldo_banco_em: string | null
+          seguros: number | null
+          sistema: string
+          situacao_manual: string | null
+          tac: number | null
+          tarifas: number | null
+          tarifas_extrato: number | null
+          taxa_agente_aa: number | null
+          taxa_extrato_aa: number | null
+          taxa_repasse_aa: number | null
+          taxa_total_aa: number | null
+          updated_at: string
+          valor_bem: number | null
+          valor_financiado: number
+          vencimento_final: string | null
+        }
+        Insert: {
+          amortizacao_meses?: number | null
+          base_dias?: string
+          carencia_meses?: number | null
+          conta_debito?: string | null
+          created_at?: string
+          created_by?: string | null
+          credor_id: string
+          custo_financeiro?: string | null
+          data_emissao?: string | null
+          data_liberacao?: string | null
+          empresa?: string | null
+          entrada?: number | null
+          filial_id?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          indexador?: string | null
+          iof?: number | null
+          linha?: string | null
+          mora_am_pct?: number | null
+          multa_pct?: number | null
+          numero: string
+          observacoes?: string | null
+          periodicidade_encargo_meses?: number | null
+          periodicidade_indexador?: string | null
+          primeira_amortizacao?: string | null
+          primeira_importacao_em?: string | null
+          primeiro_encargo?: string | null
+          produto?: string | null
+          programa?: string | null
+          qtd_parcelas?: number | null
+          saldo_banco?: number | null
+          saldo_banco_em?: string | null
+          seguros?: number | null
+          sistema?: string
+          situacao_manual?: string | null
+          tac?: number | null
+          tarifas?: number | null
+          tarifas_extrato?: number | null
+          taxa_agente_aa?: number | null
+          taxa_extrato_aa?: number | null
+          taxa_repasse_aa?: number | null
+          taxa_total_aa?: number | null
+          updated_at?: string
+          valor_bem?: number | null
+          valor_financiado: number
+          vencimento_final?: string | null
+        }
+        Update: {
+          amortizacao_meses?: number | null
+          base_dias?: string
+          carencia_meses?: number | null
+          conta_debito?: string | null
+          created_at?: string
+          created_by?: string | null
+          credor_id?: string
+          custo_financeiro?: string | null
+          data_emissao?: string | null
+          data_liberacao?: string | null
+          empresa?: string | null
+          entrada?: number | null
+          filial_id?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          indexador?: string | null
+          iof?: number | null
+          linha?: string | null
+          mora_am_pct?: number | null
+          multa_pct?: number | null
+          numero?: string
+          observacoes?: string | null
+          periodicidade_encargo_meses?: number | null
+          periodicidade_indexador?: string | null
+          primeira_amortizacao?: string | null
+          primeira_importacao_em?: string | null
+          primeiro_encargo?: string | null
+          produto?: string | null
+          programa?: string | null
+          qtd_parcelas?: number | null
+          saldo_banco?: number | null
+          saldo_banco_em?: string | null
+          seguros?: number | null
+          sistema?: string
+          situacao_manual?: string | null
+          tac?: number | null
+          tarifas?: number | null
+          tarifas_extrato?: number | null
+          taxa_agente_aa?: number | null
+          taxa_extrato_aa?: number | null
+          taxa_repasse_aa?: number | null
+          taxa_total_aa?: number | null
+          updated_at?: string
+          valor_bem?: number | null
+          valor_financiado?: number
+          vencimento_final?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fin_financiamentos_credor_id_fkey"
+            columns: ["credor_id"]
+            isOneToOne: false
+            referencedRelation: "fin_credores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fin_financiamentos_empresa_fkey"
+            columns: ["empresa"]
+            isOneToOne: false
+            referencedRelation: "fin_empresas"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "fin_financiamentos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       fin_lancamento_classificacao: {
         Row: {
@@ -8268,6 +9104,19 @@ export type Database = {
       filial_visivel: {
         Args: { _filial: string; _u: string }
         Returns: boolean
+      }
+      fin_financ_confirmar_importacao: {
+        Args: { _importacao: string; _p: Json }
+        Returns: string
+      }
+      fin_financ_evento: {
+        Args: {
+          _contrato: string
+          _dados?: Json
+          _descricao: string
+          _tipo: string
+        }
+        Returns: undefined
       }
       finance_monthly: {
         Args: never

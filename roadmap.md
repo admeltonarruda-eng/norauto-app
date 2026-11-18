@@ -112,3 +112,13 @@
 - [x] Endividamento (CDC, leasing, capital de giro, empréstimos)
 - [x] Contas a receber
 - [x] Conciliação bancária (saldo por banco × extrato)
+
+## Financeiro › Financiamento
+- [x] Motor de cálculo testado (SAC/Price, juros pro-rata por credor, saldo, CET, simulação, indicadores, alertas)
+- [x] Leitor do extrato Itaú FINAME + leitura assistida por IA (contratos e extratos de outros bancos/escaneados)
+- [x] Cadastro: bancos, contratos, ativos (pendência quando faltar NF/chassi/placa), parcelas, pagamentos, garantias, documentos, importações, correções, divergências, alertas
+- [x] Importação em 4 etapas (upload → leitura → revisão → confirmação) com controle de duplicidade
+- [x] Painel da carteira, lista de contratos, ficha do contrato, mesa de conciliação, simulador, configurações
+- [x] Importar os contratos e extratos Itaú enviados (401676671, 401796528, 401851069, 401887274)
+- [ ] Revisar e confirmar as leituras dos contratos CNH 2389757/2390212 e da planilha Bradesco 3627263290 — aguardando revisão da equipe
+- [ ] Completar NF, chassi e placa dos bens dos 4 contratos Itaú — aguardando dados da equipe

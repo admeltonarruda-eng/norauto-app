@@ -26,6 +26,7 @@ import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppFiliaisRouteImport } from './routes/_app/filiais'
 import { Route as AppFinanceiroRouteImport } from './routes/_app/financeiro'
+import { Route as AppFinanciamentoRouteImport } from './routes/_app/financiamento'
 import { Route as AppFrotaRouteImport } from './routes/_app/frota'
 import { Route as AppGestaoFrotaRouteImport } from './routes/_app/gestao-frota'
 import { Route as AppInconsistenciasRouteImport } from './routes/_app/inconsistencias'
@@ -66,6 +67,12 @@ import { Route as AppFinanceiroDiarioRouteImport } from './routes/_app/financeir
 import { Route as AppFinanceiroEndividamentoRouteImport } from './routes/_app/financeiro/endividamento'
 import { Route as AppFinanceiroPagarRouteImport } from './routes/_app/financeiro/pagar'
 import { Route as AppFinanceiroReceberRouteImport } from './routes/_app/financeiro/receber'
+import { Route as AppFinanciamentoIndexRouteImport } from './routes/_app/financiamento/index'
+import { Route as AppFinanciamentoConciliacaoRouteImport } from './routes/_app/financiamento/conciliacao'
+import { Route as AppFinanciamentoConfiguracoesRouteImport } from './routes/_app/financiamento/configuracoes'
+import { Route as AppFinanciamentoContratosRouteImport } from './routes/_app/financiamento/contratos'
+import { Route as AppFinanciamentoImportarRouteImport } from './routes/_app/financiamento/importar'
+import { Route as AppFinanciamentoSimuladorRouteImport } from './routes/_app/financiamento/simulador'
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
@@ -99,6 +106,7 @@ import { Route as AssinarEpiTokenRouteImport } from './routes/assinar.epi.$token
 import { Route as AssinarOsTokenRouteImport } from './routes/assinar.os.$token'
 import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
+import { Route as AppFinanciamentoContratoIdRouteImport } from './routes/_app/financiamento/contrato.$id'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
 import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/api/public/jobs/fluxo-caixa-planilha'
@@ -190,6 +198,11 @@ const AppFiliaisRoute = AppFiliaisRouteImport.update({
 const AppFinanceiroRoute = AppFinanceiroRouteImport.update({
   id: '/financeiro',
   path: '/financeiro',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinanciamentoRoute = AppFinanciamentoRouteImport.update({
+  id: '/financiamento',
+  path: '/financiamento',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFrotaRoute = AppFrotaRouteImport.update({
@@ -396,6 +409,41 @@ const AppFinanceiroReceberRoute = AppFinanceiroReceberRouteImport.update({
   path: '/receber',
   getParentRoute: () => AppFinanceiroRoute,
 } as any)
+const AppFinanciamentoIndexRoute = AppFinanciamentoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppFinanciamentoRoute,
+} as any)
+const AppFinanciamentoConciliacaoRoute =
+  AppFinanciamentoConciliacaoRouteImport.update({
+    id: '/conciliacao',
+    path: '/conciliacao',
+    getParentRoute: () => AppFinanciamentoRoute,
+  } as any)
+const AppFinanciamentoConfiguracoesRoute =
+  AppFinanciamentoConfiguracoesRouteImport.update({
+    id: '/configuracoes',
+    path: '/configuracoes',
+    getParentRoute: () => AppFinanciamentoRoute,
+  } as any)
+const AppFinanciamentoContratosRoute =
+  AppFinanciamentoContratosRouteImport.update({
+    id: '/contratos',
+    path: '/contratos',
+    getParentRoute: () => AppFinanciamentoRoute,
+  } as any)
+const AppFinanciamentoImportarRoute =
+  AppFinanciamentoImportarRouteImport.update({
+    id: '/importar',
+    path: '/importar',
+    getParentRoute: () => AppFinanciamentoRoute,
+  } as any)
+const AppFinanciamentoSimuladorRoute =
+  AppFinanciamentoSimuladorRouteImport.update({
+    id: '/simulador',
+    path: '/simulador',
+    getParentRoute: () => AppFinanciamentoRoute,
+  } as any)
 const AppFrotaIndexRoute = AppFrotaIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -562,6 +610,12 @@ const QrManutencaoPlacaRoute = QrManutencaoPlacaRouteImport.update({
   path: '/qr/manutencao/$placa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppFinanciamentoContratoIdRoute =
+  AppFinanciamentoContratoIdRouteImport.update({
+    id: '/contrato/$id',
+    path: '/contrato/$id',
+    getParentRoute: () => AppFinanciamentoRoute,
+  } as any)
 const AppSggAuditoriasIdRoute = AppSggAuditoriasIdRouteImport.update({
   id: '/auditorias_/$id',
   path: '/auditorias/$id',
@@ -627,6 +681,7 @@ export interface FileRoutesByFullPath {
   '/faturamento': typeof AppFaturamentoRoute
   '/filiais': typeof AppFiliaisRoute
   '/financeiro': typeof AppFinanceiroRouteWithChildren
+  '/financiamento': typeof AppFinanciamentoRouteWithChildren
   '/frota': typeof AppFrotaRouteWithChildren
   '/gestao-frota': typeof AppGestaoFrotaRoute
   '/inconsistencias': typeof AppInconsistenciasRoute
@@ -663,6 +718,11 @@ export interface FileRoutesByFullPath {
   '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
   '/financeiro/pagar': typeof AppFinanceiroPagarRoute
   '/financeiro/receber': typeof AppFinanceiroReceberRoute
+  '/financiamento/conciliacao': typeof AppFinanciamentoConciliacaoRoute
+  '/financiamento/configuracoes': typeof AppFinanciamentoConfiguracoesRoute
+  '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
+  '/financiamento/importar': typeof AppFinanciamentoImportarRoute
+  '/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -695,11 +755,13 @@ export interface FileRoutesByFullPath {
   '/epi/': typeof AppEpiIndexRoute
   '/escalas/': typeof AppEscalasIndexRoute
   '/financeiro/': typeof AppFinanceiroIndexRoute
+  '/financiamento/': typeof AppFinanciamentoIndexRoute
   '/frota/': typeof AppFrotaIndexRoute
   '/manutencao/': typeof AppManutencaoIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
   '/sgg/': typeof AppSggIndexRoute
+  '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -756,6 +818,11 @@ export interface FileRoutesByTo {
   '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
   '/financeiro/pagar': typeof AppFinanceiroPagarRoute
   '/financeiro/receber': typeof AppFinanceiroReceberRoute
+  '/financiamento/conciliacao': typeof AppFinanciamentoConciliacaoRoute
+  '/financiamento/configuracoes': typeof AppFinanciamentoConfiguracoesRoute
+  '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
+  '/financiamento/importar': typeof AppFinanciamentoImportarRoute
+  '/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -788,11 +855,13 @@ export interface FileRoutesByTo {
   '/epi': typeof AppEpiIndexRoute
   '/escalas': typeof AppEscalasIndexRoute
   '/financeiro': typeof AppFinanceiroIndexRoute
+  '/financiamento': typeof AppFinanciamentoIndexRoute
   '/frota': typeof AppFrotaIndexRoute
   '/manutencao': typeof AppManutencaoIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
   '/sgg': typeof AppSggIndexRoute
+  '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -821,6 +890,7 @@ export interface FileRoutesById {
   '/_app/faturamento': typeof AppFaturamentoRoute
   '/_app/filiais': typeof AppFiliaisRoute
   '/_app/financeiro': typeof AppFinanceiroRouteWithChildren
+  '/_app/financiamento': typeof AppFinanciamentoRouteWithChildren
   '/_app/frota': typeof AppFrotaRouteWithChildren
   '/_app/gestao-frota': typeof AppGestaoFrotaRoute
   '/_app/inconsistencias': typeof AppInconsistenciasRoute
@@ -857,6 +927,11 @@ export interface FileRoutesById {
   '/_app/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
   '/_app/financeiro/pagar': typeof AppFinanceiroPagarRoute
   '/_app/financeiro/receber': typeof AppFinanceiroReceberRoute
+  '/_app/financiamento/conciliacao': typeof AppFinanciamentoConciliacaoRoute
+  '/_app/financiamento/configuracoes': typeof AppFinanciamentoConfiguracoesRoute
+  '/_app/financiamento/contratos': typeof AppFinanciamentoContratosRoute
+  '/_app/financiamento/importar': typeof AppFinanciamentoImportarRoute
+  '/_app/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -889,11 +964,13 @@ export interface FileRoutesById {
   '/_app/epi/': typeof AppEpiIndexRoute
   '/_app/escalas/': typeof AppEscalasIndexRoute
   '/_app/financeiro/': typeof AppFinanceiroIndexRoute
+  '/_app/financiamento/': typeof AppFinanciamentoIndexRoute
   '/_app/frota/': typeof AppFrotaIndexRoute
   '/_app/manutencao/': typeof AppManutencaoIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
   '/_app/sgg/': typeof AppSggIndexRoute
+  '/_app/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/_app/sgg/auditorias_/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -922,6 +999,7 @@ export interface FileRouteTypes {
     | '/faturamento'
     | '/filiais'
     | '/financeiro'
+    | '/financiamento'
     | '/frota'
     | '/gestao-frota'
     | '/inconsistencias'
@@ -958,6 +1036,11 @@ export interface FileRouteTypes {
     | '/financeiro/endividamento'
     | '/financeiro/pagar'
     | '/financeiro/receber'
+    | '/financiamento/conciliacao'
+    | '/financiamento/configuracoes'
+    | '/financiamento/contratos'
+    | '/financiamento/importar'
+    | '/financiamento/simulador'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -990,11 +1073,13 @@ export interface FileRouteTypes {
     | '/epi/'
     | '/escalas/'
     | '/financeiro/'
+    | '/financiamento/'
     | '/frota/'
     | '/manutencao/'
     | '/medicoes/'
     | '/orcamento/'
     | '/sgg/'
+    | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/fluxo-caixa-planilha'
@@ -1051,6 +1136,11 @@ export interface FileRouteTypes {
     | '/financeiro/endividamento'
     | '/financeiro/pagar'
     | '/financeiro/receber'
+    | '/financiamento/conciliacao'
+    | '/financiamento/configuracoes'
+    | '/financiamento/contratos'
+    | '/financiamento/importar'
+    | '/financiamento/simulador'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -1083,11 +1173,13 @@ export interface FileRouteTypes {
     | '/epi'
     | '/escalas'
     | '/financeiro'
+    | '/financiamento'
     | '/frota'
     | '/manutencao'
     | '/medicoes'
     | '/orcamento'
     | '/sgg'
+    | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/fluxo-caixa-planilha'
@@ -1115,6 +1207,7 @@ export interface FileRouteTypes {
     | '/_app/faturamento'
     | '/_app/filiais'
     | '/_app/financeiro'
+    | '/_app/financiamento'
     | '/_app/frota'
     | '/_app/gestao-frota'
     | '/_app/inconsistencias'
@@ -1151,6 +1244,11 @@ export interface FileRouteTypes {
     | '/_app/financeiro/endividamento'
     | '/_app/financeiro/pagar'
     | '/_app/financeiro/receber'
+    | '/_app/financiamento/conciliacao'
+    | '/_app/financiamento/configuracoes'
+    | '/_app/financiamento/contratos'
+    | '/_app/financiamento/importar'
+    | '/_app/financiamento/simulador'
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
     | '/_app/manutencao/agenda'
@@ -1183,11 +1281,13 @@ export interface FileRouteTypes {
     | '/_app/epi/'
     | '/_app/escalas/'
     | '/_app/financeiro/'
+    | '/_app/financiamento/'
     | '/_app/frota/'
     | '/_app/manutencao/'
     | '/_app/medicoes/'
     | '/_app/orcamento/'
     | '/_app/sgg/'
+    | '/_app/financiamento/contrato/$id'
     | '/_app/sgg/auditorias_/$id'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/fluxo-caixa-planilha'
@@ -1338,6 +1438,13 @@ declare module '@tanstack/react-router' {
       path: '/financeiro'
       fullPath: '/financeiro'
       preLoaderRoute: typeof AppFinanceiroRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/financiamento': {
+      id: '/_app/financiamento'
+      path: '/financiamento'
+      fullPath: '/financiamento'
+      preLoaderRoute: typeof AppFinanciamentoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/frota': {
@@ -1620,6 +1727,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFinanceiroReceberRouteImport
       parentRoute: typeof AppFinanceiroRoute
     }
+    '/_app/financiamento/': {
+      id: '/_app/financiamento/'
+      path: '/'
+      fullPath: '/financiamento/'
+      preLoaderRoute: typeof AppFinanciamentoIndexRouteImport
+      parentRoute: typeof AppFinanciamentoRoute
+    }
+    '/_app/financiamento/conciliacao': {
+      id: '/_app/financiamento/conciliacao'
+      path: '/conciliacao'
+      fullPath: '/financiamento/conciliacao'
+      preLoaderRoute: typeof AppFinanciamentoConciliacaoRouteImport
+      parentRoute: typeof AppFinanciamentoRoute
+    }
+    '/_app/financiamento/configuracoes': {
+      id: '/_app/financiamento/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/financiamento/configuracoes'
+      preLoaderRoute: typeof AppFinanciamentoConfiguracoesRouteImport
+      parentRoute: typeof AppFinanciamentoRoute
+    }
+    '/_app/financiamento/contratos': {
+      id: '/_app/financiamento/contratos'
+      path: '/contratos'
+      fullPath: '/financiamento/contratos'
+      preLoaderRoute: typeof AppFinanciamentoContratosRouteImport
+      parentRoute: typeof AppFinanciamentoRoute
+    }
+    '/_app/financiamento/importar': {
+      id: '/_app/financiamento/importar'
+      path: '/importar'
+      fullPath: '/financiamento/importar'
+      preLoaderRoute: typeof AppFinanciamentoImportarRouteImport
+      parentRoute: typeof AppFinanciamentoRoute
+    }
+    '/_app/financiamento/simulador': {
+      id: '/_app/financiamento/simulador'
+      path: '/simulador'
+      fullPath: '/financiamento/simulador'
+      preLoaderRoute: typeof AppFinanciamentoSimuladorRouteImport
+      parentRoute: typeof AppFinanciamentoRoute
+    }
     '/_app/frota/': {
       id: '/_app/frota/'
       path: '/'
@@ -1851,6 +2000,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QrManutencaoPlacaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/financiamento/contrato/$id': {
+      id: '/_app/financiamento/contrato/$id'
+      path: '/contrato/$id'
+      fullPath: '/financiamento/contrato/$id'
+      preLoaderRoute: typeof AppFinanciamentoContratoIdRouteImport
+      parentRoute: typeof AppFinanciamentoRoute
+    }
     '/_app/sgg/auditorias_/$id': {
       id: '/_app/sgg/auditorias_/$id'
       path: '/auditorias/$id'
@@ -1981,6 +2137,29 @@ const AppFinanceiroRouteWithChildren = AppFinanceiroRoute._addFileChildren(
   AppFinanceiroRouteChildren,
 )
 
+interface AppFinanciamentoRouteChildren {
+  AppFinanciamentoConciliacaoRoute: typeof AppFinanciamentoConciliacaoRoute
+  AppFinanciamentoConfiguracoesRoute: typeof AppFinanciamentoConfiguracoesRoute
+  AppFinanciamentoContratosRoute: typeof AppFinanciamentoContratosRoute
+  AppFinanciamentoImportarRoute: typeof AppFinanciamentoImportarRoute
+  AppFinanciamentoSimuladorRoute: typeof AppFinanciamentoSimuladorRoute
+  AppFinanciamentoIndexRoute: typeof AppFinanciamentoIndexRoute
+  AppFinanciamentoContratoIdRoute: typeof AppFinanciamentoContratoIdRoute
+}
+
+const AppFinanciamentoRouteChildren: AppFinanciamentoRouteChildren = {
+  AppFinanciamentoConciliacaoRoute: AppFinanciamentoConciliacaoRoute,
+  AppFinanciamentoConfiguracoesRoute: AppFinanciamentoConfiguracoesRoute,
+  AppFinanciamentoContratosRoute: AppFinanciamentoContratosRoute,
+  AppFinanciamentoImportarRoute: AppFinanciamentoImportarRoute,
+  AppFinanciamentoSimuladorRoute: AppFinanciamentoSimuladorRoute,
+  AppFinanciamentoIndexRoute: AppFinanciamentoIndexRoute,
+  AppFinanciamentoContratoIdRoute: AppFinanciamentoContratoIdRoute,
+}
+
+const AppFinanciamentoRouteWithChildren =
+  AppFinanciamentoRoute._addFileChildren(AppFinanciamentoRouteChildren)
+
 interface AppFrotaRouteChildren {
   AppFrotaContratosRoute: typeof AppFrotaContratosRoute
   AppFrotaEmissaoRoute: typeof AppFrotaEmissaoRoute
@@ -2063,6 +2242,7 @@ interface AppRouteChildren {
   AppFaturamentoRoute: typeof AppFaturamentoRoute
   AppFiliaisRoute: typeof AppFiliaisRoute
   AppFinanceiroRoute: typeof AppFinanceiroRouteWithChildren
+  AppFinanciamentoRoute: typeof AppFinanciamentoRouteWithChildren
   AppFrotaRoute: typeof AppFrotaRouteWithChildren
   AppGestaoFrotaRoute: typeof AppGestaoFrotaRoute
   AppInconsistenciasRoute: typeof AppInconsistenciasRoute
@@ -2105,6 +2285,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFaturamentoRoute: AppFaturamentoRoute,
   AppFiliaisRoute: AppFiliaisRoute,
   AppFinanceiroRoute: AppFinanceiroRouteWithChildren,
+  AppFinanciamentoRoute: AppFinanciamentoRouteWithChildren,
   AppFrotaRoute: AppFrotaRouteWithChildren,
   AppGestaoFrotaRoute: AppGestaoFrotaRoute,
   AppInconsistenciasRoute: AppInconsistenciasRoute,

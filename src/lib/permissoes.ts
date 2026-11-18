@@ -17,6 +17,7 @@ export const MODULOS: { key: string; label: string; path: string }[] = [
   { key: "faturamento", label: "Faturamento", path: "/faturamento" },
   { key: "orcamento", label: "Orçamento (BP)", path: "/orcamento" },
   { key: "financeiro", label: "Financeiro (fluxo de caixa)", path: "/financeiro" },
+  { key: "financiamento", label: "Financiamento da frota", path: "/financiamento" },
   { key: "gestao_frota", label: "Gestão da frota", path: "/gestao-frota" },
   { key: "pneus", label: "Gestão de pneus", path: "/pneus" },
   { key: "abastecimento", label: "Abastecimento", path: "/abastecimento" },
