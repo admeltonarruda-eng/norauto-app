@@ -101,6 +101,7 @@ import { Route as AppSggAuditoriasRouteImport } from './routes/_app/sgg/auditori
 import { Route as AppSggChecklistsRouteImport } from './routes/_app/sgg/checklists'
 import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colaboradores'
 import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
+import { Route as AppSggTreinamentosRouteImport } from './routes/_app/sgg/treinamentos'
 import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
 import { Route as AssinarEpiTokenRouteImport } from './routes/assinar.epi.$token'
 import { Route as AssinarOsTokenRouteImport } from './routes/assinar.os.$token'
@@ -585,6 +586,11 @@ const AppSggDocumentosRoute = AppSggDocumentosRouteImport.update({
   path: '/documentos',
   getParentRoute: () => AppSggRoute,
 } as any)
+const AppSggTreinamentosRoute = AppSggTreinamentosRouteImport.update({
+  id: '/treinamentos',
+  path: '/treinamentos',
+  getParentRoute: () => AppSggRoute,
+} as any)
 const AppSggVeiculosRoute = AppSggVeiculosRouteImport.update({
   id: '/veiculos',
   path: '/veiculos',
@@ -746,6 +752,7 @@ export interface FileRoutesByFullPath {
   '/sgg/checklists': typeof AppSggChecklistsRoute
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
+  '/sgg/treinamentos': typeof AppSggTreinamentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
@@ -846,6 +853,7 @@ export interface FileRoutesByTo {
   '/sgg/checklists': typeof AppSggChecklistsRoute
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
+  '/sgg/treinamentos': typeof AppSggTreinamentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
@@ -955,6 +963,7 @@ export interface FileRoutesById {
   '/_app/sgg/checklists': typeof AppSggChecklistsRoute
   '/_app/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/_app/sgg/documentos': typeof AppSggDocumentosRoute
+  '/_app/sgg/treinamentos': typeof AppSggTreinamentosRoute
   '/_app/sgg/veiculos': typeof AppSggVeiculosRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
@@ -1064,6 +1073,7 @@ export interface FileRouteTypes {
     | '/sgg/checklists'
     | '/sgg/colaboradores'
     | '/sgg/documentos'
+    | '/sgg/treinamentos'
     | '/sgg/veiculos'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
@@ -1164,6 +1174,7 @@ export interface FileRouteTypes {
     | '/sgg/checklists'
     | '/sgg/colaboradores'
     | '/sgg/documentos'
+    | '/sgg/treinamentos'
     | '/sgg/veiculos'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
@@ -1272,6 +1283,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/checklists'
     | '/_app/sgg/colaboradores'
     | '/_app/sgg/documentos'
+    | '/_app/sgg/treinamentos'
     | '/_app/sgg/veiculos'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
@@ -1965,6 +1977,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggDocumentosRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/_app/sgg/treinamentos': {
+      id: '/_app/sgg/treinamentos'
+      path: '/treinamentos'
+      fullPath: '/sgg/treinamentos'
+      preLoaderRoute: typeof AppSggTreinamentosRouteImport
+      parentRoute: typeof AppSggRoute
+    }
     '/_app/sgg/veiculos': {
       id: '/_app/sgg/veiculos'
       path: '/veiculos'
@@ -2210,6 +2229,7 @@ interface AppSggRouteChildren {
   AppSggChecklistsRoute: typeof AppSggChecklistsRoute
   AppSggColaboradoresRoute: typeof AppSggColaboradoresRoute
   AppSggDocumentosRoute: typeof AppSggDocumentosRoute
+  AppSggTreinamentosRoute: typeof AppSggTreinamentosRoute
   AppSggVeiculosRoute: typeof AppSggVeiculosRoute
   AppSggIndexRoute: typeof AppSggIndexRoute
   AppSggAuditoriasIdRoute: typeof AppSggAuditoriasIdRoute
@@ -2221,6 +2241,7 @@ const AppSggRouteChildren: AppSggRouteChildren = {
   AppSggChecklistsRoute: AppSggChecklistsRoute,
   AppSggColaboradoresRoute: AppSggColaboradoresRoute,
   AppSggDocumentosRoute: AppSggDocumentosRoute,
+  AppSggTreinamentosRoute: AppSggTreinamentosRoute,
   AppSggVeiculosRoute: AppSggVeiculosRoute,
   AppSggIndexRoute: AppSggIndexRoute,
   AppSggAuditoriasIdRoute: AppSggAuditoriasIdRoute,

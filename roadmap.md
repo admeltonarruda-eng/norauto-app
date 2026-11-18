@@ -129,3 +129,7 @@
 - [ ] Extratos dos bancos da NRT para confirmar as parcelas já vencidas — aguardando documentos
 - [x] Ligar chassi dos bens financiados às placas já cadastradas na frota (automático, inclusive veículos cadastrados depois)
 - [ ] Completar NF e chassi dos bens dos 4 contratos Itaú (as CCBs não trazem chassi) — aguardando dados da equipe
+- [x] Treinamentos no SGG: catálogo, função × treinamento, turmas/plano, presença, certificados, validade automática, dispensa (gerente geral/admin), painel
+- [ ] Importar o controle real de treinamentos — aguardando a planilha Excel (os 5 nomes do PDF não estão no cadastro)
+- [ ] Definir quais treinamentos cada função exige — aguardando a equipe de segurança
+- [x] Decisões de treinamentos: vencido só avisa e cobra gestor; só função principal

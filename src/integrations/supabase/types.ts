@@ -8655,6 +8655,323 @@ export type Database = {
           },
         ]
       }
+      sgg_treinamento_dispensas: {
+        Row: {
+          aprovado_em: string
+          aprovado_por: string
+          aprovado_por_nome: string | null
+          colaborador_id: string
+          filial_id: string | null
+          id: string
+          motivo: string
+          revogacao_motivo: string | null
+          revogada_em: string | null
+          revogada_por: string | null
+          treinamento_id: string
+          valida_ate: string | null
+        }
+        Insert: {
+          aprovado_em?: string
+          aprovado_por: string
+          aprovado_por_nome?: string | null
+          colaborador_id: string
+          filial_id?: string | null
+          id?: string
+          motivo: string
+          revogacao_motivo?: string | null
+          revogada_em?: string | null
+          revogada_por?: string | null
+          treinamento_id: string
+          valida_ate?: string | null
+        }
+        Update: {
+          aprovado_em?: string
+          aprovado_por?: string
+          aprovado_por_nome?: string | null
+          colaborador_id?: string
+          filial_id?: string | null
+          id?: string
+          motivo?: string
+          revogacao_motivo?: string | null
+          revogada_em?: string | null
+          revogada_por?: string | null
+          treinamento_id?: string
+          valida_ate?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_treinamento_dispensas_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_treinamento_dispensas_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_treinamento_dispensas_treinamento_id_fkey"
+            columns: ["treinamento_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_treinamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_treinamento_exigencias: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          funcao: string
+          id: string
+          obrigatorio: boolean
+          treinamento_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          funcao: string
+          id?: string
+          obrigatorio?: boolean
+          treinamento_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          funcao?: string
+          id?: string
+          obrigatorio?: boolean
+          treinamento_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_treinamento_exigencias_treinamento_id_fkey"
+            columns: ["treinamento_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_treinamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_treinamento_participacoes: {
+        Row: {
+          carga_horaria_h: number | null
+          certificado_nome: string | null
+          certificado_path: string | null
+          colaborador_id: string
+          created_at: string
+          created_by: string | null
+          data_conclusao: string
+          filial_id: string | null
+          fonte: string | null
+          id: string
+          justificativa: string | null
+          observacoes: string | null
+          origem: string
+          presenca: string
+          treinamento_id: string
+          turma_id: string | null
+          updated_at: string
+          validade_manual: string | null
+        }
+        Insert: {
+          carga_horaria_h?: number | null
+          certificado_nome?: string | null
+          certificado_path?: string | null
+          colaborador_id: string
+          created_at?: string
+          created_by?: string | null
+          data_conclusao: string
+          filial_id?: string | null
+          fonte?: string | null
+          id?: string
+          justificativa?: string | null
+          observacoes?: string | null
+          origem?: string
+          presenca?: string
+          treinamento_id: string
+          turma_id?: string | null
+          updated_at?: string
+          validade_manual?: string | null
+        }
+        Update: {
+          carga_horaria_h?: number | null
+          certificado_nome?: string | null
+          certificado_path?: string | null
+          colaborador_id?: string
+          created_at?: string
+          created_by?: string | null
+          data_conclusao?: string
+          filial_id?: string | null
+          fonte?: string | null
+          id?: string
+          justificativa?: string | null
+          observacoes?: string | null
+          origem?: string
+          presenca?: string
+          treinamento_id?: string
+          turma_id?: string | null
+          updated_at?: string
+          validade_manual?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_treinamento_participacoes_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_treinamento_participacoes_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_treinamento_participacoes_treinamento_id_fkey"
+            columns: ["treinamento_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_treinamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_treinamento_participacoes_turma_id_fkey"
+            columns: ["turma_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_treinamento_turmas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_treinamento_turmas: {
+        Row: {
+          carga_horaria_h: number | null
+          codigo: string | null
+          created_at: string
+          created_by: string | null
+          custo: number | null
+          data_fim: string | null
+          data_inicio: string
+          entidade: string | null
+          filial_id: string | null
+          horario: string | null
+          id: string
+          instrutor: string | null
+          local: string | null
+          nf_numero: string | null
+          observacoes: string | null
+          status: string
+          treinamento_id: string
+          updated_at: string
+        }
+        Insert: {
+          carga_horaria_h?: number | null
+          codigo?: string | null
+          created_at?: string
+          created_by?: string | null
+          custo?: number | null
+          data_fim?: string | null
+          data_inicio: string
+          entidade?: string | null
+          filial_id?: string | null
+          horario?: string | null
+          id?: string
+          instrutor?: string | null
+          local?: string | null
+          nf_numero?: string | null
+          observacoes?: string | null
+          status?: string
+          treinamento_id: string
+          updated_at?: string
+        }
+        Update: {
+          carga_horaria_h?: number | null
+          codigo?: string | null
+          created_at?: string
+          created_by?: string | null
+          custo?: number | null
+          data_fim?: string | null
+          data_inicio?: string
+          entidade?: string | null
+          filial_id?: string | null
+          horario?: string | null
+          id?: string
+          instrutor?: string | null
+          local?: string | null
+          nf_numero?: string | null
+          observacoes?: string | null
+          status?: string
+          treinamento_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_treinamento_turmas_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgg_treinamento_turmas_treinamento_id_fkey"
+            columns: ["treinamento_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_treinamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_treinamentos: {
+        Row: {
+          ativo: boolean
+          aviso_dias: number
+          carga_horaria_h: number | null
+          created_at: string
+          created_by: string | null
+          id: string
+          modalidade: string
+          nome: string
+          norma: string | null
+          observacoes: string | null
+          updated_at: string
+          validade_meses: number | null
+        }
+        Insert: {
+          ativo?: boolean
+          aviso_dias?: number
+          carga_horaria_h?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          modalidade?: string
+          nome: string
+          norma?: string | null
+          observacoes?: string | null
+          updated_at?: string
+          validade_meses?: number | null
+        }
+        Update: {
+          ativo?: boolean
+          aviso_dias?: number
+          carga_horaria_h?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          modalidade?: string
+          nome?: string
+          norma?: string | null
+          observacoes?: string | null
+          updated_at?: string
+          validade_meses?: number | null
+        }
+        Relationships: []
+      }
       sgg_veiculos: {
         Row: {
           ano: number | null
@@ -9365,6 +9682,19 @@ export type Database = {
         Returns: undefined
       }
       sgg_pode: { Args: { _user_id: string }; Returns: boolean }
+      sgg_treinamento_dispensar: {
+        Args: {
+          _colaborador: string
+          _motivo: string
+          _treinamento: string
+          _valida_ate: string
+        }
+        Returns: string
+      }
+      sgg_treinamento_revogar_dispensa: {
+        Args: { _dispensa: string; _motivo: string }
+        Returns: undefined
+      }
       tem_permissao: {
         Args: { _acao: string; _modulo: string; _uid: string }
         Returns: boolean

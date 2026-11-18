@@ -8,6 +8,7 @@ const SGG_TABS: PageTab[] = [
   { to: "/sgg", label: "Painel" },
   { to: "/sgg/documentos", label: "Documentos da empresa" },
   { to: "/sgg/colaboradores", label: "Colaboradores (ASO e treinamentos)" },
+  { to: "/sgg/treinamentos", label: "Treinamentos" },
   { to: "/sgg/veiculos", label: "Veículos" },
   { to: "/sgg/checklists", label: "Checklists por cliente" },
   { to: "/sgg/auditorias", label: "Auditorias" },
