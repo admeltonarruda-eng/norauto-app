@@ -144,5 +144,7 @@
 
 ## SharePoint (novo workspace)
 - [x] Reconectar o Microsoft SharePoint e validar as duas leituras (abastecimento e fluxo de caixa)
-- [ ] Publicar para o site publicado pegar a conexão nova do SharePoint (hoje ele recusa a planilha com a chave antiga)
-- [ ] Corrigir o robô horário da planilha de abastecimento: 186 execuções interrompidas desde 12/11, última conclusão em 12/11 15:18 — ele precisa terminar de rodar no ar
+- [x] Publicar para o site publicado pegar a conexão nova do SharePoint (a chave antiga devolvia "acesso recusado")
+- [x] Corrigir o robô horário da planilha de abastecimento: as duas abas são lidas juntas e cada chamada ao SharePoint tem prazo de 25 s com uma nova tentativa — uma leitura pendurada não prende mais a execução
+- [x] Ler o fluxo de caixa com o mesmo prazo e nova tentativa (a leitura automática das 22:20 ficou presa sem dizer o motivo)
+- [ ] Conferir a próxima execução automática de cada robô no ar: abastecimento às 23:00 e fluxo de caixa às 23:20
