@@ -112,7 +112,7 @@ export function AlertasLista({ alertas }: { alertas: Alerta[] }) {
             <p className="font-medium">{a.titulo}</p>
             <p className="text-muted-foreground">{a.detalhe}</p>
             {a.base !== "—" && <p className="text-xs text-muted-foreground">{a.base}</p>}
-            {a.sugestao && <p className="mt-1 rounded bg-muted/50 px-2 py-1"><span className="font-medium">Como adequar: </span>{a.sugestao}</p>}
+            {a.sugestao && <p className="mt-1 rounded bg-muted/50 px-2 py-1"><span className="font-medium">{a.nivel === "info" && a.codigo !== "sem_horario" ? "Para continuar atendendo: " : "Como adequar: "}</span>{a.sugestao}</p>}
           </div>
         </li>
       ))}

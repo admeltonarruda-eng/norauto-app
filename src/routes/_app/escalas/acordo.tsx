@@ -152,7 +152,7 @@ function LinhaEscala({ e, al, situacao, onEditar }: { e: Escala; al: Alerta[]; s
                   {a.base !== "—" && <p className="text-xs text-muted-foreground">{a.base}</p>}
                 </div>
               </div>
-              {a.sugestao && <div className="flex gap-2 rounded bg-muted/50 p-2"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><p><span className="font-medium">Como adequar: </span>{a.sugestao}</p></div>}
+              {a.sugestao && <div className="flex gap-2 rounded bg-muted/50 p-2"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><p><span className="font-medium">{a.nivel === "info" && a.codigo !== "sem_horario" ? "Para continuar atendendo: " : "Como adequar: "}</span>{a.sugestao}</p></div>}
             </li>
           ))}
         </ul>
