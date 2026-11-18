@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { traduzirErroAuth } from "@/lib/senha";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -56,12 +57,12 @@ export const convidarUsuarioFilial = createServerFn({ method: "POST" })
       const { data: u } = await db.auth.admin.getUserById(userId);
       if (u?.user && !u.user.last_sign_in_at) {
         const { error } = await db.auth.resetPasswordForEmail(data.email, { redirectTo });
-        if (error) throw new Error(`Não foi possível reenviar o acesso: ${error.message}`);
+        if (error) throw new Error(`Não foi possível reenviar o acesso: ${traduzirErroAuth(error.message)}`);
         acao = "reenviado";
       }
     } else {
       const { data: inv, error } = await db.auth.admin.inviteUserByEmail(data.email, { data: { full_name: data.nome }, redirectTo });
-      if (error || !inv.user) throw new Error(`Não foi possível enviar o convite: ${error?.message ?? "erro desconhecido"}`);
+      if (error || !inv.user) throw new Error(`Não foi possível enviar o convite: ${error ? traduzirErroAuth(error.message) : "erro desconhecido"}`);
       userId = inv.user.id;
       acao = "convidado";
     }
