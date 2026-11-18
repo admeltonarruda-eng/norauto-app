@@ -8199,6 +8199,7 @@ export type Database = {
       sgg_acoes: {
         Row: {
           auditoria_id: string | null
+          categoria: string | null
           concluida_em: string | null
           contract_id: string | null
           created_at: string
@@ -8207,7 +8208,11 @@ export type Database = {
           evidencia: string | null
           filial_id: string | null
           id: string
+          origem: string | null
           prazo: string | null
+          prazo_sugerido: boolean
+          prioridade: string | null
+          referencia: string | null
           responsavel: string | null
           resposta_id: string | null
           status: string
@@ -8215,6 +8220,7 @@ export type Database = {
         }
         Insert: {
           auditoria_id?: string | null
+          categoria?: string | null
           concluida_em?: string | null
           contract_id?: string | null
           created_at?: string
@@ -8223,7 +8229,11 @@ export type Database = {
           evidencia?: string | null
           filial_id?: string | null
           id?: string
+          origem?: string | null
           prazo?: string | null
+          prazo_sugerido?: boolean
+          prioridade?: string | null
+          referencia?: string | null
           responsavel?: string | null
           resposta_id?: string | null
           status?: string
@@ -8231,6 +8241,7 @@ export type Database = {
         }
         Update: {
           auditoria_id?: string | null
+          categoria?: string | null
           concluida_em?: string | null
           contract_id?: string | null
           created_at?: string
@@ -8239,7 +8250,11 @@ export type Database = {
           evidencia?: string | null
           filial_id?: string | null
           id?: string
+          origem?: string | null
           prazo?: string | null
+          prazo_sugerido?: boolean
+          prioridade?: string | null
+          referencia?: string | null
           responsavel?: string | null
           resposta_id?: string | null
           status?: string

@@ -442,6 +442,13 @@
       "when": 1795005588522,
       "tag": "0062_escala_ajustes_pegas_do_dia",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1795016068413,
+      "tag": "0063_migration",
+      "breakpoints": true
     }
   ]
 }

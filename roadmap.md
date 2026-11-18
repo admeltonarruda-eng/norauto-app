@@ -135,3 +135,4 @@
 - [ ] Importar o controle real de treinamentos — aguardando a planilha Excel (os 5 nomes do PDF não estão no cadastro)
 - [ ] Definir quais treinamentos cada função exige — aguardando a equipe de segurança
 - [x] Decisões de treinamentos: vencido só avisa e cobra gestor; só função principal
+- [x] SGG: importar relação de itens (foto, PDF ou Excel) e gerar plano de ação com vencimento e responsável por item
