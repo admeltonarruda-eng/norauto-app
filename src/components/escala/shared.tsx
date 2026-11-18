@@ -126,6 +126,7 @@ export const jornadaTexto = (h: Segmento[]) => {
 };
 
 const ORDINAL = (i: number) => `${i + 1}ª pega`;
+const GRADE = "grid-cols-[3.75rem_minmax(0,9rem)_minmax(0,9rem)_3rem_2rem]";
 const duracao = (s: Segmento) => {
   const i = minDe(s.inicio), f = minDe(s.fim);
   if (isNaN(i) || isNaN(f)) return null;
@@ -148,21 +149,20 @@ export function HorariosEditor({ value, onChange, compacto = false }: { value: S
   return (
     <div className="space-y-1.5">
       {!value.length && <p className="text-xs text-muted-foreground">Sem pegas. Adicione a 1ª pega com a entrada e a saída do motorista.</p>}
+      {value.length > 0 && (
+        <div className={`grid ${GRADE} items-center gap-x-2 text-[11px] text-muted-foreground`}><span /><span>Entrada</span><span>Saída</span><span>Duração</span><span /></div>
+      )}
       {value.map((s, i) => {
         const d = duracao(s);
         const iv = j && i > 0 ? j.intervalos[i - 1] : null;
         return (
           <div key={i}>
-            {iv != null && !isNaN(iv) && <p className="pl-1 text-[11px] text-muted-foreground">intervalo {hhmm(Math.max(iv, 0))}</p>}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`${compacto ? "w-14" : "w-16"} text-xs font-medium`}>{ORDINAL(i)}</span>
-              <label className="flex items-center gap-1 text-xs text-muted-foreground">Entrada
-                <Input type="time" aria-label={`Entrada da ${ORDINAL(i)}`} className={compacto ? "h-8 w-28" : "w-32"} value={s.inicio} onChange={(e) => muda(i, "inicio", e.target.value)} />
-              </label>
-              <label className="flex items-center gap-1 text-xs text-muted-foreground">Saída
-                <Input type="time" aria-label={`Saída da ${ORDINAL(i)}`} className={compacto ? "h-8 w-28" : "w-32"} value={s.fim} onChange={(e) => muda(i, "fim", e.target.value)} />
-              </label>
-              {d != null && <span className="w-12 text-xs text-muted-foreground">{hhmm(d)}</span>}
+            {iv != null && !isNaN(iv) && <p className="pl-1 text-[11px] text-muted-foreground">↳ intervalo {hhmm(Math.max(iv, 0))}</p>}
+            <div className={`grid ${GRADE} items-center gap-x-2`}>
+              <span className="text-xs font-medium">{ORDINAL(i)}</span>
+              <Input type="time" aria-label={`Entrada da ${ORDINAL(i)}`} className={compacto ? "h-8 min-w-0 px-2" : "min-w-0"} value={s.inicio} onChange={(e) => muda(i, "inicio", e.target.value)} />
+              <Input type="time" aria-label={`Saída da ${ORDINAL(i)}`} className={compacto ? "h-8 min-w-0 px-2" : "min-w-0"} value={s.fim} onChange={(e) => muda(i, "fim", e.target.value)} />
+              <span className="text-xs text-muted-foreground">{d != null ? hhmm(d) : "—"}</span>
               <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label={`Remover ${ORDINAL(i)}`} onClick={() => onChange(value.filter((_, k) => k !== i))}><Trash2 className="h-4 w-4" /></Button>
             </div>
           </div>
