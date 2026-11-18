@@ -125,7 +125,7 @@ function Page() {
               ) : (
                 <>
                   <p className="font-semibold">
-                    Menor equipe sem convenção: {melhor.cenario.titulo} — {melhor.necessarios} motoristas ({melhor.motoristasBase} + {melhor.reservaMotoristas} de reserva).
+                    Menor equipe em escala semanal: {melhor.cenario.titulo} — {melhor.necessarios} motoristas ({melhor.motoristasBase} + {melhor.reservaMotoristas} de reserva).
                   </p>
                   <p className="text-muted-foreground">
                     {melhor.saldo >= 0
@@ -141,7 +141,7 @@ function Page() {
           {resultados.map((r) => <CenarioCard key={r.cenario.id} r={r} equipe={equipe} dias={dias} />)}
         </div>
         <p className="text-xs text-muted-foreground">
-          Cálculo de apoio ao planejamento. Turnos por veículo = horas de operação ÷ jornada diária do cenário; o rodízio distribui as folgas para que cada dia tenha motoristas suficientes. Para 7 dias de operação, gire as folgas semana a semana para que cada motorista folgue num domingo ao menos 1 vez a cada 7 semanas. Confirme regimes e compensações com a convenção coletiva.
+          Cálculo de apoio ao planejamento. Turnos por veículo = horas de operação ÷ jornada diária do cenário; o rodízio distribui as folgas para que cada dia tenha motoristas suficientes. Para 7 dias de operação, gire as folgas semana a semana para que cada motorista folgue num domingo ao menos 1 vez a cada 7 semanas. Regimes e compensações seguem o acordo coletivo (Cláusula 8ª).
         </p>
       </div>
     </div>
@@ -163,7 +163,7 @@ function CenarioCard({ r, equipe, dias }: { r: ResultadoCenario; equipe: number;
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-semibold">{r.cenario.titulo}</p>
-        {r.cenario.exigeConvencao && <Badge variant="outline">Exige convenção</Badge>}
+        {r.cenario.exigeConvencao && <Badge variant="outline">Previsto no acordo coletivo</Badge>}
         {status && Icon && <span className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${status.cls}`}><Icon className="h-3.5 w-3.5" />{status.txt}</span>}
       </div>
       <p className="text-xs text-muted-foreground">{r.cenario.nota}</p>

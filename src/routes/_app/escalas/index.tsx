@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { FileSpreadsheet, Pencil, Plus, Power, PowerOff, Search, Trash2, Wand2, X } from "lucide-react";
+import { FileSpreadsheet, Pencil, Plus, Power, PowerOff, Search, ShieldCheck, Trash2, Wand2, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_app/escalas/")({
   head: () => ({
     meta: [
       { title: "Escalas por contrato | Norauto" },
-      { name: "description", content: "Lista de escalas de motoristas por contrato com padrão, horários e situação legal." },
+      { name: "description", content: "Lista de escalas de motoristas por contrato com padrão, horários e situação legal e do acordo coletivo." },
       { property: "og:title", content: "Escalas por contrato | Norauto" },
       { property: "og:description", content: "Escalas de motoristas com checagem da CLT e do CTB." },
       { property: "og:type", content: "website" },
@@ -100,6 +100,7 @@ function Page() {
             <Input className="pl-8" placeholder="Buscar motorista, placa ou rota" value={busca} onChange={(e) => setBusca(e.target.value)} />
           </div>
           <Button variant="outline" asChild><Link to="/escalas/importar"><FileSpreadsheet className="mr-1 h-4 w-4" />Importar</Link></Button>
+          <Button variant="outline" asChild><Link to="/escalas/acordo"><ShieldCheck className="mr-1 h-4 w-4" />Conferir acordo coletivo</Link></Button>
           <Button variant="outline" asChild><Link to="/escalas/montar"><Wand2 className="mr-1 h-4 w-4" />Montar escala legal</Link></Button>
           <Button onClick={() => setEditar("nova")}><Plus className="mr-1 h-4 w-4" />Nova escala</Button>
         </div>
@@ -141,7 +142,7 @@ function Page() {
                             <TableCell className="whitespace-nowrap">
                               <span className="font-semibold">{e.modelo_nome || (e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase())}</span>
                               {e.modelo_nome && <span className="ml-1 text-xs text-muted-foreground">{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}</span>}
-                              <span className="ml-1 text-xs text-muted-foreground">{TIPO_ESCALA[e.tipo]}{r.tipo === "semanal" && e.folgas_semana.length ? ` · folga ${e.folgas_semana.map((w) => SEMANA_CURTA[w]).join("/")}` : ""}{e.convencao_coletiva ? " · convenção" : ""}</span>
+                              <span className="ml-1 text-xs text-muted-foreground">{TIPO_ESCALA[e.tipo]}{r.tipo === "semanal" && e.folgas_semana.length ? ` · folga ${e.folgas_semana.map((w) => SEMANA_CURTA[w]).join("/")}` : ""}{e.convencao_coletiva ? " · outro acordo" : ""}</span>
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-xs">{e.horarios.length ? e.horarios.map((h, i) => <span key={i} className="mr-2 inline-block"><span className="text-muted-foreground">{i + 1}ª</span> {h.inicio}–{h.fim}</span>) : "—"}</TableCell>
                             <TableCell>{jornadaTexto(e.horarios)}</TableCell>
@@ -156,7 +157,7 @@ function Page() {
             ))}
           </div>
         )}
-        <p className="mt-4 text-xs text-muted-foreground">Marque as caixas para editar várias escalas de uma vez; clique numa linha para editar uma só. Pegas diferentes em dias específicos se lançam no Quadro mensal. A checagem segue a CLT (arts. 66, 67, 71, 235-C — Lei 13.103/2015), o CTB (art. 67-C) e a OJ 410 do TST. Convenção coletiva da categoria pode permitir regimes especiais; confirme com o jurídico/RH antes de aplicar.</p>
+        <p className="mt-4 text-xs text-muted-foreground">Marque as caixas para editar várias escalas de uma vez; clique numa linha para editar uma só. Pegas diferentes em dias específicos se lançam no Quadro mensal. A checagem segue o acordo coletivo (Cláusula 8ª), a CLT (arts. 66, 67, 71, 235-C — Lei 13.103/2015), o CTB (art. 67-C), a OJ 410 do TST e a ADI 5322 do STF. Veja quem atende e como adequar em “Acordo coletivo”.</p>
       </Card>
       {emLote && selecionadas.length > 0 && <EditarLoteDialog escalas={selecionadas} onClose={() => setEmLote(false)} onDone={() => { setEmLote(false); setSel(new Set()); }} />}
       {editar && <EscalaDialog escala={editar === "nova" ? null : editar} contratoInicial={contrato !== "todos" ? contrato : null} onClose={() => setEditar(null)} />}

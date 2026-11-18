@@ -94,9 +94,16 @@ describe("leitura das escalas atuais", () => {
     expect(ds.length).toBe(1);
     expect(ds[0].veiculos).toEqual(TODOS);
   });
-  test("6x1 com folga no domingo e 6h30 por dia não tem hora extra; 1x1 de 11h50 sem convenção tem", () => {
-    const x = extrasAtuais([e("A"), e("B", { padrao: "1x1", folgas_semana: [], horarios: seg("04:50-10:00 12:50-16:50 20:50-23:30") })], "2026-11-16");
+  test("6x1 com 6h30 por dia não tem hora extra; 1x1 de 11h50 só tem hora extra sem o acordo coletivo", () => {
+    const lista = [e("A"), e("B", { padrao: "1x1", folgas_semana: [], horarios: seg("04:50-10:00 12:50-16:50 20:50-23:30") })];
+    const x = extrasAtuais(lista, "2026-11-16");
     expect(x.porMotorista.find((p) => p.motorista === "A").extraSemana).toBe(0);
-    expect(x.porMotorista.find((p) => p.motorista === "B").extraSemana).toBeCloseTo(3.5 * (230 / 60), 0);
+    expect(x.porMotorista.find((p) => p.motorista === "B").extraSemana).toBe(0);
+    const clt = extrasAtuais(lista, "2026-11-16", 8, { acordo: false });
+    expect(clt.porMotorista.find((p) => p.motorista === "B").extraSemana).toBeCloseTo(3.5 * (230 / 60), 0);
+  });
+  test("5x2 de 8h48 não tem hora extra pelo acordo", () => {
+    const x = extrasAtuais([e("C", { padrao: "5x2", folgas_semana: [6, 0], horarios: seg("06:00-10:00 11:00-15:48") })], "2026-11-16");
+    expect(x.porMotorista[0].extraSemana).toBe(0);
   });
 });

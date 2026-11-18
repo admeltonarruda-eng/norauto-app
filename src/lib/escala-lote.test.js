@@ -92,7 +92,7 @@ describe("pegas do dia na escala", () => {
     expect(q.turnos[0].linhas[0].horarios[1]).toEqual({ inicio: "16:00", fim: "18:00" });
   });
   test("pegas do dia com jornada longa geram alerta com a data", () => {
-    const longo = [{ data: "2026-11-06", tipo: "horario", horarios: [{ inicio: "04:00", fim: "09:00" }, { inicio: "10:00", fim: "16:00" }] }];
+    const longo = [{ data: "2026-11-06", tipo: "horario", horarios: [{ inicio: "04:00", fim: "09:00" }, { inicio: "10:00", fim: "17:30" }] }];
     const al = validar(e, gerarDias(e, "2026-11-01", "2026-11-30", longo));
     expect(al.some((a) => a.codigo === "jornada" && a.titulo.includes("06/11"))).toBe(true);
   });

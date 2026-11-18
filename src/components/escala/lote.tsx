@@ -138,8 +138,8 @@ export function EditarLoteDialog({ escalas, onClose, onDone }: { escalas: Escala
               <label className="grid gap-1 text-xs">Fim<Input type="date" value={vig.v.fim} onChange={(e) => setVig({ on: true, v: { ...vig.v, fim: e.target.value } })} /></label>
             </div>
           </Campo>
-          <Campo label="convenção coletiva" on={conv.on} setOn={(on) => setConv({ ...conv, on })}>
-            <label className="flex items-center gap-2 text-sm"><Switch checked={conv.v} onCheckedChange={(v) => setConv({ on: true, v })} />Regime autorizado na convenção/acordo coletivo</label>
+          <Campo label="outro acordo" on={conv.on} setOn={(on) => setConv({ ...conv, on })}>
+            <label className="flex items-center gap-2 text-sm"><Switch checked={conv.v} onCheckedChange={(v) => setConv({ on: true, v })} />Regime fora do acordo autorizado por outro instrumento</label>
           </Campo>
           <Campo label="situação (ativa/inativa)" on={ativo.on} setOn={(on) => setAtivo({ ...ativo, on })}>
             <label className="flex items-center gap-2 text-sm"><Switch checked={ativo.v} onCheckedChange={(v) => setAtivo({ on: true, v })} />{ativo.v ? "Ativas" : "Inativas"}</label>

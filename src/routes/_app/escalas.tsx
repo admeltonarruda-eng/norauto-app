@@ -9,6 +9,7 @@ const TABS: PageTab[] = [
   { to: "/escalas/diaria", label: "Escala do dia" },
   { to: "/escalas/mensal", label: "Quadro mensal" },
   { to: "/escalas/anual", label: "Visão anual" },
+  { to: "/escalas/acordo", label: "Acordo coletivo" },
   { to: "/escalas/montar", label: "Montar escala legal" },
   { to: "/escalas/simular", label: "Simular nova 5x2" },
   { to: "/escalas/dimensionar", label: "Dimensionar equipe" },
@@ -38,7 +39,7 @@ function Layout() {
         <CalendarClock className="h-6 w-6 text-primary" />
         <div>
           <h1 className="text-xl font-bold">Escalas de motoristas</h1>
-          <p className="text-sm text-muted-foreground">Escalas por contrato com folgas, horários e checagem da lei do motorista (CLT e CTB).</p>
+          <p className="text-sm text-muted-foreground">Escalas por contrato com folgas, horários e checagem do acordo coletivo e da lei do motorista (CLT e CTB).</p>
         </div>
       </div>
       <div className="print:hidden"><PageTabs tabs={TABS} /></div>

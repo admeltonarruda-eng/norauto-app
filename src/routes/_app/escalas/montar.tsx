@@ -94,8 +94,8 @@ function Page() {
           <div className="grid gap-1.5"><Label>Começa em</Label><Input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} /></div>
         </div>
         <div className="grid gap-1.5"><Label>Horários do motorista no dia</Label><HorariosEditor value={horarios} onChange={setHorarios} /></div>
-        <label className="flex items-start gap-2 text-sm"><Switch checked={convencao} onCheckedChange={setConvencao} /><span>A convenção coletiva autoriza 12x36 / intervalo fracionado</span></label>
-        <p className="text-xs text-muted-foreground">Turnos que somam mais de 10h ou deixam menos de 11h de descanso devem ser divididos em dois motoristas: cadastre cada turno separado.</p>
+        <label className="flex items-start gap-2 text-sm"><Switch checked={convencao} onCheckedChange={setConvencao} /><span>Regime fora do acordo coletivo autorizado por outro instrumento<br /><span className="text-xs text-muted-foreground">O acordo coletivo já autoriza 12x36, 1x1, 2x2, revezamentos e pegadas.</span></span></label>
+        <p className="text-xs text-muted-foreground">Turnos que somam mais de 12h de trabalho ou deixam menos de 11h seguidas de descanso devem ser divididos em dois motoristas: cadastre cada turno separado.</p>
       </Card>
 
       <div className="space-y-3">

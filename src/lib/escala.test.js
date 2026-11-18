@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import ExcelJS from "exceljs";
-import { gerarMes, gerarDias, reconhecerPadrao, resumir, statusPadrao, sugerirEscalas, validar, jornada, somarDias } from "./escala";
+import { gerarMes, gerarDias, reconhecerPadrao, resumir, statusPadrao, sugerirEscalas, validar, jornada, somarDias, situacaoAcordo, jornadaMaxNoCiclo, regimesParecidos } from "./escala";
 import { lerEscalas, casarContrato, statusDaCor, padraoDeclarado } from "./escala-import";
 import { abasDoExcel } from "./escala-excel";
 
@@ -30,16 +30,21 @@ describe("geração da escala", () => {
 });
 
 describe("checagem legal", () => {
-  test("15x15 sem convenção = mais de 6 dias seguidos (crítico)", () => {
-    expect(codigos(validar(esc({ padrao: "15x15" }), ano(esc({ padrao: "15x15" }))))).toContain("critico:dsr");
+  const clt = { acordo: false };
+  test("15x15 sem convenção nem acordo = mais de 6 dias seguidos (crítico)", () => {
+    expect(codigos(validar(esc({ padrao: "15x15" }), ano(esc({ padrao: "15x15" })), clt))).toContain("critico:dsr");
+  });
+  test("15x15 previsto no acordo coletivo vira atenção", () => {
+    const e = esc({ padrao: "15x15" });
+    expect(codigos(validar(e, ano(e)))).toContain("atencao:dsr");
   });
   test("15x15 com convenção vira atenção", () => {
     const e = esc({ padrao: "15x15", convencao_coletiva: true });
     expect(codigos(validar(e, ano(e)))).toContain("atencao:dsr");
   });
-  test("jornada de 11h trabalhadas é crítica", () => {
+  test("jornada de 11h trabalhadas é crítica pela CLT sem acordo", () => {
     const e = esc({ padrao: "5x2", horarios: [{ inicio: "06:00", fim: "11:00" }, { inicio: "12:00", fim: "18:00" }] });
-    expect(codigos(validar(e, ano(e)))).toContain("critico:jornada");
+    expect(codigos(validar(e, ano(e), clt))).toContain("critico:jornada");
   });
   test("8h sem intervalo: intervalo e direção contínua críticos", () => {
     const e = esc({ padrao: "5x2", horarios: [{ inicio: "07:00", fim: "15:00" }] });
@@ -59,18 +64,75 @@ describe("checagem legal", () => {
     const e = esc({ padrao: "5x1" });
     expect(codigos(validar(e, ano(e)))).not.toContain("atencao:domingo");
   });
-  test("descanso de 9h com intervalo longo = fracionamento (atenção)", () => {
+  test("descanso de 9h entre jornadas é crítico: 11h seguidas, sem fracionar (STF ADI 5322)", () => {
     const e = esc({ horarios: [{ inicio: "05:30", fim: "09:00" }, { inicio: "17:30", fim: "20:30" }] });
     const c = codigos(validar(e, ano(e)));
-    expect(c).toContain("atencao:interjornada");
-    expect(c).toContain("atencao:dupla_pegada");
+    expect(c).toContain("critico:interjornada");
+    expect(c).not.toContain("atencao:dupla_pegada");
+    expect(c).toContain("info:pegada_liberado");
+    expect(codigos(validar(e, ano(e), clt))).toContain("atencao:dupla_pegada");
   });
-  test("12x36 sem convenção pede acordo", () => {
+  test("12x36 sem convenção e sem acordo pede acordo", () => {
     const e = esc({ padrao: "12x36", horarios: [{ inicio: "06:00", fim: "12:00" }, { inicio: "13:00", fim: "18:00" }] });
-    expect(codigos(validar(e, ano(e)))).toContain("atencao:12x36");
+    expect(codigos(validar(e, ano(e), clt))).toContain("atencao:12x36");
+    expect(codigos(validar(e, ano(e)))).not.toContain("atencao:12x36");
   });
   test("jornada que passa da meia-noite", () => {
     expect(jornada([{ inicio: "22:00", fim: "02:00" }, { inicio: "03:00", fim: "06:00" }]).trabalhado).toBe(420);
+  });
+});
+
+describe("acordo coletivo (Cláusula 8ª)", () => {
+  const p = (a, b) => ({ inicio: a, fim: b });
+  const al = (o) => { const e = esc(o); return validar(e, ano(e)); };
+  const tem = (o, cod) => codigos(al(o)).includes(cod);
+  test("5x2 até 8h48 por dia atende; 9h passa do limite do 5x2", () => {
+    const ok = { padrao: "5x2", horarios: [p("06:00", "10:00"), p("11:00", "15:48")] };
+    expect(tem(ok, "atencao:jornada_regime")).toBe(false);
+    expect(tem(ok, "atencao:semana")).toBe(false);
+    expect(tem({ padrao: "5x2", horarios: [p("06:00", "10:00"), p("11:00", "16:00")] }, "atencao:jornada_regime")).toBe(true);
+  });
+  test("6x1 até 7h20 por dia atende; 7h40 passa do limite do 6x1", () => {
+    expect(tem({ horarios: [p("06:00", "10:00"), p("11:00", "14:20")] }, "atencao:jornada_regime")).toBe(false);
+    expect(tem({ horarios: [p("06:00", "10:00"), p("11:00", "14:40")] }, "atencao:jornada_regime")).toBe(true);
+  });
+  test("pegadas somando 12h atendem; 12h10 de efetivo trabalho é crítico", () => {
+    const doze = [p("05:00", "09:00"), p("11:00", "15:00"), p("17:00", "21:00")];
+    expect(tem({ padrao: "12x36", horarios: doze }, "critico:jornada")).toBe(false);
+    expect(tem({ padrao: "12x36", horarios: [...doze.slice(0, 2), p("17:00", "21:10")] }, "critico:jornada")).toBe(true);
+  });
+  test("jornada fracionada: intervalo de 1h30 entre pegadas fica abaixo das 2h do acordo", () => {
+    expect(tem({ padrao: "12x36", horarios: [p("05:00", "08:00"), p("09:30", "12:00"), p("16:00", "19:00")] }, "atencao:pegada_curta")).toBe(true);
+    expect(tem({ padrao: "12x36", horarios: [p("05:00", "08:00"), p("10:00", "12:00"), p("16:00", "19:00")] }, "atencao:pegada_curta")).toBe(false);
+  });
+  test("4x4 não está no acordo e a sugestão é 2x2", () => {
+    const a = al({ padrao: "4x4" }).find((x) => x.codigo === "regime_acordo");
+    expect(a.nivel).toBe("atencao");
+    expect(regimesParecidos("4x4")[0]).toBe("2x2");
+    expect(tem({ padrao: "4x4", convencao_coletiva: true }, "atencao:regime_acordo")).toBe(false);
+  });
+  test("10x4 com 12h por dia passa de 44h na média; o teto do ciclo é 8h48", () => {
+    expect(tem({ padrao: "10x4", horarios: [p("05:00", "11:00"), p("12:00", "18:00")] }, "atencao:media_ciclo")).toBe(true);
+    expect(jornadaMaxNoCiclo("10x4")).toBe(528);
+    expect(tem({ padrao: "1x1", horarios: [p("05:00", "11:00"), p("12:00", "18:00")] }, "atencao:media_ciclo")).toBe(false);
+  });
+  test("descanso curto entre jornadas sugere o novo horário de entrada", () => {
+    const a = al({ padrao: "4x4", horarios: [p("05:10", "07:40"), p("18:20", "20:45")] }).find((x) => x.codigo === "interjornada");
+    expect(a.nivel).toBe("critico");
+    expect(a.sugestao).toContain("07:45");
+    expect(a.sugestao).toContain("18:10");
+  });
+  test("situação: crítico = não atende; sem horário; só atenção; sem pontos = atende", () => {
+    expect(situacaoAcordo(al({ horarios: [p("05:30", "09:00"), p("17:30", "20:30")] }))).toBe("nao_atende");
+    expect(situacaoAcordo(al({ padrao: "5x2" }))).toBe("sem_horario");
+    expect(situacaoAcordo(al({ padrao: "sob_demanda" }))).toBe("sem_horario");
+    expect(situacaoAcordo(al({ padrao: "5x2", horarios: [p("06:00", "10:00"), p("11:00", "16:00")] }))).toBe("atencao");
+    expect(situacaoAcordo(al({ padrao: "5x2", folgas_semana: [6, 0], horarios: [p("07:00", "11:00"), p("12:00", "16:00")] }))).toBe("atende");
+  });
+  test("operação todos os dias: 2x2 do acordo aparece e vem antes dos regimes fora do acordo", () => {
+    const ops = sugerirEscalas({ dias: "todos", postos: 1, convencao: false, inicio: "2026-11-02", horarios: [p("06:00", "10:00"), p("11:00", "15:00")] });
+    expect(ops.some((o) => o.padrao === "2x2")).toBe(true);
+    expect(ops.findIndex((o) => o.padrao === "12x36")).toBeLessThan(ops.findIndex((o) => o.padrao === "5x1"));
   });
 });
 

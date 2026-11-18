@@ -6,8 +6,10 @@
  *   da data-base), por horas (12x36, 24x48) e "sob demanda".
  * - Geração do dia a dia (mês/ano) com ajustes manuais por data.
  * - Checagem legal: CLT (Lei 13.103/2015 — motorista profissional), CTB
- *   art. 67-C e TST OJ 410. São referências; a convenção coletiva da
- *   categoria pode autorizar regimes especiais (marcar na escala).
+ *   art. 67-C, TST OJ 410 e STF ADI 5322, junto com o Acordo Coletivo de
+ *   Trabalho (Cláusula 8ª — regimes, pegadas, domingos), vigente para todas
+ *   as escalas; a marcação na escala = regime fora do acordo autorizado por
+ *   outro instrumento.
  * - Reconhecimento do padrão a partir de uma grade trabalho/folga.
  * - Sugestão de escala legal para cobrir um posto.
  */
@@ -237,24 +239,123 @@ export function resumir(dias: Dia[], horarios: Segmento[]): Resumo {
   return r;
 }
 
+// ---------- acordo coletivo ----------
+/**
+ * Acordo Coletivo de Trabalho (Cláusula 8ª — jornada de trabalho):
+ * - até 44h semanais e 220h mensais, ressalvados os regimes de escala, compensação e jornada fracionada;
+ * - §1º escalas: 5x2 até 8h48/dia; 6x1 até 7h20/dia; 12x36; 1x1 e 2x2 até 12h/dia; 2x1, 3x1, 7x7, 10x4 e 15x15
+ *   organizadas pelo ciclo — sempre com os intervalos intra e interjornada;
+ * - §2º jornada fracionada ("pegadas"): quantas pegadas forem precisas, até 12h de efetivo trabalho no dia, no
+ *   mínimo 2h entre uma pegada e outra, sem máximo, com o motorista totalmente liberado nesse tempo (aí o intervalo
+ *   não conta na jornada); jornadas de 12h compensadas nas folgas do regime;
+ * - §3º trabalho aos domingos e feriados autorizado.
+ */
+export interface RegimeAcordo { padrao: string; jornadaMax: number; descricao: string }
+export const ACORDO = {
+  nome: "Acordo Coletivo de Trabalho",
+  clausula: "Acordo Coletivo · Cláusula 8ª",
+  semanaMax: 44 * 60,
+  mesMax: 220 * 60,
+  efetivoMax: 12 * 60,
+  pegadaMin: 120,
+  regimes: [
+    { padrao: "5x2", jornadaMax: 528, descricao: "até 8h48 por dia" },
+    { padrao: "6x1", jornadaMax: 440, descricao: "até 7h20 por dia" },
+    { padrao: "12x36", jornadaMax: 720, descricao: "12h de trabalho por 36h de descanso" },
+    { padrao: "1x1", jornadaMax: 720, descricao: "até 12h por dia" },
+    { padrao: "2x2", jornadaMax: 720, descricao: "até 12h por dia" },
+    { padrao: "2x1", jornadaMax: 720, descricao: "pelo ciclo, até 12h efetivas" },
+    { padrao: "3x1", jornadaMax: 720, descricao: "pelo ciclo, até 12h efetivas" },
+    { padrao: "7x7", jornadaMax: 720, descricao: "pelo ciclo, até 12h efetivas" },
+    { padrao: "10x4", jornadaMax: 720, descricao: "pelo ciclo, até 12h efetivas" },
+    { padrao: "15x15", jornadaMax: 720, descricao: "pelo ciclo, até 12h efetivas" },
+  ] as RegimeAcordo[],
+};
+/** O acordo vale para todas as escalas (a marcação da escala = regime fora do acordo autorizado por outro instrumento). */
+export const ACORDO_VIGENTE = true;
+export interface OpcoesChecagem { acordo?: boolean }
+
+const normPadrao = (p: string) => {
+  const s = (p || "").trim().toLowerCase().replace(/\s/g, "");
+  return s === "adm" ? "5x2" : s;
+};
+export const regimeAcordo = (padrao: string) => ACORDO.regimes.find((r) => r.padrao === normPadrao(padrao)) ?? null;
+
+const proporcao = (padrao: string) => {
+  const r = regraDoPadrao(padrao);
+  if (r.tipo === "demanda") return null;
+  return { trabalho: r.trabalho / (r.trabalho + (r.tipo === "semanal" ? 7 - r.trabalho : r.folga)), ciclo: r.tipo === "semanal" ? 7 : r.trabalho + r.folga };
+};
+/** Regimes do acordo mais parecidos (mesma proporção de trabalho e folga, ciclo de tamanho próximo). */
+export function regimesParecidos(padrao: string, n = 2): string[] {
+  const p = proporcao(padrao);
+  if (!p) return [];
+  return ACORDO.regimes
+    .filter((r) => r.padrao !== normPadrao(padrao))
+    .map((r) => ({ r, q: proporcao(r.padrao)! }))
+    .sort((a, b) => Math.abs(a.q.trabalho - p.trabalho) - Math.abs(b.q.trabalho - p.trabalho) || Math.abs(a.q.ciclo - p.ciclo) - Math.abs(b.q.ciclo - p.ciclo))
+    .slice(0, n)
+    .map((x) => x.r.padrao);
+}
+/** Média semanal (min) de um ciclo com a jornada dada; null se não é ciclo. */
+export function mediaSemanalCiclo(padrao: string, trabalhadoMin: number): number | null {
+  const r = regraDoPadrao(padrao);
+  if (r.tipo !== "ciclo") return null;
+  return (trabalhadoMin * r.trabalho * 7) / (r.trabalho + r.folga);
+}
+/** Maior jornada diária que fecha 44h na média do ciclo (min). */
+export function jornadaMaxNoCiclo(padrao: string): number | null {
+  const r = regraDoPadrao(padrao);
+  if (r.tipo !== "ciclo") return null;
+  return Math.min(ACORDO.efetivoMax, Math.floor((ACORDO.semanaMax * (r.trabalho + r.folga)) / (7 * r.trabalho)));
+}
+
 // ---------- checagem legal ----------
 export type Nivel = "critico" | "atencao" | "info";
-export interface Alerta { codigo: string; nivel: Nivel; titulo: string; detalhe: string; base: string }
+/** `sugestao` = como adequar a escala. */
+export interface Alerta { codigo: string; nivel: Nivel; titulo: string; detalhe: string; base: string; sugestao?: string }
 
 const fmtData = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const ou = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} ou ${l[l.length - 1]}` : l[0] ?? "");
+
+/** Situação da escala frente ao acordo e à lei. */
+export type SituacaoAcordo = "atende" | "atencao" | "nao_atende" | "sem_horario";
+export function situacaoAcordo(alertas: Alerta[]): SituacaoAcordo {
+  if (alertas.some((a) => a.nivel === "critico")) return "nao_atende";
+  if (alertas.some((a) => a.codigo === "sem_horario" || a.codigo === "demanda")) return "sem_horario";
+  if (alertas.some((a) => a.nivel === "atencao")) return "atencao";
+  return "atende";
+}
+
+interface Contexto { r: Regra; padrao: string; conv: boolean; acordo: boolean; reg: RegimeAcordo | null; temSeguidos: boolean; sufixo: string }
 
 /**
  * Checa a escala num período (passe alguns dias antes do mês para a contagem
- * de dias seguidos e ≥ 49 dias para a regra do domingo).
+ * de dias seguidos e ≥ 49 dias para a regra do domingo). Com o acordo coletivo
+ * vigente, os limites do acordo valem junto com a CLT e o CTB.
  */
-export function validar(esc: EscalaBase, dias: Dia[]): Alerta[] {
+export function validar(esc: EscalaBase, dias: Dia[], opts: OpcoesChecagem = {}): Alerta[] {
   const out: Alerta[] = [];
   const r = regraDoPadrao(esc.padrao);
-  const conv = !!esc.convencao_coletiva;
+  const acordo = opts.acordo ?? ACORDO_VIGENTE;
+  const reg = acordo ? regimeAcordo(esc.padrao) : null;
+  const outro = !!esc.convencao_coletiva;
+  const conv = outro || !!reg;
   const j = jornada(esc.horarios);
+  const nomePadrao = normPadrao(esc.padrao).toUpperCase();
 
   if (r.tipo === "demanda") {
     out.push({ codigo: "demanda", nivel: "info", titulo: "Escala sob demanda", detalhe: "Lance cada dia trabalhado como ajuste para a checagem valer.", base: "—" });
+  } else if (acordo && !reg) {
+    const parecidos = regimesParecidos(esc.padrao);
+    out.push(outro
+      ? { codigo: "regime_acordo", nivel: "info", titulo: `Regime ${nomePadrao} fora do acordo, marcado como autorizado por outro instrumento`, detalhe: "Guarde no SGG o acordo ou convenção específico que autoriza esse regime.", base: ACORDO.clausula + " §1º" }
+      : {
+        codigo: "regime_acordo", nivel: "atencao", titulo: `Regime ${nomePadrao} não previsto no acordo coletivo`,
+        detalhe: `O acordo prevê ${ou(ACORDO.regimes.map((x) => x.padrao))}.`,
+        base: ACORDO.clausula + " §1º",
+        sugestao: `Trocar para ${ou(parecidos)} (proporção de trabalho e folga parecida) ou formalizar um acordo específico e marcar na escala.`,
+      });
   }
 
   // Dias seguidos sem folga
@@ -273,14 +374,20 @@ export function validar(esc: EscalaBase, dias: Dia[]): Alerta[] {
   if (corrida > 6) corridas.push({ de: inicioCorrida, n: corrida });
   if (corridas.length) {
     const maior = corridas.reduce((a, b) => (b.n > a.n ? b : a));
+    const doCiclo = !!reg && r.tipo === "ciclo" && r.trabalho > 6 && maior.n <= r.trabalho;
     out.push({
       codigo: "dsr",
-      nivel: conv ? "atencao" : "critico",
+      nivel: doCiclo || outro ? "atencao" : "critico",
       titulo: `${maior.n} dias seguidos sem folga`,
-      detalhe: conv
-        ? `A partir de ${fmtData(maior.de)}. Permitido só se a convenção coletiva prevê o revezamento (com folgas compensatórias equivalentes).`
-        : `A partir de ${fmtData(maior.de)}. O descanso semanal deve vir até o 7º dia; acima disso a folga é paga em dobro.`,
-      base: "CLT art. 67 · TST OJ 410",
+      detalhe: doCiclo
+        ? `A partir de ${fmtData(maior.de)}. Revezamento ${nomePadrao} previsto no acordo, com as folgas do ciclo. Ainda há risco de cobrança da folga em dobro (TST OJ 410); a negociação coletiva tende a prevalecer (STF Tema 1046).`
+        : outro
+          ? `A partir de ${fmtData(maior.de)}. Permitido só se o instrumento coletivo prevê o revezamento (com folgas compensatórias equivalentes).`
+          : `A partir de ${fmtData(maior.de)}. O descanso semanal deve vir até o 7º dia; acima disso a folga é paga em dobro.`,
+      base: doCiclo ? `${ACORDO.clausula} §1º · CLT art. 67 · TST OJ 410` : "CLT art. 67 · TST OJ 410",
+      sugestao: doCiclo
+        ? "Manter as folgas do ciclo sempre completas, sem chamar o motorista na folga. Para zerar o risco, usar 5x2, 6x1 ou 12x36."
+        : "Dar a folga até o 7º dia de trabalho: tirar o trabalho extra lançado na folga ou usar 6x1, 5x2 ou 12x36.",
     });
   }
 
@@ -294,16 +401,17 @@ export function validar(esc: EscalaBase, dias: Dia[]): Alerta[] {
           codigo: "domingo",
           nivel: "atencao",
           titulo: "7 domingos seguidos sem folga",
-          detalhe: `De ${fmtData(janela[0].data)} a ${fmtData(janela[6].data)}. A folga deve coincidir com o domingo pelo menos uma vez a cada 7 semanas.`,
-          base: "Lei 605/1949 art. 1º · Portaria MTPS 417/1966",
+          detalhe: `De ${fmtData(janela[0].data)} a ${fmtData(janela[6].data)}. ${acordo ? "O acordo autoriza trabalhar aos domingos e feriados (Cl. 8ª §3º), mas o" : "O"} descanso semanal deve coincidir com o domingo pelo menos uma vez a cada 7 semanas.`,
+          base: `${acordo ? `${ACORDO.clausula} §3º · ` : ""}Lei 605/1949 art. 1º · Portaria MTPS 417/1966`,
+          sugestao: "Girar a folga semanal para cair num domingo a cada 7 semanas (troque a folga do dia por domingo no Quadro mensal).",
         });
         break;
       }
     }
   }
 
-  if (r.tipo === "ciclo" && r.horas && !conv) {
-    out.push({ codigo: "12x36", nivel: "atencao", titulo: `Regime ${esc.padrao} sem convenção marcada`, detalhe: "O 12x36 exige acordo individual escrito, acordo ou convenção coletiva.", base: "CLT art. 59-A" });
+  if (!acordo && r.tipo === "ciclo" && r.horas && !conv) {
+    out.push({ codigo: "12x36", nivel: "atencao", titulo: `Regime ${esc.padrao} sem convenção marcada`, detalhe: "O 12x36 exige acordo individual escrito, acordo ou convenção coletiva.", base: "CLT art. 59-A", sugestao: "Marcar a convenção na escala e guardar o documento no SGG." });
   }
 
   const temSeguidos = dias.some((d, i) => i > 0 && d.status && TRABALHA.includes(d.status) && dias[i - 1].status && TRABALHA.includes(dias[i - 1].status as Status));
@@ -314,16 +422,17 @@ export function validar(esc: EscalaBase, dias: Dia[]): Alerta[] {
   }
 
   if (!j && !proprias.size) {
-    if (r.tipo !== "demanda") out.push({ codigo: "sem_horario", nivel: "info", titulo: "Sem horário cadastrado", detalhe: "Cadastre as pegas (entrada e saída) para checar jornada, intervalos e descanso entre jornadas.", base: "—" });
+    if (r.tipo !== "demanda") out.push({ codigo: "sem_horario", nivel: "info", titulo: "Sem horário cadastrado", detalhe: "Sem as pegas não dá para conferir jornada, intervalos e descanso entre jornadas.", base: "—", sugestao: "Cadastrar as pegas (entrada e saída) do motorista." });
     return out;
   }
-  if (j) out.push(...alertasDaJornada(esc.horarios, j, r, conv, temSeguidos, ""));
+  const ctx: Contexto = { r, padrao: nomePadrao, conv, acordo, reg, temSeguidos, sufixo: "" };
+  if (j) out.push(...alertasDaJornada(esc.horarios, j, ctx));
   // Dias com pegas próprias: mesma checagem, marcando a data.
   const vistos = new Set(out.map((a) => a.codigo));
   for (const { data, h } of proprias.values()) {
     const jd = jornada(h);
     if (!jd) continue;
-    for (const a of alertasDaJornada(h, jd, r, conv, temSeguidos, ` em ${fmtData(data)}`)) {
+    for (const a of alertasDaJornada(h, jd, { ...ctx, sufixo: ` em ${fmtData(data)}` })) {
       if (a.codigo === "extra_dia" || vistos.has(a.codigo)) continue;
       vistos.add(a.codigo);
       out.push(a);
@@ -332,21 +441,37 @@ export function validar(esc: EscalaBase, dias: Dia[]): Alerta[] {
 
   // Descanso entre dias com pegas diferentes (saída de um dia → entrada do seguinte)
   if (proprias.size) {
-    let pior: { data: string; descanso: number } | null = null;
+    let pior: { data: string; descanso: number; fim: number; inicio: number } | null = null;
     for (let i = 1; i < dias.length; i++) {
       const a = dias[i - 1], d = dias[i];
       if (!a.status || !d.status || !TRABALHA.includes(a.status) || !TRABALHA.includes(d.status) || (!a.horarios && !d.horarios)) continue;
       const ja = jornada(pegasDoDia(a, esc.horarios)), jb = jornada(pegasDoDia(d, esc.horarios));
       if (!ja || !jb) continue;
       const descanso = 1440 + (jb.inicio % 1440) - ja.fim;
-      if (descanso < 660 && (!pior || descanso < pior.descanso)) pior = { data: d.data, descanso };
+      if (descanso < 660 && (!pior || descanso < pior.descanso)) pior = { data: d.data, descanso, fim: ja.fim, inicio: jb.inicio };
     }
     if (pior && !vistos.has("interjornada")) out.push({
-      codigo: "interjornada", nivel: pior.descanso >= 480 ? "atencao" : "critico",
+      codigo: "interjornada", nivel: "critico",
       titulo: `Descanso entre jornadas de ${hhmm(Math.max(pior.descanso, 0))} antes de ${fmtData(pior.data)}`,
-      detalhe: "A saída da última pega de um dia e a entrada da primeira pega do dia seguinte precisam deixar 11h de descanso (fracionável no mínimo em 8h seguidas).",
-      base: "CLT art. 235-C §3º · art. 66",
+      detalhe: "Da saída da última pega de um dia até a entrada da primeira pega do dia seguinte precisam ser 11h seguidas (o fracionamento foi derrubado pelo STF).",
+      base: "CLT art. 66 e 235-C §3º · STF ADI 5322",
+      sugestao: `Começar a primeira pega do dia ${fmtData(pior.data)} a partir de ${hhmm((pior.fim + 660) % 1440)} ou terminar a do dia anterior até ${hhmm(((pior.inicio % 1440) - 660 + 1440) % 1440)}.`,
     });
+  }
+
+  // Média semanal do ciclo (acordo: 44h na média do regime)
+  if (acordo && reg && j && r.tipo === "ciclo") {
+    const media = mediaSemanalCiclo(esc.padrao, j.trabalhado)!;
+    if (media > ACORDO.semanaMax + 0.5) {
+      const max = jornadaMaxNoCiclo(esc.padrao)!;
+      const alternativas = ACORDO.regimes.filter((x) => x.padrao !== reg.padrao && (mediaSemanalCiclo(x.padrao, j.trabalhado) ?? Infinity) <= ACORDO.semanaMax + 0.5).map((x) => x.padrao).slice(0, 3);
+      out.push({
+        codigo: "media_ciclo", nivel: "atencao", titulo: `Média de ${hhmm(media)} por semana no ${nomePadrao}`,
+        detalhe: `Com ${hhmm(j.trabalhado)} por dia o ciclo passa das 44h semanais na média; o excedente é hora extra.`,
+        base: ACORDO.clausula + " caput e §1º",
+        sugestao: `Jornada de até ${hhmm(max)} por dia fecha 44h na média${alternativas.length ? `; ou manter ${hhmm(j.trabalhado)} num ciclo com mais folga (${ou(alternativas)})` : ""}.`,
+      });
+    }
   }
 
   // Horas na semana (segunda a domingo completas), somando as pegas de cada dia
@@ -356,55 +481,106 @@ export function validar(esc: EscalaBase, dias: Dia[]): Alerta[] {
     return jd ? jd.trabalhado : 0;
   };
   let maiorSemana = 0;
+  let diasNaSemana = 5;
   for (let i = 0; i < dias.length; i++) {
     if (diaSemana(dias[i].data) !== 1 || i + 7 > dias.length) continue;
-    maiorSemana = Math.max(maiorSemana, dias.slice(i, i + 7).reduce((t, d) => t + minDia(d), 0));
+    const semana = dias.slice(i, i + 7);
+    const t = semana.reduce((s, d) => s + minDia(d), 0);
+    if (t > maiorSemana) { maiorSemana = t; diasNaSemana = semana.filter((d) => minDia(d) > 0).length || 1; }
   }
   if (maiorSemana > 44 * 60 && !(r.tipo === "ciclo" && (r.horas || conv))) {
-    out.push({ codigo: "semana", nivel: "atencao", titulo: `${hhmm(maiorSemana)} numa semana`, detalhe: "Acima de 44h semanais: horas extras a pagar ou compensar em banco de horas.", base: "CF art. 7º XIII · CLT art. 59" });
+    const porDia = Math.ceil((maiorSemana - 44 * 60) / diasNaSemana);
+    out.push({
+      codigo: "semana", nivel: "atencao", titulo: `${hhmm(maiorSemana)} numa semana`,
+      detalhe: "Acima de 44h semanais: horas extras a pagar ou compensar em banco de horas.",
+      base: acordo ? `${ACORDO.clausula} caput · CF art. 7º XIII` : "CF art. 7º XIII · CLT art. 59",
+      sugestao: `Tirar ${hhmm(porDia)} por dia trabalhado ou trocar um dia por folga${acordo ? " (no acordo: 5x2 até 8h48 ou 6x1 até 7h20 fecham 44h)" : ""}.`,
+    });
   }
   return out;
 }
 
-/** Checagens de um conjunto de pegas no dia (jornada, intervalos, direção contínua, descanso). */
-function alertasDaJornada(h: Segmento[], j: Jornada, r: Regra, conv: boolean, temSeguidos: boolean, sufixo: string): Alerta[] {
+/** Checagens de um conjunto de pegas no dia (jornada, intervalos, pegadas, direção contínua, descanso). */
+function alertasDaJornada(h: Segmento[], j: Jornada, c: Contexto): Alerta[] {
+  const { r, conv, acordo, reg, temSeguidos, sufixo } = c;
   const out: Alerta[] = [];
   const problemas = conferirPegas(h);
-  if (problemas.length) out.push({ codigo: "pegas", nivel: "critico", titulo: `Pegas com erro${sufixo}`, detalhe: problemas.join(" "), base: "—" });
-  const limite = (r.tipo === "ciclo" && r.horas) || conv ? 12 * 60 : 10 * 60;
-  if (j.trabalhado > limite) {
-    out.push({ codigo: "jornada", nivel: "critico", titulo: `Jornada de ${hhmm(j.trabalhado)}${sufixo}`, detalhe: `Acima do limite de ${limite / 60}h por dia${limite === 600 ? " (8h + até 2h extras)" : ""}.`, base: "CLT art. 235-C" });
-  } else if (j.trabalhado > 8 * 60 && !(r.tipo === "ciclo" && r.horas)) {
-    out.push({ codigo: "extra_dia", nivel: "info", titulo: `${hhmm(j.trabalhado - 480)} de hora extra por dia${sufixo}`, detalhe: "Jornada normal de 8h; o excedente deve ser pago ou compensado.", base: "CLT art. 235-C" });
+  if (problemas.length) out.push({ codigo: "pegas", nivel: "critico", titulo: `Pegas com erro${sufixo}`, detalhe: problemas.join(" "), base: "—", sugestao: "Corrigir entrada e saída das pegas." });
+
+  if (acordo) {
+    if (j.trabalhado > ACORDO.efetivoMax) {
+      out.push({
+        codigo: "jornada", nivel: "critico", titulo: `Jornada de ${hhmm(j.trabalhado)}${sufixo}`,
+        detalhe: "Acima de 12h de efetivo trabalho no dia (soma das pegas), limite do acordo.",
+        base: `${ACORDO.clausula} §2º · CLT art. 235-C`,
+        sugestao: `Tirar ${hhmm(j.trabalhado - ACORDO.efetivoMax)} das pegas ou dividir o dia entre dois motoristas (rendição).`,
+      });
+    } else if (reg && j.trabalhado > reg.jornadaMax) {
+      const dozeHoras = ["5x2", "6x1"].includes(reg.padrao) && j.trabalhado <= ACORDO.efetivoMax;
+      out.push({
+        codigo: "jornada_regime", nivel: "atencao", titulo: `Jornada de ${hhmm(j.trabalhado)} acima de ${hhmm(reg.jornadaMax)} do ${reg.padrao}${sufixo}`,
+        detalhe: `O acordo fixa ${reg.descricao} no ${reg.padrao}; o que passar é hora extra (pagar ou compensar).`,
+        base: ACORDO.clausula + " §1º",
+        sugestao: `Reduzir ${hhmm(j.trabalhado - reg.jornadaMax)} nas pegas${dozeHoras ? "; se o posto precisa dessa jornada todo dia, usar 12x36, 1x1 ou 2x2 (até 12h)" : ""}.`,
+      });
+    } else if (!reg && j.trabalhado > 8 * 60 && !(r.tipo === "ciclo" && r.horas)) {
+      out.push({ codigo: "extra_dia", nivel: "info", titulo: `${hhmm(j.trabalhado - 480)} de hora extra por dia${sufixo}`, detalhe: "Jornada normal de 8h fora dos regimes do acordo; o excedente deve ser pago ou compensado.", base: "CLT art. 235-C" });
+    }
+  } else {
+    const limite = (r.tipo === "ciclo" && r.horas) || conv ? 12 * 60 : 10 * 60;
+    if (j.trabalhado > limite) {
+      out.push({ codigo: "jornada", nivel: "critico", titulo: `Jornada de ${hhmm(j.trabalhado)}${sufixo}`, detalhe: `Acima do limite de ${limite / 60}h por dia${limite === 600 ? " (8h + até 2h extras)" : ""}.`, base: "CLT art. 235-C", sugestao: `Tirar ${hhmm(j.trabalhado - limite)} das pegas ou dividir o dia entre dois motoristas.` });
+    } else if (j.trabalhado > 8 * 60 && !(r.tipo === "ciclo" && r.horas)) {
+      out.push({ codigo: "extra_dia", nivel: "info", titulo: `${hhmm(j.trabalhado - 480)} de hora extra por dia${sufixo}`, detalhe: "Jornada normal de 8h; o excedente deve ser pago ou compensado.", base: "CLT art. 235-C" });
+    }
   }
+
   if (j.trabalhado > 360) {
     const soma = j.intervalos.reduce((a, b) => a + b, 0);
     if (j.maiorIntervalo < 60 && !(conv && soma >= 60)) {
-      out.push({ codigo: "intrajornada", nivel: "critico", titulo: `Intervalo de refeição menor que 1h${sufixo}`, detalhe: "Jornada acima de 6h exige no mínimo 1h de intervalo entre pegas (fracionável só por convenção no transporte coletivo).", base: "CLT art. 71 e §5º" });
+      out.push({ codigo: "intrajornada", nivel: "critico", titulo: `Intervalo de refeição menor que 1h${sufixo}`, detalhe: "Jornada acima de 6h exige no mínimo 1h de intervalo entre pegas (fracionável só por convenção no transporte coletivo).", base: "CLT art. 71 e §5º", sugestao: "Abrir pelo menos 1h entre duas pegas (ex.: separar a pega mais longa em duas com 1h de refeição)." });
     }
   } else if (j.trabalhado > 240 && j.maiorIntervalo < 15) {
-    out.push({ codigo: "intrajornada", nivel: "atencao", titulo: `Sem pausa de 15 min${sufixo}`, detalhe: "Jornada entre 4h e 6h exige 15 min de intervalo.", base: "CLT art. 71 §1º" });
+    out.push({ codigo: "intrajornada", nivel: "atencao", titulo: `Sem pausa de 15 min${sufixo}`, detalhe: "Jornada entre 4h e 6h exige 15 min de intervalo.", base: "CLT art. 71 §1º", sugestao: "Incluir uma pausa de 15 min entre as pegas." });
   }
-  if (j.maiorIntervalo > 120 && !conv) {
-    out.push({ codigo: "dupla_pegada", nivel: "atencao", titulo: `Intervalo de ${hhmm(j.maiorIntervalo)} entre pegas${sufixo}`, detalhe: "Intervalo acima de 2h só com acordo escrito ou convenção coletiva.", base: "CLT art. 71" });
+
+  const fracionada = j.intervalos.some((iv) => iv >= ACORDO.pegadaMin);
+  if (acordo && fracionada) {
+    const curtos = j.intervalos.map((iv, k) => ({ iv, k })).filter((x) => x.iv < ACORDO.pegadaMin);
+    if (curtos.length) {
+      const pior = curtos.reduce((a, b) => (b.iv < a.iv ? b : a));
+      out.push({
+        codigo: "pegada_curta", nivel: "atencao", titulo: `Intervalo de ${hhmm(pior.iv)} entre a ${pior.k + 1}ª e a ${pior.k + 2}ª pega${sufixo}`,
+        detalhe: "Na jornada fracionada o acordo exige no mínimo 2h entre uma pegada e outra; um intervalo menor pode ser cobrado como tempo à disposição.",
+        base: ACORDO.clausula + " §2º",
+        sugestao: `Afastar a ${pior.k + 2}ª pega para 2h depois da saída da anterior ou juntar as duas numa pega só (sem passar de 5h30 de direção contínua).`,
+      });
+    }
+    out.push({
+      codigo: "pegada_liberado", nivel: "info", titulo: `Jornada fracionada em ${h.length} pegadas${sufixo}`,
+      detalhe: `Permitida pelo acordo. O intervalo de ${hhmm(j.maiorIntervalo)} só fica fora da jornada se o motorista ficar totalmente liberado: sem ficar na empresa ou em local indicado, sem tarefas, chamados ou prontidão.`,
+      base: ACORDO.clausula + " §2º",
+      sugestao: "Não acionar o motorista entre as pegadas e registrar que ele fica livre nesse período.",
+    });
+  } else if (j.maiorIntervalo > 120 && !conv) {
+    out.push({ codigo: "dupla_pegada", nivel: "atencao", titulo: `Intervalo de ${hhmm(j.maiorIntervalo)} entre pegas${sufixo}`, detalhe: "Intervalo acima de 2h só com acordo escrito ou convenção coletiva.", base: "CLT art. 71", sugestao: "Marcar a convenção que autoriza a jornada fracionada ou reduzir o intervalo para até 2h." });
   }
+
   const descanso = 1440 - j.amplitude;
   if (temSeguidos && descanso < 660) {
-    const fracionavel = descanso >= 480 && descanso + j.maiorIntervalo >= 660;
     out.push({
       codigo: "interjornada",
-      nivel: fracionavel ? "atencao" : "critico",
+      nivel: "critico",
       titulo: `Descanso entre jornadas de ${hhmm(Math.max(descanso, 0))}${sufixo}`,
-      detalhe: fracionavel
-        ? "Menos de 11h seguidas. O fracionamento é permitido ao motorista (mín. 8h seguidas + restante nas 16h seguintes); confira a convenção."
-        : `A jornada vai das ${hhmm(j.inicio % 1440)} às ${hhmm(j.fim % 1440)} e não sobram 11h de descanso. Divida em dois turnos.`,
-      base: "CLT art. 235-C §3º · art. 66",
+      detalhe: `A primeira pega começa às ${hhmm(j.inicio % 1440)} e a última termina às ${hhmm(j.fim % 1440)}: sobram ${hhmm(Math.max(descanso, 0))} até o dia seguinte. São 11h seguidas; o STF derrubou o fracionamento desse descanso${acordo ? " e o acordo manda observar o intervalo interjornada" : ""}.`,
+      base: "CLT art. 66 e 235-C §3º · STF ADI 5322",
+      sugestao: `Para 11h seguidas: começar a 1ª pega a partir de ${hhmm((j.fim + 660) % 1440)} ou terminar a última até ${hhmm(((j.inicio % 1440) - 660 + 1440) % 1440)}. Se o horário do cliente não muda, dividir entre dois motoristas (um faz as pegas da manhã, outro as da tarde/noite).`,
     });
   }
   if (j.maiorSegmento > 330) {
-    out.push({ codigo: "direcao", nivel: "critico", titulo: `Pega contínua de ${hhmm(j.maiorSegmento)}${sufixo}`, detalhe: "É proibido dirigir coletivo de passageiros por mais de 5h30 sem parar.", base: "CTB art. 67-C" });
+    out.push({ codigo: "direcao", nivel: "critico", titulo: `Pega contínua de ${hhmm(j.maiorSegmento)}${sufixo}`, detalhe: "É proibido dirigir coletivo de passageiros por mais de 5h30 sem parar.", base: "CTB art. 67-C", sugestao: "Dividir a pega com uma parada de pelo menos 30 min antes de completar 5h30 ao volante." });
   } else if (j.maiorSegmento > 240) {
-    out.push({ codigo: "direcao", nivel: "atencao", titulo: `Pega contínua de ${hhmm(j.maiorSegmento)}${sufixo}`, detalhe: "No transporte rodoviário de passageiros, 30 min de descanso a cada 4h de direção.", base: "CTB art. 67-C §1º-A" });
+    out.push({ codigo: "direcao", nivel: "atencao", titulo: `Pega contínua de ${hhmm(j.maiorSegmento)}${sufixo}`, detalhe: "No transporte rodoviário de passageiros, 30 min de descanso a cada 4h de direção.", base: "CTB art. 67-C §1º-A", sugestao: "Prever 30 min de parada dentro da pega (pode ser fracionada)." });
   }
   return out;
 }
@@ -509,7 +685,7 @@ function montarOpcao(p: PedidoSugestao, padrao: string, titulo: string, nota: st
   const r = regraDoPadrao(padrao);
   if (r.tipo === "demanda") return null;
   const j = jornada(p.horarios);
-  if (r.tipo === "ciclo" && r.horas && j && j.trabalhado > 720) return null;
+  if (r.tipo === "ciclo" && (r.horas || regimeAcordo(padrao)?.jornadaMax === 720) && j && j.trabalhado > 720) return null;
   const fim = somarDias(p.inicio, 83);
   const montar = (n: number): EscalaBase[] =>
     Array.from({ length: n }, (_, i) => {
@@ -560,11 +736,14 @@ export function sugerirEscalas(p: PedidoSugestao): Opcao[] {
   if (p.dias === "seg_sex") ops.push(montarOpcao(p, "5x2", "5x2 — segunda a sexta", "Folga fixa no sábado e domingo."));
   if (p.dias === "seg_sab") ops.push(montarOpcao(p, "6x1", "6x1 — folga no domingo", "Folga fixa no domingo; jornada ideal até 7h20 para fechar 44h."));
   if (p.dias === "todos") {
-    ops.push(montarOpcao(p, "5x1", "5x1 — folga que gira", "A folga anda um dia por semana e cai no domingo a cada 6 semanas."));
-    ops.push(montarOpcao(p, "6x2", "6x2 — duas folgas", "Mais folga, menos horas extras; precisa de mais motoristas."));
-    ops.push(montarOpcao(p, "12x36", "12x36 — dia sim, dia não", "Só com acordo ou convenção coletiva; jornada até 12h."));
+    ops.push(montarOpcao(p, "5x1", "5x1 — folga que gira", "A folga anda um dia por semana e cai no domingo a cada 6 semanas. Fora do acordo coletivo."));
+    ops.push(montarOpcao(p, "6x2", "6x2 — duas folgas", "Mais folga, menos horas extras; precisa de mais motoristas. Fora do acordo coletivo."));
+    ops.push(montarOpcao(p, "12x36", "12x36 — dia sim, dia não", "Previsto no acordo coletivo; jornada até 12h."));
+    ops.push(montarOpcao(p, "2x2", "2x2 — dois dias, duas folgas", "Previsto no acordo coletivo; jornada até 12h, média de 42h com 12h/dia."));
   }
-  return ops.filter((o): o is Opcao => !!o).sort((a, b) => Number(b.conforme) - Number(a.conforme) || a.motoristas - b.motoristas);
+  // Conformes primeiro; entre elas, as previstas no acordo; depois menos motoristas.
+  const foraDoAcordo = (o: Opcao) => Number(o.alertas.some((a) => a.codigo === "regime_acordo" && a.nivel !== "info"));
+  return ops.filter((o): o is Opcao => !!o).sort((a, b) => Number(b.conforme) - Number(a.conforme) || foraDoAcordo(a) - foraDoAcordo(b) || a.motoristas - b.motoristas);
 }
 
 // ---------- dimensionamento de equipe (cenários de jornada semanal) ----------
@@ -584,9 +763,10 @@ export interface CenarioJornada {
 
 export const CENARIOS_JORNADA: CenarioJornada[] = [
   { id: "5x2-40", titulo: "5x2 · 40h semanais", padrao: "5x2", horasSemana: 40, diasTrabalho: 5, jornadaMin: 480, nota: "8h por dia, 5 dias, 2 folgas na semana." },
-  { id: "5x2-42", titulo: "5x2 · 42h semanais", padrao: "5x2", horasSemana: 42, diasTrabalho: 5, jornadaMin: 504, nota: "8h24 por dia, 5 dias. Passa de 8h/dia: precisa de acordo de compensação (individual escrito ou coletivo), senão os 24 min diários viram hora extra." },
+  { id: "5x2-42", titulo: "5x2 · 42h semanais", padrao: "5x2", horasSemana: 42, diasTrabalho: 5, jornadaMin: 504, nota: "8h24 por dia, 5 dias. Coberto pelo acordo coletivo (5x2 até 8h48/dia)." },
+  { id: "5x2-44", titulo: "5x2 · 44h semanais (8h48)", padrao: "5x2", horasSemana: 44, diasTrabalho: 5, jornadaMin: 528, nota: "8h48 por dia, 5 dias — limite do 5x2 no acordo coletivo." },
   { id: "6x1-44", titulo: "6x1 · 44h semanais (referência)", padrao: "6x1", horasSemana: 44, diasTrabalho: 6, jornadaMin: 440, nota: "7h20 por dia, 6 dias, 1 folga — limite da CF/CLT." },
-  { id: "12x36", titulo: "12x36 · média 42h", padrao: "12x36", horasSemana: 42, diasTrabalho: 3.5, jornadaMin: 720, nota: "Dia sim, dia não. Só com acordo/convenção coletiva.", exigeConvencao: true },
+  { id: "12x36", titulo: "12x36 · média 42h", padrao: "12x36", horasSemana: 42, diasTrabalho: 3.5, jornadaMin: 720, nota: "Dia sim, dia não. Previsto no acordo coletivo.", exigeConvencao: true },
 ];
 
 export interface PedidoDimensionamento {

@@ -9,7 +9,7 @@
  * - reserva (férias/faltas) e quanto falta contratar.
  * Cálculo de apoio ao planejamento; a convenção coletiva da categoria prevalece.
  */
-import { SEMANA_CURTA, TURNO_LABEL, diaSemana, hhmm, jornada, minDe, somarDias, statusPadrao, turnoDe, type EscalaBase, type Segmento, type Turno } from "./escala";
+import { ACORDO_VIGENTE, SEMANA_CURTA, TURNO_LABEL, regimeAcordo, diaSemana, hhmm, jornada, minDe, somarDias, statusPadrao, turnoDe, type EscalaBase, type Segmento, type Turno } from "./escala";
 
 export interface LinhaDemanda {
   id: string;
@@ -25,10 +25,10 @@ export interface Opcao5x2 { id: string; titulo: string; jornadaMin: number; hora
 export const OPCOES_5X2: Opcao5x2[] = [
   { id: "40-dom", titulo: "5x2 · 8h/dia (40h) · folga no domingo + 1 dia", jornadaMin: 480, horasSemana: 40, folgas: "domingo_mais_um", precisaAcordo: false, nota: "8h por dia, sem compensação. A 2ª folga gira na semana." },
   { id: "40-seg", titulo: "5x2 · 8h/dia (40h) · 2 folgas seguidas", jornadaMin: 480, horasSemana: 40, folgas: "seguidas", precisaAcordo: false, nota: "8h por dia, folgas em dois dias seguidos (ex.: sáb+dom, dom+seg)." },
-  { id: "42-dom", titulo: "5x2 · 8h24/dia (42h) · folga no domingo + 1 dia", jornadaMin: 504, horasSemana: 42, folgas: "domingo_mais_um", precisaAcordo: true, nota: "Passa de 8h/dia: precisa de acordo de compensação, senão os 24 min viram hora extra." },
-  { id: "42-seg", titulo: "5x2 · 8h24/dia (42h) · 2 folgas seguidas", jornadaMin: 504, horasSemana: 42, folgas: "seguidas", precisaAcordo: true, nota: "Precisa de acordo de compensação (individual escrito ou coletivo)." },
-  { id: "44-dom", titulo: "5x2 · 8h48/dia (44h) · folga no domingo + 1 dia", jornadaMin: 528, horasSemana: 44, folgas: "domingo_mais_um", precisaAcordo: true, nota: "Compensação do sábado: 8h48 por dia. Exige acordo de compensação." },
-  { id: "44-seg", titulo: "5x2 · 8h48/dia (44h) · 2 folgas seguidas", jornadaMin: 528, horasSemana: 44, folgas: "seguidas", precisaAcordo: true, nota: "Compensação do sábado com folgas seguidas. Exige acordo de compensação." },
+  { id: "42-dom", titulo: "5x2 · 8h24/dia (42h) · folga no domingo + 1 dia", jornadaMin: 504, horasSemana: 42, folgas: "domingo_mais_um", precisaAcordo: true, nota: "Passa de 8h/dia: compensação coberta pelo acordo coletivo (5x2 até 8h48)." },
+  { id: "42-seg", titulo: "5x2 · 8h24/dia (42h) · 2 folgas seguidas", jornadaMin: 504, horasSemana: 42, folgas: "seguidas", precisaAcordo: true, nota: "Compensação coberta pelo acordo coletivo (5x2 até 8h48)." },
+  { id: "44-dom", titulo: "5x2 · 8h48/dia (44h) · folga no domingo + 1 dia", jornadaMin: 528, horasSemana: 44, folgas: "domingo_mais_um", precisaAcordo: true, nota: "Compensação do sábado: 8h48 por dia, limite do 5x2 no acordo coletivo." },
+  { id: "44-seg", titulo: "5x2 · 8h48/dia (44h) · 2 folgas seguidas", jornadaMin: 528, horasSemana: 44, folgas: "seguidas", precisaAcordo: true, nota: "Compensação do sábado com folgas seguidas, limite do 5x2 no acordo coletivo." },
 ];
 
 /** Folga no domingo ao menos 1 vez a cada 7 semanas no rodízio (referência para o transporte). */
@@ -292,10 +292,12 @@ export function demandaDasEscalas(escalas: EscalaAtual[], inicio: string, semana
 }
 
 /**
- * Horas extras por semana das escalas atuais (estimativa): o que passa de 8h no dia — ou de 12h no 12x36 com
- * convenção — mais o que passa de 44h na semana, pela média de dias trabalhados nas próximas `semanas`.
+ * Horas extras por semana das escalas atuais (estimativa): o que passa do limite diário — com o acordo coletivo,
+ * o do regime (5x2 8h48, 6x1 7h20, 12x36/1x1/2x2/ciclos 12h); sem ele, 8h (12h no 12x36 com convenção) —
+ * mais o que passa de 44h na semana, pela média de dias trabalhados nas próximas `semanas`.
  */
-export function extrasAtuais(escalas: EscalaAtual[], inicio: string, semanas = 8) {
+export function extrasAtuais(escalas: EscalaAtual[], inicio: string, semanas = 8, opts: { acordo?: boolean } = {}) {
+  const acordo = opts.acordo ?? ACORDO_VIGENTE;
   let total = 0;
   const porMotorista: { motorista: string; extraSemana: number; horasSemana: number }[] = [];
   for (const e of escalas) {
@@ -304,7 +306,8 @@ export function extrasAtuais(escalas: EscalaAtual[], inicio: string, semanas = 8
     let dias = 0;
     for (let i = 0; i < semanas * 7; i++) if (statusPadrao(e, somarDias(inicio, i)) === "T") dias++;
     const porSemana = dias / semanas;
-    const limiteDia = /^(12x36|24x48|24x72)$/.test(norm(e.padrao).toLowerCase()) && e.convencao_coletiva ? 720 : 480;
+    const limiteDia = (acordo ? regimeAcordo(e.padrao)?.jornadaMax : null)
+      ?? (/^(12x36|24x48|24x72)$/.test(norm(e.padrao).toLowerCase()) && e.convencao_coletiva ? 720 : 480);
     const extraDia = Math.max(0, trab - limiteDia);
     const normais = porSemana * Math.min(trab, limiteDia);
     const extra = (porSemana * extraDia + Math.max(0, normais - 44 * 60)) / 60;

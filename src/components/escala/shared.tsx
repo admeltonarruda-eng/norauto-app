@@ -111,7 +111,8 @@ export function AlertasLista({ alertas }: { alertas: Alerta[] }) {
           <div>
             <p className="font-medium">{a.titulo}</p>
             <p className="text-muted-foreground">{a.detalhe}</p>
-            <p className="text-xs text-muted-foreground">{a.base}</p>
+            {a.base !== "—" && <p className="text-xs text-muted-foreground">{a.base}</p>}
+            {a.sugestao && <p className="mt-1 rounded bg-muted/50 px-2 py-1"><span className="font-medium">Como adequar: </span>{a.sugestao}</p>}
           </div>
         </li>
       ))}
@@ -363,7 +364,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
             <Label>Pegas do dia (entrada e saída de cada pega)</Label>
             <HorariosEditor value={f.horarios} onChange={(v) => set("horarios", v)} />
           </div>
-          <label className="flex items-start gap-2 text-sm sm:col-span-2"><Switch checked={f.convencao_coletiva} onCheckedChange={(v) => set("convencao_coletiva", v)} /><span>Regime autorizado na convenção/acordo coletivo da categoria<br /><span className="text-xs text-muted-foreground">Ex.: 12x36, revezamentos 10x4/15x15, intervalo fracionado. Guarde o documento no SGG.</span></span></label>
+          <label className="flex items-start gap-2 text-sm sm:col-span-2"><Switch checked={f.convencao_coletiva} onCheckedChange={(v) => set("convencao_coletiva", v)} /><span>Regime fora do acordo coletivo autorizado por outro instrumento<br /><span className="text-xs text-muted-foreground">O acordo coletivo já vale para todas as escalas (5x2, 6x1, 12x36, 1x1, 2x2, 2x1, 3x1, 7x7, 10x4, 15x15 e pegadas). Marque só se outro acordo ou convenção autoriza um regime diferente (ex.: 4x4) e guarde o documento no SGG.</span></span></label>
           <div className="grid gap-1.5 sm:col-span-2"><Label>Observações</Label><Textarea rows={2} value={f.observacoes} onChange={(e) => set("observacoes", e.target.value)} /></div>
           <label className="flex items-center gap-2 text-sm"><Switch checked={f.ativo} onCheckedChange={(v) => set("ativo", v)} />Ativa</label>
         </div>
@@ -378,7 +379,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-2 pt-1"><p className="text-sm font-medium">Checagem legal (ano todo)</p><NivelBadge nivel={nivelMaximo(alertas.filter((a) => a.nivel !== "info"))} /></div>
+          <div className="flex items-center gap-2 pt-1"><p className="text-sm font-medium">Checagem legal e do acordo coletivo (ano todo)</p><NivelBadge nivel={nivelMaximo(alertas.filter((a) => a.nivel !== "info"))} /></div>
           <AlertasLista alertas={alertas} />
         </div>
         <DialogFooter className="gap-2 sm:justify-between">

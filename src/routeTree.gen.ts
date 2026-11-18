@@ -52,6 +52,7 @@ import { Route as AppEpiFichasRouteImport } from './routes/_app/epi/fichas'
 import { Route as AppEpiItensRouteImport } from './routes/_app/epi/itens'
 import { Route as AppEpiUniformesRouteImport } from './routes/_app/epi/uniformes'
 import { Route as AppEscalasIndexRouteImport } from './routes/_app/escalas/index'
+import { Route as AppEscalasAcordoRouteImport } from './routes/_app/escalas/acordo'
 import { Route as AppEscalasAnualRouteImport } from './routes/_app/escalas/anual'
 import { Route as AppEscalasDiariaRouteImport } from './routes/_app/escalas/diaria'
 import { Route as AppEscalasDimensionarRouteImport } from './routes/_app/escalas/dimensionar'
@@ -330,6 +331,11 @@ const AppEpiUniformesRoute = AppEpiUniformesRouteImport.update({
 const AppEscalasIndexRoute = AppEscalasIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppEscalasRoute,
+} as any)
+const AppEscalasAcordoRoute = AppEscalasAcordoRouteImport.update({
+  id: '/acordo',
+  path: '/acordo',
   getParentRoute: () => AppEscalasRoute,
 } as any)
 const AppEscalasAnualRoute = AppEscalasAnualRouteImport.update({
@@ -710,6 +716,7 @@ export interface FileRoutesByFullPath {
   '/epi/fichas': typeof AppEpiFichasRoute
   '/epi/itens': typeof AppEpiItensRoute
   '/epi/uniformes': typeof AppEpiUniformesRoute
+  '/escalas/acordo': typeof AppEscalasAcordoRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
   '/escalas/diaria': typeof AppEscalasDiariaRoute
   '/escalas/dimensionar': typeof AppEscalasDimensionarRoute
@@ -811,6 +818,7 @@ export interface FileRoutesByTo {
   '/epi/fichas': typeof AppEpiFichasRoute
   '/epi/itens': typeof AppEpiItensRoute
   '/epi/uniformes': typeof AppEpiUniformesRoute
+  '/escalas/acordo': typeof AppEscalasAcordoRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
   '/escalas/diaria': typeof AppEscalasDiariaRoute
   '/escalas/dimensionar': typeof AppEscalasDimensionarRoute
@@ -921,6 +929,7 @@ export interface FileRoutesById {
   '/_app/epi/fichas': typeof AppEpiFichasRoute
   '/_app/epi/itens': typeof AppEpiItensRoute
   '/_app/epi/uniformes': typeof AppEpiUniformesRoute
+  '/_app/escalas/acordo': typeof AppEscalasAcordoRoute
   '/_app/escalas/anual': typeof AppEscalasAnualRoute
   '/_app/escalas/diaria': typeof AppEscalasDiariaRoute
   '/_app/escalas/dimensionar': typeof AppEscalasDimensionarRoute
@@ -1031,6 +1040,7 @@ export interface FileRouteTypes {
     | '/epi/fichas'
     | '/epi/itens'
     | '/epi/uniformes'
+    | '/escalas/acordo'
     | '/escalas/anual'
     | '/escalas/diaria'
     | '/escalas/dimensionar'
@@ -1132,6 +1142,7 @@ export interface FileRouteTypes {
     | '/epi/fichas'
     | '/epi/itens'
     | '/epi/uniformes'
+    | '/escalas/acordo'
     | '/escalas/anual'
     | '/escalas/diaria'
     | '/escalas/dimensionar'
@@ -1241,6 +1252,7 @@ export interface FileRouteTypes {
     | '/_app/epi/fichas'
     | '/_app/epi/itens'
     | '/_app/epi/uniformes'
+    | '/_app/escalas/acordo'
     | '/_app/escalas/anual'
     | '/_app/escalas/diaria'
     | '/_app/escalas/dimensionar'
@@ -1632,6 +1644,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/escalas/'
       preLoaderRoute: typeof AppEscalasIndexRouteImport
+      parentRoute: typeof AppEscalasRoute
+    }
+    '/_app/escalas/acordo': {
+      id: '/_app/escalas/acordo'
+      path: '/acordo'
+      fullPath: '/escalas/acordo'
+      preLoaderRoute: typeof AppEscalasAcordoRouteImport
       parentRoute: typeof AppEscalasRoute
     }
     '/_app/escalas/anual': {
@@ -2105,6 +2124,7 @@ const AppEpiRouteWithChildren =
   AppEpiRoute._addFileChildren(AppEpiRouteChildren)
 
 interface AppEscalasRouteChildren {
+  AppEscalasAcordoRoute: typeof AppEscalasAcordoRoute
   AppEscalasAnualRoute: typeof AppEscalasAnualRoute
   AppEscalasDiariaRoute: typeof AppEscalasDiariaRoute
   AppEscalasDimensionarRoute: typeof AppEscalasDimensionarRoute
@@ -2116,6 +2136,7 @@ interface AppEscalasRouteChildren {
 }
 
 const AppEscalasRouteChildren: AppEscalasRouteChildren = {
+  AppEscalasAcordoRoute: AppEscalasAcordoRoute,
   AppEscalasAnualRoute: AppEscalasAnualRoute,
   AppEscalasDiariaRoute: AppEscalasDiariaRoute,
   AppEscalasDimensionarRoute: AppEscalasDimensionarRoute,

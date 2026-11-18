@@ -92,7 +92,7 @@ function Page() {
           {atuais.porMotorista.filter((p) => p.extraSemana > 0).length > 0 && (
             <p className="text-xs text-muted-foreground">Maiores: {atuais.porMotorista.filter((p) => p.extraSemana > 0).slice(0, 4).map((p) => `${p.motorista} ${fmtH(p.extraSemana)}`).join(" · ")}</p>
           )}
-          <p className="text-xs text-muted-foreground">Estimativa pelas escalas cadastradas: o que passa de 8h no dia (12h no 12x36 com convenção) e de 44h na semana.</p>
+          <p className="text-xs text-muted-foreground">Estimativa pelas escalas cadastradas: o que passa do limite do dia no acordo coletivo (5x2 8h48, 6x1 7h20, 12x36/1x1/2x2 e revezamentos 12h; demais 8h) e de 44h na semana.</p>
         </Card>
         <Card className="space-y-1 border-primary/40 p-4">
           <p className="flex items-center gap-1 text-xs font-semibold uppercase text-primary"><Sparkles className="h-3.5 w-3.5" />Melhor opção</p>
@@ -273,7 +273,7 @@ function Detalhe({ r }: { r: ResultadoSimulacao }) {
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
-        Cada motorista trabalha no máximo 5 dias e {hhmm(r.opcao.jornadaMin)} por dia ({r.opcao.horasSemana}h na semana): o cálculo não usa hora extra. As faixas de horário (manhã, tarde, noite) têm equipes separadas para respeitar o descanso entre jornadas. Reserva: {r.reserva} motorista(s) para férias e faltas. Confirme com a convenção coletiva da categoria.
+        Cada motorista trabalha no máximo 5 dias e {hhmm(r.opcao.jornadaMin)} por dia ({r.opcao.horasSemana}h na semana): o cálculo não usa hora extra. As faixas de horário (manhã, tarde, noite) têm equipes separadas para respeitar o descanso entre jornadas. Reserva: {r.reserva} motorista(s) para férias e faltas. O acordo coletivo permite 5x2 até 8h48 por dia.
       </p>
     </Card>
   );
