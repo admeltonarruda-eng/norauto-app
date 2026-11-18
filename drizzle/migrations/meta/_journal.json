@@ -463,6 +463,13 @@
       "when": 1795016803538,
       "tag": "0065_sgg_evidencia_bloqueio_cascata",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1795018281599,
+      "tag": "0066_sgg_auditoria_regular_e_nota_por_secao",
+      "breakpoints": true
     }
   ]
 }

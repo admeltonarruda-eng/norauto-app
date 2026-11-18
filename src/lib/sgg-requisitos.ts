@@ -164,9 +164,14 @@ export function conformidade(itens: ItemAvaliacao[]): Conformidade {
 
 // ---------------- Auditorias ----------------
 
-export type RespostaAud = "conforme" | "nao_conforme" | "na";
-export interface RespostaLike { resultado: RespostaAud | null; peso: number; obrigatorio: boolean }
+export type RespostaAud = "conforme" | "parcial" | "nao_conforme" | "na";
+export interface RespostaLike { resultado: RespostaAud | null; peso: number; obrigatorio: boolean; categoria?: string | null }
 export type ResultadoAud = "aprovado" | "aprovado_ressalvas" | "reprovado";
+/** itens = peso dos itens; secoes = média das notas de cada seção (régua Artemyn). */
+export type MetodoNota = "itens" | "secoes";
+export const METODO_NOTA_LABEL: Record<MetodoNota, string> = { itens: "Por item (pesos)", secoes: "Média das seções" };
+/** Fração do item que conta para a nota: Bom/atendido 100%, Regular 70%, Ruim/não atendido 0. */
+export const VALOR_RESPOSTA: Record<Exclude<RespostaAud, "na">, number> = { conforme: 1, parcial: 0.7, nao_conforme: 0 };
 
 export const RESULTADO_LABEL: Record<ResultadoAud, string> = {
   aprovado: "Aprovado",
@@ -180,23 +185,43 @@ export interface NotaAuditoria {
   respondidas: number;
   total: number;
   naoConformes: number;
+  parciais: number;
   ncObrigatorias: number;
   completa: boolean;
+  /** Nota de cada seção (categoria), na ordem em que aparecem. */
+  secoes: { categoria: string; nota: number | null; itens: number }[];
 }
 
+const pctPeso = (l: RespostaLike[]) => {
+  const aplic = l.filter((r) => r.resultado != null && r.resultado !== "na");
+  const peso = aplic.reduce((s, r) => s + Number(r.peso || 0), 0);
+  const ok = aplic.reduce((s, r) => s + Number(r.peso || 0) * VALOR_RESPOSTA[r.resultado as Exclude<RespostaAud, "na">], 0);
+  return peso > 0 ? (ok / peso) * 100 : null;
+};
+const um = (n: number | null) => (n == null ? null : Math.round(n * 10) / 10);
+
 /**
- * Nota = peso dos itens conformes ÷ peso dos itens aplicáveis (NA não conta) × 100.
+ * Nota por item = Σ(peso × valor) ÷ peso dos itens aplicáveis × 100 (atendido 1, regular 0,7, não atendido 0; NA fora).
+ * Nota por seção = média simples das notas de cada seção com itens aplicáveis.
  * Resultado: qualquer item obrigatório não conforme reprova; senão ≥ 90 aprovado,
  * ≥ 75 aprovado com ressalvas, abaixo disso reprovado.
  */
-export function notaAuditoria(respostas: RespostaLike[]): NotaAuditoria {
+export function notaAuditoria(respostas: RespostaLike[], metodo: MetodoNota = "itens"): NotaAuditoria {
   const respondidas = respostas.filter((r) => r.resultado != null);
   const aplic = respondidas.filter((r) => r.resultado !== "na");
-  const pesoAplic = aplic.reduce((s, r) => s + Number(r.peso || 0), 0);
-  const pesoOk = aplic.filter((r) => r.resultado === "conforme").reduce((s, r) => s + Number(r.peso || 0), 0);
   const nc = aplic.filter((r) => r.resultado === "nao_conforme");
   const ncObrig = nc.filter((r) => r.obrigatorio).length;
-  const nota = pesoAplic > 0 ? Math.round((pesoOk / pesoAplic) * 1000) / 10 : null;
+  const cats = Array.from(new Set(respostas.map((r) => r.categoria || "Geral")));
+  const secoes = cats.map((c) => {
+    const l = respostas.filter((r) => (r.categoria || "Geral") === c);
+    return { categoria: c, nota: um(pctPeso(l)), itens: l.length };
+  });
+  let bruta: number | null;
+  if (metodo === "secoes") {
+    const v = cats.map((c) => pctPeso(respostas.filter((r) => (r.categoria || "Geral") === c))).filter((n): n is number => n != null);
+    bruta = v.length ? v.reduce((s, n) => s + n, 0) / v.length : null;
+  } else bruta = pctPeso(respostas);
+  const nota = um(bruta);
   let resultado: ResultadoAud | null = null;
   if (nota != null) resultado = ncObrig > 0 ? "reprovado" : nota >= 90 ? "aprovado" : nota >= 75 ? "aprovado_ressalvas" : "reprovado";
   return {
@@ -204,8 +229,10 @@ export function notaAuditoria(respostas: RespostaLike[]): NotaAuditoria {
     respondidas: respondidas.length,
     total: respostas.length,
     naoConformes: nc.length,
+    parciais: aplic.filter((r) => r.resultado === "parcial").length,
     ncObrigatorias: ncObrig,
     completa: respostas.length > 0 && respondidas.length === respostas.length,
+    secoes,
   };
 }
 
@@ -246,15 +273,15 @@ export const CHECKLIST_BASE: { categoria: string; pergunta: string; obrigatorio:
 export interface AcaoDaResposta { resposta_id: string | null; status: string }
 
 /**
- * Nota atualizada após as tratativas: item não conforme cuja ação foi concluída (o banco só permite concluir
- * com tratativa + evidência) passa a contar como conforme; o resto segue a mesma regra de `notaAuditoria`.
+ * Nota atualizada após as tratativas: item não atendido ou regular cuja ação foi concluída (o banco só permite
+ * concluir com tratativa + evidência) passa a contar como atendido; o resto segue a mesma regra de `notaAuditoria`.
  */
-export function notaAtualizada<R extends RespostaLike & { id: string }>(respostas: R[], acoes: AcaoDaResposta[]): NotaAuditoria & { corrigidos: number } {
+export function notaAtualizada<R extends RespostaLike & { id: string }>(respostas: R[], acoes: AcaoDaResposta[], metodo: MetodoNota = "itens"): NotaAuditoria & { corrigidos: number } {
   const fechadas = new Set(acoes.filter((a) => a.status === "concluida" && a.resposta_id).map((a) => a.resposta_id as string));
   let corrigidos = 0;
   const atual = respostas.map((r) => {
-    if (r.resultado === "nao_conforme" && fechadas.has(r.id)) { corrigidos++; return { ...r, resultado: "conforme" as RespostaAud }; }
+    if ((r.resultado === "nao_conforme" || r.resultado === "parcial") && fechadas.has(r.id)) { corrigidos++; return { ...r, resultado: "conforme" as RespostaAud }; }
     return r;
   });
-  return { ...notaAuditoria(atual), corrigidos };
+  return { ...notaAuditoria(atual, metodo), corrigidos };
 }

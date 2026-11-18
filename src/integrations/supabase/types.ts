@@ -8447,6 +8447,7 @@ export type Database = {
           created_by: string | null
           data: string
           id: string
+          metodo_nota: string
           modelo_id: string | null
           modelo_nome: string | null
           nota: number | null
@@ -8469,6 +8470,7 @@ export type Database = {
           created_by?: string | null
           data?: string
           id?: string
+          metodo_nota?: string
           modelo_id?: string | null
           modelo_nome?: string | null
           nota?: number | null
@@ -8491,6 +8493,7 @@ export type Database = {
           created_by?: string | null
           data?: string
           id?: string
+          metodo_nota?: string
           modelo_id?: string | null
           modelo_nome?: string | null
           nota?: number | null

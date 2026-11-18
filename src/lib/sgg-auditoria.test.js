@@ -35,14 +35,14 @@ describe("auditoria lançada a partir do arquivo", () => {
   });
   test("conta atendidos, não atendidos e não se aplica", () => {
     const it = montarAuditoria([lido({}), lido({ resultado: "NC" }), lido({ resultado: "N/A" }), lido({ resultado: "?" })], { hoje });
-    expect(contarResultados(it)).toEqual({ total: 4, atendidos: 1, naoAtendidos: 1, naoAplica: 1, semResultado: 1 });
+    expect(contarResultados(it)).toEqual({ total: 4, atendidos: 1, regulares: 0, naoAtendidos: 1, naoAplica: 1, semResultado: 1 });
   });
   test("não grava sem contrato, com item sem resultado, ação sem responsável ou auditoria repetida", () => {
     const it = montarAuditoria([lido({ resultado: "?" }), lido({ resultado: "NC" })], { hoje });
     const p = conferirAuditoria({ contrato: null, data: "2026-10-01", itens: it, duplicada: true });
     expect(p).toContain("Escolha o contrato / cliente auditado.");
     expect(p).toContain("Já existe auditoria desse contrato nessa data.");
-    expect(p).toContain("Item 1: marque atendido, não atendido ou não se aplica.");
+    expect(p).toContain("Item 1: marque atendido, regular, não atendido ou não se aplica.");
     expect(p).toContain("Item 2: informe o responsável da ação.");
   });
   test("nota recebida em escala 10 vira %; diferença acima de 1 ponto é apontada", () => {

@@ -1,7 +1,7 @@
 // Relatório final da auditoria do cliente: dados da auditoria, nota recebida × nota atualizada, checklist completo
 // (atendido / não atendido / não se aplica), plano de ação com prazos e responsáveis, tratativas com histórico e todas
 // as evidências (fotos dentro do relatório; PDFs anexados ao final). Norauto à esquerda, cliente à direita. Roda no navegador.
-import { RESULTADO_LABEL, type NotaAuditoria, type RespostaAud, type ResultadoAud } from "./sgg-requisitos";
+import { METODO_NOTA_LABEL, RESULTADO_LABEL, type MetodoNota, type NotaAuditoria, type RespostaAud, type ResultadoAud } from "./sgg-requisitos";
 import { RESPOSTA_LABEL, andamentoPlano, contarResultados } from "./sgg-auditoria";
 import { PRIORIDADE_LABEL, type Prioridade } from "./sgg-plano";
 
@@ -11,7 +11,7 @@ const fd = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reve
 const fdh = (d: string | null | undefined) => (d ? new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "—");
 const fn = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }));
 const STATUS: Record<string, string> = { aberta: "Aberta", em_andamento: "Em andamento", concluida: "Concluída" };
-const COR_RES: Record<RespostaAud, [number, number, number]> = { conforme: [22, 128, 61], nao_conforme: [185, 28, 28], na: [100, 100, 110] };
+const COR_RES: Record<RespostaAud, [number, number, number]> = { conforme: [22, 128, 61], parcial: [180, 110, 0], nao_conforme: [185, 28, 28], na: [100, 100, 110] };
 
 export type EvidenciaPdf = { nome: string; descricao: string | null; mime: string | null; criada: string; dados: ArrayBuffer | null };
 export type AcaoPdf = {
@@ -29,6 +29,7 @@ export type RelatorioAuditoria = {
   notaOriginal: NotaAuditoria;
   notaAtual: NotaAuditoria & { corrigidos: number };
   hoje: string;
+  metodo?: MetodoNota;
 };
 
 async function paraJpeg(buf: ArrayBuffer, mime: string): Promise<{ url: string; w: number; h: number } | null> {
@@ -105,14 +106,15 @@ export async function gerarRelatorioAuditoriaPdf(r: RelatorioAuditoria): Promise
   });
   y += 70;
   doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(100);
-  const regra = doc.splitTextToSize("Nota = soma dos pesos dos itens atendidos ÷ soma dos pesos dos itens aplicáveis × 100 (não se aplica fica fora da conta). Na nota atualizada, item não atendido cuja ação foi concluída com tratativa e evidência conta como atendido. Item obrigatório não atendido reprova.", W - 2 * M);
+  const porSecao = r.metodo === "secoes";
+  const regra = doc.splitTextToSize(`Cálculo: ${METODO_NOTA_LABEL[r.metodo ?? "itens"].toLowerCase()}. Atendido vale 100%, Regular 70% e Não atendido 0; não se aplica fica fora da conta.${porSecao ? ` Nota = média das seções (${r.notaOriginal.secoes.filter((x) => x.nota != null).map((x) => `${x.categoria} ${fn(x.nota)}`).join(" · ")}).` : ""} Na nota atualizada, item não atendido ou regular cuja ação foi concluída com tratativa e evidência conta como atendido. Item obrigatório não atendido reprova.`, W - 2 * M);
   doc.text(regra, M, y); y += regra.length * 9 + 6;
 
   autoTable(doc, {
     startY: y, margin: { left: M, right: M }, theme: "grid", styles: { fontSize: 8.5, cellPadding: 3, halign: "center" },
     headStyles: { fillColor: NAVY, textColor: 255 },
-    head: [["Itens", "Atendidos", "Não atendidos", "Não se aplica", "Ações", "Concluídas", "Em aberto", "Atrasadas"]],
-    body: [[k.total, k.atendidos, k.naoAtendidos, k.naoAplica, and.total, and.concluidas, and.abertas, and.atrasadas].map(String)],
+    head: [["Itens", "Atendidos", "Regular", "Não atendidos", "Não se aplica", "Ações", "Concluídas", "Em aberto", "Atrasadas"]],
+    body: [[k.total, k.atendidos, k.regulares, k.naoAtendidos, k.naoAplica, and.total, and.concluidas, and.abertas, and.atrasadas].map(String)],
   });
   y = lastY() + 18;
 
@@ -125,7 +127,7 @@ export async function gerarRelatorioAuditoriaPdf(r: RelatorioAuditoria): Promise
     head: [["Nº", "Grupo", "Item avaliado", "Resultado", "Situação atual"]],
     body: r.respostas.map((x, i) => {
       const a = acaoDaResp.get(x.id);
-      const atual = x.resultado !== "nao_conforme" ? "—" : a?.status === "concluida" ? `Corrigido em ${fd(a.concluida_em)} (ação ${numAcao.get(a.id)})` : a ? `Em tratativa (ação ${numAcao.get(a.id)})` : "Sem ação";
+      const atual = x.resultado !== "nao_conforme" && !(x.resultado === "parcial" && a) ? "—" : a?.status === "concluida" ? `Corrigido em ${fd(a.concluida_em)} (ação ${numAcao.get(a.id)})` : a ? `Em tratativa (ação ${numAcao.get(a.id)})` : "Sem ação";
       const det = [x.pergunta, [x.referencia, x.obrigatorio ? "obrigatório" : null, x.evidencia].filter(Boolean).join(" · ")].filter(Boolean).join("\n");
       return [String(i + 1), x.categoria, det, x.resultado ? RESPOSTA_LABEL[x.resultado] : "—", atual];
     }),
@@ -133,7 +135,7 @@ export async function gerarRelatorioAuditoriaPdf(r: RelatorioAuditoria): Promise
       if (d.section !== "body") return;
       const res = r.respostas[d.row.index]?.resultado;
       if (d.column.index === 3 && res) d.cell.styles.textColor = COR_RES[res];
-      if (d.column.index === 4 && res === "nao_conforme") d.cell.styles.textColor = acaoDaResp.get(r.respostas[d.row.index].id)?.status === "concluida" ? COR_RES.conforme : COR_RES.nao_conforme;
+      if (d.column.index === 4 && (res === "nao_conforme" || (res === "parcial" && acaoDaResp.has(r.respostas[d.row.index].id)))) d.cell.styles.textColor = acaoDaResp.get(r.respostas[d.row.index].id)?.status === "concluida" ? COR_RES.conforme : COR_RES.nao_conforme;
     },
     didDrawPage: () => { topo(); },
   });
@@ -141,7 +143,7 @@ export async function gerarRelatorioAuditoriaPdf(r: RelatorioAuditoria): Promise
 
   // 2. Plano de ação
   y = secao(y, "2. Plano de ação");
-  if (!r.acoes.length) { doc.setFontSize(9); doc.text("Nenhum item não atendido — sem ações.", M, y); y += 16; }
+  if (!r.acoes.length) { doc.setFontSize(9); doc.text("Nenhuma ação aberta.", M, y); y += 16; }
   else {
     autoTable(doc, {
       startY: y, margin: { left: M, right: M, top: TOP }, theme: "grid", styles: { fontSize: 7.5, cellPadding: 2.5 },

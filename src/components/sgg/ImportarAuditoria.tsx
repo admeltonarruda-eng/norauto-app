@@ -17,17 +17,18 @@ import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { readBmFile } from "@/lib/bm-file-reader";
 import { lerAuditoriaSgg } from "@/lib/sgg-auditoria.functions";
 import {
-  RESPOSTA_LABEL, auditoriaDuplicada, compararNotas, conferirAuditoria, contarResultados, montarAuditoria, notaRecebidaPct, sugerirContrato, trocarResultado,
+  RESPOSTA_LABEL, alternarAcao, auditoriaDuplicada, compararNotas, conferirAuditoria, contarResultados, escolherMetodo, montarAuditoria, notaRecebidaPct, sugerirContrato, trocarResultado,
   type ItemAuditoria, type ItemAuditoriaLido,
 } from "@/lib/sgg-auditoria";
 import { PRAZOS_PADRAO, PRIORIDADE_LABEL, dataIso, type Prioridade } from "@/lib/sgg-plano";
-import { RESULTADO_LABEL, type RespostaAud } from "@/lib/sgg-requisitos";
+import { METODO_NOTA_LABEL, RESULTADO_LABEL, type MetodoNota, type RespostaAud } from "@/lib/sgg-requisitos";
 import { hojeIso } from "@/lib/billing-status";
 import { cn } from "@/lib/utils";
 
 const ACEITA = "application/pdf,image/*,.xlsx,.xlsm,.csv";
 const OPCOES: { v: RespostaAud; cls: string }[] = [
   { v: "conforme", cls: "bg-success text-success-foreground border-success" },
+  { v: "parcial", cls: "bg-warning text-warning-foreground border-warning" },
   { v: "nao_conforme", cls: "bg-destructive text-destructive-foreground border-destructive" },
   { v: "na", cls: "bg-muted text-foreground border-border" },
 ];
@@ -63,7 +64,8 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
   const [notaPct, setNotaPct] = useState<string>("");
   const [resultadoTexto, setResultadoTexto] = useState("");
   const [padrao, setPadrao] = useState("");
-  const [filtro, setFiltro] = useState<"todos" | "nao_conforme" | "duvida">("todos");
+  const [filtro, setFiltro] = useState<"todos" | "acao" | "duvida">("todos");
+  const [metodo, setMetodo] = useState<MetodoNota>("itens");
   const opts = { hoje, prazos: PRAZOS_PADRAO, responsavelPadrao: padrao };
 
   async function lerArquivo(file: File) {
@@ -82,11 +84,12 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
       setNotaTexto(r.nota_texto ?? "");
       const pct = notaRecebidaPct(r.nota_recebida, r.escala_nota);
       setNotaPct(pct == null ? "" : String(pct).replace(".", ","));
+      setMetodo(escolherMetodo(it, pct));
       setResultadoTexto(r.resultado_texto ?? "");
       const sug = sugerirContrato(contratos.data ?? [], r.cliente, r.cnpj);
       if (sug) setContrato(sug);
       const k = contarResultados(it);
-      toast.success(`${k.total} itens lidos: ${k.atendidos} atendidos, ${k.naoAtendidos} não atendidos, ${k.naoAplica} não se aplica.`);
+      toast.success(`${k.total} itens lidos: ${k.atendidos} atendidos, ${k.regulares} regulares, ${k.naoAtendidos} não atendidos, ${k.naoAplica} não se aplica.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível ler o arquivo.");
     } finally { setLendo(false); }
@@ -99,11 +102,12 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
   }
 
   const recebida = notaPct.trim() ? Number(notaPct.replace(",", ".")) : null;
-  const notas = useMemo(() => compararNotas(itens, recebida != null && Number.isFinite(recebida) ? recebida : null), [itens, recebida]);
+  const notas = useMemo(() => compararNotas(itens, recebida != null && Number.isFinite(recebida) ? recebida : null, metodo), [itens, recebida, metodo]);
+  const nAcoes = itens.filter((i) => i.acao).length;
   const k = contarResultados(itens);
   const duplicada = auditoriaDuplicada(existentes.data ?? [], contrato || null, data || null);
   const problemas = itens.length ? conferirAuditoria({ contrato: contrato || null, data, itens, duplicada }) : [];
-  const visiveis = itens.map((i, idx) => ({ i, idx })).filter(({ i }) => filtro === "todos" || (filtro === "duvida" ? i.resultadoDuvida || !i.resultado : i.resultado === "nao_conforme"));
+  const visiveis = itens.map((i, idx) => ({ i, idx })).filter(({ i }) => filtro === "todos" || (filtro === "duvida" ? i.resultadoDuvida || !i.resultado : !!i.acao));
 
   async function salvar() {
     if (problemas.length) return toast.error(problemas[0]);
@@ -120,7 +124,7 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
       const { data: a, error } = await supabase.from("sgg_auditorias").insert({
         contract_id: contrato, modelo_nome: titulo.trim() || "Auditoria do cliente", data, auditor: auditor.trim() || null, tipo: "cliente",
         status: "concluida", nota: notas.nota, resultado: notas.resultado, concluida_em: new Date().toISOString(),
-        nota_recebida: notas.recebida, nota_recebida_texto: notaTexto.trim() || null, observacoes: resultadoTexto.trim() || null,
+        metodo_nota: metodo, nota_recebida: notas.recebida, nota_recebida_texto: notaTexto.trim() || null, observacoes: resultadoTexto.trim() || null,
         origem: "importada", arquivo_path, arquivo_nome: arquivo?.name ?? null, created_by: u.user?.id ?? null,
       }).select("id").single();
       if (error) throw error;
@@ -135,7 +139,8 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
       const acoes = itens.flatMap((i, ordem) => (i.acao ? [{
         auditoria_id: a.id, resposta_id: idPorOrdem.get(ordem) ?? null, contract_id: contrato,
         descricao: i.acao.descricao.trim().slice(0, 2000), responsavel: i.acao.responsavel?.trim() || null, prazo: i.acao.prazo,
-        prioridade: i.acao.prioridade, categoria: i.categoria, referencia: i.referencia, origem, prazo_sugerido: i.acao.prazoSugerido,
+        prioridade: i.acao.prioridade, categoria: i.categoria, referencia: [i.acao.codigo, i.referencia].filter(Boolean).join(" · ") || null, origem, prazo_sugerido: i.acao.prazoSugerido,
+        status: i.acao.emAndamento ? "em_andamento" : "aberta",
         created_by: u.user?.id ?? null,
       }] : []));
       if (acoes.length) {
@@ -171,7 +176,7 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
               {arquivo && <span className="truncate text-sm text-muted-foreground">{arquivo.name}</span>}
               <input ref={ref} type="file" accept={ACEITA} className="hidden" aria-label="Relatório da auditoria" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void lerArquivo(f); }} />
             </div>
-            <p className="text-xs text-muted-foreground">Todos os itens do checklist entram (atendidos, não atendidos e não se aplica). Cada não atendido vira uma ação com prazo e responsável. Nada é gravado antes de você conferir; o arquivo original fica guardado na auditoria.</p>
+            <p className="text-xs text-muted-foreground">Todos os itens do checklist entram (atendidos, regulares, não atendidos e não se aplica). Cada não atendido vira uma ação com prazo e responsável; regular só tem ação quando o relatório abriu uma. Nada é gravado antes de você conferir; o arquivo original fica guardado na auditoria.</p>
           </div>
           {lidos && (<>
             <div className="grid gap-1.5">
@@ -191,6 +196,14 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
               <div className="grid gap-1.5"><Label htmlFor="aud-res">Resultado no relatório</Label><Input id="aud-res" value={resultadoTexto} onChange={(e) => setResultadoTexto(e.target.value)} placeholder={notaTexto || "ex.: Aprovado"} /></div>
             </div>
             <div className="grid gap-1.5 sm:col-span-2">
+              <Label>Como a nota é calculada</Label>
+              <Select value={metodo} onValueChange={(v) => setMetodo(v as MetodoNota)}>
+                <SelectTrigger aria-label="Cálculo da nota"><SelectValue /></SelectTrigger>
+                <SelectContent>{(Object.keys(METODO_NOTA_LABEL) as MetodoNota[]).map((m) => <SelectItem key={m} value={m}>{METODO_NOTA_LABEL[m]}</SelectItem>)}</SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">Atendido vale 100%, Regular 70% e Não atendido 0; não se aplica fica fora. O sistema já escolhe o cálculo que reproduz a nota do relatório.</p>
+            </div>
+            <div className="grid gap-1.5 sm:col-span-2">
               <Label htmlFor="aud-resp">Responsável para as ações sem responsável</Label>
               <div className="flex gap-2">
                 <Input id="aud-resp" list="sgg-aud-resp" value={padrao} onChange={(e) => setPadrao(e.target.value)} placeholder="Nome ou área (ex.: SESMT)" />
@@ -205,34 +218,40 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
           <div className="space-y-2">
             <div className="grid gap-2 rounded-md border border-border bg-muted/30 p-3 text-sm sm:grid-cols-4">
               <div><div className="text-xs text-muted-foreground">Itens</div><b>{k.total}</b></div>
-              <div><div className="text-xs text-muted-foreground">Atendidos · Não atendidos · N/A</div><b>{k.atendidos} · <span className="text-destructive">{k.naoAtendidos}</span> · {k.naoAplica}</b></div>
+              <div><div className="text-xs text-muted-foreground">Atendidos · Regular · Não atendidos · N/A</div><b>{k.atendidos} · <span className="text-warning">{k.regulares}</span> · <span className="text-destructive">{k.naoAtendidos}</span> · {k.naoAplica}</b></div>
               <div><div className="text-xs text-muted-foreground">Nota recebida</div><b>{fmtN(notas.recebida)}</b></div>
               <div><div className="text-xs text-muted-foreground">Nota calculada no sistema</div><b>{fmtN(notas.nota)}</b>{notas.resultado && <span className="ml-1 text-xs">({RESULTADO_LABEL[notas.resultado]})</span>}</div>
             </div>
             {notas.divergente && <p className="flex items-start gap-1.5 text-xs text-warning"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />A nota calculada difere {fmtN(Math.abs(notas.diferenca ?? 0))} ponto(s) da recebida — confira pesos e resultados. As duas ficam registradas.</p>}
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <Sparkles className="h-4 w-4 text-primary" />
-              {([["todos", `Todos (${k.total})`], ["nao_conforme", `Não atendidos (${k.naoAtendidos})`], ["duvida", `A conferir (${itens.filter((i) => i.resultadoDuvida || !i.resultado).length})`]] as const).map(([v, l]) => (
+              {([["todos", `Todos (${k.total})`], ["acao", `Com ação (${nAcoes})`], ["duvida", `A conferir (${itens.filter((i) => i.resultadoDuvida || !i.resultado).length})`]] as const).map(([v, l]) => (
                 <Button key={v} size="sm" variant={filtro === v ? "default" : "outline"} onClick={() => setFiltro(v)}>{l}</Button>
               ))}
             </div>
             <ColaboradoresDatalist id="sgg-aud-resp" />
             <ul className="space-y-2">
               {visiveis.map(({ i, idx }) => (
-                <li key={idx} className={cn("space-y-2 rounded-md border p-2", i.resultado === "nao_conforme" ? "border-destructive/40" : "border-border")}>
+                <li key={idx} className={cn("space-y-2 rounded-md border p-2", i.resultado === "nao_conforme" ? "border-destructive/40" : i.resultado === "parcial" ? "border-warning/50" : "border-border")}>
                   <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
                     <div className="min-w-0">
                       <div className="text-sm font-medium">{idx + 1}. {i.pergunta}{i.obrigatorio && <Badge variant="outline" className="ml-2 border-destructive/40 text-destructive">Obrigatório</Badge>}</div>
                       <div className="text-xs text-muted-foreground">{i.categoria}{i.referencia && ` · ${i.referencia}`} · peso {i.peso}{i.observacao && ` · ${i.observacao}`}</div>
                       {i.resultadoDuvida && <div className="text-xs text-warning">O relatório não deixa claro o resultado — marque ao lado.</div>}
                     </div>
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
                       {OPCOES.map((o) => (
                         <button key={o.v} type="button" onClick={() => setItens((l) => l.map((x, j) => (j === idx ? trocarResultado(x, o.v, opts) : x)))}
                           className={cn("rounded-md border px-2 py-1 text-xs font-medium", i.resultado === o.v ? o.cls : "border-border bg-background text-muted-foreground hover:text-foreground")}>{RESPOSTA_LABEL[o.v]}</button>
                       ))}
                     </div>
                   </div>
+                  {i.resultado === "parcial" && (
+                    <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setItens((l) => l.map((x, j) => (j === idx ? alternarAcao(x, opts) : x)))}>
+                      {i.acao ? "Retirar ação deste item regular" : "Abrir ação para este item regular"}
+                    </Button>
+                  )}
+                  {i.acao?.codigo && <p className="text-xs text-muted-foreground">Ação do cliente {i.acao.codigo}{i.acao.emAndamento ? " · em andamento" : ""}</p>}
                   {i.acao && (
                     <div className="grid gap-2 rounded-md bg-destructive/5 p-2 lg:grid-cols-[minmax(0,1fr)_8rem_11rem_9.5rem]">
                       <Textarea rows={2} aria-label={`Ação do item ${idx + 1}`} value={i.acao.descricao} onChange={(e) => mudaAcao(idx, { descricao: e.target.value })} />
@@ -258,7 +277,7 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={salvando}>Cancelar</Button>
-          <Button onClick={salvar} disabled={!itens.length || salvando || problemas.length > 0}>{salvando ? "Gravando…" : `Registrar auditoria e ${k.naoAtendidos} ação(ões)`}</Button>
+          <Button onClick={salvar} disabled={!itens.length || salvando || problemas.length > 0}>{salvando ? "Gravando…" : `Registrar auditoria e ${nAcoes} ação(ões)`}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

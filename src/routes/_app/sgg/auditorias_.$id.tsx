@@ -12,9 +12,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { abrirArquivo, fmtData, RESULTADO_CLS } from "@/components/sgg/shared";
 import { TratativaAcao } from "@/components/sgg/TratativaAcao";
-import { andamentoPlano, contarResultados } from "@/lib/sgg-auditoria";
+import { andamentoPlano, contarResultados, RESPOSTA_LABEL } from "@/lib/sgg-auditoria";
 import { hojeIso } from "@/lib/billing-status";
-import { notaAtualizada, notaAuditoria, prazoAcao, RESULTADO_LABEL, type RespostaAud, type ResultadoAud } from "@/lib/sgg-requisitos";
+import { METODO_NOTA_LABEL, notaAtualizada, notaAuditoria, prazoAcao, RESULTADO_LABEL, type MetodoNota, type RespostaAud, type ResultadoAud } from "@/lib/sgg-requisitos";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/sgg/auditorias_/$id")({
@@ -35,6 +35,7 @@ type Resp = { id: string; ordem: number; categoria: string; pergunta: string; ob
 
 const OPCOES: { v: RespostaAud; label: string; cls: string }[] = [
   { v: "conforme", label: "Atendido", cls: "bg-success text-success-foreground border-success" },
+  { v: "parcial", label: RESPOSTA_LABEL.parcial, cls: "bg-warning text-warning-foreground border-warning" },
   { v: "nao_conforme", label: "Não atendido", cls: "bg-destructive text-destructive-foreground border-destructive" },
   { v: "na", label: "Não se aplica", cls: "bg-muted text-foreground border-border" },
 ];
@@ -67,8 +68,9 @@ function Page() {
   if (!q.data?.a) return <Card className="p-6 text-sm">Auditoria não encontrada. <Link to="/sgg/auditorias" className="text-primary hover:underline">Voltar</Link></Card>;
   const { a, resp, acoes } = q.data;
   const fechada = a.status === "concluida";
-  const n = notaAuditoria(resp);
-  const atual = notaAtualizada(resp, acoes);
+  const metodo = ((a.metodo_nota as MetodoNota | null) ?? "itens") as MetodoNota;
+  const n = notaAuditoria(resp, metodo);
+  const atual = notaAtualizada(resp, acoes, metodo);
   const and = andamentoPlano(acoes, hoje);
   const cont = contarResultados(resp);
   const acaoDe = new Map(acoes.filter((x) => x.resposta_id).map((x) => [x.resposta_id as string, x]));
@@ -102,7 +104,7 @@ function Page() {
           evidencias: baixados.filter((e) => e.acao_id === x.id).map((e) => ({ nome: e.arquivo_nome, descricao: e.descricao, mime: e.mime, criada: e.created_at, dados: e.dados })),
           historico: (hi.data ?? []).filter((h) => h.acao_id === x.id),
         })),
-        notaOriginal: n, notaAtual: atual, hoje,
+        notaOriginal: n, notaAtual: atual, hoje, metodo,
       });
       const nome = `auditoria-${(a.contracts?.contratada ?? "cliente").split(" ")[0].toLowerCase()}-${a.data}${and.completo ? "-final" : "-parcial"}.pdf`;
       setPdf({ url: URL.createObjectURL(blob), nome });
@@ -156,6 +158,16 @@ function Page() {
       setConcluindo(false);
     }
   }
+  async function abrirAcao(r: Resp) {
+    if (!a) return;
+    const { data: u } = await supabase.auth.getUser();
+    const { error } = await supabase.from("sgg_acoes").insert({
+      auditoria_id: id, resposta_id: r.id, contract_id: a.contract_id, categoria: r.categoria, referencia: r.referencia,
+      descricao: `Corrigir: ${r.pergunta}${r.evidencia ? ` — ${r.evidencia}` : ""}`.slice(0, 2000),
+      prazo: prazoAcao(hoje, r.obrigatorio), created_by: u.user?.id ?? null, origem: `${a.modelo_nome ?? "Auditoria"} (${fmtData(a.data)})`,
+    });
+    if (error) toast.error(error.message); else { toast.success("Ação aberta. Ajuste responsável e prazo em Plano de ação."); q.refetch(); qc.invalidateQueries({ queryKey: ["sgg-acoes"] }); }
+  }
   async function reabrir() {
     const { error } = await supabase.from("sgg_auditorias").update({ status: "em_andamento", concluida_em: null }).eq("id", id);
     if (error) toast.error(error.message); else { qc.invalidateQueries({ queryKey: ["sgg-auditoria", id] }); qc.invalidateQueries({ queryKey: ["sgg-auditorias"] }); }
@@ -195,9 +207,11 @@ function Page() {
         </div>
         <div className="mt-2 flex flex-wrap gap-2 text-xs">
           <Badge variant="outline">{cont.atendidos} atendidos</Badge>
+          {cont.regulares > 0 && <Badge variant="outline" className="border-warning text-foreground">{cont.regulares} regulares (70%)</Badge>}
           <Badge variant="outline" className="border-destructive/40 text-destructive">{cont.naoAtendidos} não atendidos</Badge>
           <Badge variant="outline">{cont.naoAplica} não se aplica</Badge>
           {acoes.length > 0 && <Badge variant="outline" className={and.completo ? "border-success text-success" : ""}>Plano: {and.concluidas}/{and.total} concluídas{and.atrasadas ? ` · ${and.atrasadas} atrasada(s)` : ""}</Badge>}
+          <Badge variant="outline">Nota: {METODO_NOTA_LABEL[metodo].toLowerCase()}</Badge>
           {a.observacoes && <Badge variant="secondary">Relatório: {a.observacoes}</Badge>}
           {a.arquivo_path && <button type="button" onClick={() => abrirArquivo(a.arquivo_path!)} className="inline-flex items-center gap-1 text-primary hover:underline print:hidden"><FileText className="h-3.5 w-3.5" />{a.arquivo_nome ?? "Relatório original"}</button>}
         </div>
@@ -238,7 +252,11 @@ function Page() {
                 </div>
                 {(() => {
                   const ac = acaoDe.get(r.id);
-                  if (!ac) return null;
+                  if (!ac) return fechada && (r.resultado === "parcial" || r.resultado === "nao_conforme") ? (
+                    <div className="md:col-span-2 md:order-last print:hidden">
+                      <Button size="sm" variant="outline" className="h-7" onClick={() => abrirAcao(r)}>Abrir ação para este item</Button>
+                    </div>
+                  ) : null;
                   const ok = ac.status === "concluida";
                   return (
                     <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/40 px-2 py-1.5 text-xs md:col-span-2 md:order-last">
@@ -248,7 +266,7 @@ function Page() {
                     </div>
                   );
                 })()}
-                <div className="flex gap-1 md:pt-1">
+                <div className="flex flex-wrap items-start gap-1 self-start md:pt-1">
                   {OPCOES.map((o) => (
                     <button
                       key={o.v}

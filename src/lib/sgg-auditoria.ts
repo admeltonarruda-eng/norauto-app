@@ -5,19 +5,25 @@
  * A IA só extrai; a nota é sempre recalculada por `notaAuditoria` (sgg-requisitos).
  */
 import { dataIso, lerPrioridade, normTexto, PRAZOS_PADRAO, somarDiasIso, type Prioridade } from "./sgg-plano";
-import { notaAuditoria, type RespostaAud } from "./sgg-requisitos";
+import { notaAuditoria, type MetodoNota, type RespostaAud } from "./sgg-requisitos";
 
-/** "Atendido", "Sim", "C", "OK", "Conforme" → conforme; "Não atendido", "NC", "Não" → nao_conforme; "N/A", "Não se aplica" → na. */
+/**
+ * "Atendido", "Sim", "C", "OK", "Conforme", "Bom/B" → conforme; "Regular/RE", "Parcial" → parcial;
+ * "Não atendido", "NC", "Não", "Ruim/R" → nao_conforme; "N/A", "Não se aplica" → na.
+ */
 export function lerResultado(v: string | null | undefined): RespostaAud | null {
   const s = normTexto(v);
   if (!s) return null;
+  if (/^(re|regular|parcial|parcialmente|parc)$/.test(s) || s.startsWith("parcialmente") || s.startsWith("regular") || s.includes("atendido parcial")) return "parcial";
+  if (/^(b|bom|otimo|excelente)$/.test(s)) return "conforme";
+  if (/^(r|ruim|pessimo)$/.test(s)) return "nao_conforme";
   if (/^(n ?a|nao se aplica|nao aplicavel|na|n aplica|inaplicavel|nsa)$/.test(s) || s.includes("nao se aplica") || s.includes("nao aplicavel")) return "na";
   if (/^(nc|n c|nao|nao atendido|nao atende|nao conforme|reprovado|insatisfatorio|ausente|pendente)$/.test(s) || s.startsWith("nao atend") || s.startsWith("nao conform") || s.includes("nao conformidade")) return "nao_conforme";
   if (/^(c|sim|s|ok|atendido|atende|conforme|aprovado|satisfatorio|presente)$/.test(s) || s.startsWith("atendid") || s.startsWith("conforme")) return "conforme";
   return null;
 }
 
-export const RESPOSTA_LABEL: Record<RespostaAud, string> = { conforme: "Atendido", nao_conforme: "Não atendido", na: "Não se aplica" };
+export const RESPOSTA_LABEL: Record<RespostaAud, string> = { conforme: "Atendido", parcial: "Regular (70%)", nao_conforme: "Não atendido", na: "Não se aplica" };
 
 /** Item como veio do arquivo. */
 export interface ItemAuditoriaLido {
@@ -32,6 +38,10 @@ export interface ItemAuditoriaLido {
   responsavel: string | null;
   prazo: string | null;
   prioridade: string | null;
+  /** Código da ação no sistema do cliente (ex.: ACT-0006024), se o relatório trouxer. */
+  codigo_acao?: string | null;
+  /** Situação da ação informada no relatório. */
+  situacao_acao?: string | null;
 }
 
 export interface ItemAuditoria {
@@ -44,14 +54,14 @@ export interface ItemAuditoria {
   obrigatorio: boolean;
   referencia: string | null;
   observacao: string | null;
-  /** Só para não atendidos. */
-  acao: { descricao: string; responsavel: string | null; prazo: string; prioridade: Prioridade; prazoSugerido: boolean; responsavelSugerido: boolean } | null;
+  /** Sempre para não atendidos; para regular só quando o relatório abriu ação (ou a pessoa abriu na conferência). */
+  acao: { descricao: string; responsavel: string | null; prazo: string; prioridade: Prioridade; prazoSugerido: boolean; responsavelSugerido: boolean; codigo?: string | null; emAndamento?: boolean } | null;
 }
 
 export interface OpcoesAuditoria { hoje: string; prazos?: Record<Prioridade, number>; responsavelPadrao?: string | null }
 
 /** Monta a ação de um item não atendido: prioridade do arquivo, senão alta se obrigatório, senão média. */
-export function acaoDoItem(i: Pick<ItemAuditoriaLido, "pergunta" | "observacao" | "acao_corretiva" | "responsavel" | "prazo" | "prioridade"> & { obrigatorio: boolean }, o: OpcoesAuditoria): NonNullable<ItemAuditoria["acao"]> {
+export function acaoDoItem(i: Pick<ItemAuditoriaLido, "pergunta" | "observacao" | "acao_corretiva" | "responsavel" | "prazo" | "prioridade" | "codigo_acao" | "situacao_acao"> & { obrigatorio: boolean }, o: OpcoesAuditoria): NonNullable<ItemAuditoria["acao"]> {
   const prazos = o.prazos ?? PRAZOS_PADRAO;
   const prioridade = lerPrioridade(i.prioridade) ?? (i.obrigatorio ? "alta" : "media");
   const lido = dataIso(i.prazo);
@@ -64,8 +74,13 @@ export function acaoDoItem(i: Pick<ItemAuditoriaLido, "pergunta" | "observacao" 
     prazoSugerido: !lido,
     responsavel: resp ?? padrao,
     responsavelSugerido: !resp && !!padrao,
+    codigo: i.codigo_acao?.trim() || null,
+    emAndamento: /andamento|iniciad|execu/.test(normTexto(i.situacao_acao)),
   };
 }
+
+/** O relatório trouxe ação para o item (texto, prazo, responsável ou código)? */
+const relatorioTemAcao = (i: ItemAuditoriaLido) => !!(i.acao_corretiva?.trim() || i.prazo?.trim() || i.responsavel?.trim() || i.codigo_acao?.trim());
 
 export function montarAuditoria(itens: ItemAuditoriaLido[], o: OpcoesAuditoria): ItemAuditoria[] {
   return itens.filter((i) => i.pergunta?.trim()).map((i) => {
@@ -79,23 +94,32 @@ export function montarAuditoria(itens: ItemAuditoriaLido[], o: OpcoesAuditoria):
       peso, obrigatorio,
       referencia: i.referencia?.trim() || null,
       observacao: i.observacao?.trim() || null,
-      acao: resultado === "nao_conforme" ? acaoDoItem({ ...i, obrigatorio }, o) : null,
+      acao: resultado === "nao_conforme" || (resultado === "parcial" && relatorioTemAcao(i)) ? acaoDoItem({ ...i, obrigatorio }, o) : null,
     };
   });
 }
 
-/** Troca o resultado de um item: cria ou remove a ação conforme o caso. */
+const acaoNova = (item: ItemAuditoria, o: OpcoesAuditoria) => acaoDoItem({ ...item, acao_corretiva: null, responsavel: null, prazo: null, prioridade: null }, o);
+
+/** Troca o resultado de um item: não atendido sempre tem ação, regular mantém a que tiver, os demais ficam sem. */
 export function trocarResultado(item: ItemAuditoria, r: RespostaAud, o: OpcoesAuditoria): ItemAuditoria {
   return {
     ...item, resultado: r, resultadoDuvida: false,
-    acao: r === "nao_conforme" ? item.acao ?? acaoDoItem({ ...item, acao_corretiva: null, responsavel: null, prazo: null, prioridade: null }, o) : null,
+    acao: r === "nao_conforme" ? item.acao ?? acaoNova(item, o) : r === "parcial" ? item.acao : null,
   };
+}
+
+/** Abre ou retira a ação de um item regular (não atendido sempre tem ação). */
+export function alternarAcao(item: ItemAuditoria, o: OpcoesAuditoria): ItemAuditoria {
+  if (item.resultado !== "parcial") return item;
+  return { ...item, acao: item.acao ? null : acaoNova(item, o) };
 }
 
 export function contarResultados(itens: { resultado: RespostaAud | null }[]) {
   return {
     total: itens.length,
     atendidos: itens.filter((i) => i.resultado === "conforme").length,
+    regulares: itens.filter((i) => i.resultado === "parcial").length,
     naoAtendidos: itens.filter((i) => i.resultado === "nao_conforme").length,
     naoAplica: itens.filter((i) => i.resultado === "na").length,
     semResultado: itens.filter((i) => i.resultado == null).length,
@@ -119,7 +143,7 @@ export function conferirAuditoria(a: { contrato: string | null; data: string | n
   if (a.duplicada) out.push("Já existe auditoria desse contrato nessa data.");
   a.itens.forEach((i, k) => {
     const n = `Item ${k + 1}`;
-    if (!i.resultado) out.push(`${n}: marque atendido, não atendido ou não se aplica.`);
+    if (!i.resultado) out.push(`${n}: marque atendido, regular, não atendido ou não se aplica.`);
     if (i.acao) {
       if (!i.acao.descricao.trim()) out.push(`${n}: descreva a ação corretiva.`);
       if (!i.acao.responsavel?.trim()) out.push(`${n}: informe o responsável da ação.`);
@@ -130,10 +154,17 @@ export function conferirAuditoria(a: { contrato: string | null; data: string | n
 }
 
 /** Nota calculada no sistema e diferença para a nota recebida (aviso quando passa de 1 ponto). */
-export function compararNotas(itens: ItemAuditoria[], recebidaPct: number | null) {
-  const n = notaAuditoria(itens.map((i) => ({ resultado: i.resultado, peso: i.peso, obrigatorio: i.obrigatorio })));
+export function compararNotas(itens: ItemAuditoria[], recebidaPct: number | null, metodo: MetodoNota = "itens") {
+  const n = notaAuditoria(itens.map((i) => ({ resultado: i.resultado, peso: i.peso, obrigatorio: i.obrigatorio, categoria: i.categoria })), metodo);
   const diferenca = recebidaPct != null && n.nota != null ? Math.round((n.nota - recebidaPct) * 10) / 10 : null;
   return { ...n, recebida: recebidaPct, diferenca, divergente: diferenca != null && Math.abs(diferenca) > 1 };
+}
+
+/** Método de nota que reproduz a nota recebida (o mais próximo); sem nota recebida, por item. */
+export function escolherMetodo(itens: ItemAuditoria[], recebidaPct: number | null): MetodoNota {
+  if (recebidaPct == null) return "itens";
+  const d = (m: MetodoNota) => { const n = compararNotas(itens, recebidaPct, m).nota; return n == null ? Infinity : Math.abs(n - recebidaPct); };
+  return d("secoes") < d("itens") ? "secoes" : "itens";
 }
 
 export const auditoriaDuplicada = (existentes: { contract_id: string; data: string }[], contrato: string | null, data: string | null) =>
@@ -165,7 +196,7 @@ export function sugerirContrato<C extends { id: string; contratada: string | nul
     const m = contratos.filter((c) => (c.cnpj ?? "").replace(/\D/g, "").startsWith(raiz));
     if (m.length >= 1) return m[0].id;
   }
-  const palavras = normTexto(cliente).split(" ").filter((p) => p.length >= 4 && !["ltda", "eireli", "s a", "mineracao", "empresa"].includes(p));
+  const palavras = normTexto(cliente).split(" ").filter((p) => p.length >= 4 && !["ltda", "eireli", "s a", "mineracao", "empresa", "norauto", "rent", "logistica"].includes(p));
   if (!palavras.length) return null;
   const m = contratos.filter((c) => { const n = normTexto(c.contratada); return palavras.some((p) => n.includes(p)); });
   return m.length === 1 ? m[0].id : null;

@@ -138,4 +138,6 @@
 - [x] SGG: importar relação de itens (foto, PDF ou Excel) e gerar plano de ação com vencimento e responsável por item
 - [x] SGG: importar auditoria em PDF (checklist atendido / não atendido / não se aplica, nota recebida) e gerar plano de ação com prazo e responsável
 - [x] SGG: fechar ação só com evidência e registro de tratativa; relatório final em PDF com todas as evidências e nota atualizada
-- [ ] Lançar a última auditoria da Artemyn — aguardando o PDF
+- [x] Lançar a auditoria da Artemyn (30/10/2026, nota 88%, 12 ações de Elton Arruda)
+- [x] Auditorias: resultado Regular (70%) e nota pela média das seções (régua Artemyn)
+- [ ] Tratar as 12 ações da Artemyn com evidências e gerar o relatório final — aguardando a equipe (prazos 18/12 e 30/12/2026)
