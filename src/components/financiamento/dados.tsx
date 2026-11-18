@@ -118,7 +118,7 @@ export const pct = (v: number | null | undefined, d = 2) => (v == null ? "—" :
 export const dataBr = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
 export function StatusBadge({ status }: { status: StatusContrato }) {
-  return <Badge variant="outline" className={STATUS_CONTRATO_TOM[status]}>{STATUS_CONTRATO_LABEL[status]}</Badge>;
+  return <Badge variant="outline" className={`whitespace-nowrap ${STATUS_CONTRATO_TOM[status]}`}>{STATUS_CONTRATO_LABEL[status]}</Badge>;
 }
 export const PARCELA_TOM: Record<StatusParcela, string> = {
   a_vencer: "border-border text-muted-foreground", paga: "border-success/40 bg-success/10 text-success", vencida: "border-destructive/40 bg-destructive/10 text-destructive",

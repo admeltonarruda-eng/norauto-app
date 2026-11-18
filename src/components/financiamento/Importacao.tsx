@@ -68,6 +68,7 @@ export function useLerArquivo() {
     const conf = Object.values(leitura.campos).reduce((a, c) => ({ ...a, [c.confianca]: (a[c.confianca] ?? 0) + (c.valor == null ? 0 : 1) }), {} as Record<string, number>);
     const { data, error } = await supabase.from("fin_financ_importacoes").insert({
       tipo: leitura.tipo, arquivo_nome: file.name, arquivo_path: path, hash, leitor: leitura.leitor, status: "lido", contrato_numero: leitura.campos.numero.valor,
+      credor_id: credores.data?.find((c) => c.codigo === normCredor(leitura.campos.credor.valor))?.id ?? null,
       leitura: leitura as unknown as Json, log: [{ em: new Date().toISOString(), evento: "lido", leitor: leitura.leitor, parcelas: leitura.parcelas.length, confianca: conf, avisos: leitura.avisos }] as unknown as Json,
     }).select("*").single();
     if (error) {
@@ -101,7 +102,9 @@ const GRUPOS: { titulo: string; campos: (keyof CamposContrato)[] }[] = [
 
 /** Etapas 3 e 4: revisão obrigatória campo a campo e confirmação (grava tudo de uma vez). */
 export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFechar: () => void }) {
-  const leitura = imp.leitura as unknown as LeituraDocumento;
+  const lida = imp.leitura as unknown as LeituraDocumento;
+  const [tipoDoc, setTipoDoc] = useState<LeituraDocumento["tipo"]>(lida.tipo);
+  const leitura = useMemo(() => ({ ...lida, tipo: tipoDoc }), [lida, tipoDoc]);
   const { contratos, tol } = useCarteira();
   const credores = useCredores();
   const inval = useInvalidarFinan();
@@ -148,7 +151,11 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-semibold">{imp.arquivo_nome}</h3>
-          <p className="text-sm text-muted-foreground">{leitura.tipo === "contrato" ? "Contrato" : "Extrato de parcelas"} · lido por {leitura.leitor === "ia" ? "leitura assistida (IA)" : "modelo reconhecido do banco"}{existenteVm ? ` · atualiza o contrato ${existenteVm.numero} já cadastrado` : " · contrato novo"}</p>
+          <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+            <select aria-label="Tipo do documento" className="rounded border bg-background px-1 py-0.5 text-foreground" value={tipoDoc} onChange={(e) => setTipoDoc(e.target.value as LeituraDocumento["tipo"])}>
+              <option value="contrato">Contrato</option><option value="extrato">Extrato de parcelas</option>
+            </select>
+            <span>· lido por {leitura.leitor === "ia" ? "leitura assistida (IA)" : "modelo reconhecido do banco"}{existenteVm ? ` · atualiza o contrato ${existenteVm.numero} já cadastrado` : " · contrato novo"}</span></p>
         </div>
         <Button variant="ghost" size="sm" onClick={onFechar}>Fechar</Button>
       </div>

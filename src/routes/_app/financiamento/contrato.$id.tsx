@@ -149,14 +149,14 @@ function Cronograma({ c, hoje, conciliacao, fontes }: { c: ContratoVM; hoje: str
   const saldoAntes = (n: number) => c.valorFinanciado - c.parcelas.filter((p) => p.numero < n).reduce((s, p) => s + p.principal, 0);
   const exportar = () => baixarPlanilha(`cronograma-${c.numero}`, [{
     nome: "Cronograma", colunas: ["Parcela", "Vencimento", "Principal", "Juros agente", "Juros repasse", "Juros", "Total", "Saldo após", "Status", "Pago em", "Valor pago", "Conciliação"], moeda: [2, 3, 4, 5, 6, 7, 10],
-    linhas: c.parcelas.map((p) => [p.numero, p.vencimento, p.principal, p.jurosAgente, p.jurosRepasse, p.juros, p.total, p.saldoApos ?? Math.round((saldoAntes(p.numero) - p.principal) * 100) / 100, STATUS_PARCELA_LABEL[statusNaData(p, hoje)], p.dataPagamento ?? null, p.valorPago ?? null, CONCILIACAO_LABEL[conciliacao.get(p.numero) ?? "pendente"]]),
+    linhas: c.parcelas.map((p) => [p.numero, p.vencimento, p.principal, p.jurosAgente, p.jurosRepasse, p.juros, p.total, p.saldoApos ?? Math.round((saldoAntes(p.numero) - p.principal) * 100) / 100, statusNaData(p, hoje) === "vencida" && c.saldoBancoEm && p.vencimento > c.saldoBancoEm ? "A confirmar" : STATUS_PARCELA_LABEL[statusNaData(p, hoje)], p.dataPagamento ?? null, p.valorPago ?? null, CONCILIACAO_LABEL[conciliacao.get(p.numero) ?? "pendente"]]),
   }]);
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">De</span><Input type="date" className="h-9 w-40" value={de} onChange={(e) => setDe(e.target.value)} />
         <span className="text-muted-foreground">até</span><Input type="date" className="h-9 w-40" value={ate} onChange={(e) => setAte(e.target.value)} />
-        <Select value={st || "_"} onValueChange={(v) => setSt(v === "_" ? "" : v)}><SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="_">Todos os status</SelectItem>{Object.entries(STATUS_PARCELA_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
+        <Select value={st || "_"} onValueChange={(v) => setSt(v === "_" ? "" : v)}><SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="_">Todos os status</SelectItem>{Object.entries(STATUS_PARCELA_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{k === "vencida" ? "Vencida / a confirmar" : l}</SelectItem>)}</SelectContent></Select>
         <Button size="sm" variant="outline" className="ml-auto" onClick={exportar}><Download className="mr-1 h-4 w-4" />Exportar</Button>
       </div>
       {fontes.has("calculado") && <p className="text-xs text-muted-foreground">Parcelas calculadas pelo contrato — serão substituídas pelas do extrato do banco na próxima importação.</p>}
@@ -166,15 +166,16 @@ function Cronograma({ c, hoje, conciliacao, fontes }: { c: ContratoVM; hoje: str
           <TableBody>
             {linhas.map((p) => {
               const s = statusNaData(p, hoje); const conc = conciliacao.get(p.numero) ?? "pendente";
+              const aConfirmar = s === "vencida" && !!c.saldoBancoEm && p.vencimento > c.saldoBancoEm;
               return (
                 <TableRow key={p.numero}>
                   <TableCell>{p.numero}{p.multiplasAmortizacoes ? "*" : ""}</TableCell><TableCell>{dataBr(p.vencimento)}</TableCell>
                   <TableCell className="text-right tabular-nums">{brl(p.principal)}</TableCell><TableCell className="text-right tabular-nums">{brl(p.jurosAgente)}</TableCell><TableCell className="text-right tabular-nums">{brl(p.jurosRepasse)}</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{brl(p.total)}</TableCell>
                   <TableCell className="text-right tabular-nums">{brl(p.saldoApos ?? saldoAntes(p.numero) - p.principal)}</TableCell>
-                  <TableCell><Badge variant="outline" className={PARCELA_TOM[s]}>{STATUS_PARCELA_LABEL[s]}</Badge></TableCell>
+                  <TableCell>{aConfirmar ? <Badge variant="outline" className="whitespace-nowrap border-warning/40 bg-warning/15 text-warning-foreground" title={`Venceu depois do último extrato (${dataBr(c.saldoBancoEm)})`}>A confirmar</Badge> : <Badge variant="outline" className={`whitespace-nowrap ${PARCELA_TOM[s]}`}>{STATUS_PARCELA_LABEL[s]}</Badge>}</TableCell>
                   <TableCell className="text-xs">{p.valorPago ? <>{brl(p.valorPago)}<div className="text-muted-foreground">{dataBr(p.dataPagamento)}</div></> : "—"}</TableCell>
-                  <TableCell>{p.valorPago ? <Badge variant="outline" className={CONCILIACAO_TOM[conc]}>{CONCILIACAO_LABEL[conc]}</Badge> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
+                  <TableCell>{p.valorPago ? <Badge variant="outline" className={`whitespace-nowrap ${CONCILIACAO_TOM[conc]}`}>{CONCILIACAO_LABEL[conc]}</Badge> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
                 </TableRow>
               );
             })}

@@ -87,7 +87,7 @@ function CentralImportacao() {
                     <TableCell className="max-w-64"><div className="truncate font-medium">{i.arquivo_nome}</div><div className="text-xs text-muted-foreground">{dataBr(i.created_at)} · {i.leitor === "ia" ? "leitura assistida" : "modelo do banco"}</div></TableCell>
                     <TableCell>{i.tipo === "contrato" ? "Contrato" : i.tipo === "extrato" ? "Extrato" : "—"}</TableCell>
                     <TableCell>{nomeCredor(i.credor_id)}{i.contrato_id ? <> · <Link to="/financiamento/contrato/$id" params={{ id: i.contrato_id }} className="text-primary hover:underline">{i.contrato_numero}</Link></> : i.contrato_numero ? ` · ${i.contrato_numero}` : ""}</TableCell>
-                    <TableCell><Badge variant="outline" className={STATUS_TOM[i.status]}>{STATUS_LABEL[i.status] ?? i.status}</Badge>{i.erro && <div className="text-xs text-destructive">{i.erro}</div>}</TableCell>
+                    <TableCell><Badge variant="outline" className={`whitespace-nowrap ${STATUS_TOM[i.status]}`}>{STATUS_LABEL[i.status] ?? i.status}</Badge>{i.erro && <div className="text-xs text-destructive">{i.erro}</div>}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {lido && <div>{lido.parcelas ?? 0} parcela(s) · confiança {Object.entries(lido.confianca ?? {}).map(([k, n]) => `${k} ${n}`).join(", ")}</div>}
                       {confirmado && <div>Confirmado {dataBr(confirmado.em)} · {confirmado.correcoes ?? 0} correção(ões)</div>}

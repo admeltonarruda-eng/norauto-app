@@ -44,7 +44,7 @@ function PainelCarteira() {
   const economiaQuitacao = useMemo(() => contratos.reduce((s, c) => s + (c.resumo.saldo.total > 0 ? simular(c, hoje, c.resumo.saldo.total, "quitacao").economia : 0), 0), [contratos, hoje]);
 
   if (erro) return <QueryErrorCard error={erro} />;
-  if (carregando) return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div>;
+  if (carregando) return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div>;
   if (!contratos.length) return (
     <Card className="space-y-3 p-6 text-sm">
       <p className="font-medium">Nenhum contrato ainda.</p>
@@ -75,7 +75,7 @@ function PainelCarteira() {
     <div className="space-y-5">
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground">Carteira e exposição</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi titulo="Dívida total (saldo para quitar hoje)" valor={brlK(ind.dividaTotal)} sub={`${ind.contratosAtivos} contrato(s) ativo(s)`} />
           <Kpi titulo="Custo médio ponderado (CET a.a.)" valor={pct(ind.custoMedioPonderado)} sub={`Taxa nominal média ${pct(ind.taxaMediaPonderada)}`} />
           <Kpi titulo="Prazo médio remanescente" valor={ind.prazoMedioMeses == null ? "—" : `${ind.prazoMedioMeses.toFixed(1)} meses`} sub={ind.durationAnos == null ? undefined : `Duration ${ind.durationAnos.toFixed(2)} anos`} />
@@ -84,7 +84,7 @@ function PainelCarteira() {
       </section>
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground">Qualidade do processo</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi titulo="Aderência de pagamento" valor={pct(ind.aderenciaPagamento, 1)} sub="Parcelas pagas até o vencimento" tom={dividaCls(ind.aderenciaPagamento, 0.95)} />
           <Kpi titulo="Em atraso" valor={brl(ind.emAtraso.valor)} sub={`${ind.emAtraso.parcelas} parcela(s) · ${ind.emAtraso.diasMedios.toFixed(0)} dia(s) em média${ind.aConfirmar.parcelas ? ` · ${ind.aConfirmar.parcelas} a confirmar (extrato desatualizado)` : ""}`} tom={ind.emAtraso.parcelas ? "ruim" : "bom"} />
           <Kpi titulo="Cobertura de conciliação" valor={pct(ind.coberturaConciliacao, 1)} sub="Parcelas pagas já conciliadas" tom={dividaCls(ind.coberturaConciliacao, 0.95)} />
@@ -93,7 +93,7 @@ function PainelCarteira() {
       </section>
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground">Antecipação e decisão</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi titulo="Desembolso próximos 12 meses" valor={brlK(ind.projecao24m.slice(0, 12).reduce((s, m) => s + m.principal + m.juros, 0))} sub={`Juros ${brlK(ind.projecao24m.slice(0, 12).reduce((s, m) => s + m.juros, 0))}`} />
           <Kpi titulo="Desembolso 13 a 24 meses" valor={brlK(ind.projecao24m.slice(12).reduce((s, m) => s + m.principal + m.juros, 0))} />
           <Kpi titulo="Juros evitados quitando tudo hoje" valor={brlK(economiaQuitacao)} sub={<Link to="/financiamento/simulador" className="text-primary hover:underline">Simular por contrato</Link>} />

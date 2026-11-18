@@ -98,7 +98,7 @@ function Configuracoes() {
                     <TableCell><Input className="h-8" defaultValue={c.programa_repasse ?? ""} disabled={!pode("financiamento", "editar")} onBlur={(e) => e.target.value !== (c.programa_repasse ?? "") && atualizarBanco(c.id, "programa_repasse", e.target.value)} /></TableCell>
                     <TableCell><Input className="h-8" defaultValue={c.conta_debito ?? ""} disabled={!pode("financiamento", "editar")} onBlur={(e) => e.target.value !== (c.conta_debito ?? "") && atualizarBanco(c.id, "conta_debito", e.target.value)} /></TableCell>
                     <TableCell className="text-xs">
-                      {l.confirmacoes ? <>{l.leitor === "ia" ? "Leitura assistida" : "Modelo do banco"} · {l.confirmacoes} importação(ões) confirmada(s){l.ultima ? ` · última ${dataBr(l.ultima)}` : ""}
+                      {l.confirmacoes ? <>{l.confirmacoes} importação(ões) confirmada(s){l.ultima ? ` · última ${dataBr(l.ultima)}` : ""}
                         {top.length > 0 && <div className="text-muted-foreground">Mais corrigidos: {top.map(([k, q]) => `${CAMPO_LABEL[k as keyof CamposContrato] ?? k} (${q})`).join(", ")}</div>}</> : <span className="text-muted-foreground">Ainda sem importações</span>}
                     </TableCell>
                   </TableRow>

@@ -48,6 +48,7 @@ function ListaContratos() {
   const { contratos, hoje, carregando, erro } = useCarteira();
   const [f, setF] = useState<Filtros>(VAZIO);
   const [sel, setSel] = useState<Set<string>>(new Set());
+  const [abrirFiltros, setAbrirFiltros] = useState(false);
   useEffect(() => { try { const v = localStorage.getItem(CHAVE); if (v) setF({ ...VAZIO, ...JSON.parse(v) }); } catch { /* filtros inválidos */ } }, []);
   const set = (k: keyof Filtros, v: string) => setF((o) => { const n = { ...o, [k]: v }; localStorage.setItem(CHAVE, JSON.stringify(n)); return n; });
   const uniq = (xs: (string | null | undefined)[]) => [...new Set(xs.filter(Boolean) as string[])].sort().map((x) => [x, x] as [string, string]);
@@ -83,8 +84,15 @@ function ListaContratos() {
   return (
     <div className="space-y-3">
       <Card className="space-y-2 p-3">
+        <div className="flex gap-2 sm:hidden">
+          <Input className="h-9 flex-1" placeholder="Buscar contrato, placa, chassi…" value={f.busca} onChange={(e) => set("busca", e.target.value)} />
+          <Button variant="outline" size="sm" className="h-9" onClick={() => setAbrirFiltros((v) => !v)} aria-expanded={abrirFiltros}>
+            Filtros{(() => { const n = (Object.keys(f) as (keyof Filtros)[]).filter((k) => k !== "busca" && f[k]).length; return n ? ` (${n})` : ""; })()}
+          </Button>
+        </div>
+        <div className={`${abrirFiltros ? "space-y-2" : "hidden"} sm:block sm:space-y-2`}>
         <div className="flex flex-wrap gap-2">
-          <Input className="h-9 w-full sm:w-64" placeholder="Buscar contrato, placa, chassi…" value={f.busca} onChange={(e) => set("busca", e.target.value)} />
+          <Input className="hidden h-9 w-64 sm:block" placeholder="Buscar contrato, placa, chassi…" value={f.busca} onChange={(e) => set("busca", e.target.value)} />
           <Filtro label="Banco" value={f.banco} onChange={(v) => set("banco", v)} opcoes={uniq(contratos.map((c) => c.credor))} />
           <Filtro label="Programa" value={f.programa} onChange={(v) => set("programa", v)} opcoes={uniq(contratos.map((c) => c.row.programa))} />
           <Filtro label="Tipo de veículo" value={f.tipo} onChange={(v) => set("tipo", v)} opcoes={Object.entries(TIPO_ATIVO_LABEL)} />
@@ -104,6 +112,7 @@ function ListaContratos() {
           <span className="text-muted-foreground">Próximo vencimento até</span>
           <Input className="h-9 w-40" type="date" value={f.vencAte} onChange={(e) => set("vencAte", e.target.value)} />
           <Button variant="ghost" size="sm" onClick={() => { setF(VAZIO); localStorage.removeItem(CHAVE); }}><FilterX className="mr-1 h-4 w-4" />Limpar</Button>
+        </div>
         </div>
       </Card>
 
