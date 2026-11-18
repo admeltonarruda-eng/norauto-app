@@ -11,6 +11,7 @@ import {
   CAMPO_LABEL, empresaPorCnpj, normCredor, tipoAtivoPorDescricao,
   type AtivoLido, type CamposContrato, type GarantiaLida, type LeituraDocumento, type ParcelaLida,
 } from "./financiamento-leitura";
+import { separarChassis } from "./financiamento-frota";
 
 export type Valores = { [K in keyof CamposContrato]: CamposContrato[K]["valor"] };
 export const valoresDe = (c: CamposContrato): Valores =>
@@ -105,7 +106,7 @@ export function montarConfirmacao(args: {
     else avisos.push("Faltam datas ou prazo para calcular o cronograma; importe o extrato do banco.");
   }
 
-  const ativos = args.ativos.map((a) => ({ ...a, tipo: a.tipo ?? tipoAtivoPorDescricao([a.descricao, a.modelo, a.carroceria].filter(Boolean).join(" ")) }));
+  const ativos = separarChassis(args.ativos).map((a) => ({ ...a, tipo: a.tipo ?? tipoAtivoPorDescricao([a.descricao, a.modelo, a.carroceria].filter(Boolean).join(" ")) }));
   const ativosFinais = existente?.ativos.length ? existente.ativos : ativos;
   const ativoCompleto = ativosFinais.length > 0 && ativosFinais.every((a) => !!a.nota_fiscal?.trim() && !!a.chassi?.trim() && !!a.placa?.trim());
   if (!ativoCompleto) avisos.push("Bem sem nota fiscal, chassi ou placa: o contrato entra com pendência até completar.");

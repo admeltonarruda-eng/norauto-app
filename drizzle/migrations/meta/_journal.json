@@ -414,6 +414,13 @@
       "when": 1794958635808,
       "tag": "0058_financiamento_frota",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1794962111133,
+      "tag": "0059_financiamento_vincula_chassi_frota",
+      "breakpoints": true
     }
   ]
 }

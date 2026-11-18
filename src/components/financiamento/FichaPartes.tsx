@@ -18,7 +18,6 @@ import { conciliarParcela, r2 } from "@/lib/financiamento";
 import { brl, dataBr, Pendencia, TIPO_ATIVO_LABEL, useInvalidarFinan, type AtivoRow, type ContratoVM, type ParcelaRow } from "./dados";
 
 const BUCKET = "financiamento-docs";
-const placaNorm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 // ───────────── Bens financiados ─────────────
 export function BensFinanciados({ c }: { c: ContratoVM }) {
@@ -27,17 +26,14 @@ export function BensFinanciados({ c }: { c: ContratoVM }) {
   const [edit, setEdit] = useState<Partial<AtivoRow> | null>(null);
   const salvar = async () => {
     if (!edit) return;
-    let veiculo_id = edit.veiculo_id ?? null;
-    if (edit.placa && !veiculo_id) {
-      const { data } = await supabase.from("manut_veiculos").select("id").eq("placa", placaNorm(edit.placa)).maybeSingle();
-      veiculo_id = data?.id ?? null;
-    }
+    // O banco liga o bem ao veículo da frota pelo chassi (placa cadastrada prevalece) ou, sem chassi, pela placa.
+    const veiculo_id = null;
     const row = { contrato_id: c.id, tipo: edit.tipo ?? null, descricao: edit.descricao ?? null, marca: edit.marca ?? null, modelo: edit.modelo ?? null, ano_fabricacao: edit.ano_fabricacao ?? null, ano_modelo: edit.ano_modelo ?? null,
       chassi: edit.chassi ?? null, placa: edit.placa ?? null, renavam: edit.renavam ?? null, nota_fiscal: edit.nota_fiscal ?? null, valor_unitario: edit.valor_unitario ?? null, carroceria: edit.carroceria ?? null,
       alienacao_fiduciaria: edit.alienacao_fiduciaria ?? true, gravame: edit.gravame ?? false, crv_status: edit.crv_status ?? null, veiculo_id };
-    const { error } = edit.id ? await supabase.from("fin_financ_ativos").update(row).eq("id", edit.id) : await supabase.from("fin_financ_ativos").insert(row);
+    const { data: salvo, error } = edit.id ? await supabase.from("fin_financ_ativos").update(row).eq("id", edit.id).select("veiculo_id, placa").single() : await supabase.from("fin_financ_ativos").insert(row).select("veiculo_id, placa").single();
     if (error) return toast.error(error.message);
-    toast.success(veiculo_id ? "Bem salvo e vinculado ao veículo da frota." : "Bem salvo.");
+    toast.success(salvo?.veiculo_id ? `Bem salvo e ligado ao veículo ${salvo.placa ?? ""} da frota.` : row.chassi ? "Bem salvo. Chassi ainda não cadastrado na frota — liga sozinho quando for cadastrado." : "Bem salvo.");
     setEdit(null); await inval();
   };
   const campo = (k: keyof AtivoRow, label: string, tipo = "text") => (

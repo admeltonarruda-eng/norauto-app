@@ -9021,6 +9021,7 @@ export type Database = {
         Args: { _measurement_id: string; _user_id: string }
         Returns: boolean
       }
+      chassi_norm: { Args: { _s: string }; Returns: string }
       classify_sla: {
         Args: { _contract: string; _score: number }
         Returns: {
@@ -9117,6 +9118,10 @@ export type Database = {
           _tipo: string
         }
         Returns: undefined
+      }
+      fin_financ_veiculo_por_chassi: {
+        Args: { _chassi: string; _placa: string }
+        Returns: string
       }
       finance_monthly: {
         Args: never

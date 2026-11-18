@@ -20,6 +20,7 @@ import {
 } from "@/lib/financiamento-leitura";
 import { dicasDoLayout, montarConfirmacao, sugerirContrato, valoresDe, type Existente, type Valores } from "@/lib/financiamento-importacao";
 import { lerDocumentoFinanciamento } from "@/lib/financiamento.functions";
+import { separarChassis, vincularFrota, type VeiculoFrota } from "@/lib/financiamento-frota";
 import { brl, CONCILIACAO_TOM, dataBr, Pendencia, TIPO_ATIVO_LABEL, useCarteira, useInvalidarFinan, type ImportacaoRow } from "./dados";
 
 const BUCKET = "financiamento-docs";
@@ -32,6 +33,18 @@ async function sha256(file: Blob) {
 
 export function useCredores() {
   return useQuery({ queryKey: ["finan-credores"], queryFn: async () => { const { data, error } = await supabase.from("fin_credores").select("*").order("nome"); if (error) throw error; return data ?? []; } });
+}
+/** Veículos da frota (chassi/placa) para ligar os bens na revisão — o banco repete a mesma regra ao gravar. */
+export function useFrotaChassis() {
+  return useQuery({ queryKey: ["finan-frota-chassis"], staleTime: 60_000, queryFn: async () => {
+    const out: VeiculoFrota[] = [];
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await supabase.from("manut_veiculos").select("id, placa, chassi, renavam, ano_modelo, modelo").range(de, de + 999);
+      if (error) throw error;
+      out.push(...(data ?? []));
+      if (!data || data.length < 1000) return out;
+    }
+  } });
 }
 type Layout = { confirmacoes?: number; corrigidos?: Record<string, number> } | null;
 
@@ -111,7 +124,9 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
   const navigate = useNavigate();
   const [valores, setValores] = useState<Valores>(() => valoresDe(leitura.campos));
   const [texto, setTexto] = useState<Record<string, string>>(() => Object.fromEntries((Object.keys(CAMPO_LABEL) as (keyof CamposContrato)[]).map((k) => [k, fmtCampo(k, leitura.campos[k].valor)])));
-  const [ativos, setAtivos] = useState<AtivoLido[]>(leitura.ativos);
+  const [ativos, setAtivos] = useState<AtivoLido[]>(() => separarChassis(leitura.ativos));
+  const frota = useFrotaChassis();
+  const vinculados = useMemo(() => vincularFrota(ativos, frota.data ?? []), [ativos, frota.data]);
   const [garantias] = useState<GarantiaLida[]>(leitura.garantias);
   const [etapa, setEtapa] = useState<"revisao" | "confirmacao">("revisao");
   const [gravando, setGravando] = useState(false);
@@ -126,7 +141,7 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
     temParcelasDoExtrato: existenteVm.parcelas.length > 0 && leitura.tipo === "contrato", ativos: existenteVm.ativos,
   };
   const sugestao = existenteVm ? null : sugerirContrato(valores, contratos.map((c) => ({ id: c.id, numero: c.numero, credorCodigo: c.row.credor?.codigo ?? null, valorFinanciado: c.valorFinanciado, vencimentoFinal: c.resumo.vencimentoFinal, dataLiberacao: c.dataLiberacao })));
-  const conf = useMemo(() => montarConfirmacao({ leitura, revisado: valores, ativos, garantias, existente, credorNome: credorRow?.nome ?? valores.credor, tol }), [leitura, valores, ativos, garantias, existente, credorRow, tol]);
+  const conf = useMemo(() => montarConfirmacao({ leitura, revisado: valores, ativos: vinculados.map((x) => x.ativo), garantias, existente, credorNome: credorRow?.nome ?? valores.credor, tol }), [leitura, valores, vinculados, garantias, existente, credorRow, tol]);
 
   const mudar = (k: keyof CamposContrato, s: string) => { setTexto((o) => ({ ...o, [k]: s })); setValores((o) => ({ ...o, [k]: parseCampo(k, s) }) as Valores); };
   const faltando = (["numero", "credor", "valor_financiado"] as const).filter((k) => valores[k] == null || valores[k] === "");
@@ -199,15 +214,21 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
             {!existenteVm?.ativos.length && ativos.length === 0 && <Pendencia>Nenhum bem — o contrato entrará com pendência</Pendencia>}
             {!existenteVm?.ativos.length && ativos.map((a, i) => (
               <div key={i} className="grid gap-2 rounded-md border p-2 sm:grid-cols-6">
-                {(["descricao", "placa", "chassi", "nota_fiscal", "valor_unitario"] as const).map((k) => (
+                {(["descricao", "placa", "chassi", "nota_fiscal", "valor_unitario"] as const).map((k) => {
+                  const vx = vinculados[i];
+                  const daFrota = !!vx?.vinculo.veiculo && (k === "placa" || k === "chassi");
+                  const valor = daFrota ? vx.ativo[k] : a[k];
+                  return (
                   <div key={k} className={k === "descricao" ? "sm:col-span-2" : ""}>
-                    <Label className="text-xs">{{ descricao: "Descrição", placa: "Placa", chassi: "Chassi", nota_fiscal: "Nota fiscal", valor_unitario: "Valor (R$)" }[k]}</Label>
-                    <Input className={`h-8 ${["placa", "chassi", "nota_fiscal"].includes(k) && !a[k] ? "border-destructive" : ""}`} value={a[k] == null ? "" : String(a[k])}
+                    <Label className="text-xs">{{ descricao: "Descrição", placa: "Placa", chassi: "Chassi", nota_fiscal: "Nota fiscal", valor_unitario: "Valor (R$)" }[k]}{daFrota && <span className="ml-1 text-success">· da frota</span>}</Label>
+                    <Input readOnly={daFrota} className={`h-8 ${k === "chassi" ? "px-2 font-mono text-xs" : ""} ${daFrota ? "border-success/50 bg-success/5" : ["placa", "chassi", "nota_fiscal"].includes(k) && !valor ? "border-destructive" : ""}`} value={valor == null ? "" : String(valor)}
                       onChange={(e) => setAtivos((l) => l.map((x, j) => (j === i ? { ...x, [k]: k === "valor_unitario" ? (e.target.value ? Number(e.target.value.replace(/\./g, "").replace(",", ".")) : null) : e.target.value || null } : x)))} />
                   </div>
-                ))}
+                  );
+                })}
                 <div className="flex items-end justify-between gap-1 sm:col-span-6">
-                  <span className="text-xs text-muted-foreground">{[a.tipo && TIPO_ATIVO_LABEL[a.tipo], a.marca, a.modelo, a.carroceria].filter(Boolean).join(" · ")}</span>
+                  <span className="text-xs text-muted-foreground">{[a.tipo && TIPO_ATIVO_LABEL[a.tipo], a.marca, a.modelo, a.carroceria].filter(Boolean).join(" · ")}
+                    <VinculoFrota v={vinculados[i]?.vinculo} /></span>
                   <Button size="icon" variant="ghost" aria-label="Remover bem" onClick={() => setAtivos((l) => l.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
                 </div>
               </div>
@@ -263,6 +284,16 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
       )}
     </Card>
   );
+}
+
+function VinculoFrota({ v }: { v?: ReturnType<typeof vincularFrota>[number]["vinculo"] }) {
+  if (!v) return null;
+  if (v.veiculo) {
+    const trocou = v.placaInformada && v.placaInformada !== (v.veiculo.placa ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return <span className="block text-success">Ligado ao veículo {v.veiculo.placa} da frota{v.origem === "chassi" ? " pelo chassi" : " pela placa"}{v.veiculo.modelo ? ` · ${v.veiculo.modelo}` : ""}{trocou ? ` (placa do documento ${v.placaInformada} substituída pela cadastrada)` : ""}</span>;
+  }
+  if (v.chassiSemCadastro) return <span className="block text-warning-foreground">Chassi não cadastrado na frota — liga sozinho quando o veículo for cadastrado.</span>;
+  return null;
 }
 
 function Resumo({ label, valor, sub }: { label: string; valor: string; sub?: string }) {
