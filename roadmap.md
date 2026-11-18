@@ -25,7 +25,7 @@
 - [x] Módulo de escalas de motoristas por contrato (importar planilha, reconhecer padrão, quadro mensal/anual, montar escala legal)
 - [ ] Escalas: confirmar com o usuário se 12x12 do quadro operacional é dias ou horas
 - [x] Escalas: aplicar o acordo coletivo (Cláusula 8ª) na checagem e mostrar quem atende e como adequar
-- [ ] Escalas: confirmar se o acordo coletivo vale para todos os contratos (aguardando resposta; aplicado a todos)
+- [x] Escalas: acordo coletivo vale para todos os contratos (confirmado)
 - [x] Módulo de vida útil de peças por modelo + frota por contrato + anexo formal (Albras CTR47103 primeiro)
 - [x] Tela de emissão oficial do anexo por modelo com assinatura eletrônica, número e verificação
 - [ ] Vida útil: usuário revisar/aprovar as tabelas da Albras e emitir os 6 anexos oficiais (aguardando o usuário)
