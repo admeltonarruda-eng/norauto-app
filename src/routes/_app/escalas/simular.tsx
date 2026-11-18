@@ -121,7 +121,7 @@ function Page() {
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
                 <th className="py-1 pr-2 font-medium">Veículo / rota</th>
-                <th className="py-1 pr-2 font-medium">Horários (trechos)</th>
+                <th className="py-1 pr-2 font-medium">Horários (pegas)</th>
                 <th className="py-1 pr-2 font-medium">Trabalho/dia</th>
                 {ORDEM.map((w) => <th key={w} className={`px-0.5 py-1 text-center font-medium ${w === 0 ? "text-destructive" : ""}`}>{SEMANA_CURTA[w]}</th>)}
                 <th className="print:hidden" />

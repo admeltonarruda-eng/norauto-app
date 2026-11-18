@@ -1,6 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { FileSpreadsheet, Plus, Search, Wand2 } from "lucide-react";
+import { FileSpreadsheet, Pencil, Plus, Power, PowerOff, Search, Trash2, Wand2, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Checkbox } from "@/components/ui/checkbox";
+import { EditarLoteDialog } from "@/components/escala/lote";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useContratos } from "@/components/sgg/shared";
-import { ContratoFiltro, EscalaDialog, NivelBadge, TIPO_ESCALA, alertasDaEscala, horarioTexto, jornadaTexto, useEscalas, type Escala } from "@/components/escala/shared";
+import { ContratoFiltro, EscalaDialog, NivelBadge, TIPO_ESCALA, alertasDaEscala, jornadaTexto, useEscalas, type Escala } from "@/components/escala/shared";
 import { nivelMaximo, SEMANA_CURTA, regraDoPadrao } from "@/lib/escala";
 import { norm } from "@/lib/escala-import";
 import { buscaTemPlaca } from "@/lib/placa";
@@ -33,6 +38,9 @@ function Page() {
   const [contrato, setContrato] = useState("todos");
   const [busca, setBusca] = useState("");
   const [editar, setEditar] = useState<Escala | "nova" | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [emLote, setEmLote] = useState(false);
+  const qc = useQueryClient();
   const nomeContrato = useMemo(() => new Map((contratos.data ?? []).map((c) => [c.id, `${c.contratada} · ${c.numero_contrato}`])), [contratos.data]);
 
   const linhas = useMemo(
@@ -57,6 +65,23 @@ function Page() {
     atencao: ativas.filter((l) => l.nivel === "atencao").length,
   };
 
+  const selecionadas = (escalas.data ?? []).filter((e) => sel.has(e.id));
+  const marcar = (ids: string[], on: boolean) => setSel((s) => { const n = new Set(s); ids.forEach((id) => (on ? n.add(id) : n.delete(id))); return n; });
+  async function situacao(ativo: boolean) {
+    const { error } = await supabase.from("escalas").update({ ativo }).in("id", [...sel]);
+    if (error) return toast.error(error.message);
+    toast.success(`${sel.size} escala(s) ${ativo ? "ativadas" : "desativadas"}.`);
+    qc.invalidateQueries({ queryKey: ["escalas"] });
+  }
+  async function excluirLote() {
+    if (!confirm(`Excluir ${sel.size} escala(s)? Os ajustes de dias delas também saem.`)) return;
+    const { error } = await supabase.from("escalas").delete().in("id", [...sel]);
+    if (error) return toast.error(error.message);
+    toast.success(`${sel.size} escala(s) excluídas.`);
+    setSel(new Set());
+    qc.invalidateQueries({ queryKey: ["escalas"] });
+  }
+
   if (escalas.error) return <QueryErrorCard error={escalas.error} onRetry={() => escalas.refetch()} />;
 
   return (
@@ -78,6 +103,16 @@ function Page() {
           <Button variant="outline" asChild><Link to="/escalas/montar"><Wand2 className="mr-1 h-4 w-4" />Montar escala legal</Link></Button>
           <Button onClick={() => setEditar("nova")}><Plus className="mr-1 h-4 w-4" />Nova escala</Button>
         </div>
+        {sel.size > 0 && (
+          <div className="sticky top-0 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-2 text-sm">
+            <span className="font-medium">{sel.size} selecionada(s)</span>
+            <Button size="sm" onClick={() => setEmLote(true)}><Pencil className="mr-1 h-3.5 w-3.5" />Editar em lote</Button>
+            <Button size="sm" variant="outline" onClick={() => situacao(true)}><Power className="mr-1 h-3.5 w-3.5" />Ativar</Button>
+            <Button size="sm" variant="outline" onClick={() => situacao(false)}><PowerOff className="mr-1 h-3.5 w-3.5" />Desativar</Button>
+            <Button size="sm" variant="outline" className="text-destructive" onClick={excluirLote}><Trash2 className="mr-1 h-3.5 w-3.5" />Excluir</Button>
+            <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setSel(new Set())}><X className="mr-1 h-3.5 w-3.5" />Limpar seleção</Button>
+          </div>
+        )}
         {escalas.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !vis.length ? (
           <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             Nenhuma escala ainda. Importe a planilha que vocês já usam ou clique em <b>Montar escala legal</b>.
@@ -89,12 +124,17 @@ function Page() {
                 <p className="mb-1 text-sm font-semibold">{nomeContrato.get(cid) ?? "Contrato"} <span className="font-normal text-muted-foreground">· {ls.length} escala(s)</span></p>
                 <div className="overflow-x-auto">
                   <Table>
-                    <TableHeader><TableRow><TableHead>Motorista</TableHead><TableHead>Veículo</TableHead><TableHead>Rota</TableHead><TableHead>Escala</TableHead><TableHead>Horário</TableHead><TableHead>Jornada</TableHead><TableHead>Situação legal</TableHead></TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead className="w-8">{(() => {
+                      const ids = ls.map((l) => l.e.id);
+                      const n = ids.filter((id) => sel.has(id)).length;
+                      return <Checkbox aria-label="Selecionar todas do contrato" checked={n === ids.length ? true : n ? "indeterminate" : false} onCheckedChange={(v) => marcar(ids, !!v)} />;
+                    })()}</TableHead><TableHead>Motorista</TableHead><TableHead>Veículo</TableHead><TableHead>Rota</TableHead><TableHead>Escala</TableHead><TableHead>Pegas (entrada–saída)</TableHead><TableHead>Jornada</TableHead><TableHead>Situação legal</TableHead></TableRow></TableHeader>
                     <TableBody>
                       {ls.map(({ e, al, nivel }) => {
                         const r = regraDoPadrao(e.padrao);
                         return (
-                          <TableRow key={e.id} className="cursor-pointer" onClick={() => setEditar(e)}>
+                          <TableRow key={e.id} className="cursor-pointer" data-state={sel.has(e.id) ? "selected" : undefined} onClick={() => setEditar(e)}>
+                            <TableCell onClick={(ev) => ev.stopPropagation()}><Checkbox aria-label={`Selecionar ${e.motorista}`} checked={sel.has(e.id)} onCheckedChange={(v) => marcar([e.id], !!v)} /></TableCell>
                             <TableCell className="font-medium">{e.motorista}{!e.ativo && <Badge variant="outline" className="ml-2">Inativa</Badge>}</TableCell>
                             <TableCell className="whitespace-nowrap text-xs">{e.veiculo ?? "—"}{e.placa && <span className="ml-1 font-mono">{e.placa}</span>}</TableCell>
                             <TableCell className="max-w-56 truncate text-xs">{e.rota ?? "—"}</TableCell>
@@ -103,7 +143,7 @@ function Page() {
                               {e.modelo_nome && <span className="ml-1 text-xs text-muted-foreground">{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}</span>}
                               <span className="ml-1 text-xs text-muted-foreground">{TIPO_ESCALA[e.tipo]}{r.tipo === "semanal" && e.folgas_semana.length ? ` · folga ${e.folgas_semana.map((w) => SEMANA_CURTA[w]).join("/")}` : ""}{e.convencao_coletiva ? " · convenção" : ""}</span>
                             </TableCell>
-                            <TableCell className="whitespace-nowrap text-xs">{horarioTexto(e.horarios)}</TableCell>
+                            <TableCell className="whitespace-nowrap text-xs">{e.horarios.length ? e.horarios.map((h, i) => <span key={i} className="mr-2 inline-block"><span className="text-muted-foreground">{i + 1}ª</span> {h.inicio}–{h.fim}</span>) : "—"}</TableCell>
                             <TableCell>{jornadaTexto(e.horarios)}</TableCell>
                             <TableCell title={al.map((a) => a.titulo).join("\n")}><NivelBadge nivel={nivel} n={al.length} /></TableCell>
                           </TableRow>
@@ -116,8 +156,9 @@ function Page() {
             ))}
           </div>
         )}
-        <p className="mt-4 text-xs text-muted-foreground">A checagem segue a CLT (arts. 66, 67, 71, 235-C — Lei 13.103/2015), o CTB (art. 67-C) e a OJ 410 do TST. Convenção coletiva da categoria pode permitir regimes especiais; confirme com o jurídico/RH antes de aplicar.</p>
+        <p className="mt-4 text-xs text-muted-foreground">Marque as caixas para editar várias escalas de uma vez; clique numa linha para editar uma só. Pegas diferentes em dias específicos se lançam no Quadro mensal. A checagem segue a CLT (arts. 66, 67, 71, 235-C — Lei 13.103/2015), o CTB (art. 67-C) e a OJ 410 do TST. Convenção coletiva da categoria pode permitir regimes especiais; confirme com o jurídico/RH antes de aplicar.</p>
       </Card>
+      {emLote && selecionadas.length > 0 && <EditarLoteDialog escalas={selecionadas} onClose={() => setEmLote(false)} onDone={() => { setEmLote(false); setSel(new Set()); }} />}
       {editar && <EscalaDialog escala={editar === "nova" ? null : editar} contratoInicial={contrato !== "todos" ? contrato : null} onClose={() => setEditar(null)} />}
     </div>
   );

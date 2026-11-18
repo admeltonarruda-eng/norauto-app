@@ -42,8 +42,10 @@ export interface EscalaBase {
   inicio?: string | null;
   fim?: string | null;
 }
-export interface Ajuste { data: string; tipo: string; observacao?: string | null }
-export interface Dia { data: string; status: Status | null; ajuste: boolean }
+/** Ajuste de um dia. `horarios` troca as pegas só daquele dia (null = pegas da escala). Tipo "horario" mantém o padrão e só muda as pegas. */
+export interface Ajuste { data: string; tipo: string; observacao?: string | null; horarios?: Segmento[] | null }
+/** `horarios` = pegas próprias do dia (null = pegas da escala). */
+export interface Dia { data: string; status: Status | null; ajuste: boolean; horarios?: Segmento[] | null }
 
 export type Regra =
   | { tipo: "semanal"; trabalho: number; folga: number }
@@ -123,8 +125,12 @@ export function gerarDias(esc: EscalaBase, de: string, ate: string, ajustes: Aju
   const out: Dia[] = [];
   for (let d = de; d <= ate; d = somarDias(d, 1)) {
     const aj = mapa.get(d);
-    const st = aj ? (TIPO_AJUSTE[aj.tipo] ?? statusPadrao(esc, d)) : statusPadrao(esc, d);
-    out.push({ data: d, status: st, ajuste: !!aj });
+    const padrao = statusPadrao(esc, d);
+    let st = aj ? (TIPO_AJUSTE[aj.tipo] ?? padrao) : padrao;
+    // "horario": dia de trabalho com outras pegas; numa folga vira extra, no sob demanda vira trabalho.
+    if (aj?.tipo === "horario" && padrao) st = padrao === "F" ? "EX" : padrao === "D" ? "T" : padrao;
+    const proprias = aj && st && TRABALHA.includes(st) && Array.isArray(aj.horarios) && aj.horarios.length ? aj.horarios : null;
+    out.push(proprias ? { data: d, status: st, ajuste: true, horarios: proprias } : { data: d, status: st, ajuste: !!aj });
   }
   return out;
 }
@@ -133,6 +139,9 @@ export function gerarMes(esc: EscalaBase, ano: number, mes: number, ajustes: Aju
   const de = `${ano}-${pad(mes)}-01`;
   return gerarDias(esc, de, `${ano}-${pad(mes)}-${pad(diasNoMes(ano, mes))}`, ajustes);
 }
+
+/** Pegas que valem no dia: as do ajuste do dia, senão as da escala. */
+export const pegasDoDia = (dia: Pick<Dia, "horarios">, padrao: Segmento[]) => (dia.horarios?.length ? dia.horarios : padrao);
 
 // ---------- jornada ----------
 export const minDe = (h: string) => {
@@ -149,6 +158,27 @@ export interface Jornada {
   intervalos: number[];
   maiorIntervalo: number;
   maiorSegmento: number;
+}
+
+/**
+ * Confere as pegas digitadas (entrada/saída de cada pega, em ordem).
+ * Uma saída menor que a entrada passa da meia-noite; a entrada de uma pega
+ * antes da saída da anterior também — por isso jornada acima de 24h indica
+ * pegas fora de ordem ou sobrepostas.
+ */
+export function conferirPegas(horarios: Segmento[]): string[] {
+  const out: string[] = [];
+  (horarios ?? []).forEach((s, i) => {
+    const n = `${i + 1}ª pega`;
+    if (!s.inicio || !s.fim || isNaN(minDe(s.inicio)) || isNaN(minDe(s.fim))) out.push(`${n}: informe entrada e saída.`);
+    else if (minDe(s.inicio) === minDe(s.fim)) out.push(`${n}: entrada e saída iguais.`);
+  });
+  // Entrada antes da saída anterior = virou o dia; só é real se o intervalo for curto (passagem da meia-noite).
+  const segs = (horarios ?? []).filter((x) => !isNaN(minDe(x.inicio)) && !isNaN(minDe(x.fim)));
+  const fora = segs.some((x, i) => i > 0 && minDe(x.inicio) < minDe(segs[i - 1].fim) && minDe(x.inicio) + 1440 - minDe(segs[i - 1].fim) >= 660);
+  const j = jornada(horarios);
+  if (fora || (j && j.amplitude > 1440)) out.push("Pegas fora de ordem ou sobrepostas: coloque em ordem de entrada, sem uma começar antes da anterior terminar.");
+  return out;
 }
 
 /** Segmentos em ordem; um fim menor que o início passa da meia-noite. */
@@ -197,7 +227,13 @@ export function resumir(dias: Dia[], horarios: Segmento[]): Resumo {
     } else if (d.status === "FE") r.ferias++;
     else if (d.status === "AF") r.afastamentos++;
   }
-  r.horas = j ? Math.round((r.trabalhados * j.trabalhado) / 6) / 10 : 0;
+  let min = 0;
+  for (const d of dias) {
+    if (!d.status || !TRABALHA.includes(d.status)) continue;
+    const jd = d.horarios?.length ? jornada(d.horarios) : j;
+    min += jd ? jd.trabalhado : 0;
+  }
+  r.horas = Math.round(min / 6) / 10;
   return r;
 }
 
@@ -270,60 +306,105 @@ export function validar(esc: EscalaBase, dias: Dia[]): Alerta[] {
     out.push({ codigo: "12x36", nivel: "atencao", titulo: `Regime ${esc.padrao} sem convenção marcada`, detalhe: "O 12x36 exige acordo individual escrito, acordo ou convenção coletiva.", base: "CLT art. 59-A" });
   }
 
-  if (!j) {
-    if (r.tipo !== "demanda") out.push({ codigo: "sem_horario", nivel: "info", titulo: "Sem horário cadastrado", detalhe: "Cadastre os horários para checar jornada, intervalos e descanso entre jornadas.", base: "—" });
+  const temSeguidos = dias.some((d, i) => i > 0 && d.status && TRABALHA.includes(d.status) && dias[i - 1].status && TRABALHA.includes(dias[i - 1].status as Status));
+  const proprias = new Map<string, { data: string; h: Segmento[] }>();
+  for (const d of dias) if (d.horarios?.length && d.status && TRABALHA.includes(d.status)) {
+    const k = JSON.stringify(d.horarios);
+    if (!proprias.has(k) && k !== JSON.stringify(esc.horarios)) proprias.set(k, { data: d.data, h: d.horarios });
+  }
+
+  if (!j && !proprias.size) {
+    if (r.tipo !== "demanda") out.push({ codigo: "sem_horario", nivel: "info", titulo: "Sem horário cadastrado", detalhe: "Cadastre as pegas (entrada e saída) para checar jornada, intervalos e descanso entre jornadas.", base: "—" });
     return out;
   }
-
-  const limite = (r.tipo === "ciclo" && r.horas) || conv ? 12 * 60 : 10 * 60;
-  if (j.trabalhado > limite) {
-    out.push({ codigo: "jornada", nivel: "critico", titulo: `Jornada de ${hhmm(j.trabalhado)}`, detalhe: `Acima do limite de ${limite / 60}h por dia${limite === 600 ? " (8h + até 2h extras)" : ""}.`, base: "CLT art. 235-C" });
-  } else if (j.trabalhado > 8 * 60 && !(r.tipo === "ciclo" && r.horas)) {
-    out.push({ codigo: "extra_dia", nivel: "info", titulo: `${hhmm(j.trabalhado - 480)} de hora extra por dia`, detalhe: "Jornada normal de 8h; o excedente deve ser pago ou compensado.", base: "CLT art. 235-C" });
+  if (j) out.push(...alertasDaJornada(esc.horarios, j, r, conv, temSeguidos, ""));
+  // Dias com pegas próprias: mesma checagem, marcando a data.
+  const vistos = new Set(out.map((a) => a.codigo));
+  for (const { data, h } of proprias.values()) {
+    const jd = jornada(h);
+    if (!jd) continue;
+    for (const a of alertasDaJornada(h, jd, r, conv, temSeguidos, ` em ${fmtData(data)}`)) {
+      if (a.codigo === "extra_dia" || vistos.has(a.codigo)) continue;
+      vistos.add(a.codigo);
+      out.push(a);
+    }
   }
 
+  // Descanso entre dias com pegas diferentes (saída de um dia → entrada do seguinte)
+  if (proprias.size) {
+    let pior: { data: string; descanso: number } | null = null;
+    for (let i = 1; i < dias.length; i++) {
+      const a = dias[i - 1], d = dias[i];
+      if (!a.status || !d.status || !TRABALHA.includes(a.status) || !TRABALHA.includes(d.status) || (!a.horarios && !d.horarios)) continue;
+      const ja = jornada(pegasDoDia(a, esc.horarios)), jb = jornada(pegasDoDia(d, esc.horarios));
+      if (!ja || !jb) continue;
+      const descanso = 1440 + (jb.inicio % 1440) - ja.fim;
+      if (descanso < 660 && (!pior || descanso < pior.descanso)) pior = { data: d.data, descanso };
+    }
+    if (pior && !vistos.has("interjornada")) out.push({
+      codigo: "interjornada", nivel: pior.descanso >= 480 ? "atencao" : "critico",
+      titulo: `Descanso entre jornadas de ${hhmm(Math.max(pior.descanso, 0))} antes de ${fmtData(pior.data)}`,
+      detalhe: "A saída da última pega de um dia e a entrada da primeira pega do dia seguinte precisam deixar 11h de descanso (fracionável no mínimo em 8h seguidas).",
+      base: "CLT art. 235-C §3º · art. 66",
+    });
+  }
+
+  // Horas na semana (segunda a domingo completas), somando as pegas de cada dia
+  const minDia = (d: Dia) => {
+    if (!d.status || !TRABALHA.includes(d.status)) return 0;
+    const jd = d.horarios?.length ? jornada(d.horarios) : j;
+    return jd ? jd.trabalhado : 0;
+  };
+  let maiorSemana = 0;
+  for (let i = 0; i < dias.length; i++) {
+    if (diaSemana(dias[i].data) !== 1 || i + 7 > dias.length) continue;
+    maiorSemana = Math.max(maiorSemana, dias.slice(i, i + 7).reduce((t, d) => t + minDia(d), 0));
+  }
+  if (maiorSemana > 44 * 60 && !(r.tipo === "ciclo" && (r.horas || conv))) {
+    out.push({ codigo: "semana", nivel: "atencao", titulo: `${hhmm(maiorSemana)} numa semana`, detalhe: "Acima de 44h semanais: horas extras a pagar ou compensar em banco de horas.", base: "CF art. 7º XIII · CLT art. 59" });
+  }
+  return out;
+}
+
+/** Checagens de um conjunto de pegas no dia (jornada, intervalos, direção contínua, descanso). */
+function alertasDaJornada(h: Segmento[], j: Jornada, r: Regra, conv: boolean, temSeguidos: boolean, sufixo: string): Alerta[] {
+  const out: Alerta[] = [];
+  const problemas = conferirPegas(h);
+  if (problemas.length) out.push({ codigo: "pegas", nivel: "critico", titulo: `Pegas com erro${sufixo}`, detalhe: problemas.join(" "), base: "—" });
+  const limite = (r.tipo === "ciclo" && r.horas) || conv ? 12 * 60 : 10 * 60;
+  if (j.trabalhado > limite) {
+    out.push({ codigo: "jornada", nivel: "critico", titulo: `Jornada de ${hhmm(j.trabalhado)}${sufixo}`, detalhe: `Acima do limite de ${limite / 60}h por dia${limite === 600 ? " (8h + até 2h extras)" : ""}.`, base: "CLT art. 235-C" });
+  } else if (j.trabalhado > 8 * 60 && !(r.tipo === "ciclo" && r.horas)) {
+    out.push({ codigo: "extra_dia", nivel: "info", titulo: `${hhmm(j.trabalhado - 480)} de hora extra por dia${sufixo}`, detalhe: "Jornada normal de 8h; o excedente deve ser pago ou compensado.", base: "CLT art. 235-C" });
+  }
   if (j.trabalhado > 360) {
     const soma = j.intervalos.reduce((a, b) => a + b, 0);
     if (j.maiorIntervalo < 60 && !(conv && soma >= 60)) {
-      out.push({ codigo: "intrajornada", nivel: "critico", titulo: "Intervalo de refeição menor que 1h", detalhe: "Jornada acima de 6h exige no mínimo 1h de intervalo (fracionável só por convenção no transporte coletivo).", base: "CLT art. 71 e §5º" });
+      out.push({ codigo: "intrajornada", nivel: "critico", titulo: `Intervalo de refeição menor que 1h${sufixo}`, detalhe: "Jornada acima de 6h exige no mínimo 1h de intervalo entre pegas (fracionável só por convenção no transporte coletivo).", base: "CLT art. 71 e §5º" });
     }
   } else if (j.trabalhado > 240 && j.maiorIntervalo < 15) {
-    out.push({ codigo: "intrajornada", nivel: "atencao", titulo: "Sem pausa de 15 min", detalhe: "Jornada entre 4h e 6h exige 15 min de intervalo.", base: "CLT art. 71 §1º" });
+    out.push({ codigo: "intrajornada", nivel: "atencao", titulo: `Sem pausa de 15 min${sufixo}`, detalhe: "Jornada entre 4h e 6h exige 15 min de intervalo.", base: "CLT art. 71 §1º" });
   }
   if (j.maiorIntervalo > 120 && !conv) {
-    out.push({ codigo: "dupla_pegada", nivel: "atencao", titulo: `Intervalo de ${hhmm(j.maiorIntervalo)} (dupla pegada)`, detalhe: "Intervalo acima de 2h só com acordo escrito ou convenção coletiva.", base: "CLT art. 71" });
+    out.push({ codigo: "dupla_pegada", nivel: "atencao", titulo: `Intervalo de ${hhmm(j.maiorIntervalo)} entre pegas${sufixo}`, detalhe: "Intervalo acima de 2h só com acordo escrito ou convenção coletiva.", base: "CLT art. 71" });
   }
-
-  const temSeguidos = dias.some((d, i) => i > 0 && d.status && TRABALHA.includes(d.status) && dias[i - 1].status && TRABALHA.includes(dias[i - 1].status as Status));
   const descanso = 1440 - j.amplitude;
   if (temSeguidos && descanso < 660) {
     const fracionavel = descanso >= 480 && descanso + j.maiorIntervalo >= 660;
     out.push({
       codigo: "interjornada",
       nivel: fracionavel ? "atencao" : "critico",
-      titulo: `Descanso entre jornadas de ${hhmm(Math.max(descanso, 0))}`,
+      titulo: `Descanso entre jornadas de ${hhmm(Math.max(descanso, 0))}${sufixo}`,
       detalhe: fracionavel
         ? "Menos de 11h seguidas. O fracionamento é permitido ao motorista (mín. 8h seguidas + restante nas 16h seguintes); confira a convenção."
         : `A jornada vai das ${hhmm(j.inicio % 1440)} às ${hhmm(j.fim % 1440)} e não sobram 11h de descanso. Divida em dois turnos.`,
       base: "CLT art. 235-C §3º · art. 66",
     });
   }
-
   if (j.maiorSegmento > 330) {
-    out.push({ codigo: "direcao", nivel: "critico", titulo: `Trecho contínuo de ${hhmm(j.maiorSegmento)}`, detalhe: "É proibido dirigir coletivo de passageiros por mais de 5h30 sem parar.", base: "CTB art. 67-C" });
+    out.push({ codigo: "direcao", nivel: "critico", titulo: `Pega contínua de ${hhmm(j.maiorSegmento)}${sufixo}`, detalhe: "É proibido dirigir coletivo de passageiros por mais de 5h30 sem parar.", base: "CTB art. 67-C" });
   } else if (j.maiorSegmento > 240) {
-    out.push({ codigo: "direcao", nivel: "atencao", titulo: `Trecho contínuo de ${hhmm(j.maiorSegmento)}`, detalhe: "No transporte rodoviário de passageiros, 30 min de descanso a cada 4h de direção.", base: "CTB art. 67-C §1º-A" });
-  }
-
-  // Horas na semana (segunda a domingo completas)
-  let maiorSemana = 0;
-  for (let i = 0; i < dias.length; i++) {
-    if (diaSemana(dias[i].data) !== 1 || i + 7 > dias.length) continue;
-    const n = dias.slice(i, i + 7).filter((d) => d.status && TRABALHA.includes(d.status)).length;
-    maiorSemana = Math.max(maiorSemana, n * j.trabalhado);
-  }
-  if (maiorSemana > 44 * 60 && !(r.tipo === "ciclo" && (r.horas || conv))) {
-    out.push({ codigo: "semana", nivel: "atencao", titulo: `${hhmm(maiorSemana)} numa semana`, detalhe: "Acima de 44h semanais: horas extras a pagar ou compensar em banco de horas.", base: "CF art. 7º XIII · CLT art. 59" });
+    out.push({ codigo: "direcao", nivel: "atencao", titulo: `Pega contínua de ${hhmm(j.maiorSegmento)}${sufixo}`, detalhe: "No transporte rodoviário de passageiros, 30 min de descanso a cada 4h de direção.", base: "CTB art. 67-C §1º-A" });
   }
   return out;
 }
@@ -661,7 +742,8 @@ export interface EscalaDia extends EscalaBase {
   veiculo?: string | null;
   ativo?: boolean;
 }
-export interface LinhaDia<E extends EscalaDia = EscalaDia> { escala: E; status: Status; ajuste: Ajuste | null; cobre: E | null }
+/** `horarios` = pegas que valem no dia (do ajuste do dia ou da escala). */
+export interface LinhaDia<E extends EscalaDia = EscalaDia> { escala: E; status: Status; ajuste: Ajuste | null; cobre: E | null; horarios: Segmento[] }
 export interface Descoberta<E extends EscalaDia = EscalaDia> { escala: E; status: Status; motivo: string; cobertoPor: E | null }
 export interface QuadroDia<E extends EscalaDia = EscalaDia> {
   data: string;
@@ -691,7 +773,7 @@ export function montarDia<E extends EscalaDia>(escalas: E[], ajustesPor: Map<str
       const alvo = lerCobertura(ajuste?.observacao);
       const cobre = alvo ? porId.get(alvo) ?? null : null;
       if (cobre) cobertoPor.set(cobre.id, e);
-      linhas.push({ escala: e, status: s, ajuste, cobre });
+      linhas.push({ escala: e, status: s, ajuste, cobre, horarios: pegasDoDia(dia, e.horarios) });
     } else if (s === "D") diversos.disposicao.push(e);
     else {
       if (s === "F") diversos.folga.push(e);
@@ -704,12 +786,12 @@ export function montarDia<E extends EscalaDia>(escalas: E[], ajustesPor: Map<str
   }
   const descobertas = ausentes.map(({ e, s }) => ({ escala: e, status: s, motivo: STATUS_LABEL[s], cobertoPor: cobertoPor.get(e.id) ?? null }));
   const chave = (l: LinhaDia<E>) => {
-    const j = jornada(l.escala.horarios);
+    const j = jornada(l.horarios);
     return `${pad(j ? Math.floor((j.inicio % 1440) / 60) : 99)}${(l.escala.rota ?? "").padStart(6, "0")}${l.escala.motorista}`;
   };
   const turnos = ORDEM_TURNO.map((turno) => ({
     turno,
-    linhas: linhas.filter((l) => turnoDe(l.escala.horarios) === turno).sort((a, b) => chave(a).localeCompare(chave(b), "pt-BR", { numeric: true })),
+    linhas: linhas.filter((l) => turnoDe(l.horarios) === turno).sort((a, b) => chave(a).localeCompare(chave(b), "pt-BR", { numeric: true })),
   })).filter((t) => t.linhas.length);
   const ord = (l: E[]) => l.sort((a, b) => a.motorista.localeCompare(b.motorista));
   (Object.values(diversos) as E[][]).forEach(ord);

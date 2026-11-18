@@ -16,7 +16,7 @@ import { useContratos } from "@/components/sgg/shared";
 import { hojeIso } from "@/lib/billing-status";
 import { copiarModelo, modelosDoSistema, validarModelo, type ModeloEscala } from "@/lib/escala-modelos";
 import {
-  PADROES, SEMANA_CURTA, STATUS_LABEL, folgasPadrao, gerarDias, hhmm, jornada, regraDoPadrao, somarDias, validar, nivelMaximo,
+  PADROES, SEMANA_CURTA, STATUS_LABEL, conferirPegas, folgasPadrao, gerarDias, hhmm, jornada, minDe, regraDoPadrao, somarDias, validar, nivelMaximo,
   type Alerta, type Ajuste, type EscalaBase, type Nivel, type Segmento, type Status,
 } from "@/lib/escala";
 
@@ -55,9 +55,9 @@ export function useAjustes(de: string, ate: string) {
   return useQuery({
     queryKey: ["escala-ajustes", de, ate],
     queryFn: async () => {
-      const { data, error } = await supabase.from("escala_ajustes").select("id,escala_id,data,tipo,observacao").gte("data", de).lte("data", ate);
+      const { data, error } = await supabase.from("escala_ajustes").select("id,escala_id,data,tipo,observacao,horarios").gte("data", de).lte("data", ate);
       if (error) throw error;
-      return (data ?? []) as AjusteRow[];
+      return (data ?? []).map((a) => ({ ...a, horarios: Array.isArray(a.horarios) && a.horarios.length ? (a.horarios as unknown as Segmento[]) : null })) as AjusteRow[];
     },
   });
 }
@@ -125,23 +125,54 @@ export const jornadaTexto = (h: Segmento[]) => {
   return j ? hhmm(j.trabalhado) : "—";
 };
 
-export function HorariosEditor({ value, onChange }: { value: Segmento[]; onChange: (v: Segmento[]) => void }) {
+const ORDINAL = (i: number) => `${i + 1}ª pega`;
+const duracao = (s: Segmento) => {
+  const i = minDe(s.inicio), f = minDe(s.fim);
+  if (isNaN(i) || isNaN(f)) return null;
+  return (f - i + 1440) % 1440;
+};
+/** Sugestão para a próxima pega: 1h depois da última saída, com 3h de duração. */
+const proximaPega = (v: Segmento[]): Segmento => {
+  const ult = v[v.length - 1];
+  const f = ult ? minDe(ult.fim) : NaN;
+  if (isNaN(f)) return { inicio: v.length ? "13:00" : "07:00", fim: v.length ? "17:00" : "11:00" };
+  const i = (f + 60) % 1440;
+  return { inicio: hhmm(i), fim: hhmm((i + 180) % 1440) };
+};
+
+/** Editor das pegas do dia: cada pega com entrada e saída, quantas forem precisas. */
+export function HorariosEditor({ value, onChange, compacto = false }: { value: Segmento[]; onChange: (v: Segmento[]) => void; compacto?: boolean }) {
   const j = jornada(value);
+  const problemas = conferirPegas(value);
+  const muda = (i: number, campo: keyof Segmento, v: string) => onChange(value.map((x, k) => (k === i ? { ...x, [campo]: v } : x)));
   return (
-    <div className="space-y-2">
-      {value.map((s, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <span className="w-16 text-xs text-muted-foreground">Trecho {i + 1}</span>
-          <Input type="time" className="w-32" value={s.inicio} onChange={(e) => onChange(value.map((x, k) => (k === i ? { ...x, inicio: e.target.value } : x)))} />
-          <span className="text-muted-foreground">até</span>
-          <Input type="time" className="w-32" value={s.fim} onChange={(e) => onChange(value.map((x, k) => (k === i ? { ...x, fim: e.target.value } : x)))} />
-          <Button type="button" variant="ghost" size="icon" aria-label="Remover trecho" onClick={() => onChange(value.filter((_, k) => k !== i))}><Trash2 className="h-4 w-4" /></Button>
-        </div>
-      ))}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...value, { inicio: value.length ? "13:00" : "07:00", fim: value.length ? "17:00" : "11:00" }])}><Plus className="mr-1 h-3.5 w-3.5" />Trecho de viagem</Button>
-        {j && <span className="text-xs text-muted-foreground">Jornada {hhmm(j.trabalhado)} · das {hhmm(j.inicio % 1440)} às {hhmm(j.fim % 1440)}{j.maiorIntervalo ? ` · maior intervalo ${hhmm(j.maiorIntervalo)}` : ""}</span>}
+    <div className="space-y-1.5">
+      {!value.length && <p className="text-xs text-muted-foreground">Sem pegas. Adicione a 1ª pega com a entrada e a saída do motorista.</p>}
+      {value.map((s, i) => {
+        const d = duracao(s);
+        const iv = j && i > 0 ? j.intervalos[i - 1] : null;
+        return (
+          <div key={i}>
+            {iv != null && !isNaN(iv) && <p className="pl-1 text-[11px] text-muted-foreground">intervalo {hhmm(Math.max(iv, 0))}</p>}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`${compacto ? "w-14" : "w-16"} text-xs font-medium`}>{ORDINAL(i)}</span>
+              <label className="flex items-center gap-1 text-xs text-muted-foreground">Entrada
+                <Input type="time" aria-label={`Entrada da ${ORDINAL(i)}`} className={compacto ? "h-8 w-28" : "w-32"} value={s.inicio} onChange={(e) => muda(i, "inicio", e.target.value)} />
+              </label>
+              <label className="flex items-center gap-1 text-xs text-muted-foreground">Saída
+                <Input type="time" aria-label={`Saída da ${ORDINAL(i)}`} className={compacto ? "h-8 w-28" : "w-32"} value={s.fim} onChange={(e) => muda(i, "fim", e.target.value)} />
+              </label>
+              {d != null && <span className="w-12 text-xs text-muted-foreground">{hhmm(d)}</span>}
+              <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label={`Remover ${ORDINAL(i)}`} onClick={() => onChange(value.filter((_, k) => k !== i))}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          </div>
+        );
+      })}
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...value, proximaPega(value)])}><Plus className="mr-1 h-3.5 w-3.5" />Adicionar pega</Button>
+        {j && <span className="text-xs text-muted-foreground">{value.length} pega(s) · trabalho {hhmm(j.trabalhado)} · das {hhmm(j.inicio % 1440)} às {hhmm(j.fim % 1440)}{j.maiorIntervalo ? ` · maior intervalo ${hhmm(j.maiorIntervalo)}` : ""}</span>}
       </div>
+      {problemas.length > 0 && <ul className="space-y-0.5 text-xs text-destructive">{problemas.map((p) => <li key={p}>{p}</li>)}</ul>}
     </div>
   );
 }
@@ -232,6 +263,8 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
     if (!f.contract_id) return toast.error("Escolha o contrato.");
     if (!f.motorista.trim()) return toast.error("Informe o motorista.");
     if (regra.tipo === "semanal" && f.folgas_semana.length !== regra.folga) return toast.error(`Marque ${regra.folga} dia(s) de folga na semana.`);
+    const erroPegas = conferirPegas(f.horarios)[0];
+    if (erroPegas) return toast.error(erroPegas);
     const row = {
       contract_id: f.contract_id, colaborador_id: f.colaborador_id || null, motorista: f.motorista.trim(), funcao: f.funcao || "Motorista",
       veiculo: f.veiculo || null, placa: f.placa ? f.placa.toUpperCase() : null, rota: f.rota || null, tipo: f.tipo, padrao: f.padrao,
@@ -327,7 +360,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
           <div className="grid gap-1.5"><Label>Vigência — início</Label><Input type="date" value={f.inicio} onChange={(e) => set("inicio", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Vigência — fim</Label><Input type="date" value={f.fim} onChange={(e) => set("fim", e.target.value)} /></div>
           <div className="grid gap-1.5 sm:col-span-2">
-            <Label>Horários (trechos de viagem/jornada no dia)</Label>
+            <Label>Pegas do dia (entrada e saída de cada pega)</Label>
             <HorariosEditor value={f.horarios} onChange={(v) => set("horarios", v)} />
           </div>
           <label className="flex items-start gap-2 text-sm sm:col-span-2"><Switch checked={f.convencao_coletiva} onCheckedChange={(v) => set("convencao_coletiva", v)} /><span>Regime autorizado na convenção/acordo coletivo da categoria<br /><span className="text-xs text-muted-foreground">Ex.: 12x36, revezamentos 10x4/15x15, intervalo fracionado. Guarde o documento no SGG.</span></span></label>

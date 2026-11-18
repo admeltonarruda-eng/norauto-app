@@ -13,8 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useContratos } from "@/components/sgg/shared";
-import { ContratoFiltro, agruparAjustes, useAjustes, useEscalas, type Escala } from "@/components/escala/shared";
-import { STATUS_LABEL, TURNO_LABEL, diaSemana, hhmm, jornada, marcaCobertura, montarDia, somarDias, substitutos } from "@/lib/escala";
+import { ContratoFiltro, HorariosEditor, agruparAjustes, useAjustes, useEscalas, type Escala } from "@/components/escala/shared";
+import type { Json } from "@/integrations/supabase/types";
+import { STATUS_LABEL, TURNO_LABEL, diaSemana, hhmm, jornada, marcaCobertura, montarDia, somarDias, substitutos, conferirPegas, pegasDoDia, gerarDias, type Segmento } from "@/lib/escala";
 import { hojeIso } from "@/lib/billing-status";
 
 export const Route = createFileRoute("/_app/escalas/diaria")({
@@ -62,16 +63,23 @@ function Page() {
 
   const totais = grupos.reduce((t, g) => ({ trab: t.trab + g.quadro.total.trabalhando, desc: t.desc + g.quadro.total.descobertas, cob: t.cob + g.quadro.total.cobertas }), { trab: 0, desc: 0, cob: 0 });
 
-  async function lancar(escalaId: string, tipo: string | null, observacao: string | null = null) {
+  async function lancar(escalaId: string, tipo: string | null, observacao: string | null = null, horarios: Segmento[] | null = null) {
+    if (horarios?.length) {
+      const erro = conferirPegas(horarios)[0];
+      if (erro) { toast.error(erro); return false; }
+    }
     const { error } = tipo
-      ? await supabase.from("escala_ajustes").upsert({ escala_id: escalaId, data, tipo, observacao }, { onConflict: "escala_id,data" })
+      ? await supabase.from("escala_ajustes").upsert({ escala_id: escalaId, data, tipo, observacao, horarios: (horarios?.length ? horarios : null) as unknown as Json }, { onConflict: "escala_id,data" })
       : await supabase.from("escala_ajustes").delete().eq("escala_id", escalaId).eq("data", data);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return false; }
     qc.invalidateQueries({ queryKey: ["escala-ajustes"] });
+    return true;
   }
   async function cobrir(sub: Escala, ausente: Escala) {
     const rotulo = [ausente.rota && `rota ${ausente.rota}`, ausente.placa].filter(Boolean).join(" · ") || "escala";
-    await lancar(sub.id, "trabalho", marcaCobertura(ausente.id, `Cobre ${rotulo} de ${ausente.motorista}`));
+    // O substituto assume as pegas da escala que ele cobre (as do dia, se houver).
+    const pegasAusente = pegasDoDia(gerarDias(ausente, data, data, porEscala.get(ausente.id) ?? [])[0], ausente.horarios);
+    if (!(await lancar(sub.id, "trabalho", marcaCobertura(ausente.id, `Cobre ${rotulo} de ${ausente.motorista}`), pegasAusente))) return;
     toast.success(`${sub.motorista} cobre ${ausente.motorista} em ${brData(data)}.`);
   }
 
@@ -151,18 +159,19 @@ function Page() {
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="text-left text-xs text-muted-foreground">
-                    <th className="w-20 p-1">Rota</th><th className="w-28 p-1">Carro</th><th className="w-44 p-1">Motorista</th><th className="p-1">Itinerário / horários</th><th className="w-28 p-1">Cartão</th><th className="w-10 p-1 print:hidden" />
+                    <th className="w-20 p-1">Rota</th><th className="w-28 p-1">Carro</th><th className="w-44 p-1">Motorista</th><th className="p-1">Itinerário / horários</th><th className="w-28 p-1">Cartão</th><th className="w-20 p-1 print:hidden" />
                   </tr>
                 </thead>
                 <tbody>
                   {t.linhas.map((l) => {
-                    const j = jornada(l.escala.horarios);
+                    const j = jornada(l.horarios);
+                    const doDia = l.horarios !== l.escala.horarios;
                     return (
                       <tr key={l.escala.id} className="border-t border-border align-top">
                         <td className="p-1 font-semibold">{l.escala.rota || "—"}</td>
                         <td className="p-1">{[l.escala.veiculo, l.escala.placa].filter(Boolean).join(" · ") || "—"}</td>
                         <td className="p-1 font-medium">{l.escala.motorista}{l.status === "EX" && <span className="block text-[11px] font-normal text-primary">{l.cobre ? `cobrindo ${l.cobre.motorista}` : "extra"}</span>}</td>
-                        <td className="p-1">{l.escala.horarios.length ? l.escala.horarios.map((s, i) => <span key={i} className="mr-3 inline-block">{s.inicio}–{s.fim}</span>) : <span className="text-muted-foreground">sem horário</span>}{l.escala.observacoes && !l.escala.observacoes.startsWith("Importada de") && <span className="block text-xs text-muted-foreground">{l.escala.observacoes}</span>}</td>
+                        <td className="p-1">{l.horarios.length ? l.horarios.map((s, i) => <span key={i} className="mr-3 inline-block"><span className="text-xs text-muted-foreground">{i + 1}ª</span> {s.inicio}–{s.fim}</span>) : <span className="text-muted-foreground">sem horário</span>}{doDia && <span className="block text-[11px] text-primary">pegas só de hoje</span>}{l.escala.observacoes && !l.escala.observacoes.startsWith("Importada de") && <span className="block text-xs text-muted-foreground">{l.escala.observacoes}</span>}</td>
                         <td className="p-1 text-xs">{j ? `${hhmm(j.inicio % 1440)} às ${hhmm(j.fim % 1440)}` : "—"}{j && <span className="block text-muted-foreground">{hhmm(j.trabalhado)} trab.</span>}</td>
                         <td className="p-1 print:hidden">
                           <Popover>
@@ -175,6 +184,7 @@ function Page() {
                               {l.ajuste && <button type="button" className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => lancar(l.escala.id, null)}>Voltar ao padrão</button>}
                             </PopoverContent>
                           </Popover>
+                          <PegasHoje inicial={l.horarios} titulo={`${l.escala.motorista} · ${brData(data)}`} salvar={(h) => lancar(l.escala.id, l.status === "EX" ? "trabalho" : "horario", l.status === "EX" ? l.ajuste?.observacao ?? null : null, h)} />
                         </td>
                       </tr>
                     );
@@ -208,5 +218,23 @@ function Page() {
         </div>
       )}
     </Card>
+  );
+}
+
+function PegasHoje({ inicial, titulo, salvar }: { inicial: Segmento[]; titulo: string; salvar: (h: Segmento[]) => Promise<boolean> }) {
+  const [aberto, setAberto] = useState(false);
+  const [pegas, setPegas] = useState<Segmento[]>([]);
+  return (
+    <Popover open={aberto} onOpenChange={(o) => { setAberto(o); if (o) setPegas(inicial.map((h) => ({ ...h }))); }}>
+      <PopoverTrigger asChild><Button size="sm" variant="ghost" className="h-7 px-2 text-xs" aria-label={`Mudar pegas de ${titulo}`}>Pegas</Button></PopoverTrigger>
+      <PopoverContent className="w-[25rem] space-y-2 p-2">
+        <p className="text-xs text-muted-foreground">Pegas só de hoje · {titulo}</p>
+        <HorariosEditor compacto value={pegas} onChange={setPegas} />
+        <div className="flex justify-end gap-2">
+          <Button size="sm" variant="ghost" onClick={() => setAberto(false)}>Cancelar</Button>
+          <Button size="sm" disabled={!pegas.length} onClick={async () => { if (await salvar(pegas)) setAberto(false); }}>Salvar</Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

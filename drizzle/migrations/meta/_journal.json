@@ -435,6 +435,13 @@
       "when": 1794968548180,
       "tag": "0061_sgg_treinamentos",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1795005588522,
+      "tag": "0062_escala_ajustes_pegas_do_dia",
+      "breakpoints": true
     }
   ]
 }

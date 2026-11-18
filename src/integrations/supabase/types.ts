@@ -2331,6 +2331,7 @@ export type Database = {
           created_by: string | null
           data: string
           escala_id: string
+          horarios: Json | null
           id: string
           observacao: string | null
           tipo: string
@@ -2340,6 +2341,7 @@ export type Database = {
           created_by?: string | null
           data: string
           escala_id: string
+          horarios?: Json | null
           id?: string
           observacao?: string | null
           tipo: string
@@ -2349,6 +2351,7 @@ export type Database = {
           created_by?: string | null
           data?: string
           escala_id?: string
+          horarios?: Json | null
           id?: string
           observacao?: string | null
           tipo?: string
