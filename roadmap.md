@@ -141,3 +141,8 @@
 - [x] Lançar a auditoria da Artemyn (30/10/2026, nota 88%, 12 ações de Elton Arruda)
 - [x] Auditorias: resultado Regular (70%) e nota pela média das seções (régua Artemyn)
 - [ ] Tratar as 12 ações da Artemyn com evidências e gerar o relatório final — aguardando a equipe (prazos 18/12 e 30/12/2026)
+
+## SharePoint (novo workspace)
+- [x] Reconectar o Microsoft SharePoint e validar as duas leituras (abastecimento e fluxo de caixa)
+- [ ] Publicar para o site publicado pegar a conexão nova do SharePoint (hoje ele recusa a planilha com a chave antiga)
+- [ ] Corrigir o robô horário da planilha de abastecimento: 186 execuções interrompidas desde 12/11, última conclusão em 12/11 15:18 — ele precisa terminar de rodar no ar
