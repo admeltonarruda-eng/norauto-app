@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { ORIGEM_FC, lerFluxoCaixa } from "./fluxo-caixa-planilha";
+import { grafar } from "./sharepoint-grafo.server";
 
 /** Planilhas de fluxo de caixa (SharePoint › Financeiro › EXERCICIO 2026 NRT › FLUXO DE CAIXA GERAL), uma por empresa (fin_empresas).
  *  Só leitura (GET no Microsoft Graph); a planilha nunca é alterada. O sistema espelha a aba diária: insere, atualiza e remove
  *  o que saiu da planilha (previsões canceladas não podem continuar no caixa). Classificações ficam em tabelas próprias. */
-const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
 const LOCK = "fluxo_caixa_sharepoint";
 
 type Db = SupabaseClient<Database>;
@@ -14,23 +14,10 @@ export type ResultadoFluxo = {
   removidos: number; sem_mudanca: number; datas_corrigidas: number; sem_valor: number; erro?: string;
 };
 
-async function graph<T>(path: string): Promise<T> {
-  const lov = process.env["LOVABLE_API_KEY"];
-  const key = process.env["MICROSOFT_SHAREPOINT_API_KEY"];
-  if (!lov || !key) throw new Error("Conexão com o SharePoint não configurada.");
-  const r = await fetch(`${GATEWAY}${path}`, { headers: { Authorization: `Bearer ${lov}`, "X-Connection-Api-Key": key } });
-  if (!r.ok) {
-    const body = await r.text();
-    console.error(`SharePoint [${r.status}]: ${body.slice(0, 500)}`);
-    throw new Error(r.status === 401 || r.status === 403 ? "O SharePoint recusou o acesso à planilha (conexão expirada ou sem permissão)." : r.status === 404 ? "Planilha ou aba do fluxo de caixa não encontrada no SharePoint." : `Falha ao ler a planilha no SharePoint (${r.status}).`);
-  }
-  return (await r.json()) as T;
-}
-
 /** Colunas A:G da aba diária (o "usedRange" vai até XFD por causa de formatação; só a altura é aproveitada). */
 async function lerAba(drive: string, item: string, aba: string): Promise<unknown[][]> {
   const base = `/drives/${drive}/items/${item}/workbook/worksheets/${encodeURIComponent(aba)}`;
-  const used = await graph<{ address: string }>(`${base}/usedRange(valuesOnly=true)?$select=address`);
+  const used = await grafar<{ address: string }>(`${base}/usedRange(valuesOnly=true)?$select=address`, aba);
   // Endereço vem como "A1:XFD7274" ou, com linhas inteiras usadas, "1:7272".
   const m = /!\$?[A-Z]*\$?\d+:\$?[A-Z]*\$?(\d+)$/.exec(used.address);
   if (!m) throw new Error(`Não foi possível medir a aba ${aba} (${used.address}).`);
@@ -38,7 +25,7 @@ async function lerAba(drive: string, item: string, aba: string): Promise<unknown
   const out: unknown[][] = [];
   for (let ini = 1; ini <= fim; ini += 5000) {
     const ate = Math.min(fim, ini + 4999);
-    const pg = await graph<{ values: unknown[][] }>(`${base}/range(address='A${ini}:G${ate}')?$select=values`);
+    const pg = await grafar<{ values: unknown[][] }>(`${base}/range(address='A${ini}:G${ate}')?$select=values`, aba);
     out.push(...pg.values);
   }
   return out;

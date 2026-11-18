@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { graph, sincronizarPlanilhaAbastecimento } from "./abastecimento-sharepoint.server";
+import { sincronizarPlanilhaAbastecimento } from "./abastecimento-sharepoint.server";
 
-// A planilha é lida por chamadas ao Graph. Sem prazo, uma chamada que não responde deixa a
-// execução "rodando" e trava a hora seguinte — foi o que prendeu 186 execuções.
+// O robô lia a aba principal e depois a aba extra, uma atrás da outra: o tempo somado passava
+// do que o agendador espera. As duas leituras agora saem juntas.
 const original = globalThis.fetch;
 
 beforeEach(() => {
@@ -20,19 +20,7 @@ const cadeia = () => new Proxy(function () {}, {
 });
 const db = { rpc: async () => ({ data: true, error: null }), from: () => cadeia() };
 
-describe("leitura da planilha no SharePoint", () => {
-  test("cada chamada ao Graph sai com um prazo marcado", async () => {
-    let opções;
-    globalThis.fetch = async (_url, opts) => {
-      opções = opts;
-      const e = new Error("sem resposta");
-      e.name = "TimeoutError";
-      throw e;
-    };
-    await expect(graph("/drives/x")).rejects.toThrow("interrompida");
-    expect(opções?.signal).toBeInstanceOf(AbortSignal);
-  });
-
+describe("leitura da planilha de abastecimento", () => {
   test("a leitura das duas abas não espera uma pela outra", async () => {
     const abertas = [];
     let liberar;

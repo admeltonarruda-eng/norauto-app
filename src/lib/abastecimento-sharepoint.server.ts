@@ -3,6 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { ORIGEM_FATURA, chaveMesmoAbastecimento } from "./fatura-posto";
 import { placaCorrigida } from "./placa";
 import { ORIGEM_PLANILHA, PREFIXO_ABA_EXTRA, chaveSemKm, chaveUnica, lerBaseAbastecimento, linhasSoNaAbaExtra, mesmoConteudo, placaNorm, type Ignorada } from "./abastecimento-planilha";
+import { grafar } from "./sharepoint-grafo.server";
 
 /** Planilha controle_combustivel_periodo_revisado.xlsx (SharePoint NORAUTO RENT A CAR › 01 - Manutencao › RELATÓRIO DE ABASTECIMENTO - GERAL).
  *  Só leitura (GET no Microsoft Graph); a planilha nunca é alterada. */
@@ -11,11 +12,8 @@ const ITEM = "01SPMO7ASV4J74UQXQIRA22WMDTHCLWNT4";
 const ABA = "BASE_ABASTECIMENTO";
 /** Segunda aba da mesma planilha: só entra o que ainda não existe na aba principal nem em outra fonte (placa + dia + litros + valor). */
 const ABA_EXTRA = "BASE_ABASTECIMENTO EXPORTAÇÃO";
-const GATEWAY = "https://connector-gateway.lovable.dev/microsoft_sharepoint";
 const LOCK = "abastecimento_planilha_sharepoint";
 const BLOCO = 10000;
-/** Prazo de cada chamada ao Graph: sem ele, uma conexão pendurada deixa a execução "rodando" e trava a hora seguinte. */
-const PRAZO_LEITURA_MS = 25_000;
 
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
@@ -23,32 +21,10 @@ export type ResultadoSync = {
   ignorados: number; fora_da_planilha: number; sem_veiculo: number; aba_extra_lidas: number; aba_extra_ignoradas: number; placas_corrigidas?: number; precos_corrigidos?: number; erro?: string;
 };
 
-export async function graph<T>(path: string): Promise<T> {
-  const lov = process.env["LOVABLE_API_KEY"];
-  const key = process.env["MICROSOFT_SHAREPOINT_API_KEY"];
-  if (!lov || !key) throw new Error("Conexão com o SharePoint não configurada.");
-  let r: Response;
-  try {
-    r = await fetch(`${GATEWAY}${path}`, { headers: { Authorization: `Bearer ${lov}`, "X-Connection-Api-Key": key }, signal: AbortSignal.timeout(PRAZO_LEITURA_MS) });
-  } catch (e) {
-    // Chamada que não responde: registra o motivo em vez de deixar a execução presa.
-    if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) {
-      throw new Error(`A leitura da planilha no SharePoint passou de ${PRAZO_LEITURA_MS / 1000} s e foi interrompida.`);
-    }
-    throw e;
-  }
-  if (!r.ok) {
-    const body = await r.text();
-    console.error(`SharePoint [${r.status}]: ${body.slice(0, 500)}`);
-    throw new Error(r.status === 401 || r.status === 403 ? "O SharePoint recusou o acesso à planilha (conexão expirada ou sem permissão)." : r.status === 404 ? "Planilha ou aba BASE_ABASTECIMENTO não encontrada no SharePoint." : `Falha ao ler a planilha no SharePoint (${r.status}).`);
-  }
-  return (await r.json()) as T;
-}
-
 /** Lê toda a aba (somente leitura) em poucas chamadas — cada chamada ao Graph leva segundos. */
 async function lerAba(aba = ABA): Promise<unknown[][]> {
   const base = `/drives/${DRIVE}/items/${ITEM}/workbook/worksheets/${encodeURIComponent(aba)}`;
-  const used = await graph<{ address: string; rowCount: number; columnCount: number }>(`${base}/usedRange(valuesOnly=true)?$select=address,rowCount,columnCount`);
+  const used = await grafar<{ address: string; rowCount: number; columnCount: number }>(`${base}/usedRange(valuesOnly=true)?$select=address,rowCount,columnCount`, aba);
   const m = /!([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(used.address);
   if (!m) return [];
   const [, c1, r1s, c2, r2s] = m;
@@ -56,7 +32,7 @@ async function lerAba(aba = ABA): Promise<unknown[][]> {
   const out: unknown[][] = [];
   for (let ini = r1; ini <= r2; ini += BLOCO) {
     const fim = Math.min(r2, ini + BLOCO - 1);
-    const pg = await graph<{ values: unknown[][] }>(`${base}/range(address='${c1}${ini}:${c2}${fim}')?$select=values`);
+    const pg = await grafar<{ values: unknown[][] }>(`${base}/range(address='${c1}${ini}:${c2}${fim}')?$select=values`, aba);
     out.push(...pg.values);
   }
   return out;
