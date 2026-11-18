@@ -58,7 +58,24 @@ export function Turmas({ d }: { d: D }) {
         <Button onClick={() => setEditar("nova")}><CalendarPlus className="mr-1 h-4 w-4" />Nova turma</Button>
       </div>
       {lista.length === 0 ? <p className="rounded border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhuma turma neste filtro. Use <b>Nova turma</b> para montar o plano do ano.</p> : (
-        <div className="overflow-x-auto">
+        <>
+        <ul className="divide-y rounded border sm:hidden">
+          {lista.map((t) => {
+            const atrasada = t.status === "planejada" && t.data_inicio < d.hoje;
+            const n = qtd.get(t.id);
+            return (
+              <li key={t.id} className="cursor-pointer space-y-1 p-2.5 text-sm" onClick={() => setSel(t.id)}>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 font-medium">{nomeTreino.get(t.treinamento_id)?.nome}{t.codigo && ` — ${t.codigo}`}</span>
+                  <Badge className={`shrink-0 ${STATUS_TURMA[t.status].cls}`}>{STATUS_TURMA[t.status].label}</Badge>
+                </div>
+                <div className="text-xs text-muted-foreground">{fmtData(t.data_inicio)}{t.data_fim && t.data_fim !== t.data_inicio && ` a ${fmtData(t.data_fim)}`} · {t.entidade ?? "fornecedor não definido"}{n && ` · ${n.p} presentes${n.a ? `, ${n.a} faltas` : ""}`}{t.custo != null && ` · ${brl(t.custo)}`}</div>
+                {atrasada && <div className="text-xs text-destructive">Data passou e a turma não foi realizada</div>}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden overflow-x-auto sm:block">
           <Table>
             <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Treinamento</TableHead><TableHead>Turma</TableHead><TableHead>Fornecedor / local</TableHead><TableHead>Participantes</TableHead><TableHead>Custo</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
             <TableBody>
@@ -80,6 +97,7 @@ export function Turmas({ d }: { d: D }) {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
       {editar && <TurmaDialog d={d} turma={editar === "nova" ? null : editar} onClose={() => setEditar(null)} />}
       <Sheet open={!!atual} onOpenChange={(v) => !v && setSel(null)}>

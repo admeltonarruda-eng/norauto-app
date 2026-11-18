@@ -46,7 +46,7 @@ export function Painel({ d, onAbrir }: { d: D; onAbrir: (colabId: string) => voi
         </Card>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        <Kpi titulo="Conformidade" valor={<PctBadge pct={geral.pct} />} detalhe={`${geral.exigencias} exigências de ${d.linhas.length} ativos`} />
+        <Kpi titulo="Conformidade" valor={geral.exigencias ? <PctBadge pct={geral.pct} /> : "—"} detalhe={geral.exigencias ? `${geral.exigencias} exigências de ${d.linhas.length} ativos` : "Nenhuma exigência definida"} />
         <Kpi titulo="Vencidos" valor={geral.vencidos} tom={geral.vencidos ? "ruim" : undefined} />
         <Kpi titulo="Não realizados" valor={geral.naoRealizados} tom={geral.naoRealizados ? "ruim" : undefined} />
         <Kpi titulo="A vencer (aviso)" valor={geral.aVencer} tom={geral.aVencer ? "aviso" : undefined} />

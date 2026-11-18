@@ -43,7 +43,23 @@ export function PorColaborador({ d, sel, setSel }: { d: D; sel: string | null; s
           </SelectContent>
         </Select>
       </div>
-      <div className="overflow-x-auto">
+      <ul className="divide-y rounded border sm:hidden">
+        {visiveis.map(({ c, conf, avaliacoes }) => {
+          const pend = avaliacoes.filter(pendente);
+          return (
+            <li key={c.id} className="cursor-pointer space-y-1 p-2.5 text-sm" onClick={() => setSel(c.id)}>
+              <div className="flex items-start justify-between gap-2">
+                <span className="min-w-0 font-medium">{c.nome}</span>
+                {conf.exigencias ? <PctBadge pct={conf.pct} /> : <span className="shrink-0 text-xs text-muted-foreground">sem exigência</span>}
+              </div>
+              <div className="text-xs text-muted-foreground">{c.funcao ?? "—"}{c.responsavel && ` · gestor ${c.responsavel}`}</div>
+              {(pend.length > 0 || conf.aVencer > 0) && <div className={`text-xs ${pend.length ? "text-destructive" : "text-muted-foreground"}`}>{pend.length ? pend.map((a) => `${a.treinamento.nome} (${STATUS_LABEL[a.status].toLowerCase()})`).join(", ") : `${conf.aVencer} a vencer`}</div>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-muted-foreground sm:hidden">{visiveis.length} de {d.linhas.length} colaboradores ativos</p>
+      <div className="hidden overflow-x-auto sm:block">
         <Table>
           <TableHeader><TableRow><TableHead>Colaborador</TableHead><TableHead>Função principal</TableHead><TableHead>Gestor</TableHead><TableHead>Conformidade</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
           <TableBody>

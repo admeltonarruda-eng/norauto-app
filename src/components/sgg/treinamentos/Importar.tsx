@@ -155,7 +155,7 @@ export function ImportarTreinamentos({ d, onClose }: { d: D; onClose: () => void
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-3xl">
-        <DialogHeader><DialogTitle>Importar controle de treinamentos realizados</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="pr-6">Importar controle de treinamentos realizados</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <p className="text-muted-foreground">
             Planilha Excel com as colunas STATUS (Presente/Ausente), NOME, TREINAMENTO(S), MATRÍCULA e DATA TREINAMENTO; NORMA, PERIODICIDADE, CH, TURMA, SITE e GESTOR são opcionais.
@@ -173,10 +173,10 @@ export function ImportarTreinamentos({ d, onClose }: { d: D; onClose: () => void
                 <div className="space-y-1.5">
                   <div className="font-medium">Treinamentos que não estão no catálogo</div>
                   {analise.desconhecidos.map(([k, l]) => (
-                    <div key={k} className="flex flex-wrap items-center gap-2">
-                      <span className="min-w-0 flex-1">{l.treinamento}<span className="text-xs text-muted-foreground"> · {l.norma ?? "sem norma"} · {l.validadeMeses ? `${l.validadeMeses} meses` : "sem validade"}</span></span>
+                    <div key={k} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+                      <span className="min-w-0 sm:flex-1">{l.treinamento}<span className="text-xs text-muted-foreground"> · {l.norma ?? "sem norma"} · {l.validadeMeses ? `${l.validadeMeses} meses` : "sem validade"}</span></span>
                       <Select value={mapa[k] ?? "novo"} onValueChange={(v) => setMapa((o) => ({ ...o, [k]: v }))}>
-                        <SelectTrigger className="w-72"><SelectValue /></SelectTrigger>
+                        <SelectTrigger className="w-full sm:w-72"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="novo">Criar no catálogo</SelectItem>
                           <SelectItem value="ignorar">Não importar</SelectItem>
