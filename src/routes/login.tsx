@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
+import { senhaAceitavel, traduzirErroAuth } from "@/lib/senha";
+import { SenhaRegras } from "@/components/SenhaRegras";
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { BarChart3, CalendarClock, Disc3, FileSignature, Fuel, Receipt, ShieldCheck, Truck, Users, Wrench } from "lucide-react";
 
@@ -78,11 +80,17 @@ function LoginPage() {
     setLoading(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        if (!senhaAceitavel(password, { email, nome: name })) { toast.error("A senha ainda não atende a todos os itens da lista abaixo do campo."); return; }
+        const { data, error } = await supabase.auth.signUp({
           email, password,
           options: { emailRedirectTo: window.location.origin, data: { full_name: name } },
         });
         if (error) throw error;
+        if (!data.session) {
+          toast.success("Conta criada. Confira seu e-mail e clique no link para ativar o acesso.");
+          setMode("signin");
+          return;
+        }
         toast.success("Conta criada com sucesso");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -90,7 +98,7 @@ function LoginPage() {
       }
       ir();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro");
+      toast.error(err instanceof Error ? traduzirErroAuth(err.message) : "Erro");
     } finally { setLoading(false); }
   }
 
@@ -102,7 +110,7 @@ function LoginPage() {
   async function esqueci() {
     if (!email) { toast.error("Digite seu e-mail acima primeiro."); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/definir-senha` });
-    if (error) toast.error(error.message);
+    if (error) toast.error(traduzirErroAuth(error.message));
     else toast.success("Enviamos um link para definir sua senha. Confira seu e-mail.");
   }
 
@@ -143,7 +151,8 @@ function LoginPage() {
               <div><Label>Nome completo</Label><Input value={name} onChange={e => setName(e.target.value)} required /></div>
             )}
             <div><Label>E-mail</Label><Input type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
-            <div><Label>Senha</Label><Input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required /></div>
+            <div><Label htmlFor="senha-login">Senha</Label><Input id="senha-login" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} minLength={8} required />
+              {mode === "signup" && <SenhaRegras senha={password} email={email} nome={name} />}</div>
             <Button type="submit" disabled={loading} className="w-full">{loading ? "..." : mode === "signin" ? "Entrar" : "Criar conta"}</Button>
             {mode === "signin" && (
               <button type="button" onClick={esqueci} className="w-full text-center text-xs text-muted-foreground hover:text-foreground">Esqueci minha senha / primeiro acesso</button>

@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { senhaAceitavel, traduzirErroAuth } from "@/lib/senha";
+import { SenhaRegras } from "@/components/SenhaRegras";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,11 +48,12 @@ function DefinirSenha() {
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
+    if (!senhaAceitavel(senha, { email })) { toast.error("A senha ainda não atende a todos os itens da lista abaixo do campo."); return; }
     if (senha !== confirma) { toast.error("As senhas não conferem."); return; }
     setSalvando(true);
     const { error } = await supabase.auth.updateUser({ password: senha });
     setSalvando(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(traduzirErroAuth(error.message)); return; }
     toast.success("Senha definida. Bem-vindo!");
     nav({ to: "/dashboard" });
   }
@@ -72,7 +75,7 @@ function DefinirSenha() {
             <h1 className="font-display text-2xl font-semibold">Defina sua senha</h1>
             <p className="mt-1 text-sm text-muted-foreground">{email}</p>
             <form onSubmit={salvar} className="mt-6 space-y-4">
-              <div><Label htmlFor="senha">Nova senha</Label><Input id="senha" type="password" minLength={8} required value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
+              <div><Label htmlFor="senha">Nova senha</Label><Input id="senha" type="password" minLength={8} required autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} /><SenhaRegras senha={senha} email={email} /></div>
               <div><Label htmlFor="confirma">Confirme a senha</Label><Input id="confirma" type="password" minLength={8} required value={confirma} onChange={(e) => setConfirma(e.target.value)} /></div>
               <Button type="submit" className="w-full" disabled={salvando}>{salvando ? "Salvando…" : "Salvar e entrar"}</Button>
             </form>
