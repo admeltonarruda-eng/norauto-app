@@ -175,7 +175,7 @@ function DiaCelula({ e, d, ajustar }: { e: Escala; d: DiaMes; ajustar: (id: stri
             {d.horarios && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-foreground" aria-hidden />}
           </button>
         </PopoverTrigger>
-        <PopoverContent className={pegas ? "w-[25rem] p-2" : "w-60 p-1"}>
+        <PopoverContent className={pegas ? "w-[min(25rem,calc(100vw-1rem))] p-2" : "w-60 p-1"}>
           <p className="px-2 py-1 text-xs text-muted-foreground">{d.data.split("-").reverse().join("/")} · {e.motorista}</p>
           {pegas ? (
             <div className="space-y-2 p-1">

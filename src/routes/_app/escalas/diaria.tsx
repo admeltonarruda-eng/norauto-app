@@ -227,7 +227,7 @@ function PegasHoje({ inicial, titulo, salvar }: { inicial: Segmento[]; titulo: s
   return (
     <Popover open={aberto} onOpenChange={(o) => { setAberto(o); if (o) setPegas(inicial.map((h) => ({ ...h }))); }}>
       <PopoverTrigger asChild><Button size="sm" variant="ghost" className="h-7 px-2 text-xs" aria-label={`Mudar pegas de ${titulo}`}>Pegas</Button></PopoverTrigger>
-      <PopoverContent className="w-[25rem] space-y-2 p-2">
+      <PopoverContent className="w-[min(25rem,calc(100vw-1rem))] space-y-2 p-2">
         <p className="text-xs text-muted-foreground">Pegas só de hoje · {titulo}</p>
         <HorariosEditor compacto value={pegas} onChange={setPegas} />
         <div className="flex justify-end gap-2">

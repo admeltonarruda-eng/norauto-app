@@ -126,7 +126,7 @@ export const jornadaTexto = (h: Segmento[]) => {
 };
 
 const ORDINAL = (i: number) => `${i + 1}ª pega`;
-const GRADE = "grid-cols-[3.75rem_minmax(0,9rem)_minmax(0,9rem)_3rem_2rem]";
+const GRADE = "grid-cols-[3.25rem_minmax(0,9rem)_minmax(0,9rem)_2.75rem_2rem]";
 const duracao = (s: Segmento) => {
   const i = minDe(s.inicio), f = minDe(s.fim);
   if (isNaN(i) || isNaN(f)) return null;
