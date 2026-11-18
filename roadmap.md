@@ -121,5 +121,8 @@
 - [x] Painel da carteira, lista de contratos, ficha do contrato, mesa de conciliação, simulador, configurações
 - [x] Importar os contratos e extratos Itaú enviados (401676671, 401796528, 401851069, 401887274)
 - [ ] Revisar e confirmar as leituras dos contratos CNH 2389757/2390212 e da planilha Bradesco 3627263290 — aguardando revisão da equipe
+- [x] Financiamento separado por empresa (NRT · LOG · Consolidado) e verificação de duplicidades em toda importação e no painel
+- [x] Ler os 9 arquivos da NRT (Toyota repetido barrado como duplicado)
+- [ ] Revisar e confirmar os 8 contratos da NRT (RCI ×2, Carbank/VW, Toyota ×2, CNH 2356620, BASA 5034-1, Stellantis) — aguardando revisão da equipe
 - [x] Ligar chassi dos bens financiados às placas já cadastradas na frota (automático, inclusive veículos cadastrados depois)
 - [ ] Completar NF e chassi dos bens dos 4 contratos Itaú (as CCBs não trazem chassi) — aguardando dados da equipe

@@ -75,9 +75,9 @@ function CentralImportacao() {
         <h3 className="mb-2 text-sm font-semibold">Histórico de arquivos</h3>
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Arquivo</TableHead><TableHead>Tipo</TableHead><TableHead>Banco / contrato</TableHead><TableHead>Status</TableHead><TableHead>Log</TableHead><TableHead /></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Arquivo</TableHead><TableHead>Tipo</TableHead><TableHead>Empresa</TableHead><TableHead>Banco / contrato</TableHead><TableHead>Status</TableHead><TableHead>Log</TableHead><TableHead /></TableRow></TableHeader>
             <TableBody>
-              {lista.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Nenhum arquivo importado ainda.</TableCell></TableRow>}
+              {lista.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">Nenhum arquivo importado ainda.</TableCell></TableRow>}
               {lista.map((i) => {
                 const log = (Array.isArray(i.log) ? i.log : []) as { em: string; evento: string; parcelas?: number; correcoes?: number; confianca?: Record<string, number> }[];
                 const lido = log.find((l) => l.evento === "lido");
@@ -86,7 +86,8 @@ function CentralImportacao() {
                   <TableRow key={i.id}>
                     <TableCell className="max-w-64"><div className="truncate font-medium">{i.arquivo_nome}</div><div className="text-xs text-muted-foreground">{dataBr(i.created_at)} · {i.leitor === "ia" ? "leitura assistida" : "modelo do banco"}</div></TableCell>
                     <TableCell>{i.tipo === "contrato" ? "Contrato" : i.tipo === "extrato" ? "Extrato" : "—"}</TableCell>
-                    <TableCell>{nomeCredor(i.credor_id)}{i.contrato_id ? <> · <Link to="/financiamento/contrato/$id" params={{ id: i.contrato_id }} className="text-primary hover:underline">{i.contrato_numero}</Link></> : i.contrato_numero ? ` · ${i.contrato_numero}` : ""}</TableCell>
+                    <TableCell>{i.empresa ?? <span className="text-destructive">definir</span>}</TableCell>
+                    <TableCell>{i.credor_id ? nomeCredor(i.credor_id) : i.credor_lido ?? "—"}{i.contrato_id ? <> · <Link to="/financiamento/contrato/$id" params={{ id: i.contrato_id }} className="text-primary hover:underline">{i.contrato_numero}</Link></> : i.contrato_numero ? ` · ${i.contrato_numero}` : ""}</TableCell>
                     <TableCell><Badge variant="outline" className={`whitespace-nowrap ${STATUS_TOM[i.status]}`}>{STATUS_LABEL[i.status] ?? i.status}</Badge>{i.erro && <div className="text-xs text-destructive">{i.erro}</div>}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {lido && <div>{lido.parcelas ?? 0} parcela(s) · confiança {Object.entries(lido.confianca ?? {}).map(([k, n]) => `${k} ${n}`).join(", ")}</div>}

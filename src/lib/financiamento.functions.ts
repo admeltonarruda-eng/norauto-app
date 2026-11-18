@@ -11,7 +11,7 @@ const MODEL = "openai/gpt-6-astra" as const;
 const Input = z.object({
   fileName: z.string().min(1).max(255),
   text: z.string().max(200_000).nullable(),
-  images: z.array(z.string().startsWith("data:image/").max(6_000_000)).max(10),
+  images: z.array(z.string().startsWith("data:image/").max(6_000_000)).max(16),
   tipo: z.enum(["contrato", "extrato", "auto"]),
   dicas: z.array(z.string().max(300)).max(20).default([]),
 });

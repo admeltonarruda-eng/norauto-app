@@ -12,6 +12,9 @@ import { Kpi } from "@/components/financeiro/ui";
 import { AlertasLista } from "@/components/financiamento/AlertasLista";
 import { brl, brlK, dataBr, pct, TIPO_ATIVO_LABEL, useCarteira } from "@/components/financiamento/dados";
 import { indicadoresCarteira, simular, somaMeses } from "@/lib/financiamento";
+import { duplicidadesDaCarteira } from "@/lib/financiamento-duplicidades";
+import { normCredor } from "@/lib/financiamento-leitura";
+import { Duplicidades, useCredores } from "@/components/financiamento/Importacao";
 import { resumoExecutivoFinanciamento } from "@/lib/financiamento.functions";
 
 export const Route = createFileRoute("/_app/financiamento/")({
@@ -29,7 +32,13 @@ export const Route = createFileRoute("/_app/financiamento/")({
 });
 
 function PainelCarteira() {
-  const { contratos, hoje, divergencias, carregando, erro } = useCarteira();
+  const { contratos, todos, importacoes, todasImportacoes, empresa, hoje, divergencias, carregando, erro } = useCarteira();
+  const credores = useCredores();
+  const pendentes = importacoes.filter((i) => i.status === "lido").length;
+  const duplicidades = useMemo(() => duplicidadesDaCarteira(
+    todos.map((c) => ({ id: c.id, numero: c.numero, credorCodigo: c.row.credor?.codigo ?? null, empresa: c.empresa, valorFinanciado: c.valorFinanciado, dataLiberacao: c.dataLiberacao, ativos: c.ativos })),
+    todasImportacoes.map((i) => ({ ...i, credor_codigo: credores.data?.find((x) => x.id === i.credor_id)?.codigo ?? (i.credor_lido ? normCredor(i.credor_lido) : null) })),
+  ).filter((d) => empresa === "TODAS" || !d.contratoId || todos.find((c) => c.id === d.contratoId)?.empresa === empresa), [todos, todasImportacoes, credores.data, empresa]);
   const ind = useMemo(() => indicadoresCarteira(contratos, hoje), [contratos, hoje]);
   const alertas = contratos.flatMap((c) => c.alertas);
   const [resumo, setResumo] = useState<string | null>(null);
@@ -47,9 +56,11 @@ function PainelCarteira() {
   if (carregando) return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div>;
   if (!contratos.length) return (
     <Card className="space-y-3 p-6 text-sm">
-      <p className="font-medium">Nenhum contrato ainda.</p>
-      <p className="text-muted-foreground">Comece importando o contrato (CCB) e o extrato de parcelas do banco. O sistema lê os campos, você revisa e confirma.</p>
-      <Button asChild><Link to="/financiamento/importar">Importar contrato ou extrato</Link></Button>
+      <p className="font-medium">{empresa === "TODAS" ? "Nenhum contrato ainda." : `Nenhum contrato da ${empresa} ainda.`}</p>
+      {pendentes > 0
+        ? <p className="text-muted-foreground">{pendentes} arquivo(s){empresa === "TODAS" ? "" : ` da ${empresa}`} já lido(s), aguardando sua revisão e confirmação na Importação.</p>
+        : <p className="text-muted-foreground">Comece importando o contrato (CCB) e o extrato de parcelas do banco. O sistema lê os campos, você revisa e confirma.</p>}
+      <Button asChild><Link to="/financiamento/importar">{pendentes > 0 ? "Revisar arquivos" : "Importar contrato ou extrato"}</Link></Button>
     </Card>
   );
 
@@ -101,6 +112,11 @@ function PainelCarteira() {
         </div>
       </section>
 
+      <Card className="space-y-2 p-4">
+        <h3 className="text-sm font-semibold">Verificação de duplicidades{empresa === "TODAS" ? " · NRT e LOG" : ` · ${empresa}`}</h3>
+        <Duplicidades itens={duplicidades} vazio="Nenhum contrato, bem ou documento repetido na carteira." />
+      </Card>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-4">
           <h3 className="mb-2 text-sm font-semibold">Evolução do saldo de principal (36 meses)</h3>
@@ -132,6 +148,7 @@ function PainelCarteira() {
             </ResponsiveContainer>
           </div>
         </Card>
+        {empresa === "TODAS" && <Composicao titulo="Dívida por empresa" itens={ind.porEmpresa} />}
         <Composicao titulo="Dívida por banco" itens={ind.porCredor} />
         <Composicao titulo="Dívida por tipo de veículo" itens={ind.porTipoAtivo.map((i) => ({ ...i, chave: TIPO_ATIVO_LABEL[i.chave] ?? i.chave }))} />
       </div>

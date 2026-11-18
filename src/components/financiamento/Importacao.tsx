@@ -15,12 +15,14 @@ import type { Json } from "@/integrations/supabase/types";
 import { readBmFile, readPdfLines } from "@/lib/bm-file-reader";
 import { CONCILIACAO_LABEL, DIVERGENCIA_LABEL, ACAO_LABEL } from "@/lib/financiamento";
 import {
-  aplicarAprendizado, CAMPO_LABEL, CAMPOS_DATA, CAMPOS_INTEIROS, CAMPOS_MOEDA, CAMPOS_PERCENTUAIS, CONFIANCA_LABEL, detectarLayout, lerExtratoItauFiname, normCredor,
+  aplicarAprendizado, CAMPO_LABEL, empresaPorCnpj, CAMPOS_DATA, CAMPOS_INTEIROS, CAMPOS_MOEDA, CAMPOS_PERCENTUAIS, CONFIANCA_LABEL, detectarLayout, lerExtratoItauFiname, normCredor,
   type AtivoLido, type CamposContrato, type Confianca, type GarantiaLida, type LeituraDocumento,
 } from "@/lib/financiamento-leitura";
 import { dicasDoLayout, montarConfirmacao, sugerirContrato, valoresDe, type Existente, type Valores } from "@/lib/financiamento-importacao";
 import { lerDocumentoFinanciamento } from "@/lib/financiamento.functions";
 import { separarChassis, vincularFrota, type VeiculoFrota } from "@/lib/financiamento-frota";
+import { duplicidadesDaImportacao, type Duplicidade } from "@/lib/financiamento-duplicidades";
+import { useEmpresa } from "@/components/financeiro/dados";
 import { brl, CONCILIACAO_TOM, dataBr, Pendencia, TIPO_ATIVO_LABEL, useCarteira, useInvalidarFinan, type ImportacaoRow } from "./dados";
 
 const BUCKET = "financiamento-docs";
@@ -52,6 +54,7 @@ type Layout = { confirmacoes?: number; corrigidos?: Record<string, number> } | n
 export function useLerArquivo() {
   const ler = useServerFn(lerDocumentoFinanciamento);
   const credores = useCredores();
+  const { empresa: empresaTela } = useEmpresa();
   return async (file: File, onEtapa: (t: string) => void): Promise<{ importacao: ImportacaoRow } | { duplicada: ImportacaoRow }> => {
     onEtapa("Conferindo se o arquivo já foi importado…");
     const hash = await sha256(file);
@@ -67,7 +70,7 @@ export function useLerArquivo() {
     }
     if (!leitura) {
       onEtapa("Lendo o documento com IA (pode levar até 1 minuto)…");
-      const conteudo = await readBmFile(file, { maxImagePages: 10 });
+      const conteudo = await readBmFile(file, { maxImagePages: 16 });
       const palpite = normCredor(file.name);
       leitura = await ler({ data: { fileName: file.name, text: conteudo.text, images: conteudo.images, tipo: "auto", dicas: dicasDoLayout(layoutDe(palpite)) } });
     }
@@ -80,6 +83,7 @@ export function useLerArquivo() {
     if (up.error && !/exist|duplicate/i.test(up.error.message)) throw new Error(`Não foi possível guardar o arquivo: ${up.error.message}`);
     const conf = Object.values(leitura.campos).reduce((a, c) => ({ ...a, [c.confianca]: (a[c.confianca] ?? 0) + (c.valor == null ? 0 : 1) }), {} as Record<string, number>);
     const { data, error } = await supabase.from("fin_financ_importacoes").insert({
+      empresa: empresaPorCnpj(leitura.campos.cnpj_emitente.valor) ?? (empresaTela === "TODAS" ? null : empresaTela),
       tipo: leitura.tipo, arquivo_nome: file.name, arquivo_path: path, hash, leitor: leitura.leitor, status: "lido", contrato_numero: leitura.campos.numero.valor,
       credor_id: credores.data?.find((c) => c.codigo === normCredor(leitura.campos.credor.valor))?.id ?? null,
       leitura: leitura as unknown as Json, log: [{ em: new Date().toISOString(), evento: "lido", leitor: leitura.leitor, parcelas: leitura.parcelas.length, confianca: conf, avisos: leitura.avisos }] as unknown as Json,
@@ -118,7 +122,7 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
   const lida = imp.leitura as unknown as LeituraDocumento;
   const [tipoDoc, setTipoDoc] = useState<LeituraDocumento["tipo"]>(lida.tipo);
   const leitura = useMemo(() => ({ ...lida, tipo: tipoDoc }), [lida, tipoDoc]);
-  const { contratos, tol } = useCarteira();
+  const { todos: contratos, todasImportacoes, tol, empresa: empresaTela } = useCarteira();
   const credores = useCredores();
   const inval = useInvalidarFinan();
   const navigate = useNavigate();
@@ -141,14 +145,31 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
     temParcelasDoExtrato: existenteVm.parcelas.length > 0 && leitura.tipo === "contrato", ativos: existenteVm.ativos,
   };
   const sugestao = existenteVm ? null : sugerirContrato(valores, contratos.map((c) => ({ id: c.id, numero: c.numero, credorCodigo: c.row.credor?.codigo ?? null, valorFinanciado: c.valorFinanciado, vencimentoFinal: c.resumo.vencimentoFinal, dataLiberacao: c.dataLiberacao })));
-  const conf = useMemo(() => montarConfirmacao({ leitura, revisado: valores, ativos: vinculados.map((x) => x.ativo), garantias, existente, credorNome: credorRow?.nome ?? valores.credor, tol }), [leitura, valores, vinculados, garantias, existente, credorRow, tol]);
+  const empresaCnpj = empresaPorCnpj(valores.cnpj_emitente);
+  const [empresa, setEmpresa] = useState<string>(() => existenteVm?.empresa ?? imp.empresa ?? empresaPorCnpj(lida.campos.cnpj_emitente.valor) ?? (empresaTela === "TODAS" ? "" : empresaTela));
+  const empresaFinal = existenteVm?.empresa ?? empresa;
+  const conf0 = useMemo(() => montarConfirmacao({ leitura, revisado: valores, ativos: vinculados.map((x) => x.ativo), garantias, existente, credorNome: credorRow?.nome ?? valores.credor, tol }), [leitura, valores, vinculados, garantias, existente, credorRow, tol]);
+
+  const conf = useMemo(() => ({ ...conf0, payload: { ...conf0.payload, empresa: empresaFinal || null } as Record<string, unknown> }), [conf0, empresaFinal]);
+  const codigoDe = (id: string | null) => credores.data?.find((c) => c.id === id)?.codigo ?? null;
+  const duplicidades: Duplicidade[] = useMemo(() => duplicidadesDaImportacao({
+    impId: imp.id, hash: imp.hash, tipo: tipoDoc, credor: valores.credor, numero: valores.numero, periodoRef: (conf0.payload.periodo_ref as string | null) ?? null,
+    valorFinanciado: valores.valor_financiado, dataLiberacao: valores.data_liberacao, contratoExistenteId: existenteVm?.id ?? null,
+    ativos: vinculados.map((x) => x.ativo), parcelas: conf0.parcelas,
+    contratos: contratos.map((c) => ({ id: c.id, numero: c.numero, credorCodigo: c.row.credor?.codigo ?? null, empresa: c.empresa, valorFinanciado: c.valorFinanciado, dataLiberacao: c.dataLiberacao, ativos: c.ativos })),
+    importacoes: todasImportacoes.map((i) => ({ ...i, credor_codigo: codigoDe(i.credor_id) ?? (i.credor_lido ? normCredor(i.credor_lido) : null) })),
+  }), [imp.id, imp.hash, tipoDoc, valores, conf0, existenteVm, vinculados, contratos, todasImportacoes, credores.data]);
+  const bloqueios = duplicidades.filter((d) => d.nivel === "bloqueio");
 
   const mudar = (k: keyof CamposContrato, s: string) => { setTexto((o) => ({ ...o, [k]: s })); setValores((o) => ({ ...o, [k]: parseCampo(k, s) }) as Valores); };
-  const faltando = (["numero", "credor", "valor_financiado"] as const).filter((k) => valores[k] == null || valores[k] === "");
+  const faltando: string[] = (["numero", "credor", "valor_financiado"] as const).filter((k) => valores[k] == null || valores[k] === "").map((k) => CAMPO_LABEL[k]);
+  if (!empresaFinal) faltando.push("Empresa (NRT ou LOG)");
 
   const confirmar = async () => {
     setGravando(true);
     try {
+      if (bloqueios.length) throw new Error(bloqueios[0].motivo);
+      if (imp.empresa !== empresaFinal) await supabase.from("fin_financ_importacoes").update({ empresa: empresaFinal }).eq("id", imp.id);
       const { data, error } = await supabase.rpc("fin_financ_confirmar_importacao", { _importacao: imp.id, _p: conf.payload as unknown as Json });
       if (error) throw new Error(error.code === "23505" ? "Este contrato já tem um documento deste tipo e período confirmado." : error.message);
       toast.success(`Importação confirmada${conf.correcoes.length ? ` — ${conf.correcoes.length} correção(ões) registradas` : ""}.`);
@@ -170,6 +191,9 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
             <select aria-label="Tipo do documento" className="rounded border bg-background px-1 py-0.5 text-foreground" value={tipoDoc} onChange={(e) => setTipoDoc(e.target.value as LeituraDocumento["tipo"])}>
               <option value="contrato">Contrato</option><option value="extrato">Extrato de parcelas</option>
             </select>
+            <select aria-label="Empresa do documento" disabled={!!existenteVm?.empresa} className={`rounded border bg-background px-1 py-0.5 text-foreground ${!empresaFinal ? "border-destructive" : ""}`} value={empresaFinal ?? ""} onChange={(e) => setEmpresa(e.target.value)}>
+              <option value="">Empresa…</option><option value="NRT">NRT</option><option value="LOG">LOG</option>
+            </select>
             <span>· lido por {leitura.leitor === "ia" ? "leitura assistida (IA)" : "modelo reconhecido do banco"}{existenteVm ? ` · atualiza o contrato ${existenteVm.numero} já cadastrado` : " · contrato novo"}</span></p>
         </div>
         <Button variant="ghost" size="sm" onClick={onFechar}>Fechar</Button>
@@ -180,6 +204,9 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
           <Button size="sm" onClick={() => mudar("numero", sugestao.numero)}>Vincular ao contrato {sugestao.numero}</Button>
         </div>
       )}
+      {empresaCnpj && empresaFinal && empresaCnpj !== empresaFinal && <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive">O CNPJ do tomador ({valores.cnpj_emitente}) é da {empresaCnpj}, mas a empresa escolhida é {empresaFinal}. Confira antes de gravar.</div>}
+      {existenteVm?.empresa && empresaTela !== "TODAS" && existenteVm.empresa !== empresaTela && <div className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">Este contrato já está cadastrado na {existenteVm.empresa}; o documento será gravado nele.</div>}
+      <Duplicidades itens={duplicidades} />
       {leitura.avisos.length > 0 && <div className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">{leitura.avisos.map((a, i) => <p key={i}>• {a}</p>)}</div>}
 
       {etapa === "revisao" ? (
@@ -237,7 +264,7 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
           {garantias.length > 0 && <div className="text-sm"><h4 className="mb-1 font-semibold text-muted-foreground">Garantias e avalistas lidos</h4>{garantias.map((g, i) => <p key={i}>• {g.tipo.replace("_", " ")} {g.nome ?? ""} {g.documento ?? ""} {g.descricao ? `— ${g.descricao}` : ""}</p>)}</div>}
           {leitura.parcelas.length > 0 && <p className="text-sm">{leitura.parcelas.length} parcela(s) lidas do documento — serão conferidas na próxima etapa.</p>}
           <div className="flex justify-end gap-2">
-            {faltando.length > 0 && <span className="self-center text-sm text-destructive">Preencha: {faltando.map((k) => CAMPO_LABEL[k]).join(", ")}</span>}
+            {faltando.length > 0 && <span className="self-center text-sm text-destructive">Preencha: {faltando.join(", ")}</span>}
             <Button disabled={faltando.length > 0} onClick={() => setEtapa("confirmacao")}>Revisado — conferir cronograma</Button>
           </div>
         </>
@@ -278,11 +305,23 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
           )}
           <div className="flex justify-between gap-2">
             <Button variant="outline" onClick={() => setEtapa("revisao")}>Voltar à revisão</Button>
-            <Button onClick={confirmar} disabled={gravando}>{gravando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}Confirmar e gravar</Button>
+            <Button onClick={confirmar} disabled={gravando || bloqueios.length > 0} title={bloqueios[0]?.motivo}>{gravando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}Confirmar e gravar</Button>
           </div>
         </>
       )}
     </Card>
+  );
+}
+
+/** Resultado da verificação de duplicidades (sempre visível na revisão). */
+export function Duplicidades({ itens, vazio = "Sem duplicidades: arquivo, documento, contrato, bens e parcelas conferidos." }: { itens: Duplicidade[]; vazio?: string }) {
+  if (!itens.length) return <p className="flex items-center gap-1 text-sm text-success"><CheckCircle2 className="h-4 w-4" />{vazio}</p>;
+  const bloq = itens.some((d) => d.nivel === "bloqueio");
+  return (
+    <div className={`space-y-1 rounded-md border p-2 text-sm ${bloq ? "border-destructive/40 bg-destructive/10" : "border-warning/40 bg-warning/10"}`}>
+      <p className="font-semibold">{bloq ? "Duplicidade — não pode ser gravado assim" : "Possível duplicidade — confira"}</p>
+      {itens.map((d, i) => <p key={i}><Badge variant="outline" className={`mr-1 ${d.nivel === "bloqueio" ? "border-destructive/40 text-destructive" : "border-warning/40 text-warning-foreground"}`}>{d.nivel === "bloqueio" ? "Bloqueia" : "Atenção"}</Badge>{d.motivo}</p>)}
+    </div>
   );
 }
 

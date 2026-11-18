@@ -46,7 +46,7 @@ function Item({ label, valor, sub, tom }: { label: string; valor: React.ReactNod
 
 function FichaContrato() {
   const { id } = Route.useParams();
-  const { contratos, hoje, tol, divergencias, carregando, erro } = useCarteira();
+  const { todos: contratos, hoje, tol, divergencias, carregando, erro } = useCarteira();
   const c = contratos.find((x) => x.id === id);
   const parcelasQ = useQuery({ queryKey: ["finan-parcelas", id], queryFn: async () => { const { data, error } = await supabase.from("fin_financ_parcelas").select("*").eq("contrato_id", id).order("numero"); if (error) throw error; return data ?? []; } });
   if (erro) return <QueryErrorCard error={erro} />;

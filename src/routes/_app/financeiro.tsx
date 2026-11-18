@@ -1,7 +1,8 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Landmark } from "lucide-react";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
-import { EMPRESA_LABEL, EmpresaProvider, useEmpresa, type EmpresaSel } from "@/components/financeiro/dados";
+import { EmpresaProvider } from "@/components/financeiro/dados";
+import { SeletorEmpresa } from "@/components/financeiro/SeletorEmpresa";
 import { SyncPlanilhas } from "@/components/financeiro/SyncPlanilhas";
 
 const TABS: PageTab[] = [
@@ -28,20 +29,6 @@ export const Route = createFileRoute("/_app/financeiro")({
     ],
   }),
 });
-
-function SeletorEmpresa() {
-  const { empresa, setEmpresa } = useEmpresa();
-  return (
-    <div role="radiogroup" aria-label="Empresa" className="inline-flex rounded-lg border bg-muted/50 p-1">
-      {(["NRT", "LOG", "TODAS"] as EmpresaSel[]).map((e) => (
-        <button key={e} role="radio" aria-checked={empresa === e} onClick={() => setEmpresa(e)}
-          className={`rounded-md px-3 py-1 text-sm font-medium ${empresa === e ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
-          {EMPRESA_LABEL[e]}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function FinanceiroLayout() {
   return (

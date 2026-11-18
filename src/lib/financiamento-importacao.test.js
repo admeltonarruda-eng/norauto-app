@@ -96,3 +96,34 @@ describe("tabela de parcelas incompleta", () => {
     expect(r.divergencias.map((d) => d.tipo)).toContain("saldo_residual");
   });
 });
+
+import { normalizarParcelas } from "./financiamento-importacao";
+describe("normalizarParcelas", () => {
+  const p = (numero, vencimento, principal = 1000) => ({ numero, vencimento, principal, juros_agente: 10, juros_repasse: 0, juros: 10, total: principal + 10, status: "a_vencer", data_pagamento: null, valor_liquidado: null, multiplas_amortizacoes: false, trecho: "" });
+  it("carência e amortização com a mesma 'parcela 1' são renumeradas pela data", () => {
+    const r = normalizarParcelas([p(1, "2025-12-17", 0), p(1, "2026-01-17"), p(2, "2026-02-17")]);
+    expect(r.parcelas.map((x) => [x.numero, x.vencimento])).toEqual([[1, "2025-12-17"], [2, "2026-01-17"], [3, "2026-02-17"]]);
+  });
+  it("linha repetida (mesmo vencimento e valores) é ignorada, não somada", () => {
+    const r = normalizarParcelas([p(1, "2026-01-17"), p(1, "2026-01-17"), p(2, "2026-02-17")]);
+    expect(r.parcelas).toHaveLength(2);
+    expect(r.parcelas.map((x) => x.numero)).toEqual([1, 2]);
+  });
+});
+
+import { dividirPrestacoes } from "./financiamento-importacao";
+describe("dividirPrestacoes (documento só com o valor da prestação)", () => {
+  it("RCI 00690864965: 36 × R$ 3.476,61 a 16,21% a.a. fecham o saldo de R$ 100.121,02", () => {
+    const venc = Array.from({ length: 36 }, (_, i) => { const d = new Date(Date.UTC(2025, 9 + i, 30)); if (d.getUTCDate() !== 30) d.setUTCDate(0); return d.toISOString().slice(0, 10); });
+    const lidas = venc.map((v, i) => ({ numero: i + 1, vencimento: v, principal: 0, juros_agente: 0, juros_repasse: 0, juros: 0, total: 3476.61, status: "a_vencer", data_pagamento: null, valor_liquidado: null, multiplas_amortizacoes: false, trecho: "" }));
+    const r = dividirPrestacoes(lidas, 100121.02, 0.1621, "2025-09-30");
+    const soma = r.parcelas.reduce((s, p) => s + p.principal, 0);
+    expect(Math.round(soma * 100) / 100).toBe(100121.02);
+    expect(r.parcelas[0].juros).toBeGreaterThan(1200);
+    expect(Math.abs(r.parcelas.at(-1).principal + r.parcelas.at(-1).juros - 3476.61)).toBeLessThan(10);
+  });
+  it("não mexe quando o documento já separa juros e amortização", () => {
+    const p = { numero: 1, vencimento: "2026-01-10", principal: 900, juros_agente: 100, juros_repasse: 0, juros: 100, total: 1000, status: "a_vencer", data_pagamento: null, valor_liquidado: null, multiplas_amortizacoes: false, trecho: "" };
+    expect(dividirPrestacoes([p], 900, 0.15, "2025-12-10").aviso).toBeNull();
+  });
+});

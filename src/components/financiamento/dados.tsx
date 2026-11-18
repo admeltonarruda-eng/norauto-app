@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { hojeIso } from "@/lib/billing-status";
+import { useEmpresa } from "@/components/financeiro/dados";
 import {
   alertasContrato, ativoCompleto, camposObrigatorios, diasEntre, resumoContrato, statusNaData, TOLERANCIAS_PADRAO,
   type Alerta, type ContratoCarteira, type Parcela, type Sistema, type StatusParcela, type Tolerancias,
@@ -16,7 +17,7 @@ export type ParcelaRow = T["fin_financ_parcelas"]["Row"];
 export type DivergenciaRow = T["fin_financ_divergencias"]["Row"];
 export type CredorRow = T["fin_credores"]["Row"];
 export type ConfigRow = T["fin_financ_config"]["Row"];
-export type ImportacaoRow = T["fin_financ_importacoes"]["Row"];
+export type ImportacaoRow = T["fin_financ_importacoes"]["Row"] & { credor_lido?: string | null };
 export type PagamentoRow = T["fin_financ_pagamentos"]["Row"];
 
 export const FINAN_KEYS = ["finan-contratos", "finan-ativos", "finan-parcelas", "finan-divergencias", "finan-credores", "finan-config", "finan-importacoes", "finan-pagamentos", "finan-alertas"];
@@ -88,25 +89,34 @@ export function montarContrato(row: ContratoRow, parcelas: ParcelaRow[], ativos:
 export const tolerancias = (cfg: ConfigRow | null | undefined): Tolerancias =>
   cfg ? { valor: Number(cfg.tol_valor), pctAjuste: Number(cfg.tol_pct_ajuste), dias: cfg.tol_dias, arredondamento: Number(cfg.tol_arredondamento) } : TOLERANCIAS_PADRAO;
 
-/** Carteira completa já montada pelo motor (uma regra para todas as telas). */
+/** Carteira já montada pelo motor (uma regra para todas as telas), na empresa escolhida (NRT, LOG ou consolidado). `todos` = as duas empresas, para conferir duplicidade e abrir qualquer contrato. */
 export function useCarteira() {
   const hoje = hojeIso();
+  const { empresa } = useEmpresa();
   const contratos = useQuery({ queryKey: ["finan-contratos"], queryFn: () => todas<ContratoRow>("fin_financiamentos", "*, credor:fin_credores(id,codigo,nome)", "created_at") });
   const parcelas = useQuery({ queryKey: ["finan-parcelas"], queryFn: () => todas<ParcelaRow>("fin_financ_parcelas", "*", "id") });
   const ativos = useQuery({ queryKey: ["finan-ativos"], queryFn: () => todas<AtivoRow>("fin_financ_ativos", "*", "created_at") });
   const divergencias = useQuery({ queryKey: ["finan-divergencias"], queryFn: () => todas<DivergenciaRow>("fin_financ_divergencias", "*", "created_at") });
   const config = useQuery({ queryKey: ["finan-config"], queryFn: async () => { const { data, error } = await supabase.from("fin_financ_config").select("*").eq("id", 1).maybeSingle(); if (error) throw error; return data; } });
-  const importacoes = useQuery({ queryKey: ["finan-importacoes"], queryFn: () => todas<ImportacaoRow>("fin_financ_importacoes", "id,tipo,arquivo_nome,arquivo_path,hash,credor_id,contrato_id,contrato_numero,periodo_ref,leitor,status,log,erro,created_at,confirmado_em", "created_at") });
+  const importacoes = useQuery({ queryKey: ["finan-importacoes"], queryFn: () => todas<ImportacaoRow>("fin_financ_importacoes", "id,tipo,arquivo_nome,arquivo_path,hash,credor_id,contrato_id,contrato_numero,periodo_ref,leitor,status,log,erro,created_at,confirmado_em,empresa,credor_lido:leitura->campos->credor->>valor", "created_at") });
   const carregando = [contratos, parcelas, ativos, divergencias, config, importacoes].some((q) => q.isLoading);
   const erro = [contratos, parcelas, ativos, divergencias, config, importacoes].find((q) => q.error)?.error ?? null;
-  const lista: ContratoVM[] = (contratos.data ?? []).map((row) => {
+  const todos: ContratoVM[] = (contratos.data ?? []).map((row) => {
     const imps = (importacoes.data ?? []).filter((i) => i.contrato_id === row.id && i.status === "confirmado").map((i) => i.confirmado_em ?? i.created_at).sort();
     return montarContrato(
       row, (parcelas.data ?? []).filter((p) => p.contrato_id === row.id), (ativos.data ?? []).filter((a) => a.contrato_id === row.id),
       (divergencias.data ?? []).filter((d) => d.contrato_id === row.id && d.status === "aberta").length, imps[0] ?? row.primeira_importacao_em, hoje, config.data ?? null,
     );
   });
-  return { hoje, contratos: lista, divergencias: divergencias.data ?? [], importacoes: importacoes.data ?? [], config: config.data ?? null, tol: tolerancias(config.data), carregando, erro };
+  const naEmpresa = (e: string | null | undefined) => empresa === "TODAS" || e === empresa;
+  const lista = todos.filter((c) => naEmpresa(c.empresa));
+  const ids = new Set(lista.map((c) => c.id));
+  const empresaDoContrato = new Map(todos.map((c) => [c.id, c.empresa]));
+  const imps = (importacoes.data ?? []).filter((i) => empresa === "TODAS" || (i.contrato_id ? empresaDoContrato.get(i.contrato_id) ?? i.empresa : i.empresa) === empresa || (!i.contrato_id && !i.empresa));
+  return {
+    hoje, empresa, contratos: lista, todos, divergencias: (divergencias.data ?? []).filter((d) => ids.has(d.contrato_id)), importacoes: imps, todasImportacoes: importacoes.data ?? [],
+    config: config.data ?? null, tol: tolerancias(config.data), carregando, erro,
+  };
 }
 
 export const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));

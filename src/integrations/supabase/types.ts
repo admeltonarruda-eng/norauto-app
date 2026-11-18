@@ -3350,6 +3350,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           credor_id: string | null
+          empresa: string | null
           erro: string | null
           hash: string
           id: string
@@ -3370,6 +3371,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           credor_id?: string | null
+          empresa?: string | null
           erro?: string | null
           hash: string
           id?: string
@@ -3390,6 +3392,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           credor_id?: string | null
+          empresa?: string | null
           erro?: string | null
           hash?: string
           id?: string
@@ -3414,6 +3417,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "fin_credores"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fin_financ_importacoes_empresa_fkey"
+            columns: ["empresa"]
+            isOneToOne: false
+            referencedRelation: "fin_empresas"
+            referencedColumns: ["codigo"]
           },
         ]
       }

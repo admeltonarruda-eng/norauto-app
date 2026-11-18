@@ -1,6 +1,8 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { BadgeDollarSign } from "lucide-react";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
+import { EmpresaProvider } from "@/components/financeiro/dados";
+import { SeletorEmpresa } from "@/components/financeiro/SeletorEmpresa";
 
 const TABS: PageTab[] = [
   { to: "/financiamento", label: "Painel da carteira" },
@@ -27,16 +29,21 @@ export const Route = createFileRoute("/_app/financiamento")({
 
 function FinanciamentoLayout() {
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <BadgeDollarSign className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-xl font-bold">Financiamento da frota</h1>
-          <p className="text-sm text-muted-foreground">Contratos e extratos dos bancos conferidos com o cronograma — saldo, juros, CET e divergências sempre à vista.</p>
+    <EmpresaProvider>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <BadgeDollarSign className="h-6 w-6 text-primary" />
+            <div>
+              <h1 className="text-xl font-bold">Financiamento da frota</h1>
+              <p className="text-sm text-muted-foreground">Contratos e extratos dos bancos conferidos com o cronograma — saldo, juros, CET e divergências sempre à vista.</p>
+            </div>
+          </div>
+          <SeletorEmpresa />
         </div>
+        <PageTabs tabs={TABS} />
+        <Outlet />
       </div>
-      <PageTabs tabs={TABS} />
-      <Outlet />
-    </div>
+    </EmpresaProvider>
   );
 }

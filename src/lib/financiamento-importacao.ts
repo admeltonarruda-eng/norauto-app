@@ -46,10 +46,11 @@ export function periodicidadeEncargo(parcelas: { principal: number; vencimento: 
 
 /** Cronograma calculado a partir dos termos do contrato (usado quando ainda não há extrato). */
 export function cronogramaDoContrato(v: Valores, taxas: { agenteAa: number; repasseAa: number | null }, periodicidade: number): ParcelaPayload[] {
-  if (!v.valor_financiado || !v.data_liberacao || !v.primeira_amortizacao || !(v.amortizacao_meses ?? v.qtd_parcelas)) return [];
+  const liberacao = v.data_liberacao ?? v.data_emissao;
+  if (!v.valor_financiado || !liberacao || !v.primeira_amortizacao || !(v.amortizacao_meses ?? v.qtd_parcelas)) return [];
   const nAm = v.amortizacao_meses ?? v.qtd_parcelas!;
   const cron = gerarCronograma({
-    valorFinanciado: v.valor_financiado, dataLiberacao: v.data_liberacao, sistema: v.sistema === "PRICE" ? "PRICE" : "SAC", taxas: { ...taxas, base: "act" },
+    valorFinanciado: v.valor_financiado, dataLiberacao: liberacao, sistema: v.sistema === "PRICE" ? "PRICE" : "SAC", taxas: { ...taxas, base: "act" },
     plano: { primeiroEncargo: v.primeiro_encargo, periodicidadeEncargoMeses: periodicidade, primeiraAmortizacao: v.primeira_amortizacao, nAmortizacoes: nAm },
   });
   return cron.map((p) => ({
@@ -57,6 +58,49 @@ export function cronogramaDoContrato(v: Valores, taxas: { agenteAa: number; repa
     status: "a_vencer", data_pagamento: null, valor_liquidado: null, multiplas_amortizacoes: false, trecho: "", dias: p.dias, saldo_apos: p.saldoApos, encargos: 0,
     conciliacao: "pendente", fonte: "calculado", motivo: null,
   }));
+}
+
+/**
+ * Tira linhas repetidas da leitura (mesmo vencimento e mesmos valores) e, quando o banco numera
+ * carência e amortização separadas (duas "parcela 1"), renumera pela ordem de vencimento.
+ */
+export function normalizarParcelas(lidas: ParcelaLida[]): { parcelas: ParcelaLida[]; avisos: string[] } {
+  const avisos: string[] = [];
+  const chave = (p: ParcelaLida) => [p.vencimento, r2(p.principal), r2(p.juros), r2(p.total)].join("|");
+  const vistas = new Set<string>();
+  const unicas = lidas.filter((p) => { const k = chave(p); if (vistas.has(k)) return false; vistas.add(k); return true; });
+  if (unicas.length < lidas.length) avisos.push(`${lidas.length - unicas.length} linha(s) repetida(s) na leitura (mesmo vencimento e mesmos valores) foram ignoradas.`);
+  const nums = new Set(unicas.map((p) => p.numero));
+  if (nums.size < unicas.length) {
+    avisos.push("O documento repete números de parcela (ex.: carência e amortização numeradas à parte); as parcelas foram renumeradas pela ordem de vencimento.");
+    return { parcelas: [...unicas].sort((a, b) => a.vencimento.localeCompare(b.vencimento) || a.numero - b.numero).map((p, i) => ({ ...p, numero: i + 1 })), avisos };
+  }
+  return { parcelas: unicas, avisos };
+}
+
+/**
+ * Quando o documento só traz o valor da prestação (sem separar juros e amortização), separa pela taxa
+ * do contrato: juros pela taxa mensal equivalente sobre o saldo (período quebrado por dias/30), amortização = prestação − juros; a última
+ * amortização leva o saldo restante (o resíduo aparece no aviso e na conferência de saldo zero).
+ */
+export function dividirPrestacoes(parcelas: ParcelaLida[], valorFinanciado: number, taxaAa: number | null | undefined, inicio: string | null): { parcelas: ParcelaLida[]; aviso: string | null } {
+  const semSeparar = parcelas.length > 0 && parcelas.every((p) => !p.principal && !p.juros && p.total > 0);
+  if (!semSeparar || !valorFinanciado || !taxaAa || !inicio) return { parcelas, aviso: null };
+  const ord = [...parcelas].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  let saldo = valorFinanciado, ant = inicio;
+  const out = ord.map((p, i) => {
+    // Convenção dos bancos: taxa mensal equivalente por mês cheio; período quebrado (1ª parcela longa) por dias/30.
+    const dias = Math.max(0, diasEntre(ant, p.vencimento)), meses = dias / 30.4375;
+    const exp = Math.abs(meses - Math.round(meses)) < 0.15 ? Math.round(meses) : dias / 30;
+    const juros = r2(saldo * (Math.pow(1 + taxaAa, exp / 12) - 1));
+    ant = p.vencimento;
+    const principal = i === ord.length - 1 ? r2(saldo) : r2(Math.min(saldo, p.total - juros));
+    saldo = r2(saldo - principal);
+    return { ...p, principal, juros_agente: juros, juros_repasse: 0, juros };
+  });
+  const ultima = out.at(-1)!;
+  const residuo = r2(ultima.principal + ultima.juros - ultima.total);
+  return { parcelas: out, aviso: `O documento só traz o valor das prestações: juros e amortização foram separados pela taxa de ${(taxaAa * 100).toLocaleString("pt-BR", { maximumFractionDigits: 4 })}% a.a. (taxa mensal equivalente; período quebrado por dias).${Math.abs(residuo) >= 0.01 ? ` A última prestação fica ${residuo > 0 ? "R$ " + residuo.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) + " acima" : "R$ " + (-residuo).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) + " abaixo"} do valor do documento.` : ""}` };
 }
 
 /** Concilia as parcelas lidas do extrato (contrato + nº + vencimento) dentro das tolerâncias. */
@@ -96,12 +140,18 @@ export function montarConfirmacao(args: {
 
   let parcelas: ParcelaPayload[] = [];
   if (leitura.parcelas.length) {
-    parcelas = conciliarExtrato(leitura.parcelas, valorFinanciado, tol);
+    const norm = normalizarParcelas(leitura.parcelas);
+    avisos.push(...norm.avisos);
+    const taxaAa = v.taxa_total_aa ?? (taxas.repasseAa != null ? (1 + taxas.agenteAa) * (1 + taxas.repasseAa) - 1 : taxas.agenteAa);
+    const div = dividirPrestacoes(norm.parcelas, valorFinanciado, taxaAa, v.data_liberacao ?? v.data_emissao ?? existente?.dataLiberacao ?? null);
+    if (div.aviso) avisos.push(div.aviso);
+    parcelas = conciliarExtrato(div.parcelas, valorFinanciado, tol);
     const ultima = parcelas.at(-1)!.vencimento;
     if (v.vencimento_final && diasEntre(ultima, v.vencimento_final) > 20) avisos.push(`A tabela lida termina em ${ultima.split("-").reverse().join("/")}, mas o vencimento final é ${v.vencimento_final.split("-").reverse().join("/")}: faltam parcelas (página não lida?). Importe o extrato completo do banco antes de confiar no cronograma.`);
   }
   else if (ehContrato && !existente?.temParcelasDoExtrato) {
     parcelas = cronogramaDoContrato(v, taxas, periodicidadeEncargo([], v.programa));
+    if (parcelas.length && !v.data_liberacao && v.data_emissao) avisos.push("Sem data de liberação no documento: o cronograma usa a data de emissão como início dos juros.");
     if (parcelas.length) avisos.push(`Cronograma calculado pelo contrato (${parcelas.length} vencimentos). Ao importar o extrato do banco ele substitui o calculado.`);
     else avisos.push("Faltam datas ou prazo para calcular o cronograma; importe o extrato do banco.");
   }
