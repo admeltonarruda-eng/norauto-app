@@ -22,7 +22,7 @@ import { brl, CONCILIACAO_TOM, dataBr, Pendencia, PARCELA_TOM, pct, StatusBadge,
 import { baixarPlanilha } from "@/components/financiamento/exportar";
 import { useQuery } from "@tanstack/react-query";
 import {
-  checarFechamento, CONCILIACAO_LABEL, INDEXADORES_POS, custosIniciais, DIVERGENCIA_LABEL, jurosProvisionadosXPagos, SISTEMA_LABEL, somaMeses, STATUS_PARCELA_LABEL, statusNaData, taxaTotalAa,
+  aConfirmarNaData, checarFechamento, CONCILIACAO_LABEL, INDEXADORES_POS, custosIniciais, DIVERGENCIA_LABEL, jurosProvisionadosXPagos, SISTEMA_LABEL, somaMeses, STATUS_PARCELA_LABEL, statusNaData, taxaTotalAa,
   type Conciliacao, type TipoDivergencia,
 } from "@/lib/financiamento";
 
@@ -60,13 +60,13 @@ function FichaContrato() {
       <Card className="space-y-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-bold">Contrato {c.numero}</h2><StatusBadge status={c.status} />{!c.ativoCompleto && <Pendencia>Bem sem NF/chassi/placa</Pendencia>}{divs.length > 0 && <Badge variant="outline" className="border-warning/40 bg-warning/15 text-warning-foreground">{divs.length} divergência(s)</Badge>}{r.aConfirmar.parcelas > 0 && <Badge variant="outline" className="border-warning/40 bg-warning/15 text-warning-foreground">Extrato desatualizado · {r.aConfirmar.parcelas} parcela(s) a confirmar</Badge>}</div>
-            <p className="text-sm text-muted-foreground">{[c.credor, c.row.programa, c.row.linha, c.empresa].filter(Boolean).join(" · ")} · liberado em {dataBr(c.dataLiberacao)} · vence em {dataBr(r.vencimentoFinal)}</p>
+            <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-bold">Contrato {c.numero}</h2><StatusBadge status={c.status} />{!c.ativoCompleto && <Pendencia>Bem sem NF/chassi/placa</Pendencia>}{divs.length > 0 && <Badge variant="outline" className="border-warning/40 bg-warning/15 text-warning-foreground">{divs.length} divergência(s)</Badge>}{r.aConfirmar.parcelas > 0 && <Badge variant="outline" className="border-warning/40 bg-warning/15 text-warning-foreground">{c.saldoBancoEm ? "Extrato desatualizado" : "Sem extrato do banco"} · {r.aConfirmar.parcelas} parcela(s) a confirmar</Badge>}</div>
+            <p className="text-sm text-muted-foreground">{[c.credor, c.row.programa, c.row.linha, c.empresa].filter(Boolean).join(" · ")} · {c.dataLiberacao ? `liberado em ${dataBr(c.dataLiberacao)}` : `emitido em ${dataBr(c.dataEmissao)} (liberação não informada)`} · vence em {dataBr(r.vencimentoFinal)}</p>
           </div>
           <EditarTermos c={c} />
         </div>
         <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          <Item label="Saldo para quitar hoje (calculado)" valor={brl(r.saldo.total)} sub={`Principal ${brl(r.saldo.principal)} + juros ${brl(r.saldo.jurosCorridos + r.saldo.jurosVencidos)}`} />
+          <Item label="Saldo para quitar hoje (calculado)" valor={brl(r.saldo.total)} sub={`Principal ${brl(r.saldo.principal)} + juros ${brl(r.saldo.jurosCorridos + r.saldo.jurosVencidos)}${r.saldo.presumidas ? ` · presume pagas ${r.saldo.presumidas} parcela(s) a confirmar` : ""}`} />
           <Item label={`Saldo informado pelo banco${c.saldoBancoEm ? ` (${dataBr(c.saldoBancoEm)})` : ""}`} valor={brl(r.saldoBanco)} />
           <Item label="Diferença calculado − banco" valor={brl(r.diferencaBanco)} tom={r.diferencaBanco != null && Math.abs(r.diferencaBanco) > tol.valor ? "text-warning-foreground" : undefined} sub="Na data do saldo do banco" />
           <Item label="Taxa total" valor={`${pct(r.taxaTotal)} a.a.`} sub={c.taxas.repasseAa != null ? `Agente ${pct(c.taxas.agenteAa)} · repasse ${pct(c.taxas.repasseAa)}` : undefined} />
@@ -120,7 +120,7 @@ function Resumo({ c, hoje, tolArred }: { c: ContratoVM; hoje: string; tolArred: 
         <Item label="Parcelas restantes" valor={String(r.parcelasRestantes)} sub={`de ${c.parcelas.length}`} />
         <Item label="Saldo ÷ valor do bem (exposição residual)" valor={pct(r.exposicaoResidual, 1)} />
         <Item label="Juros provisionados × pagos (12 meses)" valor={`${brl(jp.provisionado)} × ${brl(jp.pago)}`} sub={`Desvio ${brl(jp.desvio)}`} />
-        <Item label="Em atraso" valor={brl(r.emAtraso.valor)} tom={r.emAtraso.parcelas ? "text-destructive" : undefined} sub={`${r.emAtraso.parcelas} parcela(s)${r.aConfirmar.parcelas ? ` · + ${r.aConfirmar.parcelas} a confirmar (${brl(r.aConfirmar.valor)}) — venceram depois do último extrato` : ""}`} />
+        <Item label="Em atraso" valor={brl(r.emAtraso.valor)} tom={r.emAtraso.parcelas ? "text-destructive" : undefined} sub={`${r.emAtraso.parcelas} parcela(s)${r.aConfirmar.parcelas ? ` · + ${r.aConfirmar.parcelas} a confirmar (${brl(r.aConfirmar.valor)}) — ${c.saldoBancoEm ? "venceram depois do último extrato" : "sem extrato do banco; o saldo presume que foram pagas"}` : ""}`} />
         <Item label="Fechamento do cronograma" valor={f.fecha ? "Fecha em zero" : `Sobra ${brl(f.residual)}`} tom={f.fecha ? "text-success" : "text-destructive"} sub={`Tolerância ${brl(f.tolerancia)}`} />
       </Card>
       <Card className="p-4">
@@ -166,14 +166,14 @@ function Cronograma({ c, hoje, conciliacao, fontes }: { c: ContratoVM; hoje: str
           <TableBody>
             {linhas.map((p) => {
               const s = statusNaData(p, hoje); const conc = conciliacao.get(p.numero) ?? "pendente";
-              const aConfirmar = s === "vencida" && !!c.saldoBancoEm && p.vencimento > c.saldoBancoEm;
+              const aConfirmar = s === "vencida" && aConfirmarNaData(c, p, hoje);
               return (
                 <TableRow key={p.numero}>
                   <TableCell>{p.numero}{p.multiplasAmortizacoes ? "*" : ""}</TableCell><TableCell>{dataBr(p.vencimento)}</TableCell>
                   <TableCell className="text-right tabular-nums">{brl(p.principal)}</TableCell><TableCell className="text-right tabular-nums">{brl(p.jurosAgente)}</TableCell><TableCell className="text-right tabular-nums">{brl(p.jurosRepasse)}</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{brl(p.total)}</TableCell>
                   <TableCell className="text-right tabular-nums">{brl(p.saldoApos ?? saldoAntes(p.numero) - p.principal)}</TableCell>
-                  <TableCell>{aConfirmar ? <Badge variant="outline" className="whitespace-nowrap border-warning/40 bg-warning/15 text-warning-foreground" title={`Venceu depois do último extrato (${dataBr(c.saldoBancoEm)})`}>A confirmar</Badge> : <Badge variant="outline" className={`whitespace-nowrap ${PARCELA_TOM[s]}`}>{STATUS_PARCELA_LABEL[s]}</Badge>}</TableCell>
+                  <TableCell>{aConfirmar ? <Badge variant="outline" className="whitespace-nowrap border-warning/40 bg-warning/15 text-warning-foreground" title={c.saldoBancoEm ? `Venceu depois do último extrato (${dataBr(c.saldoBancoEm)})` : "Sem extrato do banco: pagamento ainda não confirmado"}>A confirmar</Badge> : <Badge variant="outline" className={`whitespace-nowrap ${PARCELA_TOM[s]}`}>{STATUS_PARCELA_LABEL[s]}</Badge>}</TableCell>
                   <TableCell className="text-xs">{p.valorPago ? <>{brl(p.valorPago)}<div className="text-muted-foreground">{dataBr(p.dataPagamento)}</div></> : "—"}</TableCell>
                   <TableCell>{p.valorPago ? <Badge variant="outline" className={`whitespace-nowrap ${CONCILIACAO_TOM[conc]}`}>{CONCILIACAO_LABEL[conc]}</Badge> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
                 </TableRow>

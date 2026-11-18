@@ -164,7 +164,7 @@ function ListaContratos() {
                     {!c.ativoCompleto && <Pendencia>Bem sem NF/chassi/placa</Pendencia>}
                     {c.divergenciasAbertas > 0 && <Badge variant="outline" className="border-warning/40 bg-warning/15 text-warning-foreground">{c.divergenciasAbertas} divergência(s)</Badge>}
                     {c.resumo.emAtraso.parcelas > 0 && <Pendencia>{c.resumo.emAtraso.parcelas} em atraso</Pendencia>}
-                    {c.resumo.aConfirmar.parcelas > 0 && <Badge variant="outline" className="border-warning/40 bg-warning/15 text-warning-foreground">Extrato desatualizado</Badge>}
+                    {c.resumo.aConfirmar.parcelas > 0 && <Badge variant="outline" className="border-warning/40 bg-warning/15 text-warning-foreground">{c.saldoBancoEm ? "Extrato desatualizado" : "Sem extrato"}</Badge>}
                     {c.ativoCompleto && !c.divergenciasAbertas && !c.resumo.emAtraso.parcelas && !c.resumo.aConfirmar.parcelas && <span className="text-xs text-success">OK</span>}
                   </div>
                 </TableCell>

@@ -146,14 +146,38 @@ export type ParamsCronograma = {
   plano?: PlanoDatas;
 };
 
+/** Meses entre duas datas como os bancos contam: meses de calendário inteiros + dias restantes ÷ 30. */
+export function mesesEntre(ini: string, fim: string): number {
+  let m = (+fim.slice(0, 4) - +ini.slice(0, 4)) * 12 + (+fim.slice(5, 7) - +ini.slice(5, 7));
+  if (+fim.slice(8, 10) < +ini.slice(8, 10)) m--;
+  const base = somaMeses(ini, m, +ini.slice(8, 10));
+  return m + diasEntre(base, fim) / 30;
+}
+
+/**
+ * Prestação constante (Price): valor presente das prestações à taxa mensal equivalente, contando o 1º período pelos
+ * meses reais desde a liberação (ou último encargo, que paga só juros) — uma carência de 86 dias já entra na parcela,
+ * como o banco calcula. Os demais períodos valem a periodicidade (1 mês), sem o ajuste de dia útil.
+ */
+export function prestacaoPrice(valor: number, liberacao: string, datas: { vencimento: string; tipo: "encargo" | "amortizacao" }[], taxas: Taxas, periodicidadeMeses = 1): number {
+  const am = datas.filter((d) => d.tipo === "amortizacao").map((d) => d.vencimento);
+  if (!am.length) return 0;
+  const inicio = [liberacao, ...datas.filter((d) => d.tipo === "encargo" && d.vencimento < am[0]).map((d) => d.vencimento)].at(-1)!;
+  const i = taxaMensal(taxaTotalAa(taxas));
+  if (i <= 0) return r2(valor / am.length);
+  const m1 = Math.max(0, mesesEntre(inicio, am[0]));
+  let soma = 0;
+  for (let k = 0; k < am.length; k++) soma += Math.pow(1 + i, -(m1 + k * periodicidadeMeses));
+  return r2(valor / soma);
+}
+
 /** Gera o cronograma completo. Saldo final fecha em zero: a última amortização absorve o arredondamento. */
 export function gerarCronograma(p: ParamsCronograma): ParcelaCalc[] {
   const datas = p.datas ?? (p.plano ? gerarDatas(p.plano) : []);
   const nAm = datas.filter((d) => d.tipo === "amortizacao").length;
   if (!nAm || p.valorFinanciado <= 0) return [];
   const amortSac = r2(p.valorFinanciado / nAm);
-  const i = taxaMensal(taxaTotalAa(p.taxas));
-  const pmt = i > 0 ? r2((p.valorFinanciado * i) / (1 - Math.pow(1 + i, -nAm))) : r2(p.valorFinanciado / nAm);
+  const pmt = prestacaoPrice(p.valorFinanciado, p.dataLiberacao, datas, p.taxas);
   let saldo = p.valorFinanciado, anterior = p.dataLiberacao, feitas = 0;
   return datas.map((d, idx) => {
     const dias = diasEntre(anterior, d.vencimento);
@@ -161,7 +185,8 @@ export function gerarCronograma(p: ParamsCronograma): ParcelaCalc[] {
     let principal = 0;
     if (d.tipo === "amortizacao") {
       feitas++;
-      principal = feitas === nAm ? saldo : p.sistema === "SAC" ? amortSac : Math.max(0, r2(pmt - j.total));
+      // Price com 1º período longo: juros maiores que a prestação são incorporados ao saldo (amortização negativa).
+      principal = feitas === nAm ? saldo : p.sistema === "SAC" ? amortSac : r2(pmt - j.total);
       principal = r2(Math.min(principal, saldo));
     }
     const linha: ParcelaCalc = {
@@ -199,6 +224,8 @@ export type Contrato = {
   valorBem?: number | null;
   entrada?: number | null;
   dataLiberacao: string | null;
+  /** Data de emissão da CCB: início do cálculo quando o documento não traz a data de liberação. */
+  dataEmissao?: string | null;
   taxas: Taxas;
   taxaTotalInformada?: number | null; // taxa total declarada (contrato/extrato), para conferir a composição
   iof?: number | null;
@@ -225,18 +252,35 @@ export function statusNaData(p: Parcela, hoje: string): StatusParcela {
 }
 const quitada = (p: Parcela, hoje: string) => { const s = statusNaData(p, hoje); return s === "paga" || s === "renegociada"; };
 
+/** Início do cálculo de juros: liberação; sem ela, a emissão da CCB. */
+export const inicioContrato = (c: Pick<Contrato, "dataLiberacao" | "dataEmissao">) => c.dataLiberacao ?? c.dataEmissao ?? null;
+/** Contrato sem nenhum extrato nem pagamento registrado (só a CCB foi importada). */
+export const semRegistroPagamento = (c: Pick<Contrato, "saldoBancoEm" | "parcelas">) =>
+  !c.saldoBancoEm && !c.parcelas.some((p) => p.status === "paga" || (p.valorPago ?? 0) > 0);
+/**
+ * Parcela vencida sem informação do banco: venceu depois do último extrato ou o contrato ainda não tem extrato.
+ * Não é atraso — fica "a confirmar" e o saldo presume que foi paga conforme o cronograma.
+ */
+export function aConfirmarNaData(c: Pick<Contrato, "saldoBancoEm" | "parcelas">, p: Parcela, data: string, semRegistro = semRegistroPagamento(c)) {
+  if (quitada(p, data) || p.vencimento >= data || (p.valorPago ?? 0) > 0) return false;
+  return c.saldoBancoEm ? p.vencimento > c.saldoBancoEm : semRegistro;
+}
+
 /**
  * Saldo devedor calculado na data: principal ainda não amortizado + juros das parcelas vencidas e não pagas
  * + juros pro-rata desde o último vencimento (ou liberação) até a data. É o valor para quitar hoje.
  */
 export function saldoDevedor(c: Contrato, data: string) {
   const ord = [...c.parcelas].sort((a, b) => a.numero - b.numero);
-  const principalAberto = r2(ord.filter((p) => !quitada(p, data)).reduce((s, p) => s + p.principal, 0));
-  const jurosVencidos = r2(ord.filter((p) => p.vencimento <= data && !quitada(p, data)).reduce((s, p) => s + p.juros, 0));
-  const ultimo = ord.filter((p) => p.vencimento <= data).at(-1)?.vencimento ?? c.dataLiberacao ?? data;
+  const semRegistro = semRegistroPagamento(c);
+  const presumidas = ord.filter((p) => aConfirmarNaData(c, p, data, semRegistro));
+  const aberta = (p: Parcela) => !quitada(p, data) && !presumidas.includes(p);
+  const principalAberto = r2(ord.filter(aberta).reduce((s, p) => s + p.principal, 0));
+  const jurosVencidos = r2(ord.filter((p) => p.vencimento <= data && aberta(p)).reduce((s, p) => s + p.juros, 0));
+  const ultimo = ord.filter((p) => p.vencimento <= data).at(-1)?.vencimento ?? inicioContrato(c) ?? data;
   const principalAVencer = r2(ord.filter((p) => p.vencimento > data).reduce((s, p) => s + p.principal, 0));
   const jurosCorridos = ultimo < data ? jurosPeriodo(principalAVencer, ultimo, data, c.taxas).total : 0;
-  return { principal: principalAberto, jurosVencidos, jurosCorridos, total: r2(principalAberto + jurosVencidos + jurosCorridos) };
+  return { principal: principalAberto, jurosVencidos, jurosCorridos, total: r2(principalAberto + jurosVencidos + jurosCorridos), presumidas: presumidas.length };
 }
 
 export type ChecagemCronograma = { somaPrincipal: number; residual: number; fecha: boolean; tolerancia: number };
@@ -249,9 +293,10 @@ export function checarFechamento(valorFinanciado: number, parcelas: { principal:
 
 /** Compara parcela a parcela os juros do banco com os recalculados pelo sistema. */
 export function compararJuros(c: Contrato, tolerancia = 1): { numero: number; banco: number; calculado: number; diferenca: number; ok: boolean }[] {
-  if (!c.dataLiberacao) return [];
+  const inicio = inicioContrato(c);
+  if (!inicio) return [];
   const ord = [...c.parcelas].sort((a, b) => a.numero - b.numero);
-  let saldo = c.valorFinanciado, anterior = c.dataLiberacao;
+  let saldo = c.valorFinanciado, anterior = inicio;
   return ord.map((p) => {
     const calc = jurosPeriodo(saldo, anterior, p.vencimento, c.taxas).total;
     saldo = r2(saldo - p.principal);
@@ -285,8 +330,9 @@ export const custosIniciais = (c: Contrato) => r2((c.iof ?? 0) + (c.tac ?? 0) + 
 
 /** CET anual: liberado − custos iniciais na liberação × parcelas (pagas pelo valor liquidado). */
 export function cet(c: Contrato): number | null {
-  if (!c.dataLiberacao || !c.parcelas.length) return null;
-  const fluxos = [{ data: c.dataLiberacao, valor: c.valorFinanciado - custosIniciais(c) }];
+  const inicio = inicioContrato(c);
+  if (!inicio || !c.parcelas.length) return null;
+  const fluxos = [{ data: inicio, valor: c.valorFinanciado - custosIniciais(c) }];
   for (const p of [...c.parcelas].sort((a, b) => a.numero - b.numero)) {
     const v = p.status === "paga" && p.valorPago ? p.valorPago : p.total;
     fluxos.push({ data: p.dataPagamento && p.status === "paga" ? p.dataPagamento : p.vencimento, valor: -v });
@@ -329,9 +375,10 @@ export function resumoContrato(c: Contrato, hoje: string): ResumoContrato {
   const principalAmortizado = r2(pagas.reduce((s, p) => s + p.principal, 0));
   const jurosPrevistos = r2(ord.reduce((s, p) => s + p.juros, 0));
   const ate = (meses: number) => { const lim = somaMeses(hoje, meses); return r2(abertas.filter((p) => p.vencimento <= lim).reduce((s, p) => s + p.total, 0)); };
-  const aposExtrato = (p: Parcela) => !!c.saldoBancoEm && p.vencimento > c.saldoBancoEm && !(p.valorPago ?? 0);
+  const semRegistro = semRegistroPagamento(c);
+  const aposExtrato = (p: Parcela) => aConfirmarNaData(c, p, hoje, semRegistro);
   const vencidas = abertas.filter((p) => p.vencimento < hoje && !aposExtrato(p));
-  const aConfirmar = abertas.filter((p) => p.vencimento < hoje && aposExtrato(p));
+  const aConfirmar = abertas.filter((p) => aposExtrato(p));
   const valorBemLiq = c.valorBem != null ? c.valorBem - (c.entrada ?? 0) : null;
   const encargosDiluidos = valorBemLiq != null ? r2(c.valorFinanciado - valorBemLiq) : null;
   return {
@@ -344,7 +391,7 @@ export function resumoContrato(c: Contrato, hoje: string): ResumoContrato {
     pctAmortizado: c.valorFinanciado ? principalAmortizado / c.valorFinanciado : 0,
     jurosPrevistos,
     pctJurosIncorridos: jurosPrevistos ? jurosPagos / jurosPrevistos : 0,
-    parcelasRestantes: abertas.length,
+    parcelasRestantes: abertas.length - aConfirmar.length,
     proximo: abertas.find((p) => p.vencimento >= hoje) ?? abertas[0] ?? null,
     desembolso: { m12: ate(12), m24: ate(24), m36: ate(36), ate_fim: r2(abertas.reduce((s, p) => s + p.total, 0)) },
     cet: cet(c),
@@ -363,7 +410,7 @@ export function resumoContrato(c: Contrato, hoje: string): ResumoContrato {
 /** Juros que "correram" (provisão por competência) × juros efetivamente pagos entre duas datas. */
 export function jurosProvisionadosXPagos(c: Contrato, ini: string, fim: string) {
   const ord = [...c.parcelas].sort((a, b) => a.numero - b.numero);
-  let anterior = c.dataLiberacao ?? ord[0]?.vencimento ?? ini, provisionado = 0, pago = 0;
+  let anterior = inicioContrato(c) ?? ord[0]?.vencimento ?? ini, provisionado = 0, pago = 0;
   for (const p of ord) {
     const dias = diasEntre(anterior, p.vencimento);
     const a = anterior > ini ? anterior : ini, b = p.vencimento < fim ? p.vencimento : fim;
@@ -453,7 +500,7 @@ export function detectarAnomalias(c: Contrato & { ativoCompleto: boolean; tarifa
     const f = checarFechamento(c.valorFinanciado, c.parcelas, tol.arredondamento);
     if (!f.fecha) nova("saldo_residual", null, c.valorFinanciado, f.somaPrincipal, tol.arredondamento, `As amortizações somam ${fmt(f.somaPrincipal)}; sobra ${fmt(f.residual)} de saldo.`);
     if (c.qtdParcelas && c.qtdParcelas !== c.parcelas.length) nova("prazo_parcelas", null, c.qtdParcelas, c.parcelas.length, 0, `Contrato prevê ${c.qtdParcelas} parcelas; o cronograma tem ${c.parcelas.length}.`);
-    const nAm = c.parcelas.filter((p) => p.principal > 0).length;
+    const nAm = c.parcelas.filter((p) => p.principal !== 0).length; // Price com carência longa pode ter a 1ª amortização negativa
     if (c.amortizacaoMeses && nAm && c.amortizacaoMeses !== nAm) nova("prazo_parcelas", null, c.amortizacaoMeses, nAm, 0, `Prazo de amortização de ${c.amortizacaoMeses} meses, mas ${nAm} parcelas amortizam principal.`);
     for (const j of compararJuros(c, Math.max(2, tol.valor))) if (!j.ok) nova("juros_calculo", j.numero, j.calculado, j.banco, tol.valor, `Parcela ${j.numero}: banco cobra ${fmt(j.banco)} de juros; pela taxa do contrato seriam ${fmt(j.calculado)}.`);
     for (const p of c.parcelas) {
@@ -628,13 +675,16 @@ export function alertasContrato(c: ContratoCarteira, hoje: string, opts: { diasA
     out.push({ chave: `${c.id}|${regra}|${parcela ?? ""}`, regra, severidade, contratoId: c.id, numero: c.numero, parcela, mensagem, prazo });
   const aviso = somaDias(hoje, opts.diasAviso ?? 7);
   const aConfirmar: Parcela[] = [];
+  const semRegistro = semRegistroPagamento(c);
   for (const p of c.parcelas) {
     const s = statusNaData(p, hoje);
-    if (s === "vencida" && c.saldoBancoEm && p.vencimento > c.saldoBancoEm) aConfirmar.push(p);
+    if (aConfirmarNaData(c, p, hoje, semRegistro)) aConfirmar.push(p);
     else if (s === "vencida" || s === "parcial") add("parcela_vencida", "critica", p.numero, `Parcela ${p.numero} venceu em ${br(p.vencimento)} (${fmt(p.total - (p.valorPago ?? 0))} em aberto).`, p.vencimento);
     else if (s === "a_vencer" && p.vencimento >= hoje && p.vencimento <= aviso) add("vence_7_dias", "alta", p.numero, `Parcela ${p.numero} vence em ${br(p.vencimento)}: ${fmt(p.total)}.`, p.vencimento);
   }
-  if (aConfirmar.length) add("extrato_desatualizado", "alta", null, `Último extrato é de ${br(c.saldoBancoEm!)}: ${aConfirmar.length} parcela(s) venceram depois (${fmt(aConfirmar.reduce((t, p) => t + p.total, 0))}). Importe o extrato atual ou registre os pagamentos.`, null);
+  const somaAc = fmt(aConfirmar.reduce((t, p) => t + p.total, 0));
+  if (aConfirmar.length && c.saldoBancoEm) add("extrato_desatualizado", "alta", null, `Último extrato é de ${br(c.saldoBancoEm)}: ${aConfirmar.length} parcela(s) venceram depois (${somaAc}). Importe o extrato atual ou registre os pagamentos.`, null);
+  else if (aConfirmar.length) add("sem_extrato", "media", null, `Sem extrato do banco: ${aConfirmar.length} parcela(s) já venceram pelo cronograma do contrato (${somaAc}) e o saldo presume que foram pagas. Importe o extrato para confirmar.`, null);
   const primeiraAm = [...c.parcelas].sort((a, b) => a.numero - b.numero).find((p) => p.principal > 0);
   if (primeiraAm && primeiraAm.vencimento >= hoje && primeiraAm.vencimento <= somaDias(hoje, 30)) add("inicio_amortizacao", "media", primeiraAm.numero, `Fim da carência: a partir de ${br(primeiraAm.vencimento)} a parcela passa a ${fmt(primeiraAm.total)} (inclui principal).`, primeiraAm.vencimento);
   if (c.indexador && INDEXADORES_POS.some((i) => c.indexador!.toUpperCase().includes(i))) {

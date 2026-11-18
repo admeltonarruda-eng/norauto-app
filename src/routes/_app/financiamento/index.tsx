@@ -16,6 +16,7 @@ import { duplicidadesDaCarteira } from "@/lib/financiamento-duplicidades";
 import { normCredor } from "@/lib/financiamento-leitura";
 import { Duplicidades, useCredores } from "@/components/financiamento/Importacao";
 import { resumoExecutivoFinanciamento } from "@/lib/financiamento.functions";
+import { ComparativoEmpresas } from "@/components/financiamento/ComparativoEmpresas";
 
 export const Route = createFileRoute("/_app/financiamento/")({
   component: PainelCarteira,
@@ -93,11 +94,13 @@ function PainelCarteira() {
           <Kpi titulo="Maior credor" valor={ind.porCredor[0]?.chave ?? "—"} sub={ind.porCredor[0] ? `${pct(ind.porCredor[0].pct, 1)} da dívida` : undefined} />
         </div>
       </section>
+      <ComparativoEmpresas contratos={contratos} empresa={empresa} hoje={hoje} />
+
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-muted-foreground">Qualidade do processo</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi titulo="Aderência de pagamento" valor={pct(ind.aderenciaPagamento, 1)} sub="Parcelas pagas até o vencimento" tom={dividaCls(ind.aderenciaPagamento, 0.95)} />
-          <Kpi titulo="Em atraso" valor={brl(ind.emAtraso.valor)} sub={`${ind.emAtraso.parcelas} parcela(s) · ${ind.emAtraso.diasMedios.toFixed(0)} dia(s) em média${ind.aConfirmar.parcelas ? ` · ${ind.aConfirmar.parcelas} a confirmar (extrato desatualizado)` : ""}`} tom={ind.emAtraso.parcelas ? "ruim" : "bom"} />
+          <Kpi titulo="Em atraso" valor={brl(ind.emAtraso.valor)} sub={`${ind.emAtraso.parcelas} parcela(s) · ${ind.emAtraso.diasMedios.toFixed(0)} dia(s) em média${ind.aConfirmar.parcelas ? ` · ${ind.aConfirmar.parcelas} a confirmar (sem extrato atualizado)` : ""}`} tom={ind.emAtraso.parcelas ? "ruim" : "bom"} />
           <Kpi titulo="Cobertura de conciliação" valor={pct(ind.coberturaConciliacao, 1)} sub="Parcelas pagas já conciliadas" tom={dividaCls(ind.coberturaConciliacao, 0.95)} />
           <Kpi titulo="Qualidade de dados" valor={pct(ind.qualidadeDados, 1)} sub={`${ind.contratosComDivergencia} contrato(s) com divergência aberta${ind.tempoMedioImportacaoDias != null ? ` · ${ind.tempoMedioImportacaoDias.toFixed(0)} dia(s) da liberação à importação` : ""}`} tom={dividaCls(ind.qualidadeDados, 0.9)} />
         </div>

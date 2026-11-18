@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { hojeIso } from "@/lib/billing-status";
 import { useEmpresa } from "@/components/financeiro/dados";
 import {
-  alertasContrato, ativoCompleto, camposObrigatorios, diasEntre, resumoContrato, statusNaData, TOLERANCIAS_PADRAO,
+  aConfirmarNaData, alertasContrato, ativoCompleto, camposObrigatorios, diasEntre, resumoContrato, statusNaData, TOLERANCIAS_PADRAO,
   type Alerta, type ContratoCarteira, type Parcela, type Sistema, type StatusParcela, type Tolerancias,
 } from "@/lib/financiamento";
 import type { Database } from "@/integrations/supabase/types";
@@ -47,8 +47,8 @@ export const STATUS_CONTRATO_TOM: Record<StatusContrato, string> = {
 export function statusContrato(c: ContratoCarteira, situacao: string | null, hoje: string): StatusContrato {
   if (situacao === "renegociado") return "renegociado";
   if (c.parcelas.length && c.parcelas.every((p) => statusNaData(p, hoje) === "paga")) return "quitado";
-  // Só é inadimplência o que o banco já mostrou em aberto (vencido até a data do último extrato) ou sem extrato algum.
-  if (c.parcelas.some((p) => statusNaData(p, hoje) === "vencida" && diasEntre(p.vencimento, hoje) > 5 && (!c.saldoBancoEm || p.vencimento <= c.saldoBancoEm))) return "inadimplente";
+  // Só é inadimplência o que o banco já mostrou em aberto (vencido até a data do último extrato); sem extrato, a parcela vencida fica a confirmar.
+  if (c.parcelas.some((p) => statusNaData(p, hoje) === "vencida" && diasEntre(p.vencimento, hoje) > 5 && !aConfirmarNaData(c, p, hoje))) return "inadimplente";
   const primeiraAm = [...c.parcelas].sort((a, b) => a.numero - b.numero).find((p) => p.principal > 0);
   if (primeiraAm && primeiraAm.vencimento > hoje) return "em_carencia";
   return "em_amortizacao";
@@ -66,7 +66,7 @@ export type ContratoVM = ContratoCarteira & { row: ContratoRow; ativos: AtivoRow
 export function montarContrato(row: ContratoRow, parcelas: ParcelaRow[], ativos: AtivoRow[], divAbertas: number, primeiraImportacao: string | null, hoje: string, cfg: ConfigRow | null): ContratoVM {
   const base = {
     id: row.id, numero: row.numero, credor: row.credor?.nome ?? "—", valorFinanciado: Number(row.valor_financiado), valorBem: n(row.valor_bem), entrada: n(row.entrada),
-    dataLiberacao: row.data_liberacao, taxas: { agenteAa: Number(row.taxa_agente_aa ?? row.taxa_total_aa ?? row.taxa_extrato_aa ?? 0), repasseAa: n(row.taxa_repasse_aa), base: row.base_dias === "act" ? ("act" as const) : Number(row.base_dias) },
+    dataLiberacao: row.data_liberacao, dataEmissao: row.data_emissao, taxas: { agenteAa: Number(row.taxa_agente_aa ?? row.taxa_total_aa ?? row.taxa_extrato_aa ?? 0), repasseAa: n(row.taxa_repasse_aa), base: row.base_dias === "act" ? ("act" as const) : Number(row.base_dias) },
     taxaTotalInformada: n(row.taxa_total_aa), iof: n(row.iof), tac: n(row.tac), tarifas: n(row.tarifas), seguros: n(row.seguros), sistema: row.sistema as Sistema,
     qtdParcelas: row.qtd_parcelas, carenciaMeses: row.carencia_meses, amortizacaoMeses: row.amortizacao_meses, indexador: row.indexador,
     saldoBanco: n(row.saldo_banco), saldoBancoEm: row.saldo_banco_em, parcelas: parcelas.map(parcelaDe).sort((a, b) => a.numero - b.numero),

@@ -154,6 +154,9 @@ export function montarConfirmacao(args: {
     if (parcelas.length && !v.data_liberacao && v.data_emissao) avisos.push("Sem data de liberação no documento: o cronograma usa a data de emissão como início dos juros.");
     if (parcelas.length) avisos.push(`Cronograma calculado pelo contrato (${parcelas.length} vencimentos). Ao importar o extrato do banco ele substitui o calculado.`);
     else avisos.push("Faltam datas ou prazo para calcular o cronograma; importe o extrato do banco.");
+    const inicio = v.data_liberacao ?? v.data_emissao;
+    if (parcelas.length && !v.primeiro_encargo && inicio && (v.carencia_meses ?? 0) >= 6)
+      avisos.push(`Carência de ${v.carencia_meses} meses sem data do 1º encargo: os juros da carência estão acumulados na 1ª parcela (${parcelas[0].vencimento.split("-").reverse().join("/")}). Se o banco cobra juros durante a carência, preencha "1º vencimento de encargos" na revisão.`);
   }
 
   const ativos = separarChassis(args.ativos).map((a) => ({ ...a, tipo: a.tipo ?? tipoAtivoPorDescricao([a.descricao, a.modelo, a.carroceria].filter(Boolean).join(" ")) }));

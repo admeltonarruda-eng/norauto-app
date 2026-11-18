@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import {
   gerarCronograma, gerarDatas, jurosPeriodo, taxaTotalAa, proximoDiaUtil, saldoDevedor, checarFechamento, compararJuros,
-  conciliarParcela, cet, simular, recomendarAcao, detectarAnomalias, resumoContrato, indicadoresCarteira, alertasContrato, ativoCompleto,
+  conciliarParcela, cet, simular, recomendarAcao, detectarAnomalias, resumoContrato, indicadoresCarteira, alertasContrato, ativoCompleto, somaMeses,
 } from "./financiamento";
 import { lerExtratoItauFiname, detectarLayout, empresaPorCnpj, tipoAtivoPorDescricao, normCredor } from "./financiamento-leitura";
 
@@ -174,7 +174,9 @@ describe("simulação e carteira", () => {
   it("alerta de parcela vencendo em 7 dias e de parcela vencida", () => {
     const base = { tipoAtivo: "onibus", empresa: "LOG", ativoCompleto: true, camposObrigatorios: { preenchidos: 1, total: 1 }, divergenciasAbertas: 0, parcelasConciliadas: 0, parcelasComPagamento: 0 };
     expect(alertasContrato({ ...c, ...base }, "2026-05-10").map((a) => a.regra)).toContain("vence_7_dias");
-    expect(alertasContrato({ ...c, ...base, saldoBancoEm: null }, "2026-05-20").map((a) => a.regra)).toContain("parcela_vencida");
+    // Sem data de extrato, mas com pagamento registrado: o que venceu e não foi pago é atraso.
+    const comPagamento = { ...c, ...base, saldoBancoEm: null, parcelas: c.parcelas.map((p, i) => (i === 0 ? { ...p, status: "paga", valorPago: p.total, dataPagamento: p.vencimento } : p)) };
+    expect(alertasContrato(comPagamento, "2026-09-20").map((a) => a.regra)).toContain("parcela_vencida");
   });
   it("parcela vencida depois do último extrato fica 'a confirmar', não em atraso", () => {
     const base = { tipoAtivo: "onibus", empresa: "LOG", ativoCompleto: true, camposObrigatorios: { preenchidos: 1, total: 1 }, divergenciasAbertas: 0, parcelasConciliadas: 0, parcelasComPagamento: 0 };
@@ -185,6 +187,57 @@ describe("simulação e carteira", () => {
     const r = resumoContrato(c, "2026-05-20");
     expect(r.emAtraso.parcelas).toBe(0);
     expect(r.aConfirmar.parcelas).toBe(1);
+  });
+});
+
+describe("contrato só com a CCB (sem extrato do banco)", () => {
+  // Carbank/VW 13829718: R$ 136.500,29, 18,44% a.a., 48 prestações Price a partir de 16/01/2026, emitido em 16/12/2025.
+  const datas = Array.from({ length: 48 }, (_, i) => ({ vencimento: somaMeses("2026-01-16", i), tipo: "amortizacao" }));
+  const taxas = { agenteAa: 0.1844, base: 365 };
+  const cr = gerarCronograma({ valorFinanciado: 136500.29, dataLiberacao: "2025-12-16", sistema: "PRICE", taxas, datas });
+  const c = { id: "vw", numero: "13829718", credor: "Banco Volkswagen", valorFinanciado: 136500.29, dataLiberacao: null, dataEmissao: "2025-12-16", taxas, sistema: "PRICE", iof: 4267.04, tarifas: 292,
+    saldoBanco: null, saldoBancoEm: null, parcelas: cr.map((p) => ({ ...p, status: "a_vencer" })) };
+  const base = { tipoAtivo: "leve", empresa: "NRT", ativoCompleto: true, camposObrigatorios: { preenchidos: 1, total: 1 }, divergenciasAbertas: 0, parcelasConciliadas: 0, parcelasComPagamento: 0 };
+  it("as 11 parcelas já vencidas em 18/11/2026 ficam a confirmar, não em atraso", () => {
+    const r = resumoContrato(c, "2026-11-18");
+    expect(r.emAtraso.parcelas).toBe(0);
+    expect(r.aConfirmar.parcelas).toBe(11);
+    expect(r.parcelasRestantes).toBe(37);
+    const regras = alertasContrato({ ...c, ...base }, "2026-11-18").map((a) => a.regra);
+    expect(regras).toContain("sem_extrato");
+    expect(regras).not.toContain("parcela_vencida");
+  });
+  it("saldo presume as parcelas a confirmar pagas: principal = saldo após a parcela 11", () => {
+    const s = saldoDevedor(c, "2026-11-18");
+    expect(s.presumidas).toBe(11);
+    expect(s.principal).toBeCloseTo(cr[10].saldoApos, 2);
+    expect(s.jurosVencidos).toBe(0);
+  });
+  it("sem data de liberação o CET usa a emissão e fica acima da taxa por causa do IOF e tarifas", () => {
+    expect(cet(c)).toBeGreaterThan(0.1844);
+    expect(cet(c)).toBeLessThan(0.23);
+  });
+});
+
+describe("Price com 1º vencimento longo (CNH 2356620)", () => {
+  // R$ 419.210,80 a 16,08% a.a., emitido em 22/09/2025, 58 prestações a partir de 17/12/2025 (86 dias de carência); soma das parcelas no CET: R$ 606.771,06.
+  const taxas = { agenteAa: 0.1608, base: "act" };
+  const datas = gerarDatas({ primeiroEncargo: null, periodicidadeEncargoMeses: 1, primeiraAmortizacao: "2025-12-17", nAmortizacoes: 58 });
+  const cr = gerarCronograma({ valorFinanciado: 419210.8, dataLiberacao: "2025-09-22", sistema: "PRICE", taxas, datas });
+  it("prestação considera os 86 dias até o 1º vencimento (≈ R$ 10.461,57 do banco, até 0,5%)", () => {
+    expect(Math.abs(cr[1].total - 606771.06 / 58) / (606771.06 / 58)).toBeLessThan(0.005);
+    expect(cr[0].total).toBe(cr[1].total);
+  });
+  it("as 58 parcelas amortizam (a 1ª incorpora juros ao saldo) e o cronograma fecha em zero, sem divergência de prazo", () => {
+    expect(cr).toHaveLength(58);
+    expect(cr.at(-1).saldoApos).toBe(0);
+    const c = { id: "cnh", numero: "2356620", credor: "CNH", valorFinanciado: 419210.8, dataLiberacao: null, dataEmissao: "2025-09-22", taxas, sistema: "PRICE", qtdParcelas: 58, amortizacaoMeses: 58,
+      parcelas: cr.map((p) => ({ ...p, status: "a_vencer" })), ativoCompleto: true };
+    expect(detectarAnomalias(c).map((d) => d.tipo)).not.toContain("prazo_parcelas");
+  });
+  it("Toyota 3130916/26: 48 meses exatos a 17,876557% a.a. dão a prestação do contrato, R$ 27.361,47 (±1 centavo)", () => {
+    const d = gerarDatas({ primeiroEncargo: null, periodicidadeEncargoMeses: 1, primeiraAmortizacao: "2026-07-22", nAmortizacoes: 48 });
+    expect(Math.abs(gerarCronograma({ valorFinanciado: 955762.47, dataLiberacao: "2026-06-22", sistema: "PRICE", taxas: { agenteAa: 0.17876557, base: "act" }, datas: d })[1].total - 27361.47)).toBeLessThanOrEqual(0.01);
   });
 });
 
