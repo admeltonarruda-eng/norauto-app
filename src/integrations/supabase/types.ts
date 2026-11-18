@@ -8196,6 +8196,85 @@ export type Database = {
           },
         ]
       }
+      sgg_acao_evidencias: {
+        Row: {
+          acao_id: string
+          arquivo_nome: string
+          arquivo_path: string
+          created_at: string
+          created_by: string | null
+          descricao: string | null
+          id: string
+          mime: string | null
+          tamanho: number | null
+        }
+        Insert: {
+          acao_id: string
+          arquivo_nome: string
+          arquivo_path: string
+          created_at?: string
+          created_by?: string | null
+          descricao?: string | null
+          id?: string
+          mime?: string | null
+          tamanho?: number | null
+        }
+        Update: {
+          acao_id?: string
+          arquivo_nome?: string
+          arquivo_path?: string
+          created_at?: string
+          created_by?: string | null
+          descricao?: string | null
+          id?: string
+          mime?: string | null
+          tamanho?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_acao_evidencias_acao_id_fkey"
+            columns: ["acao_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_acoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgg_acao_tratativas: {
+        Row: {
+          acao_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          texto: string
+          tipo: string
+        }
+        Insert: {
+          acao_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          texto: string
+          tipo?: string
+        }
+        Update: {
+          acao_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          texto?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_acao_tratativas_acao_id_fkey"
+            columns: ["acao_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_acoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sgg_acoes: {
         Row: {
           auditoria_id: string | null
@@ -8216,6 +8295,7 @@ export type Database = {
           responsavel: string | null
           resposta_id: string | null
           status: string
+          tratativa: string | null
           updated_at: string
         }
         Insert: {
@@ -8237,6 +8317,7 @@ export type Database = {
           responsavel?: string | null
           resposta_id?: string | null
           status?: string
+          tratativa?: string | null
           updated_at?: string
         }
         Update: {
@@ -8258,6 +8339,7 @@ export type Database = {
           responsavel?: string | null
           resposta_id?: string | null
           status?: string
+          tratativa?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -8356,6 +8438,8 @@ export type Database = {
       }
       sgg_auditorias: {
         Row: {
+          arquivo_nome: string | null
+          arquivo_path: string | null
           auditor: string | null
           concluida_em: string | null
           contract_id: string
@@ -8366,13 +8450,18 @@ export type Database = {
           modelo_id: string | null
           modelo_nome: string | null
           nota: number | null
+          nota_recebida: number | null
+          nota_recebida_texto: string | null
           observacoes: string | null
+          origem: string
           resultado: string | null
           status: string
           tipo: string
           updated_at: string
         }
         Insert: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
           auditor?: string | null
           concluida_em?: string | null
           contract_id: string
@@ -8383,13 +8472,18 @@ export type Database = {
           modelo_id?: string | null
           modelo_nome?: string | null
           nota?: number | null
+          nota_recebida?: number | null
+          nota_recebida_texto?: string | null
           observacoes?: string | null
+          origem?: string
           resultado?: string | null
           status?: string
           tipo?: string
           updated_at?: string
         }
         Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
           auditor?: string | null
           concluida_em?: string | null
           contract_id?: string
@@ -8400,7 +8494,10 @@ export type Database = {
           modelo_id?: string | null
           modelo_nome?: string | null
           nota?: number | null
+          nota_recebida?: number | null
+          nota_recebida_texto?: string | null
           observacoes?: string | null
+          origem?: string
           resultado?: string | null
           status?: string
           tipo?: string

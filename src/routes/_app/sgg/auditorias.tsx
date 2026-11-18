@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { FileUp, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { fmtData, RESULTADO_CLS, useContratos } from "@/components/sgg/shared";
 import { RESULTADO_LABEL, type ResultadoAud } from "@/lib/sgg-requisitos";
 import { hojeIso } from "@/lib/billing-status";
+import { ImportarAuditoria } from "@/components/sgg/ImportarAuditoria";
 
 export const Route = createFileRoute("/_app/sgg/auditorias")({
   component: Page,
@@ -36,26 +37,30 @@ function Page() {
     queryKey: ["sgg-auditorias"],
     queryFn: async () => {
       const { data, error } = await supabase.from("sgg_auditorias")
-        .select("id,data,auditor,tipo,status,nota,resultado,modelo_nome,contracts(contratada,numero_contrato),sgg_acoes(status)")
+        .select("id,data,auditor,tipo,status,nota,nota_recebida,resultado,modelo_nome,contracts(contratada,numero_contrato),sgg_acoes(status)")
         .order("data", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
   });
   const [nova, setNova] = useState(false);
+  const [importar, setImportar] = useState(false);
   if (aud.error) return <QueryErrorCard error={aud.error} onRetry={() => aud.refetch()} />;
   return (
     <Card className="p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-semibold">Auditorias</h2>
-        <Button onClick={() => setNova(true)}><Plus className="mr-1 h-4 w-4" />Nova auditoria</Button>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="mr-auto font-semibold">Auditorias</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setImportar(true)}><FileUp className="mr-1 h-4 w-4" />Importar auditoria (PDF)</Button>
+          <Button onClick={() => setNova(true)}><Plus className="mr-1 h-4 w-4" />Nova auditoria</Button>
+        </div>
       </div>
       {aud.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : (aud.data ?? []).length === 0 ? (
-        <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nenhuma auditoria registrada. Crie o checklist do cliente em <Link to="/sgg/checklists" className="text-primary hover:underline">Checklists por cliente</Link> e depois clique em <b>Nova auditoria</b>.</div>
+        <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nenhuma auditoria registrada. Crie o checklist do cliente em <Link to="/sgg/checklists" className="text-primary hover:underline">Checklists por cliente</Link> e depois clique em <b>Nova auditoria</b>, ou use <b>Importar auditoria (PDF)</b> para lançar o relatório do cliente.</div>
       ) : (
         <div className="overflow-x-auto">
           <Table>
-            <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Cliente / contrato</TableHead><TableHead>Checklist</TableHead><TableHead>Tipo</TableHead><TableHead>Nota</TableHead><TableHead>Resultado</TableHead><TableHead>Ações abertas</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Cliente / contrato</TableHead><TableHead>Checklist</TableHead><TableHead>Tipo</TableHead><TableHead>Nota recebida</TableHead><TableHead>Nota</TableHead><TableHead>Resultado</TableHead><TableHead>Ações abertas</TableHead></TableRow></TableHeader>
             <TableBody>
               {(aud.data ?? []).map((a) => (
                 <TableRow key={a.id}>
@@ -63,7 +68,7 @@ function Page() {
                   <TableCell><Link to="/sgg/auditorias/$id" params={{ id: a.id }} className="font-medium hover:text-primary">{a.contracts?.contratada} · {a.contracts?.numero_contrato}</Link></TableCell>
                   <TableCell className="max-w-48 truncate">{a.modelo_nome ?? "—"}</TableCell>
                   <TableCell>{a.tipo === "cliente" ? "Do cliente" : "Interna"}</TableCell>
-                  <TableCell>{a.nota ?? "—"}</TableCell>
+                  <TableCell>{a.nota_recebida == null ? "—" : Number(a.nota_recebida).toLocaleString("pt-BR")}</TableCell><TableCell>{a.nota == null ? "—" : Number(a.nota).toLocaleString("pt-BR")}</TableCell>
                   <TableCell>{a.status === "concluida" && a.resultado ? <Badge className={RESULTADO_CLS[a.resultado as ResultadoAud]}>{RESULTADO_LABEL[a.resultado as ResultadoAud]}</Badge> : <Badge variant="secondary">Em andamento</Badge>}</TableCell>
                   <TableCell>{(a.sgg_acoes ?? []).filter((x) => x.status !== "concluida").length}</TableCell>
                 </TableRow>
@@ -73,6 +78,7 @@ function Page() {
         </div>
       )}
       {nova && <NovaAuditoria onClose={() => setNova(false)} />}
+      {importar && <ImportarAuditoria onClose={() => setImportar(false)} />}
     </Card>
   );
 }

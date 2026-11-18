@@ -242,3 +242,19 @@ export const CHECKLIST_BASE: { categoria: string; pergunta: string; obrigatorio:
   { categoria: "Operação", pergunta: "Registro e tratativa de incidentes/acidentes (CAT quando aplicável)", obrigatorio: true, peso: 2, referencia: "NR-01 · Lei 8.213/91 art. 22" },
   { categoria: "Operação", pergunta: "Plano de atendimento a emergências conhecido pelos motoristas", obrigatorio: false, peso: 1, referencia: "PGR" },
 ];
+
+export interface AcaoDaResposta { resposta_id: string | null; status: string }
+
+/**
+ * Nota atualizada após as tratativas: item não conforme cuja ação foi concluída (o banco só permite concluir
+ * com tratativa + evidência) passa a contar como conforme; o resto segue a mesma regra de `notaAuditoria`.
+ */
+export function notaAtualizada<R extends RespostaLike & { id: string }>(respostas: R[], acoes: AcaoDaResposta[]): NotaAuditoria & { corrigidos: number } {
+  const fechadas = new Set(acoes.filter((a) => a.status === "concluida" && a.resposta_id).map((a) => a.resposta_id as string));
+  let corrigidos = 0;
+  const atual = respostas.map((r) => {
+    if (r.resultado === "nao_conforme" && fechadas.has(r.id)) { corrigidos++; return { ...r, resultado: "conforme" as RespostaAud }; }
+    return r;
+  });
+  return { ...notaAuditoria(atual), corrigidos };
+}

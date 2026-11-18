@@ -136,3 +136,6 @@
 - [ ] Definir quais treinamentos cada função exige — aguardando a equipe de segurança
 - [x] Decisões de treinamentos: vencido só avisa e cobra gestor; só função principal
 - [x] SGG: importar relação de itens (foto, PDF ou Excel) e gerar plano de ação com vencimento e responsável por item
+- [x] SGG: importar auditoria em PDF (checklist atendido / não atendido / não se aplica, nota recebida) e gerar plano de ação com prazo e responsável
+- [x] SGG: fechar ação só com evidência e registro de tratativa; relatório final em PDF com todas as evidências e nota atualizada
+- [ ] Lançar a última auditoria da Artemyn — aguardando o PDF

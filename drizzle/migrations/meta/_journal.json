@@ -449,6 +449,20 @@
       "when": 1795016068413,
       "tag": "0063_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1795016776105,
+      "tag": "0064_sgg_auditoria_importada_tratativas",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1795016803538,
+      "tag": "0065_sgg_evidencia_bloqueio_cascata",
+      "breakpoints": true
     }
   ]
 }

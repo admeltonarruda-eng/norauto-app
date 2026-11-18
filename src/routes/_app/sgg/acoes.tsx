@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { FileUp, Plus } from "lucide-react";
+import { ClipboardCheck, FileUp, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -17,6 +17,7 @@ import { fmtData, useContratos } from "@/components/sgg/shared";
 import { acaoAtrasada, diasAte } from "@/lib/sgg-requisitos";
 import { PRIORIDADE_LABEL, resumoPorResponsavel, type Prioridade } from "@/lib/sgg-plano";
 import { ImportarRelacao } from "@/components/sgg/ImportarRelacao";
+import { TratativaAcao } from "@/components/sgg/TratativaAcao";
 import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { hojeIso } from "@/lib/billing-status";
 import type { TablesUpdate } from "@/integrations/supabase/types";
@@ -44,11 +45,12 @@ function Page() {
   const [nova, setNova] = useState(false);
   const [importar, setImportar] = useState(false);
   const [resp, setResp] = useState("todos");
+  const [tratar, setTratar] = useState<string | null>(null);
   const acoes = useQuery({
     queryKey: ["sgg-acoes"],
     queryFn: async () => {
       const { data, error } = await supabase.from("sgg_acoes")
-        .select("*, contracts(contratada,numero_contrato), sgg_auditorias(id,data)")
+        .select("*, contracts(contratada,numero_contrato), sgg_auditorias(id,data), sgg_acao_evidencias(count)")
         .order("prazo", { ascending: true, nullsFirst: false });
       if (error) throw error;
       return data ?? [];
@@ -56,8 +58,7 @@ function Page() {
   });
 
   async function atualizar(id: string, patch: TablesUpdate<"sgg_acoes">) {
-    if (patch.status === "concluida") patch.concluida_em = new Date().toISOString();
-    else if (patch.status) patch.concluida_em = null;
+    if (patch.status) patch.concluida_em = null;
     const { error } = await supabase.from("sgg_acoes").update(patch).eq("id", id);
     if (error) toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["sgg-acoes"] });
@@ -112,7 +113,7 @@ function Page() {
           {lista.map((a) => {
             const atrasada = acaoAtrasada(a, hoje);
             return (
-              <li key={a.id} className="grid gap-2 rounded-md border border-border p-3 lg:grid-cols-[1fr_170px_150px_150px] lg:items-start">
+              <li key={a.id} className="grid gap-2 rounded-md border border-border p-3 lg:grid-cols-[1fr_170px_150px_180px] lg:items-start">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                     {a.prioridade && <Badge variant="outline" className={PRIO_CLASSE[a.prioridade as Prioridade]}>{PRIORIDADE_LABEL[a.prioridade as Prioridade]}</Badge>}
@@ -125,7 +126,7 @@ function Page() {
                     {a.referencia && <> · {a.referencia}</>}
                     {a.origem && <> · {a.origem}</>}
                   </div>
-                  <Textarea key={`ev-${a.id}`} rows={1} className="mt-1.5 min-h-8 text-sm" placeholder="Evidência da correção" defaultValue={a.evidencia ?? ""} onBlur={(e) => e.target.value !== (a.evidencia ?? "") && atualizar(a.id, { evidencia: e.target.value || null })} />
+                  {a.tratativa && <p className="mt-1 text-xs"><span className="font-medium">Tratativa:</span> {a.tratativa}</p>}
                 </div>
                 <Input key={`r-${a.id}`} list="sgg-acoes-resp" aria-label="Responsável" placeholder="Responsável" defaultValue={a.responsavel ?? ""} onBlur={(e) => e.target.value !== (a.responsavel ?? "") && atualizar(a.id, { responsavel: e.target.value || null })} />
                 <div>
@@ -133,11 +134,17 @@ function Page() {
                   {a.prazo && a.status !== "concluida" && <div className={atrasada ? "mt-1 text-xs font-medium text-destructive" : "mt-1 text-xs text-muted-foreground"}>{atrasada ? `${-diasAte(a.prazo, hoje)} dias de atraso` : `${diasAte(a.prazo, hoje)} dias restantes`}</div>}
                 </div>
                 <div className="space-y-1">
-                  <Select value={a.status} onValueChange={(v) => atualizar(a.id, { status: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{Object.entries(STATUS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
-                  </Select>
-                  {a.status === "concluida" && a.concluida_em && <Badge variant="outline" className="text-xs">em {new Date(a.concluida_em).toLocaleDateString("pt-BR")}</Badge>}
+                  {a.status === "concluida" ? (
+                    <Badge className="bg-success text-success-foreground">Concluída{a.concluida_em && ` em ${new Date(a.concluida_em).toLocaleDateString("pt-BR")}`}</Badge>
+                  ) : (
+                    <Select value={a.status} onValueChange={(v) => atualizar(a.id, { status: v })}>
+                      <SelectTrigger aria-label="Situação"><SelectValue /></SelectTrigger>
+                      <SelectContent>{Object.entries(STATUS).filter(([k]) => k !== "concluida").map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
+                    </Select>
+                  )}
+                  <Button size="sm" variant={a.status === "concluida" ? "outline" : "default"} className="w-full" onClick={() => setTratar(a.id)}>
+                    <ClipboardCheck className="mr-1 h-4 w-4" />{a.status === "concluida" ? "Ver tratativa" : "Tratar / concluir"} ({a.sgg_acao_evidencias?.[0]?.count ?? 0})
+                  </Button>
                 </div>
               </li>
             );
@@ -146,6 +153,7 @@ function Page() {
       )}
       <ColaboradoresDatalist id="sgg-acoes-resp" />
       {nova && <NovaAcao onClose={() => setNova(false)} />}
+      {tratar && <TratativaAcao acaoId={tratar} onClose={() => setTratar(null)} />}
       {importar && <ImportarRelacao abertas={todas.filter((a) => a.status !== "concluida").map((a) => a.descricao)} onClose={() => setImportar(false)} />}
     </Card>
   );
