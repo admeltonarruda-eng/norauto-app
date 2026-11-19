@@ -86,6 +86,7 @@ import { Route as AppFinanciamentoContratosRouteImport } from './routes/_app/fin
 import { Route as AppFinanciamentoImportarRouteImport } from './routes/_app/financiamento/importar'
 import { Route as AppFinanciamentoSimuladorRouteImport } from './routes/_app/financiamento/simulador'
 import { Route as AppFolhaIndexRouteImport } from './routes/_app/folha/index'
+import { Route as AppFolhaImportarRouteImport } from './routes/_app/folha/importar'
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
@@ -527,6 +528,11 @@ const AppFolhaIndexRoute = AppFolhaIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppFolhaRoute,
 } as any)
+const AppFolhaImportarRoute = AppFolhaImportarRouteImport.update({
+  id: '/importar',
+  path: '/importar',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
 const AppFrotaIndexRoute = AppFrotaIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -843,6 +849,7 @@ export interface FileRoutesByFullPath {
   '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
   '/financiamento/importar': typeof AppFinanciamentoImportarRoute
   '/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
+  '/folha/importar': typeof AppFolhaImportarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -959,6 +966,7 @@ export interface FileRoutesByTo {
   '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
   '/financiamento/importar': typeof AppFinanciamentoImportarRoute
   '/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
+  '/folha/importar': typeof AppFolhaImportarRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -1086,6 +1094,7 @@ export interface FileRoutesById {
   '/_app/financiamento/contratos': typeof AppFinanciamentoContratosRoute
   '/_app/financiamento/importar': typeof AppFinanciamentoImportarRoute
   '/_app/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
+  '/_app/folha/importar': typeof AppFolhaImportarRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -1213,6 +1222,7 @@ export interface FileRouteTypes {
     | '/financiamento/contratos'
     | '/financiamento/importar'
     | '/financiamento/simulador'
+    | '/folha/importar'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -1329,6 +1339,7 @@ export interface FileRouteTypes {
     | '/financiamento/contratos'
     | '/financiamento/importar'
     | '/financiamento/simulador'
+    | '/folha/importar'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -1455,6 +1466,7 @@ export interface FileRouteTypes {
     | '/_app/financiamento/contratos'
     | '/_app/financiamento/importar'
     | '/_app/financiamento/simulador'
+    | '/_app/folha/importar'
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
     | '/_app/manutencao/agenda'
@@ -2077,6 +2089,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFolhaIndexRouteImport
       parentRoute: typeof AppFolhaRoute
     }
+    '/_app/folha/importar': {
+      id: '/_app/folha/importar'
+      path: '/importar'
+      fullPath: '/folha/importar'
+      preLoaderRoute: typeof AppFolhaImportarRouteImport
+      parentRoute: typeof AppFolhaRoute
+    }
     '/_app/frota/': {
       id: '/_app/frota/'
       path: '/'
@@ -2530,10 +2549,12 @@ const AppFinanciamentoRouteWithChildren =
   AppFinanciamentoRoute._addFileChildren(AppFinanciamentoRouteChildren)
 
 interface AppFolhaRouteChildren {
+  AppFolhaImportarRoute: typeof AppFolhaImportarRoute
   AppFolhaIndexRoute: typeof AppFolhaIndexRoute
 }
 
 const AppFolhaRouteChildren: AppFolhaRouteChildren = {
+  AppFolhaImportarRoute: AppFolhaImportarRoute,
   AppFolhaIndexRoute: AppFolhaIndexRoute,
 }
 
