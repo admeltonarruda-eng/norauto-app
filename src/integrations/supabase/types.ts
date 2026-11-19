@@ -9122,6 +9122,7 @@ export type Database = {
           nome: string
           observacoes: string | null
           responsavel: string | null
+          sexo: string | null
           situacao: string | null
           telefone: string | null
           tomador: string | null
@@ -9146,6 +9147,7 @@ export type Database = {
           nome: string
           observacoes?: string | null
           responsavel?: string | null
+          sexo?: string | null
           situacao?: string | null
           telefone?: string | null
           tomador?: string | null
@@ -9170,6 +9172,7 @@ export type Database = {
           nome?: string
           observacoes?: string | null
           responsavel?: string | null
+          sexo?: string | null
           situacao?: string | null
           telefone?: string | null
           tomador?: string | null

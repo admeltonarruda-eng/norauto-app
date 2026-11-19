@@ -36,6 +36,8 @@ export const TIPO_AJUSTE: Record<string, Status> = {
 
 export interface Segmento { inicio: string; fim: string }
 export interface EscalaBase {
+  /** Sexo do colaborador (M/F) — regra de domingos de folga no 6x1. */
+  sexo?: "M" | "F" | null;
   padrao: string;
   data_base: string;
   folgas_semana: number[];
@@ -390,6 +392,10 @@ export function validar(esc: EscalaBase, dias: Dia[], opts: OpcoesChecagem = {})
         : "Dar a folga até o 7º dia de trabalho: tirar o trabalho extra lançado na folga ou usar 6x1, 5x2 ou 12x36.",
     });
   }
+
+  // Folgas mínimas no mês: 6x1 → domingos (homem 1, mulher 2 — CLT art. 386);
+  // 5x2 → no mínimo 2 fins de semana (sábado + domingo) de folga para todos.
+  for (const a of folgasDoMes(esc, dias)) out.push(a);
 
   // Domingo: ao menos uma folga em domingo a cada 7 semanas
   const domingos = dias.filter((d) => diaSemana(d.data) === 0 && d.status);
@@ -1010,4 +1016,47 @@ export function substitutos<E extends EscalaDia>(escalas: E[], ajustesPor: Map<s
     })
     .filter((c) => (c.status === "F" || c.status === "D") && c.seguidos < 6)
     .sort((a, b) => Number(b.status === "D") - Number(a.status === "D") || Number(b.mesmoTurno) - Number(a.mesmoTurno) || a.seguidos - b.seguidos || a.escala.motorista.localeCompare(b.escala.motorista));
+}
+
+/** Folgas mínimas exigidas por mês. */
+export function minimoFolgasMes(padrao: string, sexo?: "M" | "F" | null): { tipo: "domingo" | "fim_semana"; min: number } | null {
+  const p = normPadrao(padrao);
+  if (p === "6x1") return { tipo: "domingo", min: sexo === "F" ? 2 : 1 };
+  if (p === "5x2") return { tipo: "fim_semana", min: 2 };
+  return null;
+}
+
+/** Confere cada mês completo do período contra o mínimo de domingos / fins de semana de folga. */
+export function folgasDoMes(esc: EscalaBase, dias: Dia[]): Alerta[] {
+  const regra = minimoFolgasMes(esc.padrao, esc.sexo);
+  if (!regra) return [];
+  const porData = new Map(dias.map((d) => [d.data, d]));
+  const meses = [...new Set(dias.map((d) => d.data.slice(0, 7)))];
+  const out: Alerta[] = [];
+  const folga = (d?: Dia) => !!d && !!d.status && !TRABALHA.includes(d.status);
+  const ruins: string[] = [];
+  for (const m of meses) {
+    const ultimo = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+    if (!porData.has(`${m}-01`) || !porData.has(`${m}-${String(ultimo).padStart(2, "0")}`)) continue;
+    let n = 0;
+    for (let dia = 1; dia <= ultimo; dia++) {
+      const iso = `${m}-${String(dia).padStart(2, "0")}`;
+      if (diaSemana(iso) !== 0 || !folga(porData.get(iso))) continue;
+      if (regra.tipo === "domingo") n++;
+      else if (dia > 1 && folga(porData.get(`${m}-${String(dia - 1).padStart(2, "0")}`))) n++;
+    }
+    if (n < regra.min) ruins.push(`${m.slice(5, 7)}/${m.slice(0, 4)} (${n})`);
+  }
+  if (ruins.length) {
+    const dom = regra.tipo === "domingo";
+    out.push({
+      codigo: dom ? "domingo_mes" : "fim_semana_mes",
+      nivel: "critico",
+      titulo: dom ? `Menos de ${regra.min} domingo(s) de folga no mês` : "Menos de 2 fins de semana de folga no mês",
+      detalhe: `${dom ? (esc.sexo === "F" ? "Mulher no 6x1: no mínimo 2 domingos de folga por mês (folga dominical a cada 15 dias)." : esc.sexo === "M" ? "Homem no 6x1: no mínimo 1 domingo de folga por mês." : "6x1: no mínimo 1 domingo de folga por mês (2 se for mulher — informe o sexo no cadastro do colaborador).") : "Nova 5x2: no mínimo 2 sábados e domingos de folga no mês, para homens e mulheres."} Meses abaixo: ${ruins.join(", ")}.`,
+      base: dom ? (esc.sexo === "F" ? "CLT art. 386 · Lei 10.101/2000 art. 6º" : "CLT art. 67 · Lei 10.101/2000 art. 6º") : "Padrão Norauto 5x2 · CLT art. 67",
+      sugestao: dom ? "Girar a folga do 6x1 para cair no domingo nas semanas que faltam (Quadro mensal → trocar folga)." : "Folgar sábado e domingo juntos em pelo menos 2 semanas do mês.",
+    });
+  }
+  return out;
 }

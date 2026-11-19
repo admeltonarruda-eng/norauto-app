@@ -1,0 +1,1 @@
+ALTER TABLE public.sgg_colaboradores ADD COLUMN IF NOT EXISTS sexo text CHECK (sexo IN ('M','F'));

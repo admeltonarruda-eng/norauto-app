@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_app/sgg/colaboradores")({
   }),
 });
 
-type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null; empresa: string | null; matricula: string | null; situacao: string | null; tomador: string | null; filial_id: string | null; data_nascimento: string | null; fim_experiencia: string | null; responsavel: string | null };
+type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null; empresa: string | null; matricula: string | null; situacao: string | null; tomador: string | null; filial_id: string | null; data_nascimento: string | null; sexo?: string | null; fim_experiencia: string | null; responsavel: string | null };
 
 function useColaboradores() {
   return useQuery({
@@ -205,7 +205,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
     nome: colab?.nome ?? "", cpf: colab?.cpf ?? "", funcao: colab?.funcao ?? "Motorista", contract_id: colab?.contract_id ?? "nenhum",
     admissao: colab?.admissao ?? "", cnh_numero: colab?.cnh_numero ?? "", cnh_categoria: colab?.cnh_categoria ?? "", cnh_ear: colab?.cnh_ear ?? false, ativo: colab?.ativo ?? true,
     empresa: colab?.empresa ?? "", matricula: colab?.matricula ?? "", situacao: colab?.situacao ?? "", tomador: colab?.tomador ?? "",
-    data_nascimento: colab?.data_nascimento ?? "", fim_experiencia: colab?.fim_experiencia ?? "", responsavel: colab?.responsavel ?? "",
+    data_nascimento: colab?.data_nascimento ?? "", sexo: colab?.sexo ?? "", fim_experiencia: colab?.fim_experiencia ?? "", responsavel: colab?.responsavel ?? "",
   });
   const [salvando, setSalvando] = useState(false);
   const set = (k: keyof typeof f, v: string | boolean) => setF((o) => ({ ...o, [k]: v }));
@@ -220,7 +220,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
       admissao: f.admissao || null, cnh_numero: f.cnh_numero || null, cnh_categoria: f.cnh_categoria.toUpperCase() || null, cnh_ear: f.cnh_ear, ativo: f.ativo,
       ...(f.filial_id ? { filial_id: f.filial_id } : {}),
       empresa: f.empresa || null, matricula: f.matricula || null, situacao: f.situacao || null, tomador: f.tomador || null,
-      data_nascimento: f.data_nascimento || null, fim_experiencia: f.fim_experiencia || null, responsavel: f.responsavel || null,
+      data_nascimento: f.data_nascimento || null, sexo: f.sexo || null, fim_experiencia: f.fim_experiencia || null, responsavel: f.responsavel || null,
     };
     const { error } = colab ? await supabase.from("sgg_colaboradores").update(row).eq("id", colab.id) : await supabase.from("sgg_colaboradores").insert(row);
     setSalvando(false);
@@ -259,6 +259,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
           </div>
           <div className="grid gap-1.5"><Label>Admissão</Label><Input type="date" value={f.admissao} onChange={(e) => set("admissao", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Nascimento</Label><Input type="date" value={f.data_nascimento} onChange={(e) => set("data_nascimento", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="col-sexo">Sexo</Label><select id="col-sexo" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={f.sexo} onChange={(e) => set("sexo", e.target.value)}><option value="">Não informado</option><option value="M">Masculino</option><option value="F">Feminino</option></select></div>
           <div className="grid gap-1.5"><Label>Fim da experiência</Label><Input type="date" value={f.fim_experiencia} onChange={(e) => set("fim_experiencia", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Responsável</Label><Input value={f.responsavel} onChange={(e) => set("responsavel", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Nº CNH</Label><Input value={f.cnh_numero} onChange={(e) => set("cnh_numero", e.target.value)} /></div>

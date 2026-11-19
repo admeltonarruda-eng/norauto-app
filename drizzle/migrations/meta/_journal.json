@@ -505,6 +505,13 @@
       "when": 1795058564274,
       "tag": "0071_epi_item_apelidos",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795058840093,
+      "tag": "0072_colaborador_sexo",
+      "breakpoints": true
     }
   ]
 }

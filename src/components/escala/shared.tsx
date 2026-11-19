@@ -23,7 +23,7 @@ import {
 export type Escala = {
   id: string; contract_id: string; colaborador_id: string | null; motorista: string; funcao: string; veiculo: string | null; placa: string | null; rota: string | null;
   tipo: string; padrao: string; data_base: string; folgas_semana: number[]; horarios: Segmento[]; convencao_coletiva: boolean;
-  inicio: string | null; fim: string | null; ativo: boolean; observacoes: string | null; modelo_nome?: string | null;
+  inicio: string | null; fim: string | null; ativo: boolean; observacoes: string | null; modelo_nome?: string | null; sexo?: "M" | "F" | null;
 };
 export type AjusteRow = Ajuste & { id: string; escala_id: string };
 
@@ -44,9 +44,9 @@ export function useEscalas() {
   return useQuery({
     queryKey: ["escalas"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("escalas").select("*").order("motorista");
+      const { data, error } = await supabase.from("escalas").select("*, sgg_colaboradores(sexo)").order("motorista");
       if (error) throw error;
-      return (data ?? []).map((e) => ({ ...e, horarios: (Array.isArray(e.horarios) ? e.horarios : []) as unknown as Segmento[] })) as Escala[];
+      return (data ?? []).map(({ sgg_colaboradores: col, ...e }) => ({ ...e, sexo: ((col as { sexo?: string } | null)?.sexo ?? null) as "M" | "F" | null, horarios: (Array.isArray(e.horarios) ? e.horarios : []) as unknown as Segmento[] })) as Escala[];
     },
   });
 }

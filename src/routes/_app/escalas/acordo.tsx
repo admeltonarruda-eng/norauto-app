@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AlertTriangle, CircleHelp, Lightbulb, Printer, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Sparkles, AlertTriangle, CircleHelp, Lightbulb, Printer, ShieldAlert, ShieldCheck } from "lucide-react";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,9 @@ import { useContratos } from "@/components/sgg/shared";
 import { ContratoFiltro, EscalaDialog, agruparAjustes, alertasDaEscala, horarioTexto, jornadaTexto, useAjustes, useEscalas, type Escala } from "@/components/escala/shared";
 import { ACORDO, situacaoAcordo, type Alerta, type SituacaoAcordo } from "@/lib/escala";
 import { hojeIso } from "@/lib/billing-status";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { analisarEscalasIA } from "@/lib/escala-ia.functions";
 
 export const Route = createFileRoute("/_app/escalas/acordo")({
   component: Page,
@@ -39,6 +42,8 @@ const REGRAS = [
   "Jornada fracionada em pegadas: até 12h de efetivo trabalho no dia, no mínimo 2h entre uma pegada e outra, com o motorista totalmente liberado nesse intervalo.",
   "Jornadas de 12h com intervalo de refeição e compensadas nas folgas do regime.",
   "Trabalho aos domingos e feriados autorizado, respeitadas as jornadas do acordo.",
+  "6x1: homem folga no mínimo 1 domingo por mês; mulher no mínimo 2 domingos por mês (CLT art. 386). Informe o sexo no cadastro do colaborador.",
+  "Nova 5x2 (padrão): no mínimo 2 fins de semana (sábado e domingo) de folga por mês, para homens e mulheres.",
   "Continuam valendo: 1h de refeição em jornada acima de 6h, 11h seguidas de descanso entre jornadas (o STF derrubou o fracionamento), folga semanal e no máximo 5h30 de direção sem parar.",
 ];
 
@@ -51,6 +56,8 @@ function Page() {
   const [contrato, setContrato] = useState("todos");
   const [filtro, setFiltro] = useState<"todas" | SituacaoAcordo>("todas");
   const [editar, setEditar] = useState<Escala | null>(null);
+  const analisar = useServerFn(analisarEscalasIA);
+  const [ia, setIa] = useState<{ carregando: boolean; texto: string | null }>({ carregando: false, texto: null });
   const nomeContrato = useMemo(() => new Map((contratos.data ?? []).map((c) => [c.id, `${c.contratada} · ${c.numero_contrato}`])), [contratos.data]);
 
   const linhas = useMemo(() => (escalas.data ?? [])
@@ -71,6 +78,17 @@ function Page() {
 
   if (escalas.error) return <QueryErrorCard error={escalas.error} onRetry={() => escalas.refetch()} />;
   const c = (contratos.data ?? []).find((x) => x.id === contrato);
+  const rodarIA = async () => {
+    if (!vis.length) return;
+    setIa({ carregando: true, texto: null });
+    try {
+      const { texto } = await analisar({ data: { contrato: contrato !== "todos" ? nomeContrato.get(contrato) ?? "" : "Todos os contratos", itens: vis.slice(0, 120).map(({ e, al, situacao }) => ({
+        motorista: e.motorista, padrao: e.padrao, sexo: e.sexo ?? null, jornada: jornadaTexto(e.horarios).slice(0, 60), situacao: SITUACAO[situacao].rotulo,
+        alertas: al.filter((a) => a.nivel !== "info").slice(0, 20).map((a) => `${a.titulo}: ${a.detalhe}`.slice(0, 400)),
+      })) } });
+      setIa({ carregando: false, texto });
+    } catch (err) { setIa({ carregando: false, texto: null }); toast.error((err as Error).message); }
+  };
 
   return (
     <div className="space-y-4">
@@ -83,7 +101,8 @@ function Page() {
             {ORDEM.map((s) => <SelectItem key={s} value={s}>{SITUACAO[s].rotulo}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button variant="outline" className="ml-auto" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
+        <Button className="ml-auto" onClick={rodarIA} disabled={ia.carregando || !vis.length}><Sparkles className="mr-1 h-4 w-4" />{ia.carregando ? "Analisando…" : "Análise com IA"}</Button>
+        <Button variant="outline" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
       </div>
 
       <ReportLogosHeader sempreVisivel cnpj={c?.cnpj} nome={c?.contratada} titulo="Escalas × acordo coletivo e lei do motorista" subtitulo={contrato !== "todos" ? nomeContrato.get(contrato) : "Todos os contratos"} />
@@ -99,6 +118,13 @@ function Page() {
           );
         })}
       </div>
+
+      {ia.texto && (
+        <Card className="p-4">
+          <p className="mb-2 flex items-center gap-1 font-semibold"><Sparkles className="h-4 w-4 text-primary" />Parecer da IA <span className="text-xs font-normal text-muted-foreground">· apoio à decisão, confirme com RH/jurídico</span></p>
+          <div className="whitespace-pre-wrap text-sm">{ia.texto}</div>
+        </Card>
+      )}
 
       <Card className="p-4">
         <p className="font-semibold">O que o acordo coletivo permite (Cláusula 8ª)</p>

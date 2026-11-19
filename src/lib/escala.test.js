@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import ExcelJS from "exceljs";
-import { gerarMes, gerarDias, reconhecerPadrao, resumir, statusPadrao, sugerirEscalas, validar, jornada, somarDias, situacaoAcordo, jornadaMaxNoCiclo, regimesParecidos } from "./escala";
+import { gerarMes, gerarDias, reconhecerPadrao, resumir, statusPadrao, sugerirEscalas, validar, jornada, somarDias, situacaoAcordo, jornadaMaxNoCiclo, regimesParecidos, folgasDoMes } from "./escala";
 import { lerEscalas, casarContrato, statusDaCor, padraoDeclarado } from "./escala-import";
 import { abasDoExcel } from "./escala-excel";
 
@@ -320,5 +320,28 @@ describe("grade mensal por data (planilhas por cliente)", () => {
     expect(r.ano).toBe(2026);
     expect(r.linhas[0].padrao).toBe("5x2");
     expect(r.linhas[0].tipo).toBe("adm");
+  });
+});
+
+describe("folgas mínimas no mês", () => {
+  const base = { data_base: "2026-01-05", horarios: [{ entrada: "06:00", saida: "13:20" }], convencao_coletiva: false };
+  const mes = (folgaDom) => Array.from({ length: 31 }, (_, i) => {
+    const data = `2026-03-${String(i + 1).padStart(2, "0")}`;
+    const dw = new Date(data + "T12:00:00Z").getUTCDay();
+    return { data, status: folgaDom(data, dw) ? "F" : "T", ajuste: false };
+  });
+  // março/2026: domingos 1, 8, 15, 22, 29
+  const umDomingo = mes((d, dw) => dw === 0 ? d === "2026-03-08" : dw === 3);
+  test("6x1 homem: 1 domingo de folga basta", () => {
+    expect(folgasDoMes({ ...base, padrao: "6x1", folgas_semana: [0], sexo: "M" }, umDomingo)).toHaveLength(0);
+  });
+  test("6x1 mulher: exige 2 domingos de folga", () => {
+    expect(folgasDoMes({ ...base, padrao: "6x1", folgas_semana: [0], sexo: "F" }, umDomingo)[0]?.codigo).toBe("domingo_mes");
+  });
+  test("5x2: exige 2 fins de semana de folga", () => {
+    const um = mes((d, dw) => (dw === 6 && d === "2026-03-07") || (dw === 0 && d === "2026-03-08") || dw === 2 || dw === 3);
+    const dois = mes((d, dw) => ["2026-03-07", "2026-03-08", "2026-03-21", "2026-03-22"].includes(d) || ((dw === 2 || dw === 3) && false));
+    expect(folgasDoMes({ ...base, padrao: "5x2", folgas_semana: [0, 6] }, um)[0]?.codigo).toBe("fim_semana_mes");
+    expect(folgasDoMes({ ...base, padrao: "5x2", folgas_semana: [0, 6] }, dois)).toHaveLength(0);
   });
 });
