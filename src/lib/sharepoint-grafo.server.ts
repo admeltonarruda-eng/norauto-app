@@ -44,3 +44,9 @@ export async function grafar<T>(path: string, onde = "indicada"): Promise<T> {
     return await uma<T>(path, onde);
   }
 }
+
+/** Versão do arquivo (data da última alteração + eTag) sem baixar nada: serve para pular a leitura quando a planilha não mudou. */
+export async function versaoArquivo(drive: string, item: string): Promise<string> {
+  const r = await grafar<{ lastModifiedDateTime?: string; eTag?: string }>(`/drives/${drive}/items/${item}?$select=lastModifiedDateTime,eTag`, "arquivo");
+  return `${r.lastModifiedDateTime ?? ""}|${r.eTag ?? ""}`;
+}

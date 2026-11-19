@@ -125,6 +125,7 @@ import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$pla
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
 import { Route as AppFinanciamentoContratoIdRouteImport } from './routes/_app/financiamento/contrato.$id'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
+import { Route as ApiPublicJobsAbastecimentoManutencaoRouteImport } from './routes/api/public/jobs/abastecimento-manutencao'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
 import { Route as ApiPublicJobsConsistenciaDiariaRouteImport } from './routes/api/public/jobs/consistencia-diaria'
 import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/api/public/jobs/fluxo-caixa-planilha'
@@ -726,6 +727,12 @@ const AppSggAuditoriasIdRoute = AppSggAuditoriasIdRouteImport.update({
   path: '/auditorias/$id',
   getParentRoute: () => AppSggRoute,
 } as any)
+const ApiPublicJobsAbastecimentoManutencaoRoute =
+  ApiPublicJobsAbastecimentoManutencaoRouteImport.update({
+    id: '/api/public/jobs/abastecimento-manutencao',
+    path: '/api/public/jobs/abastecimento-manutencao',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsAbastecimentoPlanilhaRoute =
   ApiPublicJobsAbastecimentoPlanilhaRouteImport.update({
     id: '/api/public/jobs/abastecimento-planilha',
@@ -901,6 +908,7 @@ export interface FileRoutesByFullPath {
   '/sgg/': typeof AppSggIndexRoute
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
+  '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -1019,6 +1027,7 @@ export interface FileRoutesByTo {
   '/sgg': typeof AppSggIndexRoute
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
+  '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -1148,6 +1157,7 @@ export interface FileRoutesById {
   '/_app/sgg/': typeof AppSggIndexRoute
   '/_app/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/_app/sgg/auditorias_/$id': typeof AppSggAuditoriasIdRoute
+  '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -1277,6 +1287,7 @@ export interface FileRouteTypes {
     | '/sgg/'
     | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
+    | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
@@ -1395,6 +1406,7 @@ export interface FileRouteTypes {
     | '/sgg'
     | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
+    | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
@@ -1523,6 +1535,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/'
     | '/_app/financiamento/contrato/$id'
     | '/_app/sgg/auditorias_/$id'
+    | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
@@ -1548,6 +1561,7 @@ export interface RootRouteChildren {
   AssinarOsTokenRoute: typeof AssinarOsTokenRoute
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
+  ApiPublicJobsAbastecimentoManutencaoRoute: typeof ApiPublicJobsAbastecimentoManutencaoRoute
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   ApiPublicJobsConsistenciaDiariaRoute: typeof ApiPublicJobsConsistenciaDiariaRoute
   ApiPublicJobsFluxoCaixaPlanilhaRoute: typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -2374,6 +2388,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggAuditoriasIdRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/api/public/jobs/abastecimento-manutencao': {
+      id: '/api/public/jobs/abastecimento-manutencao'
+      path: '/api/public/jobs/abastecimento-manutencao'
+      fullPath: '/api/public/jobs/abastecimento-manutencao'
+      preLoaderRoute: typeof ApiPublicJobsAbastecimentoManutencaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/abastecimento-planilha': {
       id: '/api/public/jobs/abastecimento-planilha'
       path: '/api/public/jobs/abastecimento-planilha'
@@ -2763,6 +2784,8 @@ const rootRouteChildren: RootRouteChildren = {
   AssinarOsTokenRoute: AssinarOsTokenRoute,
   QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,
   QrManutencaoPlacaRoute: QrManutencaoPlacaRoute,
+  ApiPublicJobsAbastecimentoManutencaoRoute:
+    ApiPublicJobsAbastecimentoManutencaoRoute,
   ApiPublicJobsAbastecimentoPlanilhaRoute:
     ApiPublicJobsAbastecimentoPlanilhaRoute,
   ApiPublicJobsConsistenciaDiariaRoute: ApiPublicJobsConsistenciaDiariaRoute,

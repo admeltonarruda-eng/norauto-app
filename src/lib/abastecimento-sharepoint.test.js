@@ -26,6 +26,8 @@ describe("leitura da planilha de abastecimento", () => {
     let liberar;
     const porta = new Promise((r) => { liberar = r; });
     globalThis.fetch = async (url) => {
+      // Consulta da versão do arquivo (antes das abas) responde na hora.
+      if (!String(url).includes("/worksheets/")) return Response.json({ lastModifiedDateTime: "2026-11-19T00:00:00Z", eTag: "v1" });
       abertas.push(String(url));
       if (abertas.length >= 2) liberar();
       await porta;
@@ -37,5 +39,32 @@ describe("leitura da planilha de abastecimento", () => {
     await p;
     expect(juntas).toBe(true);
     expect(abertas.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("planilha sem alterações", () => {
+  const cadeiaV = () => new Proxy(function () {}, {
+    get: (_t, prop) => (prop === "then" ? (resolve) => resolve({ data: { id: "e1", origem_versao: "2026-11-19T00:00:00Z|v1" }, error: null }) : cadeiaV()),
+    apply: () => cadeiaV(),
+  });
+  const dbV = { rpc: async () => ({ data: true, error: null }), from: () => cadeiaV() };
+  test("automático com o mesmo arquivo encerra sem baixar as abas", async () => {
+    const abas = [];
+    globalThis.fetch = async (url) => {
+      if (String(url).includes("/worksheets/")) abas.push(String(url));
+      return Response.json({ lastModifiedDateTime: "2026-11-19T00:00:00Z", eTag: "v1" });
+    };
+    const r = await sincronizarPlanilhaAbastecimento(dbV, "automatico", null);
+    expect(r.sem_alteracoes).toBe(true);
+    expect(abas.length).toBe(0);
+  });
+  test("manual sempre lê as abas, mesmo sem alteração", async () => {
+    const abas = [];
+    globalThis.fetch = async (url) => {
+      if (String(url).includes("/worksheets/")) { abas.push(String(url)); return Response.json({ address: "A1:T2", values: [] }); }
+      return Response.json({ lastModifiedDateTime: "2026-11-19T00:00:00Z", eTag: "v1" });
+    };
+    await sincronizarPlanilhaAbastecimento(dbV, "manual", null).catch(() => {});
+    expect(abas.length).toBeGreaterThan(0);
   });
 });

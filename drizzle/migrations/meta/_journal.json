@@ -624,6 +624,13 @@
       "when": 1795116945868,
       "tag": "0088_fix_folha_auditar",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795117309054,
+      "tag": "0089_sync_etapas_versao",
+      "breakpoints": true
     }
   ]
 }

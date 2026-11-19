@@ -1,0 +1,2 @@
+ALTER TABLE public.abastecimento_sync_execucoes ADD COLUMN IF NOT EXISTS etapa text, ADD COLUMN IF NOT EXISTS etapas jsonb NOT NULL DEFAULT '[]'::jsonb, ADD COLUMN IF NOT EXISTS origem_versao text;
+ALTER TABLE public.fin_sync_execucoes ADD COLUMN IF NOT EXISTS etapa text, ADD COLUMN IF NOT EXISTS etapas jsonb NOT NULL DEFAULT '[]'::jsonb, ADD COLUMN IF NOT EXISTS origem_versao text;

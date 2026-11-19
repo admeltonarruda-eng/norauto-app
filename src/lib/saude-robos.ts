@@ -3,6 +3,7 @@
 export type RoboDef = { nome: string; titulo: string; intervaloMin: number };
 export const ROBOS: RoboDef[] = [
   { nome: "abastecimento_planilha_sharepoint", titulo: "Planilha de abastecimento (SharePoint)", intervaloMin: 60 },
+  { nome: "abastecimento_manutencao", titulo: "Abastecimento: correção de placas e preços", intervaloMin: 60 },
   { nome: "fluxo_caixa_sharepoint", titulo: "Fluxo de caixa NRT/LOG (SharePoint)", intervaloMin: 60 },
   { nome: "medicoes-automaticas", titulo: "Medições automáticas e envio de BM", intervaloMin: 1440 },
   { nome: "consistencia-diaria", titulo: "Conferência entre módulos", intervaloMin: 1440 },

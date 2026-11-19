@@ -21,3 +21,21 @@ export async function registrarFalhaRobo(db: Db, lock: string, e: unknown) {
   console.error(`robô ${lock}`, e);
   await finalizarRobo(db, lock, "erro", msg, { erro: msg });
 }
+
+/** Progresso por etapa gravado na linha da execução (etapa atual + tempo de cada uma): uma execução cortada mostra onde parou. */
+export function registroEtapas(db: Db, tabela: "abastecimento_sync_execucoes" | "fin_sync_execucoes", id: string | null | undefined) {
+  const etapas: { etapa: string; ms: number | null; inicio: string }[] = [];
+  let t0 = Date.now();
+  const gravar = async (etapa: string) => {
+    if (!id) return;
+    const { error } = await db.from(tabela).update({ etapa, etapas: etapas as never }).eq("id", id);
+    if (error) console.error(`${tabela} etapa`, error.message);
+  };
+  const fechar = () => { const u = etapas[etapas.length - 1]; if (u && u.ms == null) u.ms = Date.now() - t0; };
+  return {
+    etapas,
+    async etapa(nome: string) { fechar(); t0 = Date.now(); etapas.push({ etapa: nome, ms: null, inicio: new Date().toISOString() }); await gravar(nome); },
+    /** Fecha a última etapa; o chamador grava `etapas` junto com o resultado final. */
+    fim() { fechar(); return etapas; },
+  };
+}

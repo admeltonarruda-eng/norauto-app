@@ -1,19 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { ORIGEM_FC, lerFluxoCaixa } from "./fluxo-caixa-planilha";
-import { grafar } from "./sharepoint-grafo.server";
+import { grafar, versaoArquivo } from "./sharepoint-grafo.server";
 
 /** Planilhas de fluxo de caixa (SharePoint › Financeiro › EXERCICIO 2026 NRT › FLUXO DE CAIXA GERAL), uma por empresa (fin_empresas).
  *  Só leitura (GET no Microsoft Graph); a planilha nunca é alterada. O sistema espelha a aba diária: insere, atualiza e remove
  *  o que saiu da planilha (previsões canceladas não podem continuar no caixa). Classificações ficam em tabelas próprias. */
 import { confere } from "./saude-robos";
-import { finalizarRobo } from "./robo-execucao.server";
+import { finalizarRobo, registroEtapas } from "./robo-execucao.server";
 const LOCK = "fluxo_caixa_sharepoint";
 
 type Db = SupabaseClient<Database>;
 export type ResultadoFluxo = {
   empresa: string; status: "ok" | "erro" | "ignorado"; linhas_lidas: number; lancamentos: number; inseridos: number; atualizados: number;
-  removidos: number; sem_mudanca: number; datas_corrigidas: number; sem_valor: number; erro?: string;
+  removidos: number; sem_mudanca: number; datas_corrigidas: number; sem_valor: number; sem_alteracoes?: boolean; erro?: string;
 };
 
 /** Colunas A:G da aba diária (o "usedRange" vai até XFD por causa de formatação; só a altura é aproveitada). */
@@ -48,12 +48,51 @@ export async function sincronizarEmpresa(db: Db, empresa: string, gatilho: "auto
   if (eExec || !exec) return { ...res, status: "erro", erro: `Não foi possível registrar a execução: ${eExec?.message ?? "sem retorno"}` };
   let amostra: { linha: number; motivo: string }[] = [];
   let saldoPlanilha: number | null = null;
+  let versao: string | null = null;
+  const reg = registroEtapas(db, "fin_sync_execucoes", exec.id);
   try {
-    const valores = await lerAba(emp.drive_id, emp.item_id, emp.aba);
+    await reg.etapa("versão do arquivo");
+    versao = await versaoArquivo(emp.drive_id, emp.item_id).catch(() => null);
+    if (gatilho === "automatico" && versao) {
+      const { data: ult } = await db.from("fin_sync_execucoes").select("origem_versao").eq("empresa", empresa).eq("status", "ok").not("origem_versao", "is", null)
+        .order("iniciado_em", { ascending: false }).limit(1).maybeSingle();
+      if (ult?.origem_versao === versao) { res.sem_alteracoes = true; await reg.etapa("sem alterações na origem"); }
+    }
+    if (!res.sem_alteracoes) await sincronizarConteudo();
+  } catch (e) {
+    res.status = "erro";
+    res.erro = e instanceof Error ? e.message : String(e);
+    console.error("sincronizarEmpresa", empresa, e);
+  }
+  {
+    const { status, erro, empresa: _e, sem_alteracoes: _sa, ...cont } = res;
+    const etapas = reg.fim();
+    const { error: eFim } = await db.from("fin_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra, saldo_final_planilha: saldoPlanilha, concluido_em: new Date().toISOString(),
+      etapas: etapas as never, etapa: res.sem_alteracoes ? "sem alterações na origem" : status === "erro" ? `erro em: ${etapas[etapas.length - 1]?.etapa ?? "início"}` : "concluída",
+      origem_versao: status === "erro" ? null : versao }).eq("id", exec.id);
+    if (eFim) console.error("fin_sync_execucoes", eFim.message);
+  }
+  return res;
+
+  async function sincronizarConteudo() {
+    await reg.etapa("leitura (planilha + base)");
+    // Planilha e lançamentos já espelhados são lidos ao mesmo tempo.
+    const [valores, existentes] = await Promise.all([lerAba(emp!.drive_id, emp!.item_id, emp!.aba), (async () => {
+      const m = new Map<string, Record<string, unknown>>();
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await db.from("fin_lancamentos").select("id,origem_id,linha,data,data_lida,descricao,finalidade,finalidade_norm,competencia")
+          .eq("empresa", empresa).eq("origem", ORIGEM_FC).order("id").range(from, from + 999);
+        if (error) throw new Error(error.message);
+        (data ?? []).forEach((x) => m.set(x.origem_id, x));
+        if (!data || data.length < 1000) break;
+      }
+      return m;
+    })()]);
+    await reg.etapa("conferência");
     res.linhas_lidas = valores.length;
     const r = lerFluxoCaixa(valores);
-    if (r.saldoInicial == null) throw new Error(`A aba ${emp.aba} não tem a linha "SALDO INICIAL".`);
-    if (!r.lancamentos.length) throw new Error(`Nenhum lançamento encontrado na aba ${emp.aba}.`);
+    if (r.saldoInicial == null) throw new Error(`A aba ${emp!.aba} não tem a linha "SALDO INICIAL".`);
+    if (!r.lancamentos.length) throw new Error(`Nenhum lançamento encontrado na aba ${emp!.aba}.`);
     saldoPlanilha = r.saldoFinalPlanilha;
     res.lancamentos = r.lancamentos.length;
     res.sem_valor = r.semValor;
@@ -63,14 +102,6 @@ export async function sincronizarEmpresa(db: Db, empresa: string, gatilho: "auto
       ...r.avisos,
     ].slice(0, 50);
 
-    const existentes = new Map<string, Record<string, unknown>>();
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from("fin_lancamentos").select("id,origem_id,linha,data,data_lida,descricao,finalidade,finalidade_norm,competencia")
-        .eq("empresa", empresa).eq("origem", ORIGEM_FC).order("id").range(from, from + 999);
-      if (error) throw new Error(error.message);
-      (data ?? []).forEach((x) => existentes.set(x.origem_id, x));
-      if (!data || data.length < 1000) break;
-    }
     const gravar: Row[] = [];
     const vistos = new Set<string>();
     for (const l of r.lancamentos) {
@@ -84,6 +115,7 @@ export async function sincronizarEmpresa(db: Db, empresa: string, gatilho: "auto
       if (at) res.atualizados++; else res.inseridos++;
       gravar.push(row);
     }
+    await reg.etapa("gravação");
     for (let i = 0; i < gravar.length; i += 500) {
       const { error } = await db.from("fin_lancamentos").upsert(gravar.slice(i, i + 500), { onConflict: "empresa,origem,origem_id" });
       if (error) throw new Error(`Falha ao gravar lançamentos: ${error.message}`);
@@ -104,17 +136,7 @@ export async function sincronizarEmpresa(db: Db, empresa: string, gatilho: "auto
     // Apaga e grava os saldos por banco de uma vez só: nunca fica sem saldo se a gravação falhar.
     confere(await db.rpc("fin_trocar_saldos_iniciais", { _empresa: empresa, _bancos: [...bancos.values()] as never }), "Saldos iniciais por banco");
     if (r.meses.length) confere(await db.from("fin_meses").upsert(r.meses.map((m) => ({ empresa, competencia: m.competencia, total_receber_planilha: m.receber, total_pagar_planilha: m.pagar })), { onConflict: "empresa,competencia" }), "Totais mensais");
-  } catch (e) {
-    res.status = "erro";
-    res.erro = e instanceof Error ? e.message : String(e);
-    console.error("sincronizarEmpresa", empresa, e);
   }
-  {
-    const { status, erro, empresa: _e, ...cont } = res;
-    const { error: eFim } = await db.from("fin_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra, saldo_final_planilha: saldoPlanilha, concluido_em: new Date().toISOString() }).eq("id", exec.id);
-    if (eFim) console.error("fin_sync_execucoes", eFim.message);
-  }
-  return res;
 }
 
 /** Sincroniza todas as empresas ativas, uma por vez, sob um único lease. */
@@ -128,7 +150,8 @@ export async function sincronizarFluxoCaixa(db: Db, gatilho: "automatico" | "man
     const { data: emps, error: eEmp } = await db.from("fin_empresas").select("codigo").eq("ativo", true).order("ordem");
     if (eEmp) throw new Error(`Empresas do fluxo de caixa: ${eEmp.message}`);
     if (!emps?.length) throw new Error("Nenhuma empresa ativa no fluxo de caixa.");
-    for (const e of emps) if (!so || so === e.codigo) out.push(await sincronizarEmpresa(db, e.codigo, gatilho, usuario));
+    // Empresas independentes (planilhas diferentes) rodam juntas: o tempo total é o da mais lenta, não a soma.
+    out.push(...await Promise.all(emps.filter((e) => !so || so === e.codigo).map((e) => sincronizarEmpresa(db, e.codigo, gatilho, usuario))));
   } catch (e) {
     fatal = e instanceof Error ? e.message : String(e);
     out.push({ empresa: so ?? "todas", status: "erro", linhas_lidas: 0, lancamentos: 0, inseridos: 0, atualizados: 0, removidos: 0, sem_mudanca: 0, datas_corrigidas: 0, sem_valor: 0, erro: fatal });

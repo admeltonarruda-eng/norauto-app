@@ -3,7 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { ORIGEM_FATURA, chaveMesmoAbastecimento } from "./fatura-posto";
 import { placaCorrigida } from "./placa";
 import { ORIGEM_PLANILHA, PREFIXO_ABA_EXTRA, chaveSemKm, chaveUnica, lerBaseAbastecimento, linhasSoNaAbaExtra, mesmoConteudo, placaNorm, type Ignorada } from "./abastecimento-planilha";
-import { grafar } from "./sharepoint-grafo.server";
+import { grafar, versaoArquivo } from "./sharepoint-grafo.server";
 
 /** Planilha controle_combustivel_periodo_revisado.xlsx (SharePoint NORAUTO RENT A CAR › 01 - Manutencao › RELATÓRIO DE ABASTECIMENTO - GERAL).
  *  Só leitura (GET no Microsoft Graph); a planilha nunca é alterada. */
@@ -12,14 +12,14 @@ const ITEM = "01SPMO7ASV4J74UQXQIRA22WMDTHCLWNT4";
 const ABA = "BASE_ABASTECIMENTO";
 /** Segunda aba da mesma planilha: só entra o que ainda não existe na aba principal nem em outra fonte (placa + dia + litros + valor). */
 const ABA_EXTRA = "BASE_ABASTECIMENTO EXPORTAÇÃO";
-import { finalizarRobo } from "./robo-execucao.server";
+import { finalizarRobo, registroEtapas } from "./robo-execucao.server";
 const LOCK = "abastecimento_planilha_sharepoint";
 const BLOCO = 10000;
 
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
   status: "ok" | "parcial" | "erro" | "ignorado"; linhas_lidas: number; inseridos: number; atualizados: number; sem_mudanca: number;
-  ignorados: number; fora_da_planilha: number; sem_veiculo: number; aba_extra_lidas: number; aba_extra_ignoradas: number; placas_corrigidas?: number; precos_corrigidos?: number; erro?: string;
+  ignorados: number; fora_da_planilha: number; sem_veiculo: number; aba_extra_lidas: number; aba_extra_ignoradas: number; placas_corrigidas?: number; precos_corrigidos?: number; sem_alteracoes?: boolean; erro?: string;
 };
 
 /** Lê toda a aba (somente leitura) em poucas chamadas — cada chamada ao Graph leva segundos. */
@@ -41,6 +41,28 @@ async function lerAba(aba = ABA): Promise<unknown[][]> {
 
 /** Sincroniza a aba BASE_ABASTECIMENTO com frota_abastecimentos (origem planilha_sharepoint): insere linhas novas, atualiza linhas corrigidas,
  *  nunca apaga (linhas que saíram da planilha só são contadas, pois podem ter alertas). Usa o cliente administrativo; quem chama já verificou o acesso. */
+/** Última versão do arquivo lida com sucesso (para pular quando a planilha não mudou). */
+async function ultimaVersaoOk(db: Db): Promise<string | null> {
+  const { data } = await db.from("abastecimento_sync_execucoes").select("origem_versao").in("status", ["ok", "parcial"]).not("origem_versao", "is", null)
+    .order("iniciado_em", { ascending: false }).limit(1).maybeSingle();
+  return (data as { origem_versao?: string } | null)?.origem_versao ?? null;
+}
+
+async function paginar<T>(ler: (from: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, erro: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await ler(from);
+    if (error) throw new Error(`${erro}${error.message}`);
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+/** Sincroniza a aba BASE_ABASTECIMENTO com frota_abastecimentos (origem planilha_sharepoint): insere linhas novas, atualiza linhas corrigidas,
+ *  nunca apaga (linhas que saíram da planilha só são contadas, pois podem ter alertas). Usa o cliente administrativo; quem chama já verificou o acesso.
+ *  Automático: se o arquivo não mudou desde a última leitura com sucesso, encerra em segundos ("sem alterações na origem").
+ *  A manutenção (correção de placas e de preços) roda à parte em `manutencaoAbastecimento`; a execução manual roda as duas. */
 export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automatico" | "manual", usuario: string | null): Promise<ResultadoSync> {
   const { data: got, error: lockErr } = await db.rpc("try_automation_lock", { _name: LOCK, _minutes: 10 });
   if (lockErr) throw new Error(lockErr.message);
@@ -51,17 +73,43 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
   await db.from("abastecimento_sync_execucoes").update({ status: "erro", erro: "Interrompida antes de terminar (tempo esgotado).", concluido_em: new Date().toISOString() })
     .eq("status", "rodando").lt("iniciado_em", new Date(Date.now() - 15 * 60e3).toISOString());
   const { data: exec, error: eExec } = await db.from("abastecimento_sync_execucoes").insert({ gatilho, usuario }).select("id").single();
+  const reg = registroEtapas(db, "abastecimento_sync_execucoes", exec?.id);
   const res: ResultadoSync = { ...vazio, status: "ok" };
   const avisos: string[] = [];
   if (eExec) avisos.push(`Registro da execução não gravado: ${eExec.message}`);
   let amostra: Ignorada[] = [];
+  let versao: string | null = null;
   try {
-    // As duas abas são lidas ao mesmo tempo: cada leitura leva ~10 s e uma não depende da outra.
-    const [valores, valoresExtra] = await Promise.all([
+    await reg.etapa("versão do arquivo");
+    versao = await versaoArquivo(DRIVE, ITEM).catch(() => null);
+    if (gatilho === "automatico" && versao && versao === (await ultimaVersaoOk(db))) {
+      res.sem_alteracoes = true;
+      await reg.etapa("sem alterações na origem");
+      return res;
+    }
+    // Leituras independentes saem juntas (6 conexões no máximo por execução): duas abas do Graph + quatro tabelas.
+    await reg.etapa("leitura (planilha + base)");
+    const [valores, valoresExtra, veicRows, corrRows, ajRows, abast] = await Promise.all([
       lerAba(),
       // Aba extra: se não existir mais (ou falhar), a aba principal segue normalmente.
       lerAba(ABA_EXTRA).catch((e) => { avisos.push(`Aba ${ABA_EXTRA} não lida: ${e instanceof Error ? e.message : e}`); return [] as unknown[][]; }),
+      paginar((f) => db.from("manut_veiculos").select("id,placa,filial_id,km_atual").order("id").range(f, f + 999), "Falha ao ler veículos: "),
+      // Placas digitadas errado na planilha, corrigidas na tela "Lançamentos sem veículo".
+      (async () => {
+        const { data, error } = await db.from("frota_placa_correcoes").select("placa_origem,placa_correta").eq("rejeitada", false);
+        if (error) throw new Error(`Falha ao ler correções de placa: ${error.message}`);
+        return data ?? [];
+      })(),
+      // Correções de litros/valor/produto feitas no sistema (revisão de preços): valem enquanto a planilha mantiver o valor original.
+      paginar((f) => db.from("frota_abastecimento_ajustes")
+        .select("id,origem_id,excluido,litros_orig,valor_orig,combustivel_orig,litros_novo,valor_novo,combustivel_novo")
+        .eq("status", "aplicada").eq("origem", ORIGEM_PLANILHA).order("id").range(f, f + 999), "Falha ao ler correções de abastecimento: "),
+      // Uma única leitura de todos os lançamentos (qualquer fonte); os três mapas saem dela.
+      paginar((f) => db.from("frota_abastecimentos")
+        .select("id,origem,origem_id,data,placa,motorista,km,litros,valor_total,combustivel,posto,contrato_ref,nf_numero,local_ref,veiculo_id")
+        .order("id").range(f, f + 999), ""),
     ]);
+    await reg.etapa("conferência");
     const { linhas, ignoradas, faltando } = lerBaseAbastecimento(valores);
     if (faltando.length) throw new Error(`A aba ${ABA} não tem a(s) coluna(s): ${faltando.join(", ")}.`);
     res.linhas_lidas = Math.max(0, valores.length - 1);
@@ -71,66 +119,29 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     res.aba_extra_lidas = Math.max(0, valoresExtra.length - 1);
 
     const veiculos = new Map<string, { id: string; filial_id: string | null; km_atual: number }>();
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from("manut_veiculos").select("id,placa,filial_id,km_atual").order("id").range(from, from + 999);
-      if (error) throw new Error(`Falha ao ler veículos: ${error.message}`);
-      (data ?? []).forEach((v) => veiculos.set(placaNorm(v.placa), { id: v.id, filial_id: v.filial_id, km_atual: v.km_atual }));
-      if (!data || data.length < 1000) break;
-    }
-    // Placas digitadas errado na planilha, corrigidas na tela "Lançamentos sem veículo".
+    veicRows.forEach((v) => veiculos.set(placaNorm(v.placa), { id: v.id, filial_id: v.filial_id, km_atual: v.km_atual }));
     const correcoes = new Map<string, string | null>();
-    {
-      const { data, error } = await db.from("frota_placa_correcoes").select("placa_origem,placa_correta").eq("rejeitada", false);
-      if (error) throw new Error(`Falha ao ler correções de placa: ${error.message}`);
-      (data ?? []).forEach((c) => correcoes.set(c.placa_origem, c.placa_correta));
-    }
-    // Correções de litros/valor/produto feitas no sistema (revisão de preços): valem enquanto a planilha mantiver o valor original.
+    corrRows.forEach((c) => correcoes.set(c.placa_origem, c.placa_correta));
     const ajustes = new Map<string, { id: string; excluido: boolean; lo: number; vo: number; co: string | null; ln: number | null; vn: number | null; cn: string | null }>();
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from("frota_abastecimento_ajustes")
-        .select("id,origem_id,excluido,litros_orig,valor_orig,combustivel_orig,litros_novo,valor_novo,combustivel_novo")
-        .eq("status", "aplicada").eq("origem", ORIGEM_PLANILHA).order("id").range(from, from + 999);
-      if (error) throw new Error(`Falha ao ler correções de abastecimento: ${error.message}`);
-      (data ?? []).forEach((a) => a.origem_id && ajustes.set(a.origem_id, {
-        id: a.id, excluido: a.excluido, lo: Number(a.litros_orig), vo: Number(a.valor_orig), co: a.combustivel_orig,
-        ln: a.litros_novo == null ? null : Number(a.litros_novo), vn: a.valor_novo == null ? null : Number(a.valor_novo), cn: a.combustivel_novo,
-      }));
-      if (!data || data.length < 1000) break;
-    }
+    ajRows.forEach((a) => a.origem_id && ajustes.set(a.origem_id, {
+      id: a.id, excluido: a.excluido, lo: Number(a.litros_orig), vo: Number(a.valor_orig), co: a.combustivel_orig,
+      ln: a.litros_novo == null ? null : Number(a.litros_novo), vn: a.valor_novo == null ? null : Number(a.valor_novo), cn: a.combustivel_novo,
+    }));
     const superadas: string[] = [];
     const existentes = new Map<string, Record<string, unknown>>();
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from("frota_abastecimentos")
-        .select("id,origem_id,data,placa,motorista,km,litros,valor_total,combustivel,posto,contrato_ref,nf_numero,local_ref,veiculo_id")
-        .eq("origem", ORIGEM_PLANILHA).order("id").range(from, from + 999);
-      if (error) throw new Error(error.message);
-      (data ?? []).forEach((r) => r.origem_id && existentes.set(r.origem_id, r));
-      if (!data || data.length < 1000) break;
-    }
-
     // Lançamentos que vieram da fatura do posto: quando a mesma linha chega pela planilha, o registro é reaproveitado (não duplica).
     const daFatura = new Map<string, string>();
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from("frota_abastecimentos").select("id,placa,data,litros,combustivel")
-        .eq("origem", ORIGEM_FATURA).order("id").range(from, from + 999);
-      if (error) throw new Error(error.message);
-      (data ?? []).forEach((r) => daFatura.set(chaveMesmoAbastecimento(r.placa, r.data, Number(r.litros), r.combustivel), r.id));
-      if (!data || data.length < 1000) break;
-    }
     // Todos os lançamentos (qualquer fonte) pela identidade única: nunca grava o mesmo abastecimento duas vezes.
     const porIdentidade = new Map<string, string>();
     const outrasFontes = new Set<string>(); // chaveSemKm de tudo que não veio da aba extra
     const daAbaExtra = new Map<string, { id: string; chave: string }>(); // chaveSemKm → id dos lançamentos que vieram da aba extra
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await db.from("frota_abastecimentos").select("id,placa,data,km,litros,valor_total,origem,origem_id").order("id").range(from, from + 999);
-      if (error) throw new Error(error.message);
-      (data ?? []).forEach((r) => {
-        porIdentidade.set(chaveUnica(r.placa, r.data, r.km, Number(r.litros), Number(r.valor_total)), r.id);
-        const sk = chaveSemKm(r.placa, r.data, Number(r.litros), Number(r.valor_total));
-        if (r.origem === ORIGEM_PLANILHA && r.origem_id?.startsWith(PREFIXO_ABA_EXTRA)) daAbaExtra.set(sk, { id: r.id, chave: r.origem_id });
-        else outrasFontes.add(sk);
-      });
-      if (!data || data.length < 1000) break;
+    for (const r of abast) {
+      if (r.origem === ORIGEM_PLANILHA && r.origem_id) existentes.set(r.origem_id, r);
+      if (r.origem === ORIGEM_FATURA) daFatura.set(chaveMesmoAbastecimento(r.placa, r.data, Number(r.litros), r.combustivel), r.id);
+      porIdentidade.set(chaveUnica(r.placa, r.data, r.km, Number(r.litros), Number(r.valor_total)), r.id);
+      const sk = chaveSemKm(r.placa, r.data, Number(r.litros), Number(r.valor_total));
+      if (r.origem === ORIGEM_PLANILHA && r.origem_id?.startsWith(PREFIXO_ABA_EXTRA)) daAbaExtra.set(sk, { id: r.id, chave: r.origem_id });
+      else outrasFontes.add(sk);
     }
     const duplicadas: Ignorada[] = [];
     const mesclar: { id: string; row: Database["public"]["Tables"]["frota_abastecimentos"]["Update"] }[] = [];
@@ -191,6 +202,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       gravar.push(row);
     }
     amostra = [...duplicadas, ...amostra].slice(0, 50);
+    await reg.etapa("gravação");
     res.fora_da_planilha = [...existentes.keys()].filter((k) => !chaves.has(k)).length;
     for (const m of mesclar) {
       const { error } = await db.from("frota_abastecimentos").update(m.row).eq("id", m.id).eq("origem", ORIGEM_FATURA);
@@ -215,35 +227,50 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       if (error) falhasKm++;
     }
     if (falhasKm) throw new Error(`Abastecimentos gravados, mas o hodômetro de ${falhasKm} veículo(s) não foi atualizado.`);
-    // Aprendizado: placas novas digitadas errado são corrigidas sozinhas quando o histórico do veículo comprova.
-    try {
-      const { autoCorrigirPlacas } = await import("./placa-autocorrecao.server");
-      const ac = await autoCorrigirPlacas(db, usuario);
-      res.placas_corrigidas = ac.corrigidas.length;
-      res.sem_veiculo = Math.max(0, res.sem_veiculo - ac.corrigidas.reduce((s, c) => s + c.lancamentos, 0));
-    } catch (e) {
-      avisos.push(`Correção automática de placas falhou: ${e instanceof Error ? e.message : e}`);
-    }
-    // Aprendizado: baldes de Arla lançados como 1 litro e nomes de produto errados são corrigidos sozinhos (nunca o valor em R$).
-    try {
-      const { autoAjustarPrecos } = await import("./abastecimento-precos.server");
-      const ap = await autoAjustarPrecos(db, usuario);
-      res.precos_corrigidos = ap.corrigidos;
-    } catch (e) {
-      avisos.push(`Revisão automática de preços falhou: ${e instanceof Error ? e.message : e}`);
-    }
   } catch (e) {
     res.status = "erro";
     res.erro = e instanceof Error ? e.message : String(e);
     console.error("sincronizarPlanilhaAbastecimento", e);
   } finally {
     if (res.status === "ok" && avisos.length) { res.status = "parcial"; res.erro = avisos.join(" · "); }
-    const { status, erro, placas_corrigidas: _pc, precos_corrigidos: _pr, ...cont } = res;
+    const { status, erro, placas_corrigidas: _pc, precos_corrigidos: _pr, sem_alteracoes: _sa, ...cont } = res;
     if (exec) {
-      const { error: eFim } = await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString() }).eq("id", exec.id);
+      const etapas = reg.fim();
+      const { error: eFim } = await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString(),
+        etapas: etapas as never, etapa: res.sem_alteracoes ? "sem alterações na origem" : status === "erro" ? `erro em: ${etapas[etapas.length - 1]?.etapa ?? "início"}` : "concluída",
+        origem_versao: status === "erro" ? null : versao }).eq("id", exec.id);
       if (eFim) console.error("abastecimento_sync_execucoes", eFim.message);
     }
     await finalizarRobo(db, LOCK, status as "ok" | "parcial" | "erro", erro ?? null, res);
+  }
+  return res;
+}
+
+const LOCK_MANUT = "abastecimento_manutencao";
+export type ResultadoManutencao = { status: "ok" | "parcial" | "erro" | "ignorado"; placas_corrigidas: number; lancamentos_vinculados: number; precos_corrigidos: number; erro?: string };
+
+/** Rotina leve, separada da leitura da planilha (não disputa o mesmo tempo): aprende placas digitadas errado e corrige baldes de Arla/produto
+ *  (nunca o valor em R$). Roda de hora em hora mesmo quando a planilha não mudou. */
+export async function manutencaoAbastecimento(db: Db, usuario: string | null): Promise<ResultadoManutencao> {
+  const { data: got, error } = await db.rpc("try_automation_lock", { _name: LOCK_MANUT, _minutes: 10 });
+  if (error) throw new Error(error.message);
+  const res: ResultadoManutencao = { status: "ok", placas_corrigidas: 0, lancamentos_vinculados: 0, precos_corrigidos: 0 };
+  if (!got) return { ...res, status: "ignorado", erro: "Já existe uma manutenção em andamento." };
+  const falhas: string[] = [];
+  try {
+    try {
+      const { autoCorrigirPlacas } = await import("./placa-autocorrecao.server");
+      const ac = await autoCorrigirPlacas(db, usuario);
+      res.placas_corrigidas = ac.corrigidas.length;
+      res.lancamentos_vinculados = ac.corrigidas.reduce((s, c) => s + c.lancamentos, 0);
+    } catch (e) { falhas.push(`Correção automática de placas falhou: ${e instanceof Error ? e.message : e}`); }
+    try {
+      const { autoAjustarPrecos } = await import("./abastecimento-precos.server");
+      res.precos_corrigidos = (await autoAjustarPrecos(db, usuario)).corrigidos;
+    } catch (e) { falhas.push(`Revisão automática de preços falhou: ${e instanceof Error ? e.message : e}`); }
+    if (falhas.length) { res.status = falhas.length === 2 ? "erro" : "parcial"; res.erro = falhas.join(" · "); }
+  } finally {
+    await finalizarRobo(db, LOCK_MANUT, res.status, res.erro ?? null, res);
   }
   return res;
 }

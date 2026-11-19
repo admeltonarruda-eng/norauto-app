@@ -12,6 +12,11 @@ export const sincronizarPlanilhaAgora = createServerFn({ method: "POST" })
     ]);
     if (!pode && !sgg) throw new Error("Sem permissão para sincronizar a planilha de abastecimento.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { sincronizarPlanilhaAbastecimento } = await import("./abastecimento-sharepoint.server");
-    return sincronizarPlanilhaAbastecimento(supabaseAdmin, "manual", context.userId);
+    const { sincronizarPlanilhaAbastecimento, manutencaoAbastecimento } = await import("./abastecimento-sharepoint.server");
+    const r = await sincronizarPlanilhaAbastecimento(supabaseAdmin, "manual", context.userId);
+    if (r.status === "erro" || r.status === "ignorado") return r;
+    // Manual: a requisição fica aberta, então a manutenção (placas e preços) roda logo em seguida.
+    const m = await manutencaoAbastecimento(supabaseAdmin, context.userId).catch((e) => ({ status: "erro" as const, placas_corrigidas: 0, lancamentos_vinculados: 0, precos_corrigidos: 0, erro: e instanceof Error ? e.message : String(e) }));
+    return { ...r, placas_corrigidas: m.placas_corrigidas, precos_corrigidos: m.precos_corrigidos, sem_veiculo: Math.max(0, r.sem_veiculo - m.lancamentos_vinculados),
+      ...(m.erro && m.status !== "ignorado" ? { status: "parcial" as const, erro: [r.erro, m.erro].filter(Boolean).join(" · ") } : {}) };
   });

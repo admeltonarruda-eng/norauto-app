@@ -161,6 +161,8 @@ export type Database = {
           atualizados: number
           concluido_em: string | null
           erro: string | null
+          etapa: string | null
+          etapas: Json
           fonte: string
           fora_da_planilha: number
           gatilho: string
@@ -169,6 +171,7 @@ export type Database = {
           iniciado_em: string
           inseridos: number
           linhas_lidas: number
+          origem_versao: string | null
           sem_mudanca: number
           sem_veiculo: number
           status: string
@@ -181,6 +184,8 @@ export type Database = {
           atualizados?: number
           concluido_em?: string | null
           erro?: string | null
+          etapa?: string | null
+          etapas?: Json
           fonte?: string
           fora_da_planilha?: number
           gatilho: string
@@ -189,6 +194,7 @@ export type Database = {
           iniciado_em?: string
           inseridos?: number
           linhas_lidas?: number
+          origem_versao?: string | null
           sem_mudanca?: number
           sem_veiculo?: number
           status?: string
@@ -201,6 +207,8 @@ export type Database = {
           atualizados?: number
           concluido_em?: string | null
           erro?: string | null
+          etapa?: string | null
+          etapas?: Json
           fonte?: string
           fora_da_planilha?: number
           gatilho?: string
@@ -209,6 +217,7 @@ export type Database = {
           iniciado_em?: string
           inseridos?: number
           linhas_lidas?: number
+          origem_versao?: string | null
           sem_mudanca?: number
           sem_veiculo?: number
           status?: string
@@ -4670,12 +4679,15 @@ export type Database = {
           datas_corrigidas: number
           empresa: string
           erro: string | null
+          etapa: string | null
+          etapas: Json
           gatilho: string
           id: string
           iniciado_em: string
           inseridos: number
           lancamentos: number
           linhas_lidas: number
+          origem_versao: string | null
           removidos: number
           saldo_final_planilha: number | null
           sem_mudanca: number
@@ -4690,12 +4702,15 @@ export type Database = {
           datas_corrigidas?: number
           empresa: string
           erro?: string | null
+          etapa?: string | null
+          etapas?: Json
           gatilho: string
           id?: string
           iniciado_em?: string
           inseridos?: number
           lancamentos?: number
           linhas_lidas?: number
+          origem_versao?: string | null
           removidos?: number
           saldo_final_planilha?: number | null
           sem_mudanca?: number
@@ -4710,12 +4725,15 @@ export type Database = {
           datas_corrigidas?: number
           empresa?: string
           erro?: string | null
+          etapa?: string | null
+          etapas?: Json
           gatilho?: string
           id?: string
           iniciado_em?: string
           inseridos?: number
           lancamentos?: number
           linhas_lidas?: number
+          origem_versao?: string | null
           removidos?: number
           saldo_final_planilha?: number | null
           sem_mudanca?: number
