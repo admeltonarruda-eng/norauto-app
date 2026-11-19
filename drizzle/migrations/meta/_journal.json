@@ -617,6 +617,13 @@
       "when": 1795116171401,
       "tag": "0087_epi_itens_liberacao_foto",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795116945868,
+      "tag": "0088_fix_folha_auditar",
+      "breakpoints": true
     }
   ]
 }
