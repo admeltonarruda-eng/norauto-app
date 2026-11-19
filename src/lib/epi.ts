@@ -7,6 +7,8 @@ import { URL_PUBLICA } from "./url-publica";
 export type Categoria = "epi" | "uniforme";
 export type TamanhoTipo = "camisa" | "calca" | "calcado" | "luva" | "unico";
 export type Motivo = "primeira" | "troca_prazo" | "desgaste" | "dano" | "perda" | "tamanho" | "outro";
+/** sistema = lançada aqui (baixa estoque, assina por link); ficha_papel = transcrita de ficha antiga anexada (já assinada no papel). */
+export type OrigemEntrega = "sistema" | "ficha_papel";
 
 export const CATEGORIA_LABEL: Record<Categoria, string> = { epi: "EPI", uniforme: "Uniforme" };
 export const TAMANHO_TIPO_LABEL: Record<TamanhoTipo, string> = {
@@ -39,7 +41,7 @@ export type ItemEpi = {
 export type EntregaEpi = {
   id: string; colaborador_id: string; item_id: string; filial_id: string | null; categoria: Categoria; item_nome: string;
   ca_numero: string | null; quantidade: number; tamanho: string; entregue_em: string; motivo: Motivo;
-  troca_prevista: string | null; devolvido_em: string | null; created_at: string;
+  troca_prevista: string | null; devolvido_em: string | null; created_at: string; origem?: OrigemEntrega;
 };
 export type AssinaturaEpi = {
   id: string; colaborador_id: string; entregas: string[]; expira_em: string; criado_em: string;
@@ -100,17 +102,24 @@ export function emUso<T extends Pick<EntregaEpi, "colaborador_id" | "item_id" | 
   return [...ultima.values()].filter((e) => !e.devolvido_em);
 }
 
-export type SituacaoAssinaturaEpi = "assinada" | "aguardando" | "pendente";
+export type SituacaoAssinaturaEpi = "assinada" | "papel" | "aguardando" | "pendente";
 export const SITUACAO_ASSINATURA_LABEL: Record<SituacaoAssinaturaEpi, string> = {
-  assinada: "Assinada", aguardando: "Link enviado", pendente: "Sem assinatura",
+  assinada: "Assinada", papel: "Assinada no papel", aguardando: "Link enviado", pendente: "Sem assinatura",
 };
-/** Assinada = coberta por ficha assinada; aguardando = link válido ainda não assinado; pendente = sem link. */
-export function situacaoAssinaturaEntrega(entregaId: string, assinaturas: AssinaturaEpi[], agora: Date = new Date()): SituacaoAssinaturaEpi {
-  const minhas = assinaturas.filter((a) => !a.revogado_em && a.entregas.includes(entregaId));
+/**
+ * Assinada = coberta por ficha assinada; papel = veio de ficha antiga anexada (assinada no papel);
+ * aguardando = link válido ainda não assinado; pendente = sem link.
+ */
+export function situacaoAssinaturaEntrega(entrega: string | { id: string; origem?: OrigemEntrega | string | null }, assinaturas: AssinaturaEpi[], agora: Date = new Date()): SituacaoAssinaturaEpi {
+  const id = typeof entrega === "string" ? entrega : entrega.id;
+  if (typeof entrega !== "string" && entrega.origem === "ficha_papel") return "papel";
+  const minhas = assinaturas.filter((a) => !a.revogado_em && a.entregas.includes(id));
   if (minhas.some((a) => a.assinado_em)) return "assinada";
   if (minhas.some((a) => new Date(a.expira_em).getTime() > agora.getTime())) return "aguardando";
   return "pendente";
 }
+/** Já tem assinatura do colaborador (digital ou na ficha em papel). */
+export const estaAssinada = (s: SituacaoAssinaturaEpi) => s === "assinada" || s === "papel";
 export function assinaturaDaEntrega(entregaId: string, assinaturas: AssinaturaEpi[]) {
   return assinaturas.find((a) => !a.revogado_em && a.assinado_em && a.entregas.includes(entregaId)) ?? null;
 }

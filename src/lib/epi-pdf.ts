@@ -13,8 +13,11 @@ export type FichaPdf = {
   categoria: Categoria | "todos";
   colaborador: { nome: string; cpf: string | null; matricula: string | null; funcao: string | null; admissao: string | null; empresa: string | null; contract_id: string | null; tomador: string | null };
   filial: string | null;
-  entregas: { id: string; categoria: Categoria; entregue_em: string; item_nome: string; ca_numero: string | null; quantidade: number; tamanho: string; motivo: string; troca_prevista: string | null; devolvido_em: string | null; devolucao_motivo: string | null }[];
+  entregas: { id: string; categoria: Categoria; entregue_em: string; item_nome: string; ca_numero: string | null; quantidade: number; tamanho: string; motivo: string; troca_prevista: string | null; devolvido_em: string | null; devolucao_motivo: string | null; origem?: string | null; ficha_importada_id?: string | null }[];
   assinaturas: { id: string; entregas: string[]; assinado_nome: string | null; assinado_em: string | null; conteudo_hash: string | null; assinatura_png: string | null }[];
+  /** Fichas antigas (papel) já transcritas: listadas na ficha nova e, quando houver o arquivo, anexadas no fim como original. */
+  fichasAnteriores?: { id: string; arquivo_nome: string; data_ficha: string | null; itens_importados: number; created_at: string }[];
+  anexos?: { ficha_id: string; nome: string; tipo: "pdf" | "jpg" | "png"; bytes: Uint8Array }[];
 };
 
 const titulo = (c: FichaPdf["categoria"]) =>
@@ -65,6 +68,10 @@ export async function gerarFichaPdf(f: FichaPdf): Promise<Blob> {
   const idx = new Map<string, number>();
   assinadas.forEach((a, i) => { for (const e of a.entregas) if (!idx.has(e)) idx.set(e, i + 1); });
   const entregas = [...f.entregas].filter((e) => f.categoria === "todos" || e.categoria === f.categoria).sort((a, b) => a.entregue_em.localeCompare(b.entregue_em));
+  // Entregas vindas de ficha antiga: assinadas no papel; a coluna aponta o nº da ficha anterior anexada.
+  const anteriores = [...(f.fichasAnteriores ?? [])].sort((a, b) => (a.data_ficha ?? a.created_at).localeCompare(b.data_ficha ?? b.created_at));
+  const nPapel = new Map(anteriores.map((a, i) => [a.id, i + 1]));
+  const papel = (e: FichaPdf["entregas"][number]) => e.origem === "ficha_papel";
   autoTable(doc, {
     startY: y, margin: { left: M, right: M, top: TOP }, theme: "grid",
     headStyles: { fillColor: NAVY, textColor: 255, fontSize: 7.5, halign: "center" },
@@ -76,7 +83,8 @@ export async function gerarFichaPdf(f: FichaPdf): Promise<Blob> {
       return [fd(e.entregue_em), e.item_nome, e.categoria === "epi" ? (e.ca_numero ?? "sem CA") : "—", String(e.quantidade), e.tamanho || "—",
         MOTIVO_LABEL[e.motivo as Motivo] ?? e.motivo, fd(e.troca_prevista),
         e.devolvido_em ? `${fd(e.devolvido_em)}${e.devolucao_motivo ? `\n${e.devolucao_motivo}` : ""}` : "—",
-        n ? `Digital nº ${n}\n${fd(assinadas[n - 1].assinado_em)}` : "PENDENTE"];
+        papel(e) ? `Ficha em papel${e.ficha_importada_id && nPapel.get(e.ficha_importada_id) ? ` nº ${nPapel.get(e.ficha_importada_id)}` : ""}`
+          : n ? `Digital nº ${n}\n${fd(assinadas[n - 1].assinado_em)}` : "PENDENTE"];
     }) : [[{ content: "Nenhuma entrega registrada.", colSpan: 9, styles: { halign: "center", textColor: 120 } }]],
     didParseCell: (d) => { if (d.section === "body" && d.column.index === 8 && d.cell.raw === "PENDENTE") { d.cell.styles.textColor = [200, 30, 30]; d.cell.styles.fontStyle = "bold"; } },
     didDrawPage: () => cabecalho(),
@@ -111,7 +119,26 @@ export async function gerarFichaPdf(f: FichaPdf): Promise<Blob> {
     }
     if (col !== 0) y += 94;
   }
-  const pend = entregas.filter((e) => !idx.has(e.id)).length;
+  if (anteriores.length) {
+    if (y + 40 > H - 60) { doc.addPage(); cabecalho(); y = TOP; }
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...NAVY);
+    doc.text("HISTÓRICO TRANSCRITO DE FICHAS ANTERIORES (ASSINADAS NO PAPEL)", M, y); y += 4;
+    autoTable(doc, {
+      startY: y, margin: { left: M, right: M, top: TOP }, theme: "grid",
+      headStyles: { fillColor: [240, 241, 248], textColor: 30, fontSize: 7.5 }, styles: { fontSize: 7.5, cellPadding: 2.5 },
+      columnStyles: { 0: { cellWidth: 40, halign: "center" }, 2: { cellWidth: 70, halign: "center" }, 3: { cellWidth: 60, halign: "center" }, 4: { cellWidth: 80, halign: "center" } },
+      head: [["Ficha", "Arquivo original", "Data da ficha", "Entregas", "Anexada em"]],
+      body: anteriores.map((a, i) => [`nº ${i + 1}`, a.arquivo_nome, fd(a.data_ficha), String(a.itens_importados), fd(a.created_at)]),
+      didDrawPage: () => cabecalho(),
+    });
+    y = lastY() + 6;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(90);
+    const nota = doc.splitTextToSize(f.anexos?.length
+      ? "As fichas originais seguem anexadas ao final deste documento, na mesma ordem, como evidência das assinaturas no papel."
+      : "As fichas originais ficam guardadas no sistema como evidência das assinaturas no papel.", W - 2 * M);
+    doc.text(nota, M, y + 6); y += nota.length * 9 + 10;
+  }
+  const pend = entregas.filter((e) => !idx.has(e.id) && !papel(e)).length;
   if (pend) {
     if (y + 20 > H - 50) { doc.addPage(); cabecalho(); y = TOP; }
     doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(200, 30, 30);
@@ -125,5 +152,40 @@ export async function gerarFichaPdf(f: FichaPdf): Promise<Blob> {
     doc.text(`${titulo(f.categoria)} · ${f.colaborador.nome} · emitida em ${fdh(new Date().toISOString())}`, M, H - 20);
     doc.text(`Página ${p} de ${total}`, W - M, H - 20, { align: "right" });
   }
-  return doc.output("blob");
+  const anexos = [...(f.anexos ?? [])].sort((a, b) => (nPapel.get(a.ficha_id) ?? 99) - (nPapel.get(b.ficha_id) ?? 99));
+  if (!anexos.length) return doc.output("blob");
+  return anexarOriginais(doc.output("arraybuffer"), anexos, nPapel);
+}
+
+/** Junta ao final da ficha nova as fichas antigas originais (PDF página a página; foto em página A4), com a identificação no rodapé. */
+async function anexarOriginais(ficha: ArrayBuffer, anexos: NonNullable<FichaPdf["anexos"]>, nPapel: Map<string, number>): Promise<Blob> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const out = await PDFDocument.load(ficha);
+  const fonte = await out.embedFont(StandardFonts.Helvetica);
+  const rodape = (pg: import("pdf-lib").PDFPage, texto: string) => {
+    const t = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "");
+    pg.drawRectangle({ x: 0, y: 0, width: pg.getWidth(), height: 18, color: rgb(1, 1, 1) });
+    pg.drawText(t, { x: 20, y: 6, size: 7, font: fonte, color: rgb(0.35, 0.35, 0.35) });
+  };
+  for (const a of anexos) {
+    const rot = `Anexo - ficha anterior n ${nPapel.get(a.ficha_id) ?? "?"} (original): ${a.nome}`;
+    try {
+      if (a.tipo === "pdf") {
+        const src = await PDFDocument.load(a.bytes, { ignoreEncryption: true });
+        const pags = await out.copyPages(src, src.getPageIndices());
+        pags.forEach((p, i) => { out.addPage(p); rodape(p, `${rot} - pag. ${i + 1}/${pags.length}`); });
+      } else {
+        const img = a.tipo === "png" ? await out.embedPng(a.bytes) : await out.embedJpg(a.bytes);
+        const pg = out.addPage([595.28, 841.89]);
+        const esc = Math.min((595.28 - 40) / img.width, (841.89 - 60) / img.height);
+        pg.drawImage(img, { x: (595.28 - img.width * esc) / 2, y: 30 + (841.89 - 60 - img.height * esc) / 2, width: img.width * esc, height: img.height * esc });
+        rodape(pg, rot);
+      }
+    } catch {
+      const pg = out.addPage([595.28, 841.89]);
+      pg.drawText(`${rot}: arquivo original nao pode ser incorporado; consulte-o no sistema.`.normalize("NFD").replace(/[^\x20-\x7e]/g, ""), { x: 30, y: 800, size: 9, font: fonte });
+    }
+  }
+  const bytes = await out.save();
+  return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }

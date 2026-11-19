@@ -148,3 +148,7 @@
 - [x] Corrigir o robô horário da planilha de abastecimento: as duas abas são lidas juntas e cada chamada ao SharePoint tem prazo de 25 s com uma nova tentativa — uma leitura pendurada não prende mais a execução
 - [x] Ler o fluxo de caixa com o mesmo prazo e nova tentativa (a leitura automática das 22:20 ficou presa sem dizer o motivo)
 - [ ] Conferir a próxima execução automática de cada robô no ar: abastecimento às 23:00 e fluxo de caixa às 23:20
+
+## EPI — fichas antigas
+- [ ] EPI: anexar ficha antiga (PDF/foto), ler, salvar histórico e gerar a ficha nova no padrão atual com a antiga anexada
+- [ ] EPI: testar a leitura com uma ficha antiga real (aguardando a usuária reenviar o PDF numa mensagem)

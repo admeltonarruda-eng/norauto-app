@@ -2104,12 +2104,14 @@ export type Database = {
           devolucao_motivo: string | null
           devolvido_em: string | null
           entregue_em: string
+          ficha_importada_id: string | null
           filial_id: string | null
           id: string
           item_id: string
           item_nome: string
           motivo: string
           observacoes: string | null
+          origem: string
           quantidade: number
           tamanho: string
           troca_prevista: string | null
@@ -2123,12 +2125,14 @@ export type Database = {
           devolucao_motivo?: string | null
           devolvido_em?: string | null
           entregue_em?: string
+          ficha_importada_id?: string | null
           filial_id?: string | null
           id?: string
           item_id: string
           item_nome?: string
           motivo?: string
           observacoes?: string | null
+          origem?: string
           quantidade?: number
           tamanho?: string
           troca_prevista?: string | null
@@ -2142,12 +2146,14 @@ export type Database = {
           devolucao_motivo?: string | null
           devolvido_em?: string | null
           entregue_em?: string
+          ficha_importada_id?: string | null
           filial_id?: string | null
           id?: string
           item_id?: string
           item_nome?: string
           motivo?: string
           observacoes?: string | null
+          origem?: string
           quantidade?: number
           tamanho?: string
           troca_prevista?: string | null
@@ -2158,6 +2164,13 @@ export type Database = {
             columns: ["colaborador_id"]
             isOneToOne: false
             referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "epi_entregas_ficha_importada_id_fkey"
+            columns: ["ficha_importada_id"]
+            isOneToOne: false
+            referencedRelation: "epi_fichas_importadas"
             referencedColumns: ["id"]
           },
           {
@@ -2229,6 +2242,65 @@ export type Database = {
             columns: ["item_id"]
             isOneToOne: false
             referencedRelation: "epi_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      epi_fichas_importadas: {
+        Row: {
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_sha256: string
+          colaborador_id: string
+          cpf_documento: string | null
+          created_at: string
+          criado_por: string | null
+          data_ficha: string | null
+          empresa_documento: string | null
+          id: string
+          itens_importados: number
+          leitura: Json
+          nome_documento: string | null
+          observacoes: string | null
+        }
+        Insert: {
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_sha256: string
+          colaborador_id: string
+          cpf_documento?: string | null
+          created_at?: string
+          criado_por?: string | null
+          data_ficha?: string | null
+          empresa_documento?: string | null
+          id?: string
+          itens_importados?: number
+          leitura?: Json
+          nome_documento?: string | null
+          observacoes?: string | null
+        }
+        Update: {
+          arquivo_nome?: string
+          arquivo_path?: string
+          arquivo_sha256?: string
+          colaborador_id?: string
+          cpf_documento?: string | null
+          created_at?: string
+          criado_por?: string | null
+          data_ficha?: string | null
+          empresa_documento?: string | null
+          id?: string
+          itens_importados?: number
+          leitura?: Json
+          nome_documento?: string | null
+          observacoes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_fichas_importadas_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
             referencedColumns: ["id"]
           },
         ]

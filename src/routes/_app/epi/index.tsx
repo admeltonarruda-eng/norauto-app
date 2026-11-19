@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/components/sgg/shared";
-import { CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
+import { CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, estaAssinada, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
 import { LinkFicha, TROCA_CLS } from "@/components/epi/FichaColaborador";
 import { useAssinaturasEpi, useColabsEpi, useEntregasEpi, useItensEpi, useMovimentosEpi } from "@/components/epi/dados";
 import { useFiliaisVisiveis } from "@/components/sgg/shared";
@@ -53,7 +53,7 @@ function Painel() {
     const uso = emUso(ents).filter((e) => ativoIds.has(e.colaborador_id));
     const trocas = uso.map((e) => ({ e, s: situacaoTroca(e.troca_prevista, hoje) })).filter((x) => x.s === "vencida" || x.s === "proxima")
       .sort((a, b) => (a.e.troca_prevista ?? "").localeCompare(b.e.troca_prevista ?? ""));
-    const semAss = ents.filter((e) => ativoIds.has(e.colaborador_id) && situacaoAssinaturaEntrega(e.id, assinaturas.data ?? []) !== "assinada");
+    const semAss = ents.filter((e) => ativoIds.has(e.colaborador_id) && !estaAssinada(situacaoAssinaturaEntrega(e, assinaturas.data ?? [])));
     const colabsSemAss = new Set(semAss.map((e) => e.colaborador_id));
     const comEpi = new Set(uso.filter((e) => e.categoria === "epi").map((e) => e.colaborador_id));
     const cas = (itens.data ?? []).filter((i) => i.ativo).map((i) => ({ i, s: situacaoCa(i, hoje) })).filter((x) => x.s !== "ok" && x.s !== "nao_se_aplica");

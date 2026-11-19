@@ -470,6 +470,13 @@
       "when": 1795018281599,
       "tag": "0066_sgg_auditoria_regular_e_nota_por_secao",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795048788930,
+      "tag": "0067_epi_fichas_importadas",
+      "breakpoints": true
     }
   ]
 }
