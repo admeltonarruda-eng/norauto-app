@@ -18,7 +18,7 @@ import { hojeIso } from "@/lib/billing-status";
 
 const STATUS: Record<string, string> = { aberta: "Aberta", em_andamento: "Em andamento", concluida: "Concluída" };
 const nomeSeguro = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").slice(-100);
-const MAX = 20 * 1024 * 1024;
+const MAX = 100 * 1024 * 1024;
 
 export function useTratativa(acaoId: string) {
   return useQuery({
@@ -74,7 +74,7 @@ export function TratativaAcao({ acaoId, onClose }: { acaoId: string; onClose: ()
     setEnviando(true);
     let ok = 0;
     for (const f of Array.from(files)) {
-      if (f.size > MAX) { toast.error(`${f.name}: acima de 20 MB.`); continue; }
+      if (f.size > MAX) { toast.error(`${f.name}: acima de 100 MB.`); continue; }
       const path = `acoes/${a.id}/${crypto.randomUUID().slice(0, 8)}-${nomeSeguro(f.name)}`;
       const up = await supabase.storage.from("sgg-documentos").upload(path, f, { contentType: f.type || undefined });
       if (up.error) { toast.error(`${f.name}: ${up.error.message}`); continue; }
