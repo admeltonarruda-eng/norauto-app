@@ -157,7 +157,7 @@ export function TratativaAcao({ acaoId, onClose }: { acaoId: string; onClose: ()
                   <Button size="sm" variant="outline" disabled={enviando} onClick={() => ref.current?.click()}>
                     {enviando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Paperclip className="mr-1 h-4 w-4" />}Anexar foto ou arquivo
                   </Button>
-                  <BuscarEvidenciaSistema acaoId={a.id} cliente={a.contracts?.contratada ?? null} onAnexado={recarregar} />
+                  <BuscarEvidenciaSistema acaoId={a.id} cliente={a.contracts?.contratada ?? null} destaque={/\b(epi|epis|ficha|uniforme)/i.test(a.descricao ?? "")} onAnexado={(texto) => { recarregar(); if (texto && !textoTratativa.trim()) { setTratativa(texto); void supabase.from("sgg_acoes").update({ tratativa: texto }).eq("id", a.id); } }} />
                   <input ref={ref} type="file" multiple className="hidden" aria-label="Evidências" accept="image/*,application/pdf,.xlsx,.xls,.docx,.doc" onChange={(e) => { const f = e.target.files; if (f?.length) void enviar(f); e.target.value = ""; }} />
                 </>)}
               </div>

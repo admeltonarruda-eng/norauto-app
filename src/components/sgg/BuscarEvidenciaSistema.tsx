@@ -17,17 +17,18 @@ import { tomadorDe, SEM_TOMADOR } from "@/lib/epi";
  * Busca no próprio sistema a evidência de uma ação: fichas de EPI e uniformes do cliente,
  * com o relatório de gestão e os indicadores de performance de EPI do contrato no início do arquivo.
  */
-export function BuscarEvidenciaSistema({ acaoId, cliente, onAnexado }: { acaoId: string; cliente: string | null; onAnexado: () => void }) {
+type OnAnexado = (tratativaSugerida?: string) => void;
+export function BuscarEvidenciaSistema({ acaoId, cliente, destaque, onAnexado }: { acaoId: string; cliente: string | null; destaque?: boolean; onAnexado: OnAnexado }) {
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setAberto(true)}><Database className="mr-1 h-4 w-4" />Buscar no sistema</Button>
+      <Button size="sm" variant={destaque ? "default" : "outline"} onClick={() => setAberto(true)}><Database className="mr-1 h-4 w-4" />{destaque ? "Trazer fichas de EPI do cliente" : "Buscar no sistema"}</Button>
       {aberto && <Dialogo acaoId={acaoId} cliente={cliente} onClose={() => setAberto(false)} onAnexado={onAnexado} />}
     </>
   );
 }
 
-function Dialogo({ acaoId, cliente, onClose, onAnexado }: { acaoId: string; cliente: string | null; onClose: () => void; onAnexado: () => void }) {
+function Dialogo({ acaoId, cliente, onClose, onAnexado }: { acaoId: string; cliente: string | null; onClose: () => void; onAnexado: OnAnexado }) {
   const colabs = useColabsEpi();
   const entregas = useEntregasEpi();
   const assinaturas = useAssinaturasEpi();
@@ -49,7 +50,7 @@ function Dialogo({ acaoId, cliente, onClose, onAnexado }: { acaoId: string; clie
   const [progresso, setProgresso] = useState<string | null>(null);
   const carregando = colabs.isLoading || entregas.isLoading || assinaturas.isLoading || itens.isLoading;
 
-  async function gerar() {
+  async function gerar(modo: "anexar" | "baixar") {
     if (!tomador) return toast.error("Escolha o cliente.");
     const alvo = (colabs.data ?? []).filter((c) => c.ativo && tomadorDe(c) === tomador);
     setProgresso("relatório");
@@ -63,9 +64,13 @@ function Dialogo({ acaoId, cliente, onClose, onAnexado }: { acaoId: string; clie
         const r = await montarPacoteTomador({ colabs: alvo, filialNome, relatorio, progresso: (f, t) => setProgresso(`fichas ${f}/${t}`) });
         bytes = r.bytes; falhas = r.falhas;
       }
-      setProgresso("anexando");
       const blob = bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart], { type: "application/pdf" });
       const nome = `${comFichas ? "Gestao e fichas EPI" : "Gestao e indicadores EPI"} - ${tomador} - ${hojeIso()}.pdf`;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a"); link.href = url; link.download = nome; document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      if (modo === "baixar") { toast.success(`Arquivo baixado.${falhas.length ? ` Sem ficha: ${falhas.join(", ")}.` : ""}`); return; }
+      setProgresso("anexando");
       const path = `acoes/${acaoId}/${crypto.randomUUID().slice(0, 8)}-${nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_")}`;
       const up = await supabase.storage.from("sgg-documentos").upload(path, blob, { contentType: "application/pdf" });
       if (up.error) throw new Error(`Não foi possível guardar o arquivo (${(blob.size / 1048576).toFixed(1)} MB): ${up.error.message}`);
@@ -73,7 +78,8 @@ function Dialogo({ acaoId, cliente, onClose, onAnexado }: { acaoId: string; clie
       const { error } = await supabase.from("sgg_acao_evidencias").insert({ acao_id: acaoId, arquivo_path: path, arquivo_nome: nome, mime: "application/pdf", tamanho: blob.size, descricao: desc });
       if (error) { await supabase.storage.from("sgg-documentos").remove([path]); throw error; }
       toast.success(`Evidência anexada.${falhas.length ? ` Sem ficha: ${falhas.join(", ")}.` : ""}`);
-      onAnexado();
+      const dataBr = hojeIso().split("-").reverse().join("/");
+      onAnexado(`Fichas de EPI e uniformes de ${tomador} atualizadas no sistema (${alvo.length - falhas.length} colaborador(es) ativos), com relatório de análise, controle e KPIs de EPI do cliente, anexadas como evidência em ${dataBr}.`);
       onClose();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível gerar a evidência.");
@@ -97,12 +103,13 @@ function Dialogo({ acaoId, cliente, onClose, onAnexado }: { acaoId: string; clie
             {sugerido && !escolha && <p className="text-xs text-muted-foreground">Sugerido pelo contrato da ação.</p>}
           </div>
           <label className="flex items-center gap-2 text-sm"><Switch checked={comFichas} onCheckedChange={setComFichas} />Incluir as fichas de todos os colaboradores ativos</label>
-          <p className="text-xs text-muted-foreground">O arquivo começa com o método de controle e os KPIs (conformidade, cadastro, cobertura, assinaturas, trocas em dia e CA válido) e segue com as fichas. Ele é gerado e anexado direto, sem precisar baixar e subir de novo.</p>
+          <p className="text-xs text-muted-foreground">O arquivo começa com o método de controle e os KPIs (conformidade, cadastro, cobertura, assinaturas, trocas em dia e CA válido) e segue com as fichas. Em "Anexar e baixar" ele vira evidência deste item na hora, preenche a tratativa (se estiver vazia) e também é baixado.</p>
         </div>
         <DialogFooter>
           <Button variant="outline" disabled={!!progresso} onClick={onClose}>Cancelar</Button>
-          <Button disabled={!!progresso || carregando || !tomador} onClick={gerar}>
-            {progresso ? <><Loader2 className="mr-1 h-4 w-4 animate-spin" />{progresso}</> : "Gerar e anexar"}
+          <Button variant="outline" disabled={!!progresso || carregando || !tomador} onClick={() => gerar("baixar")}>Só baixar</Button>
+          <Button disabled={!!progresso || carregando || !tomador} onClick={() => gerar("anexar")}>
+            {progresso ? <><Loader2 className="mr-1 h-4 w-4 animate-spin" />{progresso}</> : "Anexar e baixar"}
           </Button>
         </DialogFooter>
       </DialogContent>
