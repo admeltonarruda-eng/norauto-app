@@ -102,6 +102,12 @@ const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "RH",
+    items: [
+      { to: "/folha", label: "Folha por tomador", icon: Users },
+    ],
+  },
+  {
     label: "Controle de manutenção",
     items: [
       { to: "/painel-manutencao", label: "Painel de manutenção", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
@@ -166,6 +172,7 @@ const TITLES: Record<string, string> = {
   "/escalas": "Escalas de motoristas",
   "/financeiro": "Financeiro · Fluxo de caixa",
   "/financiamento": "Financeiro · Financiamento da frota",
+  "/folha": "RH · Folha por tomador",
   "/frota": "Frota e vida útil de peças",
   "/manutencao": "Manutenção da frota",
   "/painel-manutencao": "Painel de manutenção e custos",

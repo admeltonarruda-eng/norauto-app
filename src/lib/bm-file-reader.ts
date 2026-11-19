@@ -128,3 +128,22 @@ export async function readBmFile(file: File, opts: { maxImagePages?: number } = 
   if (file.type.startsWith("image/")) return { text: null, images: [await imageFileToJpeg(file)] };
   throw new Error("Formato não suportado. Envie PDF, Excel (.xlsx), CSV ou foto do boletim.");
 }
+
+/** Páginas do PDF como linhas de células com posição x (para leitores por coluna, ex.: folha analítica e comprovantes). */
+export async function readPdfPagesCells(file: Blob, maxPages = 400): Promise<{ x: number; s: string }[][][]> {
+  const doc = await loadPdf(file as File);
+  const out: { x: number; s: string }[][][] = [];
+  for (let p = 1; p <= Math.min(doc.numPages, maxPages); p++) {
+    const tc = await (await doc.getPage(p)).getTextContent();
+    const rows = new Map<number, { x: number; s: string }[]>();
+    for (const it of tc.items as Array<{ str?: string; transform?: number[] }>) {
+      if (!it.str?.trim() || !it.transform) continue;
+      const y = Math.round(it.transform[5]);
+      const arr = rows.get(y) ?? [];
+      arr.push({ x: Math.round(it.transform[4]), s: it.str.trim() });
+      rows.set(y, arr);
+    }
+    out.push([...rows.entries()].sort((a, b) => b[0] - a[0]).map(([, a]) => a.sort((m, n) => m.x - n.x)));
+  }
+  return out;
+}

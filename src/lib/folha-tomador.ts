@@ -1,0 +1,320 @@
+/**
+ * Folha por tomador (browser-safe): leitura da folha analítica Nasajon/Persona e dos comprovantes Itaú SISPAG,
+ * conciliação folha × pagamento, validações do fechamento, totais por tomador e regras do ciclo mensal.
+ * Uma regra testada para importação, painel, extrato e bloqueio do fechamento.
+ */
+export type Celula = { x: number; s: string };
+export type Linha = Celula[];
+export type Empresa = "NRT" | "LOG";
+export type TipoLanc = "rendimento" | "desconto";
+export type Classe = "provento" | "desconto" | "encargo" | "beneficio" | "informativo";
+
+export type LancFolha = { rubrica: string; tipo: TipoLanc; valor: number; referencia: number | null };
+export type FuncFolha = {
+  matricula: string; nome: string; cargo: string | null; admissao: string | null; situacao: string | null; salarioContratual: number | null;
+  lotacaoCodigo: string; lotacaoNome: string; lancamentos: LancFolha[];
+  rendimentos: number; descontos: number; liquido: number; baseInss: number; baseInssPatronal: number; baseIrrf: number; baseFgts: number; fgts: number;
+};
+export type ResumoLotacao = { codigo: string; nome: string; funcionarios: number | null; liquido: number | null; rendimentos: number | null; descontos: number | null; fgts: number | null };
+export type FolhaLida = {
+  empresaNome: string | null; cnpj: string | null; empresa: Empresa | null; competencia: string | null;
+  funcionarios: FuncFolha[]; lotacoes: ResumoLotacao[]; geral: { funcionarios: number | null; liquido: number | null; rendimentos: number | null; descontos: number | null; fgts: number | null };
+  rubricas: { codigo: string; descricao: string; tipo: TipoLanc }[];
+  /** "lotacao" = folha por tomador (padrão); "departamento" = relatório sem tomador, cada colaborador precisa ser alocado. */
+  agrupamento: "lotacao" | "departamento" | null;
+};
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const NUM = /^-?\d{1,3}(\.\d{3})*,\d+$|^-?\d+(,\d+)?$/;
+export const ehNumero = (s: string) => NUM.test(s.trim());
+export const num = (s: string) => Number(s.trim().replace(/\./g, "").replace(",", "."));
+const r2 = (v: number) => Math.round(v * 100) / 100;
+const dataBr = (s: string) => { const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
+const sem = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+
+/** Empresa do grupo pelo CNPJ raiz (30.181.350 = LOG) ou pelo nome. */
+export function empresaDe(cnpj: string | null, nome: string | null): Empresa | null {
+  const raiz = (cnpj ?? "").replace(/\D/g, "").slice(0, 8);
+  if (raiz === "30181350") return "LOG";
+  const n = sem(nome ?? "");
+  if (n.includes("LOGISTICA")) return "LOG";
+  if (n.includes("RENT A CAR")) return "NRT";
+  return null;
+}
+
+/** Lê a folha analítica (linhas do PDF com posição x). Rubricas à esquerda da coluna "Descontos" são rendimentos. */
+export function lerFolhaNasajon(linhas: Linha[]): FolhaLida {
+  const out: FolhaLida = { empresaNome: null, cnpj: null, empresa: null, competencia: null, funcionarios: [], lotacoes: [], geral: { funcionarios: null, liquido: null, rendimentos: null, descontos: null, fgts: null }, rubricas: [], agrupamento: null };
+  let lot = { codigo: "", nome: "" };
+  let xDesc = 300;
+  let f: FuncFolha | null = null;
+  let modo: "fora" | "rubricas" | "totais" | "resumo" | "ignorar" = "fora";
+  let resumoDe: ResumoLotacao | "geral" | null = null;
+  let cargoPendente: string | null = null;
+  let esperaFunc = false, esperaFgts = false, esperaGeralTotais = false;
+  const rubSet = new Map<string, { codigo: string; descricao: string; tipo: TipoLanc }>();
+  const resumoLot = (codigo: string, nome: string) => {
+    let r = out.lotacoes.find((l) => l.codigo === codigo);
+    if (!r) { r = { codigo, nome, funcionarios: null, liquido: null, rendimentos: null, descontos: null, fgts: null }; out.lotacoes.push(r); }
+    return r;
+  };
+  const fechar = () => { if (f) { f.rendimentos = r2(f.rendimentos); f.descontos = r2(f.descontos); out.funcionarios.push(f); } f = null; };
+
+  for (let i = 0; i < linhas.length; i++) {
+    const l = linhas[i]; const s = l.map((c) => c.s); const t0 = s[0] ?? "";
+    if (t0 === "Nasajon Sistemas") { if (!out.empresaNome) out.empresaNome = linhas[i + 1]?.map((c) => c.s).join(" ") ?? null; continue; }
+    const cnpj = s.find((x) => x.startsWith("CNPJ"))?.match(/[\d./-]{14,}/)?.[0];
+    if (cnpj) { if (!out.cnpj) out.cnpj = cnpj; continue; }
+    const comp = t0.match(/Folha de Pagamento Analítica de (\p{L}+)\/(\d{4})/u);
+    if (comp) { const m = MESES.indexOf(comp[1].toLowerCase()); if (m >= 0) out.competencia = `${comp[2]}-${String(m + 1).padStart(2, "0")}`; continue; }
+    if (t0.startsWith("(Folha")) continue;
+    const lm = t0.match(/^(Lotação|Departamento)\s*:\s*(\w+)\s*-\s*(.+)$/)?.slice(1);
+    if (lm) { out.agrupamento = lm[0] === "Lotação" ? "lotacao" : "departamento"; lm.shift(); if (lot.codigo !== (/^\d+$/.test(lm[0]) ? lm[0].padStart(5, "0") : lm[0])) { fechar(); modo = "fora"; } lot = { codigo: /^\d+$/.test(lm[0]) ? lm[0].padStart(5, "0") : lm[0], nome: lm[1].trim() }; continue; }
+    if (t0.startsWith("Resumo de Funcionários com Desconto Parcial") || t0.startsWith("Resumo Geral de Funcionários com Desconto")) { fechar(); modo = "ignorar"; continue; }
+    if (t0 === "Resumo por Rubrica" || t0.startsWith("Resumo Geral da Folha")) {
+      fechar(); modo = "resumo"; resumoDe = t0 === "Resumo por Rubrica" ? resumoLot(lot.codigo, lot.nome) : "geral"; continue;
+    }
+    // Totais da lotação/geral: "Funcionarios | Salário Líquido ..." e linha de FGTS
+    if (s.includes("Funcionarios")) { esperaFunc = true; continue; }
+    if (esperaFunc && l.every((c) => ehNumero(c.s)) && l.length >= 2) {
+      const alvo = resumoDe === "geral" ? out.geral : resumoDe ?? resumoLot(lot.codigo, lot.nome);
+      alvo.funcionarios = num(s[0]); alvo.liquido = num(s[1]); esperaFunc = false; continue;
+    }
+    if (s.includes("Total FGTS") && s.includes("Total Base FGTS")) { esperaFgts = true; continue; }
+    if (esperaFgts && l.every((c) => ehNumero(c.s))) {
+      const alvo = resumoDe === "geral" ? out.geral : resumoDe ?? resumoLot(lot.codigo, lot.nome);
+      if (l.length >= 6) { alvo.fgts = num(s[5]); esperaFgts = false; }
+      else if (l.length === 2 && resumoDe === "geral") { alvo.fgts = num(s[1]); } // geral quebra em 3 linhas; a última é o total
+      continue;
+    }
+    // Início de funcionário: "123 - NOME" à esquerda
+    const fm = t0.match(/^(\d+)\s*-\s*(.+)$/);
+    if (fm && l[0].x < 120 && !ehNumero(t0)) {
+      fechar(); modo = "fora"; esperaFunc = false; esperaFgts = false;
+      f = { matricula: fm[1], nome: fm[2].trim(), cargo: s[1] ?? cargoPendente, admissao: null, situacao: null, salarioContratual: null, lotacaoCodigo: lot.codigo, lotacaoNome: lot.nome, lancamentos: [], rendimentos: 0, descontos: 0, liquido: 0, baseInss: 0, baseInssPatronal: 0, baseIrrf: 0, baseFgts: 0, fgts: 0 };
+      cargoPendente = null; continue;
+    }
+    if (modo === "resumo") {
+      if (l.length >= 3 && /^\d{3,5}$/.test(t0) && ehNumero(s[s.length - 1])) {
+        const tipo: TipoLanc = l[l.length - 1].x < xDesc + 120 ? "rendimento" : "desconto";
+        const r = { codigo: t0, descricao: s.slice(1, -1).join(" "), tipo };
+        rubSet.set(`${r.tipo}|${r.descricao}`, r);
+        continue;
+      }
+      if (l.length === 2 && l.every((c) => ehNumero(c.s))) {
+        const alvo = resumoDe === "geral" ? out.geral : resumoDe;
+        if (alvo && alvo.rendimentos === null) { alvo.rendimentos = num(s[0]); alvo.descontos = num(s[1]); }
+        continue;
+      }
+      if (s[0] === "Rubrica" && s.includes("Rendimentos")) { const d = l.find((c) => c.s === "Descontos"); if (d) xDesc = d.x - 120; continue; }
+      continue;
+    }
+    if (modo === "ignorar") continue;
+    if (!f) { if (l.length === 1 && !ehNumero(t0)) cargoPendente = t0; continue; }
+    if (t0 === "Sal.Contr.:") { f.salarioContratual = ehNumero(s[1] ?? "") ? num(s[1]) : null; const a = s.indexOf("Adm:"); f.admissao = a >= 0 ? dataBr(s[a + 1] ?? "") : null; continue; }
+    if (t0 === "Rendimentos" && s.includes("Descontos")) { xDesc = l.find((c) => c.s === "Descontos")!.x; continue; }
+    if (t0 === "Descrição") { modo = "rubricas"; continue; }
+    if (t0 === "Salário Líquido") { modo = "totais"; continue; }
+    if (modo === "totais") {
+      if (l.every((c) => ehNumero(c.s)) && l.length >= 6) {
+        [f.liquido, f.baseInss, f.baseInssPatronal, f.baseIrrf, f.baseFgts, f.fgts] = s.slice(0, 6).map(num);
+        modo = "fora"; const atual = f; fechar(); void atual;
+      }
+      continue;
+    }
+    if (modo === "rubricas") {
+      if (l.every((c) => ehNumero(c.s))) continue; // linha de total
+      for (const lado of ["rendimento", "desconto"] as TipoLanc[]) {
+        const cel = l.filter((c) => (lado === "rendimento" ? c.x < xDesc - 2 : c.x >= xDesc - 2));
+        const txt = cel.filter((c) => !ehNumero(c.s)).map((c) => c.s).join(" ");
+        const nums = cel.filter((c) => ehNumero(c.s)).map((c) => num(c.s));
+        if (!txt || !nums.length) continue;
+        f.lancamentos.push({ rubrica: txt, tipo: lado, valor: nums[0], referencia: nums[1] ?? null });
+        if (lado === "rendimento") f.rendimentos += nums[0]; else f.descontos += nums[0];
+      }
+      continue;
+    }
+    if (l.length === 1 && !ehNumero(t0) && l[0].x > 300) { if (!f.situacao) f.situacao = t0; else cargoPendente = t0; }
+  }
+  fechar();
+  out.empresa = empresaDe(out.cnpj, out.empresaNome);
+  out.rubricas = [...rubSet.values()];
+  return out;
+}
+
+/** Conferência da leitura: soma dos funcionários × totais impressos pelo sistema da folha. */
+export function conferirFolha(f: FolhaLida) {
+  const linhas = f.lotacoes.map((l) => {
+    const fs = f.funcionarios.filter((x) => x.lotacaoCodigo === l.codigo);
+    const liq = r2(fs.reduce((s, x) => s + x.liquido, 0));
+    return { codigo: l.codigo, nome: l.nome, funcionarios: fs.length, esperadoFuncionarios: l.funcionarios, liquido: liq, esperadoLiquido: l.liquido, ok: (l.liquido === null || Math.abs(liq - l.liquido) < 0.05) && (l.funcionarios === null || l.funcionarios === fs.length) };
+  });
+  const liq = r2(f.funcionarios.reduce((s, x) => s + x.liquido, 0));
+  const rend = r2(f.funcionarios.reduce((s, x) => s + x.rendimentos, 0));
+  const desc = r2(f.funcionarios.reduce((s, x) => s + x.descontos, 0));
+  const ok = linhas.every((l) => l.ok) && (f.geral.liquido === null || Math.abs(liq - f.geral.liquido) < 0.05) && (f.geral.rendimentos === null || Math.abs(rend - f.geral.rendimentos) < 0.05);
+  return { linhas, liquido: liq, rendimentos: rend, descontos: desc, ok };
+}
+
+export type Comprovante = { pagina: number; empresaPagadora: string | null; favorecido: string; agencia: string | null; conta: string | null; valor: number; pagoEm: string | null; ctrl: string | null; autenticacao: string | null; info: string | null };
+
+/** Lê os comprovantes Itaú SISPAG: um por página. */
+export function lerComprovantesItau(paginas: Linha[][]): Comprovante[] {
+  const out: Comprovante[] = [];
+  paginas.forEach((ls, i) => {
+    const s = ls.map((l) => l.map((c) => c.s));
+    if (!s.some((l) => l.join(" ").includes("Comprovante de Transferência"))) return;
+    let bloco: "deb" | "cred" | null = null;
+    const c: Partial<Comprovante> = { pagina: i + 1, empresaPagadora: null, agencia: null, conta: null, pagoEm: null, ctrl: null, autenticacao: null, info: null };
+    for (let k = 0; k < s.length; k++) {
+      const l = s[k]; const t = l.join(" ");
+      if (t.startsWith("Dados da conta debitada")) bloco = "deb";
+      else if (t.startsWith("Dados da conta creditada")) bloco = "cred";
+      else if (l[0] === "Nome da empresa:") c.empresaPagadora = l.slice(1).join(" ");
+      else if (l[0] === "Nome:" && bloco === "cred") c.favorecido = l.slice(1).join(" ");
+      else if (l[0] === "Agência:" && bloco === "cred") { c.agencia = l[1] ?? null; c.conta = l[l.indexOf("Conta corrente:") + 1]?.replace(/\s/g, "") ?? null; }
+      else if (l[0] === "Valor:") c.valor = num((l[1] ?? "").replace("R$", ""));
+      else if (t.startsWith("Transferência efetuada em")) {
+        const m = t.match(/em (\d{2}\/\d{2}\/\d{4}) às (\d{2}:\d{2}:\d{2})/); if (m) c.pagoEm = `${dataBr(m[1])}T${m[2]}-03:00`;
+        c.ctrl = t.match(/CTRL (\d+)/)?.[1] ?? null;
+      } else if (t.startsWith("Autenticação")) c.autenticacao = (l[1] ?? s[k + 1]?.[0] ?? "").trim() || null;
+      else if (t.startsWith("Informações fornecidas")) c.info = s[k + 1]?.join(" ") ?? null;
+    }
+    if (c.favorecido && typeof c.valor === "number" && !isNaN(c.valor)) out.push(c as Comprovante);
+  });
+  return out;
+}
+
+/** Nome comparável (sem acento, caixa, espaços). */
+export const normNomeFolha = sem;
+
+/**
+ * Casa comprovantes com funcionários da folha. O banco corta o nome em 30 letras, então compara pelo começo do nome.
+ * Ordem: nome + líquido iguais → mesmo primeiro nome e ≥2 palavras em comum + líquido → vários comprovantes do mesmo
+ * favorecido somando o líquido (pagamento dividido) → nome igual com valor diferente (divergente). Cada comprovante usado uma vez.
+ */
+export function conciliar<F extends { id: string; nome: string; liquido: number }, C extends { id: string; favorecido: string; valor: number }>(funcs: F[], comps: C[]) {
+  const pares: { funcId: string; compId: string; status: "validado" | "divergente" }[] = [];
+  const usadoC = (c: C) => pares.some((p) => p.compId === c.id);
+  const usadoF = (f: F) => pares.some((p) => p.funcId === f.id);
+  const igual = (a: number, b: number) => Math.abs(a - b) < 0.01;
+  const mesmoNome = (f: F, c: C) => { const a = sem(f.nome), b = sem(c.favorecido); const n = Math.min(a.length, b.length, 30); return n >= 8 && a.slice(0, n) === b.slice(0, n); };
+  const tokens = (s: string) => sem(s).split(" ").filter((t) => t.length > 2);
+  const parecido = (f: F, c: C) => { const a = tokens(f.nome), b = tokens(c.favorecido); return a[0] === b[0] && b.filter((t) => a.includes(t)).length >= 2; };
+  const tentar = (cond: (f: F, c: C) => boolean, status: "validado" | "divergente") => {
+    for (const c of comps) {
+      if (usadoC(c)) continue;
+      const cand = funcs.filter((f) => !usadoF(f) && cond(f, c));
+      if (cand.length === 1) pares.push({ funcId: cand[0].id, compId: c.id, status });
+    }
+  };
+  tentar((f, c) => mesmoNome(f, c) && igual(f.liquido, c.valor), "validado");
+  tentar((f, c) => parecido(f, c) && igual(f.liquido, c.valor), "validado");
+  // pagamento dividido em mais de uma transferência
+  const grupos = new Map<string, C[]>();
+  for (const c of comps) if (!usadoC(c)) grupos.set(sem(c.favorecido), [...(grupos.get(sem(c.favorecido)) ?? []), c]);
+  for (const g of grupos.values()) {
+    if (g.length < 2) continue;
+    const soma = g.reduce((s, c) => s + c.valor, 0);
+    const cand = funcs.filter((f) => !usadoF(f) && (mesmoNome(f, g[0]) || parecido(f, g[0])) && igual(f.liquido, soma));
+    if (cand.length === 1) for (const c of g) pares.push({ funcId: cand[0].id, compId: c.id, status: "validado" });
+  }
+  tentar((f, c) => mesmoNome(f, c) || parecido(f, c), "divergente");
+  return pares;
+}
+
+export type Etapa = "preparacao" | "importacao" | "validacao" | "fechamento" | "comprovantes" | "distribuicao" | "encerrada";
+export const ETAPAS: { key: Etapa; label: string; dia: string; responsavel: string }[] = [
+  { key: "preparacao", label: "Preparação", dia: "D-6", responsavel: "Analista RH" },
+  { key: "importacao", label: "Importação", dia: "D-5", responsavel: "Analista RH" },
+  { key: "validacao", label: "Validação", dia: "D-4", responsavel: "Analista RH" },
+  { key: "fechamento", label: "Rateio e fechamento", dia: "D-3", responsavel: "Analista + Coordenação" },
+  { key: "comprovantes", label: "Comprovantes", dia: "D-2", responsavel: "Sistema" },
+  { key: "distribuicao", label: "Aprovação e distribuição", dia: "D-1", responsavel: "Coordenação RH" },
+  { key: "encerrada", label: "Encerramento e análise", dia: "D+1", responsavel: "Analista + Gestão" },
+];
+export const pctEtapa = (e: Etapa) => Math.round((ETAPAS.findIndex((x) => x.key === e) / (ETAPAS.length - 1)) * 100);
+
+export type Pendencia = { chave: string; tipo: string; gravidade: "critica" | "aviso"; descricao: string; esperado?: number | null; apurado?: number | null };
+
+/** Validações do fechamento (RF-05). Críticas bloqueiam o fechamento até serem resolvidas ou justificadas. */
+export function validarCompetencia(p: {
+  funcionarios: { id: string; nome: string; liquido: number; tomador_id: string | null }[];
+  tomadores: { id: string; nome: string; interno: boolean; contract_id: string | null }[];
+  rateios: { funcionario_id: string; percentual: number }[];
+  rubricasSemClasse: string[];
+  comprovantes: { id: string; favorecido: string; valor: number; funcionario_id: string | null; status: string }[];
+  liquidoComprovantesExigido?: boolean;
+}): Pendencia[] {
+  const out: Pendencia[] = [];
+  for (const f of p.funcionarios) if (!f.tomador_id) out.push({ chave: `sem_tomador:${f.id}`, tipo: "Colaborador sem tomador", gravidade: "critica", descricao: f.nome });
+  const somas = new Map<string, number>();
+  for (const r of p.rateios) somas.set(r.funcionario_id, (somas.get(r.funcionario_id) ?? 0) + r.percentual);
+  for (const [fid, s] of somas) if (Math.abs(s - 100) > 0.01) out.push({ chave: `rateio:${fid}`, tipo: "Rateio diferente de 100%", gravidade: "critica", descricao: `${p.funcionarios.find((f) => f.id === fid)?.nome ?? fid}: ${String(r2(s)).replace(".", ",")}%`, apurado: r2(s), esperado: 100 });
+  for (const r of p.rubricasSemClasse) out.push({ chave: `rubrica:${r}`, tipo: "Rubrica sem classificação", gravidade: "critica", descricao: r });
+  const usados = new Set(p.tomadores.filter((t) => p.funcionarios.some((f) => f.tomador_id === t.id)).map((t) => t.id));
+  for (const t of p.tomadores) if (usados.has(t.id) && !t.interno && !t.contract_id) out.push({ chave: `tomador_contrato:${t.id}`, tipo: "Tomador sem contrato vinculado", gravidade: "aviso", descricao: t.nome });
+  if (p.comprovantes.length) {
+    const pago = new Map<string, number>();
+    for (const c of p.comprovantes) if (c.funcionario_id) pago.set(c.funcionario_id, (pago.get(c.funcionario_id) ?? 0) + c.valor);
+    for (const f of p.funcionarios) {
+      if (f.liquido <= 0) continue;
+      const v = pago.get(f.id);
+      if (v === undefined) out.push({ chave: `sem_comprovante:${f.id}`, tipo: "Colaborador sem comprovante", gravidade: "critica", descricao: f.nome, esperado: f.liquido });
+      else if (Math.abs(v - f.liquido) >= 0.01) out.push({ chave: `valor:${f.id}`, tipo: "Valor pago diferente do líquido", gravidade: "critica", descricao: f.nome, esperado: f.liquido, apurado: r2(v) });
+    }
+    for (const c of p.comprovantes) if (!c.funcionario_id) out.push({ chave: `comp_sem_func:${c.id}`, tipo: "Comprovante sem colaborador na folha", gravidade: "aviso", descricao: c.favorecido, apurado: c.valor });
+  }
+  return out;
+}
+export const bloqueiaFechamento = (pend: Pendencia[], tratadas: { chave: string; status: string }[]) =>
+  pend.filter((p) => p.gravidade === "critica" && !tratadas.some((t) => t.chave === p.chave && (t.status === "justificada" || t.status === "resolvida")));
+
+/** Classe padrão de uma rubrica pelo nome (aprendida e editável depois). */
+export function classePadrao(descricao: string, tipo: TipoLanc): Classe {
+  const d = sem(descricao);
+  if (/FGTS|INSS PATRONAL/.test(d)) return "encargo";
+  if (tipo === "desconto") return "desconto";
+  if (/VALE|TICKET|CESTA|PLANO DE SAUDE|SALARIO FAMILIA|AUXILIO/.test(d)) return "beneficio";
+  return "provento";
+}
+
+/** Totais de custo por tomador: proventos, benefícios, descontos, líquido e encargos (FGTS + INSS patronal estimado). Rateio reparte o funcionário. */
+export const ALIQ_INSS_PATRONAL = 0.2;
+export function custoPorTomador(p: {
+  funcionarios: { id: string; tomador_id: string | null; liquido: number; fgts: number; base_inss_patronal: number }[];
+  lancamentos: { funcionario_id: string; rubrica: string; tipo: TipoLanc; valor: number }[];
+  classes: Map<string, Classe>; rateios: { funcionario_id: string; tomador_id: string; percentual: number }[];
+}) {
+  const t = new Map<string, { tomador_id: string; headcount: number; proventos: number; beneficios: number; descontos: number; liquido: number; fgts: number; inssPatronal: number; custo: number; compartilhados: number }>();
+  const lancPor = new Map<string, typeof p.lancamentos>();
+  for (const l of p.lancamentos) lancPor.set(l.funcionario_id, [...(lancPor.get(l.funcionario_id) ?? []), l]);
+  for (const f of p.funcionarios) {
+    const rs = p.rateios.filter((r) => r.funcionario_id === f.id);
+    const partes = rs.length ? rs.map((r) => ({ tom: r.tomador_id, q: r.percentual / 100 })) : f.tomador_id ? [{ tom: f.tomador_id, q: 1 }] : [{ tom: "sem", q: 1 }];
+    for (const { tom, q } of partes) {
+      const a = t.get(tom) ?? { tomador_id: tom, headcount: 0, proventos: 0, beneficios: 0, descontos: 0, liquido: 0, fgts: 0, inssPatronal: 0, custo: 0, compartilhados: 0 };
+      a.headcount += q; if (rs.length > 1) a.compartilhados += 1;
+      for (const l of lancPor.get(f.id) ?? []) {
+        const c = p.classes.get(l.rubrica) ?? classePadrao(l.rubrica, l.tipo);
+        if (l.tipo === "desconto") a.descontos += l.valor * q;
+        else if (c === "beneficio") a.beneficios += l.valor * q;
+        else if (c !== "informativo") a.proventos += l.valor * q;
+      }
+      a.liquido += f.liquido * q; a.fgts += f.fgts * q; a.inssPatronal += f.base_inss_patronal * ALIQ_INSS_PATRONAL * q;
+      t.set(tom, a);
+    }
+  }
+  return [...t.values()].map((a) => {
+    const x = { ...a, headcount: r2(a.headcount), proventos: r2(a.proventos), beneficios: r2(a.beneficios), descontos: r2(a.descontos), liquido: r2(a.liquido), fgts: r2(a.fgts), inssPatronal: r2(a.inssPatronal) };
+    return { ...x, custo: r2(x.proventos + x.beneficios + x.fgts + x.inssPatronal) };
+  }).sort((a, b) => b.custo - a.custo);
+}
+
+export const variacaoPct = (atual: number, anterior: number | null | undefined) => (anterior ? Math.round(((atual - anterior) / anterior) * 1000) / 10 : null);
+
+/** Nome padrão do documento: tomador_competência_tipo (RF-08). */
+export function nomeDocumento(tomador: string, competencia: string, tipo: string) {
+  const limpa = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase();
+  return `${limpa(tomador)}_${competencia.slice(0, 7)}_${limpa(tipo)}.pdf`;
+}

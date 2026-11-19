@@ -4616,6 +4616,537 @@ export type Database = {
           },
         ]
       }
+      folha_auditoria: {
+        Row: {
+          acao: string
+          antes: Json | null
+          criado_em: string
+          depois: Json | null
+          id: number
+          registro_id: string | null
+          tabela: string
+          usuario: string | null
+        }
+        Insert: {
+          acao: string
+          antes?: Json | null
+          criado_em?: string
+          depois?: Json | null
+          id?: never
+          registro_id?: string | null
+          tabela: string
+          usuario?: string | null
+        }
+        Update: {
+          acao?: string
+          antes?: Json | null
+          criado_em?: string
+          depois?: Json | null
+          id?: never
+          registro_id?: string | null
+          tabela?: string
+          usuario?: string | null
+        }
+        Relationships: []
+      }
+      folha_competencias: {
+        Row: {
+          competencia: string
+          created_at: string
+          data_fechamento: string | null
+          empresa: string
+          encerrada_em: string | null
+          etapa: string
+          fechada_em: string | null
+          fechada_por: string | null
+          id: string
+          observacoes: string | null
+        }
+        Insert: {
+          competencia: string
+          created_at?: string
+          data_fechamento?: string | null
+          empresa: string
+          encerrada_em?: string | null
+          etapa?: string
+          fechada_em?: string | null
+          fechada_por?: string | null
+          id?: string
+          observacoes?: string | null
+        }
+        Update: {
+          competencia?: string
+          created_at?: string
+          data_fechamento?: string | null
+          empresa?: string
+          encerrada_em?: string | null
+          etapa?: string
+          fechada_em?: string | null
+          fechada_por?: string | null
+          id?: string
+          observacoes?: string | null
+        }
+        Relationships: []
+      }
+      folha_comprovantes: {
+        Row: {
+          agencia: string | null
+          arquivo_path: string | null
+          autenticacao: string | null
+          competencia_id: string
+          conta: string | null
+          created_at: string
+          ctrl: string | null
+          empresa_pagadora: string | null
+          favorecido: string
+          funcionario_id: string | null
+          id: string
+          importacao_id: string | null
+          info: string | null
+          observacao: string | null
+          pagina: number
+          pago_em: string | null
+          status: string
+          valor: number
+        }
+        Insert: {
+          agencia?: string | null
+          arquivo_path?: string | null
+          autenticacao?: string | null
+          competencia_id: string
+          conta?: string | null
+          created_at?: string
+          ctrl?: string | null
+          empresa_pagadora?: string | null
+          favorecido: string
+          funcionario_id?: string | null
+          id?: string
+          importacao_id?: string | null
+          info?: string | null
+          observacao?: string | null
+          pagina: number
+          pago_em?: string | null
+          status?: string
+          valor: number
+        }
+        Update: {
+          agencia?: string | null
+          arquivo_path?: string | null
+          autenticacao?: string | null
+          competencia_id?: string
+          conta?: string | null
+          created_at?: string
+          ctrl?: string | null
+          empresa_pagadora?: string | null
+          favorecido?: string
+          funcionario_id?: string | null
+          id?: string
+          importacao_id?: string | null
+          info?: string | null
+          observacao?: string | null
+          pagina?: number
+          pago_em?: string | null
+          status?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folha_comprovantes_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "folha_competencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folha_comprovantes_funcionario_id_fkey"
+            columns: ["funcionario_id"]
+            isOneToOne: false
+            referencedRelation: "folha_funcionarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folha_comprovantes_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "folha_importacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      folha_funcionarios: {
+        Row: {
+          admissao: string | null
+          base_fgts: number
+          base_inss: number
+          base_inss_patronal: number
+          base_irrf: number
+          cargo: string | null
+          colaborador_id: string | null
+          competencia_id: string
+          descontos: number
+          fgts: number
+          id: string
+          importacao_id: string | null
+          liquido: number
+          lotacao_nome: string | null
+          matricula: string
+          nome: string
+          rendimentos: number
+          salario_contratual: number | null
+          situacao: string | null
+          tomador_id: string | null
+        }
+        Insert: {
+          admissao?: string | null
+          base_fgts?: number
+          base_inss?: number
+          base_inss_patronal?: number
+          base_irrf?: number
+          cargo?: string | null
+          colaborador_id?: string | null
+          competencia_id: string
+          descontos?: number
+          fgts?: number
+          id?: string
+          importacao_id?: string | null
+          liquido?: number
+          lotacao_nome?: string | null
+          matricula: string
+          nome: string
+          rendimentos?: number
+          salario_contratual?: number | null
+          situacao?: string | null
+          tomador_id?: string | null
+        }
+        Update: {
+          admissao?: string | null
+          base_fgts?: number
+          base_inss?: number
+          base_inss_patronal?: number
+          base_irrf?: number
+          cargo?: string | null
+          colaborador_id?: string | null
+          competencia_id?: string
+          descontos?: number
+          fgts?: number
+          id?: string
+          importacao_id?: string | null
+          liquido?: number
+          lotacao_nome?: string | null
+          matricula?: string
+          nome?: string
+          rendimentos?: number
+          salario_contratual?: number | null
+          situacao?: string | null
+          tomador_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folha_funcionarios_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folha_funcionarios_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "folha_competencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folha_funcionarios_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "folha_importacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folha_funcionarios_tomador_id_fkey"
+            columns: ["tomador_id"]
+            isOneToOne: false
+            referencedRelation: "folha_tomadores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      folha_importacoes: {
+        Row: {
+          arquivo_nome: string
+          arquivo_path: string | null
+          competencia_id: string
+          created_at: string
+          criado_por: string | null
+          id: string
+          registros: number | null
+          sha256: string
+          tipo: string
+          total_esperado: number | null
+          total_lido: number | null
+        }
+        Insert: {
+          arquivo_nome: string
+          arquivo_path?: string | null
+          competencia_id: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          registros?: number | null
+          sha256: string
+          tipo: string
+          total_esperado?: number | null
+          total_lido?: number | null
+        }
+        Update: {
+          arquivo_nome?: string
+          arquivo_path?: string | null
+          competencia_id?: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          registros?: number | null
+          sha256?: string
+          tipo?: string
+          total_esperado?: number | null
+          total_lido?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folha_importacoes_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "folha_competencias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      folha_lancamentos: {
+        Row: {
+          competencia_id: string
+          funcionario_id: string
+          id: string
+          referencia: number | null
+          rubrica: string
+          tipo: string
+          valor: number
+        }
+        Insert: {
+          competencia_id: string
+          funcionario_id: string
+          id?: string
+          referencia?: number | null
+          rubrica: string
+          tipo: string
+          valor: number
+        }
+        Update: {
+          competencia_id?: string
+          funcionario_id?: string
+          id?: string
+          referencia?: number | null
+          rubrica?: string
+          tipo?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folha_lancamentos_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "folha_competencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folha_lancamentos_funcionario_id_fkey"
+            columns: ["funcionario_id"]
+            isOneToOne: false
+            referencedRelation: "folha_funcionarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      folha_ocorrencias: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          chave: string
+          competencia_id: string
+          descricao: string | null
+          gravidade: string
+          id: string
+          justificativa: string | null
+          prazo: string | null
+          responsavel: string | null
+          status: string
+          tipo: string
+          valor_apurado: number | null
+          valor_esperado: number | null
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          chave: string
+          competencia_id: string
+          descricao?: string | null
+          gravidade: string
+          id?: string
+          justificativa?: string | null
+          prazo?: string | null
+          responsavel?: string | null
+          status?: string
+          tipo: string
+          valor_apurado?: number | null
+          valor_esperado?: number | null
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          chave?: string
+          competencia_id?: string
+          descricao?: string | null
+          gravidade?: string
+          id?: string
+          justificativa?: string | null
+          prazo?: string | null
+          responsavel?: string | null
+          status?: string
+          tipo?: string
+          valor_apurado?: number | null
+          valor_esperado?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folha_ocorrencias_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "folha_competencias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      folha_rateios: {
+        Row: {
+          funcionario_id: string
+          id: string
+          motivo: string | null
+          percentual: number
+          tomador_id: string
+        }
+        Insert: {
+          funcionario_id: string
+          id?: string
+          motivo?: string | null
+          percentual: number
+          tomador_id: string
+        }
+        Update: {
+          funcionario_id?: string
+          id?: string
+          motivo?: string | null
+          percentual?: number
+          tomador_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folha_rateios_funcionario_id_fkey"
+            columns: ["funcionario_id"]
+            isOneToOne: false
+            referencedRelation: "folha_funcionarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folha_rateios_tomador_id_fkey"
+            columns: ["tomador_id"]
+            isOneToOne: false
+            referencedRelation: "folha_tomadores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      folha_rubricas: {
+        Row: {
+          classe: string | null
+          codigo: string | null
+          descricao: string
+          empresa: string
+          id: string
+          tipo: string
+        }
+        Insert: {
+          classe?: string | null
+          codigo?: string | null
+          descricao: string
+          empresa: string
+          id?: string
+          tipo: string
+        }
+        Update: {
+          classe?: string | null
+          codigo?: string | null
+          descricao?: string
+          empresa?: string
+          id?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
+      folha_tomadores: {
+        Row: {
+          ativo: boolean
+          centro_custo: string | null
+          cnpj: string | null
+          contract_id: string | null
+          created_at: string
+          email: string | null
+          empresa: string
+          id: string
+          interno: boolean
+          lotacao_codigo: string
+          lotacao_nome: string
+          nome: string
+          responsavel: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          centro_custo?: string | null
+          cnpj?: string | null
+          contract_id?: string | null
+          created_at?: string
+          email?: string | null
+          empresa: string
+          id?: string
+          interno?: boolean
+          lotacao_codigo: string
+          lotacao_nome: string
+          nome: string
+          responsavel?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          centro_custo?: string | null
+          cnpj?: string | null
+          contract_id?: string | null
+          created_at?: string
+          email?: string | null
+          empresa?: string
+          id?: string
+          interno?: boolean
+          lotacao_codigo?: string
+          lotacao_nome?: string
+          nome?: string
+          responsavel?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "folha_tomadores_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       frota_abastecimento_ajustes: {
         Row: {
           abastecimento_id: string | null
@@ -10819,6 +11350,10 @@ export type Database = {
           qtd: number
           status: Database["public"]["Enums"]["measurement_status"]
         }[]
+      }
+      folha_mudar_etapa: {
+        Args: { _competencia: string; _etapa: string; _motivo?: string }
+        Returns: undefined
       }
       frota_pode_editar: { Args: { _user_id: string }; Returns: boolean }
       generate_billing_cycles: {

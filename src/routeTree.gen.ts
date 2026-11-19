@@ -29,6 +29,7 @@ import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
 import { Route as AppFiliaisRouteImport } from './routes/_app/filiais'
 import { Route as AppFinanceiroRouteImport } from './routes/_app/financeiro'
 import { Route as AppFinanciamentoRouteImport } from './routes/_app/financiamento'
+import { Route as AppFolhaRouteImport } from './routes/_app/folha'
 import { Route as AppFrotaRouteImport } from './routes/_app/frota'
 import { Route as AppGestaoFrotaRouteImport } from './routes/_app/gestao-frota'
 import { Route as AppInconsistenciasRouteImport } from './routes/_app/inconsistencias'
@@ -82,6 +83,7 @@ import { Route as AppFinanciamentoConfiguracoesRouteImport } from './routes/_app
 import { Route as AppFinanciamentoContratosRouteImport } from './routes/_app/financiamento/contratos'
 import { Route as AppFinanciamentoImportarRouteImport } from './routes/_app/financiamento/importar'
 import { Route as AppFinanciamentoSimuladorRouteImport } from './routes/_app/financiamento/simulador'
+import { Route as AppFolhaIndexRouteImport } from './routes/_app/folha/index'
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
@@ -227,6 +229,11 @@ const AppFinanceiroRoute = AppFinanceiroRouteImport.update({
 const AppFinanciamentoRoute = AppFinanciamentoRouteImport.update({
   id: '/financiamento',
   path: '/financiamento',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFolhaRoute = AppFolhaRouteImport.update({
+  id: '/folha',
+  path: '/folha',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFrotaRoute = AppFrotaRouteImport.update({
@@ -503,6 +510,11 @@ const AppFinanciamentoSimuladorRoute =
     path: '/simulador',
     getParentRoute: () => AppFinanciamentoRoute,
   } as any)
+const AppFolhaIndexRoute = AppFolhaIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
 const AppFrotaIndexRoute = AppFrotaIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -769,6 +781,7 @@ export interface FileRoutesByFullPath {
   '/filiais': typeof AppFiliaisRoute
   '/financeiro': typeof AppFinanceiroRouteWithChildren
   '/financiamento': typeof AppFinanciamentoRouteWithChildren
+  '/folha': typeof AppFolhaRouteWithChildren
   '/frota': typeof AppFrotaRouteWithChildren
   '/gestao-frota': typeof AppGestaoFrotaRoute
   '/inconsistencias': typeof AppInconsistenciasRoute
@@ -852,6 +865,7 @@ export interface FileRoutesByFullPath {
   '/escalas/': typeof AppEscalasIndexRoute
   '/financeiro/': typeof AppFinanceiroIndexRoute
   '/financiamento/': typeof AppFinanciamentoIndexRoute
+  '/folha/': typeof AppFolhaIndexRoute
   '/frota/': typeof AppFrotaIndexRoute
   '/manutencao/': typeof AppManutencaoIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
@@ -965,6 +979,7 @@ export interface FileRoutesByTo {
   '/escalas': typeof AppEscalasIndexRoute
   '/financeiro': typeof AppFinanceiroIndexRoute
   '/financiamento': typeof AppFinanciamentoIndexRoute
+  '/folha': typeof AppFolhaIndexRoute
   '/frota': typeof AppFrotaIndexRoute
   '/manutencao': typeof AppManutencaoIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
@@ -1005,6 +1020,7 @@ export interface FileRoutesById {
   '/_app/filiais': typeof AppFiliaisRoute
   '/_app/financeiro': typeof AppFinanceiroRouteWithChildren
   '/_app/financiamento': typeof AppFinanciamentoRouteWithChildren
+  '/_app/folha': typeof AppFolhaRouteWithChildren
   '/_app/frota': typeof AppFrotaRouteWithChildren
   '/_app/gestao-frota': typeof AppGestaoFrotaRoute
   '/_app/inconsistencias': typeof AppInconsistenciasRoute
@@ -1088,6 +1104,7 @@ export interface FileRoutesById {
   '/_app/escalas/': typeof AppEscalasIndexRoute
   '/_app/financeiro/': typeof AppFinanceiroIndexRoute
   '/_app/financiamento/': typeof AppFinanciamentoIndexRoute
+  '/_app/folha/': typeof AppFolhaIndexRoute
   '/_app/frota/': typeof AppFrotaIndexRoute
   '/_app/manutencao/': typeof AppManutencaoIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
@@ -1128,6 +1145,7 @@ export interface FileRouteTypes {
     | '/filiais'
     | '/financeiro'
     | '/financiamento'
+    | '/folha'
     | '/frota'
     | '/gestao-frota'
     | '/inconsistencias'
@@ -1211,6 +1229,7 @@ export interface FileRouteTypes {
     | '/escalas/'
     | '/financeiro/'
     | '/financiamento/'
+    | '/folha/'
     | '/frota/'
     | '/manutencao/'
     | '/medicoes/'
@@ -1324,6 +1343,7 @@ export interface FileRouteTypes {
     | '/escalas'
     | '/financeiro'
     | '/financiamento'
+    | '/folha'
     | '/frota'
     | '/manutencao'
     | '/medicoes'
@@ -1363,6 +1383,7 @@ export interface FileRouteTypes {
     | '/_app/filiais'
     | '/_app/financeiro'
     | '/_app/financiamento'
+    | '/_app/folha'
     | '/_app/frota'
     | '/_app/gestao-frota'
     | '/_app/inconsistencias'
@@ -1446,6 +1467,7 @@ export interface FileRouteTypes {
     | '/_app/escalas/'
     | '/_app/financeiro/'
     | '/_app/financiamento/'
+    | '/_app/folha/'
     | '/_app/frota/'
     | '/_app/manutencao/'
     | '/_app/medicoes/'
@@ -1630,6 +1652,13 @@ declare module '@tanstack/react-router' {
       path: '/financiamento'
       fullPath: '/financiamento'
       preLoaderRoute: typeof AppFinanciamentoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/folha': {
+      id: '/_app/folha'
+      path: '/folha'
+      fullPath: '/folha'
+      preLoaderRoute: typeof AppFolhaRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/frota': {
@@ -2002,6 +2031,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/financiamento/simulador'
       preLoaderRoute: typeof AppFinanciamentoSimuladorRouteImport
       parentRoute: typeof AppFinanciamentoRoute
+    }
+    '/_app/folha/': {
+      id: '/_app/folha/'
+      path: '/'
+      fullPath: '/folha/'
+      preLoaderRoute: typeof AppFolhaIndexRouteImport
+      parentRoute: typeof AppFolhaRoute
     }
     '/_app/frota/': {
       id: '/_app/frota/'
@@ -2451,6 +2487,18 @@ const AppFinanciamentoRouteChildren: AppFinanciamentoRouteChildren = {
 const AppFinanciamentoRouteWithChildren =
   AppFinanciamentoRoute._addFileChildren(AppFinanciamentoRouteChildren)
 
+interface AppFolhaRouteChildren {
+  AppFolhaIndexRoute: typeof AppFolhaIndexRoute
+}
+
+const AppFolhaRouteChildren: AppFolhaRouteChildren = {
+  AppFolhaIndexRoute: AppFolhaIndexRoute,
+}
+
+const AppFolhaRouteWithChildren = AppFolhaRoute._addFileChildren(
+  AppFolhaRouteChildren,
+)
+
 interface AppFrotaRouteChildren {
   AppFrotaContratosRoute: typeof AppFrotaContratosRoute
   AppFrotaEmissaoRoute: typeof AppFrotaEmissaoRoute
@@ -2540,6 +2588,7 @@ interface AppRouteChildren {
   AppFiliaisRoute: typeof AppFiliaisRoute
   AppFinanceiroRoute: typeof AppFinanceiroRouteWithChildren
   AppFinanciamentoRoute: typeof AppFinanciamentoRouteWithChildren
+  AppFolhaRoute: typeof AppFolhaRouteWithChildren
   AppFrotaRoute: typeof AppFrotaRouteWithChildren
   AppGestaoFrotaRoute: typeof AppGestaoFrotaRoute
   AppInconsistenciasRoute: typeof AppInconsistenciasRoute
@@ -2585,6 +2634,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFiliaisRoute: AppFiliaisRoute,
   AppFinanceiroRoute: AppFinanceiroRouteWithChildren,
   AppFinanciamentoRoute: AppFinanciamentoRouteWithChildren,
+  AppFolhaRoute: AppFolhaRouteWithChildren,
   AppFrotaRoute: AppFrotaRouteWithChildren,
   AppGestaoFrotaRoute: AppGestaoFrotaRoute,
   AppInconsistenciasRoute: AppInconsistenciasRoute,
