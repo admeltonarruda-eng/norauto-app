@@ -121,6 +121,7 @@ import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes
 import { Route as ApiPublicJobsConsistenciaDiariaRouteImport } from './routes/api/public/jobs/consistencia-diaria'
 import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/api/public/jobs/fluxo-caixa-planilha'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
+import { Route as ApiPublicJobsMondaySyncRouteImport } from './routes/api/public/jobs/monday-sync'
 import { Route as ApiPublicJobsVigiaRobosRouteImport } from './routes/api/public/jobs/vigia-robos'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
@@ -701,6 +702,11 @@ const ApiPublicJobsMedicoesAutomaticasRoute =
     path: '/api/public/jobs/medicoes-automaticas',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsMondaySyncRoute = ApiPublicJobsMondaySyncRouteImport.update({
+  id: '/api/public/jobs/monday-sync',
+  path: '/api/public/jobs/monday-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsVigiaRobosRoute = ApiPublicJobsVigiaRobosRouteImport.update({
   id: '/api/public/jobs/vigia-robos',
   path: '/api/public/jobs/vigia-robos',
@@ -843,6 +849,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
+  '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -953,6 +960,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
+  '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -1073,6 +1081,7 @@ export interface FileRoutesById {
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
+  '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -1193,6 +1202,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
+    | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/vigia-robos'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -1303,6 +1313,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
+    | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/vigia-robos'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -1422,6 +1433,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
+    | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/vigia-robos'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -1445,6 +1457,7 @@ export interface RootRouteChildren {
   ApiPublicJobsConsistenciaDiariaRoute: typeof ApiPublicJobsConsistenciaDiariaRoute
   ApiPublicJobsFluxoCaixaPlanilhaRoute: typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
+  ApiPublicJobsMondaySyncRoute: typeof ApiPublicJobsMondaySyncRoute
   ApiPublicJobsVigiaRobosRoute: typeof ApiPublicJobsVigiaRobosRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
@@ -2238,6 +2251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsMedicoesAutomaticasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/monday-sync': {
+      id: '/api/public/jobs/monday-sync'
+      path: '/api/public/jobs/monday-sync'
+      fullPath: '/api/public/jobs/monday-sync'
+      preLoaderRoute: typeof ApiPublicJobsMondaySyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/vigia-robos': {
       id: '/api/public/jobs/vigia-robos'
       path: '/api/public/jobs/vigia-robos'
@@ -2572,6 +2592,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsConsistenciaDiariaRoute: ApiPublicJobsConsistenciaDiariaRoute,
   ApiPublicJobsFluxoCaixaPlanilhaRoute: ApiPublicJobsFluxoCaixaPlanilhaRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
+  ApiPublicJobsMondaySyncRoute: ApiPublicJobsMondaySyncRoute,
   ApiPublicJobsVigiaRobosRoute: ApiPublicJobsVigiaRobosRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,

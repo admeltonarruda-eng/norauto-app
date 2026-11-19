@@ -1,0 +1,140 @@
+// Robô diário: traz abastecimentos e manutenções do monday.com (somente leitura no monday; nada é alterado lá).
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { chaveSemKm, chaveUnica, lerBaseAbastecimento, mesmoConteudo, placaNorm } from "./abastecimento-planilha";
+import { placaCorrigida } from "./placa";
+import { ORIGEM_MONDAY, QUADROS, gradeAbastecimento, linhasGestao, linhasRetroativo, manutControle, manutServico, type ItemMonday } from "./monday";
+import { finalizarRobo } from "./robo-execucao.server";
+
+type Db = SupabaseClient<Database>;
+export const LOCK_MONDAY = "monday-sync";
+
+async function gql<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+  const token = process.env["MONDAY_API_TOKEN"];
+  if (!token) throw new Error("Chave do monday.com não configurada.");
+  for (let tentativa = 0; ; tentativa++) {
+    const r = await fetch("https://api.monday.com/v2", { method: "POST", headers: { Authorization: token, "Content-Type": "application/json", "API-Version": "2024-10" }, body: JSON.stringify({ query, variables }) });
+    const body = await r.text();
+    if ((r.status === 429 || r.status >= 500) && tentativa < 2) { await new Promise((ok) => setTimeout(ok, 1500 * (tentativa + 1))); continue; }
+    if (!r.ok) throw new Error(`monday.com respondeu ${r.status}: ${body.slice(0, 200)}`);
+    const j = JSON.parse(body) as { data?: T; errors?: { message: string }[] };
+    if (j.errors?.length) throw new Error(`monday.com: ${j.errors.map((e) => e.message).join("; ")}`);
+    return j.data as T;
+  }
+}
+
+const COLUNAS: Record<string, string[]> = {
+  [QUADROS.gestaoAbastecimentos]: ["text_mktd2kc4", "date_mkryjt23", "numeric_mkrymwrr", "numeric_mkry98hb", "numeric_mktf87fn", "numeric_mm6vjd4j", "numeric_mm6vz58n"],
+  [QUADROS.retroativoAbastecimento]: ["date4", "text_mm7mwd4v", "text_mm7mnd8w", "numeric_mm7megbr", "numeric_mm7mrzcw", "numeric_mm7mxvsr", "numeric_mm7mat52", "text_mm7mte9j", "text_mm7mqa6t", "text_mm7m1hrw", "text_mm7mygfn", "text_mm7mm67q"],
+  [QUADROS.controleManutencao]: ["numeric_mm14rx3b", "numeric_mm6j4chx", "date_mm14zbdj"],
+  [QUADROS.manutencoes]: ["numeric_mkrz6f4f", "date_mkrzjb9q", "date_mkrz98ck", "long_text_mkrzxv69"],
+};
+async function itensDoQuadro(quadro: string): Promise<ItemMonday[]> {
+  // Só as colunas usadas: a leitura fica bem mais rápida (fórmulas e espelhos do monday são lentos).
+  const CAMPOS = `id name updated_at column_values(ids:${JSON.stringify(COLUNAS[quadro] ?? [])}) { id text }`;
+  type Pg = { cursor: string | null; items: ItemMonday[] };
+  const p = await gql<{ boards: { items_page: Pg }[] }>(`query($b:[ID!]){ boards(ids:$b){ items_page(limit:500){ cursor items{ ${CAMPOS} } } } }`, { b: [quadro] });
+  let pg = p.boards[0]?.items_page ?? { cursor: null, items: [] };
+  const out = [...pg.items];
+  while (pg.cursor) {
+    const n = await gql<{ next_items_page: Pg }>(`query($c:String!){ next_items_page(limit:500, cursor:$c){ cursor items{ ${CAMPOS} } } }`, { c: pg.cursor });
+    pg = n.next_items_page; out.push(...pg.items);
+  }
+  return out;
+}
+
+async function todas<T>(q: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, ctx: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await q(from, from + 999);
+    if (error) throw new Error(`${ctx}: ${error.message}`);
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) return out;
+  }
+}
+
+export type ResultadoMonday = { status: "ok" | "parcial" | "erro" | "ignorado"; elementos_lidos: number; inseridos: number; atualizados: number; sem_mudanca: number;
+  ja_lancados: number; ignorados: number; sem_veiculo: number; manutencoes: number; erro?: string };
+
+export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
+  const res: ResultadoMonday = { status: "ok", elementos_lidos: 0, inseridos: 0, atualizados: 0, sem_mudanca: 0, ja_lancados: 0, ignorados: 0, sem_veiculo: 0, manutencoes: 0 };
+  const { data: got, error: lockErr } = await db.rpc("try_automation_lock", { _name: LOCK_MONDAY, _minutes: 10 });
+  if (lockErr) throw new Error(lockErr.message);
+  if (!got) return { ...res, status: "ignorado", erro: "Já existe uma sincronização em andamento." };
+  const avisos: string[] = [];
+  try {
+    // Monday e banco são lidos ao mesmo tempo (o robô precisa terminar em ~30 s).
+    const abastP = todas((a, b) => db.from("frota_abastecimentos").select("id,origem,origem_id,data,placa,motorista,km,litros,valor_total,combustivel,posto,contrato_ref,nf_numero,local_ref,veiculo_id").order("id").range(a, b), "Falha ao ler abastecimentos");
+    abastP.catch(() => undefined);
+    const [gestao, retro, controle, servicos] = await Promise.all([
+      itensDoQuadro(QUADROS.gestaoAbastecimentos), itensDoQuadro(QUADROS.retroativoAbastecimento),
+      itensDoQuadro(QUADROS.controleManutencao), itensDoQuadro(QUADROS.manutencoes),
+    ]);
+    res.elementos_lidos = gestao.length + retro.length + controle.length + servicos.length;
+
+    const veiculos = new Map<string, { id: string; filial_id: string | null; km_atual: number }>();
+    (await todas((a, b) => db.from("manut_veiculos").select("id,placa,filial_id,km_atual").order("id").range(a, b), "Falha ao ler veículos"))
+      .forEach((v) => veiculos.set(placaNorm(v.placa), { id: v.id, filial_id: v.filial_id, km_atual: v.km_atual }));
+    const correcoes = new Map<string, string | null>();
+    (await todas((a, b) => db.from("frota_placa_correcoes").select("placa_origem,placa_correta").eq("rejeitada", false).range(a, b), "Falha ao ler correções de placa"))
+      .forEach((c) => correcoes.set(c.placa_origem, c.placa_correta));
+
+    // ---- Abastecimentos
+    const { grade, origemPorLinha } = gradeAbastecimento([...gestao.flatMap(linhasGestao), ...retro.flatMap(linhasRetroativo)]);
+    const { linhas, ignoradas } = lerBaseAbastecimento(grade);
+    res.ignorados = ignoradas.length;
+    const existentes = new Map<string, Record<string, unknown>>();
+    const outras = new Set<string>();
+    const identidades = new Set<string>();
+    (await abastP)
+      .forEach((r) => {
+        if (r.origem === ORIGEM_MONDAY && r.origem_id) existentes.set(r.origem_id, r);
+        else { outras.add(chaveSemKm(r.placa, r.data, Number(r.litros), Number(r.valor_total))); identidades.add(chaveUnica(r.placa, r.data, r.km, Number(r.litros), Number(r.valor_total))); }
+      });
+    const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
+    const kmMax = new Map<string, number>();
+    for (const l0 of linhas) {
+      const origemId = origemPorLinha.get(l0.linha)!;
+      const l = { ...l0, placa: placaCorrigida(l0.placa, correcoes) };
+      const atual = existentes.get(origemId);
+      // Mesmo abastecimento já veio pela planilha, fatura ou motorista: não duplica.
+      if (!atual && (outras.has(chaveSemKm(l.placa, l.data, l.litros, l.valor_total)) || identidades.has(chaveUnica(l.placa, l.data, l.km, l.litros, l.valor_total)))) { res.ja_lancados++; continue; }
+      const v = veiculos.get(placaNorm(l.placa)) ?? null;
+      if (!v) res.sem_veiculo++;
+      if (v && l.km != null && l.km > v.km_atual && l.km > (kmMax.get(v.id) ?? 0)) kmMax.set(v.id, l.km);
+      if (atual && mesmoConteudo(l, atual) && (atual.veiculo_id ?? null) === (v?.id ?? null)) { res.sem_mudanca++; continue; }
+      if (atual) res.atualizados++; else res.inseridos++;
+      gravar.push({ origem: ORIGEM_MONDAY, origem_id: origemId, data: l.data, placa: l.placa, placa_lida: l.placa !== l0.placa ? l0.placa : null, motorista: l.motorista, km: l.km,
+        litros: l.litros, valor_total: l.valor_total, combustivel: l.combustivel, posto: l.posto, contrato_ref: l.contrato_ref, nf_numero: l.nf_numero, local_ref: l.local_ref,
+        veiculo_id: v?.id ?? null, filial_id: v?.filial_id ?? null });
+    }
+    for (let i = 0; i < gravar.length; i += 500) {
+      const { error } = await db.from("frota_abastecimentos").upsert(gravar.slice(i, i + 500), { onConflict: "origem,origem_id" });
+      if (error) throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
+    }
+    for (const [id, km] of kmMax) {
+      const { error } = await db.from("manut_veiculos").update({ km_atual: km, km_atualizado_em: new Date().toISOString() }).eq("id", id).lt("km_atual", km);
+      if (error) avisos.push(`Hodômetro não atualizado: ${error.message}`);
+    }
+
+    // ---- Manutenção (só espelho para consulta; planos e agendas do sistema não mudam)
+    const manut = [...controle.map(manutControle), ...servicos.map(manutServico)].map((m) => {
+      const p = m.placa ? placaCorrigida(placaNorm(m.placa), correcoes) : null;
+      const v = p ? veiculos.get(placaNorm(p)) : undefined;
+      return { ...m, placa: p, veiculo_id: v?.id ?? null, filial_id: v?.filial_id ?? null, importado_em: new Date().toISOString() };
+    });
+    for (let i = 0; i < manut.length; i += 500) {
+      const { error } = await db.from("monday_manutencao").upsert(manut.slice(i, i + 500), { onConflict: "item_id" });
+      if (error) throw new Error(`Falha ao gravar manutenções: ${error.message}`);
+    }
+    res.manutencoes = manut.length;
+  } catch (e) {
+    res.status = "erro";
+    res.erro = e instanceof Error ? e.message : String(e);
+    console.error("sincronizarMonday", e);
+  } finally {
+    if (res.status === "ok" && avisos.length) { res.status = "parcial"; res.erro = avisos.join(" · "); }
+    await finalizarRobo(db, LOCK_MONDAY, res.status, res.erro ?? null, res);
+  }
+  return res;
+}

@@ -6,6 +6,7 @@ export const ROBOS: RoboDef[] = [
   { nome: "fluxo_caixa_sharepoint", titulo: "Fluxo de caixa NRT/LOG (SharePoint)", intervaloMin: 60 },
   { nome: "medicoes-automaticas", titulo: "Medições automáticas e envio de BM", intervaloMin: 1440 },
   { nome: "consistencia-diaria", titulo: "Conferência entre módulos", intervaloMin: 1440 },
+  { nome: "monday-sync", titulo: "monday.com (abastecimento e manutenção)", intervaloMin: 1440 },
   { nome: "vigia-robos", titulo: "Vigia dos robôs", intervaloMin: 60 },
 ];
 

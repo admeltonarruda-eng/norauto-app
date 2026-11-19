@@ -8205,6 +8205,54 @@ export type Database = {
           },
         ]
       }
+      monday_manutencao: {
+        Row: {
+          atualizado_monday: string | null
+          data_proxima: string | null
+          data_ultima: string | null
+          descricao: string | null
+          filial_id: string | null
+          id: string
+          importado_em: string
+          intervalo_km: number | null
+          item_id: string
+          km_ultima: number | null
+          placa: string | null
+          quadro: string
+          veiculo_id: string | null
+        }
+        Insert: {
+          atualizado_monday?: string | null
+          data_proxima?: string | null
+          data_ultima?: string | null
+          descricao?: string | null
+          filial_id?: string | null
+          id?: string
+          importado_em?: string
+          intervalo_km?: number | null
+          item_id: string
+          km_ultima?: number | null
+          placa?: string | null
+          quadro: string
+          veiculo_id?: string | null
+        }
+        Update: {
+          atualizado_monday?: string | null
+          data_proxima?: string | null
+          data_ultima?: string | null
+          descricao?: string | null
+          filial_id?: string | null
+          id?: string
+          importado_em?: string
+          intervalo_km?: number | null
+          item_id?: string
+          km_ultima?: number | null
+          placa?: string | null
+          quadro?: string
+          veiculo_id?: string | null
+        }
+        Relationships: []
+      }
       organization_invites: {
         Row: {
           accepted_at: string | null
