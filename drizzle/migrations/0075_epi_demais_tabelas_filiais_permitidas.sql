@@ -1,0 +1,10 @@
+DROP POLICY IF EXISTS epi_assinaturas_criar ON public.epi_assinaturas;
+DROP POLICY IF EXISTS epi_assinaturas_ler ON public.epi_assinaturas;
+DROP POLICY IF EXISTS epi_assinaturas_revogar ON public.epi_assinaturas;
+CREATE POLICY epi_assinaturas_criar ON public.epi_assinaturas FOR INSERT TO authenticated WITH CHECK (assinado_em IS NULL AND assinatura_png IS NULL AND revogado_em IS NULL AND public.epi_colab_ok(colaborador_id));
+CREATE POLICY epi_assinaturas_ler ON public.epi_assinaturas FOR SELECT TO authenticated USING (public.epi_colab_ok(colaborador_id));
+CREATE POLICY epi_assinaturas_revogar ON public.epi_assinaturas FOR UPDATE TO authenticated USING (public.epi_colab_ok(colaborador_id)) WITH CHECK (public.epi_colab_ok(colaborador_id));
+DROP POLICY IF EXISTS epi_auditoria_ler ON public.epi_auditoria;
+CREATE POLICY epi_auditoria_ler ON public.epi_auditoria FOR SELECT TO authenticated USING (public.epi_colab_ok(colaborador_id));
+DROP POLICY IF EXISTS epi_tamanhos_colab ON public.epi_tamanhos;
+CREATE POLICY epi_tamanhos_colab ON public.epi_tamanhos FOR ALL TO authenticated USING (public.epi_colab_ok(colaborador_id)) WITH CHECK (public.epi_colab_ok(colaborador_id));

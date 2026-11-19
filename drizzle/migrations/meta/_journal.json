@@ -526,6 +526,13 @@
       "when": 1795059080580,
       "tag": "0074_epi_entregas_preparar_definer",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1795059132832,
+      "tag": "0075_epi_demais_tabelas_filiais_permitidas",
+      "breakpoints": true
     }
   ]
 }
