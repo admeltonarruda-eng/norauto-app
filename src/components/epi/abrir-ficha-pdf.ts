@@ -3,7 +3,17 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Categoria } from "@/lib/epi";
 import type { ColabEpi } from "./dados";
 
+// Abre a janela já no clique (o navegador bloqueia janelas abertas depois de esperar o PDF) e, se bloquear, baixa o arquivo.
+export function abrirArquivo(janela: Window | null, url: string, nome: string) {
+  if (janela && !janela.closed) { janela.location.href = url; return; }
+  const a = document.createElement("a");
+  a.href = url; a.download = nome; a.target = "_blank"; a.rel = "noreferrer";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
 export async function abrirFichaPdf(p: { colab: ColabEpi; categoria: Categoria | "todos"; filial: string | null }) {
+  const janela = window.open("", "_blank");
+  try {
   const [ents, ass, fichas] = await Promise.all([
     supabase.from("epi_entregas").select("*").eq("colaborador_id", p.colab.id).order("entregue_em"),
     supabase.from("epi_assinaturas").select("id,entregas,assinado_nome,assinado_em,conteudo_hash,assinatura_png")
@@ -22,5 +32,6 @@ export async function abrirFichaPdf(p: { colab: ColabEpi; categoria: Categoria |
   }
   const { gerarFichaPdf } = await import("@/lib/epi-pdf");
   const blob = await gerarFichaPdf({ categoria: p.categoria, colaborador: p.colab, filial: p.filial, entregas: (ents.data ?? []) as import("@/lib/epi-pdf").FichaPdf["entregas"], assinaturas: ass.data ?? [], fichasAnteriores: fichas.data ?? [], anexos });
-  window.open(URL.createObjectURL(blob), "_blank");
+  abrirArquivo(janela, URL.createObjectURL(blob), `Ficha EPI - ${p.colab.nome}.pdf`);
+  } catch (e) { janela?.close(); throw e; }
 }

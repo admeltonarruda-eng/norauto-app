@@ -27,7 +27,7 @@ import {
   type AssinaturaRow, type ColabEpi, type EntregaRow,
 } from "./dados";
 import { ImportarFichaAntiga } from "./ImportarFichaAntiga";
-import { abrirFichaPdf } from "./abrir-ficha-pdf";
+import { abrirArquivo, abrirFichaPdf } from "./abrir-ficha-pdf";
 import { useQuery } from "@tanstack/react-query";
 
 export const TROCA_CLS: Record<SituacaoTroca, string> = {
@@ -269,11 +269,11 @@ function FichasAnteriores({ colabId }: { colabId: string }) {
       return data;
     },
   });
-  if (!q.data?.length) return null;
   const abrir = async (path: string) => {
+    const janela = window.open("", "_blank");
     const { data, error } = await supabase.storage.from("sgg-documentos").createSignedUrl(path, 600);
-    if (error) return toast.error(error.message);
-    window.open(data.signedUrl, "_blank");
+    if (error) { janela?.close(); return toast.error(error.message); }
+    abrirArquivo(janela, data.signedUrl, path.split("/").pop() ?? "ficha");
   };
   const audit = useQuery({
     queryKey: ["epi-fichas-importadas", colabId, "auditoria"],
@@ -283,6 +283,7 @@ function FichasAnteriores({ colabId }: { colabId: string }) {
       return data;
     },
   });
+  if (!q.data?.length) return null;
   const ACAO: Record<string, string> = { ficha_anexada: "Ficha anexada", entrega_importada: "Entrega importada", entrega_anulada: "Entrega anulada", devolucao: "Devolução" };
   return (
     <Card className="p-3 text-sm">
