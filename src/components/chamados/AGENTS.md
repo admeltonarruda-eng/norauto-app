@@ -1,0 +1,3 @@
+# src/components/chamados rules
+
+- Service desk (`/chamados`): catalog setor → serviço → item and per-setor SLA (`chamado_sla`, business hours; a setor without SLA is "configuração pendente" and can't receive tickets); priority matrix, business-hour deadlines, allowed transitions, SLA alerts (75/90%) and KPIs live only in browser-safe `chamados`, mirrored by the `chamado_mudar_status` RPC (the only way to change status — trigger blocks direct updates; logs `chamado_historico`, pause capped at 5 days, one reopen within 15 days); duplicates in 24h blocked by trigger; daily pg_cron `chamados_encerrar_automatico` closes tickets resolved 3 business days ago — one tested rule for screens and database.
