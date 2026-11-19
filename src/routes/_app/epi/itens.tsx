@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Loader2, Pencil, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -39,6 +39,16 @@ function Itens() {
   const hoje = hojeIso();
   const itens = useItensEpi();
   const [editar, setEditar] = useState<Item | "novo" | null>(null);
+  const invalidar = useInvalidarEpi();
+  const [atualizando, setAtualizando] = useState(false);
+  async function atualizarFichas() {
+    setAtualizando(true);
+    const { data, error } = await supabase.rpc("epi_recalcular_trocas");
+    setAtualizando(false);
+    if (error) return toast.error(error.message);
+    invalidar();
+    toast.success(data ? `${data} vencimento(s) de troca atualizado(s). Fichas, indicadores e relatórios já refletem os prazos atuais.` : "Todas as fichas já estavam com os vencimentos em dia.");
+  }
   if (itens.error) return <QueryErrorCard error={itens.error} onRetry={() => itens.refetch()} />;
   const lista = [...(itens.data ?? [])].sort((a, b) => a.categoria.localeCompare(b.categoria) || Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome));
   return (
@@ -48,7 +58,12 @@ function Itens() {
           <p className="text-sm font-semibold">Itens, CA e prazos de troca</p>
           <p className="text-xs text-muted-foreground">Os prazos vieram como sugestão inicial — ajuste ao manual do fabricante e à realidade de cada função. Itens não são apagados, só desativados.</p>
         </div>
+        <div className="flex gap-2">
+        <Button size="sm" variant="outline" disabled={atualizando} onClick={atualizarFichas} title="Recalcula a data prevista de troca de todas as entregas pelo prazo atual de cada item">
+          {atualizando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1 h-4 w-4" />}Atualizar todas as fichas
+        </Button>
         <Button size="sm" onClick={() => setEditar("novo")}><Plus className="mr-1 h-4 w-4" />Novo item</Button>
+        </div>
       </div>
       <div className="overflow-x-auto">
         <Table>

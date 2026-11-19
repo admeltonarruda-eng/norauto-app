@@ -10777,6 +10777,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      epi_recalcular_trocas: { Args: never; Returns: number }
       filiais_efetivas: { Args: { _u: string }; Returns: string[] }
       filiais_permitidas: { Args: { _u: string }; Returns: string[] }
       filial_filtro: { Args: { _u: string }; Returns: string }

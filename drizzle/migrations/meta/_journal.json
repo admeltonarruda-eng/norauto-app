@@ -589,6 +589,13 @@
       "when": 1795100585584,
       "tag": "0083_manut_area_cliente_qr",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1795112102362,
+      "tag": "0084_epi_recalcular_trocas",
+      "breakpoints": true
     }
   ]
 }
