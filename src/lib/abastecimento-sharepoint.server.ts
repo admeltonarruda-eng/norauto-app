@@ -12,12 +12,13 @@ const ITEM = "01SPMO7ASV4J74UQXQIRA22WMDTHCLWNT4";
 const ABA = "BASE_ABASTECIMENTO";
 /** Segunda aba da mesma planilha: só entra o que ainda não existe na aba principal nem em outra fonte (placa + dia + litros + valor). */
 const ABA_EXTRA = "BASE_ABASTECIMENTO EXPORTAÇÃO";
+import { finalizarRobo } from "./robo-execucao.server";
 const LOCK = "abastecimento_planilha_sharepoint";
 const BLOCO = 10000;
 
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
-  status: "ok" | "erro" | "ignorado"; linhas_lidas: number; inseridos: number; atualizados: number; sem_mudanca: number;
+  status: "ok" | "parcial" | "erro" | "ignorado"; linhas_lidas: number; inseridos: number; atualizados: number; sem_mudanca: number;
   ignorados: number; fora_da_planilha: number; sem_veiculo: number; aba_extra_lidas: number; aba_extra_ignoradas: number; placas_corrigidas?: number; precos_corrigidos?: number; erro?: string;
 };
 
@@ -49,15 +50,17 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
   // Execuções antigas que ficaram "rodando" (interrompidas) passam a erro.
   await db.from("abastecimento_sync_execucoes").update({ status: "erro", erro: "Interrompida antes de terminar (tempo esgotado).", concluido_em: new Date().toISOString() })
     .eq("status", "rodando").lt("iniciado_em", new Date(Date.now() - 15 * 60e3).toISOString());
-  const { data: exec } = await db.from("abastecimento_sync_execucoes").insert({ gatilho, usuario }).select("id").single();
+  const { data: exec, error: eExec } = await db.from("abastecimento_sync_execucoes").insert({ gatilho, usuario }).select("id").single();
   const res: ResultadoSync = { ...vazio, status: "ok" };
+  const avisos: string[] = [];
+  if (eExec) avisos.push(`Registro da execução não gravado: ${eExec.message}`);
   let amostra: Ignorada[] = [];
   try {
     // As duas abas são lidas ao mesmo tempo: cada leitura leva ~10 s e uma não depende da outra.
     const [valores, valoresExtra] = await Promise.all([
       lerAba(),
       // Aba extra: se não existir mais (ou falhar), a aba principal segue normalmente.
-      lerAba(ABA_EXTRA).catch((e) => { console.error(`Aba ${ABA_EXTRA}`, e); return [] as unknown[][]; }),
+      lerAba(ABA_EXTRA).catch((e) => { avisos.push(`Aba ${ABA_EXTRA} não lida: ${e instanceof Error ? e.message : e}`); return [] as unknown[][]; }),
     ]);
     const { linhas, ignoradas, faltando } = lerBaseAbastecimento(valores);
     if (faltando.length) throw new Error(`A aba ${ABA} não tem a(s) coluna(s): ${faltando.join(", ")}.`);
@@ -202,7 +205,8 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       if (error) throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
     }
     for (let i = 0; i < superadas.length; i += 200) {
-      await db.from("frota_abastecimento_ajustes").update({ status: "superada", decidido_em: new Date().toISOString() }).in("id", superadas.slice(i, i + 200));
+      const { error: eSup } = await db.from("frota_abastecimento_ajustes").update({ status: "superada", decidido_em: new Date().toISOString() }).in("id", superadas.slice(i, i + 200));
+      if (eSup) avisos.push(`Ajustes superados não marcados: ${eSup.message}`);
     }
     // Hodômetro do veículo só sobe.
     let falhasKm = 0;
@@ -218,7 +222,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       res.placas_corrigidas = ac.corrigidas.length;
       res.sem_veiculo = Math.max(0, res.sem_veiculo - ac.corrigidas.reduce((s, c) => s + c.lancamentos, 0));
     } catch (e) {
-      console.error("autoCorrigirPlacas", e);
+      avisos.push(`Correção automática de placas falhou: ${e instanceof Error ? e.message : e}`);
     }
     // Aprendizado: baldes de Arla lançados como 1 litro e nomes de produto errados são corrigidos sozinhos (nunca o valor em R$).
     try {
@@ -226,16 +230,20 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       const ap = await autoAjustarPrecos(db, usuario);
       res.precos_corrigidos = ap.corrigidos;
     } catch (e) {
-      console.error("autoAjustarPrecos", e);
+      avisos.push(`Revisão automática de preços falhou: ${e instanceof Error ? e.message : e}`);
     }
   } catch (e) {
     res.status = "erro";
     res.erro = e instanceof Error ? e.message : String(e);
     console.error("sincronizarPlanilhaAbastecimento", e);
   } finally {
+    if (res.status === "ok" && avisos.length) { res.status = "parcial"; res.erro = avisos.join(" · "); }
     const { status, erro, placas_corrigidas: _pc, precos_corrigidos: _pr, ...cont } = res;
-    if (exec) await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString() }).eq("id", exec.id);
-    await db.from("automation_locks").update({ locked_until: new Date().toISOString(), last_run_at: new Date().toISOString(), last_result: res as never }).eq("name", LOCK);
+    if (exec) {
+      const { error: eFim } = await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString() }).eq("id", exec.id);
+      if (eFim) console.error("abastecimento_sync_execucoes", eFim.message);
+    }
+    await finalizarRobo(db, LOCK, status as "ok" | "parcial" | "erro", erro ?? null, res);
   }
   return res;
 }

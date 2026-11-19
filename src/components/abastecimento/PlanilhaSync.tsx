@@ -30,7 +30,7 @@ export function PlanilhaSync() {
     },
   });
   const ult = execs.data?.[0];
-  const ultOk = execs.data?.find((e) => e.status === "ok");
+  const ultOk = execs.data?.find((e) => e.status === "ok" || e.status === "parcial");
   const rodar = async () => {
     setRodando(true);
     try {

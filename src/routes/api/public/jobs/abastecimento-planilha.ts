@@ -14,7 +14,8 @@ export const Route = createFileRoute("/api/public/jobs/abastecimento-planilha")(
         try {
           // O agendador desiste em ~5 s e a leitura da planilha leva mais: responde já e termina em segundo plano.
           const job = sincronizarPlanilhaAbastecimento(supabaseAdmin, "automatico", null);
-          if (emSegundoPlano(job)) return Response.json({ ok: true, iniciado: true }, { status: 202 });
+          const { registrarFalhaRobo } = await import("@/lib/robo-execucao.server");
+          if (emSegundoPlano(job.catch((e) => registrarFalhaRobo(supabaseAdmin, "abastecimento_planilha_sharepoint", e)))) return Response.json({ ok: true, iniciado: true }, { status: 202 });
           const r = await job;
           return Response.json({ ok: r.status !== "erro", ...r }, { status: r.status === "erro" ? 502 : 200 });
         } catch (e) {

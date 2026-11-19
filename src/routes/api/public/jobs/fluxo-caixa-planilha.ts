@@ -13,7 +13,8 @@ export const Route = createFileRoute("/api/public/jobs/fluxo-caixa-planilha")({
         const { emSegundoPlano } = await import("@/lib/segundo-plano.server");
         try {
           const job = sincronizarFluxoCaixa(supabaseAdmin, "automatico", null);
-          if (emSegundoPlano(job)) return Response.json({ ok: true, iniciado: true }, { status: 202 });
+          const { registrarFalhaRobo } = await import("@/lib/robo-execucao.server");
+          if (emSegundoPlano(job.catch((e) => registrarFalhaRobo(supabaseAdmin, "fluxo_caixa_sharepoint", e)))) return Response.json({ ok: true, iniciado: true }, { status: 202 });
           const r = await job;
           return Response.json({ ok: r.every((x) => x.status !== "erro"), r }, { status: r.some((x) => x.status === "erro") ? 502 : 200 });
         } catch (e) {

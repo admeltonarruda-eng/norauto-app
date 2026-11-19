@@ -4,22 +4,13 @@ import { Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { custoPorVeiculo, type Abast, type Lanc } from "@/lib/custo-veiculo";
+import { custoPorVeiculo, type Abast, type Lanc, type Veic } from "@/lib/custo-veiculo";
+import { buscarTodas } from "@/lib/buscar-todas";
+import { carregarLinhasCustoOs } from "@/lib/custos-os-dados";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const num = (n: number, d = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: d, minimumFractionDigits: d });
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-
-async function todas<T>(q: (de: number, ate: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
-  const out: T[] = [];
-  for (let de = 0; de < 50000; de += 1000) {
-    const { data, error } = await q(de, de + 999);
-    if (error) throw error;
-    out.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
-  }
-  return out;
-}
 
 export function CustoVeiculoPainel() {
   const [dias, setDias] = useState("30");
@@ -28,14 +19,18 @@ export function CustoVeiculoPainel() {
   const { data, isPending } = useQuery({
     queryKey: ["custo-veiculo", inicio, fim],
     queryFn: async () => {
-      const [abast, lancs] = await Promise.all([
-        todas<Abast>((a, b) => supabase.from("frota_abastecimentos").select("placa,data,km,litros,valor_total").gte("data", inicio).lte("data", fim).order("id").range(a, b)),
-        todas<Lanc>((a, b) => supabase.from("fin_lancamentos").select("data,tipo,valor,finalidade_norm").eq("tipo", "saida").gte("data", inicio).lte("data", fim).order("id").range(a, b)).catch(() => [] as Lanc[]),
+      // 60 dias antes do início: o km parte do último abastecimento anterior ao período.
+      const antes = iso(new Date(Date.parse(inicio) - 60 * 86400000));
+      const [abast, lancs, os, veiculos] = await Promise.all([
+        buscarTodas<Abast>((a, b) => supabase.from("frota_abastecimentos").select("placa,data,km,litros,valor_total,combustivel").gte("data", antes).lte("data", fim).order("id").range(a, b)),
+        buscarTodas<Lanc>((a, b) => supabase.from("fin_lancamentos").select("data,tipo,valor,finalidade_norm").eq("tipo", "saida").gte("data", inicio).lte("data", fim).order("id").range(a, b)).catch(() => [] as Lanc[]),
+        carregarLinhasCustoOs(inicio, fim).catch(() => []),
+        buscarTodas<Veic>((a, b) => supabase.from("manut_veiculos").select("id,placa").order("id").range(a, b)),
       ]);
-      return { abast, lancs };
+      return { abast, lancs, os: os.map((l) => ({ veiculo_id: l.veiculo_id, data: l.data, total: l.total })), veiculos };
     },
   });
-  const r = useMemo(() => (data ? custoPorVeiculo(data.abast, data.lancs, inicio, fim) : null), [data, inicio, fim]);
+  const r = useMemo(() => (data ? custoPorVeiculo(data.abast, data.lancs, inicio, fim, { os: data.os, veiculos: data.veiculos }) : null), [data, inicio, fim]);
   const semCaixa = data && data.lancs.length === 0;
 
   return (
@@ -49,11 +44,12 @@ export function CustoVeiculoPainel() {
       </div>
       {isPending || !r ? <p className="text-sm text-muted-foreground">Carregando…</p> : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
             {[
               ["Km rodados", num(r.kmTotal)],
               ["Combustível", `${brl(r.combustivel)} · ${num(r.litros)} L`],
-              ["Custos do fluxo de caixa", brl(r.rateado)],
+              ["Manutenção (O.S.)", brl(r.manutencaoOs)],
+              ["Rateio do fluxo de caixa", brl(r.rateado)],
               ["Custo diário da frota", brl(r.custoDia)],
               ["Custo por km", r.custoKm != null ? brl(r.custoKm) : "—"],
             ].map(([t, v]) => (
@@ -61,25 +57,27 @@ export function CustoVeiculoPainel() {
             ))}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Fluxo de caixa no período: manutenção {brl(r.caixa.manutencao)} · financiamento/leasing {brl(r.caixa.financiamento)} · seguro/licenciamento {brl(r.caixa.seguro_doc)} — rateados pela km de cada veículo.
+            Manutenção: O.S. emitidas {brl(r.manutencaoOs)} × saídas no caixa {brl(r.caixa.manutencao)}
+            {Math.abs(r.diferencaOsCaixa) >= 1 && <strong className={r.diferencaOsCaixa > 0 ? "text-destructive" : ""}> (diferença {brl(r.diferencaOsCaixa)}{r.diferencaOsCaixa > 0 ? " sem O.S., rateada pela km" : " — O.S. ainda não pagas no caixa"})</strong>}.
+            {" "}Financiamento/leasing {brl(r.caixa.financiamento)} e seguro/licenciamento {brl(r.caixa.seguro_doc)} rateados pela km de cada veículo.
             Combustível pago no caixa ({brl(r.caixa.combustivel)}) só é comparado, não somado, pois já está nos abastecimentos.
             {semCaixa && " Sem acesso ou sem lançamentos do fluxo de caixa no período: mostrando só combustível."}
           </p>
           <div className="mt-3 max-h-96 overflow-auto">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
-                <tr className="text-left"><th className="py-1">Placa</th><th className="text-right">Km</th><th className="text-right">km/L</th><th className="text-right">Combustível</th><th className="text-right">Fluxo de caixa</th><th className="text-right">Custo/dia</th><th className="text-right">Custo/km</th></tr>
+                <tr className="text-left"><th className="py-1">Placa</th><th className="text-right">Km</th><th className="text-right">km/L</th><th className="text-right">Combustível</th><th className="text-right">O.S.</th><th className="text-right">Rateio caixa</th><th className="text-right">Custo/dia</th><th className="text-right">Custo/km</th></tr>
               </thead>
               <tbody>
                 {r.veiculos.map((v) => (
                   <tr key={v.placa} className="border-t border-border">
-                    <td className="py-1 font-medium">{v.placa}</td><td className="text-right">{num(v.km)}</td>
+                    <td className="py-1 font-medium">{v.placa}</td><td className="text-right">{num(v.km)}{v.kmAConferir && <span title="Hodômetro a conferir" className="text-destructive"> *</span>}</td>
                     <td className="text-right">{v.kmL != null ? num(v.kmL, 2) : "—"}</td><td className="text-right">{brl(v.combustivel)}</td>
-                    <td className="text-right">{brl(v.rateioCaixa)}</td><td className="text-right">{brl(v.custoDia)}</td>
+                    <td className="text-right">{brl(v.manutencaoOs)}</td><td className="text-right">{brl(v.rateioCaixa)}</td><td className="text-right">{brl(v.custoDia)}</td>
                     <td className="text-right">{v.custoKm != null ? brl(v.custoKm) : "—"}</td>
                   </tr>
                 ))}
-                {r.veiculos.length === 0 && <tr><td colSpan={7} className="py-3 text-center text-muted-foreground">Nenhum abastecimento no período.</td></tr>}
+                {r.veiculos.length === 0 && <tr><td colSpan={8} className="py-3 text-center text-muted-foreground">Nenhum abastecimento ou O.S. no período.</td></tr>}
               </tbody>
             </table>
           </div>

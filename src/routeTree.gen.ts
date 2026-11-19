@@ -18,6 +18,7 @@ import { Route as AppAbastecimentoRouteImport } from './routes/_app/abasteciment
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
+import { Route as AppAutomacoesRouteImport } from './routes/_app/automacoes'
 import { Route as AppChamadosRouteImport } from './routes/_app/chamados'
 import { Route as AppCustosManutencaoRouteImport } from './routes/_app/custos-manutencao'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
@@ -117,8 +118,10 @@ import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$p
 import { Route as AppFinanciamentoContratoIdRouteImport } from './routes/_app/financiamento/contrato.$id'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
+import { Route as ApiPublicJobsConsistenciaDiariaRouteImport } from './routes/api/public/jobs/consistencia-diaria'
 import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/api/public/jobs/fluxo-caixa-planilha'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
+import { Route as ApiPublicJobsVigiaRobosRouteImport } from './routes/api/public/jobs/vigia-robos'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
 import { Route as ApiPublicN8nContractsExpiringRouteImport } from './routes/api/public/n8n/contracts.expiring'
@@ -166,6 +169,11 @@ const AppAssistenteRoute = AppAssistenteRouteImport.update({
 const AppAuditoriaRoute = AppAuditoriaRouteImport.update({
   id: '/auditoria',
   path: '/auditoria',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAutomacoesRoute = AppAutomacoesRouteImport.update({
+  id: '/automacoes',
+  path: '/automacoes',
   getParentRoute: () => AppRoute,
 } as any)
 const AppChamadosRoute = AppChamadosRouteImport.update({
@@ -675,6 +683,12 @@ const ApiPublicJobsAbastecimentoPlanilhaRoute =
     path: '/api/public/jobs/abastecimento-planilha',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsConsistenciaDiariaRoute =
+  ApiPublicJobsConsistenciaDiariaRouteImport.update({
+    id: '/api/public/jobs/consistencia-diaria',
+    path: '/api/public/jobs/consistencia-diaria',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsFluxoCaixaPlanilhaRoute =
   ApiPublicJobsFluxoCaixaPlanilhaRouteImport.update({
     id: '/api/public/jobs/fluxo-caixa-planilha',
@@ -687,6 +701,11 @@ const ApiPublicJobsMedicoesAutomaticasRoute =
     path: '/api/public/jobs/medicoes-automaticas',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsVigiaRobosRoute = ApiPublicJobsVigiaRobosRouteImport.update({
+  id: '/api/public/jobs/vigia-robos',
+  path: '/api/public/jobs/vigia-robos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -721,6 +740,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
   '/auditoria': typeof AppAuditoriaRoute
+  '/automacoes': typeof AppAutomacoesRoute
   '/chamados': typeof AppChamadosRouteWithChildren
   '/custos-manutencao': typeof AppCustosManutencaoRoute
   '/dashboard': typeof AppDashboardRoute
@@ -820,8 +840,10 @@ export interface FileRoutesByFullPath {
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
+  '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
@@ -836,6 +858,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
   '/auditoria': typeof AppAuditoriaRoute
+  '/automacoes': typeof AppAutomacoesRoute
   '/custos-manutencao': typeof AppCustosManutencaoRoute
   '/dashboard': typeof AppDashboardRoute
   '/executivo': typeof AppExecutivoRoute
@@ -927,8 +950,10 @@ export interface FileRoutesByTo {
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
+  '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
@@ -945,6 +970,7 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRoute
   '/_app/assistente': typeof AppAssistenteRoute
   '/_app/auditoria': typeof AppAuditoriaRoute
+  '/_app/automacoes': typeof AppAutomacoesRoute
   '/_app/chamados': typeof AppChamadosRouteWithChildren
   '/_app/custos-manutencao': typeof AppCustosManutencaoRoute
   '/_app/dashboard': typeof AppDashboardRoute
@@ -1044,8 +1070,10 @@ export interface FileRoutesById {
   '/_app/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/_app/sgg/auditorias_/$id': typeof AppSggAuditoriasIdRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
+  '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
@@ -1062,6 +1090,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/assistente'
     | '/auditoria'
+    | '/automacoes'
     | '/chamados'
     | '/custos-manutencao'
     | '/dashboard'
@@ -1161,8 +1190,10 @@ export interface FileRouteTypes {
     | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
+    | '/api/public/jobs/vigia-robos'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
@@ -1177,6 +1208,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/assistente'
     | '/auditoria'
+    | '/automacoes'
     | '/custos-manutencao'
     | '/dashboard'
     | '/executivo'
@@ -1268,8 +1300,10 @@ export interface FileRouteTypes {
     | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
+    | '/api/public/jobs/vigia-robos'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
@@ -1285,6 +1319,7 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/assistente'
     | '/_app/auditoria'
+    | '/_app/automacoes'
     | '/_app/chamados'
     | '/_app/custos-manutencao'
     | '/_app/dashboard'
@@ -1384,8 +1419,10 @@ export interface FileRouteTypes {
     | '/_app/financiamento/contrato/$id'
     | '/_app/sgg/auditorias_/$id'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
+    | '/api/public/jobs/vigia-robos'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
@@ -1405,8 +1442,10 @@ export interface RootRouteChildren {
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  ApiPublicJobsConsistenciaDiariaRoute: typeof ApiPublicJobsConsistenciaDiariaRoute
   ApiPublicJobsFluxoCaixaPlanilhaRoute: typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
+  ApiPublicJobsVigiaRobosRoute: typeof ApiPublicJobsVigiaRobosRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
   ApiPublicN8nContractsExpiringRoute: typeof ApiPublicN8nContractsExpiringRoute
@@ -1476,6 +1515,13 @@ declare module '@tanstack/react-router' {
       path: '/auditoria'
       fullPath: '/auditoria'
       preLoaderRoute: typeof AppAuditoriaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/automacoes': {
+      id: '/_app/automacoes'
+      path: '/automacoes'
+      fullPath: '/automacoes'
+      preLoaderRoute: typeof AppAutomacoesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/chamados': {
@@ -2171,6 +2217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/consistencia-diaria': {
+      id: '/api/public/jobs/consistencia-diaria'
+      path: '/api/public/jobs/consistencia-diaria'
+      fullPath: '/api/public/jobs/consistencia-diaria'
+      preLoaderRoute: typeof ApiPublicJobsConsistenciaDiariaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/fluxo-caixa-planilha': {
       id: '/api/public/jobs/fluxo-caixa-planilha'
       path: '/api/public/jobs/fluxo-caixa-planilha'
@@ -2183,6 +2236,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/jobs/medicoes-automaticas'
       fullPath: '/api/public/jobs/medicoes-automaticas'
       preLoaderRoute: typeof ApiPublicJobsMedicoesAutomaticasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/vigia-robos': {
+      id: '/api/public/jobs/vigia-robos'
+      path: '/api/public/jobs/vigia-robos'
+      fullPath: '/api/public/jobs/vigia-robos'
+      preLoaderRoute: typeof ApiPublicJobsVigiaRobosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lovable/email/transactional/preview': {
@@ -2408,6 +2468,7 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAssistenteRoute: typeof AppAssistenteRoute
   AppAuditoriaRoute: typeof AppAuditoriaRoute
+  AppAutomacoesRoute: typeof AppAutomacoesRoute
   AppChamadosRoute: typeof AppChamadosRouteWithChildren
   AppCustosManutencaoRoute: typeof AppCustosManutencaoRoute
   AppDashboardRoute: typeof AppDashboardRoute
@@ -2452,6 +2513,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppAssistenteRoute: AppAssistenteRoute,
   AppAuditoriaRoute: AppAuditoriaRoute,
+  AppAutomacoesRoute: AppAutomacoesRoute,
   AppChamadosRoute: AppChamadosRouteWithChildren,
   AppCustosManutencaoRoute: AppCustosManutencaoRoute,
   AppDashboardRoute: AppDashboardRoute,
@@ -2507,8 +2569,10 @@ const rootRouteChildren: RootRouteChildren = {
   QrManutencaoPlacaRoute: QrManutencaoPlacaRoute,
   ApiPublicJobsAbastecimentoPlanilhaRoute:
     ApiPublicJobsAbastecimentoPlanilhaRoute,
+  ApiPublicJobsConsistenciaDiariaRoute: ApiPublicJobsConsistenciaDiariaRoute,
   ApiPublicJobsFluxoCaixaPlanilhaRoute: ApiPublicJobsFluxoCaixaPlanilhaRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
+  ApiPublicJobsVigiaRobosRoute: ApiPublicJobsVigiaRobosRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,
   ApiPublicN8nContractsExpiringRoute: ApiPublicN8nContractsExpiringRoute,

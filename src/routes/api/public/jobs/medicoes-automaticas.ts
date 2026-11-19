@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/public/jobs/medicoes-automaticas")({
         const { runMeasurementAutomation } = await import("@/lib/auto-measurement.server");
         try {
           const r = await runMeasurementAutomation(supabaseAdmin);
-          return Response.json({ ok: true, executado: r.executado, geradas: r.geradas, preenchidas: r.preenchidas, enviadas: r.enviadas, retidas: r.retidas, falhas: r.falhas.length });
+          return Response.json({ ok: r.falhas.length === 0, executado: r.executado, geradas: r.geradas, preenchidas: r.preenchidas, enviadas: r.enviadas, retidas: r.retidas, falhas: r.falhas.length, detalhes: r.falhas.slice(0, 10) }, { status: r.falhas.length ? 207 : 200 });
         } catch (e) {
           console.error("medicoes-automaticas failed", e);
           return Response.json({ ok: false }, { status: 500 });

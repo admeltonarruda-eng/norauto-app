@@ -351,20 +351,32 @@ export type Database = {
       }
       automation_locks: {
         Row: {
+          intervalo_min: number | null
+          last_error: string | null
+          last_ok_at: string | null
           last_result: Json | null
           last_run_at: string | null
+          last_status: string | null
           locked_until: string
           name: string
         }
         Insert: {
+          intervalo_min?: number | null
+          last_error?: string | null
+          last_ok_at?: string | null
           last_result?: Json | null
           last_run_at?: string | null
+          last_status?: string | null
           locked_until: string
           name: string
         }
         Update: {
+          intervalo_min?: number | null
+          last_error?: string | null
+          last_ok_at?: string | null
           last_result?: Json | null
           last_run_at?: string | null
+          last_status?: string | null
           locked_until?: string
           name?: string
         }
@@ -1795,6 +1807,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      consistencia_pendencias: {
+        Row: {
+          aberta: boolean
+          chave: string
+          descricao: string
+          detectada_em: string
+          filial_id: string | null
+          id: string
+          ref_id: string | null
+          resolvida_em: string | null
+          tipo: string
+          visto_em: string
+        }
+        Insert: {
+          aberta?: boolean
+          chave: string
+          descricao: string
+          detectada_em?: string
+          filial_id?: string | null
+          id?: string
+          ref_id?: string | null
+          resolvida_em?: string | null
+          tipo: string
+          visto_em?: string
+        }
+        Update: {
+          aberta?: boolean
+          chave?: string
+          descricao?: string
+          detectada_em?: string
+          filial_id?: string | null
+          id?: string
+          ref_id?: string | null
+          resolvida_em?: string | null
+          tipo?: string
+          visto_em?: string
+        }
+        Relationships: []
       }
       contract_amendments: {
         Row: {
@@ -9995,6 +10046,7 @@ export type Database = {
         Args: { _review_id: string }
         Returns: Json
       }
+      consistencia_atualizar: { Args: never; Returns: Json }
       contrato_filial_ok: {
         Args: { _contract: string; _filial: string; _u: string }
         Returns: boolean
@@ -10112,6 +10164,10 @@ export type Database = {
       fin_financ_veiculo_por_chassi: {
         Args: { _chassi: string; _placa: string }
         Returns: string
+      }
+      fin_trocar_saldos_iniciais: {
+        Args: { _bancos: Json; _empresa: string }
+        Returns: undefined
       }
       finance_monthly: {
         Args: never

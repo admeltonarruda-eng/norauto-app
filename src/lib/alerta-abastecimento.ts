@@ -1,4 +1,5 @@
 /** Regras de acompanhamento dos alertas de abastecimento e conferência do cupom do posto. Espelho de alerta_abastecimento_status (SQL). */
+import { normPlaca } from "./placa";
 export type StatusAlerta = "aberto" | "em_investigacao" | "procedente" | "improcedente" | "resolvido";
 
 export const STATUS_ALERTA: { key: StatusAlerta; label: string }[] = [
@@ -41,7 +42,7 @@ export type ItemComparacao = { campo: string; cupom: string; lancamento: string;
 /** Tolerâncias: litros 0,05 L; valor R$ 0,10; preço/L R$ 0,01; km exato. */
 export const TOL = { litros: 0.05, valor: 0.1, preco: 0.01 };
 
-const placaNorm = (p: string | null) => (p ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const placaNorm = (p: string | null) => normPlaca(p);
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
 const combNorm = (s: string | null) => {
   const t = semAcento(s ?? "");

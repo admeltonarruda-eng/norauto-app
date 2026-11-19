@@ -73,28 +73,7 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
     const litros = comb.reduce((s, a) => s + Number(a.litros), 0);
     const valor = ord.reduce((s, a) => s + Number(a.valor_total), 0);
     const valorCombustivel = comb.reduce((s, a) => s + Number(a.valor_total), 0);
-    // Hodômetro digitado errado (ex.: 281.042 num carro com 24.389) não pode inflar os km: descarta leituras longe da mediana do mês.
-    const todosKm = comb.filter((a) => a.km != null && a.km > 0);
-    const limite = Math.max(2000, litros * KML_MAXIMO);
-    const med = mediana(todosKm.map((a) => a.km as number));
-    const kmsMes = todosKm.filter((a) => Math.abs((a.km as number) - med) <= limite);
-    const kmDescartados = todosKm.length - kmsMes.length;
-    const kmFinal = kmsMes.length ? Math.max(...kmsMes.map((a) => a.km as number)) : null;
-    const base = kmFinal == null ? null : g.antes.filter((a) => ehComb(a.combustivel) && a.km != null && a.km > 0 && a.km <= kmFinal && kmFinal - a.km <= limite)
-      .sort((a, b) => a.data.localeCompare(b.data) || (a.km ?? 0) - (b.km ?? 0)).at(-1)?.km ?? null;
-    let kmInicial: number | null = null, kmRodado: number | null = null, kml: number | null = null;
-    if (kmFinal != null) {
-      if (base != null && base <= kmFinal) {
-        kmInicial = base; kmRodado = kmFinal - base;
-        kml = kmRodado > 0 && litros > 0 ? kmRodado / litros : null;
-      } else if (kmsMes.length >= 2) {
-        kmInicial = kmsMes[0].km as number; kmRodado = kmFinal - kmInicial;
-        const depois = kmsMes.slice(1).reduce((s, a) => s + Number(a.litros), 0);
-        kml = kmRodado > 0 && depois > 0 ? kmRodado / depois : null;
-      } else kmInicial = kmFinal;
-    }
-    const kmAConferir = kmDescartados > 0 || (kml != null && kml > KML_MAXIMO);
-    if (kml != null && kml > KML_MAXIMO) { kmRodado = null; kml = null; }
+    const { kmInicial, kmFinal, kmRodado, kml, kmAConferir, kmDescartados } = kmDoPeriodo(comb, g.antes, litros);
     const noPosto = ord.filter((a) => faturas.some((f) => lancNaFatura(a, f)));
     const sistemaNoPosto = { litros: r2(noPosto.filter((a) => ehComb(a.combustivel)).reduce((s, a) => s + Number(a.litros), 0)), valor: r2(noPosto.reduce((s, a) => s + Number(a.valor_total), 0)) };
     const posto = {
@@ -112,6 +91,36 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
     });
   }
   return out.sort((a, b) => b.valor - a.valor || a.placa.localeCompare(b.placa));
+}
+
+type KmLanc = { data: string; km: number | null; litros: number | string; combustivel?: string | null };
+/** Km do período (regra única para relatório do veículo e custo por veículo): descarta hodômetros longe da mediana,
+ *  parte do último abastecimento anterior plausível e anula km/L acima de KML_MAXIMO. `comb` = abastecimentos de combustível do período. */
+export function kmDoPeriodo(comb: KmLanc[], antes: KmLanc[], litros: number) {
+  comb = [...comb].sort((a, b) => a.data.localeCompare(b.data) || (a.km ?? 0) - (b.km ?? 0));
+    // Hodômetro digitado errado (ex.: 281.042 num carro com 24.389) não pode inflar os km: descarta leituras longe da mediana do mês.
+    const todosKm = comb.filter((a) => a.km != null && a.km > 0);
+    const limite = Math.max(2000, litros * KML_MAXIMO);
+    const med = mediana(todosKm.map((a) => a.km as number));
+    const kmsMes = todosKm.filter((a) => Math.abs((a.km as number) - med) <= limite);
+    const kmDescartados = todosKm.length - kmsMes.length;
+    const kmFinal = kmsMes.length ? Math.max(...kmsMes.map((a) => a.km as number)) : null;
+    const base = kmFinal == null ? null : antes.filter((a) => ehComb(a.combustivel) && a.km != null && a.km > 0 && a.km <= kmFinal && kmFinal - a.km <= limite)
+      .sort((a, b) => a.data.localeCompare(b.data) || (a.km ?? 0) - (b.km ?? 0)).at(-1)?.km ?? null;
+    let kmInicial: number | null = null, kmRodado: number | null = null, kml: number | null = null;
+    if (kmFinal != null) {
+      if (base != null && base <= kmFinal) {
+        kmInicial = base; kmRodado = kmFinal - base;
+        kml = kmRodado > 0 && litros > 0 ? kmRodado / litros : null;
+      } else if (kmsMes.length >= 2) {
+        kmInicial = kmsMes[0].km as number; kmRodado = kmFinal - kmInicial;
+        const depois = kmsMes.slice(1).reduce((s, a) => s + Number(a.litros), 0);
+        kml = kmRodado > 0 && depois > 0 ? kmRodado / depois : null;
+      } else kmInicial = kmFinal;
+    }
+    const kmAConferir = kmDescartados > 0 || (kml != null && kml > KML_MAXIMO);
+    if (kml != null && kml > KML_MAXIMO) { kmRodado = null; kml = null; }
+  return { kmInicial, kmFinal, kmRodado, kml, kmAConferir, kmDescartados };
 }
 
 function mediana(v: number[]) {

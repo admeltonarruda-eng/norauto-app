@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ClipboardList, Droplets, Gauge, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarTodas } from "@/lib/buscar-todas";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,12 +79,11 @@ function Page() {
   const extrasQ = useQuery({
     queryKey: ["painel-manut", "custos", inicio, termino],
     queryFn: async () => {
-      const [p, al] = await Promise.all([
-        supabase.from("frota_pneu_movimentos").select("veiculo_id,data,custo").gt("custo", 0).gte("data", inicio).lte("data", termino),
-        supabase.from("frota_alinhamentos").select("veiculo_id,data,custo").gt("custo", 0).gte("data", inicio).lte("data", termino),
+      const [pd, ald] = await Promise.all([
+        buscarTodas((a, b) => supabase.from("frota_pneu_movimentos").select("veiculo_id,data,custo").gt("custo", 0).gte("data", inicio).lte("data", termino).order("id").range(a, b)),
+        buscarTodas((a, b) => supabase.from("frota_alinhamentos").select("veiculo_id,data,custo").gt("custo", 0).gte("data", inicio).lte("data", termino).order("id").range(a, b)),
       ]);
-      if (p.error) throw p.error;
-      if (al.error) throw al.error;
+      const p = { data: pd }, al = { data: ald };
       return [
         ...(p.data ?? []).map((x) => ({ ...x, origem: "pneus" as const })),
         ...(al.data ?? []).map((x) => ({ ...x, origem: "alinhamento" as const })),

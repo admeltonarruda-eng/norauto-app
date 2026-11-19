@@ -1,7 +1,8 @@
 /** QR codes por placa (abastecimento e manutenção), regras do lançamento do motorista e da esteira de manutenção.
  *  Browser-safe e testado; espelha motorista_lancar_abastecimento e manut_mover_solicitacao (SQL). */
 
-export const placaSlug = (p: string) => p.toUpperCase().replace(/[^A-Z0-9]/g, "");
+import { normPlaca } from "./placa";
+export const placaSlug = (p: string) => normPlaca(p);
 export const urlQrAbastecer = (origem: string, placa: string) => `${origem}/qr/abastecer/${placaSlug(placa)}`;
 export const urlQrManutencao = (origem: string, placa: string) => `${origem}/qr/manutencao/${placaSlug(placa)}`;
 

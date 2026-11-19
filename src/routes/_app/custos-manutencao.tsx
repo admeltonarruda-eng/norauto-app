@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { FileDown, FileSpreadsheet, Loader2, Package, Printer, Receipt, Truck, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { carregarLinhasCustoOs } from "@/lib/custos-os-dados";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import { ClientLogo, ReportLogosHeader } from "@/components/ClientLogo";
 import { SemPermissao, useContratos } from "@/components/sgg/shared";
 import { PODE_VER, useVeiculos } from "@/components/manutencao/shared";
 import { useAuth } from "@/hooks/use-auth";
-import { linhasCustoOs, resumoCustos, type AprovadoIn, type ItemCustoIn, type OsCustoIn, type Totais } from "@/lib/custos-contrato";
+import { resumoCustos, type Totais } from "@/lib/custos-contrato";
 import { nomeGrupoCusto, rotuloMes, type DadosCustos, type LinhaRel } from "@/lib/custos-contrato-export";
 
 export const Route = createFileRoute("/_app/custos-manutencao")({
@@ -37,7 +38,6 @@ const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleStr
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${(v * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
 const dBr = (s: string) => s.slice(0, 10).split("-").reverse().join("/");
 const hojeBr = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-const addDias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const primeiroDia = (d: string, mesesAtras = 0) => { const [y, m] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1 - mesesAtras, 1)).toISOString().slice(0, 10); };
 const ultimoDia = (d: string) => { const [y, m] = d.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
 const sel = "h-9 w-full rounded-md border bg-background px-3 text-sm";
@@ -54,32 +54,7 @@ function presets(hoje: string) {
   ];
 }
 
-async function carregar(ini: string, fim: string) {
-  // Folga de um dia em cada ponta: o corte exato é feito pelo dia de Brasília em resumoCustos.
-  const os: OsCustoIn[] = [];
-  for (let a = 0; ; a += 1000) {
-    const { data, error } = await supabase.from("manut_os")
-      .select("id,numero,veiculo_id,contract_id,status,tipo,oc_emitida_em,oc_desconto,oc_frete,fornecedor")
-      .not("oc_emitida_em", "is", null).neq("status", "cancelada")
-      .gte("oc_emitida_em", `${addDias(ini, -1)}T00:00:00Z`).lte("oc_emitida_em", `${addDias(fim, 1)}T23:59:59Z`)
-      .order("oc_emitida_em").order("id").range(a, a + 999);
-    if (error) throw error;
-    os.push(...((data ?? []) as OsCustoIn[]));
-    if (!data || data.length < 1000) break;
-  }
-  const itens: ItemCustoIn[] = [], aprov: AprovadoIn[] = [];
-  for (let i = 0; i < os.length; i += 150) {
-    const ids = os.slice(i, i + 150).map((o) => o.id);
-    const [it, orc] = await Promise.all([
-      supabase.from("manut_os_compra_itens").select("os_id,orcamento_id,tipo,quantidade,valor_unitario").in("os_id", ids),
-      supabase.from("manut_os_orcamentos").select("id,os_id,fornecedor,oc_desconto,oc_frete").eq("escolhido", true).in("os_id", ids),
-    ]);
-    if (it.error) throw it.error;
-    if (orc.error) throw orc.error;
-    itens.push(...(it.data ?? [])); aprov.push(...(orc.data ?? []));
-  }
-  return linhasCustoOs(os, itens, aprov);
-}
+const carregar = carregarLinhasCustoOs;
 
 function Page() {
   const { isAnyRole, rolesLoading } = useAuth();

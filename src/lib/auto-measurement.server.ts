@@ -8,6 +8,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { hojeIso } from "./billing-status";
 import { competenciaDe, decidirEnvio, decidirGeracao, medicaoDoCiclo, type MedLike } from "./auto-measurement";
 import { sendClosingEmail } from "./measurement-mailer.server";
+import { statusRodada } from "./saude-robos";
+import { finalizarRobo } from "./robo-execucao.server";
 
 const MAX_GERACOES = 30;
 const MAX_ENVIOS = 20;
@@ -62,6 +64,7 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
   if (lockErr) throw new Error(lockErr.message);
   if (!got) return { ...res, motivo: "Outra execução já está em andamento" };
   res.executado = true;
+  let fatal: string | null = null;
 
   try {
     for (const comp of [addMonths(hoje, 0), addMonths(hoje, 1)]) {
@@ -70,26 +73,34 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
       else res.ciclosNovos += n ?? 0;
     }
 
-    const { data: cycles, error: cErr } = await db
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cycles: any[] = [];
+    for (let de = 0; ; de += 1000) {
+    const { data: pag, error: cErr } = await db
       .from("billing_cycles")
       .select("id,contract_id,front_id,periodo_inicio,periodo_fim,bmm_previsto,bmm_enviado_em,nf_prevista,documento_tipo,measurement_id,billing_fronts(nome,ativo,envio_automatico,envio_automatico_desde,email_cliente,email_copia_interna),contracts(numero_contrato,contratada)")
       .is("bmm_enviado_em", null)
       .gte("bmm_previsto", addDays(hoje, -60))
       .lte("bmm_previsto", addDays(hoje, 5))
-      .order("bmm_previsto")
-      .limit(1000);
-    if (cErr) throw new Error(cErr.message);
+      .order("bmm_previsto").order("id")
+      .range(de, de + 999);
+    if (cErr) throw new Error(`Ciclos de faturamento: ${cErr.message}`);
+    cycles.push(...(pag ?? []));
+    if (!pag || pag.length < 1000) break;
+    }
     const lista = (cycles ?? []).filter((c) => c.billing_fronts?.ativo);
     const contractIds = [...new Set(lista.map((c) => c.contract_id))];
     if (!contractIds.length) return res;
 
-    const [{ data: medsRaw, error: mErr }, { data: frontsAtivas }, { data: dispatches }, { data: liberacoes, error: lErr }] = await Promise.all([
+    const [{ data: medsRaw, error: mErr }, { data: frontsAtivas, error: fErr }, { data: dispatches, error: dErr }, { data: liberacoes, error: lErr }] = await Promise.all([
       db.from("measurements").select("id,contract_id,status,periodo_inicio,periodo_fim,valor_bruto,valor_glosa,valor_glosa_sla,valor_liquido,competencia,origem").in("contract_id", contractIds),
       db.from("billing_fronts").select("contract_id").in("contract_id", contractIds).eq("ativo", true),
       db.from("measurement_dispatches").select("billing_cycle_id,status,tentativas").in("billing_cycle_id", lista.map((c) => c.id)),
       db.from("bm_send_approvals").select("measurement_id,decisao,valor_liquido_aprovado,motivo").in("contract_id", contractIds),
     ]);
-    if (mErr) throw new Error(mErr.message);
+    if (mErr) throw new Error(`Medições: ${mErr.message}`);
+    if (fErr) throw new Error(`Frentes ativas: ${fErr.message}`);
+    if (dErr) throw new Error(`Histórico de envios: ${dErr.message}`);
     // Sem conseguir ler as liberações, nada é enviado nesta rodada.
     if (lErr) throw new Error(`Liberações do gerente geral: ${lErr.message}`);
     const liberacaoPorMedicao = new Map((liberacoes ?? []).map((l) => [l.measurement_id, l]));
@@ -146,10 +157,11 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
       const prev = dispPorCiclo.get(c.id);
       const registrar = async (status: string, motivo: string, extra: Record<string, unknown> = {}) => {
         if (prev?.status === "enviado") return;
-        await db.from("measurement_dispatches").upsert({
+        const { error: rErr } = await db.from("measurement_dispatches").upsert({
           billing_cycle_id: c.id, contract_id: c.contract_id, measurement_id: medicao?.id ?? null,
           status, motivo, destinatarios: dec.destinatarios, tentativas: (prev?.tentativas ?? 0) + 1, ...extra,
         }, { onConflict: "billing_cycle_id" });
+        if (rErr) res.falhas.push(`${c.contracts?.numero_contrato}: histórico do envio não gravado (${rErr.message})`);
       };
 
       if (dec.acao === "reter") { res.retidas++; await registrar("retido", dec.motivo); continue; }
@@ -173,7 +185,8 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
           continue;
         }
         if (entregues === 0) { await registrar("falhou", "Nenhum destinatário aceitou o e-mail (descadastrado ou bloqueado)"); continue; }
-        await db.from("billing_cycles").update({ bmm_enviado_em: hoje, measurement_id: medicao.id }).eq("id", c.id).is("bmm_enviado_em", null);
+        const { error: bErr } = await db.from("billing_cycles").update({ bmm_enviado_em: hoje, measurement_id: medicao.id }).eq("id", c.id).is("bmm_enviado_em", null);
+        if (bErr) res.falhas.push(`${data.contrato}: e-mail enviado, mas o ciclo não foi marcado (${bErr.message})`);
         await registrar("enviado", `Enviado para ${entregues} destinatário(s)`, { enviado_em: new Date().toISOString() });
         res.enviadas++;
       } catch (e) {
@@ -184,7 +197,12 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
       }
     }
     return res;
+  } catch (e) {
+    fatal = e instanceof Error ? e.message : String(e);
+    res.falhas.push(`Execução interrompida: ${fatal}`);
+    throw e;
   } finally {
-    await db.from("automation_locks").update({ locked_until: new Date().toISOString(), last_run_at: new Date().toISOString(), last_result: res as never }).eq("name", LOCK);
+    const st = statusRodada(fatal, res.falhas);
+    await finalizarRobo(db, LOCK, st, fatal ?? (res.falhas.length ? res.falhas.slice(0, 3).join(" · ") : null), res);
   }
 }

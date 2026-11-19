@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, CalendarPlus, FilePlus2, Loader2, Percent, Trash2, UserCog, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarTodas } from "@/lib/buscar-todas";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -56,17 +57,16 @@ export function ContractManagementPanel({ contract }: { contract: Contract }) {
   const q = useQuery({
     queryKey: ["contract-mgmt", id],
     queryFn: async () => {
-      const [qqp, fronts, meds, cycles, adit, reaj] = await Promise.all([
-        supabase.from("qqp_items").select("quantidade_contratada,quantidade_aditivo,preco_unitario,preco_unitario_aditivo").eq("contract_id", id),
-        supabase.from("billing_fronts").select("valor_mensal_medio,valor_contratual,ativo").eq("contract_id", id),
-        supabase.from("measurements").select("id,status,valor_bruto,valor_liquido").eq("contract_id", id),
-        supabase.from("billing_cycles").select("nf_emitida_em,valor_faturado,measurement_id").eq("contract_id", id),
-        supabase.from("contract_amendments").select("*").eq("contract_id", id).order("data_assinatura", { ascending: false }),
-        supabase.from("contract_readjustments").select("*").eq("contract_id", id).order("data_aplicacao", { ascending: false }),
+      // Todas as páginas: totais do contrato nunca podem ser cortados no limite de 1.000 linhas.
+      const [qqp, fronts, meds, cycles, aditivos, reajustes] = await Promise.all([
+        buscarTodas((a, b) => supabase.from("qqp_items").select("quantidade_contratada,quantidade_aditivo,preco_unitario,preco_unitario_aditivo").eq("contract_id", id).order("id").range(a, b)),
+        buscarTodas((a, b) => supabase.from("billing_fronts").select("valor_mensal_medio,valor_contratual,ativo").eq("contract_id", id).order("id").range(a, b)),
+        buscarTodas((a, b) => supabase.from("measurements").select("id,status,valor_bruto,valor_liquido").eq("contract_id", id).order("id").range(a, b)),
+        buscarTodas((a, b) => supabase.from("billing_cycles").select("nf_emitida_em,valor_faturado,measurement_id").eq("contract_id", id).order("id").range(a, b)),
+        buscarTodas((a, b) => supabase.from("contract_amendments").select("*").eq("contract_id", id).order("data_assinatura", { ascending: false }).order("id").range(a, b)),
+        buscarTodas((a, b) => supabase.from("contract_readjustments").select("*").eq("contract_id", id).order("data_aplicacao", { ascending: false }).order("id").range(a, b)),
       ]);
-      const e = qqp.error ?? fronts.error ?? meds.error ?? cycles.error ?? adit.error ?? reaj.error;
-      if (e) throw e;
-      return { qqp: qqp.data ?? [], fronts: fronts.data ?? [], meds: meds.data ?? [], cycles: cycles.data ?? [], aditivos: adit.data ?? [], reajustes: reaj.data ?? [] };
+      return { qqp, fronts, meds, cycles, aditivos, reajustes };
     },
   });
 

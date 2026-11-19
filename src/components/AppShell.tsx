@@ -118,6 +118,7 @@ const NAV: NavGroup[] = [
     items: [
       { to: "/sla", label: "SLA / Avaliação", icon: Award },
       { to: "/inconsistencias", label: "Inconsistências", icon: SearchCheck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/automacoes", label: "Saúde das automações", icon: SearchCheck, roles: ["admin", "gestor", "gerente_geral"] },
       { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
       { to: "/sgg", label: "SGG — Segurança e auditorias", icon: HardHat, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/epi", label: "EPI e uniformes", icon: Shirt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
@@ -159,6 +160,7 @@ const TITLES: Record<string, string> = {
   "/sla": "SLA · Avaliação de Desempenho",
   "/auditoria": "Auditoria de Medições",
   "/inconsistencias": "Relatório de inconsistências",
+  "/automacoes": "Saúde das automações",
   "/sgg": "SGG · Segurança e auditorias",
   "/epi": "EPI e uniformes",
   "/escalas": "Escalas de motoristas",

@@ -13,6 +13,7 @@ import { round3 } from "@/lib/round";
 import { isEmAprovacao } from "@/lib/measurement-finance";
 import { PageTabs, PAINEIS_TABS } from "@/components/PageTabs";
 import { VisaoGeralSistema } from "@/components/VisaoGeralSistema";
+import { AlertaRobos } from "@/components/SaudeRobos";
 import { CustoVeiculoPainel } from "@/components/frota/CustoVeiculoPainel";
 
 export const Route = createFileRoute("/_app/dashboard")({
@@ -374,6 +375,7 @@ function Page() {
         {pendingValue > 0 && <p className="text-xs text-muted-foreground">Em tramitação na seleção: {fmt(pendingValue)}. Ainda não deduzido do saldo aprovado.</p>}
       </section>
 
+      <AlertaRobos />
       <CustoVeiculoPainel />
 
       {/* Painel de Sinergia */}

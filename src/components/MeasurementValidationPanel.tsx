@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { round3 } from "@/lib/round";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarTodas } from "@/lib/buscar-todas";
 import { changeMeasurementStatus, askReason } from "@/lib/measurement-flow";
 import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
@@ -37,19 +38,19 @@ export function MeasurementValidationPanel({ measurementId }: { measurementId: s
   });
   const { data: items = [] } = useQuery({
     queryKey: ["mi", measurementId],
-    queryFn: async () => (await supabase.from("measurement_items").select("valor,valor_glosa,quantidade").eq("measurement_id", measurementId)).data ?? [],
+    queryFn: () => buscarTodas((a, b) => supabase.from("measurement_items").select("valor,valor_glosa,quantidade").eq("measurement_id", measurementId).order("id").range(a, b)),
   });
   const { data: allocs = [] } = useQuery({
     queryKey: ["alloc", measurementId],
-    queryFn: async () => (await supabase.from("allocations").select("subtotal,validado").eq("measurement_id", measurementId)).data ?? [],
+    queryFn: () => buscarTodas((a, b) => supabase.from("allocations").select("subtotal,validado").eq("measurement_id", measurementId).order("id").range(a, b)),
   });
   const { data: rides = [] } = useQuery({
     queryKey: ["rides-sum", measurementId],
-    queryFn: async () => (await supabase.from("ride_records").select("valor_item").eq("measurement_id", measurementId)).data ?? [],
+    queryFn: () => buscarTodas((a, b) => supabase.from("ride_records").select("valor_item").eq("measurement_id", measurementId).order("id").range(a, b)),
   });
   const { data: expenses = [] } = useQuery({
     queryKey: ["expenses", measurementId],
-    queryFn: async () => (await supabase.from("expense_records").select("valor").eq("measurement_id", measurementId)).data ?? [],
+    queryFn: () => buscarTodas((a, b) => supabase.from("expense_records").select("valor").eq("measurement_id", measurementId).order("id").range(a, b)),
   });
 
   const calc = useMemo(() => {
