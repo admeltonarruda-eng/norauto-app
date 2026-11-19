@@ -350,3 +350,20 @@ export function kpisPorFilial(p: Parameters<typeof kpisPerformanceEpi>[0] & { co
     return { filial, kpis: kpisPerformanceEpi({ ...p, colaboradores, entregas: p.entregas.filter((e) => ids.has(e.colaborador_id)) }) };
   }).filter((g) => g.kpis.ativos > 0);
 }
+
+/** Tomador (cliente) do colaborador, normalizado; vazio = "Sem tomador". */
+export const SEM_TOMADOR = "Sem tomador";
+export function tomadorDe(c: { tomador: string | null }) {
+  const t = String(c.tomador ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+  return t || SEM_TOMADOR;
+}
+/** KPIs por tomador: cada colaborador conta só no tomador do cadastro; mesma regra de `kpisPerformanceEpi`, pior conformidade primeiro. */
+export function kpisPorTomador(p: Parameters<typeof kpisPerformanceEpi>[0] & { colaboradores: { tomador: string | null }[] }) {
+  const grupos = new Map<string, typeof p.colaboradores>();
+  for (const c of p.colaboradores) { const k = tomadorDe(c); grupos.set(k, [...(grupos.get(k) ?? []), c]); }
+  return [...grupos].map(([tomador, colaboradores]) => {
+    const ids = new Set(colaboradores.map((c) => c.id));
+    return { tomador, kpis: kpisPerformanceEpi({ ...p, colaboradores, entregas: p.entregas.filter((e) => ids.has(e.colaborador_id)) }) };
+  }).filter((g) => g.kpis.ativos > 0)
+    .sort((a, b) => (a.kpis.conformidadePct ?? -1) - (b.kpis.conformidadePct ?? -1) || a.tomador.localeCompare(b.tomador));
+}

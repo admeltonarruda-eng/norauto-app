@@ -1,13 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
-import { AlertTriangle, BadgeCheck, CalendarClock, PackageX, PenLine, ShieldAlert, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { abrirArquivo } from "@/components/epi/abrir-ficha-pdf";
+import { AlertTriangle, BadgeCheck, FileDown, Loader2, CalendarClock, PackageX, PenLine, ShieldAlert, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/components/sgg/shared";
-import { kpisPerformanceEpi, kpisPorFilial, CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, estaAssinada, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
+import { kpisPerformanceEpi, kpisPorFilial, kpisPorTomador, CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, estaAssinada, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
 import { LinkFicha, TROCA_CLS } from "@/components/epi/FichaColaborador";
 import { useAssinaturasEpi, useColabsEpi, useEntregasEpi, useItensEpi, useMovimentosEpi } from "@/components/epi/dados";
 import { useFiliaisVisiveis } from "@/components/sgg/shared";
@@ -92,6 +95,19 @@ function Painel() {
       .map((g) => ({ ...g, nome: g.filial === "sem_filial" ? "Sem filial no cadastro" : nomeF.get(g.filial) ?? "Outra filial" }))
       .sort((a, b) => (a.kpis.conformidadePct ?? -1) - (b.kpis.conformidadePct ?? -1));
   }, [colabs.data, entregas.data, assinaturas.data, itens.data, filiais, hoje]);
+  const porTomador = useMemo(() => kpisPorTomador({ colaboradores: colabs.data ?? [], entregas: entregas.data ?? [], assinaturas: assinaturas.data ?? [], itens: itens.data ?? [], hoje }), [colabs.data, entregas.data, assinaturas.data, itens.data, hoje]);
+  const [gerandoRel, setGerandoRel] = useState(false);
+  const relatorio = async () => {
+    setGerandoRel(true);
+    const janela = window.open("", "_blank");
+    try {
+      const { gerarRelatorioTomadorPdf } = await import("@/lib/epi-relatorio-tomador");
+      const nomeF = new Map(filiais.map((f) => [f.id, f.nome]));
+      const blob = await gerarRelatorioTomadorPdf({ colaboradores: colabs.data ?? [], entregas: entregas.data ?? [], assinaturas: assinaturas.data ?? [], itens: itens.data ?? [], hoje, filialNome: (id) => (id ? nomeF.get(id) ?? null : null) });
+      abrirArquivo(janela, URL.createObjectURL(blob), "Relatorio controle EPI por tomador.pdf");
+    } catch (e) { janela?.close(); toast.error(e instanceof Error ? e.message : "Não foi possível gerar o relatório."); }
+    finally { setGerandoRel(false); }
+  };
   const erro = colabs.error ?? entregas.error ?? assinaturas.error ?? itens.error ?? movs.error;
   if (erro) return <QueryErrorCard error={erro} onRetry={() => { colabs.refetch(); entregas.refetch(); assinaturas.refetch(); itens.refetch(); movs.refetch(); }} />;
 
@@ -112,6 +128,32 @@ function Painel() {
           <KpiNum label="Dias médios até assinar" v={perf.diasMedioAssinatura === null ? "—" : String(perf.diasMedioAssinatura).replace(".", ",")} />
           <KpiNum label="Entregas 12 meses · fichas digitalizadas" v={`${perf.entregas12m} · ${perf.fichasDigitalizadas}`} />
         </div>
+        {porTomador.length > 0 && (
+          <div className="mt-4 overflow-x-auto">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium">Por tomador / cliente (pior conformidade primeiro)</p>
+              <Button size="sm" variant="outline" onClick={relatorio} disabled={gerandoRel}>
+                {gerandoRel ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Relatório de controle por tomador
+              </Button>
+            </div>
+            <Table>
+              <TableHeader><TableRow>
+                <TableHead>Tomador</TableHead><TableHead className="text-right">Ativos</TableHead><TableHead className="text-right">Conformidade</TableHead>
+                <TableHead className="text-right">Cadastro</TableHead><TableHead className="text-right">Com EPI</TableHead><TableHead className="text-right">Assinadas</TableHead>
+                <TableHead className="text-right">Trocas em dia</TableHead><TableHead className="text-right">CA válido</TableHead><TableHead className="text-right">Dias p/ assinar</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>{porTomador.map((g) => (
+                <TableRow key={g.tomador}>
+                  <TableCell className="font-medium">{g.tomador}</TableCell>
+                  <TableCell className="text-right">{g.kpis.ativos}</TableCell>
+                  <PctCell v={g.kpis.conformidadePct} forte /><PctCell v={g.kpis.cadastroCompletoPct} /><PctCell v={g.kpis.coberturaEpiPct} />
+                  <PctCell v={g.kpis.assinadasPct} /><PctCell v={g.kpis.trocasEmDiaPct} /><PctCell v={g.kpis.caValidoPct} />
+                  <TableCell className="text-right">{g.kpis.diasMedioAssinatura === null ? "—" : String(g.kpis.diasMedioAssinatura).replace(".", ",")}</TableCell>
+                </TableRow>
+              ))}</TableBody>
+            </Table>
+          </div>
+        )}
         {porFilial.length > 1 && (
           <div className="mt-4 overflow-x-auto">
             <p className="mb-1 text-sm font-medium">Por filial (pior conformidade primeiro)</p>

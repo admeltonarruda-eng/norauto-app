@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ArrowLeft, Copy, ExternalLink, FileDown, FileUp, Loader2, MessageCircle, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
+import { AlertTriangle, BarChart3, ArrowLeft, Copy, ExternalLink, FileDown, FileUp, Loader2, MessageCircle, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -18,7 +18,7 @@ import { norm } from "@/lib/sgg-import";
 import { linkWhatsapp } from "@/lib/os-assinatura";
 import {
   CATEGORIA_LABEL, MOTIVO_LABEL, PRAZO_LINK_EPI_DIAS, SITUACAO_ASSINATURA_LABEL, SITUACAO_CA_LABEL, TAMANHOS_SUGERIDOS, TAMANHO_TIPO_LABEL,
-  chaveEstoque, emUso, estaAssinada, mensagemConviteEpi, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoLink, situacaoTroca, tamanhoDoColaborador, trocaPrevista, urlAssinaturaEpi,
+  chaveEstoque, emUso, tomadorDe, estaAssinada, mensagemConviteEpi, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoLink, situacaoTroca, tamanhoDoColaborador, trocaPrevista, urlAssinaturaEpi,
   type Categoria, type ItemEpi, type Motivo, type SituacaoTroca, type Tamanhos,
 } from "@/lib/epi";
 import { fmtData } from "@/components/sgg/shared";
@@ -27,7 +27,7 @@ import {
   type AssinaturaRow, type ColabEpi, type EntregaRow,
 } from "./dados";
 import { ImportarFichaAntiga } from "./ImportarFichaAntiga";
-import { abrirArquivo, abrirFichaPdf } from "./abrir-ficha-pdf";
+import { abrirArquivo, abrirFichaPdf, baixarFichasTomador } from "./abrir-ficha-pdf";
 import { useQuery } from "@tanstack/react-query";
 
 export const TROCA_CLS: Record<SituacaoTroca, string> = {
@@ -47,6 +47,16 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
   const [filtro, setFiltro] = useState("ativos");
   const [sel, setSel] = useState<string | null>(colabInicial ?? null);
   const [importar, setImportar] = useState(false);
+  const [tomador, setTomador] = useState("todos");
+  const { todas: filiaisTodas } = useFilial();
+  const itensQ = useItensEpi();
+  const [gerando, setGerando] = useState<string | null>(null);
+  const tomadores = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of colabs.data ?? []) if (c.ativo) m.set(tomadorDe(c), (m.get(tomadorDe(c)) ?? 0) + 1);
+    return [...m].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [colabs.data]);
+  const filialNome = (id: string | null) => filiaisTodas.find((f) => f.id === id)?.nome ?? null;
 
   const porColab = useMemo(() => {
     const m = new Map<string, { vencidas: number; proximas: number; semAssinatura: number; itens: number }>();
@@ -70,9 +80,29 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
   const visiveis = (colabs.data ?? []).filter((c) => {
     const r = porColab.get(c.id);
     return (filtro === "todos" || (filtro === "ativos" && c.ativo) || (filtro === "sem_ficha" && c.ativo && !r?.itens) || (filtro === "pendentes" && c.ativo && !!r && (r.vencidas > 0 || r.semAssinatura > 0)))
+      && (tomador === "todos" || tomadorDe(c) === tomador)
       && (!q || norm(`${c.nome} ${c.cpf ?? ""} ${c.funcao ?? ""} ${c.matricula ?? ""}`).includes(q));
   });
   const atual = (colabs.data ?? []).find((c) => c.id === sel) ?? null;
+  const gerarFichasTomador = async () => {
+    const alvo = visiveis.filter((c) => c.ativo);
+    if (!alvo.length) return toast.error("Nenhum colaborador ativo nesta seleção.");
+    if (!window.confirm(`Gerar num único PDF o dossiê completo (EPI, uniformes e fichas antigas) de ${alvo.length} colaborador(es) de ${tomador}? Pode levar alguns minutos.`)) return;
+    try {
+      const r = await baixarFichasTomador({ tomador, colabs: alvo, filialNome, progresso: (f, t) => setGerando(`${f}/${t}`) });
+      toast.success(`${r.geradas} ficha(s) geradas.${r.falhas.length ? ` Falharam: ${r.falhas.join(", ")}.` : ""}`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível gerar as fichas."); }
+    finally { setGerando(null); }
+  };
+  const gerarRelatorio = async () => {
+    setGerando("relatorio");
+    try {
+      const { gerarRelatorioTomadorPdf } = await import("@/lib/epi-relatorio-tomador");
+      const blob = await gerarRelatorioTomadorPdf({ colaboradores: colabs.data ?? [], entregas: entregas.data ?? [], assinaturas: assinaturas.data ?? [], itens: itensQ.data ?? [], hoje, tomadores: tomador === "todos" ? undefined : [tomador], filialNome });
+      abrirArquivo(null, URL.createObjectURL(blob), `Relatorio controle EPI - ${tomador === "todos" ? "todos os clientes" : tomador}.pdf`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível gerar o relatório."); }
+    finally { setGerando(null); }
+  };
   const erro = colabs.error ?? entregas.error ?? assinaturas.error;
   if (erro) return <QueryErrorCard error={erro} onRetry={() => { colabs.refetch(); entregas.refetch(); assinaturas.refetch(); }} />;
 
@@ -85,6 +115,21 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
         <div className="relative mb-2">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input className="pl-8" placeholder="Buscar colaborador" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
+        <Select value={tomador} onValueChange={setTomador}>
+          <SelectTrigger className="mb-2" aria-label="Tomador"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos os tomadores</SelectItem>
+            {tomadores.map(([t, n]) => <SelectItem key={t} value={t}>{t} ({n})</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <div className="mb-2 grid grid-cols-2 gap-2">
+          <Button size="sm" variant="outline" disabled={tomador === "todos" || !!gerando} onClick={gerarFichasTomador} title={tomador === "todos" ? "Escolha um tomador" : undefined}>
+            {gerando && gerando !== "relatorio" ? <><Loader2 className="mr-1 h-4 w-4 animate-spin" />{gerando}</> : <><FileDown className="mr-1 h-4 w-4" />Fichas do tomador</>}
+          </Button>
+          <Button size="sm" variant="outline" disabled={!!gerando} onClick={gerarRelatorio}>
+            {gerando === "relatorio" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <BarChart3 className="mr-1 h-4 w-4" />}Relatório
+          </Button>
         </div>
         <Select value={filtro} onValueChange={setFiltro}>
           <SelectTrigger className="mb-2"><SelectValue /></SelectTrigger>
@@ -104,7 +149,7 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
                 <button type="button" onClick={() => setSel(c.id)} className={`w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${sel === c.id ? "bg-primary/10" : ""}`}>
                   <span className="block truncate font-medium">{c.nome}</span>
                   <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                    {c.funcao ?? "—"}
+                    {c.funcao ?? "—"}{tomador === "todos" && c.tomador ? ` · ${tomadorDe(c)}` : ""}
                     {!r?.itens && c.ativo && <Badge variant="outline" className="h-4 px-1 text-[10px]">sem entrega</Badge>}
                     {!!r?.vencidas && <Badge className="h-4 bg-destructive px-1 text-[10px] text-destructive-foreground">{r.vencidas} troca vencida</Badge>}
                     {!!r?.proximas && <Badge className="h-4 bg-warning px-1 text-[10px] text-warning-foreground">{r.proximas} a trocar</Badge>}
