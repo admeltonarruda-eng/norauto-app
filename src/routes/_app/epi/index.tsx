@@ -10,10 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/components/sgg/shared";
-import { kpisPerformanceEpi, kpisPorFilial, kpisPorTomador, CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, estaAssinada, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
+import { tomadorDe, SEM_TOMADOR, kpisPerformanceEpi, kpisPorFilial, kpisPorTomador, CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, estaAssinada, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
 import { LinkFicha, TROCA_CLS } from "@/components/epi/FichaColaborador";
 import { useAssinaturasEpi, useColabsEpi, useEntregasEpi, useItensEpi, useMovimentosEpi } from "@/components/epi/dados";
 import { useFiliaisVisiveis } from "@/components/sgg/shared";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ClientLogo } from "@/components/ClientLogo";
+import { useCnpjPorTomador } from "@/components/epi/cliente";
 
 export const Route = createFileRoute("/_app/epi/")({
   component: Painel,
@@ -58,7 +61,17 @@ function KpiNum({ label, v }: { label: string; v: string }) {
 
 function Painel() {
   const hoje = hojeIso();
-  const colabs = useColabsEpi();
+  const colabsQ = useColabsEpi();
+  const [cliente, setCliente] = useState("todos");
+  const cnpjCliente = useCnpjPorTomador(colabsQ.data);
+  const clientes = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of colabsQ.data ?? []) if (c.ativo) m.set(tomadorDe(c), (m.get(tomadorDe(c)) ?? 0) + 1);
+    return [...m].sort((a, b) => (a[0] === SEM_TOMADOR ? 1 : 0) - (b[0] === SEM_TOMADOR ? 1 : 0) || a[0].localeCompare(b[0], "pt-BR"));
+  }, [colabsQ.data]);
+  // Mesma fórmula do sistema, aplicada só aos colaboradores do cliente escolhido.
+  const colabsData = useMemo(() => cliente === "todos" ? colabsQ.data : (colabsQ.data ?? []).filter((c) => tomadorDe(c) === cliente), [colabsQ.data, cliente]);
+  const colabs = { ...colabsQ, data: colabsData };
   const entregas = useEntregasEpi();
   const assinaturas = useAssinaturasEpi();
   const itens = useItensEpi();
@@ -103,8 +116,8 @@ function Painel() {
     try {
       const { gerarRelatorioTomadorPdf } = await import("@/lib/epi-relatorio-tomador");
       const nomeF = new Map(filiais.map((f) => [f.id, f.nome]));
-      const blob = await gerarRelatorioTomadorPdf({ colaboradores: colabs.data ?? [], entregas: entregas.data ?? [], assinaturas: assinaturas.data ?? [], itens: itens.data ?? [], hoje, filialNome: (id) => (id ? nomeF.get(id) ?? null : null) });
-      abrirArquivo(janela, URL.createObjectURL(blob), "Relatorio controle EPI por tomador.pdf");
+      const blob = await gerarRelatorioTomadorPdf({ colaboradores: colabsQ.data ?? [], entregas: entregas.data ?? [], assinaturas: assinaturas.data ?? [], itens: itens.data ?? [], hoje, tomadores: cliente === "todos" ? undefined : [cliente], filialNome: (id) => (id ? nomeF.get(id) ?? null : null) });
+      abrirArquivo(janela, URL.createObjectURL(blob), `Relatorio controle EPI - ${cliente === "todos" ? "todos os clientes" : cliente}.pdf`);
     } catch (e) { janela?.close(); toast.error(e instanceof Error ? e.message : "Não foi possível gerar o relatório."); }
     finally { setGerandoRel(false); }
   };
@@ -113,6 +126,20 @@ function Painel() {
 
   return (
     <div className="space-y-4">
+      <Card className="flex flex-wrap items-center gap-3 p-3">
+        {cliente !== "todos" && cliente !== SEM_TOMADOR && <ClientLogo cnpj={cnpjCliente.get(cliente)} nome={cliente} />}
+        <div className="min-w-0">
+          <div className="font-display text-lg font-bold">{cliente === "todos" ? "Todos os clientes" : cliente}</div>
+          <div className="text-xs text-muted-foreground">{r.ativos.length} colaborador(es) ativo(s) · indicadores, trocas, assinaturas e CA deste recorte</div>
+        </div>
+        <Select value={cliente} onValueChange={setCliente}>
+          <SelectTrigger className="ml-auto w-72" aria-label="Cliente"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos os clientes ({clientes.length})</SelectItem>
+            {clientes.map(([t, n]) => <SelectItem key={t} value={t}>{t} ({n})</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </Card>
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold">Indicadores de performance</h2>
@@ -131,9 +158,9 @@ function Painel() {
         {porTomador.length > 0 && (
           <div className="mt-4 overflow-x-auto">
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium">Por tomador / cliente (pior conformidade primeiro)</p>
+              <p className="text-sm font-medium">Por cliente (pior conformidade primeiro · clique para filtrar)</p>
               <Button size="sm" variant="outline" onClick={relatorio} disabled={gerandoRel}>
-                {gerandoRel ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Relatório de controle por tomador
+                {gerandoRel ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}{cliente === "todos" ? "Relatório de controle por cliente" : "Relatório deste cliente"}
               </Button>
             </div>
             <Table>
@@ -143,8 +170,8 @@ function Painel() {
                 <TableHead className="text-right">Trocas em dia</TableHead><TableHead className="text-right">CA válido</TableHead><TableHead className="text-right">Dias p/ assinar</TableHead>
               </TableRow></TableHeader>
               <TableBody>{porTomador.map((g) => (
-                <TableRow key={g.tomador}>
-                  <TableCell className="font-medium">{g.tomador}</TableCell>
+                <TableRow key={g.tomador} className="cursor-pointer" onClick={() => setCliente(g.tomador)} title="Ver o painel só deste cliente">
+                  <TableCell className="font-medium"><span className="flex items-center gap-2">{g.tomador !== SEM_TOMADOR && <ClientLogo cnpj={cnpjCliente.get(g.tomador)} nome={g.tomador} className="h-6" />}{g.tomador}</span></TableCell>
                   <TableCell className="text-right">{g.kpis.ativos}</TableCell>
                   <PctCell v={g.kpis.conformidadePct} forte /><PctCell v={g.kpis.cadastroCompletoPct} /><PctCell v={g.kpis.coberturaEpiPct} />
                   <PctCell v={g.kpis.assinadasPct} /><PctCell v={g.kpis.trocasEmDiaPct} /><PctCell v={g.kpis.caValidoPct} />

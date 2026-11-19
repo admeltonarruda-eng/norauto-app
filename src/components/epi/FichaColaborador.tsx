@@ -22,7 +22,8 @@ import {
   chaveEstoque, emUso, tomadorDe, SEM_TOMADOR, estaAssinada, mensagemConviteEpi, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoLink, situacaoTroca, tamanhoDoColaborador, trocaPrevista, urlAssinaturaEpi,
   type Categoria, type ItemEpi, type Motivo, type SituacaoTroca, type Tamanhos,
 } from "@/lib/epi";
-import { fmtData, useContratos } from "@/components/sgg/shared";
+import { useCnpjPorTomador } from "./cliente";
+import { fmtData } from "@/components/sgg/shared";
 import {
   useAssinaturasEpi, useColabsEpi, useEntregasEpi, useInvalidarEpi, useItensEpi, useMovimentosEpi, useTamanhosEpi,
   type AssinaturaRow, type ColabEpi, type EntregaRow,
@@ -57,21 +58,7 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
     for (const c of colabs.data ?? []) if (c.ativo) m.set(tomadorDe(c), (m.get(tomadorDe(c)) ?? 0) + 1);
     return [...m].sort((a, b) => a[0].localeCompare(b[0]));
   }, [colabs.data]);
-  const contratos = useContratos();
-  // Logo/CNPJ do cliente: contrato do colaborador, senão o contrato cujo nome começa pelo tomador do cadastro.
-  const cnpjCliente = useMemo(() => {
-    const cs = contratos.data ?? [];
-    const porId = new Map(cs.map((c) => [c.id, c]));
-    const m = new Map<string, string | null>();
-    for (const c of colabs.data ?? []) {
-      const t = tomadorDe(c);
-      if (m.get(t)) continue;
-      const k = c.contract_id ? porId.get(c.contract_id) : undefined;
-      const achado = k ?? cs.find((x) => norm(x.contratada ?? "").startsWith(norm(t)));
-      m.set(t, achado?.cnpj ?? null);
-    }
-    return m;
-  }, [contratos.data, colabs.data]);
+  const cnpjCliente = useCnpjPorTomador(colabs.data);
   const filialNome = (id: string | null) => filiaisTodas.find((f) => f.id === id)?.nome ?? null;
 
   const porColab = useMemo(() => {
