@@ -87,7 +87,12 @@ import { Route as AppFinanciamentoContratosRouteImport } from './routes/_app/fin
 import { Route as AppFinanciamentoImportarRouteImport } from './routes/_app/financiamento/importar'
 import { Route as AppFinanciamentoSimuladorRouteImport } from './routes/_app/financiamento/simulador'
 import { Route as AppFolhaIndexRouteImport } from './routes/_app/folha/index'
+import { Route as AppFolhaColaboradoresRouteImport } from './routes/_app/folha/colaboradores'
+import { Route as AppFolhaConferenciaRouteImport } from './routes/_app/folha/conferencia'
+import { Route as AppFolhaExtratosRouteImport } from './routes/_app/folha/extratos'
 import { Route as AppFolhaImportarRouteImport } from './routes/_app/folha/importar'
+import { Route as AppFolhaRubricasRouteImport } from './routes/_app/folha/rubricas'
+import { Route as AppFolhaTomadoresRouteImport } from './routes/_app/folha/tomadores'
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
@@ -535,9 +540,34 @@ const AppFolhaIndexRoute = AppFolhaIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppFolhaRoute,
 } as any)
+const AppFolhaColaboradoresRoute = AppFolhaColaboradoresRouteImport.update({
+  id: '/colaboradores',
+  path: '/colaboradores',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
+const AppFolhaConferenciaRoute = AppFolhaConferenciaRouteImport.update({
+  id: '/conferencia',
+  path: '/conferencia',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
+const AppFolhaExtratosRoute = AppFolhaExtratosRouteImport.update({
+  id: '/extratos',
+  path: '/extratos',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
 const AppFolhaImportarRoute = AppFolhaImportarRouteImport.update({
   id: '/importar',
   path: '/importar',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
+const AppFolhaRubricasRoute = AppFolhaRubricasRouteImport.update({
+  id: '/rubricas',
+  path: '/rubricas',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
+const AppFolhaTomadoresRoute = AppFolhaTomadoresRouteImport.update({
+  id: '/tomadores',
+  path: '/tomadores',
   getParentRoute: () => AppFolhaRoute,
 } as any)
 const AppFrotaIndexRoute = AppFrotaIndexRouteImport.update({
@@ -863,7 +893,12 @@ export interface FileRoutesByFullPath {
   '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
   '/financiamento/importar': typeof AppFinanciamentoImportarRoute
   '/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
+  '/folha/colaboradores': typeof AppFolhaColaboradoresRoute
+  '/folha/conferencia': typeof AppFolhaConferenciaRoute
+  '/folha/extratos': typeof AppFolhaExtratosRoute
   '/folha/importar': typeof AppFolhaImportarRoute
+  '/folha/rubricas': typeof AppFolhaRubricasRoute
+  '/folha/tomadores': typeof AppFolhaTomadoresRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -982,7 +1017,12 @@ export interface FileRoutesByTo {
   '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
   '/financiamento/importar': typeof AppFinanciamentoImportarRoute
   '/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
+  '/folha/colaboradores': typeof AppFolhaColaboradoresRoute
+  '/folha/conferencia': typeof AppFolhaConferenciaRoute
+  '/folha/extratos': typeof AppFolhaExtratosRoute
   '/folha/importar': typeof AppFolhaImportarRoute
+  '/folha/rubricas': typeof AppFolhaRubricasRoute
+  '/folha/tomadores': typeof AppFolhaTomadoresRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -1112,7 +1152,12 @@ export interface FileRoutesById {
   '/_app/financiamento/contratos': typeof AppFinanciamentoContratosRoute
   '/_app/financiamento/importar': typeof AppFinanciamentoImportarRoute
   '/_app/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
+  '/_app/folha/colaboradores': typeof AppFolhaColaboradoresRoute
+  '/_app/folha/conferencia': typeof AppFolhaConferenciaRoute
+  '/_app/folha/extratos': typeof AppFolhaExtratosRoute
   '/_app/folha/importar': typeof AppFolhaImportarRoute
+  '/_app/folha/rubricas': typeof AppFolhaRubricasRoute
+  '/_app/folha/tomadores': typeof AppFolhaTomadoresRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
@@ -1242,7 +1287,12 @@ export interface FileRouteTypes {
     | '/financiamento/contratos'
     | '/financiamento/importar'
     | '/financiamento/simulador'
+    | '/folha/colaboradores'
+    | '/folha/conferencia'
+    | '/folha/extratos'
     | '/folha/importar'
+    | '/folha/rubricas'
+    | '/folha/tomadores'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -1361,7 +1411,12 @@ export interface FileRouteTypes {
     | '/financiamento/contratos'
     | '/financiamento/importar'
     | '/financiamento/simulador'
+    | '/folha/colaboradores'
+    | '/folha/conferencia'
+    | '/folha/extratos'
     | '/folha/importar'
+    | '/folha/rubricas'
+    | '/folha/tomadores'
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
@@ -1490,7 +1545,12 @@ export interface FileRouteTypes {
     | '/_app/financiamento/contratos'
     | '/_app/financiamento/importar'
     | '/_app/financiamento/simulador'
+    | '/_app/folha/colaboradores'
+    | '/_app/folha/conferencia'
+    | '/_app/folha/extratos'
     | '/_app/folha/importar'
+    | '/_app/folha/rubricas'
+    | '/_app/folha/tomadores'
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
     | '/_app/manutencao/agenda'
@@ -2122,11 +2182,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFolhaIndexRouteImport
       parentRoute: typeof AppFolhaRoute
     }
+    '/_app/folha/colaboradores': {
+      id: '/_app/folha/colaboradores'
+      path: '/colaboradores'
+      fullPath: '/folha/colaboradores'
+      preLoaderRoute: typeof AppFolhaColaboradoresRouteImport
+      parentRoute: typeof AppFolhaRoute
+    }
+    '/_app/folha/conferencia': {
+      id: '/_app/folha/conferencia'
+      path: '/conferencia'
+      fullPath: '/folha/conferencia'
+      preLoaderRoute: typeof AppFolhaConferenciaRouteImport
+      parentRoute: typeof AppFolhaRoute
+    }
+    '/_app/folha/extratos': {
+      id: '/_app/folha/extratos'
+      path: '/extratos'
+      fullPath: '/folha/extratos'
+      preLoaderRoute: typeof AppFolhaExtratosRouteImport
+      parentRoute: typeof AppFolhaRoute
+    }
     '/_app/folha/importar': {
       id: '/_app/folha/importar'
       path: '/importar'
       fullPath: '/folha/importar'
       preLoaderRoute: typeof AppFolhaImportarRouteImport
+      parentRoute: typeof AppFolhaRoute
+    }
+    '/_app/folha/rubricas': {
+      id: '/_app/folha/rubricas'
+      path: '/rubricas'
+      fullPath: '/folha/rubricas'
+      preLoaderRoute: typeof AppFolhaRubricasRouteImport
+      parentRoute: typeof AppFolhaRoute
+    }
+    '/_app/folha/tomadores': {
+      id: '/_app/folha/tomadores'
+      path: '/tomadores'
+      fullPath: '/folha/tomadores'
+      preLoaderRoute: typeof AppFolhaTomadoresRouteImport
       parentRoute: typeof AppFolhaRoute
     }
     '/_app/frota/': {
@@ -2591,12 +2686,22 @@ const AppFinanciamentoRouteWithChildren =
   AppFinanciamentoRoute._addFileChildren(AppFinanciamentoRouteChildren)
 
 interface AppFolhaRouteChildren {
+  AppFolhaColaboradoresRoute: typeof AppFolhaColaboradoresRoute
+  AppFolhaConferenciaRoute: typeof AppFolhaConferenciaRoute
+  AppFolhaExtratosRoute: typeof AppFolhaExtratosRoute
   AppFolhaImportarRoute: typeof AppFolhaImportarRoute
+  AppFolhaRubricasRoute: typeof AppFolhaRubricasRoute
+  AppFolhaTomadoresRoute: typeof AppFolhaTomadoresRoute
   AppFolhaIndexRoute: typeof AppFolhaIndexRoute
 }
 
 const AppFolhaRouteChildren: AppFolhaRouteChildren = {
+  AppFolhaColaboradoresRoute: AppFolhaColaboradoresRoute,
+  AppFolhaConferenciaRoute: AppFolhaConferenciaRoute,
+  AppFolhaExtratosRoute: AppFolhaExtratosRoute,
   AppFolhaImportarRoute: AppFolhaImportarRoute,
+  AppFolhaRubricasRoute: AppFolhaRubricasRoute,
+  AppFolhaTomadoresRoute: AppFolhaTomadoresRoute,
   AppFolhaIndexRoute: AppFolhaIndexRoute,
 }
 
