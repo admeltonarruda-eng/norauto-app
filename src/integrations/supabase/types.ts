@@ -9646,6 +9646,34 @@ export type Database = {
       desfazer_correcao_placa: { Args: { _origem: string }; Returns: number }
       desfazer_vinculo_nome: { Args: { _nome: string }; Returns: number }
       e_motorista: { Args: { _u: string }; Returns: boolean }
+      epi_buscar_colaborador_ficha: {
+        Args: { _cpf: string; _matricula: string; _nome: string }
+        Returns: {
+          admissao: string
+          ativo: boolean
+          contract_id: string
+          cpf: string
+          empresa: string
+          filial_id: string
+          funcao: string
+          id: string
+          matricula: string
+          nome: string
+          por: string
+          telefone: string
+          tomador: string
+        }[]
+      }
+      epi_completar_colaborador: {
+        Args: {
+          _admissao: string
+          _cpf: string
+          _funcao: string
+          _id: string
+          _matricula: string
+        }
+        Returns: string[]
+      }
       epi_link_assinatura: {
         Args: { _colaborador_id: string; _contato?: string; _dias?: number }
         Returns: {

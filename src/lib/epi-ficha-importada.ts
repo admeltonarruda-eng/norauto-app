@@ -183,3 +183,25 @@ export async function sha256Hex(buf: ArrayBuffer) {
   const h = await crypto.subtle.digest("SHA-256", buf);
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+export type CampoCadastro = "nome" | "cpf" | "funcao" | "matricula" | "admissao";
+export type ComparacaoCampo = { campo: CampoCadastro; ficha: string | null; cadastro: string | null; situacao: "igual" | "completar" | "diverge" | "sem_dado" };
+export const CAMPO_CADASTRO_LABEL: Record<CampoCadastro, string> = { nome: "Nome", cpf: "CPF", funcao: "Função", matricula: "Matrícula", admissao: "Admissão" };
+const normCampo = (campo: CampoCadastro, v: string | null | undefined) => {
+  const s = String(v ?? "").trim();
+  if (!s) return "";
+  if (campo === "cpf") return digitos(s);
+  if (campo === "matricula") return s.replace(/^0+/, "");
+  if (campo === "admissao") return s.slice(0, 10);
+  return normNome(s);
+};
+/** Confere a ficha com o cadastro, campo a campo. "completar" = cadastro vazio e a ficha traz o dado (nunca sobrescreve). */
+export function compararCadastro(f: Pick<FichaLida, CampoCadastro>, c: { nome: string; cpf: string | null; funcao: string | null; matricula: string | null; admissao: string | null }): ComparacaoCampo[] {
+  return (["nome", "cpf", "funcao", "matricula", "admissao"] as CampoCadastro[]).map((campo) => {
+    const ficha = (f[campo] ?? null) as string | null, cadastro = (c[campo] ?? null) as string | null;
+    const a = normCampo(campo, ficha), b = normCampo(campo, cadastro);
+    const valida = campo === "cpf" ? a.length === 11 : campo === "admissao" ? /^\d{4}-\d{2}-\d{2}$/.test(a) : !!a;
+    const situacao = !a || !valida ? "sem_dado" : !b ? "completar" : a === b ? "igual" : "diverge";
+    return { campo, ficha, cadastro, situacao };
+  });
+}

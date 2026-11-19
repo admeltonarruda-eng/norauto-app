@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/components/sgg/shared";
-import { CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, estaAssinada, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
+import { kpisPerformanceEpi, CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, estaAssinada, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
 import { LinkFicha, TROCA_CLS } from "@/components/epi/FichaColaborador";
 import { useAssinaturasEpi, useColabsEpi, useEntregasEpi, useItensEpi, useMovimentosEpi } from "@/components/epi/dados";
 import { useFiliaisVisiveis } from "@/components/sgg/shared";
@@ -34,6 +34,19 @@ function Kpi({ icon: Icon, label, valor, tom }: { icon: React.ComponentType<{ cl
       <div><p className={`text-2xl font-bold leading-none ${cls}`}>{valor}</p><p className="text-xs text-muted-foreground">{label}</p></div>
     </Card>
   );
+}
+
+function KpiPct({ label, v, destaque }: { label: string; v: number | null; destaque?: boolean }) {
+  const cls = v === null ? "text-muted-foreground" : v >= 95 ? "text-success" : v >= 80 ? "text-warning-foreground" : "text-destructive";
+  return (
+    <div className={`rounded-md border p-2 ${destaque ? "bg-muted/40" : ""}`}>
+      <p className={`text-xl font-bold leading-none ${cls}`}>{v === null ? "—" : `${String(v).replace(".", ",")}%`}</p>
+      <p className="mt-1 text-[11px] leading-tight text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+function KpiNum({ label, v }: { label: string; v: string }) {
+  return <div className="rounded-md border p-2"><p className="text-xl font-bold leading-none">{v}</p><p className="mt-1 text-[11px] leading-tight text-muted-foreground">{label}</p></div>;
 }
 
 function Painel() {
@@ -68,11 +81,28 @@ function Painel() {
     return { ativos, nome, trocas, semAss, colabsSemAss, semEpi: ativos.filter((c) => !comEpi.has(c.id)), cas, baixos };
   }, [colabs.data, entregas.data, assinaturas.data, itens.data, movs.data, filiais, hoje]);
 
+  const perf = useMemo(() => kpisPerformanceEpi({ colaboradores: colabs.data ?? [], entregas: entregas.data ?? [], assinaturas: assinaturas.data ?? [], itens: itens.data ?? [], hoje }), [colabs.data, entregas.data, assinaturas.data, itens.data, hoje]);
   const erro = colabs.error ?? entregas.error ?? assinaturas.error ?? itens.error ?? movs.error;
   if (erro) return <QueryErrorCard error={erro} onRetry={() => { colabs.refetch(); entregas.refetch(); assinaturas.refetch(); itens.refetch(); movs.refetch(); }} />;
 
   return (
     <div className="space-y-4">
+      <Card className="p-4">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">Indicadores de performance</h2>
+          <p className="text-xs text-muted-foreground">Colaboradores ativos · conformidade = média dos 5 percentuais</p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          <KpiPct label="Conformidade geral" v={perf.conformidadePct} destaque />
+          <KpiPct label="Cadastro mínimo completo (CPF, função, matrícula, admissão)" v={perf.cadastroCompletoPct} />
+          <KpiPct label="Com EPI em uso" v={perf.coberturaEpiPct} />
+          <KpiPct label="Entregas assinadas" v={perf.assinadasPct} />
+          <KpiPct label="Trocas em dia" v={perf.trocasEmDiaPct} />
+          <KpiPct label="EPI em uso com CA válido" v={perf.caValidoPct} />
+          <KpiNum label="Dias médios até assinar" v={perf.diasMedioAssinatura === null ? "—" : String(perf.diasMedioAssinatura).replace(".", ",")} />
+          <KpiNum label="Entregas 12 meses · fichas digitalizadas" v={`${perf.entregas12m} · ${perf.fichasDigitalizadas}`} />
+        </div>
+      </Card>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Kpi icon={Users} label="Colaboradores ativos" valor={r.ativos.length} />
         <Kpi icon={ShieldAlert} label="Sem nenhum EPI entregue" valor={r.semEpi.length} tom="atencao" />

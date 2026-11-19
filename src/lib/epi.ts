@@ -287,3 +287,56 @@ export function mensagemConviteEpi(p: { nome: string; url: string; expira_em: st
   const ate = new Date(p.expira_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   return `Olá, ${p.nome.split(" ")[0]}! Norauto: confira e assine a sua ficha de EPI/uniforme (${p.itens} ${p.itens === 1 ? "item recebido" : "itens recebidos"}). Abra o link e assine com o dedo: ${p.url} (válido até ${ate}).`;
 }
+
+/** Dados mínimos da ficha de EPI (NR-6): nome, CPF, função, matrícula e admissão. */
+export const CAMPOS_MINIMOS_FICHA = ["cpf", "funcao", "matricula", "admissao"] as const;
+export function fichaCompleta(c: { cpf: string | null; funcao: string | null; matricula: string | null; admissao: string | null }) {
+  return String(c.cpf ?? "").replace(/\D/g, "").length === 11 && !!c.funcao?.trim() && !!c.matricula?.trim() && !!c.admissao;
+}
+export type KpisEpi = {
+  ativos: number; cadastroCompletoPct: number | null; coberturaEpiPct: number | null; assinadasPct: number | null;
+  trocasEmDiaPct: number | null; caValidoPct: number | null; diasMedioAssinatura: number | null; fichasDigitalizadas: number;
+  entregas12m: number; conformidadePct: number | null;
+};
+const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : null);
+/**
+ * Indicadores de performance (colaboradores ativos): cadastro mínimo completo, cobertura com EPI em uso,
+ * entregas assinadas (link ou papel), itens em uso com troca em dia, itens de EPI com CA válido,
+ * dias médios entre entrega e assinatura por link, fichas antigas digitalizadas e conformidade = média dos 5 percentuais.
+ */
+export function kpisPerformanceEpi(p: {
+  colaboradores: { id: string; ativo: boolean; cpf: string | null; funcao: string | null; matricula: string | null; admissao: string | null }[];
+  entregas: (EntregaEpi & { ficha_importada_id?: string | null })[]; assinaturas: AssinaturaEpi[]; itens: ItemEpi[]; hoje: string; agora?: Date;
+}): KpisEpi {
+  const ativos = p.colaboradores.filter((c) => c.ativo);
+  const ids = new Set(ativos.map((c) => c.id));
+  const ents = p.entregas.filter((e) => ids.has(e.colaborador_id) && !e.anulada_em);
+  const uso = emUso(ents);
+  const comEpi = new Set(uso.filter((e) => e.categoria === "epi").map((e) => e.colaborador_id));
+  const assinadas = ents.filter((e) => estaAssinada(situacaoAssinaturaEntrega(e, p.assinaturas, p.agora)));
+  const comPrazo = uso.filter((e) => e.troca_prevista);
+  const emDia = comPrazo.filter((e) => situacaoTroca(e.troca_prevista, p.hoje) !== "vencida");
+  const itemPor = new Map(p.itens.map((i) => [i.id, i]));
+  const usoEpi = uso.filter((e) => e.categoria === "epi");
+  const caOk = usoEpi.filter((e) => { const i = itemPor.get(e.item_id); const s = i ? situacaoCa(i, p.hoje) : "sem_ca"; return s === "ok" || s === "a_vencer" || s === "nao_se_aplica"; });
+  const prazos: number[] = [];
+  for (const e of ents) {
+    if (e.origem === "ficha_papel") continue;
+    const a = assinaturaDaEntrega(e.id, p.assinaturas);
+    if (a?.assinado_em) prazos.push(Math.max(0, diasEntre(e.entregue_em, a.assinado_em)));
+  }
+  const fichas = new Set(ents.map((e) => e.ficha_importada_id).filter(Boolean));
+  const k = {
+    ativos: ativos.length,
+    cadastroCompletoPct: pct(ativos.filter(fichaCompleta).length, ativos.length),
+    coberturaEpiPct: pct(comEpi.size, ativos.length),
+    assinadasPct: pct(assinadas.length, ents.length),
+    trocasEmDiaPct: pct(emDia.length, comPrazo.length),
+    caValidoPct: pct(caOk.length, usoEpi.length),
+    diasMedioAssinatura: prazos.length ? Math.round((prazos.reduce((s, x) => s + x, 0) / prazos.length) * 10) / 10 : null,
+    fichasDigitalizadas: fichas.size,
+    entregas12m: ents.filter((e) => diasEntre(e.entregue_em, p.hoje) <= 365 && diasEntre(e.entregue_em, p.hoje) >= 0).length,
+  };
+  const partes = [k.cadastroCompletoPct, k.coberturaEpiPct, k.assinadasPct, k.trocasEmDiaPct, k.caValidoPct].filter((x): x is number => x !== null);
+  return { ...k, conformidadePct: partes.length ? Math.round((partes.reduce((s, x) => s + x, 0) / partes.length) * 10) / 10 : null };
+}

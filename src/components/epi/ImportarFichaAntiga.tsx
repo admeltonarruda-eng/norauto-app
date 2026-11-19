@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useFilial } from "@/hooks/use-filial";
 import { hojeIso } from "@/lib/billing-status";
 import { MOTIVO_LABEL, type Motivo } from "@/lib/epi";
-import { acharColaborador, conferirLinhas, linhasIniciais, linhasParaGravar, sha256Hex, type FichaLida, type LinhaRevisao } from "@/lib/epi-ficha-importada";
+import { acharColaborador, CAMPO_CADASTRO_LABEL, compararCadastro, conferirLinhas, linhasIniciais, linhasParaGravar, sha256Hex, type FichaLida, type LinhaRevisao } from "@/lib/epi-ficha-importada";
 import { lerFichaEpiAntiga } from "@/lib/epi-ficha.functions";
 import { readBmFile } from "@/lib/bm-file-reader";
 import { normNome } from "@/lib/colaborador-vinculo";
@@ -39,11 +39,16 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
   const [salvando, setSalvando] = useState(false);
   const [feito, setFeito] = useState<number | null>(null);
   const [gerando, setGerando] = useState(false);
+  // Colaboradores achados em outras filiais permitidas (fora da filial escolhida no topo) e como foram achados.
+  const [extras, setExtras] = useState<ColabEpi[]>([]);
+  const [achadoPor, setAchadoPor] = useState<string | null>(null);
+  const [completando, setCompletando] = useState(false);
+  const listaColabs = useMemo(() => { const m = new Map((colabs.data ?? []).map((c) => [c.id, c])); for (const c of extras) if (!m.has(c.id)) m.set(c.id, c); return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome)); }, [colabs.data, extras]);
 
   const existentes = useMemo(() => (entregas.data ?? []).filter((e) => e.colaborador_id === colabId), [entregas.data, colabId]);
   const conf = useMemo(() => new Map(conferirLinhas(linhas, existentes, hoje).map((c) => [c.k, c])), [linhas, existentes, hoje]);
   const gravar = linhasParaGravar(linhas, existentes, hoje);
-  const colab = (colabs.data ?? []).find((c) => c.id === colabId) ?? null;
+  const colab = listaColabs.find((c) => c.id === colabId) ?? null;
   const itensAtivos = (itens.data ?? []).filter((i) => i.ativo);
 
   const montar = (f: FichaLida, cid: string) => setLinhas(linhasIniciais(f, itens.data ?? [], (entregas.data ?? []).filter((e) => e.colaborador_id === cid), hoje));
@@ -61,7 +66,19 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
       const f = await ler({ data: { fileName: file.name, text: conteudo.text, images: conteudo.images.slice(0, 6) } });
       setArquivo({ file, sha });
       setLida(f);
-      const cid = colabFixo?.id ?? acharColaborador(f, colabs.data ?? [])?.id ?? "";
+      let achado = colabFixo ? null : acharColaborador(f, colabs.data ?? []);
+      if (!colabFixo && (!achado || achado.por !== "cpf")) {
+        // Procura também nas outras filiais que o usuário pode acessar (CPF → matrícula → nome).
+        const { data: fora } = await supabase.rpc("epi_buscar_colaborador_ficha", { _cpf: f.cpf ?? "", _nome: f.nome ?? "", _matricula: f.matricula ?? "" });
+        const lista = (fora ?? []) as (ColabEpi & { por: string })[];
+        if (lista.length) {
+          setExtras(lista.map(({ por: _p, ...c }) => ({ ...c, admissao: c.admissao ? String(c.admissao) : null })));
+          const r = acharColaborador(f, lista);
+          if (r && (!achado || r.por === "cpf")) achado = r;
+        }
+      }
+      setAchadoPor(achado?.por ?? null);
+      const cid = colabFixo?.id ?? achado?.id ?? "";
       setColabId(cid);
       montar(f, cid);
       if (!f.linhas.length) toast.warning("Nenhuma entrega encontrada na ficha.");
@@ -129,6 +146,25 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
     finally { setGerando(false); }
   };
 
+  const comparacao = lida && colab ? compararCadastro(lida, colab) : [];
+  const aCompletar = comparacao.filter((c) => c.situacao === "completar" && c.campo !== "nome");
+  const completar = async () => {
+    if (!colab || !lida) return;
+    setCompletando(true);
+    try {
+      const { data, error } = await supabase.rpc("epi_completar_colaborador", {
+        _id: colab.id, _cpf: lida.cpf ?? "", _funcao: lida.funcao ?? "", _matricula: lida.matricula ?? "",
+        _admissao: (lida.admissao && /^\d{4}-\d{2}-\d{2}$/.test(lida.admissao) ? lida.admissao : null) as string,
+      });
+      if (error) throw error;
+      const feitos = (data ?? []) as string[];
+      if (feitos.length) setExtras((ex) => [...ex.filter((c) => c.id !== colab.id), { ...colab, ...(feitos.includes("cpf") ? { cpf: (lida.cpf ?? "").replace(/\D/g, "") } : {}), ...(feitos.includes("funcao") ? { funcao: lida.funcao } : {}), ...(feitos.includes("matricula") ? { matricula: lida.matricula } : {}), ...(feitos.includes("admissao") ? { admissao: lida.admissao } : {}) }]);
+      toast.success(feitos.length ? `Cadastro completado: ${feitos.map((f) => CAMPO_CADASTRO_LABEL[f as keyof typeof CAMPO_CADASTRO_LABEL]).join(", ")}.` : "Nada a completar.");
+      invalidar();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível completar o cadastro."); }
+    finally { setCompletando(false); }
+  };
+  const POR_LABEL: Record<string, string> = { cpf: "pelo CPF", matricula: "pela matrícula", nome: "pelo nome", nome_parcial: "por parte do nome" };
   const nomeDifere = lida?.nome && colab && normNome(lida.nome) !== normNome(colab.nome);
 
   return (
@@ -160,12 +196,32 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
                 <Label className="text-xs">Colaborador</Label>
                 <Select value={colabId} disabled={!!colabFixo} onValueChange={(v) => { setColabId(v); montar(lida, v); }}>
                   <SelectTrigger><SelectValue placeholder="Escolha o colaborador" /></SelectTrigger>
-                  <SelectContent>{(colabs.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.nome}{c.ativo ? "" : " (inativo)"}</SelectItem>)}</SelectContent>
+                  <SelectContent>{listaColabs.map((c) => <SelectItem key={c.id} value={c.id}>{c.nome}{c.ativo ? "" : " (inativo)"}</SelectItem>)}</SelectContent>
                 </Select>
-                {!colabId && <p className="mt-1 text-xs text-destructive">Colaborador não encontrado no cadastro — escolha na lista.</p>}
+                {!colabId && <p className="mt-1 text-xs text-destructive">Colaborador não encontrado no cadastro (CPF, matrícula e nome conferidos em todas as suas filiais) — escolha na lista.</p>}
+                {colabId && achadoPor && colab?.id === colabId && <p className="mt-1 flex items-center gap-1 text-xs text-success"><CheckCircle2 className="h-3.5 w-3.5" />Ligado automaticamente {POR_LABEL[achadoPor] ?? ""}{!(colabs.data ?? []).some((c) => c.id === colabId) ? " — está em outra filial" : ""}.</p>}
                 {nomeDifere && <p className="mt-1 flex items-center gap-1 text-xs text-warning-foreground"><AlertTriangle className="h-3.5 w-3.5" />O nome na ficha é diferente do cadastro — confira.</p>}
               </div>
             </div>
+
+            {comparacao.length > 0 && (
+              <div className="rounded-md border p-3 text-sm">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium">Ficha × cadastro</p>
+                  {aCompletar.length > 0 && <Button size="sm" variant="outline" onClick={completar} disabled={completando}>{completando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Completar cadastro ({aCompletar.map((c) => CAMPO_CADASTRO_LABEL[c.campo]).join(", ")})</Button>}
+                </div>
+                <div className="grid gap-1 sm:grid-cols-5">
+                  {comparacao.map((c) => (
+                    <div key={c.campo} className="rounded border bg-muted/20 p-2 text-xs">
+                      <p className="text-muted-foreground">{CAMPO_CADASTRO_LABEL[c.campo]}</p>
+                      <p className="truncate" title={c.cadastro ?? ""}>{c.cadastro || "—"}</p>
+                      <Badge variant={c.situacao === "diverge" ? "destructive" : c.situacao === "completar" ? "secondary" : "outline"} className="mt-1">{c.situacao === "igual" ? "Confere" : c.situacao === "completar" ? `Ficha: ${c.ficha}` : c.situacao === "diverge" ? `Ficha: ${c.ficha}` : "Sem dado na ficha"}</Badge>
+                    </div>
+                  ))}
+                </div>
+                {comparacao.some((c) => c.situacao === "diverge") && <p className="mt-2 text-xs text-destructive">Há dados diferentes do cadastro — confira antes de salvar. O cadastro nunca é sobrescrito automaticamente.</p>}
+              </div>
+            )}
 
             <ul className="space-y-2">
               {linhas.map((l) => {
