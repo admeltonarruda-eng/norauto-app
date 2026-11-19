@@ -14,6 +14,7 @@ const TABS: PageTab[] = [
   { to: "/manutencao/planos", label: "Planos de manutenção" },
   { to: "/manutencao/manuais", label: "Manuais e plano por veículo" },
   { to: "/manutencao/reuso", label: "Reuso e aprovações" },
+  { to: "/manutencao/reservas", label: "Veículo reserva" },
   { to: "/manutencao/qr-codes", label: "QR codes" },
 ];
 

@@ -5978,6 +5978,83 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_glosas: {
+        Row: {
+          aprovador: string | null
+          atraso_horas: number
+          config_snapshot: Json | null
+          consolidado_em: string | null
+          consolidado_por: string | null
+          corte_em: string | null
+          created_at: string
+          dias: number
+          etapa: string
+          historico: Json
+          id: string
+          limitado_teto: boolean
+          motivo_isencao: string | null
+          periodo: string
+          reserva_id: string
+          status: string
+          updated_at: string
+          valor_diaria: number
+          valor_total: number
+          versao_config: string | null
+        }
+        Insert: {
+          aprovador?: string | null
+          atraso_horas?: number
+          config_snapshot?: Json | null
+          consolidado_em?: string | null
+          consolidado_por?: string | null
+          corte_em?: string | null
+          created_at?: string
+          dias?: number
+          etapa?: string
+          historico?: Json
+          id?: string
+          limitado_teto?: boolean
+          motivo_isencao?: string | null
+          periodo: string
+          reserva_id: string
+          status?: string
+          updated_at?: string
+          valor_diaria?: number
+          valor_total?: number
+          versao_config?: string | null
+        }
+        Update: {
+          aprovador?: string | null
+          atraso_horas?: number
+          config_snapshot?: Json | null
+          consolidado_em?: string | null
+          consolidado_por?: string | null
+          corte_em?: string | null
+          created_at?: string
+          dias?: number
+          etapa?: string
+          historico?: Json
+          id?: string
+          limitado_teto?: boolean
+          motivo_isencao?: string | null
+          periodo?: string
+          reserva_id?: string
+          status?: string
+          updated_at?: string
+          valor_diaria?: number
+          valor_total?: number
+          versao_config?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_glosas_reserva_id_fkey"
+            columns: ["reserva_id"]
+            isOneToOne: false
+            referencedRelation: "manut_reservas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_kpi_metas: {
         Row: {
           backlog_dias: number
@@ -7481,6 +7558,298 @@ export type Database = {
           {
             foreignKeyName: "manut_preventivas_agendadas_veiculo_id_fkey"
             columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_reserva_config: {
+        Row: {
+          cliente_cnpj: string | null
+          cliente_nome: string | null
+          contract_id: string | null
+          created_at: string
+          created_by: string | null
+          escopo: string
+          feriados: string[]
+          filial_id: string | null
+          id: string
+          inicio_contagem: string
+          janela_dias: number[]
+          janela_fim: string
+          janela_inicio: string
+          janela_preventiva_horas: number
+          observacao: string | null
+          sla_horas: number
+          suspensoes_permitidas: string[]
+          teto_diarias_evento: number | null
+          teto_diarias_mes: number | null
+          tolerancia_minutos: number
+          unidade_contagem: string
+          valor_diaria: number
+          vigencia_fim: string | null
+          vigencia_inicio: string
+        }
+        Insert: {
+          cliente_cnpj?: string | null
+          cliente_nome?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          escopo: string
+          feriados?: string[]
+          filial_id?: string | null
+          id?: string
+          inicio_contagem?: string
+          janela_dias?: number[]
+          janela_fim?: string
+          janela_inicio?: string
+          janela_preventiva_horas?: number
+          observacao?: string | null
+          sla_horas?: number
+          suspensoes_permitidas?: string[]
+          teto_diarias_evento?: number | null
+          teto_diarias_mes?: number | null
+          tolerancia_minutos?: number
+          unidade_contagem?: string
+          valor_diaria?: number
+          vigencia_fim?: string | null
+          vigencia_inicio?: string
+        }
+        Update: {
+          cliente_cnpj?: string | null
+          cliente_nome?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          escopo?: string
+          feriados?: string[]
+          filial_id?: string | null
+          id?: string
+          inicio_contagem?: string
+          janela_dias?: number[]
+          janela_fim?: string
+          janela_inicio?: string
+          janela_preventiva_horas?: number
+          observacao?: string | null
+          sla_horas?: number
+          suspensoes_permitidas?: string[]
+          teto_diarias_evento?: number | null
+          teto_diarias_mes?: number | null
+          tolerancia_minutos?: number
+          unidade_contagem?: string
+          valor_diaria?: number
+          vigencia_fim?: string | null
+          vigencia_inicio?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_reserva_config_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_reserva_config_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_reserva_suspensoes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          evidencia: string
+          fim: string | null
+          id: string
+          inicio: string
+          motivo: string
+          observacao: string | null
+          reserva_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          evidencia: string
+          fim?: string | null
+          id?: string
+          inicio: string
+          motivo: string
+          observacao?: string | null
+          reserva_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          evidencia?: string
+          fim?: string | null
+          id?: string
+          inicio?: string
+          motivo?: string
+          observacao?: string | null
+          reserva_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_reserva_suspensoes_reserva_id_fkey"
+            columns: ["reserva_id"]
+            isOneToOne: false
+            referencedRelation: "manut_reservas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_reservas: {
+        Row: {
+          config_alerta: string | null
+          config_id: string | null
+          config_snapshot: Json
+          contract_id: string | null
+          created_at: string
+          created_by: string | null
+          criticidade: string
+          entrega_evidencia: Json | null
+          filial_id: string | null
+          id: string
+          isencao_anexo: string | null
+          isencao_aprovada_em: string | null
+          isencao_aprovada_por: string | null
+          isencao_justificativa: string | null
+          isencao_motivo: string | null
+          motivo_cancelamento: string | null
+          motivo_necessidade: string | null
+          os_id: string | null
+          placa_em_manutencao: string
+          placa_reserva: string | null
+          prazo_em: string | null
+          solicitacao_id: string | null
+          status: string
+          t_entrega_efetiva: string | null
+          t_inicio_contagem: string
+          t_promessa_entrega: string | null
+          t_solicitacao: string
+          updated_at: string
+          valor_diaria_referencia: number
+          veiculo_id: string
+          veiculo_reserva_id: string | null
+        }
+        Insert: {
+          config_alerta?: string | null
+          config_id?: string | null
+          config_snapshot: Json
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          criticidade?: string
+          entrega_evidencia?: Json | null
+          filial_id?: string | null
+          id?: string
+          isencao_anexo?: string | null
+          isencao_aprovada_em?: string | null
+          isencao_aprovada_por?: string | null
+          isencao_justificativa?: string | null
+          isencao_motivo?: string | null
+          motivo_cancelamento?: string | null
+          motivo_necessidade?: string | null
+          os_id?: string | null
+          placa_em_manutencao: string
+          placa_reserva?: string | null
+          prazo_em?: string | null
+          solicitacao_id?: string | null
+          status?: string
+          t_entrega_efetiva?: string | null
+          t_inicio_contagem?: string
+          t_promessa_entrega?: string | null
+          t_solicitacao?: string
+          updated_at?: string
+          valor_diaria_referencia?: number
+          veiculo_id: string
+          veiculo_reserva_id?: string | null
+        }
+        Update: {
+          config_alerta?: string | null
+          config_id?: string | null
+          config_snapshot?: Json
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          criticidade?: string
+          entrega_evidencia?: Json | null
+          filial_id?: string | null
+          id?: string
+          isencao_anexo?: string | null
+          isencao_aprovada_em?: string | null
+          isencao_aprovada_por?: string | null
+          isencao_justificativa?: string | null
+          isencao_motivo?: string | null
+          motivo_cancelamento?: string | null
+          motivo_necessidade?: string | null
+          os_id?: string | null
+          placa_em_manutencao?: string
+          placa_reserva?: string | null
+          prazo_em?: string | null
+          solicitacao_id?: string | null
+          status?: string
+          t_entrega_efetiva?: string | null
+          t_inicio_contagem?: string
+          t_promessa_entrega?: string | null
+          t_solicitacao?: string
+          updated_at?: string
+          valor_diaria_referencia?: number
+          veiculo_id?: string
+          veiculo_reserva_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_reservas_config_id_fkey"
+            columns: ["config_id"]
+            isOneToOne: false
+            referencedRelation: "manut_reserva_config"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_reservas_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_reservas_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_reservas_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_reservas_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "manut_solicitacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_reservas_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_reservas_veiculo_reserva_id_fkey"
+            columns: ["veiculo_reserva_id"]
             isOneToOne: false
             referencedRelation: "manut_veiculos"
             referencedColumns: ["id"]
@@ -10337,6 +10706,7 @@ export type Database = {
       is_master: { Args: { _u: string }; Returns: boolean }
       is_org_admin: { Args: { _org: string }; Returns: boolean }
       manut_brl: { Args: { _v: number }; Returns: string }
+      manut_interno: { Args: never; Returns: boolean }
       manut_mover_solicitacao: {
         Args: { _etapa: string; _id: string; _nota: string }
         Returns: undefined

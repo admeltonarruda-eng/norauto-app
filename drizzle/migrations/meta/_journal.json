@@ -568,6 +568,20 @@
       "when": 1795095062973,
       "tag": "0080_epi_ca_base_so_equipe",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1795100218254,
+      "tag": "0081_manut_veiculo_reserva_sla_glosa",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1795100250929,
+      "tag": "0082_manut_reservas_prazo_uma_vez",
+      "breakpoints": true
     }
   ]
 }
