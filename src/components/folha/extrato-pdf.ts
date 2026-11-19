@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { classePadrao, custoPorTomador, type Classe } from "@/lib/folha-tomador";
+import { classePadrao, custoPorTomador, funcsDoComprovante, type Classe } from "@/lib/folha-tomador";
 import { fmtMes, type ComprovanteRow, type Funcionario, type Lancamento, type Rateio, type Tomador } from "./dados";
 
 const NAVY: [number, number, number] = [37, 38, 122];
@@ -29,7 +29,7 @@ export async function gerarExtratoTomador(p: {
   const lanc = p.lancamentos.filter((l) => parte.has(l.funcionario_id));
   const tot = custoPorTomador({ funcionarios: funcs.map((f) => ({ ...f, tomador_id: p.tomador.id })), lancamentos: lanc, classes: p.classes, rateios: p.rateios.filter((r) => parte.has(r.funcionario_id)) }).find((x) => x.tomador_id === p.tomador.id);
   const compsPor = new Map<string, ComprovanteRow[]>();
-  for (const c of p.comprovantes) if (c.funcionario_id && parte.has(c.funcionario_id)) compsPor.set(c.funcionario_id, [...(compsPor.get(c.funcionario_id) ?? []), c]);
+  for (const c of p.comprovantes) for (const fid of funcsDoComprovante(c)) if (parte.has(fid)) compsPor.set(fid, [...(compsPor.get(fid) ?? []), c]);
 
   cab();
   let y = 80;
@@ -89,7 +89,8 @@ export async function gerarExtratoTomador(p: {
   const { PDFDocument } = await import("pdf-lib");
   const out = await PDFDocument.load(base);
   const cache = new Map<string, Awaited<ReturnType<typeof PDFDocument.load>>>();
-  const lista = funcs.flatMap((f) => compsPor.get(f.id) ?? []).filter((c) => c.arquivo_path);
+  // um comprovante que paga várias linhas da mesma pessoa entra uma vez só
+  const lista = [...new Map(funcs.flatMap((f) => compsPor.get(f.id) ?? []).filter((c) => c.arquivo_path).map((c) => [c.id, c])).values()];
   for (const c of lista) {
     let src = cache.get(c.arquivo_path!);
     if (!src) {

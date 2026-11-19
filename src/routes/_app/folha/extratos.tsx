@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { ClientLogo } from "@/components/ClientLogo";
-import { custoPorTomador, nomeDocumento } from "@/lib/folha-tomador";
+import { custoPorTomador, nomeDocumento, funcsDoComprovante } from "@/lib/folha-tomador";
 import { fmtBRL, fmtMes, type Tomador } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
 
@@ -37,7 +37,7 @@ function Extratos() {
       const comp = f.atuais.find((c) => c.empresa === t.empresa);
       const ids = new Set(d!.funcionarios.filter((x) => x.competencia_id === comp?.id).map((x) => x.id));
       const bytes = await gerarExtratoTomador({ empresa: t.empresa, mes: f.mes, tomador: t, funcionarios: d!.funcionarios.filter((x) => ids.has(x.id)), lancamentos: d!.lancamentos.filter((l) => ids.has(l.funcionario_id)),
-        comprovantes: d!.comprovantes.filter((c) => c.funcionario_id && ids.has(c.funcionario_id)), rateios: d!.rateios.filter((r) => ids.has(r.funcionario_id)), classes: f.classes, tipo, comComprovantes: true });
+        comprovantes: d!.comprovantes.filter((c) => funcsDoComprovante(c).some((x) => ids.has(x))), rateios: d!.rateios.filter((r) => ids.has(r.funcionario_id)), classes: f.classes, tipo, comComprovantes: true });
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" })); a.download = nomeDocumento(t.nome, f.mes, tipo === "analitico" ? "extrato analitico" : "extrato sintetico"); a.click();
     } catch (e) { toast.error((e as Error).message); } finally { setGerando(null); }
   }
