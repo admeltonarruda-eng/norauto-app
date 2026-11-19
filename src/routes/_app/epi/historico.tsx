@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_app/epi/historico")({
 });
 
 type Det = { entrega_id: string; colaborador: string | null; entregue_em: string; antes: string | null; depois: string | null };
-const ORIGEM: Record<string, string> = { item_alterado: "Prazo do item alterado", botao: "Botão \"Atualizar todas as fichas\"" };
+const ORIGEM: Record<string, string> = { item_alterado: "Prazo do item alterado", correcao_sistema: "Correção automática do sistema", botao: "Botão \"Atualizar todas as fichas\"" };
 
 function Historico() {
   const q = useQuery({

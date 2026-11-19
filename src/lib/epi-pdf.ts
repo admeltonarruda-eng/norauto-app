@@ -1,7 +1,7 @@
 // Ficha de controle de entrega de EPI / uniformes (modelo NR-6) em PDF: dados do colaborador, termo de responsabilidade,
 // entregas (data, item, CA, quantidade, tamanho, motivo, troca prevista, devolução) e as assinaturas digitais do colaborador.
 // Norauto à esquerda, cliente do contrato do colaborador à direita.
-import { MOTIVO_LABEL, termoResponsabilidade, type Categoria, type Motivo } from "./epi";
+import { MOTIVO_LABEL, situacaoTroca, termoResponsabilidade, type Categoria, type Motivo } from "./epi";
 import { codigoAssinatura } from "./os-assinatura";
 
 const NAVY: [number, number, number] = [37, 38, 122];
@@ -88,7 +88,16 @@ export async function gerarFichaPdf(f: FichaPdf): Promise<Blob> {
         papel(e) ? `Ficha em papel${e.ficha_importada_id && nPapel.get(e.ficha_importada_id) ? ` nº ${nPapel.get(e.ficha_importada_id)}` : ""}`
           : n ? `Digital nº ${n}\n${fd(assinadas[n - 1].assinado_em)}` : "PENDENTE"];
     }) : [[{ content: "Nenhuma entrega registrada.", colSpan: 10, styles: { halign: "center", textColor: 120 } }]],
-    didParseCell: (d) => { if (d.section === "body" && d.column.index === 9 && d.cell.raw === "PENDENTE") { d.cell.styles.textColor = [200, 30, 30]; d.cell.styles.fontStyle = "bold"; } },
+    didParseCell: (d) => {
+      if (d.section === "body" && d.column.index === 9 && d.cell.raw === "PENDENTE") { d.cell.styles.textColor = [200, 30, 30]; d.cell.styles.fontStyle = "bold"; }
+      if (d.section === "body" && d.column.index === 7) {
+        const e = entregas[d.row.index];
+        if (!e || e.anulada_em || e.devolvido_em || !e.troca_prevista) return;
+        const st = situacaoTroca(e.troca_prevista, new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10));
+        d.cell.styles.fontStyle = "bold";
+        d.cell.styles.textColor = st === "vencida" ? [200, 30, 30] : st === "proxima" ? [190, 130, 0] : [20, 130, 60];
+      }
+    },
     didDrawPage: () => cabecalho(),
   });
   y = lastY() + 14;

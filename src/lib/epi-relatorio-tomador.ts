@@ -204,17 +204,18 @@ export async function gerarRelatorioTomadorPdf(p: RelatorioTomadorInput): Promis
     });
     y = lastY() + 16;
 
-    const trocas = uso.map((e) => ({ e, s: situacaoTroca(e.troca_prevista, p.hoje) })).filter((x) => x.s === "vencida" || x.s === "proxima")
+    const trocas = uso.map((e) => ({ e, s: situacaoTroca(e.troca_prevista, p.hoje) })).filter((x) => x.s !== "sem_prazo")
       .sort((a, b) => (a.e.troca_prevista ?? "").localeCompare(b.e.troca_prevista ?? ""));
     const nome = new Map(colabs.map((c) => [c.id, c.nome]));
     if (y > H - 120) { doc.addPage(); cabecalho(); y = TOP; }
-    titulo("Programação de trocas (vencidas e próximas)", y, 10); y += 4;
+    titulo("Programação de trocas (vermelho = vencida · amarelo = próxima · verde = em dia)", y, 10); y += 4;
     autoTable(doc, {
       startY: y, margin: { left: M, right: M, top: TOP }, theme: "grid",
       headStyles: { fillColor: [240, 241, 248], textColor: 30, fontSize: 7 }, styles: { fontSize: 7, cellPadding: 2.5 },
       head: [["Colaborador", "Item", "Tipo", "Entregue em", "Troca prevista", "Situação"]],
-      body: trocas.length ? trocas.map(({ e, s }) => [nome.get(e.colaborador_id) ?? "—", e.item_nome, e.categoria === "epi" ? "EPI" : "Uniforme", fd(e.entregue_em), fd(e.troca_prevista), s === "vencida" ? "Vencida" : "Próxima"])
-        : [[{ content: "Nenhuma troca vencida ou próxima.", colSpan: 6, styles: { halign: "center", textColor: 120 } }]],
+      body: trocas.length ? trocas.map(({ e, s }) => [nome.get(e.colaborador_id) ?? "—", e.item_nome, e.categoria === "epi" ? "EPI" : "Uniforme", fd(e.entregue_em), fd(e.troca_prevista), s === "vencida" ? "Vencida" : s === "proxima" ? "Próxima" : "Em dia"])
+        : [[{ content: "Nenhuma entrega com prazo de troca.", colSpan: 6, styles: { halign: "center", textColor: 120 } }]],
+      didParseCell: (d) => { if (d.section === "body" && (d.column.index === 4 || d.column.index === 5)) { const r = d.row.raw as string[]; const v = r?.[5]; if (!v || r.length < 6) return; d.cell.styles.fontStyle = "bold"; d.cell.styles.textColor = v === "Vencida" ? VERMELHO : v === "Próxima" ? AMARELO : VERDE; } },
       didDrawPage: () => cabecalho(),
     });
     y = lastY() + 16;
