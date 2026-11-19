@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, BarChart3, ArrowLeft, Copy, ExternalLink, FileDown, FileUp, Loader2, MessageCircle, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
+import { AlertTriangle, BarChart3, ArrowLeft, Copy, ExternalLink, FileDown, FileUp, Loader2, MessageCircle, Printer, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ClientLogo } from "@/components/ClientLogo";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useFilial } from "@/hooks/use-filial";
 import { hojeIso } from "@/lib/billing-status";
@@ -18,10 +19,10 @@ import { norm } from "@/lib/sgg-import";
 import { linkWhatsapp } from "@/lib/os-assinatura";
 import {
   CATEGORIA_LABEL, MOTIVO_LABEL, PRAZO_LINK_EPI_DIAS, SITUACAO_ASSINATURA_LABEL, SITUACAO_CA_LABEL, TAMANHOS_SUGERIDOS, TAMANHO_TIPO_LABEL,
-  chaveEstoque, emUso, tomadorDe, estaAssinada, mensagemConviteEpi, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoLink, situacaoTroca, tamanhoDoColaborador, trocaPrevista, urlAssinaturaEpi,
+  chaveEstoque, emUso, tomadorDe, SEM_TOMADOR, estaAssinada, mensagemConviteEpi, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoLink, situacaoTroca, tamanhoDoColaborador, trocaPrevista, urlAssinaturaEpi,
   type Categoria, type ItemEpi, type Motivo, type SituacaoTroca, type Tamanhos,
 } from "@/lib/epi";
-import { fmtData } from "@/components/sgg/shared";
+import { fmtData, useContratos } from "@/components/sgg/shared";
 import {
   useAssinaturasEpi, useColabsEpi, useEntregasEpi, useInvalidarEpi, useItensEpi, useMovimentosEpi, useTamanhosEpi,
   type AssinaturaRow, type ColabEpi, type EntregaRow,
@@ -56,6 +57,21 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
     for (const c of colabs.data ?? []) if (c.ativo) m.set(tomadorDe(c), (m.get(tomadorDe(c)) ?? 0) + 1);
     return [...m].sort((a, b) => a[0].localeCompare(b[0]));
   }, [colabs.data]);
+  const contratos = useContratos();
+  // Logo/CNPJ do cliente: contrato do colaborador, senão o contrato cujo nome começa pelo tomador do cadastro.
+  const cnpjCliente = useMemo(() => {
+    const cs = contratos.data ?? [];
+    const porId = new Map(cs.map((c) => [c.id, c]));
+    const m = new Map<string, string | null>();
+    for (const c of colabs.data ?? []) {
+      const t = tomadorDe(c);
+      if (m.get(t)) continue;
+      const k = c.contract_id ? porId.get(c.contract_id) : undefined;
+      const achado = k ?? cs.find((x) => norm(x.contratada ?? "").startsWith(norm(t)));
+      m.set(t, achado?.cnpj ?? null);
+    }
+    return m;
+  }, [contratos.data, colabs.data]);
   const filialNome = (id: string | null) => filiaisTodas.find((f) => f.id === id)?.nome ?? null;
 
   const porColab = useMemo(() => {
@@ -84,12 +100,18 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
       && (!q || norm(`${c.nome} ${c.cpf ?? ""} ${c.funcao ?? ""} ${c.matricula ?? ""}`).includes(q));
   });
   const atual = (colabs.data ?? []).find((c) => c.id === sel) ?? null;
-  const gerarFichasTomador = async () => {
-    const alvo = visiveis.filter((c) => c.ativo);
-    if (!alvo.length) return toast.error("Nenhum colaborador ativo nesta seleção.");
-    if (!window.confirm(`Gerar num único PDF o dossiê completo (EPI, uniformes e fichas antigas) de ${alvo.length} colaborador(es) de ${tomador}? Pode levar alguns minutos.`)) return;
+  // Mesmo padrão dos QR codes e escalas: um grupo por cliente, "Sem tomador" por último.
+  const grupos = useMemo(() => {
+    const m = new Map<string, typeof visiveis>();
+    for (const c of visiveis) { const t = tomadorDe(c); m.set(t, [...(m.get(t) ?? []), c]); }
+    return [...m].sort((a, b) => (a[0] === SEM_TOMADOR ? 1 : 0) - (b[0] === SEM_TOMADOR ? 1 : 0) || a[0].localeCompare(b[0], "pt-BR"));
+  }, [visiveis]);
+  const gerarFichasTomador = async (cli: string = tomador) => {
+    const alvo = (colabs.data ?? []).filter((c) => c.ativo && tomadorDe(c) === cli);
+    if (!alvo.length) return toast.error("Nenhum colaborador ativo neste cliente.");
+    if (!window.confirm(`Gerar num único PDF para imprimir o dossiê completo (EPI, uniformes e fichas antigas) dos ${alvo.length} colaborador(es) ativos de ${cli}? Pode levar alguns minutos.`)) return;
     try {
-      const r = await baixarFichasTomador({ tomador, colabs: alvo, filialNome, progresso: (f, t) => setGerando(`${f}/${t}`) });
+      const r = await baixarFichasTomador({ tomador: cli, colabs: alvo, filialNome, progresso: (f, t) => setGerando(`${f}/${t}`) });
       toast.success(`${r.geradas} ficha(s) geradas.${r.falhas.length ? ` Falharam: ${r.falhas.join(", ")}.` : ""}`);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível gerar as fichas."); }
     finally { setGerando(null); }
@@ -117,15 +139,15 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
           <Input className="pl-8" placeholder="Buscar colaborador" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
         <Select value={tomador} onValueChange={setTomador}>
-          <SelectTrigger className="mb-2" aria-label="Tomador"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="mb-2" aria-label="Cliente"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="todos">Todos os tomadores</SelectItem>
+            <SelectItem value="todos">Todos os clientes</SelectItem>
             {tomadores.map(([t, n]) => <SelectItem key={t} value={t}>{t} ({n})</SelectItem>)}
           </SelectContent>
         </Select>
         <div className="mb-2 grid grid-cols-2 gap-2">
-          <Button size="sm" variant="outline" disabled={tomador === "todos" || !!gerando} onClick={gerarFichasTomador} title={tomador === "todos" ? "Escolha um tomador" : undefined}>
-            {gerando && gerando !== "relatorio" ? <><Loader2 className="mr-1 h-4 w-4 animate-spin" />{gerando}</> : <><FileDown className="mr-1 h-4 w-4" />Fichas do tomador</>}
+          <Button size="sm" variant="outline" disabled={tomador === "todos" || !!gerando} onClick={() => gerarFichasTomador()} title={tomador === "todos" ? "Escolha um cliente ou use o botão de impressão de cada cliente" : undefined}>
+            {gerando && gerando !== "relatorio" ? <><Loader2 className="mr-1 h-4 w-4 animate-spin" />{gerando}</> : <><FileDown className="mr-1 h-4 w-4" />Fichas do cliente</>}
           </Button>
           <Button size="sm" variant="outline" disabled={!!gerando} onClick={gerarRelatorio}>
             {gerando === "relatorio" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <BarChart3 className="mr-1 h-4 w-4" />}Relatório
@@ -140,25 +162,39 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
             <SelectItem value="todos">Todos</SelectItem>
           </SelectContent>
         </Select>
-        <ul className="-mx-1 flex-1 divide-y overflow-y-auto">
+        <ul className="-mx-1 flex-1 overflow-y-auto">
           {colabs.isLoading && <li className="p-2 text-sm text-muted-foreground">Carregando…</li>}
-          {visiveis.map((c) => {
-            const r = porColab.get(c.id);
-            return (
-              <li key={c.id}>
-                <button type="button" onClick={() => setSel(c.id)} className={`w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${sel === c.id ? "bg-primary/10" : ""}`}>
-                  <span className="block truncate font-medium">{c.nome}</span>
-                  <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                    {c.funcao ?? "—"}{tomador === "todos" && c.tomador ? ` · ${tomadorDe(c)}` : ""}
-                    {!r?.itens && c.ativo && <Badge variant="outline" className="h-4 px-1 text-[10px]">sem entrega</Badge>}
-                    {!!r?.vencidas && <Badge className="h-4 bg-destructive px-1 text-[10px] text-destructive-foreground">{r.vencidas} troca vencida</Badge>}
-                    {!!r?.proximas && <Badge className="h-4 bg-warning px-1 text-[10px] text-warning-foreground">{r.proximas} a trocar</Badge>}
-                    {!!r?.semAssinatura && <Badge variant="outline" className="h-4 border-destructive/40 px-1 text-[10px] text-destructive">{r.semAssinatura} sem assinatura</Badge>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+          {grupos.map(([cli, ls]) => (
+            <li key={cli} className="py-1">
+              <div className="sticky top-0 z-10 mb-1 flex items-center gap-2 rounded-md border bg-card p-1.5">
+                {cli !== SEM_TOMADOR && <ClientLogo cnpj={cnpjCliente.get(cli)} nome={cli} className="h-6" />}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-bold">{cli}</div>
+                  <div className="text-[11px] text-muted-foreground">{ls.length} colaborador(es)</div>
+                </div>
+                <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={`Imprimir fichas de ${cli}`} title="Imprimir as fichas de todos os colaboradores deste cliente" disabled={!!gerando} onClick={() => gerarFichasTomador(cli)}><Printer className="h-4 w-4" /></Button>
+              </div>
+              <ul className="divide-y">
+              {ls.map((c) => {
+                const r = porColab.get(c.id);
+                return (
+                  <li key={c.id}>
+                    <button type="button" onClick={() => setSel(c.id)} className={`w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${sel === c.id ? "bg-primary/10" : ""}`}>
+                      <span className="block truncate font-medium">{c.nome}</span>
+                      <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                        {c.funcao ?? "—"}
+                        {!r?.itens && c.ativo && <Badge variant="outline" className="h-4 px-1 text-[10px]">sem entrega</Badge>}
+                        {!!r?.vencidas && <Badge className="h-4 bg-destructive px-1 text-[10px] text-destructive-foreground">{r.vencidas} troca vencida</Badge>}
+                        {!!r?.proximas && <Badge className="h-4 bg-warning px-1 text-[10px] text-warning-foreground">{r.proximas} a trocar</Badge>}
+                        {!!r?.semAssinatura && <Badge variant="outline" className="h-4 border-destructive/40 px-1 text-[10px] text-destructive">{r.semAssinatura} sem assinatura</Badge>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+              </ul>
+            </li>
+          ))}
           {!colabs.isLoading && !visiveis.length && <li className="p-2 text-sm text-muted-foreground">Nenhum colaborador.</li>}
         </ul>
         <p className="pt-2 text-xs text-muted-foreground">{visiveis.length} colaborador(es)</p>
