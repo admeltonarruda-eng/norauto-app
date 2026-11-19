@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { buscaTemPlaca } from "@/lib/placa";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,9 +73,10 @@ function Page() {
   const [visao, setVisao] = useState<"contrato" | "lista">("contrato");
   const [exportando, setExportando] = useState<"pdf" | "xlsx" | null>(null);
   const [sel, setSel] = useState<OsRow | null>(null);
+  const [placa, setPlaca] = useState("");
   const vMap = useMemo(() => new Map((veiculos.data ?? []).map((v) => [v.id, v])), [veiculos.data]);
   const lista = useMemo(() => (ordens.data ?? []).filter((o) => (tipo === "todos" || o.tipo === tipo) &&
-    (status === "todas" || (status === "abertas" ? ["aberta", "em_execucao"].includes(o.status) : o.status === status))), [ordens.data, tipo, status]);
+    (status === "todas" || (status === "abertas" ? ["aberta", "em_execucao"].includes(o.status) : o.status === status)) && (!placa.trim() || (() => { const v = vMap.get(o.veiculo_id); return buscaTemPlaca(v?.placa ?? "", placa) || `${v?.placa ?? ""} ${o.tag_cliente ?? v?.tag_cliente ?? ""}`.toLowerCase().includes(placa.trim().toLowerCase()); })())), [ordens.data, tipo, status, placa, vMap]);
   const grupos = useMemo(() => agruparOsPorContrato(lista, (contratos.data ?? []).map((c) => ({ id: c.id, contratada: c.contratada, numero_contrato: c.numero_contrato, cnpj: c.cnpj })), new Date()), [lista, contratos.data]);
   if (ordens.error) return <QueryErrorCard error={ordens.error} onRetry={() => ordens.refetch()} />;
 
@@ -136,6 +138,7 @@ function Page() {
         {[["abertas", "Em aberto"], ["concluida", "Concluídas"], ["cancelada", "Canceladas"], ["todas", "Todas"]].map(([k, l]) => (
           <Button key={k} size="sm" variant={status === k ? "default" : "outline"} onClick={() => setStatus(k)}>{l}</Button>
         ))}
+        <Input className="h-8 w-48" placeholder="Filtrar pela placa ou TAG" value={placa} onChange={(e) => setPlaca(e.target.value)} />
         <div className="ml-auto flex flex-wrap gap-2">
           <CadastrosOsBotao />
           <div className="flex rounded-md border p-0.5">
