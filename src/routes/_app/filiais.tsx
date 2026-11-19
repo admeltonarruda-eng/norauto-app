@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Building2, Pencil, Plus, Search } from "lucide-react";
+import { Building2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -80,6 +80,19 @@ function AbaFiliais() {
       return { contratos: conta(c.data), acessos: conta(a.data), colab: conta(s.data) };
     },
   });
+  const qc = useQueryClient();
+  async function excluir(f: Filial) {
+    if (f.is_matriz) { toast.error("A matriz não pode ser excluída. Marque outra filial como matriz antes."); return; }
+    const uso = (contagem.data?.contratos[f.id] ?? 0) + (contagem.data?.acessos[f.id] ?? 0) + (contagem.data?.colab[f.id] ?? 0);
+    if (uso > 0) { toast.error("Esta filial tem contratos, usuários ou colaboradores ligados. Edite e desmarque \"Ativa\" para desativá-la."); return; }
+    if (!window.confirm(`Excluir a filial "${f.nome}"? Esta ação não pode ser desfeita.`)) return;
+    const { error } = await supabase.from("filiais").delete().eq("id", f.id);
+    if (error) { toast.error(error.code === "23503" ? "Esta filial tem registros ligados (frota, pneus, documentos…). Desative-a em vez de excluir." : error.message); return; }
+    toast.success("Filial excluída.");
+    qc.invalidateQueries({ queryKey: ["filiais"] });
+    qc.invalidateQueries({ queryKey: ["filiais-contagem"] });
+    qc.invalidateQueries({ queryKey: ["minha-visao-filial"] });
+  }
   if (filiais.error) return <QueryErrorCard error={filiais.error} onRetry={() => filiais.refetch()} />;
   return (
     <Card className="p-4">
@@ -97,7 +110,7 @@ function AbaFiliais() {
                 <TableCell>{contagem.data?.contratos[f.id] ?? 0}</TableCell>
                 <TableCell>{contagem.data?.acessos[f.id] ?? 0}</TableCell>
                 <TableCell>{contagem.data?.colab[f.id] ?? 0}</TableCell>
-                <TableCell><Button size="icon" variant="ghost" aria-label="Editar filial" onClick={() => setEditar(f)}><Pencil className="h-4 w-4" /></Button></TableCell>
+                <TableCell><Button size="icon" variant="ghost" aria-label="Editar filial" onClick={() => setEditar(f)}><Pencil className="h-4 w-4" /></Button><Button size="icon" variant="ghost" aria-label="Excluir filial" onClick={() => excluir(f)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
               </TableRow>
             ))}
           </TableBody>
