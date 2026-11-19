@@ -631,6 +631,13 @@
       "when": 1795117309054,
       "tag": "0089_sync_etapas_versao",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795119384195,
+      "tag": "0090_km_protegido",
+      "breakpoints": true
     }
   ]
 }

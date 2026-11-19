@@ -10,11 +10,9 @@ export function invalidarVeiculos(qc: QueryClient) {
   for (const k of CHAVES_VEICULOS) qc.invalidateQueries({ queryKey: [...k] });
 }
 
-/** Hodômetro só sobe: atualiza apenas se o km gravado no banco for menor (seguro mesmo com dados desatualizados na tela). */
-export async function subirKmVeiculo(veiculoId: string, km: number) {
-  const { error } = await supabase.from("manut_veiculos")
-    .update({ km_atual: km, km_atualizado_em: new Date().toISOString().slice(0, 10) })
-    .eq("id", veiculoId).lt("km_atual", km);
+/** Hodômetro só sobe, e só pela função do banco `subir_km_veiculo` (recusa saltos acima do limite e marca o lançamento como km suspeito). */
+export async function subirKmVeiculo(veiculoId: string, km: number, origem = "abastecimento_manual") {
+  const { error } = await supabase.rpc("subir_km_veiculo", { _veiculo: veiculoId, _km: Math.round(km), _origem: origem });
   return error;
 }
 

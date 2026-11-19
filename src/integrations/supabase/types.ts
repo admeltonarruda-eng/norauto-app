@@ -5385,6 +5385,9 @@ export type Database = {
           foto_hodometro: string | null
           id: string
           km: number | null
+          km_alerta: string | null
+          km_sugerido: number | null
+          km_suspeito: boolean
           lancado_por: string | null
           litros: number
           local_ref: string | null
@@ -5413,6 +5416,9 @@ export type Database = {
           foto_hodometro?: string | null
           id?: string
           km?: number | null
+          km_alerta?: string | null
+          km_sugerido?: number | null
+          km_suspeito?: boolean
           lancado_por?: string | null
           litros: number
           local_ref?: string | null
@@ -5441,6 +5447,9 @@ export type Database = {
           foto_hodometro?: string | null
           id?: string
           km?: number | null
+          km_alerta?: string | null
+          km_sugerido?: number | null
+          km_suspeito?: boolean
           lancado_por?: string | null
           litros?: number
           local_ref?: string | null
@@ -5881,6 +5890,65 @@ export type Database = {
           placa?: string
           valor_compra?: number | null
           valor_fipe?: number | null
+        }
+        Relationships: []
+      }
+      frota_km_correcoes: {
+        Row: {
+          created_at: string
+          id: string
+          km_anterior: number | null
+          km_novo: number
+          motivo: string
+          usuario: string | null
+          veiculo_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          km_anterior?: number | null
+          km_novo: number
+          motivo: string
+          usuario?: string | null
+          veiculo_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          km_anterior?: number | null
+          km_novo?: number
+          motivo?: string
+          usuario?: string | null
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_km_correcoes_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      frota_km_parametros: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          id: boolean
+          limite_salto: number
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          id?: boolean
+          limite_salto?: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          id?: boolean
+          limite_salto?: number
         }
         Relationships: []
       }
@@ -8996,6 +9064,8 @@ export type Database = {
           id: string
           intervalo_meses: number | null
           km_atual: number
+          km_atual_atualizado_em: string | null
+          km_atual_origem: string | null
           km_atualizado_em: string | null
           km_inicial: number
           locacao_atualizado_em: string | null
@@ -9037,6 +9107,8 @@ export type Database = {
           id?: string
           intervalo_meses?: number | null
           km_atual?: number
+          km_atual_atualizado_em?: string | null
+          km_atual_origem?: string | null
           km_atualizado_em?: string | null
           km_inicial?: number
           locacao_atualizado_em?: string | null
@@ -9078,6 +9150,8 @@ export type Database = {
           id?: string
           intervalo_meses?: number | null
           km_atual?: number
+          km_atual_atualizado_em?: string | null
+          km_atual_origem?: string | null
           km_atualizado_em?: string | null
           km_inicial?: number
           locacao_atualizado_em?: string | null
@@ -11358,6 +11432,10 @@ export type Database = {
         Args: { _contract: string; _u: string }
         Returns: boolean
       }
+      corrigir_km_veiculo: {
+        Args: { _km: number; _motivo: string; _veiculo: string }
+        Returns: undefined
+      }
       corrigir_placa_abastecimentos: {
         Args: { _correta: string; _motivo: string; _origem: string }
         Returns: number
@@ -11557,6 +11635,11 @@ export type Database = {
       }
       is_master: { Args: { _u: string }; Returns: boolean }
       is_org_admin: { Args: { _org: string }; Returns: boolean }
+      km_limite_salto: { Args: never; Returns: number }
+      km_ultimo_valido: {
+        Args: { _ate?: string; _exceto?: string; _veiculo: string }
+        Returns: number
+      }
       manut_brl: { Args: { _v: number }; Returns: string }
       manut_interno: { Args: never; Returns: boolean }
       manut_mover_solicitacao: {
@@ -11729,6 +11812,10 @@ export type Database = {
       sgg_treinamento_revogar_dispensa: {
         Args: { _dispensa: string; _motivo: string }
         Returns: undefined
+      }
+      subir_km_veiculo: {
+        Args: { _km: number; _origem: string; _veiculo: string }
+        Returns: string
       }
       tem_permissao: {
         Args: { _acao: string; _modulo: string; _uid: string }

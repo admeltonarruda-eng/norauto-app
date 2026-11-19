@@ -223,7 +223,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     // Hodômetro do veículo só sobe.
     let falhasKm = 0;
     for (const [id, km] of kmMax) {
-      const { error } = await db.from("manut_veiculos").update({ km_atual: km, km_atualizado_em: new Date().toISOString() }).eq("id", id).lt("km_atual", km);
+      const { error } = await db.rpc("subir_km_veiculo", { _veiculo: id, _km: Math.round(km), _origem: "planilha_sharepoint" });
       if (error) falhasKm++;
     }
     if (falhasKm) throw new Error(`Abastecimentos gravados, mas o hodômetro de ${falhasKm} veículo(s) não foi atualizado.`);

@@ -173,7 +173,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
       // Hodômetro só sobe: maior km de combustível por veículo na fatura.
       let falhasKm = 0;
       const kms = kmMaximoPorVeiculo(itens.filter((i) => ehCombustivel(i.categoria) && (i.situacao === "confere" || i.situacao === "divergente" || (i.situacao === "novo" && lancarNovos))));
-      for (const [id, km] of kms) if (await subirKmVeiculo(id, km)) falhasKm++;
+      for (const [id, km] of kms) if (await subirKmVeiculo(id, km, "fatura_posto")) falhasKm++;
       toast.success(`Fatura importada: ${resumo.confere} conferem, ${r.inseridos} lançamento(s) novo(s), ${r.alertas} alerta(s) aberto(s).`);
       if (falhasKm) toast.warning(`Hodômetro não atualizado em ${falhasKm} veículo(s).`);
       if (resumo.sem_veiculo) {

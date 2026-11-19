@@ -46,8 +46,12 @@ function Page() {
     const n = Number(km[v.id]);
     if (!n) return;
     if (n < v.km_atual) return toast.error("O hodômetro não pode ser menor que o atual.");
-    const { error } = await supabase.from("manut_veiculos").update({ km_atual: n, km_atualizado_em: new Date().toISOString().slice(0, 10) }).eq("id", v.id);
+    const { data: st, error } = await supabase.rpc("subir_km_veiculo", { _veiculo: v.id, _km: Math.round(n), _origem: "manual" });
     if (error) return toast.error(error.message);
+    if (st === "suspeito" || st === "suspeito_parcial") {
+      toast.warning(`${v.placa}: salto acima do limite — o hodômetro não foi atualizado. Para corrigir, use a correção administrativa.`);
+      return qc.invalidateQueries({ queryKey: ["manut-veiculos"] });
+    }
     toast.success(`${v.placa}: ${fmtKm(n)}`);
     setKm({ ...km, [v.id]: "" });
     qc.invalidateQueries({ queryKey: ["manut-veiculos"] });

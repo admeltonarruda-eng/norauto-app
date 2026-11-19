@@ -113,7 +113,7 @@ export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
       if (error) throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
     }
     for (const [id, km] of kmMax) {
-      const { error } = await db.from("manut_veiculos").update({ km_atual: km, km_atualizado_em: new Date().toISOString() }).eq("id", id).lt("km_atual", km);
+      const { error } = await db.rpc("subir_km_veiculo", { _veiculo: id, _km: Math.round(km), _origem: "monday" });
       if (error) avisos.push(`Hodômetro não atualizado: ${error.message}`);
     }
 
