@@ -18,6 +18,7 @@ import { Route as AppAbastecimentoRouteImport } from './routes/_app/abasteciment
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
 import { Route as AppAuditoriaRouteImport } from './routes/_app/auditoria'
+import { Route as AppChamadosRouteImport } from './routes/_app/chamados'
 import { Route as AppCustosManutencaoRouteImport } from './routes/_app/custos-manutencao'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppEpiRouteImport } from './routes/_app/epi'
@@ -41,6 +42,11 @@ import { Route as AppSggRouteImport } from './routes/_app/sgg'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as VerificarCodigoRouteImport } from './routes/verificar.$codigo'
+import { Route as AppChamadosIndexRouteImport } from './routes/_app/chamados/index'
+import { Route as AppChamadosIdRouteImport } from './routes/_app/chamados/$id'
+import { Route as AppChamadosConfigRouteImport } from './routes/_app/chamados/config'
+import { Route as AppChamadosFilaRouteImport } from './routes/_app/chamados/fila'
+import { Route as AppChamadosNovoRouteImport } from './routes/_app/chamados/novo'
 import { Route as AppContratosIndexRouteImport } from './routes/_app/contratos/index'
 import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppContratosFaturamentoMensalRouteImport } from './routes/_app/contratos/faturamento-mensal'
@@ -162,6 +168,11 @@ const AppAuditoriaRoute = AppAuditoriaRouteImport.update({
   path: '/auditoria',
   getParentRoute: () => AppRoute,
 } as any)
+const AppChamadosRoute = AppChamadosRouteImport.update({
+  id: '/chamados',
+  path: '/chamados',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCustosManutencaoRoute = AppCustosManutencaoRouteImport.update({
   id: '/custos-manutencao',
   path: '/custos-manutencao',
@@ -276,6 +287,31 @@ const VerificarCodigoRoute = VerificarCodigoRouteImport.update({
   id: '/verificar/$codigo',
   path: '/verificar/$codigo',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppChamadosIndexRoute = AppChamadosIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppChamadosRoute,
+} as any)
+const AppChamadosIdRoute = AppChamadosIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppChamadosRoute,
+} as any)
+const AppChamadosConfigRoute = AppChamadosConfigRouteImport.update({
+  id: '/config',
+  path: '/config',
+  getParentRoute: () => AppChamadosRoute,
+} as any)
+const AppChamadosFilaRoute = AppChamadosFilaRouteImport.update({
+  id: '/fila',
+  path: '/fila',
+  getParentRoute: () => AppChamadosRoute,
+} as any)
+const AppChamadosNovoRoute = AppChamadosNovoRouteImport.update({
+  id: '/novo',
+  path: '/novo',
+  getParentRoute: () => AppChamadosRoute,
 } as any)
 const AppContratosIndexRoute = AppContratosIndexRouteImport.update({
   id: '/contratos/',
@@ -685,6 +721,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
   '/auditoria': typeof AppAuditoriaRoute
+  '/chamados': typeof AppChamadosRouteWithChildren
   '/custos-manutencao': typeof AppCustosManutencaoRoute
   '/dashboard': typeof AppDashboardRoute
   '/epi': typeof AppEpiRouteWithChildren
@@ -708,6 +745,10 @@ export interface FileRoutesByFullPath {
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
+  '/chamados/$id': typeof AppChamadosIdRoute
+  '/chamados/config': typeof AppChamadosConfigRoute
+  '/chamados/fila': typeof AppChamadosFilaRoute
+  '/chamados/novo': typeof AppChamadosNovoRoute
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
@@ -765,6 +806,7 @@ export interface FileRoutesByFullPath {
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
+  '/chamados/': typeof AppChamadosIndexRoute
   '/contratos/': typeof AppContratosIndexRoute
   '/epi/': typeof AppEpiIndexRoute
   '/escalas/': typeof AppEscalasIndexRoute
@@ -810,6 +852,10 @@ export interface FileRoutesByTo {
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
+  '/chamados/$id': typeof AppChamadosIdRoute
+  '/chamados/config': typeof AppChamadosConfigRoute
+  '/chamados/fila': typeof AppChamadosFilaRoute
+  '/chamados/novo': typeof AppChamadosNovoRoute
   '/contratos/$id': typeof AppContratosIdRoute
   '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
@@ -867,6 +913,7 @@ export interface FileRoutesByTo {
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
+  '/chamados': typeof AppChamadosIndexRoute
   '/contratos': typeof AppContratosIndexRoute
   '/epi': typeof AppEpiIndexRoute
   '/escalas': typeof AppEscalasIndexRoute
@@ -898,6 +945,7 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRoute
   '/_app/assistente': typeof AppAssistenteRoute
   '/_app/auditoria': typeof AppAuditoriaRoute
+  '/_app/chamados': typeof AppChamadosRouteWithChildren
   '/_app/custos-manutencao': typeof AppCustosManutencaoRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/epi': typeof AppEpiRouteWithChildren
@@ -921,6 +969,10 @@ export interface FileRoutesById {
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
+  '/_app/chamados/$id': typeof AppChamadosIdRoute
+  '/_app/chamados/config': typeof AppChamadosConfigRoute
+  '/_app/chamados/fila': typeof AppChamadosFilaRoute
+  '/_app/chamados/novo': typeof AppChamadosNovoRoute
   '/_app/contratos/$id': typeof AppContratosIdRoute
   '/_app/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/_app/contratos/painel': typeof AppContratosPainelRoute
@@ -978,6 +1030,7 @@ export interface FileRoutesById {
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
+  '/_app/chamados/': typeof AppChamadosIndexRoute
   '/_app/contratos/': typeof AppContratosIndexRoute
   '/_app/epi/': typeof AppEpiIndexRoute
   '/_app/escalas/': typeof AppEscalasIndexRoute
@@ -1009,6 +1062,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/assistente'
     | '/auditoria'
+    | '/chamados'
     | '/custos-manutencao'
     | '/dashboard'
     | '/epi'
@@ -1032,6 +1086,10 @@ export interface FileRouteTypes {
     | '/sla'
     | '/api/chat'
     | '/verificar/$codigo'
+    | '/chamados/$id'
+    | '/chamados/config'
+    | '/chamados/fila'
+    | '/chamados/novo'
     | '/contratos/$id'
     | '/contratos/faturamento-mensal'
     | '/contratos/painel'
@@ -1089,6 +1147,7 @@ export interface FileRouteTypes {
     | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
+    | '/chamados/'
     | '/contratos/'
     | '/epi/'
     | '/escalas/'
@@ -1134,6 +1193,10 @@ export interface FileRouteTypes {
     | '/sla'
     | '/api/chat'
     | '/verificar/$codigo'
+    | '/chamados/$id'
+    | '/chamados/config'
+    | '/chamados/fila'
+    | '/chamados/novo'
     | '/contratos/$id'
     | '/contratos/faturamento-mensal'
     | '/contratos/painel'
@@ -1191,6 +1254,7 @@ export interface FileRouteTypes {
     | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
+    | '/chamados'
     | '/contratos'
     | '/epi'
     | '/escalas'
@@ -1221,6 +1285,7 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/assistente'
     | '/_app/auditoria'
+    | '/_app/chamados'
     | '/_app/custos-manutencao'
     | '/_app/dashboard'
     | '/_app/epi'
@@ -1244,6 +1309,10 @@ export interface FileRouteTypes {
     | '/_app/sla'
     | '/api/chat'
     | '/verificar/$codigo'
+    | '/_app/chamados/$id'
+    | '/_app/chamados/config'
+    | '/_app/chamados/fila'
+    | '/_app/chamados/novo'
     | '/_app/contratos/$id'
     | '/_app/contratos/faturamento-mensal'
     | '/_app/contratos/painel'
@@ -1301,6 +1370,7 @@ export interface FileRouteTypes {
     | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
+    | '/_app/chamados/'
     | '/_app/contratos/'
     | '/_app/epi/'
     | '/_app/escalas/'
@@ -1406,6 +1476,13 @@ declare module '@tanstack/react-router' {
       path: '/auditoria'
       fullPath: '/auditoria'
       preLoaderRoute: typeof AppAuditoriaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/chamados': {
+      id: '/_app/chamados'
+      path: '/chamados'
+      fullPath: '/chamados'
+      preLoaderRoute: typeof AppChamadosRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/custos-manutencao': {
@@ -1568,6 +1645,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/verificar/$codigo'
       preLoaderRoute: typeof VerificarCodigoRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/chamados/': {
+      id: '/_app/chamados/'
+      path: '/'
+      fullPath: '/chamados/'
+      preLoaderRoute: typeof AppChamadosIndexRouteImport
+      parentRoute: typeof AppChamadosRoute
+    }
+    '/_app/chamados/$id': {
+      id: '/_app/chamados/$id'
+      path: '/$id'
+      fullPath: '/chamados/$id'
+      preLoaderRoute: typeof AppChamadosIdRouteImport
+      parentRoute: typeof AppChamadosRoute
+    }
+    '/_app/chamados/config': {
+      id: '/_app/chamados/config'
+      path: '/config'
+      fullPath: '/chamados/config'
+      preLoaderRoute: typeof AppChamadosConfigRouteImport
+      parentRoute: typeof AppChamadosRoute
+    }
+    '/_app/chamados/fila': {
+      id: '/_app/chamados/fila'
+      path: '/fila'
+      fullPath: '/chamados/fila'
+      preLoaderRoute: typeof AppChamadosFilaRouteImport
+      parentRoute: typeof AppChamadosRoute
+    }
+    '/_app/chamados/novo': {
+      id: '/_app/chamados/novo'
+      path: '/novo'
+      fullPath: '/chamados/novo'
+      preLoaderRoute: typeof AppChamadosNovoRouteImport
+      parentRoute: typeof AppChamadosRoute
     }
     '/_app/contratos/': {
       id: '/_app/contratos/'
@@ -2104,6 +2216,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppChamadosRouteChildren {
+  AppChamadosIdRoute: typeof AppChamadosIdRoute
+  AppChamadosConfigRoute: typeof AppChamadosConfigRoute
+  AppChamadosFilaRoute: typeof AppChamadosFilaRoute
+  AppChamadosNovoRoute: typeof AppChamadosNovoRoute
+  AppChamadosIndexRoute: typeof AppChamadosIndexRoute
+}
+
+const AppChamadosRouteChildren: AppChamadosRouteChildren = {
+  AppChamadosIdRoute: AppChamadosIdRoute,
+  AppChamadosConfigRoute: AppChamadosConfigRoute,
+  AppChamadosFilaRoute: AppChamadosFilaRoute,
+  AppChamadosNovoRoute: AppChamadosNovoRoute,
+  AppChamadosIndexRoute: AppChamadosIndexRoute,
+}
+
+const AppChamadosRouteWithChildren = AppChamadosRoute._addFileChildren(
+  AppChamadosRouteChildren,
+)
+
 interface AppEpiRouteChildren {
   AppEpiEstoqueRoute: typeof AppEpiEstoqueRoute
   AppEpiFichasRoute: typeof AppEpiFichasRoute
@@ -2276,6 +2408,7 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppAssistenteRoute: typeof AppAssistenteRoute
   AppAuditoriaRoute: typeof AppAuditoriaRoute
+  AppChamadosRoute: typeof AppChamadosRouteWithChildren
   AppCustosManutencaoRoute: typeof AppCustosManutencaoRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppEpiRoute: typeof AppEpiRouteWithChildren
@@ -2319,6 +2452,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppAssistenteRoute: AppAssistenteRoute,
   AppAuditoriaRoute: AppAuditoriaRoute,
+  AppChamadosRoute: AppChamadosRouteWithChildren,
   AppCustosManutencaoRoute: AppCustosManutencaoRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppEpiRoute: AppEpiRouteWithChildren,

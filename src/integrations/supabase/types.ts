@@ -1298,6 +1298,347 @@ export type Database = {
           },
         ]
       }
+      chamado_historico: {
+        Row: {
+          chamado_id: string
+          created_at: string
+          de: string | null
+          id: string
+          motivo: string | null
+          para: string
+          usuario_id: string | null
+        }
+        Insert: {
+          chamado_id: string
+          created_at?: string
+          de?: string | null
+          id?: string
+          motivo?: string | null
+          para: string
+          usuario_id?: string | null
+        }
+        Update: {
+          chamado_id?: string
+          created_at?: string
+          de?: string | null
+          id?: string
+          motivo?: string | null
+          para?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chamado_historico_chamado_id_fkey"
+            columns: ["chamado_id"]
+            isOneToOne: false
+            referencedRelation: "chamados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chamado_interacoes: {
+        Row: {
+          autor_id: string
+          autor_nome: string | null
+          chamado_id: string
+          created_at: string
+          id: string
+          interna: boolean
+          texto: string
+        }
+        Insert: {
+          autor_id?: string
+          autor_nome?: string | null
+          chamado_id: string
+          created_at?: string
+          id?: string
+          interna?: boolean
+          texto: string
+        }
+        Update: {
+          autor_id?: string
+          autor_nome?: string | null
+          chamado_id?: string
+          created_at?: string
+          id?: string
+          interna?: boolean
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chamado_interacoes_chamado_id_fkey"
+            columns: ["chamado_id"]
+            isOneToOne: false
+            referencedRelation: "chamados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chamado_itens: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          nome: string
+          servico_id: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome: string
+          servico_id: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome?: string
+          servico_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chamado_itens_servico_id_fkey"
+            columns: ["servico_id"]
+            isOneToOne: false
+            referencedRelation: "chamado_servicos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chamado_membros: {
+        Row: {
+          created_at: string
+          id: string
+          papel: string
+          setor_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          papel?: string
+          setor_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          papel?: string
+          setor_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chamado_membros_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "chamado_setores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chamado_servicos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          nome: string
+          setor_id: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome: string
+          setor_id: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome?: string
+          setor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chamado_servicos_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "chamado_setores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chamado_setores: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          nome: string
+          ordem: number
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome: string
+          ordem?: number
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          nome?: string
+          ordem?: number
+        }
+        Relationships: []
+      }
+      chamado_sla: {
+        Row: {
+          id: string
+          prioridade: string
+          setor_id: string
+          tmr_horas: number
+          tpr_horas: number
+        }
+        Insert: {
+          id?: string
+          prioridade: string
+          setor_id: string
+          tmr_horas: number
+          tpr_horas: number
+        }
+        Update: {
+          id?: string
+          prioridade?: string
+          setor_id?: string
+          tmr_horas?: number
+          tpr_horas?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chamado_sla_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "chamado_setores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chamados: {
+        Row: {
+          atendente_id: string | null
+          created_at: string
+          descricao: string
+          encerrado_em: string | null
+          filial_id: string | null
+          id: string
+          impacto: string
+          item_id: string | null
+          numero: number
+          pausado_desde: string | null
+          pausado_min: number
+          prazo_resposta: string
+          prazo_solucao: string
+          prioridade: string
+          reaberturas: number
+          resolvido_em: string | null
+          respondido_em: string | null
+          servico_id: string
+          setor_id: string
+          solicitante_id: string
+          solicitante_nome: string | null
+          status: string
+          titulo: string
+          updated_at: string
+          urgencia: string
+        }
+        Insert: {
+          atendente_id?: string | null
+          created_at?: string
+          descricao: string
+          encerrado_em?: string | null
+          filial_id?: string | null
+          id?: string
+          impacto: string
+          item_id?: string | null
+          numero?: never
+          pausado_desde?: string | null
+          pausado_min?: number
+          prazo_resposta: string
+          prazo_solucao: string
+          prioridade: string
+          reaberturas?: number
+          resolvido_em?: string | null
+          respondido_em?: string | null
+          servico_id: string
+          setor_id: string
+          solicitante_id?: string
+          solicitante_nome?: string | null
+          status?: string
+          titulo: string
+          updated_at?: string
+          urgencia: string
+        }
+        Update: {
+          atendente_id?: string | null
+          created_at?: string
+          descricao?: string
+          encerrado_em?: string | null
+          filial_id?: string | null
+          id?: string
+          impacto?: string
+          item_id?: string | null
+          numero?: never
+          pausado_desde?: string | null
+          pausado_min?: number
+          prazo_resposta?: string
+          prazo_solucao?: string
+          prioridade?: string
+          reaberturas?: number
+          resolvido_em?: string | null
+          respondido_em?: string | null
+          servico_id?: string
+          setor_id?: string
+          solicitante_id?: string
+          solicitante_nome?: string | null
+          status?: string
+          titulo?: string
+          updated_at?: string
+          urgencia?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chamados_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chamados_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "chamado_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chamados_servico_id_fkey"
+            columns: ["servico_id"]
+            isOneToOne: false
+            referencedRelation: "chamado_servicos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chamados_setor_id_fkey"
+            columns: ["setor_id"]
+            isOneToOne: false
+            referencedRelation: "chamado_setores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cliente_logos: {
         Row: {
           atualizado_por: string | null
@@ -9598,6 +9939,14 @@ export type Database = {
         Args: { _measurement_id: string; _user_id: string }
         Returns: boolean
       }
+      chamado_atende: { Args: { _setor: string; _u: string }; Returns: boolean }
+      chamado_config_pode: { Args: { _u: string }; Returns: boolean }
+      chamado_interno: { Args: { _u: string }; Returns: boolean }
+      chamado_mudar_status: {
+        Args: { _id: string; _motivo: string; _para: string }
+        Returns: string
+      }
+      chamados_encerrar_automatico: { Args: never; Returns: number }
       chassi_norm: { Args: { _s: string }; Returns: string }
       classify_sla: {
         Args: { _contract: string; _score: number }

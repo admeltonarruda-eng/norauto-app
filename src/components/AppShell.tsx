@@ -1,6 +1,6 @@
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
-import {
+import { LifeBuoy,
   LayoutDashboard,
   FileText,
   Award,
@@ -123,6 +123,12 @@ const NAV: NavGroup[] = [
       { to: "/epi", label: "EPI e uniformes", icon: Shirt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/escalas", label: "Escalas de motoristas", icon: CalendarClock, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/assistente", label: "Assistente IA", icon: Brain },
+    ],
+  },
+  {
+    label: "Central de chamados",
+    items: [
+      { to: "/chamados", label: "Chamados", icon: LifeBuoy, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },
   {
