@@ -14,6 +14,7 @@ import { PODE_VER } from "@/components/manutencao/shared";
 import { useAuth } from "@/hooks/use-auth";
 import { useAjustesPrecos } from "@/components/abastecimento/RevisaoPrecos";
 import { buscaTemPlaca } from "@/lib/placa";
+import { HodometroPendencias } from "@/components/frota/HodometroPendencias";
 import { PADRAO, analisarInconsistencias, confiabilidade, type AbastInc, type Inconsistencia, type Modulo, type OsInc, type PneuInc, type Severidade, type VeiculoInc } from "@/lib/inconsistencias";
 
 export const Route = createFileRoute("/_app/inconsistencias")({
@@ -166,6 +167,8 @@ function InconsistenciasPage() {
           </button>
         ))}
       </div>
+
+      <HodometroPendencias />
 
       <div className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <Card className="space-y-1 p-3">

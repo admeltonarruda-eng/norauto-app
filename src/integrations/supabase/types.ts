@@ -5895,33 +5895,46 @@ export type Database = {
       }
       frota_km_correcoes: {
         Row: {
+          abastecimento_id: string | null
           created_at: string
           id: string
           km_anterior: number | null
           km_novo: number
           motivo: string
+          tipo: string
           usuario: string | null
           veiculo_id: string
         }
         Insert: {
+          abastecimento_id?: string | null
           created_at?: string
           id?: string
           km_anterior?: number | null
           km_novo: number
           motivo: string
+          tipo?: string
           usuario?: string | null
           veiculo_id: string
         }
         Update: {
+          abastecimento_id?: string | null
           created_at?: string
           id?: string
           km_anterior?: number | null
           km_novo?: number
           motivo?: string
+          tipo?: string
           usuario?: string | null
           veiculo_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "frota_km_correcoes_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "frota_abastecimentos"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "frota_km_correcoes_veiculo_id_fkey"
             columns: ["veiculo_id"]
@@ -5951,6 +5964,53 @@ export type Database = {
           limite_salto?: number
         }
         Relationships: []
+      }
+      frota_km_saltos_ignorados: {
+        Row: {
+          created_at: string
+          decidido_em: string | null
+          decidido_por: string | null
+          decisao: string | null
+          id: string
+          km_mantido: number | null
+          km_tentado: number
+          motivo: string | null
+          origem: string
+          veiculo_id: string
+        }
+        Insert: {
+          created_at?: string
+          decidido_em?: string | null
+          decidido_por?: string | null
+          decisao?: string | null
+          id?: string
+          km_mantido?: number | null
+          km_tentado: number
+          motivo?: string | null
+          origem: string
+          veiculo_id: string
+        }
+        Update: {
+          created_at?: string
+          decidido_em?: string | null
+          decidido_por?: string | null
+          decisao?: string | null
+          id?: string
+          km_mantido?: number | null
+          km_tentado?: number
+          motivo?: string | null
+          origem?: string
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_km_saltos_ignorados_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       frota_locacao_aliases: {
         Row: {
@@ -11423,6 +11483,10 @@ export type Database = {
         Args: { _review_id: string }
         Returns: Json
       }
+      confirmar_km_abastecimento: {
+        Args: { _abastecimento: string; _motivo: string }
+        Returns: number
+      }
       consistencia_atualizar: { Args: never; Returns: Json }
       contrato_filial_ok: {
         Args: { _contract: string; _filial: string; _u: string }
@@ -11458,6 +11522,10 @@ export type Database = {
       decide_bm_send: {
         Args: { _aprovar: boolean; _measurement_id: string; _motivo?: string }
         Returns: string
+      }
+      decidir_salto_km: {
+        Args: { _aplicar: boolean; _motivo: string; _salto: string }
+        Returns: undefined
       }
       definir_filial_ativa: { Args: { _filial: string }; Returns: string }
       desfazer_correcao_placa: { Args: { _origem: string }; Returns: number }

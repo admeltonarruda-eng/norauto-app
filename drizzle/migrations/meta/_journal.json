@@ -645,6 +645,13 @@
       "when": 1795120819613,
       "tag": "0091_km_param_leitura_restrita",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1795122108856,
+      "tag": "0092_km_confirmacao_saltos",
+      "breakpoints": true
     }
   ]
 }
