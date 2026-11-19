@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { Copy, FileUp, Loader2, Plus, Trash2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { readBmFile } from "@/lib/bm-file-reader";
+import { lerChecklistSgg, type ChecklistItemLido } from "@/lib/sgg-checklist.functions";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -144,6 +147,24 @@ function NovoModelo({ onClose, modelos }: { onClose: (id?: string) => void; mode
   const [nome, setNome] = useState("");
   const [origem, setOrigem] = useState("base");
   const [salvando, setSalvando] = useState(false);
+  const ler = useServerFn(lerChecklistSgg);
+  const [lendo, setLendo] = useState(false);
+  const [lidos, setLidos] = useState<ChecklistItemLido[] | null>(null);
+
+  async function lerArquivo(file: File) {
+    setLendo(true); setLidos(null);
+    try {
+      const c = await readBmFile(file);
+      const r = await ler({ data: { fileName: file.name, text: c.text, images: c.images.slice(0, 4) } });
+      const itens = (r.itens ?? []).filter((i) => i.pergunta?.trim());
+      if (!itens.length) throw new Error("Nenhum item encontrado no arquivo.");
+      setLidos(itens);
+      if (!nome.trim() && r.titulo) setNome(r.titulo);
+      toast.success(`${itens.length} itens lidos. Revise antes de criar.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao ler arquivo.");
+    } finally { setLendo(false); }
+  }
 
   async function criar() {
     const n = nome.trim() || (cliente === "geral" ? "Checklist geral Norauto" : `Auditoria SSMA — ${cliente}`);
@@ -152,7 +173,10 @@ function NovoModelo({ onClose, modelos }: { onClose: (id?: string) => void; mode
       const { data: m, error } = await supabase.from("sgg_checklist_modelos").insert({ nome: n, cliente: cliente === "geral" ? null : cliente }).select("id").single();
       if (error) throw error;
       let itens: { modelo_id: string; ordem: number; categoria: string; pergunta: string; obrigatorio: boolean; peso: number; referencia: string | null }[] = [];
-      if (origem === "base") itens = CHECKLIST_BASE.map((b, i) => ({ modelo_id: m.id, ordem: i + 1, ...b }));
+      if (origem === "arquivo") {
+        if (!lidos?.length) throw new Error("Anexe o arquivo e aguarde a leitura dos itens.");
+        itens = lidos.map((b, i) => ({ modelo_id: m.id, ordem: i + 1, pergunta: b.pergunta.trim(), categoria: b.categoria?.trim() || "Geral", obrigatorio: !!b.obrigatorio, peso: b.peso && b.peso > 0 ? b.peso : 1, referencia: b.referencia || null }));
+      } else if (origem === "base") itens = CHECKLIST_BASE.map((b, i) => ({ modelo_id: m.id, ordem: i + 1, ...b }));
       else if (origem !== "vazio") {
         const { data, error: e2 } = await supabase.from("sgg_checklist_itens").select("ordem,categoria,pergunta,obrigatorio,peso,referencia").eq("modelo_id", origem);
         if (e2) throw e2;
@@ -174,7 +198,7 @@ function NovoModelo({ onClose, modelos }: { onClose: (id?: string) => void; mode
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg">
         <DialogHeader><DialogTitle>Novo checklist de auditoria</DialogTitle></DialogHeader>
         <div className="grid gap-3">
           <div className="grid gap-1.5">
@@ -191,15 +215,35 @@ function NovoModelo({ onClose, modelos }: { onClose: (id?: string) => void; mode
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="base">Checklist base Norauto ({CHECKLIST_BASE.length} itens legais)</SelectItem>
+                <SelectItem value="arquivo">A partir de documento (PDF, Excel ou imagem)</SelectItem>
                 <SelectItem value="vazio">Checklist vazio</SelectItem>
                 {modelos.map((m) => <SelectItem key={m.id} value={m.id}>Copiar de: {m.nome}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           {origem === "base" && <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Copy className="mt-0.5 h-3.5 w-3.5" />Inclui documentação legal, motoristas, veículos e operação. Depois ajuste os itens exigidos pelo cliente.</p>}
+          {origem === "arquivo" && (
+            <div className="grid gap-2">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground hover:bg-muted">
+                {lendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
+                {lendo ? "Lendo o documento…" : "Anexar PDF, Excel ou imagem"}
+                <input type="file" className="hidden" accept=".pdf,.xlsx,.xls,.csv,image/*" disabled={lendo} onChange={(e) => { const f = e.target.files?.[0]; if (f) lerArquivo(f); e.target.value = ""; }} />
+              </label>
+              {lidos && (
+                <div className="max-h-56 space-y-1 overflow-auto rounded-md border border-border p-2">
+                  {lidos.map((it, i) => (
+                    <div key={i} className="flex items-center gap-1">
+                      <Input className="h-8 text-xs" value={it.pergunta} aria-label="Item" onChange={(e) => setLidos(lidos.map((x, j) => j === i ? { ...x, pergunta: e.target.value } : x))} />
+                      <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" aria-label="Remover item" onClick={() => setLidos(lidos.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {cliente !== "geral" && <Badge variant="outline" className="w-fit">Aparece nas auditorias dos contratos de {cliente}</Badge>}
         </div>
-        <DialogFooter><Button variant="outline" onClick={() => onClose()}>Cancelar</Button><Button onClick={criar} disabled={salvando}>Criar</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={() => onClose()}>Cancelar</Button><Button onClick={criar} disabled={salvando || lendo || (origem === "arquivo" && !lidos?.length)}>Criar</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
