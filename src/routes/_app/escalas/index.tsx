@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ClientLogo } from "@/components/ClientLogo";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useContratos } from "@/components/sgg/shared";
 import { ContratoFiltro, EscalaDialog, NivelBadge, TIPO_ESCALA, alertasDaEscala, jornadaTexto, useEscalas, type Escala } from "@/components/escala/shared";
@@ -41,7 +42,6 @@ function Page() {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [emLote, setEmLote] = useState(false);
   const qc = useQueryClient();
-  const nomeContrato = useMemo(() => new Map((contratos.data ?? []).map((c) => [c.id, `${c.contratada} · ${c.numero_contrato}`])), [contratos.data]);
 
   const linhas = useMemo(
     () => (escalas.data ?? []).map((e) => {
@@ -52,11 +52,21 @@ function Page() {
   );
   const q = norm(busca);
   const vis = linhas.filter(({ e }) => (contrato === "todos" || e.contract_id === contrato) && (!q || buscaTemPlaca(e.placa, busca) || norm(`${e.motorista} ${e.placa ?? ""} ${e.rota ?? ""}`).includes(q)));
+  // Mesmo padrão dos QR codes: agrupa pelo cliente do contrato (vários contratos do mesmo cliente = um grupo).
   const grupos = useMemo(() => {
-    const m = new Map<string, typeof vis>();
-    for (const l of vis) m.set(l.e.contract_id, [...(m.get(l.e.contract_id) ?? []), l]);
-    return [...m.entries()].sort((a, b) => (nomeContrato.get(a[0]) ?? "").localeCompare(nomeContrato.get(b[0]) ?? ""));
-  }, [vis, nomeContrato]);
+    const cMap = new Map((contratos.data ?? []).map((c) => [c.id, c]));
+    const m = new Map<string, { nome: string; cnpj: string | null; contratos: string[]; ls: typeof vis }>();
+    for (const l of vis) {
+      const c = cMap.get(l.e.contract_id);
+      const nome = c?.contratada?.trim() || "Contrato sem nome";
+      const chave = nome.toUpperCase();
+      let g = m.get(chave);
+      if (!g) { g = { nome, cnpj: c?.cnpj ?? null, contratos: [], ls: [] }; m.set(chave, g); }
+      if (c?.numero_contrato && !g.contratos.includes(c.numero_contrato)) g.contratos.push(c.numero_contrato);
+      g.ls.push(l);
+    }
+    return [...m.entries()].map(([k, g]) => [k, g.ls, g] as const).sort((a, b) => a[2].nome.localeCompare(b[2].nome, "pt-BR"));
+  }, [vis, contratos.data]);
   const ativas = vis.filter((l) => l.e.ativo);
   const kpi = {
     ativas: ativas.length,
@@ -120,9 +130,15 @@ function Page() {
           </div>
         ) : (
           <div className="space-y-5">
-            {grupos.map(([cid, ls]) => (
+            {grupos.map(([cid, ls, g]) => (
               <div key={cid}>
-                <p className="mb-1 text-sm font-semibold">{nomeContrato.get(cid) ?? "Contrato"} <span className="font-normal text-muted-foreground">· {ls.length} escala(s)</span></p>
+                <div className="mb-2 flex items-center gap-3 rounded-lg border bg-card p-2">
+                  <ClientLogo cnpj={g.cnpj} nome={g.nome} />
+                  <div className="min-w-0">
+                    <div className="font-display text-lg font-bold">{g.nome}</div>
+                    <div className="text-xs text-muted-foreground">{ls.length} escala(s){g.contratos.length ? ` · Contrato ${g.contratos.join(", ")}` : ""}</div>
+                  </div>
+                </div>
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader><TableRow><TableHead className="w-8">{(() => {
