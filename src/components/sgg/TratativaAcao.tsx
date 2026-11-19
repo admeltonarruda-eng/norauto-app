@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { BuscarEvidenciaSistema } from "./BuscarEvidenciaSistema";
 import { abrirArquivo, fmtData } from "@/components/sgg/shared";
 import { faltaParaConcluir } from "@/lib/sgg-auditoria";
 import { PRIORIDADE_LABEL, type Prioridade } from "@/lib/sgg-plano";
@@ -156,6 +157,7 @@ export function TratativaAcao({ acaoId, onClose }: { acaoId: string; onClose: ()
                   <Button size="sm" variant="outline" disabled={enviando} onClick={() => ref.current?.click()}>
                     {enviando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Paperclip className="mr-1 h-4 w-4" />}Anexar foto ou arquivo
                   </Button>
+                  <BuscarEvidenciaSistema acaoId={a.id} cliente={a.contracts?.contratada ?? null} onAnexado={recarregar} />
                   <input ref={ref} type="file" multiple className="hidden" aria-label="Evidências" accept="image/*,application/pdf,.xlsx,.xls,.docx,.doc" onChange={(e) => { const f = e.target.files; if (f?.length) void enviar(f); e.target.value = ""; }} />
                 </>)}
               </div>

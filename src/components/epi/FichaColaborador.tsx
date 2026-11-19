@@ -109,9 +109,12 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
   const gerarFichasTomador = async (cli: string = tomador) => {
     const alvo = (colabs.data ?? []).filter((c) => c.ativo && tomadorDe(c) === cli);
     if (!alvo.length) return toast.error("Nenhum colaborador ativo neste cliente.");
-    if (!window.confirm(`Gerar num único PDF para imprimir o dossiê completo (EPI, uniformes e fichas antigas) dos ${alvo.length} colaborador(es) ativos de ${cli}? Pode levar alguns minutos.`)) return;
+    if (!window.confirm(`Gerar num único PDF para imprimir o relatório de gestão e indicadores do cliente seguido do dossiê completo (EPI, uniformes e fichas antigas) dos ${alvo.length} colaborador(es) ativos de ${cli}? Pode levar alguns minutos.`)) return;
     try {
-      const r = await baixarFichasTomador({ tomador: cli, colabs: alvo, filialNome, progresso: (f, t) => setGerando(`${f}/${t}`) });
+      setGerando("0/" + alvo.length);
+      const { gerarRelatorioTomadorPdf } = await import("@/lib/epi-relatorio-tomador");
+      const relatorio = await gerarRelatorioTomadorPdf({ colaboradores: colabs.data ?? [], entregas: entregas.data ?? [], assinaturas: assinaturas.data ?? [], itens: itensQ.data ?? [], hoje, tomadores: [cli], filialNome });
+      const r = await baixarFichasTomador({ tomador: cli, colabs: alvo, relatorio, filialNome, progresso: (f, t) => setGerando(`${f}/${t}`) });
       toast.success(`${r.geradas} ficha(s) geradas.${r.falhas.length ? ` Falharam: ${r.falhas.join(", ")}.` : ""}`);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível gerar as fichas."); }
     finally { setGerando(null); }

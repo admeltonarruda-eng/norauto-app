@@ -55,10 +55,14 @@ export async function abrirFichaPdf(p: { colab: ColabEpi; categoria: Categoria |
   } catch (e) { janela?.close(); throw e; }
 }
 
-/** Todas as fichas de um tomador num único PDF (um dossiê completo por colaborador, em ordem alfabética). Baixa o arquivo ao final. */
-export async function baixarFichasTomador(p: { tomador: string; colabs: ColabEpi[]; filialNome: (id: string | null) => string | null; progresso?: (feitos: number, total: number) => void }) {
+/** Pacote do tomador: (opcional) relatório de gestão e KPIs no início + dossiê completo de cada colaborador em ordem alfabética. */
+export async function montarPacoteTomador(p: { colabs: ColabEpi[]; filialNome: (id: string | null) => string | null; relatorio?: Blob | null; progresso?: (feitos: number, total: number) => void }) {
   const { PDFDocument } = await import("pdf-lib");
   const out = await PDFDocument.create();
+  if (p.relatorio) {
+    const r = await PDFDocument.load(await p.relatorio.arrayBuffer());
+    (await out.copyPages(r, r.getPageIndices())).forEach((pg) => out.addPage(pg));
+  }
   const lista = [...p.colabs].sort((a, b) => a.nome.localeCompare(b.nome));
   const falhas: string[] = [];
   for (const [i, c] of lista.entries()) {
@@ -70,6 +74,12 @@ export async function baixarFichasTomador(p: { tomador: string; colabs: ColabEpi
   }
   p.progresso?.(lista.length, lista.length);
   if (!out.getPageCount()) throw new Error("Nenhuma ficha pôde ser gerada.");
-  abrirArquivo(null, URL.createObjectURL(new Blob([(await out.save()) as BlobPart], { type: "application/pdf" })), `Fichas EPI e uniformes - ${p.tomador}.pdf`);
-  return { geradas: lista.length - falhas.length, falhas };
+  return { bytes: await out.save(), geradas: lista.length - falhas.length, falhas };
+}
+
+/** Relatório de gestão + todas as fichas de um tomador num único PDF. Baixa o arquivo ao final. */
+export async function baixarFichasTomador(p: { tomador: string; colabs: ColabEpi[]; filialNome: (id: string | null) => string | null; relatorio?: Blob | null; progresso?: (feitos: number, total: number) => void }) {
+  const r = await montarPacoteTomador(p);
+  abrirArquivo(null, URL.createObjectURL(new Blob([r.bytes as BlobPart], { type: "application/pdf" })), `Fichas EPI e uniformes - ${p.tomador}.pdf`);
+  return { geradas: r.geradas, falhas: r.falhas };
 }
