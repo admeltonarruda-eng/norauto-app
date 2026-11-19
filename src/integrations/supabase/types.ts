@@ -10048,6 +10048,7 @@ export type Database = {
           tomador: string
         }[]
       }
+      epi_colab_ok: { Args: { _colab: string }; Returns: boolean }
       epi_completar_colaborador: {
         Args: {
           _admissao: string

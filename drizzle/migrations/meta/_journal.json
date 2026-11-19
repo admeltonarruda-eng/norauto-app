@@ -512,6 +512,20 @@
       "when": 1795058840093,
       "tag": "0072_colaborador_sexo",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795059041985,
+      "tag": "0073_epi_colab_filiais_permitidas",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795059080580,
+      "tag": "0074_epi_entregas_preparar_definer",
+      "breakpoints": true
     }
   ]
 }

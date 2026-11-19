@@ -167,7 +167,7 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
       await invalidar();
       if (fila.length) proxima(fila, salvas); else setFeito(salvas.reduce((s2, x) => s2 + x.n, 0));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
+      const msg = e instanceof Error ? e.message : (e as { message?: string })?.message; toast.error(msg ? `Não foi possível salvar: ${msg}` : "Não foi possível salvar.");
     } finally { setSalvando(false); }
   };
 
