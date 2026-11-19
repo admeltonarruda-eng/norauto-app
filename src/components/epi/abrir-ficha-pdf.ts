@@ -33,7 +33,11 @@ export async function abrirFichaPdf(p: { colab: ColabEpi; categoria: Categoria |
   const [{ gerarFichaPdf }, { PDFDocument }] = await Promise.all([import("@/lib/epi-pdf"), import("pdf-lib")]);
   // Dossiê único: ficha de EPI, ficha de uniformes e, ao final, as fichas antigas originais.
   const base = { colaborador: p.colab, filial: p.filial, entregas: (ents.data ?? []) as import("@/lib/epi-pdf").FichaPdf["entregas"], assinaturas: ass.data ?? [], fichasAnteriores: fichas.data ?? [] };
-  const partes = [await gerarFichaPdf({ ...base, categoria: "epi", anexos: [] }), await gerarFichaPdf({ ...base, categoria: "uniforme", anexos })];
+  const partes = [await gerarFichaPdf({ ...base, categoria: "epi", anexos: [], notaDossie: anexos.length
+    ? "Neste mesmo PDF seguem, logo após esta ficha, a ficha de uniformes e, ao final, as fichas antigas originais assinadas no papel, na mesma ordem desta lista."
+    : "Neste mesmo PDF segue, logo após esta ficha, a ficha de uniformes. As fichas antigas originais ficam guardadas no sistema." }), await gerarFichaPdf({ ...base, categoria: "uniforme", anexos, notaDossie: anexos.length
+    ? "Este PDF reúne a ficha de EPI (páginas anteriores), esta ficha de uniformes e, ao final, as fichas antigas originais assinadas no papel, na mesma ordem desta lista."
+    : undefined })];
   const out = await PDFDocument.create();
   for (const parte of partes) {
     const src = await PDFDocument.load(await parte.arrayBuffer());

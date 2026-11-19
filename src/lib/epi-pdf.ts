@@ -17,6 +17,8 @@ export type FichaPdf = {
   assinaturas: { id: string; entregas: string[]; assinado_nome: string | null; assinado_em: string | null; conteudo_hash: string | null; assinatura_png: string | null }[];
   /** Fichas antigas (papel) já transcritas: listadas na ficha nova e, quando houver o arquivo, anexadas no fim como original. */
   fichasAnteriores?: { id: string; arquivo_nome: string; data_ficha: string | null; itens_importados: number; created_at: string }[];
+  /** Texto da nota quando a ficha faz parte do dossiê único (originais e outras fichas no mesmo PDF). */
+  notaDossie?: string;
   anexos?: { ficha_id: string; nome: string; tipo: "pdf" | "jpg" | "png"; bytes: Uint8Array }[];
 };
 
@@ -133,7 +135,7 @@ export async function gerarFichaPdf(f: FichaPdf): Promise<Blob> {
     });
     y = lastY() + 6;
     doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(90);
-    const nota = doc.splitTextToSize(f.anexos?.length
+    const nota = doc.splitTextToSize(f.notaDossie ? f.notaDossie : f.anexos?.length
       ? "As fichas originais seguem anexadas ao final deste documento, na mesma ordem, como evidência das assinaturas no papel."
       : "As fichas originais ficam guardadas no sistema como evidência das assinaturas no papel.", W - 2 * M);
     doc.text(nota, M, y + 6); y += nota.length * 9 + 10;
