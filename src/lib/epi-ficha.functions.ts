@@ -48,7 +48,7 @@ export const lerFichaEpiAntiga = createServerFn({ method: "POST" })
           "Você transcreve uma FICHA DE CONTROLE DE ENTREGA DE EPI / UNIFORME antiga (NR-6), preenchida no papel ou digitada, para um sistema novo. " +
           "Cabeçalho: nome do colaborador, CPF, matrícula/registro, função/cargo, admissão (AAAA-MM-DD), empresa e data da ficha (AAAA-MM-DD) — null se não houver. " +
           "linhas: UMA por linha preenchida da tabela de entregas, na ordem do documento, inclusive as manuscritas. Ignore linhas em branco, cabeçalhos, termo de responsabilidade e totais. " +
-          "data: data da entrega AAAA-MM-DD (datas brasileiras são DD/MM/AAAA; ano com 2 dígitos = 20xx). item: descrição do EPI/uniforme como escrita. " +
+          "data: data da entrega AAAA-MM-DD escrita na linha (datas brasileiras são DD/MM/AAAA; ano com 2 dígitos = 20xx), ou null se a coluna estiver em branco. data_ficha: data por extenso junto da assinatura (ex.: 'Belém (PA), 10 de Setembro de 2026'). item: descrição do EPI/uniforme como escrita. " +
           "ca: número do Certificado de Aprovação só com os dígitos, ou null. quantidade: número, ou null. tamanho: como escrito (ex.: 41, G, M), ou null. " +
           "categoria: 'uniforme' para camisa, calça, jaqueta, boné, colete de identificação e roupas sem CA; 'epi' para itens de proteção (botina, luva, óculos, protetor auricular, capacete, máscara, creme). " +
           "motivo: motivo da entrega/troca escrito na linha, ou null. devolucao: data da devolução AAAA-MM-DD, ou null. " +

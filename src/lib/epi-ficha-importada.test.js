@@ -116,3 +116,10 @@ describe("correção por anulação", () => {
     expect(linhas[0].incluir).toBe(true);
   });
 });
+
+describe("data em branco na linha", () => {
+  it("usa a data da ficha (assinatura)", () => {
+    const f = { ...ficha([linha({ data: null })]), data_ficha: "2026-09-10" };
+    expect(linhasIniciais(f, itens, [], hoje)[0].data).toBe("2026-09-10");
+  });
+});

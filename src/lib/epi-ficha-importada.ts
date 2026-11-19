@@ -125,7 +125,8 @@ export function linhasIniciais(f: FichaLida, itens: Pick<ItemEpi, "id" | "nome" 
   const linhas: LinhaRevisao[] = f.linhas.filter((l) => l.item?.trim()).map((l, k) => {
     const achado = acharItem(l, itens);
     const categoria: Categoria = l.categoria ?? "epi";
-    const data = dataValida(l.data, hoje) ? l.data! : "";
+    // Coluna de data em branco: vale a data da ficha (dia em que o colaborador assinou o recebimento).
+    const data = dataValida(l.data, hoje) ? l.data! : dataValida(f.data_ficha, hoje) ? f.data_ficha! : "";
     const devol = dataValida(l.devolucao, hoje) ? l.devolucao! : "";
     return {
       k, lida: l, data, item_id: achado?.id ?? null, por: achado?.por ?? null,

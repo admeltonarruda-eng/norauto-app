@@ -151,4 +151,4 @@
 
 ## EPI — fichas antigas
 - [x] EPI: anexar ficha antiga (PDF/foto), ler, salvar histórico e gerar a ficha nova no padrão atual com a antiga anexada
-- [ ] EPI: testar a leitura com uma ficha antiga real (aguardando a usuária reenviar o PDF numa mensagem)
+- [x] EPI: 9 fichas antigas reais incluídas (Kisley, Rodrigo, Cleidson, Jeferson, Edielson, Deyve, Gabrio, Eldon, João Rodrigo)
