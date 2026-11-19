@@ -128,3 +128,22 @@ export function casarFotos<I extends { id: string; nome: string; ca_numero: stri
     return { arquivo: arq, item: null, por: porCa.length > 1 ? ("ambiguo" as const) : ("nenhum" as const) };
   });
 }
+
+/** Grupos do painel de EPIs não liberados. Um item pode estar em "foto" e "ca" ao mesmo tempo; "aprovacao" = tudo certo, falta só liberar. */
+export type GrupoNaoLiberado = "foto" | "ca" | "aprovacao";
+export function gruposNaoLiberado(liberado: boolean, pend: string[]): GrupoNaoLiberado[] {
+  if (liberado) return [];
+  const g: GrupoNaoLiberado[] = [];
+  if (pend.includes("sem foto")) g.push("foto");
+  if (pend.some((p) => p !== "sem foto")) g.push("ca");
+  if (!g.length) g.push("aprovacao");
+  return g;
+}
+
+/** Dias até o vencimento do CA quando está entre hoje e o limite de aviso (inclusive); senão null. */
+export function diasParaVencerCa(i: { categoria: string; ca_validade: string | null }, hoje: string, limiteDias: number): number | null {
+  if (i.categoria !== "epi" || !i.ca_validade || i.ca_validade < hoje) return null;
+  const d = Math.round((Date.parse(i.ca_validade) - Date.parse(hoje)) / 86400000);
+  return d <= limiteDias ? d : null;
+}
+export const AVISO_CA_DIAS = 60;

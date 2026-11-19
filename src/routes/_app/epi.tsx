@@ -1,4 +1,5 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { useAlertasEpi } from "@/components/epi/alertas";
 import { AlertTriangle, HardHat } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +15,7 @@ const TABS: PageTab[] = [
   { to: "/epi/uniformes", label: "Uniformes" },
   { to: "/epi/estoque", label: "Estoque e reposição" },
   { to: "/epi/itens", label: "Itens e prazos" },
+  { to: "/epi/liberacao", label: "Liberação e CA" },
   { to: "/epi/custos", label: "Custos por cliente" },
   { to: "/epi/historico", label: "Histórico de prazos" },
 ];
@@ -45,6 +47,7 @@ function EpiLayout() {
         </div>
       </div>
       <FilialSemColaboradores />
+      <AvisoCaVencendo />
       <PageTabs tabs={TABS} />
       <Outlet />
     </div>
@@ -69,6 +72,20 @@ function FilialSemColaboradores() {
       <AlertTriangle className="h-4 w-4 shrink-0" />
       <span className="flex-1">A filial escolhida no topo (<b>{ativa.nome}</b>) não tem colaboradores cadastrados, por isso fichas, entregas e estoque aparecem vazios. As fichas anexadas ficam na filial de cada colaborador.</span>
       <Button size="sm" onClick={() => void trocar(null)}>Ver todas as filiais</Button>
+    </div>
+  );
+}
+
+/** Alerta para os responsáveis de EPI: CA vencendo nos próximos dias, visível em todas as telas de EPI. */
+function AvisoCaVencendo() {
+  const { vencendo } = useAlertasEpi();
+  if (!vencendo.length) return null;
+  const prox = vencendo[0];
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm">
+      <AlertTriangle className="h-4 w-4 shrink-0" />
+      <span className="flex-1"><b>{vencendo.length} CA(s)</b> vencem em breve — o mais próximo é <b>{prox.i.nome}</b> em {prox.dias} dia(s).</span>
+      <Button size="sm" asChild><Link to="/epi/liberacao">Ver detalhes</Link></Button>
     </div>
   );
 }
