@@ -11,7 +11,8 @@ export type MovimentoRow = MovimentoEstoque & { id: string; tipo: "entrada" | "a
 export const CHAVES = ["epi-itens", "epi-entregas", "epi-assinaturas", "epi-tamanhos", "epi-movimentos", "epi-colabs", "epi-fichas-importadas"] as const;
 export function useInvalidarEpi() {
   const qc = useQueryClient();
-  return () => Promise.all(CHAVES.map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  // Atualiza todo o controle de EPI: fichas, painel, relatórios, estoque, histórico e indicadores do SGG.
+  return () => qc.invalidateQueries({ predicate: (q) => { const k = String(q.queryKey[0] ?? ""); return k.startsWith("epi") || k === "sgg-painel"; }, refetchType: "all" });
 }
 
 async function todas<T>(tabela: string, colunas: string, ordem: string): Promise<T[]> {

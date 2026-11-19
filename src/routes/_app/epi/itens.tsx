@@ -45,10 +45,10 @@ function Itens() {
   async function atualizarFichas() {
     setAtualizando(true);
     const { data, error } = await supabase.rpc("epi_recalcular_trocas");
+    if (error) { setAtualizando(false); return toast.error(error.message); }
+    await invalidar();
     setAtualizando(false);
-    if (error) return toast.error(error.message);
-    invalidar();
-    toast.success(data ? `${data} vencimento(s) de troca atualizado(s). Fichas, indicadores e relatórios já refletem os prazos atuais.` : "Todas as fichas já estavam com os vencimentos em dia.");
+    toast.success(data ? `${data} vencimento(s) recalculado(s). Fichas, painel, relatórios, estoque e histórico foram recarregados com os prazos atuais.` : "Vencimentos já estavam corretos. Fichas, painel e relatórios foram recarregados.");
   }
   if (itens.error) return <QueryErrorCard error={itens.error} onRetry={() => itens.refetch()} />;
   const lista = [...(itens.data ?? [])].sort((a, b) => a.categoria.localeCompare(b.categoria) || Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome));
