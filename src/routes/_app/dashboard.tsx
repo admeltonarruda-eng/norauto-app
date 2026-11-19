@@ -14,6 +14,7 @@ import { isEmAprovacao } from "@/lib/measurement-finance";
 import { PageTabs, PAINEIS_TABS } from "@/components/PageTabs";
 import { VisaoGeralSistema } from "@/components/VisaoGeralSistema";
 import { AlertaRobos } from "@/components/SaudeRobos";
+import { CustoMotoristaPainel } from "@/components/frota/CustoMotoristaPainel";
 import { CustoVeiculoPainel } from "@/components/frota/CustoVeiculoPainel";
 
 export const Route = createFileRoute("/_app/dashboard")({
@@ -377,6 +378,7 @@ function Page() {
 
       <AlertaRobos />
       <CustoVeiculoPainel />
+      <CustoMotoristaPainel />
 
       {/* Painel de Sinergia */}
       <Card className={`border-l-4 p-4 sm:p-6 ${divergencias.length > 0 ? "border-l-destructive" : "border-l-success"}`}>
