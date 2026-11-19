@@ -1,5 +1,9 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { HardHat } from "lucide-react";
+import { AlertTriangle, HardHat } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useFilial } from "@/hooks/use-filial";
+import { Button } from "@/components/ui/button";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { useAuth } from "@/hooks/use-auth";
 import { PODE_SGG, SemPermissao } from "@/components/sgg/shared";
@@ -38,8 +42,31 @@ function EpiLayout() {
           <p className="text-sm text-muted-foreground">Entrega física registrada aqui, assinatura do colaborador pelo celular, prazos de troca e estoque por filial.</p>
         </div>
       </div>
+      <FilialSemColaboradores />
       <PageTabs tabs={TABS} />
       <Outlet />
+    </div>
+  );
+}
+
+/** Filial escolhida no topo sem nenhum colaborador: as telas ficam vazias — avisa e oferece trocar. */
+function FilialSemColaboradores() {
+  const { ativa, trocar } = useFilial();
+  const n = useQuery({
+    queryKey: ["epi-colabs-na-filial", ativa?.id],
+    enabled: !!ativa,
+    queryFn: async () => {
+      const { count, error } = await supabase.from("sgg_colaboradores").select("id", { count: "exact", head: true }).eq("filial_id", ativa!.id);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  if (!ativa || n.data !== 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/50 bg-warning/10 p-3 text-sm">
+      <AlertTriangle className="h-4 w-4 shrink-0" />
+      <span className="flex-1">A filial escolhida no topo (<b>{ativa.nome}</b>) não tem colaboradores cadastrados, por isso fichas, entregas e estoque aparecem vazios. As fichas anexadas ficam na filial de cada colaborador.</span>
+      <Button size="sm" onClick={() => void trocar(null)}>Ver todas as filiais</Button>
     </div>
   );
 }
