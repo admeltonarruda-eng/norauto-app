@@ -1,0 +1,248 @@
+// Área do cliente pelo QR (público, sem login). O QR identifica o veículo; o cadastro (contrato) identifica o cliente.
+// Toda leitura/escrita passa por aqui com o cliente de serviço, depois de validar o código do QR.
+import { createServerFn } from "@tanstack/react-start";
+import {
+  duplicadaRecente, JANELA_BLOQUEIO_MIN, LIMITE_TENTATIVAS, mascararDocumento, mascararPlaca, normalizarEmail, normalizarTelefone,
+  posseConfere, TAMANHO_FOTO_MAX, telefoneValido, TTL_SESSAO_MIN,
+} from "@/lib/area-cliente-qr";
+import { resolverConfig, ROTULO_UNIDADE, statusAtual, ROTULO_STATUS, type ConfigSla, type StatusReserva } from "@/lib/reserva-sla";
+
+const NEUTRO = "Não foi possível abrir este QR code. Fale com a equipe de manutenção Norauto pelo telefone da sua unidade.";
+
+async function db() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+async function ipDaRequisicao() {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const req = getRequest();
+  return req?.headers.get("cf-connecting-ip") ?? req?.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "desconhecido";
+}
+type Db = Awaited<ReturnType<typeof db>>;
+async function registrar(d: Db, tipo: string, ok: boolean, tokenId: string | null, ip: string) {
+  await d.from("manut_qr_tentativas").insert({ tipo, ok, qr_token_id: tokenId, ip });
+}
+async function falhasRecentes(d: Db, tipo: string, tokenId: string | null, ip: string) {
+  const desde = new Date(Date.now() - JANELA_BLOQUEIO_MIN * 60_000).toISOString();
+  const filtro = tokenId ? `ip.eq.${ip},qr_token_id.eq.${tokenId}` : `ip.eq.${ip}`;
+  const { count } = await d.from("manut_qr_tentativas").select("id", { count: "exact", head: true }).eq("tipo", tipo).eq("ok", false).gte("em", desde).or(filtro);
+  return count ?? 0;
+}
+async function excedeuVolume(d: Db, ip: string, limite = 60) {
+  const desde = new Date(Date.now() - 10 * 60_000).toISOString();
+  const { count } = await d.from("manut_qr_tentativas").select("id", { count: "exact", head: true }).eq("ip", ip).gte("em", desde);
+  return (count ?? 0) >= limite;
+}
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const tokenOk = (t: unknown) => typeof t === "string" && /^[a-f0-9]{64}$/.test(t);
+
+/** Etapa 0: token ativo → veículo ativo → contrato com a área do cliente ligada. */
+async function contexto(d: Db, token: string) {
+  if (!tokenOk(token)) return null;
+  const { data: tk } = await d.from("manut_qr_tokens").select("id,veiculo_id,ativo,expira_em").eq("token", token).maybeSingle();
+  if (!tk || !tk.ativo || (tk.expira_em && Date.parse(tk.expira_em) < Date.now())) return null;
+  const { data: v } = await d.from("manut_veiculos").select("id,placa,modelo,tipo,ativo,contract_id,filial_id,tag_cliente").eq("id", tk.veiculo_id).maybeSingle();
+  if (!v || !v.ativo) return null;
+  const { data: c } = v.contract_id ? await d.from("contracts").select("id,contratada,cnpj,numero_contrato,status,data_vencimento,prazo_indeterminado,area_cliente_qr,cliente_telefones,cliente_emails,filial_id").eq("id", v.contract_id).maybeSingle() : { data: null };
+  if (c && !c.area_cliente_qr) return null;
+  const { data: f } = v.filial_id ? await d.from("filiais").select("nome,cidade,uf").eq("id", v.filial_id).maybeSingle() : { data: null };
+  return { tk, v, contrato: c, filial: f };
+}
+
+async function sessaoValida(d: Db, sessao: string, tokenId: string) {
+  if (!tokenOk(sessao)) return null;
+  const { data: s } = await d.from("manut_qr_sessoes").select("id,contract_id,qr_token_id,telefone_normalizado,email_normalizado,expira_em").eq("token", sessao).maybeSingle();
+  if (!s || s.qr_token_id !== tokenId || Date.parse(s.expira_em) < Date.now()) return null;
+  return s;
+}
+
+export const resolverQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
+  .handler(async ({ data }) => {
+    const d = await db(); const ip = await ipDaRequisicao();
+    if (await excedeuVolume(d, ip)) return { ok: false as const, mensagem: NEUTRO };
+    const ctx = await contexto(d, data.token);
+    await registrar(d, "resolver", !!ctx, ctx?.tk.id ?? null, ip);
+    if (!ctx) return { ok: false as const, mensagem: NEUTRO };
+    return {
+      ok: true as const, placa: mascararPlaca(ctx.v.placa), tipo: ctx.v.tipo ?? "Veículo", modelo: ctx.v.modelo ?? null,
+      unidade: ctx.filial ? [ctx.filial.nome, ctx.filial.cidade && `${ctx.filial.cidade}/${ctx.filial.uf ?? ""}`].filter(Boolean).join(" · ") : "Norauto",
+    };
+  });
+
+export const buscarClientesQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; termo: string }) => ({ token: String(i?.token ?? ""), termo: String(i?.termo ?? "").trim().slice(0, 60) }))
+  .handler(async ({ data }) => {
+    if (data.termo.length < 3) return [];
+    const d = await db(); const ip = await ipDaRequisicao();
+    if (await excedeuVolume(d, ip, 120)) return [];
+    const ctx = await contexto(d, data.token);
+    await registrar(d, "buscar", !!ctx, ctx?.tk.id ?? null, ip);
+    if (!ctx) return [];
+    const termo = data.termo.replace(/[%_,()]/g, " ");
+    const { data: rows } = await d.from("contracts").select("id,contratada,cnpj,numero_contrato,filial_id").eq("area_cliente_qr", true)
+      .or(`contratada.ilike.%${termo}%,numero_contrato.ilike.%${termo}%`).order("contratada").limit(20);
+    const fil = new Map<string, string>();
+    const ids = [...new Set((rows ?? []).map((r) => r.filial_id).filter(Boolean))] as string[];
+    if (ids.length) for (const f of (await d.from("filiais").select("id,nome").in("id", ids)).data ?? []) fil.set(f.id, f.nome);
+    return (rows ?? []).map((r) => ({ id: r.id, nome: r.contratada ?? "Cliente", documento: mascararDocumento(r.cnpj), contrato: r.numero_contrato, unidade: r.filial_id ? fil.get(r.filial_id) ?? "" : "" }));
+  });
+
+export const validarPosseQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; contractId: string; telefone: string; email: string }) => ({
+    token: String(i?.token ?? ""), contractId: String(i?.contractId ?? ""), telefone: String(i?.telefone ?? "").slice(0, 30), email: String(i?.email ?? "").slice(0, 120),
+  }))
+  .handler(async ({ data }) => {
+    const inicio = Date.now();
+    const d = await db(); const ip = await ipDaRequisicao();
+    const fim = async <T,>(r: T) => { await esperar(Math.max(0, 900 - (Date.now() - inicio))); return r; };
+    const ctx = await contexto(d, data.token);
+    if (!ctx) return fim({ ok: false as const, bloqueado: false, mensagem: NEUTRO });
+    if (await falhasRecentes(d, "posse", ctx.tk.id, ip) >= LIMITE_TENTATIVAS)
+      return fim({ ok: false as const, bloqueado: true, mensagem: `Muitas tentativas. Aguarde ${JANELA_BLOQUEIO_MIN} minutos ou solicite sem cadastro.` });
+    const { data: c } = /^[0-9a-f-]{36}$/.test(data.contractId)
+      ? await d.from("contracts").select("id,area_cliente_qr,cliente_telefones,cliente_emails").eq("id", data.contractId).maybeSingle() : { data: null };
+    const ok = !!c && c.area_cliente_qr && posseConfere({ telefone: data.telefone, email: data.email }, { telefones: c.cliente_telefones ?? [], emails: c.cliente_emails ?? [] });
+    await registrar(d, "posse", ok, ctx.tk.id, ip);
+    if (!ok) {
+      const rest = LIMITE_TENTATIVAS - (await falhasRecentes(d, "posse", ctx.tk.id, ip));
+      return fim({ ok: false as const, bloqueado: rest <= 0, mensagem: rest > 0 ? `Telefone ou e-mail não conferem com o cadastro. Restam ${rest} tentativa(s). Você também pode solicitar sem cadastro.` : `Muitas tentativas. Aguarde ${JANELA_BLOQUEIO_MIN} minutos ou solicite sem cadastro.` });
+    }
+    const { data: s } = await d.from("manut_qr_sessoes").insert({
+      qr_token_id: ctx.tk.id, contract_id: c!.id, telefone_normalizado: normalizarTelefone(data.telefone) || null, email_normalizado: normalizarEmail(data.email) || null,
+      expira_em: new Date(Date.now() + TTL_SESSAO_MIN * 60_000).toISOString(),
+    }).select("token,expira_em").single();
+    return fim({ ok: true as const, sessao: s!.token, expiraEm: s!.expira_em });
+  });
+
+type SolicitarIn = { token: string; sessao?: string | null; tipo: string; descricao: string; nome?: string; telefone: string; email?: string; foto?: { base64: string; mime: string } | null; forcar?: boolean };
+export const solicitarQr = createServerFn({ method: "POST" })
+  .inputValidator((i: SolicitarIn) => ({
+    token: String(i?.token ?? ""), sessao: i?.sessao ? String(i.sessao) : null, tipo: String(i?.tipo ?? "").slice(0, 40), descricao: String(i?.descricao ?? "").trim().slice(0, 1000),
+    nome: String(i?.nome ?? "").trim().slice(0, 120), telefone: String(i?.telefone ?? "").slice(0, 30), email: String(i?.email ?? "").trim().slice(0, 120),
+    foto: i?.foto && typeof i.foto.base64 === "string" ? { base64: i.foto.base64, mime: String(i.foto.mime) } : null, forcar: !!i?.forcar,
+  }))
+  .handler(async ({ data }) => {
+    const d = await db(); const ip = await ipDaRequisicao();
+    if (await excedeuVolume(d, ip)) return { ok: false as const, erro: "Muitas solicitações em pouco tempo. Tente de novo em alguns minutos." };
+    const ctx = await contexto(d, data.token);
+    if (!ctx) return { ok: false as const, erro: NEUTRO };
+    const sess = data.sessao ? await sessaoValida(d, data.sessao, ctx.tk.id) : null;
+    if (data.sessao && !sess) return { ok: false as const, erro: "Sua sessão expirou. Valide o cadastro de novo." };
+    if (!data.tipo) return { ok: false as const, erro: "Escolha o tipo de solicitação." };
+    if (data.descricao.length < 5) return { ok: false as const, erro: "Descreva o problema (mínimo 5 letras)." };
+    if (!telefoneValido(data.telefone)) return { ok: false as const, erro: "Informe um telefone válido com DDD." };
+
+    const { data: abertas } = await d.from("manut_solicitacoes").select("protocolo,categoria,created_at,concluida_em").eq("veiculo_id", ctx.v.id).is("concluida_em", null);
+    const dup = duplicadaRecente(abertas ?? [], data.tipo);
+    if (dup && !data.forcar) return { ok: false as const, duplicada: dup.protocolo };
+
+    const hoje = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+    const c = ctx.contrato;
+    const excecao = c && !c.prazo_indeterminado && c.data_vencimento && c.data_vencimento < hoje ? `Contrato ${c.numero_contrato ?? ""} vencido em ${c.data_vencimento.split("-").reverse().join("/")}` : !c ? "Veículo sem contrato" : null;
+
+    let foto: string | null = null;
+    if (data.foto && ["image/jpeg", "image/png", "image/webp"].includes(data.foto.mime)) {
+      try {
+        const bin = Uint8Array.from(atob(data.foto.base64.replace(/^data:[^,]+,/, "")), (ch) => ch.charCodeAt(0));
+        if (bin.byteLength <= TAMANHO_FOTO_MAX) {
+          const path = `qr/${ctx.tk.id}/${crypto.randomUUID()}.${data.foto.mime.split("/")[1]}`;
+          const up = await d.storage.from("frota-evidencias").upload(path, bin, { contentType: data.foto.mime });
+          if (!up.error) foto = path;
+        }
+      } catch { foto = null; } // a solicitação segue sem foto
+    }
+    const { data: etapa } = await d.from("manut_etapas").select("id,nome").eq("tipo", "inicial").eq("ativo", true).order("ordem").limit(1).maybeSingle();
+    if (!etapa) return { ok: false as const, erro: "Esteira de manutenção não configurada. Fale com a equipe." };
+    const { data: nova, error } = await d.from("manut_solicitacoes").insert({
+      veiculo_id: ctx.v.id, placa: ctx.v.placa, filial_id: ctx.v.filial_id, etapa_id: etapa.id, categoria: data.tipo, descricao: data.descricao, foto,
+      solicitante_nome: data.nome || (sess ? "Cliente (área QR)" : "Solicitante via QR"), origem: sess ? "QR_CADASTRADO" : "QR_ANONIMO", qr_token_id: ctx.tk.id,
+      cliente_contract_id: sess?.contract_id ?? null, contato_nome: data.nome || null, contato_telefone_original: data.telefone, telefone_normalizado: normalizarTelefone(data.telefone),
+      contato_email: data.email ? normalizarEmail(data.email) : null, excecao_contrato: excecao,
+    }).select("id,protocolo").single();
+    if (error || !nova) return { ok: false as const, erro: "Não foi possível registrar agora. Tente de novo." };
+    await d.from("manut_solicitacao_historico").insert({ solicitacao_id: nova.id, acao: "criada", para_etapa: etapa.nome, nota: `Aberta pela área do cliente (${sess ? "com cadastro" : "sem cadastro"}) · protocolo ${nova.protocolo}` });
+    await registrar(d, "solicitar", true, ctx.tk.id, ip);
+    return { ok: true as const, protocolo: nova.protocolo as string, semFoto: !!data.foto && !foto };
+  });
+
+async function reservaPublica(d: Db, veiculoId: string, solicitacaoId: string | null, osId: string | null) {
+  let q = d.from("manut_reservas").select("status,prazo_em,t_entrega_efetiva,t_promessa_entrega,motivo_necessidade,id").eq("veiculo_id", veiculoId).order("t_solicitacao", { ascending: false }).limit(1);
+  if (osId) q = q.eq("os_id", osId); else if (solicitacaoId) q = q.eq("solicitacao_id", solicitacaoId);
+  const { data: r } = await q.maybeSingle();
+  if (!r) return null;
+  const { data: susp } = await d.from("manut_reserva_suspensoes").select("inicio,fim,motivo").eq("reserva_id", r.id);
+  const st = statusAtual({ status: r.status as StatusReserva, prazo: r.prazo_em, entrega: r.t_entrega_efetiva, suspensoes: susp ?? [] });
+  const atrasoH = r.prazo_em && st === "NAO_ENTREGUE" ? Math.round((Date.now() - Date.parse(r.prazo_em)) / 3_600_000) : null;
+  return { status: ROTULO_STATUS[st], atrasada: st === "NAO_ENTREGUE" || st === "ENTREGUE_COM_ATRASO", prevista: r.t_promessa_entrega ?? r.prazo_em, prazo: r.prazo_em, entregue: r.t_entrega_efetiva, atrasoHoras: atrasoH, motivo: r.motivo_necessidade };
+}
+
+export const acompanharQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { protocolo: string; telefone: string }) => ({ protocolo: String(i?.protocolo ?? "").trim().toUpperCase().slice(0, 30), telefone: String(i?.telefone ?? "").slice(0, 30) }))
+  .handler(async ({ data }) => {
+    const inicio = Date.now();
+    const d = await db(); const ip = await ipDaRequisicao();
+    const fim = async <T,>(r: T) => { await esperar(Math.max(0, 600 - (Date.now() - inicio))); return r; };
+    if (await falhasRecentes(d, "acompanhar", null, ip) >= 10) return fim({ ok: false as const, mensagem: "Muitas consultas. Aguarde alguns minutos." });
+    const { data: s } = await d.from("manut_solicitacoes").select("id,protocolo,placa,veiculo_id,categoria,created_at,concluida_em,os_id,data_agendada,telefone_normalizado,etapa:manut_etapas(nome,tipo)").eq("protocolo", data.protocolo).maybeSingle();
+    const ok = !!s && !!s.telefone_normalizado && s.telefone_normalizado === normalizarTelefone(data.telefone);
+    await registrar(d, "acompanhar", ok, null, ip);
+    if (!ok || !s) return fim({ ok: false as const, mensagem: "Protocolo e telefone não conferem." });
+    const { data: os } = s.os_id ? await d.from("manut_os").select("numero,status").eq("id", s.os_id).maybeSingle() : { data: null };
+    const etapa = s.etapa as { nome: string; tipo: string } | null;
+    return fim({
+      ok: true as const, protocolo: s.protocolo, placa: mascararPlaca(s.placa), tipo: s.categoria, abertaEm: s.created_at, etapa: etapa?.nome ?? "—", concluida: !!s.concluida_em,
+      agendada: s.data_agendada, os: os ? { numero: os.numero, status: os.status } : null, reserva: await reservaPublica(d, s.veiculo_id, s.id, s.os_id),
+    });
+  });
+
+export const painelClienteQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string }) => ({ token: String(i?.token ?? ""), sessao: String(i?.sessao ?? "") }))
+  .handler(async ({ data }) => {
+    const d = await db();
+    const ctx = await contexto(d, data.token);
+    const sess = ctx ? await sessaoValida(d, data.sessao, ctx.tk.id) : null;
+    if (!ctx || !sess) return { ok: false as const };
+    const { data: c } = await d.from("contracts").select("id,contratada,numero_contrato,cnpj,filial_id").eq("id", sess.contract_id).single();
+    const { data: veics } = await d.from("manut_veiculos").select("id,placa,modelo,tag_cliente,km_atual").eq("contract_id", sess.contract_id).eq("ativo", true).order("placa").limit(500);
+    const ids = (veics ?? []).map((v) => v.id);
+    const doQr = ctx.v.id;
+    const [{ data: os }, { data: sol }, { data: cfgs }] = await Promise.all([
+      ids.length ? d.from("manut_os").select("id,numero,veiculo_id,tipo,status,aberta_em,data_agendada").in("veiculo_id", ids).in("status", ["aberta", "em_execucao"]).order("aberta_em") : Promise.resolve({ data: [] }),
+      d.from("manut_solicitacoes").select("id,protocolo,placa,veiculo_id,categoria,created_at,concluida_em,origem,cliente_contract_id,telefone_normalizado,etapa:manut_etapas(nome)").in("veiculo_id", ids.length ? ids : [doQr]).gte("created_at", new Date(Date.now() - 90 * 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(200),
+      d.from("manut_reserva_config").select("*"),
+    ]);
+    const osIds = (os ?? []).map((o) => o.id);
+    const { data: orc } = osIds.length ? await d.from("manut_os_orcamentos").select("os_id,escolhido").in("os_id", osIds) : { data: [] };
+    const reservas = [];
+    for (const o of os ?? []) { const r = await reservaPublica(d, o.veiculo_id, null, o.id); if (r) reservas.push({ os: o.numero, placa: (veics ?? []).find((v) => v.id === o.veiculo_id)?.placa, ...r }); }
+    const { config } = resolverConfig((cfgs ?? []) as unknown as ConfigSla[], { clienteCnpj: c?.cnpj, contractId: c?.id, filialId: c?.filial_id }, new Date());
+    const placa = (id: string) => (veics ?? []).find((v) => v.id === id)?.placa ?? "";
+    const adotaveis = (sol ?? []).filter((s) => s.origem === "QR_ANONIMO" && !s.cliente_contract_id && s.veiculo_id === doQr && sess.telefone_normalizado && s.telefone_normalizado === sess.telefone_normalizado)
+      .map((s) => ({ id: s.id, protocolo: s.protocolo, tipo: s.categoria, em: s.created_at }));
+    return {
+      ok: true as const, cliente: c?.contratada ?? "", contrato: c?.numero_contrato ?? "", expiraEm: sess.expira_em,
+      sla: `${config.sla_horas} h (${ROTULO_UNIDADE[config.unidade_contagem].toLowerCase()})`,
+      veiculos: (veics ?? []).map((v) => ({ placa: v.placa, modelo: v.modelo, tag: v.tag_cliente, km: v.km_atual, doQr: v.id === doQr })),
+      ordens: (os ?? []).map((o) => ({ numero: o.numero, placa: placa(o.veiculo_id), tipo: o.tipo, status: o.status, aberta: o.aberta_em, agendada: o.data_agendada,
+        orcamentosPendentes: (orc ?? []).filter((x) => x.os_id === o.id).some((x) => x.escolhido) ? 0 : (orc ?? []).filter((x) => x.os_id === o.id).length })),
+      solicitacoes: (sol ?? []).filter((s) => s.cliente_contract_id === sess.contract_id || s.veiculo_id === doQr && s.origem !== "QR_ANONIMO")
+        .map((s) => ({ protocolo: s.protocolo, placa: s.placa, tipo: s.categoria, em: s.created_at, etapa: (s.etapa as { nome: string } | null)?.nome ?? "—", concluida: !!s.concluida_em })),
+      reservas, adotaveis,
+    };
+  });
+
+export const adotarSolicitacoesQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string; ids: string[] }) => ({ token: String(i?.token ?? ""), sessao: String(i?.sessao ?? ""), ids: (Array.isArray(i?.ids) ? i.ids : []).map(String).slice(0, 50) }))
+  .handler(async ({ data }) => {
+    const d = await db();
+    const ctx = await contexto(d, data.token);
+    const sess = ctx ? await sessaoValida(d, data.sessao, ctx.tk.id) : null;
+    if (!ctx || !sess || !sess.telefone_normalizado) return { ok: false as const, vinculadas: 0 };
+    // Só preenche o que está vazio: o cliente; contato, protocolo e origem ficam como foram informados.
+    const { data: rows } = await d.from("manut_solicitacoes").update({ cliente_contract_id: sess.contract_id, vinculo_em: new Date().toISOString(), vinculo_por: `cliente QR (sessão ${sess.id})` })
+      .in("id", data.ids).eq("origem", "QR_ANONIMO").is("cliente_contract_id", null).eq("veiculo_id", ctx.v.id).eq("telefone_normalizado", sess.telefone_normalizado)
+      .gte("created_at", new Date(Date.now() - 90 * 86_400_000).toISOString()).select("id,protocolo");
+    for (const r of rows ?? []) await d.from("manut_solicitacao_historico").insert({ solicitacao_id: r.id, acao: "vinculada", nota: `Vinculada ao cadastro do cliente pela área QR (${r.protocolo})` });
+    return { ok: true as const, vinculadas: (rows ?? []).length };
+  });

@@ -1978,7 +1978,10 @@ export type Database = {
         Row: {
           analista_id: string | null
           aplicacao_reajuste: string | null
+          area_cliente_qr: boolean
           branch_id: string | null
+          cliente_emails: string[]
+          cliente_telefones: string[]
           cnpj: string | null
           cod_sap: string
           contratada: string
@@ -2026,7 +2029,10 @@ export type Database = {
         Insert: {
           analista_id?: string | null
           aplicacao_reajuste?: string | null
+          area_cliente_qr?: boolean
           branch_id?: string | null
+          cliente_emails?: string[]
+          cliente_telefones?: string[]
           cnpj?: string | null
           cod_sap: string
           contratada: string
@@ -2074,7 +2080,10 @@ export type Database = {
         Update: {
           analista_id?: string | null
           aplicacao_reajuste?: string | null
+          area_cliente_qr?: boolean
           branch_id?: string | null
+          cliente_emails?: string[]
+          cliente_telefones?: string[]
           cnpj?: string | null
           cod_sap?: string
           contratada?: string
@@ -7564,6 +7573,125 @@ export type Database = {
           },
         ]
       }
+      manut_qr_sessoes: {
+        Row: {
+          contract_id: string
+          created_at: string
+          email_normalizado: string | null
+          expira_em: string
+          id: string
+          qr_token_id: string
+          telefone_normalizado: string | null
+          token: string
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          email_normalizado?: string | null
+          expira_em?: string
+          id?: string
+          qr_token_id: string
+          telefone_normalizado?: string | null
+          token?: string
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          email_normalizado?: string | null
+          expira_em?: string
+          id?: string
+          qr_token_id?: string
+          telefone_normalizado?: string | null
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_qr_sessoes_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_qr_sessoes_qr_token_id_fkey"
+            columns: ["qr_token_id"]
+            isOneToOne: false
+            referencedRelation: "manut_qr_tokens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_qr_tentativas: {
+        Row: {
+          em: string
+          id: number
+          ip: string | null
+          ok: boolean
+          qr_token_id: string | null
+          tipo: string
+        }
+        Insert: {
+          em?: string
+          id?: never
+          ip?: string | null
+          ok: boolean
+          qr_token_id?: string | null
+          tipo: string
+        }
+        Update: {
+          em?: string
+          id?: never
+          ip?: string | null
+          ok?: boolean
+          qr_token_id?: string | null
+          tipo?: string
+        }
+        Relationships: []
+      }
+      manut_qr_tokens: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          expira_em: string | null
+          id: string
+          revogado_em: string | null
+          revogado_por: string | null
+          token: string
+          veiculo_id: string
+          versao: number
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          expira_em?: string | null
+          id?: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          token?: string
+          veiculo_id: string
+          versao?: number
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          expira_em?: string | null
+          id?: string
+          revogado_em?: string | null
+          revogado_por?: string | null
+          token?: string
+          veiculo_id?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_qr_tokens_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_reserva_config: {
         Row: {
           cliente_cnpj: string | null
@@ -7900,80 +8028,120 @@ export type Database = {
       manut_solicitacoes: {
         Row: {
           categoria: string
+          cliente_contract_id: string | null
           concluida_em: string | null
+          contato_email: string | null
+          contato_nome: string | null
+          contato_telefone_original: string | null
           created_at: string
           data_agendada: string | null
           descricao: string
           etapa_id: string
+          excecao_contrato: string | null
           filial_id: string | null
           foto: string | null
           id: string
           km: number | null
           numero: number
           oficina: string | null
+          origem: string
           os_id: string | null
           placa: string
           prioridade: string
+          protocolo: string | null
+          qr_token_id: string | null
           responsavel: string | null
           responsavel_id: string | null
           solicitante: string | null
           solicitante_colaborador_id: string | null
           solicitante_nome: string | null
           tag_cliente: string | null
+          telefone_normalizado: string | null
           updated_at: string
           veiculo_id: string
+          vinculo_em: string | null
+          vinculo_por: string | null
         }
         Insert: {
           categoria?: string
+          cliente_contract_id?: string | null
           concluida_em?: string | null
+          contato_email?: string | null
+          contato_nome?: string | null
+          contato_telefone_original?: string | null
           created_at?: string
           data_agendada?: string | null
           descricao: string
           etapa_id: string
+          excecao_contrato?: string | null
           filial_id?: string | null
           foto?: string | null
           id?: string
           km?: number | null
           numero?: never
           oficina?: string | null
+          origem?: string
           os_id?: string | null
           placa: string
           prioridade?: string
+          protocolo?: string | null
+          qr_token_id?: string | null
           responsavel?: string | null
           responsavel_id?: string | null
           solicitante?: string | null
           solicitante_colaborador_id?: string | null
           solicitante_nome?: string | null
           tag_cliente?: string | null
+          telefone_normalizado?: string | null
           updated_at?: string
           veiculo_id: string
+          vinculo_em?: string | null
+          vinculo_por?: string | null
         }
         Update: {
           categoria?: string
+          cliente_contract_id?: string | null
           concluida_em?: string | null
+          contato_email?: string | null
+          contato_nome?: string | null
+          contato_telefone_original?: string | null
           created_at?: string
           data_agendada?: string | null
           descricao?: string
           etapa_id?: string
+          excecao_contrato?: string | null
           filial_id?: string | null
           foto?: string | null
           id?: string
           km?: number | null
           numero?: never
           oficina?: string | null
+          origem?: string
           os_id?: string | null
           placa?: string
           prioridade?: string
+          protocolo?: string | null
+          qr_token_id?: string | null
           responsavel?: string | null
           responsavel_id?: string | null
           solicitante?: string | null
           solicitante_colaborador_id?: string | null
           solicitante_nome?: string | null
           tag_cliente?: string | null
+          telefone_normalizado?: string | null
           updated_at?: string
           veiculo_id?: string
+          vinculo_em?: string | null
+          vinculo_por?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "manut_solicitacoes_cliente_contract_id_fkey"
+            columns: ["cliente_contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "manut_solicitacoes_etapa_id_fkey"
             columns: ["etapa_id"]
@@ -7993,6 +8161,13 @@ export type Database = {
             columns: ["os_id"]
             isOneToOne: false
             referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_solicitacoes_qr_token_id_fkey"
+            columns: ["qr_token_id"]
+            isOneToOne: false
+            referencedRelation: "manut_qr_tokens"
             referencedColumns: ["id"]
           },
           {
@@ -10799,6 +10974,7 @@ export type Database = {
         Returns: Json
       }
       manut_os_reuso_pode: { Args: { _os: string }; Returns: boolean }
+      manut_qr_garantir_tokens: { Args: never; Returns: number }
       manut_reuso_chave: {
         Args: { _modelo: string; _planos: string[] }
         Returns: string

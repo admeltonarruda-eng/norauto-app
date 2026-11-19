@@ -582,6 +582,13 @@
       "when": 1795100250929,
       "tag": "0082_manut_reservas_prazo_uma_vez",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1795100585584,
+      "tag": "0083_manut_area_cliente_qr",
+      "breakpoints": true
     }
   ]
 }

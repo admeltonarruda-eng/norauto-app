@@ -42,6 +42,7 @@ import { Route as AppRelatoriosRouteImport } from './routes/_app/relatorios'
 import { Route as AppSggRouteImport } from './routes/_app/sgg'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as CTokenRouteImport } from './routes/c.$token'
 import { Route as VerificarCodigoRouteImport } from './routes/verificar.$codigo'
 import { Route as AppChamadosIndexRouteImport } from './routes/_app/chamados/index'
 import { Route as AppChamadosIdRouteImport } from './routes/_app/chamados/$id'
@@ -291,6 +292,11 @@ const AppSlaRoute = AppSlaRouteImport.update({
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CTokenRoute = CTokenRouteImport.update({
+  id: '/c/$token',
+  path: '/c/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerificarCodigoRoute = VerificarCodigoRouteImport.update({
@@ -776,6 +782,7 @@ export interface FileRoutesByFullPath {
   '/sgg': typeof AppSggRouteWithChildren
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
+  '/c/$token': typeof CTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/chamados/$id': typeof AppChamadosIdRoute
   '/chamados/config': typeof AppChamadosConfigRoute
@@ -888,6 +895,7 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AppRelatoriosRoute
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
+  '/c/$token': typeof CTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/chamados/$id': typeof AppChamadosIdRoute
   '/chamados/config': typeof AppChamadosConfigRoute
@@ -1010,6 +1018,7 @@ export interface FileRoutesById {
   '/_app/sgg': typeof AppSggRouteWithChildren
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
+  '/c/$token': typeof CTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/_app/chamados/$id': typeof AppChamadosIdRoute
   '/_app/chamados/config': typeof AppChamadosConfigRoute
@@ -1132,6 +1141,7 @@ export interface FileRouteTypes {
     | '/sgg'
     | '/sla'
     | '/api/chat'
+    | '/c/$token'
     | '/verificar/$codigo'
     | '/chamados/$id'
     | '/chamados/config'
@@ -1244,6 +1254,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/sla'
     | '/api/chat'
+    | '/c/$token'
     | '/verificar/$codigo'
     | '/chamados/$id'
     | '/chamados/config'
@@ -1365,6 +1376,7 @@ export interface FileRouteTypes {
     | '/_app/sgg'
     | '/_app/sla'
     | '/api/chat'
+    | '/c/$token'
     | '/verificar/$codigo'
     | '/_app/chamados/$id'
     | '/_app/chamados/config'
@@ -1460,6 +1472,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MotoristaRoute: typeof MotoristaRoute
   ApiChatRoute: typeof ApiChatRoute
+  CTokenRoute: typeof CTokenRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
   AssinarEpiTokenRoute: typeof AssinarEpiTokenRoute
   AssinarOsTokenRoute: typeof AssinarOsTokenRoute
@@ -1708,6 +1721,13 @@ declare module '@tanstack/react-router' {
       path: '/api/chat'
       fullPath: '/api/chat'
       preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/c/$token': {
+      id: '/c/$token'
+      path: '/c/$token'
+      fullPath: '/c/$token'
+      preLoaderRoute: typeof CTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verificar/$codigo': {
@@ -2603,6 +2623,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MotoristaRoute: MotoristaRoute,
   ApiChatRoute: ApiChatRoute,
+  CTokenRoute: CTokenRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
   AssinarEpiTokenRoute: AssinarEpiTokenRoute,
   AssinarOsTokenRoute: AssinarOsTokenRoute,
