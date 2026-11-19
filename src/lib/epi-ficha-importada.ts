@@ -50,9 +50,11 @@ export function acharColaborador(f: Pick<FichaLida, "nome" | "cpf" | "matricula"
 const PALAVRAS_VAZIAS = new Set(["de", "da", "do", "das", "dos", "e", "c", "com", "para", "tipo", "par", "pares", "un", "und", "unid"]);
 const tokens = (s: string) => normNome(s).split(" ").filter((t) => t.length > 1 && !PALAVRAS_VAZIAS.has(t));
 
-export type ItemAchado = { id: string; por: "ca" | "nome" | "parecido" };
+export type ItemAchado = { id: string; por: "ca" | "aprendido" | "nome" | "parecido" };
+/** Texto lido → item do catálogo, aprendido nas fichas já conferidas (chave = normNome do texto). */
+export type Apelidos = Map<string, string>;
 /** Mesmo nº de CA → mesmo nome → nome parecido (≥ 60% das palavras em comum, sem empate). Só itens ativos. */
-export function acharItem(l: Pick<LinhaLida, "item" | "ca" | "categoria">, itens: Pick<ItemEpi, "id" | "nome" | "ca_numero" | "categoria" | "ativo">[]): ItemAchado | null {
+export function acharItem(l: Pick<LinhaLida, "item" | "ca" | "categoria">, itens: Pick<ItemEpi, "id" | "nome" | "ca_numero" | "categoria" | "ativo">[], apelidos?: Apelidos): ItemAchado | null {
   const ativos = itens.filter((i) => i.ativo && (!l.categoria || i.categoria === l.categoria));
   const ca = digitos(l.ca);
   if (ca) {
@@ -60,6 +62,8 @@ export function acharItem(l: Pick<LinhaLida, "item" | "ca" | "categoria">, itens
     if (c.length === 1) return { id: c[0].id, por: "ca" };
   }
   const n = normNome(l.item);
+  const ap = apelidos?.get(n);
+  if (ap && itens.some((i) => i.id === ap && i.ativo)) return { id: ap, por: "aprendido" };
   const igual = ativos.filter((i) => normNome(i.nome) === n);
   if (igual.length === 1) return { id: igual[0].id, por: "nome" };
   const t = new Set(tokens(l.item));
@@ -121,9 +125,9 @@ type Existente = Pick<EntregaEpi, "item_id" | "entregue_em" | "quantidade"> & { 
 export const chaveEntregaImportada = (item: string, data: string, qtd: number) => `${item}|${data}|${Math.round(qtd)}`;
 
 /** Linhas para revisão: item achado (ou novo a criar), motivo do texto ou 1ª entrega/troca, linhas duplicadas desmarcadas. */
-export function linhasIniciais(f: FichaLida, itens: Pick<ItemEpi, "id" | "nome" | "ca_numero" | "categoria" | "ativo">[], existentes: Existente[], hoje: string): LinhaRevisao[] {
+export function linhasIniciais(f: FichaLida, itens: Pick<ItemEpi, "id" | "nome" | "ca_numero" | "categoria" | "ativo">[], existentes: Existente[], hoje: string, apelidos?: Apelidos): LinhaRevisao[] {
   const linhas: LinhaRevisao[] = f.linhas.filter((l) => l.item?.trim()).map((l, k) => {
-    const achado = acharItem(l, itens);
+    const achado = acharItem(l, itens, apelidos);
     const categoria: Categoria = l.categoria ?? "epi";
     // Coluna de data em branco: vale a data da ficha (dia em que o colaborador assinou o recebimento).
     const data = dataValida(l.data, hoje) ? l.data! : dataValida(f.data_ficha, hoje) ? f.data_ficha! : "";
@@ -204,4 +208,11 @@ export function compararCadastro(f: Pick<FichaLida, CampoCadastro>, c: { nome: s
     const situacao = !a || !valida ? "sem_dado" : !b ? "completar" : a === b ? "igual" : "diverge";
     return { campo, ficha, cadastro, situacao };
   });
+}
+
+/** O que aprender de uma ficha salva: cada texto lido → item escolhido (o último vence; texto vazio é ignorado). */
+export function apelidosParaGravar(linhas: { lida: { item: string }; item_id: string | null }[]) {
+  const m = new Map<string, string>();
+  for (const l of linhas) { const n = normNome(l.lida.item); if (n && l.item_id) m.set(n, l.item_id); }
+  return [...m].map(([texto_norm, item_id]) => ({ texto_norm, item_id }));
 }

@@ -123,3 +123,17 @@ describe("data em branco na linha", () => {
     expect(linhasIniciais(f, itens, [], hoje)[0].data).toBe("2026-09-10");
   });
 });
+
+import { acharItem as acharItemAp, apelidosParaGravar } from "./epi-ficha-importada";
+describe("aprende com as fichas conferidas", () => {
+  const itens = [{ id: "bot", nome: "Botina de segurança", ca_numero: null, categoria: "epi", ativo: true }, { id: "cr", nome: "Crachá", ca_numero: null, categoria: "epi", ativo: true }];
+  it("texto já corrigido antes vira reconhecimento automático", () => {
+    expect(acharItemAp({ item: "BOTA PRETA CANO CURTO", ca: null, categoria: null }, itens)).toBeNull();
+    const ap = new Map(apelidosParaGravar([{ lida: { item: "Bota preta cano curto" }, item_id: "bot" }]).map((a) => [a.texto_norm, a.item_id]));
+    expect(acharItemAp({ item: "BOTA PRETA CANO CURTO", ca: null, categoria: null }, itens, ap)).toEqual({ id: "bot", por: "aprendido" });
+  });
+  it("ignora apelido de item desativado", () => {
+    const ap = new Map([["bota preta", "bot"]]);
+    expect(acharItemAp({ item: "bota preta", ca: null, categoria: null }, [{ ...itens[0], ativo: false }], ap)).toBeNull();
+  });
+});

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, CheckCircle2, FileDown, FileUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useFilial } from "@/hooks/use-filial";
 import { hojeIso } from "@/lib/billing-status";
 import { MOTIVO_LABEL, type Motivo } from "@/lib/epi";
-import { acharColaborador, CAMPO_CADASTRO_LABEL, compararCadastro, conferirLinhas, linhasIniciais, linhasParaGravar, sha256Hex, type FichaLida, type LinhaRevisao } from "@/lib/epi-ficha-importada";
+import { acharColaborador, apelidosParaGravar, CAMPO_CADASTRO_LABEL, compararCadastro, conferirLinhas, linhasIniciais, linhasParaGravar, sha256Hex, type FichaLida, type LinhaRevisao } from "@/lib/epi-ficha-importada";
 import { lerFichaEpiAntiga } from "@/lib/epi-ficha.functions";
 import { readBmFile } from "@/lib/bm-file-reader";
 import { normNome } from "@/lib/colaborador-vinculo";
@@ -40,6 +41,14 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
   const [feito, setFeito] = useState<number | null>(null);
   const [gerando, setGerando] = useState(false);
   // Colaboradores achados em outras filiais permitidas (fora da filial escolhida no topo) e como foram achados.
+  // Várias fichas: fila do lote, resumo do que já foi salvo e o que o sistema aprendeu (texto da ficha → item).
+  const [fila, setFila] = useState<File[]>([]);
+  const [lote, setLote] = useState<{ total: number; salvas: { nome: string; n: number }[]; puladas: string[] }>({ total: 0, salvas: [], puladas: [] });
+  const qc = useQueryClient();
+  const apelidos = useQuery({
+    queryKey: ["epi-apelidos"],
+    queryFn: async () => { const { data, error } = await supabase.from("epi_item_apelidos").select("texto_norm,item_id"); if (error) throw error; return new Map((data ?? []).map((a) => [a.texto_norm, a.item_id])); },
+  });
   const [extras, setExtras] = useState<ColabEpi[]>([]);
   const [achadoPor, setAchadoPor] = useState<string | null>(null);
   const [completando, setCompletando] = useState(false);
@@ -51,9 +60,22 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
   const colab = listaColabs.find((c) => c.id === colabId) ?? null;
   const itensAtivos = (itens.data ?? []).filter((i) => i.ativo);
 
-  const montar = (f: FichaLida, cid: string) => setLinhas(linhasIniciais(f, itens.data ?? [], (entregas.data ?? []).filter((e) => e.colaborador_id === cid), hoje));
+  const montar = (f: FichaLida, cid: string) => setLinhas(linhasIniciais(f, itens.data ?? [], (entregas.data ?? []).filter((e) => e.colaborador_id === cid), hoje, apelidos.data));
+  const limpar = () => { setArquivo(null); setLida(null); setLinhas([]); setColabId(colabFixo?.id ?? ""); setAchadoPor(null); };
+  /** Passa para a próxima ficha do lote; sem próxima, mostra o resumo. */
+  const proxima = (resto: File[], salvas = lote.salvas) => {
+    limpar();
+    if (resto.length) { setFila(resto.slice(1)); void escolher(resto[0], resto.slice(1)); }
+    else setFeito(salvas.reduce((s, x) => s + x.n, 0));
+  };
+  const iniciar = (files: File[]) => {
+    if (!files.length) return;
+    setLote({ total: files.length, salvas: [], puladas: [] });
+    setFila(files.slice(1));
+    void escolher(files[0], files.slice(1));
+  };
 
-  const escolher = async (file: File) => {
+  const escolher = async (file: File, resto: File[] = []) => {
     setLendo(true);
     try {
       const sha = await sha256Hex(await file.arrayBuffer());
@@ -83,7 +105,9 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
       montar(f, cid);
       if (!f.linhas.length) toast.warning("Nenhuma entrega encontrada na ficha.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível ler a ficha.");
+      toast.error(`${file.name}: ${e instanceof Error ? e.message : "não foi possível ler a ficha."}`);
+      setLote((l) => ({ ...l, puladas: [...l.puladas, file.name] }));
+      if (resto.length) { setLendo(false); return proxima(resto); }
     } finally { setLendo(false); }
   };
 
@@ -130,9 +154,18 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
       })));
       if (e2) throw e2;
       await supabase.from("epi_fichas_importadas").update({ itens_importados: gravar.length }).eq("id", fichaId);
-      toast.success(`${gravar.length} entrega(s) do histórico salvas.`);
-      setFeito(gravar.length);
-      invalidar();
+      // Aprende: o texto de cada linha passa a apontar para o item escolhido (vale para as próximas fichas).
+      const aprender = apelidosParaGravar(gravar.map((l) => ({ lida: l.lida, item_id: l.item_id ?? novos.get(`${l.novo!.categoria}|${normNome(l.novo!.nome)}`) ?? null })));
+      if (aprender.length) {
+        const { error: ea } = await supabase.from("epi_item_apelidos").upsert(aprender.map((a) => ({ ...a, updated_at: new Date().toISOString() })), { onConflict: "texto_norm" });
+        if (ea) console.warn("aprendizado de itens não gravado", ea.message);
+        await qc.invalidateQueries({ queryKey: ["epi-apelidos"] });
+      }
+      toast.success(`${colab.nome}: ${gravar.length} entrega(s) salvas.`);
+      const salvas = [...lote.salvas, { nome: colab.nome, n: gravar.length }];
+      setLote((l) => ({ ...l, salvas }));
+      await invalidar();
+      if (fila.length) proxima(fila, salvas); else setFeito(salvas.reduce((s2, x) => s2 + x.n, 0));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally { setSalvando(false); }
@@ -178,17 +211,26 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
         {feito !== null ? (
           <div className="space-y-3 py-4 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
-            <p className="font-medium">{feito} entrega(s) salvas no histórico de {colab?.nome}.</p>
-            <Button onClick={gerar} disabled={gerando}>{gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Exportar dossiê (PDF)</Button>
+            <p className="font-medium">{feito} entrega(s) salvas{lote.salvas.length > 1 ? ` em ${lote.salvas.length} fichas` : ` no histórico de ${colab?.nome}`}.</p>
+            {lote.salvas.length > 1 && <ul className="mx-auto max-w-md text-left text-sm">{lote.salvas.map((x, i) => <li key={i}>• {x.nome}: {x.n} entrega(s)</li>)}</ul>}
+            {lote.puladas.length > 0 && <p className="text-sm text-destructive">Não lidas ou puladas: {lote.puladas.join(", ")}</p>}
+            {lote.salvas.length <= 1 && <Button onClick={gerar} disabled={gerando}>{gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Exportar dossiê (PDF)</Button>}
           </div>
         ) : !lida ? (
           <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed p-8 text-sm text-muted-foreground hover:bg-muted/40">
             {lendo ? <Loader2 className="h-8 w-8 animate-spin" /> : <FileUp className="h-8 w-8" />}
-            {lendo ? "Lendo a ficha…" : "Clique para escolher o PDF ou a foto da ficha"}
-            <input type="file" accept=".pdf,image/*" className="hidden" disabled={lendo} onChange={(e) => { const f = e.target.files?.[0]; if (f) escolher(f); e.target.value = ""; }} />
+            {lendo ? `Lendo a ficha${lote.total > 1 ? ` ${lote.salvas.length + lote.puladas.length + 1} de ${lote.total}` : ""}…` : "Clique para escolher uma ou várias fichas (PDF ou foto)"}
+            {!lendo && <span className="text-xs">Cada ficha conferida ensina o sistema: itens já corrigidos são reconhecidos sozinhos nas próximas.</span>}
+            <input type="file" accept=".pdf,image/*" multiple className="hidden" disabled={lendo} onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ""; iniciar(fs); }} />
           </label>
         ) : (
           <div className="space-y-3">
+            {lote.total > 1 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-2 text-sm">
+                <span>Ficha {lote.salvas.length + lote.puladas.length + 1} de {lote.total} · {linhas.filter((l) => l.por === "aprendido" || l.por === "ca" || l.por === "nome").length} de {linhas.length} itens reconhecidos sozinhos</span>
+                <Button size="sm" variant="ghost" disabled={salvando} onClick={() => { setLote((l) => ({ ...l, puladas: [...l.puladas, arquivo?.file.name ?? "ficha"] })); proxima(fila); }}>Pular esta ficha</Button>
+              </div>
+            )}
             <div className="grid gap-2 rounded-md border bg-muted/30 p-3 text-sm sm:grid-cols-2">
               <p><span className="text-muted-foreground">Na ficha:</span> {lida.nome ?? "—"}{lida.cpf ? ` · CPF ${lida.cpf}` : ""}{lida.funcao ? ` · ${lida.funcao}` : ""}</p>
               <p><span className="text-muted-foreground">Arquivo:</span> {arquivo?.file.name}{lida.data_ficha ? ` · ficha de ${lida.data_ficha.split("-").reverse().join("/")}` : ""}</p>
@@ -232,6 +274,7 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
                       <Checkbox checked={l.incluir} onCheckedChange={(v) => mudar(l.k, { incluir: !!v })} aria-label="Incluir linha" />
                       <span className="font-medium">Lido: {l.lida.item}</span>
                       {l.por === "parecido" && <Badge variant="outline">item parecido — confira</Badge>}
+                      {l.por === "aprendido" && <Badge variant="outline" className="border-success text-success">reconhecido pelo histórico</Badge>}
                       {!l.item_id && <Badge variant="outline">item novo no catálogo</Badge>}
                       {c.duplicada === "ja_lancada" && <Badge variant="outline" className="border-warning text-warning-foreground">já lançada</Badge>}
                       {c.duplicada === "repetida" && <Badge variant="outline" className="border-warning text-warning-foreground">repetida na ficha</Badge>}

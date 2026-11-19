@@ -2706,6 +2706,38 @@ export type Database = {
           },
         ]
       }
+      epi_item_apelidos: {
+        Row: {
+          atualizado_por: string | null
+          item_id: string
+          texto_norm: string
+          updated_at: string
+          usos: number
+        }
+        Insert: {
+          atualizado_por?: string | null
+          item_id: string
+          texto_norm: string
+          updated_at?: string
+          usos?: number
+        }
+        Update: {
+          atualizado_por?: string | null
+          item_id?: string
+          texto_norm?: string
+          updated_at?: string
+          usos?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_item_apelidos_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "epi_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       epi_itens: {
         Row: {
           ativo: boolean
