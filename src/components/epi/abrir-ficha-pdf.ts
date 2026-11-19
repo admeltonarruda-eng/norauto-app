@@ -1,0 +1,26 @@
+// Monta e abre a ficha em PDF no padrão atual: entregas, assinaturas digitais, histórico das fichas em papel e originais anexados.
+import { supabase } from "@/integrations/supabase/client";
+import type { Categoria } from "@/lib/epi";
+import type { ColabEpi } from "./dados";
+
+export async function abrirFichaPdf(p: { colab: ColabEpi; categoria: Categoria | "todos"; filial: string | null }) {
+  const [ents, ass, fichas] = await Promise.all([
+    supabase.from("epi_entregas").select("*").eq("colaborador_id", p.colab.id).order("entregue_em"),
+    supabase.from("epi_assinaturas").select("id,entregas,assinado_nome,assinado_em,conteudo_hash,assinatura_png")
+      .eq("colaborador_id", p.colab.id).not("assinado_em", "is", null).is("revogado_em", null).order("assinado_em"),
+    supabase.from("epi_fichas_importadas").select("id,arquivo_nome,arquivo_path,data_ficha,itens_importados,created_at").eq("colaborador_id", p.colab.id),
+  ]);
+  if (ents.error) throw ents.error;
+  if (ass.error) throw ass.error;
+  if (fichas.error) throw fichas.error;
+  const anexos = [];
+  for (const f of fichas.data ?? []) {
+    const { data } = await supabase.storage.from("sgg-documentos").download(f.arquivo_path);
+    if (!data) continue;
+    const n = f.arquivo_path.toLowerCase();
+    anexos.push({ ficha_id: f.id, nome: f.arquivo_nome, tipo: (n.endsWith(".pdf") ? "pdf" : n.endsWith(".png") ? "png" : "jpg") as "pdf" | "png" | "jpg", bytes: new Uint8Array(await data.arrayBuffer()) });
+  }
+  const { gerarFichaPdf } = await import("@/lib/epi-pdf");
+  const blob = await gerarFichaPdf({ categoria: p.categoria, colaborador: p.colab, filial: p.filial, entregas: (ents.data ?? []) as import("@/lib/epi-pdf").FichaPdf["entregas"], assinaturas: ass.data ?? [], fichasAnteriores: fichas.data ?? [], anexos });
+  window.open(URL.createObjectURL(blob), "_blank");
+}

@@ -150,5 +150,5 @@
 - [ ] Conferir a próxima execução automática de cada robô no ar: abastecimento às 23:00 e fluxo de caixa às 23:20
 
 ## EPI — fichas antigas
-- [ ] EPI: anexar ficha antiga (PDF/foto), ler, salvar histórico e gerar a ficha nova no padrão atual com a antiga anexada
+- [x] EPI: anexar ficha antiga (PDF/foto), ler, salvar histórico e gerar a ficha nova no padrão atual com a antiga anexada
 - [ ] EPI: testar a leitura com uma ficha antiga real (aguardando a usuária reenviar o PDF numa mensagem)

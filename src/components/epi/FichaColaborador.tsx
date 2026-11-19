@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, ArrowLeft, Copy, FileDown, Loader2, MessageCircle, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Copy, ExternalLink, FileDown, FileUp, Loader2, MessageCircle, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -18,7 +18,7 @@ import { norm } from "@/lib/sgg-import";
 import { linkWhatsapp } from "@/lib/os-assinatura";
 import {
   CATEGORIA_LABEL, MOTIVO_LABEL, PRAZO_LINK_EPI_DIAS, SITUACAO_ASSINATURA_LABEL, SITUACAO_CA_LABEL, TAMANHOS_SUGERIDOS, TAMANHO_TIPO_LABEL,
-  chaveEstoque, emUso, mensagemConviteEpi, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoLink, situacaoTroca, tamanhoDoColaborador, trocaPrevista, urlAssinaturaEpi,
+  chaveEstoque, emUso, estaAssinada, mensagemConviteEpi, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoLink, situacaoTroca, tamanhoDoColaborador, trocaPrevista, urlAssinaturaEpi,
   type Categoria, type ItemEpi, type Motivo, type SituacaoTroca, type Tamanhos,
 } from "@/lib/epi";
 import { fmtData } from "@/components/sgg/shared";
@@ -26,6 +26,9 @@ import {
   useAssinaturasEpi, useColabsEpi, useEntregasEpi, useInvalidarEpi, useItensEpi, useMovimentosEpi, useTamanhosEpi,
   type AssinaturaRow, type ColabEpi, type EntregaRow,
 } from "./dados";
+import { ImportarFichaAntiga } from "./ImportarFichaAntiga";
+import { abrirFichaPdf } from "./abrir-ficha-pdf";
+import { useQuery } from "@tanstack/react-query";
 
 export const TROCA_CLS: Record<SituacaoTroca, string> = {
   vencida: "bg-destructive text-destructive-foreground",
@@ -43,13 +46,14 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("ativos");
   const [sel, setSel] = useState<string | null>(colabInicial ?? null);
+  const [importar, setImportar] = useState(false);
 
   const porColab = useMemo(() => {
     const m = new Map<string, { vencidas: number; proximas: number; semAssinatura: number; itens: number }>();
     const lista = (entregas.data ?? []).filter((e) => e.categoria === categoria);
     for (const e of lista) {
       const r = m.get(e.colaborador_id) ?? { vencidas: 0, proximas: 0, semAssinatura: 0, itens: 0 };
-      if (situacaoAssinaturaEntrega(e.id, assinaturas.data ?? []) !== "assinada") r.semAssinatura++;
+      if (!estaAssinada(situacaoAssinaturaEntrega(e, assinaturas.data ?? []))) r.semAssinatura++;
       m.set(e.colaborador_id, r);
     }
     for (const e of emUso(lista)) {
@@ -76,6 +80,8 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       {/* No celular, com alguém escolhido, a lista some e a ficha aparece no lugar (com botão para voltar). */}
       <Card className={`min-w-0 max-h-[calc(100vh-14rem)] flex-col p-3 ${atual ? "hidden lg:flex" : "flex"}`}>
+        <Button size="sm" variant="outline" className="mb-2" onClick={() => setImportar(true)}><FileUp className="mr-1 h-4 w-4" />Anexar ficha antiga</Button>
+        {importar && <ImportarFichaAntiga onClose={() => setImportar(false)} />}
         <div className="relative mb-2">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input className="pl-8" placeholder="Buscar colaborador" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -143,10 +149,11 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
   const itemPorId = new Map((itens.data ?? []).map((i) => [i.id, i]));
   const tam = tamanhosQ.data?.get(colab.id) ?? null;
   const filialNome = filiais.find((f) => f.id === colab.filial_id)?.nome ?? null;
-  const pendentes = minhas.filter((e) => situacaoAssinaturaEntrega(e.id, assinaturas) !== "assinada");
+  const pendentes = minhas.filter((e) => !estaAssinada(situacaoAssinaturaEntrega(e, assinaturas)));
+  const [importar, setImportar] = useState(false);
 
   const apagar = async (e: EntregaRow) => {
-    if (!window.confirm(`Apagar a entrega de ${e.item_nome} em ${fmtData(e.entregue_em)}? A quantidade volta para o estoque.`)) return;
+    if (!window.confirm(`Apagar a entrega de ${e.item_nome} em ${fmtData(e.entregue_em)}? ${e.origem === "ficha_papel" ? "Ela veio da ficha antiga e não mexe no estoque." : "A quantidade volta para o estoque."}`)) return;
     const { error } = await supabase.from("epi_entregas").delete().eq("id", e.id);
     if (error) return toast.error(error.message);
     toast.success("Entrega apagada e estoque devolvido.");
@@ -155,16 +162,9 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
 
   const imprimir = async () => {
     setGerandoPdf(true);
-    try {
-      const { data: pngs, error } = await supabase.from("epi_assinaturas").select("id,entregas,assinado_nome,assinado_em,conteudo_hash,assinatura_png")
-        .eq("colaborador_id", colab.id).not("assinado_em", "is", null).is("revogado_em", null).order("assinado_em");
-      if (error) throw error;
-      const { gerarFichaPdf } = await import("@/lib/epi-pdf");
-      const blob = await gerarFichaPdf({ categoria, colaborador: colab, filial: filialNome, entregas: minhas, assinaturas: pngs ?? [] });
-      window.open(URL.createObjectURL(blob), "_blank");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível gerar a ficha.");
-    } finally { setGerandoPdf(false); }
+    try { await abrirFichaPdf({ colab, categoria, filial: filialNome }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível gerar a ficha."); }
+    finally { setGerandoPdf(false); }
   };
 
   return (
@@ -183,10 +183,14 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
             <Button size="sm" variant="outline" onClick={imprimir} disabled={gerandoPdf}>
               {gerandoPdf ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Ficha em PDF
             </Button>
+            <Button size="sm" variant="outline" onClick={() => setImportar(true)}><FileUp className="mr-1 h-4 w-4" />Anexar ficha antiga</Button>
           </div>
         </div>
         <TamanhosColab colabId={colab.id} tam={tam} />
       </Card>
+
+      <FichasAnteriores colabId={colab.id} />
+      {importar && <ImportarFichaAntiga colabFixo={colab} onClose={() => setImportar(false)} />}
 
       <PainelAssinatura colab={colab} pendentes={pendentes} assinaturas={assinaturas} />
 
@@ -203,7 +207,7 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
             </TableHeader>
             <TableBody>
               {daCategoria.map((e) => {
-                const sa = situacaoAssinaturaEntrega(e.id, assinaturas);
+                const sa = situacaoAssinaturaEntrega(e, assinaturas);
                 const st = situacaoTroca(e.troca_prevista, hoje);
                 const item = itemPorId.get(e.item_id);
                 const ca = item ? situacaoCa(item, hoje) : null;
@@ -225,7 +229,7 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
                       {emUsoIds.has(e.id) && st !== "ok" && st !== "sem_prazo" && <Badge className={`ml-1 ${TROCA_CLS[st]}`}>{st === "vencida" ? "vencida" : "trocar"}</Badge>}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={sa === "assinada" ? "default" : "outline"} className={sa === "assinada" ? "bg-success text-success-foreground" : sa === "pendente" ? "border-destructive/40 text-destructive" : ""}>{SITUACAO_ASSINATURA_LABEL[sa]}</Badge>
+                      <Badge variant={sa === "assinada" ? "default" : "outline"} className={sa === "assinada" ? "bg-success text-success-foreground" : sa === "papel" ? "border-success/40 text-success" : sa === "pendente" ? "border-destructive/40 text-destructive" : ""}>{SITUACAO_ASSINATURA_LABEL[sa]}</Badge>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right">
                       {!e.devolvido_em && <Button size="icon" variant="ghost" className="h-7 w-7" title="Registrar devolução" onClick={() => setDevolver(e)}><Undo2 className="h-4 w-4" /></Button>}
@@ -243,6 +247,48 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
       {nova && <NovaEntrega colab={colab} categoria={categoria} tam={tam} entregas={minhas} onClose={() => setNova(false)} />}
       {devolver && <Devolucao entrega={devolver} onClose={() => setDevolver(null)} />}
     </div>
+  );
+}
+
+function FichasAnteriores({ colabId }: { colabId: string }) {
+  const invalidar = useInvalidarEpi();
+  const q = useQuery({
+    queryKey: ["epi-fichas-importadas", colabId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("epi_fichas_importadas").select("id,arquivo_nome,arquivo_path,data_ficha,itens_importados,created_at").eq("colaborador_id", colabId).order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+  if (!q.data?.length) return null;
+  const abrir = async (path: string) => {
+    const { data, error } = await supabase.storage.from("sgg-documentos").createSignedUrl(path, 600);
+    if (error) return toast.error(error.message);
+    window.open(data.signedUrl, "_blank");
+  };
+  const desfazer = async (f: { id: string; arquivo_nome: string; arquivo_path: string; itens_importados: number }) => {
+    if (!window.confirm(`Desfazer a importação de ${f.arquivo_nome}? As ${f.itens_importados} entrega(s) que vieram dela serão apagadas.`)) return;
+    const { error } = await supabase.from("epi_fichas_importadas").delete().eq("id", f.id);
+    if (error) return toast.error(error.message);
+    await supabase.storage.from("sgg-documentos").remove([f.arquivo_path]);
+    toast.success("Importação desfeita.");
+    q.refetch(); invalidar();
+  };
+  return (
+    <Card className="p-3 text-sm">
+      <p className="mb-1 font-semibold">Fichas antigas anexadas ({q.data.length})</p>
+      <ul className="divide-y">
+        {q.data.map((f) => (
+          <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
+            <span>{f.arquivo_nome} <span className="text-xs text-muted-foreground">· {f.data_ficha ? `ficha de ${fmtData(f.data_ficha)} · ` : ""}{f.itens_importados} entrega(s) · anexada em {fmtData(f.created_at)}</span></span>
+            <span className="flex gap-1">
+              <Button size="sm" variant="ghost" onClick={() => abrir(f.arquivo_path)}><ExternalLink className="mr-1 h-4 w-4" />Original</Button>
+              <Button size="sm" variant="ghost" className="text-destructive" onClick={() => desfazer(f)}><Undo2 className="mr-1 h-4 w-4" />Desfazer</Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

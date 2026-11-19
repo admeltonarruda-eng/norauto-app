@@ -8,7 +8,7 @@ export type EntregaRow = EntregaEpi & { devolucao_motivo: string | null; observa
 export type AssinaturaRow = AssinaturaEpi & { nome: string; contato: string | null; token: string; assinado_nome: string | null; conteudo_hash: string | null };
 export type MovimentoRow = MovimentoEstoque & { id: string; tipo: "entrada" | "ajuste" | "entrega" | "estorno"; documento: string | null; motivo: string | null; created_at: string; entrega_id: string | null };
 
-export const CHAVES = ["epi-itens", "epi-entregas", "epi-assinaturas", "epi-tamanhos", "epi-movimentos", "epi-colabs"] as const;
+export const CHAVES = ["epi-itens", "epi-entregas", "epi-assinaturas", "epi-tamanhos", "epi-movimentos", "epi-colabs", "epi-fichas-importadas"] as const;
 export function useInvalidarEpi() {
   const qc = useQueryClient();
   return () => Promise.all(CHAVES.map((k) => qc.invalidateQueries({ queryKey: [k] })));
