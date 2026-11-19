@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, CheckCircle2, FileDown, FileUp, Loader2 } from "lucide-react";
@@ -18,6 +18,7 @@ import { acharColaborador, apelidosParaGravar, CAMPO_CADASTRO_LABEL, compararCad
 import { lerFichaEpiAntiga } from "@/lib/epi-ficha.functions";
 import { readBmFile } from "@/lib/bm-file-reader";
 import { normNome } from "@/lib/colaborador-vinculo";
+import { avaliarCa, caDigitos, nomeOficialCa, type CaOficial } from "@/lib/epi-ca";
 import { useColabsEpi, useEntregasEpi, useInvalidarEpi, useItensEpi, type ColabEpi } from "./dados";
 import { abrirFichaPdf } from "./abrir-ficha-pdf";
 
@@ -52,6 +53,33 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
   const [extras, setExtras] = useState<ColabEpi[]>([]);
   const [achadoPor, setAchadoPor] = useState<string | null>(null);
   const [completando, setCompletando] = useState(false);
+  const [mesmoNome, setMesmoNome] = useState<string | null>(null);
+  // CA de cada linha conferido na base oficial do MTE (CAEPI).
+  const cas = useMemo(() => [...new Set(linhas.map((l) => caDigitos(l.ca)).filter(Boolean))].sort(), [linhas]);
+  const caBase = useQuery({
+    queryKey: ["epi-ca-base", cas],
+    enabled: cas.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("epi_ca_base").select("ca,validade,situacao,fabricante,equipamento,marca,referencia").in("ca", cas);
+      if (error) throw error;
+      return new Map((data ?? []).map((r) => [r.ca, r as CaOficial]));
+    },
+  });
+  // Item novo com CA encontrado: o nome passa a ser o do CA oficial (pode ser editado).
+  useEffect(() => {
+    const m = caBase.data;
+    if (!m) return;
+    setLinhas((ls) => {
+      let mudou = false;
+      const novas = ls.map((l) => {
+        const r = m.get(caDigitos(l.ca));
+        if (!r || l.item_id || !l.novo || l.novo.nome === nomeOficialCa(r)) return l;
+        mudou = true;
+        return { ...l, novo: { ...l.novo, nome: nomeOficialCa(r), ca_numero: r.ca } };
+      });
+      return mudou ? novas : ls;
+    });
+  }, [caBase.data]);
   const listaColabs = useMemo(() => { const m = new Map((colabs.data ?? []).map((c) => [c.id, c])); for (const c of extras) if (!m.has(c.id)) m.set(c.id, c); return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome)); }, [colabs.data, extras]);
 
   const existentes = useMemo(() => (entregas.data ?? []).filter((e) => e.colaborador_id === colabId), [entregas.data, colabId]);
@@ -84,6 +112,9 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
         const nome = (colabs.data ?? []).find((c) => c.id === ja[0].colaborador_id)?.nome ?? "outro colaborador";
         throw new Error(`Esta ficha já foi anexada para ${nome} em ${new Date(ja[0].created_at).toLocaleDateString("pt-BR")}.`);
       }
+      // Mesmo nome de arquivo não quer dizer mesma ficha: a identidade é o conteúdo (impressão digital do arquivo).
+      const { data: mesmo } = await supabase.from("epi_fichas_importadas").select("id,created_at").eq("arquivo_nome", file.name).neq("arquivo_sha256", sha).limit(1);
+      setMesmoNome(mesmo?.length ? `Já existe uma ficha anexada com o nome "${file.name}" (${new Date(mesmo[0].created_at).toLocaleDateString("pt-BR")}), mas o conteúdo é diferente — tratada como outro documento. Confira as linhas: as já lançadas são desmarcadas sozinhas.` : null);
       const conteudo = await readBmFile(file, { maxImagePages: 6 });
       const f = await ler({ data: { fileName: file.name, text: conteudo.text, images: conteudo.images.slice(0, 6) } });
       setArquivo({ file, sha });
@@ -234,6 +265,7 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
             <div className="grid gap-2 rounded-md border bg-muted/30 p-3 text-sm sm:grid-cols-2">
               <p><span className="text-muted-foreground">Na ficha:</span> {lida.nome ?? "—"}{lida.cpf ? ` · CPF ${lida.cpf}` : ""}{lida.funcao ? ` · ${lida.funcao}` : ""}</p>
               <p><span className="text-muted-foreground">Arquivo:</span> {arquivo?.file.name}{lida.data_ficha ? ` · ficha de ${lida.data_ficha.split("-").reverse().join("/")}` : ""}</p>
+              {mesmoNome && <p className="sm:col-span-2 flex items-start gap-1 rounded border border-warning/50 bg-warning/10 p-2 text-xs"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{mesmoNome}</p>}
               <div className="sm:col-span-2">
                 <Label className="text-xs">Colaborador</Label>
                 <Select value={colabId} disabled={!!colabFixo} onValueChange={(v) => { setColabId(v); montar(lida, v); }}>
@@ -268,6 +300,9 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
             <ul className="space-y-2">
               {linhas.map((l) => {
                 const c = conf.get(l.k)!;
+                const caOf = caBase.data?.get(caDigitos(l.ca)) ?? null;
+                const av = caDigitos(l.ca) && caBase.isLoading ? null : avaliarCa(l.ca, caOf, l.data, hoje);
+                const itemCat = l.item_id ? itensAtivos.find((i) => i.id === l.item_id) : null;
                 return (
                   <li key={l.k} className={`rounded-md border p-2 ${l.incluir ? "" : "opacity-60"}`}>
                     <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
@@ -304,6 +339,13 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
                       <div><Label className="text-xs">Responsável</Label><Input className="h-8" value={l.responsavel} onChange={(e) => mudar(l.k, { responsavel: e.target.value })} /></div>
                       <div><Label className="text-xs">Devolução</Label><Input type="date" className="h-8" max={hoje} value={l.devolucao} onChange={(e) => mudar(l.k, { devolucao: e.target.value })} /></div>
                     </div>
+                    {av && av.status !== "sem_ca" && (
+                      <p className={`mt-1 flex flex-wrap items-center gap-1 text-xs ${av.status === "valido" ? "text-success" : av.status === "vencido_hoje" ? "text-warning-foreground" : "text-destructive"}`}>
+                        {av.status === "valido" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                        {caOf ? <span><b>CA {caOf.ca}</b>: {nomeOficialCa(caOf)} · {av.texto}</span> : av.texto}
+                        {itemCat && caOf && itemCat.ca_numero && caDigitos(itemCat.ca_numero) !== caOf.ca && <Badge variant="outline" className="border-warning text-warning-foreground">CA do catálogo é {itemCat.ca_numero}</Badge>}
+                      </p>
+                    )}
                     {!l.item_id && l.novo && (
                       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                         <div className="col-span-2"><Label className="text-xs">Nome do item novo</Label><Input className="h-8" value={l.novo.nome} onChange={(e) => mudar(l.k, { novo: { ...l.novo!, nome: e.target.value } })} /></div>

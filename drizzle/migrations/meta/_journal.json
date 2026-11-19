@@ -547,6 +547,13 @@
       "when": 1795087382430,
       "tag": "0077_monday_manutencao",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1795093256368,
+      "tag": "0078_epi_ca_base",
+      "breakpoints": true
     }
   ]
 }

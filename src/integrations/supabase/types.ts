@@ -2534,6 +2534,51 @@ export type Database = {
           },
         ]
       }
+      epi_ca_base: {
+        Row: {
+          aprovado_para: string | null
+          atualizado_em: string
+          ca: string
+          cnpj: string | null
+          cor: string | null
+          descricao: string | null
+          equipamento: string | null
+          fabricante: string | null
+          marca: string | null
+          referencia: string | null
+          situacao: string | null
+          validade: string | null
+        }
+        Insert: {
+          aprovado_para?: string | null
+          atualizado_em?: string
+          ca: string
+          cnpj?: string | null
+          cor?: string | null
+          descricao?: string | null
+          equipamento?: string | null
+          fabricante?: string | null
+          marca?: string | null
+          referencia?: string | null
+          situacao?: string | null
+          validade?: string | null
+        }
+        Update: {
+          aprovado_para?: string | null
+          atualizado_em?: string
+          ca?: string
+          cnpj?: string | null
+          cor?: string | null
+          descricao?: string | null
+          equipamento?: string | null
+          fabricante?: string | null
+          marca?: string | null
+          referencia?: string | null
+          situacao?: string | null
+          validade?: string | null
+        }
+        Relationships: []
+      }
       epi_entregas: {
         Row: {
           anulada_em: string | null
