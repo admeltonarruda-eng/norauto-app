@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import {
   duplicadaRecente, JANELA_BLOQUEIO_MIN, LIMITE_TENTATIVAS, mascararDocumento, mascararPlaca, normalizarEmail, normalizarTelefone,
   posseConfere, TAMANHO_FOTO_MAX, telefoneValido, TTL_SESSAO_MIN,
+  NATUREZAS, categoriaSolicitacao, type Natureza,
 } from "@/lib/area-cliente-qr";
 import { resolverConfig, ROTULO_UNIDADE, statusAtual, ROTULO_STATUS, type ConfigSla, type StatusReserva } from "@/lib/reserva-sla";
 
@@ -115,12 +116,12 @@ export const validarPosseQr = createServerFn({ method: "POST" })
     return fim({ ok: true as const, sessao: s!.token, expiraEm: s!.expira_em });
   });
 
-type SolicitarIn = { token: string; sessao?: string | null; tipo: string; descricao: string; nome?: string; telefone: string; email?: string; foto?: { base64: string; mime: string } | null; forcar?: boolean };
+type SolicitarIn = { natureza?: string; token: string; sessao?: string | null; tipo: string; descricao: string; nome?: string; telefone: string; email?: string; foto?: { base64: string; mime: string } | null; forcar?: boolean };
 export const solicitarQr = createServerFn({ method: "POST" })
   .inputValidator((i: SolicitarIn) => ({
     token: String(i?.token ?? ""), sessao: i?.sessao ? String(i.sessao) : null, tipo: String(i?.tipo ?? "").slice(0, 40), descricao: String(i?.descricao ?? "").trim().slice(0, 1000),
     nome: String(i?.nome ?? "").trim().slice(0, 120), telefone: String(i?.telefone ?? "").slice(0, 30), email: String(i?.email ?? "").trim().slice(0, 120),
-    foto: i?.foto && typeof i.foto.base64 === "string" ? { base64: i.foto.base64, mime: String(i.foto.mime) } : null, forcar: !!i?.forcar,
+    foto: i?.foto && typeof i.foto.base64 === "string" ? { base64: i.foto.base64, mime: String(i.foto.mime) } : null, forcar: !!i?.forcar, natureza: (NATUREZAS as readonly string[]).includes(String(i?.natureza)) ? (String(i?.natureza) as Natureza) : ("Corretiva" as Natureza),
   }))
   .handler(async ({ data }) => {
     const d = await db(); const ip = await ipDaRequisicao();
@@ -129,8 +130,9 @@ export const solicitarQr = createServerFn({ method: "POST" })
     if (!ctx) return { ok: false as const, erro: NEUTRO };
     const sess = data.sessao ? await sessaoValida(d, data.sessao, ctx.tk.id) : null;
     if (data.sessao && !sess) return { ok: false as const, erro: "Sua sessão expirou. Valide o cadastro de novo." };
-    if (!data.tipo) return { ok: false as const, erro: "Escolha o tipo de solicitação." };
-    if (data.descricao.length < 5) return { ok: false as const, erro: "Descreva o problema (mínimo 5 letras)." };
+    if (data.natureza === "Corretiva" && !data.tipo) return { ok: false as const, erro: "Escolha o tipo do problema." };
+    if (data.descricao.length < 5) return { ok: false as const, erro: data.natureza === "Preventiva" ? "Escolha a data desejada." : "Descreva o que aconteceu (mínimo 5 letras)." };
+    data.tipo = categoriaSolicitacao(data.natureza, data.tipo);
     if (!telefoneValido(data.telefone)) return { ok: false as const, erro: "Informe um telefone válido com DDD." };
 
     const { data: abertas } = await d.from("manut_solicitacoes").select("protocolo,categoria,created_at,concluida_em").eq("veiculo_id", ctx.v.id).is("concluida_em", null);
@@ -176,6 +178,22 @@ async function reservaPublica(d: Db, veiculoId: string, solicitacaoId: string | 
   const atrasoH = r.prazo_em && st === "NAO_ENTREGUE" ? Math.round((Date.now() - Date.parse(r.prazo_em)) / 3_600_000) : null;
   return { status: ROTULO_STATUS[st], atrasada: st === "NAO_ENTREGUE" || st === "ENTREGUE_COM_ATRASO", prevista: r.t_promessa_entrega ?? r.prazo_em, prazo: r.prazo_em, entregue: r.t_entrega_efetiva, atrasoHoras: atrasoH, motivo: r.motivo_necessidade };
 }
+
+/** Agenda de preventivas já programada para o veículo do QR (o cliente escolhe uma e pede o agendamento). */
+export const agendaPreventivaQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
+  .handler(async ({ data }) => {
+    const d = await db(); const ip = await ipDaRequisicao();
+    if (await excedeuVolume(d, ip, 120)) return [];
+    const ctx = await contexto(d, data.token);
+    if (!ctx) return [];
+    const { data: rows } = await d.from("manut_preventivas_agendadas").select("id,planos,proxima_data,proximo_km,itens,status")
+      .eq("veiculo_id", ctx.v.id).is("os_gerada_id", null).order("proxima_data", { ascending: true, nullsFirst: false }).limit(10);
+    return (rows ?? []).filter((r) => !["cancelada", "concluida", "gerada"].includes(String(r.status))).map((r) => ({
+      id: r.id, plano: (r.planos ?? []).join(", ") || "Preventiva", data: r.proxima_data, km: r.proximo_km,
+      itens: (Array.isArray(r.itens) ? r.itens : []).map((x) => (typeof x === "object" && x && "descricao" in x ? String((x as { descricao: unknown }).descricao) : String(x))).slice(0, 8),
+    }));
+  });
 
 export const acompanharQr = createServerFn({ method: "POST" })
   .inputValidator((i: { protocolo: string; telefone: string }) => ({ protocolo: String(i?.protocolo ?? "").trim().toUpperCase().slice(0, 30), telefone: String(i?.telefone ?? "").slice(0, 30) }))
