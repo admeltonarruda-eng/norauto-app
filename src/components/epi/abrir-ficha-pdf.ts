@@ -30,8 +30,16 @@ export async function abrirFichaPdf(p: { colab: ColabEpi; categoria: Categoria |
     const n = f.arquivo_path.toLowerCase();
     anexos.push({ ficha_id: f.id, nome: f.arquivo_nome, tipo: (n.endsWith(".pdf") ? "pdf" : n.endsWith(".png") ? "png" : "jpg") as "pdf" | "png" | "jpg", bytes: new Uint8Array(await data.arrayBuffer()) });
   }
-  const { gerarFichaPdf } = await import("@/lib/epi-pdf");
-  const blob = await gerarFichaPdf({ categoria: p.categoria, colaborador: p.colab, filial: p.filial, entregas: (ents.data ?? []) as import("@/lib/epi-pdf").FichaPdf["entregas"], assinaturas: ass.data ?? [], fichasAnteriores: fichas.data ?? [], anexos });
-  abrirArquivo(janela, URL.createObjectURL(blob), `Ficha EPI - ${p.colab.nome}.pdf`);
+  const [{ gerarFichaPdf }, { PDFDocument }] = await Promise.all([import("@/lib/epi-pdf"), import("pdf-lib")]);
+  // Dossiê único: ficha de EPI, ficha de uniformes e, ao final, as fichas antigas originais.
+  const base = { colaborador: p.colab, filial: p.filial, entregas: (ents.data ?? []) as import("@/lib/epi-pdf").FichaPdf["entregas"], assinaturas: ass.data ?? [], fichasAnteriores: fichas.data ?? [] };
+  const partes = [await gerarFichaPdf({ ...base, categoria: "epi", anexos: [] }), await gerarFichaPdf({ ...base, categoria: "uniforme", anexos })];
+  const out = await PDFDocument.create();
+  for (const parte of partes) {
+    const src = await PDFDocument.load(await parte.arrayBuffer());
+    (await out.copyPages(src, src.getPageIndices())).forEach((pg) => out.addPage(pg));
+  }
+  const blob = new Blob([(await out.save()) as BlobPart], { type: "application/pdf" });
+  abrirArquivo(janela, URL.createObjectURL(blob), `Dossie EPI e uniformes - ${p.colab.nome}.pdf`);
   } catch (e) { janela?.close(); throw e; }
 }
