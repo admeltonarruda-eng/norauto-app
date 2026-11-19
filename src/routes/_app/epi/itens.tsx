@@ -32,7 +32,8 @@ export const Route = createFileRoute("/_app/epi/itens")({
   }),
 });
 
-type Item = ItemEpi & { fabricante: string | null; observacoes: string | null };
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+type Item = ItemEpi & { custo_unitario?: number | null; fabricante: string | null; observacoes: string | null };
 const CA_CLS: Record<string, string> = { vencido: "text-destructive", sem_ca: "text-destructive", a_vencer: "text-warning-foreground", sem_validade: "text-warning-foreground", ok: "text-success" };
 
 function Itens() {
@@ -71,7 +72,7 @@ function Itens() {
             <TableRow>
               <TableHead>Tipo</TableHead><TableHead>Item</TableHead><TableHead>CA</TableHead><TableHead>Validade do CA</TableHead>
               <TableHead className="text-right">Troca a cada</TableHead><TableHead className="text-right">Qtd padrão</TableHead><TableHead>Tamanho</TableHead>
-              <TableHead className="text-right">Estoque mín.</TableHead><TableHead />
+              <TableHead className="text-right">Estoque mín.</TableHead><TableHead className="text-right">Custo unit.</TableHead><TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -86,7 +87,7 @@ function Itens() {
                   <TableCell className="text-right">{i.troca_dias ? `${i.troca_dias} dias` : "—"}</TableCell>
                   <TableCell className="text-right">{i.qtd_padrao}</TableCell>
                   <TableCell>{TAMANHO_TIPO_LABEL[i.tamanho_tipo]}</TableCell>
-                  <TableCell className="text-right">{i.estoque_minimo}</TableCell>
+                  <TableCell className="text-right">{i.estoque_minimo}</TableCell><TableCell className="text-right">{(i as Item).custo_unitario != null ? brl((i as Item).custo_unitario!) : "—"}</TableCell>
                   <TableCell><Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditar(i as Item)}><Pencil className="h-4 w-4" /></Button></TableCell>
                 </TableRow>
               );
@@ -104,14 +105,17 @@ function EditarItem({ item, onClose }: { item: Item | null; onClose: () => void 
   const [f, setF] = useState({
     categoria: (item?.categoria ?? "epi") as Categoria, nome: item?.nome ?? "", ca_numero: item?.ca_numero ?? "", ca_validade: item?.ca_validade ?? "",
     fabricante: item?.fabricante ?? "", troca_dias: item?.troca_dias ? String(item.troca_dias) : "", qtd_padrao: String(item?.qtd_padrao ?? 1),
-    tamanho_tipo: (item?.tamanho_tipo ?? "unico") as TamanhoTipo, estoque_minimo: String(item?.estoque_minimo ?? 0), ativo: item?.ativo ?? true, observacoes: item?.observacoes ?? "",
+    tamanho_tipo: (item?.tamanho_tipo ?? "unico") as TamanhoTipo, estoque_minimo: String(item?.estoque_minimo ?? 0), custo: item && (item as any).custo_unitario != null ? String((item as any).custo_unitario) : "", ativo: item?.ativo ?? true, observacoes: item?.observacoes ?? "",
   });
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p });
   const salvar = async () => {
     if (f.nome.trim().length < 2) return toast.error("Informe o nome do item.");
     const troca = f.troca_dias ? Number(f.troca_dias) : null;
     if (troca !== null && (!Number.isInteger(troca) || troca < 1 || troca > 3650)) return toast.error("Prazo de troca entre 1 e 3650 dias.");
+    const custo = f.custo.trim() ? Number(f.custo.replace(",", ".")) : null;
+    if (custo !== null && (!Number.isFinite(custo) || custo < 0)) return toast.error("Custo unitário inválido.");
     const row = {
+      custo_unitario: custo,
       categoria: f.categoria, nome: f.nome.trim(), ca_numero: f.categoria === "epi" ? f.ca_numero.trim() || null : null,
       ca_validade: f.categoria === "epi" ? f.ca_validade || null : null, fabricante: f.fabricante.trim() || null, troca_dias: troca,
       qtd_padrao: Math.max(1, Math.min(50, Number(f.qtd_padrao) || 1)), tamanho_tipo: f.tamanho_tipo, estoque_minimo: Math.max(0, Number(f.estoque_minimo) || 0),
@@ -119,7 +123,7 @@ function EditarItem({ item, onClose }: { item: Item | null; onClose: () => void 
     };
     const { error } = item ? await supabase.from("epi_itens").update(row).eq("id", item.id) : await supabase.from("epi_itens").insert(row);
     if (error) return toast.error(error.message.includes("epi_itens_nome_unico") ? "Já existe um item com esse nome." : error.message);
-    toast.success("Item salvo. Novas entregas usam o prazo atualizado.");
+    toast.success("Item salvo. Novas entregas usam o prazo e o custo atualizados; mudanças de prazo ficam no histórico.");
     invalidar();
     onClose();
   };
@@ -150,6 +154,7 @@ function EditarItem({ item, onClose }: { item: Item | null; onClose: () => void 
               <SelectContent>{Object.entries(TAMANHO_TIPO_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
             </Select>
           </div>
+          <div><Label>Custo unitário (R$)</Label><Input inputMode="decimal" value={f.custo} onChange={(e) => set({ custo: e.target.value })} placeholder="0,00" /></div>
           <div><Label>Estoque mínimo por filial</Label><Input type="number" min={0} value={f.estoque_minimo} onChange={(e) => set({ estoque_minimo: e.target.value })} /></div>
           <div className="flex items-center gap-2 pt-6"><Switch checked={f.ativo} onCheckedChange={(v) => set({ ativo: v })} /><Label>Ativo</Label></div>
           <div className="sm:col-span-2"><Label>Observações</Label><Input value={f.observacoes} onChange={(e) => set({ observacoes: e.target.value })} /></div>

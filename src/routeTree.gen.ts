@@ -56,8 +56,10 @@ import { Route as AppContratosFaturamentoMensalRouteImport } from './routes/_app
 import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
 import { Route as AppContratosRepactuacaoRouteImport } from './routes/_app/contratos/repactuacao'
 import { Route as AppEpiIndexRouteImport } from './routes/_app/epi/index'
+import { Route as AppEpiCustosRouteImport } from './routes/_app/epi/custos'
 import { Route as AppEpiEstoqueRouteImport } from './routes/_app/epi/estoque'
 import { Route as AppEpiFichasRouteImport } from './routes/_app/epi/fichas'
+import { Route as AppEpiHistoricoRouteImport } from './routes/_app/epi/historico'
 import { Route as AppEpiItensRouteImport } from './routes/_app/epi/itens'
 import { Route as AppEpiUniformesRouteImport } from './routes/_app/epi/uniformes'
 import { Route as AppEscalasIndexRouteImport } from './routes/_app/escalas/index'
@@ -367,6 +369,11 @@ const AppEpiIndexRoute = AppEpiIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppEpiRoute,
 } as any)
+const AppEpiCustosRoute = AppEpiCustosRouteImport.update({
+  id: '/custos',
+  path: '/custos',
+  getParentRoute: () => AppEpiRoute,
+} as any)
 const AppEpiEstoqueRoute = AppEpiEstoqueRouteImport.update({
   id: '/estoque',
   path: '/estoque',
@@ -375,6 +382,11 @@ const AppEpiEstoqueRoute = AppEpiEstoqueRouteImport.update({
 const AppEpiFichasRoute = AppEpiFichasRouteImport.update({
   id: '/fichas',
   path: '/fichas',
+  getParentRoute: () => AppEpiRoute,
+} as any)
+const AppEpiHistoricoRoute = AppEpiHistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
   getParentRoute: () => AppEpiRoute,
 } as any)
 const AppEpiItensRoute = AppEpiItensRouteImport.update({
@@ -805,8 +817,10 @@ export interface FileRoutesByFullPath {
   '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
+  '/epi/custos': typeof AppEpiCustosRoute
   '/epi/estoque': typeof AppEpiEstoqueRoute
   '/epi/fichas': typeof AppEpiFichasRoute
+  '/epi/historico': typeof AppEpiHistoricoRoute
   '/epi/itens': typeof AppEpiItensRoute
   '/epi/uniformes': typeof AppEpiUniformesRoute
   '/escalas/acordo': typeof AppEscalasAcordoRoute
@@ -919,8 +933,10 @@ export interface FileRoutesByTo {
   '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
+  '/epi/custos': typeof AppEpiCustosRoute
   '/epi/estoque': typeof AppEpiEstoqueRoute
   '/epi/fichas': typeof AppEpiFichasRoute
+  '/epi/historico': typeof AppEpiHistoricoRoute
   '/epi/itens': typeof AppEpiItensRoute
   '/epi/uniformes': typeof AppEpiUniformesRoute
   '/escalas/acordo': typeof AppEscalasAcordoRoute
@@ -1044,8 +1060,10 @@ export interface FileRoutesById {
   '/_app/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/_app/contratos/painel': typeof AppContratosPainelRoute
   '/_app/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
+  '/_app/epi/custos': typeof AppEpiCustosRoute
   '/_app/epi/estoque': typeof AppEpiEstoqueRoute
   '/_app/epi/fichas': typeof AppEpiFichasRoute
+  '/_app/epi/historico': typeof AppEpiHistoricoRoute
   '/_app/epi/itens': typeof AppEpiItensRoute
   '/_app/epi/uniformes': typeof AppEpiUniformesRoute
   '/_app/escalas/acordo': typeof AppEscalasAcordoRoute
@@ -1169,8 +1187,10 @@ export interface FileRouteTypes {
     | '/contratos/faturamento-mensal'
     | '/contratos/painel'
     | '/contratos/repactuacao'
+    | '/epi/custos'
     | '/epi/estoque'
     | '/epi/fichas'
+    | '/epi/historico'
     | '/epi/itens'
     | '/epi/uniformes'
     | '/escalas/acordo'
@@ -1283,8 +1303,10 @@ export interface FileRouteTypes {
     | '/contratos/faturamento-mensal'
     | '/contratos/painel'
     | '/contratos/repactuacao'
+    | '/epi/custos'
     | '/epi/estoque'
     | '/epi/fichas'
+    | '/epi/historico'
     | '/epi/itens'
     | '/epi/uniformes'
     | '/escalas/acordo'
@@ -1407,8 +1429,10 @@ export interface FileRouteTypes {
     | '/_app/contratos/faturamento-mensal'
     | '/_app/contratos/painel'
     | '/_app/contratos/repactuacao'
+    | '/_app/epi/custos'
     | '/_app/epi/estoque'
     | '/_app/epi/fichas'
+    | '/_app/epi/historico'
     | '/_app/epi/itens'
     | '/_app/epi/uniformes'
     | '/_app/escalas/acordo'
@@ -1843,6 +1867,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEpiIndexRouteImport
       parentRoute: typeof AppEpiRoute
     }
+    '/_app/epi/custos': {
+      id: '/_app/epi/custos'
+      path: '/custos'
+      fullPath: '/epi/custos'
+      preLoaderRoute: typeof AppEpiCustosRouteImport
+      parentRoute: typeof AppEpiRoute
+    }
     '/_app/epi/estoque': {
       id: '/_app/epi/estoque'
       path: '/estoque'
@@ -1855,6 +1886,13 @@ declare module '@tanstack/react-router' {
       path: '/fichas'
       fullPath: '/epi/fichas'
       preLoaderRoute: typeof AppEpiFichasRouteImport
+      parentRoute: typeof AppEpiRoute
+    }
+    '/_app/epi/historico': {
+      id: '/_app/epi/historico'
+      path: '/historico'
+      fullPath: '/epi/historico'
+      preLoaderRoute: typeof AppEpiHistoricoRouteImport
       parentRoute: typeof AppEpiRoute
     }
     '/_app/epi/itens': {
@@ -2392,16 +2430,20 @@ const AppChamadosRouteWithChildren = AppChamadosRoute._addFileChildren(
 )
 
 interface AppEpiRouteChildren {
+  AppEpiCustosRoute: typeof AppEpiCustosRoute
   AppEpiEstoqueRoute: typeof AppEpiEstoqueRoute
   AppEpiFichasRoute: typeof AppEpiFichasRoute
+  AppEpiHistoricoRoute: typeof AppEpiHistoricoRoute
   AppEpiItensRoute: typeof AppEpiItensRoute
   AppEpiUniformesRoute: typeof AppEpiUniformesRoute
   AppEpiIndexRoute: typeof AppEpiIndexRoute
 }
 
 const AppEpiRouteChildren: AppEpiRouteChildren = {
+  AppEpiCustosRoute: AppEpiCustosRoute,
   AppEpiEstoqueRoute: AppEpiEstoqueRoute,
   AppEpiFichasRoute: AppEpiFichasRoute,
+  AppEpiHistoricoRoute: AppEpiHistoricoRoute,
   AppEpiItensRoute: AppEpiItensRoute,
   AppEpiUniformesRoute: AppEpiUniformesRoute,
   AppEpiIndexRoute: AppEpiIndexRoute,

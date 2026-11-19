@@ -603,6 +603,13 @@
       "when": 1795113822152,
       "tag": "0085_folha_por_tomador",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795114337336,
+      "tag": "0086_epi_historico_prazos_custo",
+      "breakpoints": true
     }
   ]
 }

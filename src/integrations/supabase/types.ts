@@ -2598,6 +2598,7 @@ export type Database = {
           colaborador_id: string
           created_at: string
           criado_por: string | null
+          custo_unitario: number | null
           devolucao_motivo: string | null
           devolvido_em: string | null
           entregue_em: string
@@ -2623,6 +2624,7 @@ export type Database = {
           colaborador_id: string
           created_at?: string
           criado_por?: string | null
+          custo_unitario?: number | null
           devolucao_motivo?: string | null
           devolvido_em?: string | null
           entregue_em?: string
@@ -2648,6 +2650,7 @@ export type Database = {
           colaborador_id?: string
           created_at?: string
           criado_por?: string | null
+          custo_unitario?: number | null
           devolucao_motivo?: string | null
           devolvido_em?: string | null
           entregue_em?: string
@@ -2850,6 +2853,7 @@ export type Database = {
           ca_validade: string | null
           categoria: string
           created_at: string
+          custo_unitario: number | null
           estoque_minimo: number
           fabricante: string | null
           id: string
@@ -2866,6 +2870,7 @@ export type Database = {
           ca_validade?: string | null
           categoria: string
           created_at?: string
+          custo_unitario?: number | null
           estoque_minimo?: number
           fabricante?: string | null
           id?: string
@@ -2882,6 +2887,7 @@ export type Database = {
           ca_validade?: string | null
           categoria?: string
           created_at?: string
+          custo_unitario?: number | null
           estoque_minimo?: number
           fabricante?: string | null
           id?: string
@@ -2891,6 +2897,48 @@ export type Database = {
           tamanho_tipo?: string
           troca_dias?: number | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      epi_prazo_historico: {
+        Row: {
+          criado_em: string
+          detalhes: Json
+          id: string
+          item_id: string | null
+          item_nome: string | null
+          origem: string
+          qtd_entregas: number
+          troca_dias_antes: number | null
+          troca_dias_depois: number | null
+          usuario_id: string | null
+          usuario_nome: string | null
+        }
+        Insert: {
+          criado_em?: string
+          detalhes?: Json
+          id?: string
+          item_id?: string | null
+          item_nome?: string | null
+          origem: string
+          qtd_entregas?: number
+          troca_dias_antes?: number | null
+          troca_dias_depois?: number | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Update: {
+          criado_em?: string
+          detalhes?: Json
+          id?: string
+          item_id?: string | null
+          item_nome?: string | null
+          origem?: string
+          qtd_entregas?: number
+          troca_dias_antes?: number | null
+          troca_dias_depois?: number | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
         }
         Relationships: []
       }
@@ -11307,6 +11355,11 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      epi_nome_usuario: { Args: never; Returns: string }
+      epi_recalcular_item: {
+        Args: { _antes: number; _item_id: string; _origem: string }
+        Returns: number
       }
       epi_recalcular_trocas: { Args: never; Returns: number }
       filiais_efetivas: { Args: { _u: string }; Returns: string[] }

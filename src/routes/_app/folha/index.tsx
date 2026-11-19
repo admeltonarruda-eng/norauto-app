@@ -78,7 +78,7 @@ function PainelFolha() {
     <Card className="space-y-2 p-6 text-sm">
       <p className="font-semibold">Nenhuma folha de {fmtMes(f.mes)} para {f.empresas.join(" e ")}.</p>
       <p className="text-muted-foreground">Comece importando a folha analítica por tomador (PDF do sistema de folha) e os comprovantes do banco.</p>
-      <Button asChild size="sm"><Link to="/folha/importar">Importar folha</Link></Button>
+      <p className="text-xs text-muted-foreground">A tela de importação da folha está em construção.</p>
     </Card>
   );
   const funcs = d?.funcionarios ?? []; const comps = d?.comprovantes ?? [];

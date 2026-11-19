@@ -14,6 +14,8 @@ const TABS: PageTab[] = [
   { to: "/epi/uniformes", label: "Uniformes" },
   { to: "/epi/estoque", label: "Estoque e reposição" },
   { to: "/epi/itens", label: "Itens e prazos" },
+  { to: "/epi/custos", label: "Custos por cliente" },
+  { to: "/epi/historico", label: "Histórico de prazos" },
 ];
 
 export const Route = createFileRoute("/_app/epi")({

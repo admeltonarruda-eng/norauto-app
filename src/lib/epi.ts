@@ -410,3 +410,26 @@ export function kpisPorCategoria(p: Parameters<typeof kpisPerformanceEpi>[0], ca
   const partes = [k.coberturaPct, k.assinadasPct, k.trocasEmDiaPct, k.caValidoPct].filter((x): x is number => x !== null);
   return { ...k, conformidadePct: partes.length ? Math.round((partes.reduce((s, x) => s + x, 0) / partes.length) * 10) / 10 : null };
 }
+
+/** Custo por cliente: soma quantidade × custo unitário das entregas não anuladas (custo gravado na entrega, senão o atual do item). */
+export function custoPorTomador(p: {
+  colaboradores: { id: string; tomador: string | null }[];
+  entregas: { colaborador_id: string; item_id: string; categoria: string; quantidade: number; anulada_em?: string | null; custo_unitario?: number | null }[];
+  itens: { id: string; custo_unitario?: number | null }[];
+}) {
+  const tom = new Map(p.colaboradores.map((c) => [c.id, tomadorDe(c)]));
+  const preco = new Map(p.itens.map((i) => [i.id, i.custo_unitario ?? null]));
+  const g = new Map<string, { tomador: string; linhas: number; pecas: number; epi: number; uniforme: number; total: number; semCusto: number }>();
+  for (const e of p.entregas) {
+    if (e.anulada_em) continue;
+    const t = tom.get(e.colaborador_id) ?? SEM_TOMADOR;
+    const r = g.get(t) ?? { tomador: t, linhas: 0, pecas: 0, epi: 0, uniforme: 0, total: 0, semCusto: 0 };
+    const u = e.custo_unitario ?? preco.get(e.item_id) ?? null;
+    r.linhas += 1; r.pecas += e.quantidade;
+    if (u == null) r.semCusto += 1;
+    else { const v = Math.round(u * e.quantidade * 100) / 100; r.total += v; if (e.categoria === "uniforme") r.uniforme += v; else r.epi += v; }
+    g.set(t, r);
+  }
+  return [...g.values()].map((r) => ({ ...r, total: Math.round(r.total * 100) / 100, epi: Math.round(r.epi * 100) / 100, uniforme: Math.round(r.uniforme * 100) / 100 }))
+    .sort((a, b) => b.total - a.total || a.tomador.localeCompare(b.tomador));
+}
