@@ -154,6 +154,8 @@
 - [x] EPI: 9 fichas antigas reais incluídas (Kisley, Rodrigo, Cleidson, Jeferson, Edielson, Deyve, Gabrio, Eldon, João Rodrigo)
 
 ## Manutenção — veículo reserva, SLA, glosa e área do cliente (QR)
-- [ ] Fase 1: regras de prazo/glosa (testadas), tabelas, painel de reservas, configuração de SLA versionada e relatório de glosa
-- [ ] Fase 2: área do cliente pelo QR (sem login): protocolo, com/sem cadastro (cliente = contrato), acompanhamento, status da reserva — substitui o QR de manutenção do motorista
+- [x] Fase 1: regras de prazo/glosa (testadas), tabelas, painel de reservas, configuração de SLA versionada e relatório de glosa
+- [x] Fase 2: área do cliente pelo QR (sem login): protocolo, com/sem cadastro (cliente = contrato), acompanhamento, status da reserva — substitui o QR de manutenção do motorista
 - [ ] Pendente de decisão: código de confirmação (OTP) — por ora, contato divergente segue sem cadastro
+- [ ] Cadastrar o SLA (padrão geral e por contrato) e os telefones/e-mails de cada cliente — aguardando a equipe
+- [ ] Imprimir e trocar as etiquetas nos veículos (o QR de manutenção mudou)
