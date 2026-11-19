@@ -559,7 +559,7 @@ function NovaEntrega({ colab, categoria, tam, entregas, onClose }: { colab: Cola
             <SelectContent>
               {itens.map((i) => (
                 <SelectItem key={i.id} value={i.id} disabled={linhas.some((l) => l.item_id === i.id)}>
-                  {i.nome}{i.troca_dias ? ` · troca a cada ${i.troca_dias} dias` : ""}{uso.get(i.id) ? ` · em uso desde ${fmtData(uso.get(i.id)!.entregue_em)}` : ""}
+                  {i.nome}{i.categoria === "epi" && !(i as { liberado?: boolean }).liberado ? " ⚠ não liberado" : ""}{i.troca_dias ? ` · troca a cada ${i.troca_dias} dias` : ""}{uso.get(i.id) ? ` · em uso desde ${fmtData(uso.get(i.id)!.entregue_em)}` : ""}
                 </SelectItem>
               ))}
             </SelectContent>

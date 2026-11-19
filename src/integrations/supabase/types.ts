@@ -2849,14 +2849,24 @@ export type Database = {
       epi_itens: {
         Row: {
           ativo: boolean
+          ca_aprovado_para: string | null
+          ca_conferido_em: string | null
+          ca_fabricante: string | null
           ca_numero: string | null
+          ca_situacao: string | null
           ca_validade: string | null
           categoria: string
           created_at: string
           custo_unitario: number | null
           estoque_minimo: number
           fabricante: string | null
+          foto_path: string | null
           id: string
+          liberacao_obs: string | null
+          liberado: boolean
+          liberado_em: string | null
+          liberado_por: string | null
+          liberado_por_nome: string | null
           nome: string
           observacoes: string | null
           qtd_padrao: number
@@ -2866,14 +2876,24 @@ export type Database = {
         }
         Insert: {
           ativo?: boolean
+          ca_aprovado_para?: string | null
+          ca_conferido_em?: string | null
+          ca_fabricante?: string | null
           ca_numero?: string | null
+          ca_situacao?: string | null
           ca_validade?: string | null
           categoria: string
           created_at?: string
           custo_unitario?: number | null
           estoque_minimo?: number
           fabricante?: string | null
+          foto_path?: string | null
           id?: string
+          liberacao_obs?: string | null
+          liberado?: boolean
+          liberado_em?: string | null
+          liberado_por?: string | null
+          liberado_por_nome?: string | null
           nome: string
           observacoes?: string | null
           qtd_padrao?: number
@@ -2883,20 +2903,69 @@ export type Database = {
         }
         Update: {
           ativo?: boolean
+          ca_aprovado_para?: string | null
+          ca_conferido_em?: string | null
+          ca_fabricante?: string | null
           ca_numero?: string | null
+          ca_situacao?: string | null
           ca_validade?: string | null
           categoria?: string
           created_at?: string
           custo_unitario?: number | null
           estoque_minimo?: number
           fabricante?: string | null
+          foto_path?: string | null
           id?: string
+          liberacao_obs?: string | null
+          liberado?: boolean
+          liberado_em?: string | null
+          liberado_por?: string | null
+          liberado_por_nome?: string | null
           nome?: string
           observacoes?: string | null
           qtd_padrao?: number
           tamanho_tipo?: string
           troca_dias?: number | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      epi_liberacao_historico: {
+        Row: {
+          acao: string
+          ca_numero: string | null
+          ca_validade: string | null
+          criado_em: string
+          id: string
+          item_id: string
+          item_nome: string | null
+          motivo: string | null
+          usuario_id: string | null
+          usuario_nome: string | null
+        }
+        Insert: {
+          acao: string
+          ca_numero?: string | null
+          ca_validade?: string | null
+          criado_em?: string
+          id?: string
+          item_id: string
+          item_nome?: string | null
+          motivo?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
+        }
+        Update: {
+          acao?: string
+          ca_numero?: string | null
+          ca_validade?: string | null
+          criado_em?: string
+          id?: string
+          item_id?: string
+          item_nome?: string | null
+          motivo?: string | null
+          usuario_id?: string | null
+          usuario_nome?: string | null
         }
         Relationships: []
       }
@@ -11327,6 +11396,7 @@ export type Database = {
         }
         Returns: string[]
       }
+      epi_conferir_cas: { Args: never; Returns: number }
       epi_link_assinatura: {
         Args: { _colaborador_id: string; _contato?: string; _dias?: number }
         Returns: {

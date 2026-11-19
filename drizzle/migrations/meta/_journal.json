@@ -610,6 +610,13 @@
       "when": 1795114337336,
       "tag": "0086_epi_historico_prazos_custo",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795116171401,
+      "tag": "0087_epi_itens_liberacao_foto",
+      "breakpoints": true
     }
   ]
 }

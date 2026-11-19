@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Loader2, Pencil, Plus, RefreshCw } from "lucide-react";
+import { Camera, FileSpreadsheet, Images, Loader2, Pencil, Plus, RefreshCw, SearchCheck, ShieldCheck } from "lucide-react";
+import { CadastroLote, FotosLote, LiberarItem, enviarFotoItem, useCasNaBase, useFotosItens, type ItemLib } from "@/components/epi/ItensLote";
+import { pendenciasLiberacao, situacaoLiberacao } from "@/lib/epi-itens-lote";
+import { caDigitos } from "@/lib/epi-ca";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -33,7 +36,7 @@ export const Route = createFileRoute("/_app/epi/itens")({
 });
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-type Item = ItemEpi & { custo_unitario?: number | null; fabricante: string | null; observacoes: string | null };
+type Item = ItemEpi & { custo_unitario?: number | null; foto_path?: string | null; liberado?: boolean; liberado_por_nome?: string | null; liberado_em?: string | null; ca_situacao?: string | null; ca_fabricante?: string | null; fabricante: string | null; observacoes: string | null };
 const CA_CLS: Record<string, string> = { vencido: "text-destructive", sem_ca: "text-destructive", a_vencer: "text-warning-foreground", sem_validade: "text-warning-foreground", ok: "text-success" };
 
 function Itens() {
@@ -50,6 +53,25 @@ function Itens() {
     setAtualizando(false);
     toast.success(data ? `${data} vencimento(s) recalculado(s). Fichas, painel, relatórios, estoque e histórico foram recarregados com os prazos atuais.` : "Vencimentos já estavam corretos. Fichas, painel e relatórios foram recarregados.");
   }
+  const [lote, setLote] = useState<"itens" | "fotos" | null>(null);
+  const [liberar, setLiberar] = useState<{ item: Item; pend: string[] } | null>(null);
+  const [conferindo, setConferindo] = useState(false);
+  const todos = (itens.data ?? []) as Item[];
+  const cas = useCasNaBase(todos.map((i) => i.ca_numero ?? ""));
+  const fotos = useFotosItens(todos.map((i) => i.foto_path ?? ""));
+  const pendDe = (i: Item) => pendenciasLiberacao(i, !!(i.ca_numero && cas.data?.has(caDigitos(i.ca_numero))), hoje);
+  async function conferirCas() {
+    setConferindo(true);
+    const { data, error } = await supabase.rpc("epi_conferir_cas");
+    setConferindo(false);
+    if (error) return toast.error(error.message);
+    await invalidar();
+    toast.success(`${data ?? 0} item(ns) conferido(s) na base oficial do MTE (validade, situação e fabricante atualizados).`);
+  }
+  async function fotoUnica(i: Item, f: File | undefined) {
+    if (!f) return;
+    try { await enviarFotoItem(i.id, f); await invalidar(); toast.success("Foto anexada."); } catch (e) { toast.error((e as Error).message); }
+  }
   if (itens.error) return <QueryErrorCard error={itens.error} onRetry={() => itens.refetch()} />;
   const lista = [...(itens.data ?? [])].sort((a, b) => a.categoria.localeCompare(b.categoria) || Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome));
   return (
@@ -63,6 +85,11 @@ function Itens() {
         <Button size="sm" variant="outline" disabled={atualizando} onClick={atualizarFichas} title="Recalcula a data prevista de troca de todas as entregas pelo prazo atual de cada item">
           {atualizando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1 h-4 w-4" />}Atualizar todas as fichas
         </Button>
+        <Button size="sm" variant="outline" disabled={conferindo} onClick={conferirCas} title="Busca validade, situação e fabricante de todos os CAs na base oficial do MTE">
+          {conferindo ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <SearchCheck className="mr-1 h-4 w-4" />}Conferir CAs
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setLote("fotos")}><Images className="mr-1 h-4 w-4" />Fotos em lote</Button>
+        <Button size="sm" variant="outline" onClick={() => setLote("itens")}><FileSpreadsheet className="mr-1 h-4 w-4" />Cadastro em massa</Button>
         <Button size="sm" onClick={() => setEditar("novo")}><Plus className="mr-1 h-4 w-4" />Novo item</Button>
         </div>
       </div>
@@ -70,7 +97,7 @@ function Itens() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Tipo</TableHead><TableHead>Item</TableHead><TableHead>CA</TableHead><TableHead>Validade do CA</TableHead>
+              <TableHead>Foto</TableHead><TableHead>Tipo</TableHead><TableHead>Item</TableHead><TableHead>Liberação</TableHead><TableHead>CA</TableHead><TableHead>Validade do CA</TableHead>
               <TableHead className="text-right">Troca a cada</TableHead><TableHead className="text-right">Qtd padrão</TableHead><TableHead>Tamanho</TableHead>
               <TableHead className="text-right">Estoque mín.</TableHead><TableHead className="text-right">Custo unit.</TableHead><TableHead />
             </TableRow>
@@ -80,9 +107,26 @@ function Itens() {
               const s = situacaoCa(i, hoje);
               return (
                 <TableRow key={i.id} className={i.ativo ? "" : "text-muted-foreground"}>
+                  <TableCell>
+                    <label className="block h-12 w-12 cursor-pointer overflow-hidden rounded border bg-muted" title="Anexar ou trocar foto">
+                      <input type="file" accept="image/*" hidden onChange={(e) => { fotoUnica(i as Item, e.target.files?.[0]); e.target.value = ""; }} />
+                      {(i as Item).foto_path && fotos.data?.get((i as Item).foto_path!) ? <img src={fotos.data.get((i as Item).foto_path!) ?? undefined} alt={i.nome} className="h-full w-full object-cover" /> : <Camera className="m-auto mt-3 h-5 w-5 text-muted-foreground" />}
+                    </label>
+                  </TableCell>
                   <TableCell>{CATEGORIA_LABEL[i.categoria]}</TableCell>
                   <TableCell className="font-medium">{i.nome}{!i.ativo && <Badge variant="secondary" className="ml-1">inativo</Badge>}{i.fabricante && <span className="block text-xs text-muted-foreground">{i.fabricante}</span>}</TableCell>
-                  <TableCell>{i.categoria === "epi" ? (i.ca_numero ?? "—") : "não se aplica"}</TableCell>
+                  <TableCell>{(() => {
+                    const it = i as Item; const pend = pendDe(it); const st = situacaoLiberacao(!!it.liberado, pend);
+                    return (
+                      <button type="button" className="text-left" onClick={() => setLiberar({ item: it, pend })}>
+                        {st === "liberado" ? <Badge className="bg-success text-success-foreground"><ShieldCheck className="mr-1 h-3 w-3" />Liberado</Badge>
+                          : st === "pronto" ? <Badge variant="outline" className="border-warning text-warning-foreground">Pronto p/ liberar</Badge>
+                          : <Badge variant="outline" className="border-destructive text-destructive">Não liberado</Badge>}
+                        <span className="block text-xs text-muted-foreground">{st === "liberado" ? `${it.liberado_por_nome ?? ""} · ${fmtData(it.liberado_em?.slice(0, 10) ?? null)}` : pend.join(", ")}</span>
+                      </button>
+                    );
+                  })()}</TableCell>
+                  <TableCell>{i.categoria === "epi" ? <>{i.ca_numero ?? "—"}{(i as Item).ca_situacao && <span className="block text-xs text-muted-foreground">{(i as Item).ca_situacao}</span>}</> : "não se aplica"}</TableCell>
                   <TableCell>{i.categoria === "epi" ? <>{fmtData(i.ca_validade)} <span className={`block text-xs ${CA_CLS[s] ?? ""}`}>{SITUACAO_CA_LABEL[s]}</span></> : "—"}</TableCell>
                   <TableCell className="text-right">{i.troca_dias ? `${i.troca_dias} dias` : "—"}</TableCell>
                   <TableCell className="text-right">{i.qtd_padrao}</TableCell>
@@ -95,6 +139,9 @@ function Itens() {
           </TableBody>
         </Table>
       </div>
+      {lote === "itens" && <CadastroLote itens={todos as ItemLib[]} onClose={() => setLote(null)} />}
+      {lote === "fotos" && <FotosLote itens={todos as ItemLib[]} onClose={() => setLote(null)} />}
+      {liberar && <LiberarItem item={liberar.item as ItemLib} pend={liberar.pend} onClose={() => setLiberar(null)} />}
       {editar && <EditarItem item={editar === "novo" ? null : editar} onClose={() => setEditar(null)} />}
     </Card>
   );
