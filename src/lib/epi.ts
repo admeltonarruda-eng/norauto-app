@@ -340,3 +340,13 @@ export function kpisPerformanceEpi(p: {
   const partes = [k.cadastroCompletoPct, k.coberturaEpiPct, k.assinadasPct, k.trocasEmDiaPct, k.caValidoPct].filter((x): x is number => x !== null);
   return { ...k, conformidadePct: partes.length ? Math.round((partes.reduce((s, x) => s + x, 0) / partes.length) * 10) / 10 : null };
 }
+
+/** KPIs por filial: cada colaborador conta só na filial do cadastro (as entregas o seguem); sem filial = "sem_filial". */
+export function kpisPorFilial(p: Parameters<typeof kpisPerformanceEpi>[0] & { colaboradores: { filial_id: string | null }[] }) {
+  const grupos = new Map<string, typeof p.colaboradores>();
+  for (const c of p.colaboradores) { const k = c.filial_id ?? "sem_filial"; grupos.set(k, [...(grupos.get(k) ?? []), c]); }
+  return [...grupos].map(([filial, colaboradores]) => {
+    const ids = new Set(colaboradores.map((c) => c.id));
+    return { filial, kpis: kpisPerformanceEpi({ ...p, colaboradores, entregas: p.entregas.filter((e) => ids.has(e.colaborador_id)) }) };
+  }).filter((g) => g.kpis.ativos > 0);
+}

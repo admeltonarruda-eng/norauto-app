@@ -43,3 +43,18 @@ describe("KPIs de performance", () => {
     expect(k.fichasDigitalizadas).toBe(1);
   });
 });
+
+import { kpisPorFilial } from "./epi";
+describe("KPIs por filial", () => {
+  it("cada colaborador conta só na sua filial", () => {
+    const r = kpisPorFilial({
+      colaboradores: [colab({ filial_id: "A" }), colab({ id: "c2", cpf: null, filial_id: "B" })],
+      entregas: [ent({ id: "a" })], assinaturas: [], itens: [bota], hoje,
+    });
+    const m = Object.fromEntries(r.map((g) => [g.filial, g.kpis]));
+    expect(m.A.cadastroCompletoPct).toBe(100);
+    expect(m.A.coberturaEpiPct).toBe(100);
+    expect(m.B.cadastroCompletoPct).toBe(0);
+    expect(m.B.coberturaEpiPct).toBe(0);
+  });
+});

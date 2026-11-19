@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/components/sgg/shared";
-import { kpisPerformanceEpi, CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, estaAssinada, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
+import { kpisPerformanceEpi, kpisPorFilial, CATEGORIA_LABEL, SITUACAO_CA_LABEL, SITUACAO_TROCA_LABEL, emUso, estaAssinada, saldoEstoque, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca } from "@/lib/epi";
 import { LinkFicha, TROCA_CLS } from "@/components/epi/FichaColaborador";
 import { useAssinaturasEpi, useColabsEpi, useEntregasEpi, useItensEpi, useMovimentosEpi } from "@/components/epi/dados";
 import { useFiliaisVisiveis } from "@/components/sgg/shared";
@@ -44,6 +44,10 @@ function KpiPct({ label, v, destaque }: { label: string; v: number | null; desta
       <p className="mt-1 text-[11px] leading-tight text-muted-foreground">{label}</p>
     </div>
   );
+}
+const corPct = (v: number | null) => v === null ? "text-muted-foreground" : v >= 95 ? "text-success" : v >= 80 ? "text-warning-foreground" : "text-destructive";
+function PctCell({ v, forte }: { v: number | null; forte?: boolean }) {
+  return <TableCell className={`text-right ${forte ? "font-bold" : ""} ${corPct(v)}`}>{v === null ? "—" : `${String(v).replace(".", ",")}%`}</TableCell>;
 }
 function KpiNum({ label, v }: { label: string; v: string }) {
   return <div className="rounded-md border p-2"><p className="text-xl font-bold leading-none">{v}</p><p className="mt-1 text-[11px] leading-tight text-muted-foreground">{label}</p></div>;
@@ -82,6 +86,12 @@ function Painel() {
   }, [colabs.data, entregas.data, assinaturas.data, itens.data, movs.data, filiais, hoje]);
 
   const perf = useMemo(() => kpisPerformanceEpi({ colaboradores: colabs.data ?? [], entregas: entregas.data ?? [], assinaturas: assinaturas.data ?? [], itens: itens.data ?? [], hoje }), [colabs.data, entregas.data, assinaturas.data, itens.data, hoje]);
+  const porFilial = useMemo(() => {
+    const nomeF = new Map(filiais.map((f) => [f.id, f.nome]));
+    return kpisPorFilial({ colaboradores: colabs.data ?? [], entregas: entregas.data ?? [], assinaturas: assinaturas.data ?? [], itens: itens.data ?? [], hoje })
+      .map((g) => ({ ...g, nome: g.filial === "sem_filial" ? "Sem filial no cadastro" : nomeF.get(g.filial) ?? "Outra filial" }))
+      .sort((a, b) => (a.kpis.conformidadePct ?? -1) - (b.kpis.conformidadePct ?? -1));
+  }, [colabs.data, entregas.data, assinaturas.data, itens.data, filiais, hoje]);
   const erro = colabs.error ?? entregas.error ?? assinaturas.error ?? itens.error ?? movs.error;
   if (erro) return <QueryErrorCard error={erro} onRetry={() => { colabs.refetch(); entregas.refetch(); assinaturas.refetch(); itens.refetch(); movs.refetch(); }} />;
 
@@ -102,6 +112,27 @@ function Painel() {
           <KpiNum label="Dias médios até assinar" v={perf.diasMedioAssinatura === null ? "—" : String(perf.diasMedioAssinatura).replace(".", ",")} />
           <KpiNum label="Entregas 12 meses · fichas digitalizadas" v={`${perf.entregas12m} · ${perf.fichasDigitalizadas}`} />
         </div>
+        {porFilial.length > 1 && (
+          <div className="mt-4 overflow-x-auto">
+            <p className="mb-1 text-sm font-medium">Por filial (pior conformidade primeiro)</p>
+            <Table>
+              <TableHeader><TableRow>
+                <TableHead>Filial</TableHead><TableHead className="text-right">Ativos</TableHead><TableHead className="text-right">Conformidade</TableHead>
+                <TableHead className="text-right">Cadastro</TableHead><TableHead className="text-right">Com EPI</TableHead><TableHead className="text-right">Assinadas</TableHead>
+                <TableHead className="text-right">Trocas em dia</TableHead><TableHead className="text-right">CA válido</TableHead><TableHead className="text-right">Dias p/ assinar</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>{porFilial.map((g) => (
+                <TableRow key={g.filial}>
+                  <TableCell className="font-medium">{g.nome}</TableCell>
+                  <TableCell className="text-right">{g.kpis.ativos}</TableCell>
+                  <PctCell v={g.kpis.conformidadePct} forte /><PctCell v={g.kpis.cadastroCompletoPct} /><PctCell v={g.kpis.coberturaEpiPct} />
+                  <PctCell v={g.kpis.assinadasPct} /><PctCell v={g.kpis.trocasEmDiaPct} /><PctCell v={g.kpis.caValidoPct} />
+                  <TableCell className="text-right">{g.kpis.diasMedioAssinatura === null ? "—" : String(g.kpis.diasMedioAssinatura).replace(".", ",")}</TableCell>
+                </TableRow>
+              ))}</TableBody>
+            </Table>
+          </div>
+        )}
       </Card>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Kpi icon={Users} label="Colaboradores ativos" valor={r.ativos.length} />
