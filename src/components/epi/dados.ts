@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { AssinaturaEpi, EntregaEpi, ItemEpi, MovimentoEstoque, Tamanhos } from "@/lib/epi";
 
 export type ColabEpi = { id: string; nome: string; cpf: string | null; funcao: string | null; matricula: string | null; admissao: string | null; empresa: string | null; contract_id: string | null; tomador: string | null; filial_id: string | null; ativo: boolean; telefone: string | null };
-export type EntregaRow = EntregaEpi & { devolucao_motivo: string | null; observacoes: string | null };
+export type EntregaRow = EntregaEpi & { devolucao_motivo: string | null; observacoes: string | null; responsavel_entrega: string | null; anulada_motivo: string | null; ficha_importada_id: string | null };
 export type AssinaturaRow = AssinaturaEpi & { nome: string; contato: string | null; token: string; assinado_nome: string | null; conteudo_hash: string | null };
 export type MovimentoRow = MovimentoEstoque & { id: string; tipo: "entrada" | "ajuste" | "entrega" | "estorno"; documento: string | null; motivo: string | null; created_at: string; entrega_id: string | null };
 

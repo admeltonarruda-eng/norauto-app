@@ -41,7 +41,7 @@ export type ItemEpi = {
 export type EntregaEpi = {
   id: string; colaborador_id: string; item_id: string; filial_id: string | null; categoria: Categoria; item_nome: string;
   ca_numero: string | null; quantidade: number; tamanho: string; entregue_em: string; motivo: Motivo;
-  troca_prevista: string | null; devolvido_em: string | null; created_at: string; origem?: OrigemEntrega;
+  troca_prevista: string | null; devolvido_em: string | null; created_at: string; origem?: OrigemEntrega; anulada_em?: string | null;
 };
 export type AssinaturaEpi = {
   id: string; colaborador_id: string; entregas: string[]; expira_em: string; criado_em: string;
@@ -92,9 +92,10 @@ export function situacaoCa(item: Pick<ItemEpi, "categoria" | "ca_numero" | "ca_v
 }
 
 /** Itens em uso: a entrega mais recente de cada colaborador × item que não foi devolvida (as anteriores foram substituídas). */
-export function emUso<T extends Pick<EntregaEpi, "colaborador_id" | "item_id" | "entregue_em" | "created_at" | "devolvido_em">>(entregas: T[]): T[] {
+export function emUso<T extends Pick<EntregaEpi, "colaborador_id" | "item_id" | "entregue_em" | "created_at" | "devolvido_em"> & { anulada_em?: string | null }>(entregas: T[]): T[] {
   const ultima = new Map<string, T>();
   for (const e of entregas) {
+    if (e.anulada_em) continue; // entrega anulada (correção) não conta
     const k = `${e.colaborador_id}|${e.item_id}`;
     const atual = ultima.get(k);
     if (!atual || e.entregue_em > atual.entregue_em || (e.entregue_em === atual.entregue_em && e.created_at > atual.created_at)) ultima.set(k, e);
@@ -186,6 +187,7 @@ export function sugestaoReposicao(p: {
   hoje: string;
   horizonteDias?: number;
 }): LinhaReposicao[] {
+  p = { ...p, entregas: p.entregas.filter((e) => !e.anulada_em) };
   const horizonte = p.horizonteDias ?? HORIZONTE_REPOSICAO_DIAS;
   const limite = somarDias(p.hoje, horizonte);
   const meses = horizonte / 30;

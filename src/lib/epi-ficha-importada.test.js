@@ -105,3 +105,14 @@ describe("assinatura da ficha em papel", () => {
     expect(estaAssinada(situacaoAssinaturaEntrega({ id: "e9", origem: "sistema" }, []))).toBe(false);
   });
 });
+
+describe("correção por anulação", () => {
+  it("entrega anulada sai do em uso e não bloqueia relançar a correta", async () => {
+    const { emUso } = await import("./epi");
+    const base = { colaborador_id: "c1", item_id: "bota", created_at: "2025-01-01", devolvido_em: null };
+    const l = emUso([{ ...base, id: "a", entregue_em: "2025-03-10" }, { ...base, id: "b", entregue_em: "2025-09-10", anulada_em: "2026-11-18" }]);
+    expect(l.map((e) => e.id)).toEqual(["a"]);
+    const linhas = linhasIniciais(ficha([linha({})]), itens, [{ item_id: "bota", entregue_em: "2025-03-10", quantidade: 1, anulada_em: "2026-11-18" }], hoje);
+    expect(linhas[0].incluir).toBe(true);
+  });
+});

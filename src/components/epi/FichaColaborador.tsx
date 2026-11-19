@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowLeft, Copy, ExternalLink, FileDown, FileUp, Loader2, MessageCircle, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -152,6 +152,14 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
   const pendentes = minhas.filter((e) => !estaAssinada(situacaoAssinaturaEntrega(e, assinaturas)));
   const [importar, setImportar] = useState(false);
 
+  const anular = async (e: EntregaRow) => {
+    const motivo = window.prompt(`Anular a entrega de ${e.item_nome} em ${fmtData(e.entregue_em)} (veio da ficha em papel)? Ela continua no histórico, marcada como anulada. Informe o motivo:`);
+    if (!motivo?.trim()) return;
+    const { error } = await supabase.from("epi_entregas").update({ anulada_em: new Date().toISOString(), anulada_motivo: motivo.trim() }).eq("id", e.id);
+    if (error) return toast.error(error.message);
+    toast.success("Entrega anulada e registrada na auditoria. Lance a entrega correta, se for o caso.");
+    invalidar();
+  };
   const apagar = async (e: EntregaRow) => {
     if (!window.confirm(`Apagar a entrega de ${e.item_nome} em ${fmtData(e.entregue_em)}? ${e.origem === "ficha_papel" ? "Ela veio da ficha antiga e não mexe no estoque." : "A quantidade volta para o estoque."}`)) return;
     const { error } = await supabase.from("epi_entregas").delete().eq("id", e.id);
@@ -181,7 +189,7 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => setNova(true)} disabled={!colab.ativo}><Plus className="mr-1 h-4 w-4" />Registrar entrega</Button>
             <Button size="sm" variant="outline" onClick={imprimir} disabled={gerandoPdf}>
-              {gerandoPdf ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Ficha em PDF
+              {gerandoPdf ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Dossiê em PDF
             </Button>
             <Button size="sm" variant="outline" onClick={() => setImportar(true)}><FileUp className="mr-1 h-4 w-4" />Anexar ficha antiga</Button>
           </div>
@@ -212,9 +220,9 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
                 const item = itemPorId.get(e.item_id);
                 const ca = item ? situacaoCa(item, hoje) : null;
                 return (
-                  <TableRow key={e.id} className={emUsoIds.has(e.id) ? "" : "text-muted-foreground"}>
+                  <TableRow key={e.id} className={e.anulada_em ? "text-muted-foreground line-through decoration-destructive/60" : emUsoIds.has(e.id) ? "" : "text-muted-foreground"}>
                     <TableCell className="whitespace-nowrap">{fmtData(e.entregue_em)}</TableCell>
-                    <TableCell>{e.item_nome}{!emUsoIds.has(e.id) && <span className="block text-xs">{e.devolvido_em ? `Devolvido ${fmtData(e.devolvido_em)}${e.devolucao_motivo ? ` — ${e.devolucao_motivo}` : ""}` : "Substituído"}</span>}</TableCell>
+                    <TableCell>{e.item_nome}{e.responsavel_entrega && <span className="block text-xs text-muted-foreground no-underline">Entregue por {e.responsavel_entrega}</span>}{e.anulada_em ? <span className="block text-xs text-destructive">Anulada em {fmtData(e.anulada_em)} — {e.anulada_motivo}</span> : !emUsoIds.has(e.id) && <span className="block text-xs">{e.devolvido_em ? `Devolvido ${fmtData(e.devolvido_em)}${e.devolucao_motivo ? ` — ${e.devolucao_motivo}` : ""}` : "Substituído"}</span>}</TableCell>
                     {categoria === "epi" && (
                       <TableCell className="whitespace-nowrap">
                         {e.ca_numero ?? <span className="text-destructive">sem CA</span>}
@@ -232,8 +240,9 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
                       <Badge variant={sa === "assinada" ? "default" : "outline"} className={sa === "assinada" ? "bg-success text-success-foreground" : sa === "papel" ? "border-success/40 text-success" : sa === "pendente" ? "border-destructive/40 text-destructive" : ""}>{SITUACAO_ASSINATURA_LABEL[sa]}</Badge>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right">
-                      {!e.devolvido_em && <Button size="icon" variant="ghost" className="h-7 w-7" title="Registrar devolução" onClick={() => setDevolver(e)}><Undo2 className="h-4 w-4" /></Button>}
-                      {sa !== "assinada" && <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Apagar entrega" onClick={() => apagar(e)}><Trash2 className="h-4 w-4" /></Button>}
+                      {!e.devolvido_em && !e.anulada_em && <Button size="icon" variant="ghost" className="h-7 w-7" title="Registrar devolução" onClick={() => setDevolver(e)}><Undo2 className="h-4 w-4" /></Button>}
+                      {e.origem === "ficha_papel" && !e.anulada_em && <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Anular (correção)" onClick={() => anular(e)}><XCircle className="h-4 w-4" /></Button>}
+                      {sa !== "assinada" && sa !== "papel" && <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Apagar entrega" onClick={() => apagar(e)}><Trash2 className="h-4 w-4" /></Button>}
                     </TableCell>
                   </TableRow>
                 );
@@ -266,14 +275,15 @@ function FichasAnteriores({ colabId }: { colabId: string }) {
     if (error) return toast.error(error.message);
     window.open(data.signedUrl, "_blank");
   };
-  const desfazer = async (f: { id: string; arquivo_nome: string; arquivo_path: string; itens_importados: number }) => {
-    if (!window.confirm(`Desfazer a importação de ${f.arquivo_nome}? As ${f.itens_importados} entrega(s) que vieram dela serão apagadas.`)) return;
-    const { error } = await supabase.from("epi_fichas_importadas").delete().eq("id", f.id);
-    if (error) return toast.error(error.message);
-    await supabase.storage.from("sgg-documentos").remove([f.arquivo_path]);
-    toast.success("Importação desfeita.");
-    q.refetch(); invalidar();
-  };
+  const audit = useQuery({
+    queryKey: ["epi-fichas-importadas", colabId, "auditoria"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("epi_auditoria").select("id,acao,detalhe,usuario,criado_em").eq("colaborador_id", colabId).order("criado_em", { ascending: false }).limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const ACAO: Record<string, string> = { ficha_anexada: "Ficha anexada", entrega_importada: "Entrega importada", entrega_anulada: "Entrega anulada", devolucao: "Devolução" };
   return (
     <Card className="p-3 text-sm">
       <p className="mb-1 font-semibold">Fichas antigas anexadas ({q.data.length})</p>
@@ -283,11 +293,19 @@ function FichasAnteriores({ colabId }: { colabId: string }) {
             <span>{f.arquivo_nome} <span className="text-xs text-muted-foreground">· {f.data_ficha ? `ficha de ${fmtData(f.data_ficha)} · ` : ""}{f.itens_importados} entrega(s) · anexada em {fmtData(f.created_at)}</span></span>
             <span className="flex gap-1">
               <Button size="sm" variant="ghost" onClick={() => abrir(f.arquivo_path)}><ExternalLink className="mr-1 h-4 w-4" />Original</Button>
-              <Button size="sm" variant="ghost" className="text-destructive" onClick={() => desfazer(f)}><Undo2 className="mr-1 h-4 w-4" />Desfazer</Button>
             </span>
           </li>
         ))}
       </ul>
+      <p className="mt-1 text-xs text-muted-foreground">Os originais têm assinatura física: ficam só para consulta, sem editar nem excluir. Para corrigir uma linha, anule-a com motivo e lance a correta.</p>
+      {!!audit.data?.length && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs font-medium">Trilha de auditoria ({audit.data.length})</summary>
+          <ul className="mt-1 max-h-48 space-y-0.5 overflow-y-auto text-xs">
+            {audit.data.map((a) => <li key={a.id}><span className="text-muted-foreground">{new Date(a.criado_em).toLocaleString("pt-BR")}</span> · {ACAO[a.acao] ?? a.acao} · {a.detalhe}{a.usuario ? ` · usuário ${a.usuario.slice(0, 8)}` : ""}</li>)}
+          </ul>
+        </details>
+      )}
     </Card>
   );
 }
@@ -401,6 +419,8 @@ function NovaEntrega({ colab, categoria, tam, entregas, onClose }: { colab: Cola
   const [motivo, setMotivo] = useState<Motivo>("primeira");
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [salvando, setSalvando] = useState(false);
+  const [responsavel, setResponsavel] = useState("");
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => { const u = data.user; setResponsavel((r) => r || String(u?.user_metadata?.full_name ?? u?.user_metadata?.nome ?? u?.email ?? "")); }); }, []);
   const itens = (itensQ.data ?? []).filter((i) => i.ativo && i.categoria === categoria);
   const porId = new Map(itens.map((i) => [i.id, i]));
   const saldo = useMemo(() => saldoEstoque(movs.data ?? []), [movs.data]);
@@ -433,7 +453,7 @@ function NovaEntrega({ colab, categoria, tam, entregas, onClose }: { colab: Cola
     if (semTam) return toast.error(`Informe o tamanho de ${porId.get(semTam.item_id)?.nome}.`);
     setSalvando(true);
     const { error } = await supabase.from("epi_entregas").insert(linhas.map((l) => ({
-      colaborador_id: colab.id, item_id: l.item_id, quantidade: l.quantidade, tamanho: l.tamanho.trim(), entregue_em: data, motivo,
+      colaborador_id: colab.id, item_id: l.item_id, quantidade: l.quantidade, tamanho: l.tamanho.trim(), entregue_em: data, motivo, responsavel_entrega: responsavel.trim() || null,
     })));
     setSalvando(false);
     if (error) return toast.error(error.message);
@@ -451,6 +471,7 @@ function NovaEntrega({ colab, categoria, tam, entregas, onClose }: { colab: Cola
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div><Label>Data da entrega</Label><Input type="date" value={data} max={hoje} onChange={(e) => setData(e.target.value)} /></div>
+          <div className="sm:col-span-2"><Label>Responsável pela entrega</Label><Input value={responsavel} onChange={(e) => setResponsavel(e.target.value)} /></div>
           <div>
             <Label>Motivo</Label>
             <Select value={motivo} onValueChange={(v) => setMotivo(v as Motivo)}>

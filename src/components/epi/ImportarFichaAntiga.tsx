@@ -52,8 +52,8 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
     setLendo(true);
     try {
       const sha = await sha256Hex(await file.arrayBuffer());
-      const { data: ja } = await supabase.from("epi_fichas_importadas").select("id,created_at,colaborador_id").eq("arquivo_sha256", sha).limit(1);
-      if (ja?.length) {
+      const { data: ja } = await supabase.from("epi_fichas_importadas").select("id,created_at,colaborador_id,itens_importados").eq("arquivo_sha256", sha).limit(1);
+      if (ja?.length && ja[0].itens_importados > 0) {
         const nome = (colabs.data ?? []).find((c) => c.id === ja[0].colaborador_id)?.nome ?? "outro colaborador";
         throw new Error(`Esta ficha já foi anexada para ${nome} em ${new Date(ja[0].created_at).toLocaleDateString("pt-BR")}.`);
       }
@@ -82,7 +82,9 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
     try {
       const up = await supabase.storage.from("sgg-documentos").upload(path, arquivo.file, { contentType: arquivo.file.type || undefined });
       if (up.error && !/exist/i.test(up.error.message)) throw up.error;
-      const { data: ficha, error: e1 } = await supabase.from("epi_fichas_importadas").insert({
+      // Ficha já registrada numa tentativa que falhou antes das entregas: reaproveita (a ficha nunca é apagada).
+      const { data: anterior } = await supabase.from("epi_fichas_importadas").select("id").eq("colaborador_id", colab.id).eq("arquivo_sha256", arquivo.sha).eq("itens_importados", 0).maybeSingle();
+      const { data: ficha, error: e1 } = anterior ? { data: anterior, error: null } : await supabase.from("epi_fichas_importadas").insert({
         colaborador_id: colab.id, arquivo_path: path, arquivo_nome: arquivo.file.name, arquivo_sha256: arquivo.sha,
         data_ficha: lida.data_ficha && /^\d{4}-\d{2}-\d{2}$/.test(lida.data_ficha) ? lida.data_ficha : null,
         nome_documento: lida.nome, cpf_documento: lida.cpf, empresa_documento: lida.empresa, leitura: lida as never,
@@ -107,7 +109,7 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
         colaborador_id: colab.id, item_id: l.item_id ?? novos.get(`${l.novo!.categoria}|${normNome(l.novo!.nome)}`)!,
         quantidade: l.quantidade, tamanho: l.tamanho, entregue_em: l.data, motivo: l.motivo, ca_numero: l.ca || null,
         devolvido_em: l.devolucao || null, devolucao_motivo: l.devolucao ? "Registrado na ficha antiga" : null,
-        observacoes: l.lida.observacao, origem: "ficha_papel", ficha_importada_id: fichaId!,
+        observacoes: l.lida.observacao, responsavel_entrega: l.responsavel || null, origem: "ficha_papel", ficha_importada_id: fichaId!,
       })));
       if (e2) throw e2;
       await supabase.from("epi_fichas_importadas").update({ itens_importados: gravar.length }).eq("id", fichaId);
@@ -115,7 +117,6 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
       setFeito(gravar.length);
       invalidar();
     } catch (e) {
-      if (fichaId) await supabase.from("epi_fichas_importadas").delete().eq("id", fichaId);
       toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally { setSalvando(false); }
   };
@@ -135,14 +136,14 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
       <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="pr-6">Anexar ficha antiga de EPI{colabFixo ? ` — ${colabFixo.nome}` : ""}</DialogTitle>
-          <DialogDescription>Envie a ficha preenchida (PDF ou foto). O sistema lê, você confere e o histórico fica salvo com o original anexado. Não mexe no estoque.</DialogDescription>
+          <DialogDescription>Envie a ficha preenchida (PDF ou foto). O sistema lê, você confere e o histórico fica salvo com o original anexado — o original nunca é apagado nem alterado. Não mexe no estoque.</DialogDescription>
         </DialogHeader>
 
         {feito !== null ? (
           <div className="space-y-3 py-4 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-success" />
             <p className="font-medium">{feito} entrega(s) salvas no histórico de {colab?.nome}.</p>
-            <Button onClick={gerar} disabled={gerando}>{gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Gerar ficha nova (PDF)</Button>
+            <Button onClick={gerar} disabled={gerando}>{gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileDown className="mr-1 h-4 w-4" />}Exportar dossiê (PDF)</Button>
           </div>
         ) : !lida ? (
           <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border-2 border-dashed p-8 text-sm text-muted-foreground hover:bg-muted/40">
@@ -180,7 +181,7 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
                       {c.duplicada === "repetida" && <Badge variant="outline" className="border-warning text-warning-foreground">repetida na ficha</Badge>}
                       {l.lida.assinada === false && <Badge variant="outline" className="border-destructive/40 text-destructive">sem rubrica no papel</Badge>}
                     </div>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-7">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-8">
                       <div className="col-span-2"><Label className="text-xs">Item</Label>
                         <Select value={l.item_id ?? NOVO} onValueChange={(v) => mudar(l.k, v === NOVO ? { item_id: null, novo: l.novo ?? { nome: l.lida.item, categoria: "epi", tamanho_tipo: "unico", ca_numero: "" } } : { item_id: v })}>
                           <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
@@ -201,6 +202,7 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
                           <SelectContent>{Object.entries(MOTIVO_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
                         </Select>
                       </div>
+                      <div><Label className="text-xs">Responsável</Label><Input className="h-8" value={l.responsavel} onChange={(e) => mudar(l.k, { responsavel: e.target.value })} /></div>
                       <div><Label className="text-xs">Devolução</Label><Input type="date" className="h-8" max={hoje} value={l.devolucao} onChange={(e) => mudar(l.k, { devolucao: e.target.value })} /></div>
                     </div>
                     {!l.item_id && l.novo && (

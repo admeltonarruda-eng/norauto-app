@@ -13,7 +13,7 @@ export type FichaPdf = {
   categoria: Categoria | "todos";
   colaborador: { nome: string; cpf: string | null; matricula: string | null; funcao: string | null; admissao: string | null; empresa: string | null; contract_id: string | null; tomador: string | null };
   filial: string | null;
-  entregas: { id: string; categoria: Categoria; entregue_em: string; item_nome: string; ca_numero: string | null; quantidade: number; tamanho: string; motivo: string; troca_prevista: string | null; devolvido_em: string | null; devolucao_motivo: string | null; origem?: string | null; ficha_importada_id?: string | null }[];
+  entregas: { id: string; categoria: Categoria; entregue_em: string; item_nome: string; ca_numero: string | null; quantidade: number; tamanho: string; motivo: string; troca_prevista: string | null; devolvido_em: string | null; devolucao_motivo: string | null; origem?: string | null; ficha_importada_id?: string | null; responsavel_entrega?: string | null; anulada_em?: string | null; anulada_motivo?: string | null }[];
   assinaturas: { id: string; entregas: string[]; assinado_nome: string | null; assinado_em: string | null; conteudo_hash: string | null; assinatura_png: string | null }[];
   /** Fichas antigas (papel) já transcritas: listadas na ficha nova e, quando houver o arquivo, anexadas no fim como original. */
   fichasAnteriores?: { id: string; arquivo_nome: string; data_ficha: string | null; itens_importados: number; created_at: string }[];
@@ -76,17 +76,17 @@ export async function gerarFichaPdf(f: FichaPdf): Promise<Blob> {
     startY: y, margin: { left: M, right: M, top: TOP }, theme: "grid",
     headStyles: { fillColor: NAVY, textColor: 255, fontSize: 7.5, halign: "center" },
     styles: { fontSize: 7.5, cellPadding: 2.5, valign: "middle" },
-    columnStyles: { 0: { cellWidth: 46, halign: "center" }, 2: { cellWidth: 44, halign: "center" }, 3: { cellWidth: 26, halign: "center" }, 4: { cellWidth: 30, halign: "center" }, 6: { cellWidth: 48, halign: "center" }, 7: { cellWidth: 52, halign: "center" }, 8: { cellWidth: 62, halign: "center" } },
-    head: [["Entrega", "Item", "CA", "Qtd", "Tam.", "Motivo", "Troca prevista", "Devolução", "Assinatura"]],
+    columnStyles: { 0: { cellWidth: 44, halign: "center" }, 2: { cellWidth: 36, halign: "center" }, 3: { cellWidth: 22, halign: "center" }, 4: { cellWidth: 26, halign: "center" }, 5: { cellWidth: 48 }, 6: { cellWidth: 60 }, 7: { cellWidth: 46, halign: "center" }, 8: { cellWidth: 50, halign: "center" }, 9: { cellWidth: 58, halign: "center" } },
+    head: [["Entrega", "Item", "CA", "Qtd", "Tam.", "Motivo", "Responsável", "Troca prevista", "Devolução", "Assinatura"]],
     body: entregas.length ? entregas.map((e) => {
       const n = idx.get(e.id);
       return [fd(e.entregue_em), e.item_nome, e.categoria === "epi" ? (e.ca_numero ?? "sem CA") : "—", String(e.quantidade), e.tamanho || "—",
-        MOTIVO_LABEL[e.motivo as Motivo] ?? e.motivo, fd(e.troca_prevista),
-        e.devolvido_em ? `${fd(e.devolvido_em)}${e.devolucao_motivo ? `\n${e.devolucao_motivo}` : ""}` : "—",
+        MOTIVO_LABEL[e.motivo as Motivo] ?? e.motivo, e.responsavel_entrega ?? "—", e.anulada_em ? "—" : fd(e.troca_prevista),
+        e.anulada_em ? `ANULADA ${fd(e.anulada_em)}${e.anulada_motivo ? `\n${e.anulada_motivo}` : ""}` : e.devolvido_em ? `${fd(e.devolvido_em)}${e.devolucao_motivo ? `\n${e.devolucao_motivo}` : ""}` : "—",
         papel(e) ? `Ficha em papel${e.ficha_importada_id && nPapel.get(e.ficha_importada_id) ? ` nº ${nPapel.get(e.ficha_importada_id)}` : ""}`
           : n ? `Digital nº ${n}\n${fd(assinadas[n - 1].assinado_em)}` : "PENDENTE"];
-    }) : [[{ content: "Nenhuma entrega registrada.", colSpan: 9, styles: { halign: "center", textColor: 120 } }]],
-    didParseCell: (d) => { if (d.section === "body" && d.column.index === 8 && d.cell.raw === "PENDENTE") { d.cell.styles.textColor = [200, 30, 30]; d.cell.styles.fontStyle = "bold"; } },
+    }) : [[{ content: "Nenhuma entrega registrada.", colSpan: 10, styles: { halign: "center", textColor: 120 } }]],
+    didParseCell: (d) => { if (d.section === "body" && d.column.index === 9 && d.cell.raw === "PENDENTE") { d.cell.styles.textColor = [200, 30, 30]; d.cell.styles.fontStyle = "bold"; } },
     didDrawPage: () => cabecalho(),
   });
   y = lastY() + 14;
@@ -138,7 +138,7 @@ export async function gerarFichaPdf(f: FichaPdf): Promise<Blob> {
       : "As fichas originais ficam guardadas no sistema como evidência das assinaturas no papel.", W - 2 * M);
     doc.text(nota, M, y + 6); y += nota.length * 9 + 10;
   }
-  const pend = entregas.filter((e) => !idx.has(e.id) && !papel(e)).length;
+  const pend = entregas.filter((e) => !idx.has(e.id) && !papel(e) && !e.anulada_em).length;
   if (pend) {
     if (y + 20 > H - 50) { doc.addPage(); cabecalho(); y = TOP; }
     doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(200, 30, 30);

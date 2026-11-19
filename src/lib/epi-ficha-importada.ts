@@ -6,7 +6,7 @@ import type { Categoria, EntregaEpi, ItemEpi, Motivo, TamanhoTipo } from "./epi"
 
 export type LinhaLida = {
   data: string | null; item: string; ca: string | null; quantidade: number | null; tamanho: string | null;
-  categoria: Categoria | null; motivo: string | null; devolucao: string | null; assinada: boolean | null; observacao: string | null;
+  categoria: Categoria | null; motivo: string | null; devolucao: string | null; assinada: boolean | null; observacao: string | null; responsavel?: string | null;
 };
 export type FichaLida = {
   nome: string | null; cpf: string | null; matricula: string | null; funcao: string | null; admissao: string | null;
@@ -113,10 +113,10 @@ export type NovoItem = { nome: string; categoria: Categoria; tamanho_tipo: Taman
 export type LinhaRevisao = {
   k: number; lida: LinhaLida;
   data: string; item_id: string | null; novo: NovoItem | null; por: ItemAchado["por"] | null;
-  ca: string; quantidade: number; tamanho: string; motivo: Motivo; devolucao: string; incluir: boolean;
+  ca: string; quantidade: number; tamanho: string; motivo: Motivo; devolucao: string; incluir: boolean; responsavel: string;
 };
 
-type Existente = Pick<EntregaEpi, "item_id" | "entregue_em" | "quantidade">;
+type Existente = Pick<EntregaEpi, "item_id" | "entregue_em" | "quantidade"> & { anulada_em?: string | null };
 /** Mesma entrega = mesmo item, mesma data e mesma quantidade (para o mesmo colaborador). */
 export const chaveEntregaImportada = (item: string, data: string, qtd: number) => `${item}|${data}|${Math.round(qtd)}`;
 
@@ -131,7 +131,7 @@ export function linhasIniciais(f: FichaLida, itens: Pick<ItemEpi, "id" | "nome" 
       k, lida: l, data, item_id: achado?.id ?? null, por: achado?.por ?? null,
       novo: achado ? null : { nome: l.item.trim().replace(/\s+/g, " ").slice(0, 120), categoria, tamanho_tipo: tamanhoTipoSugerido(l.item), ca_numero: digitos(l.ca) ? String(l.ca).trim() : "" },
       ca: String(l.ca ?? "").trim(), quantidade: Math.max(1, Math.min(50, Math.round(Number(l.quantidade) || 1))),
-      tamanho: String(l.tamanho ?? "").trim().toUpperCase(), motivo: motivoDoTexto(l.motivo) ?? "primeira", devolucao: devol, incluir: true,
+      tamanho: String(l.tamanho ?? "").trim().toUpperCase(), motivo: motivoDoTexto(l.motivo) ?? "primeira", devolucao: devol, incluir: true, responsavel: String(l.responsavel ?? "").trim(),
     };
   });
   // Motivo sem texto: a primeira vez que o item aparece (no sistema ou na ficha) é "primeira entrega"; as seguintes, troca.
@@ -148,7 +148,7 @@ export function linhasIniciais(f: FichaLida, itens: Pick<ItemEpi, "id" | "nome" 
 export type Conferencia = { k: number; bloqueios: string[]; duplicada: null | "ja_lancada" | "repetida" };
 /** Bloqueios que impedem gravar a linha e duplicidade contra o que já está no sistema e dentro da própria ficha. */
 export function conferirLinhas(linhas: LinhaRevisao[], existentes: Existente[], hoje: string): Conferencia[] {
-  const noSistema = new Set(existentes.map((e) => chaveEntregaImportada(e.item_id, e.entregue_em, Number(e.quantidade))));
+  const noSistema = new Set(existentes.filter((e) => !e.anulada_em).map((e) => chaveEntregaImportada(e.item_id, e.entregue_em, Number(e.quantidade))));
   const vistos = new Set<string>();
   return linhas.map((l) => {
     const b: string[] = [];

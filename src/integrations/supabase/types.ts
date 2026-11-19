@@ -2094,8 +2094,59 @@ export type Database = {
           },
         ]
       }
+      epi_auditoria: {
+        Row: {
+          acao: string
+          colaborador_id: string
+          criado_em: string
+          detalhe: string | null
+          entrega_id: string | null
+          ficha_importada_id: string | null
+          id: string
+          usuario: string | null
+        }
+        Insert: {
+          acao: string
+          colaborador_id: string
+          criado_em?: string
+          detalhe?: string | null
+          entrega_id?: string | null
+          ficha_importada_id?: string | null
+          id?: string
+          usuario?: string | null
+        }
+        Update: {
+          acao?: string
+          colaborador_id?: string
+          criado_em?: string
+          detalhe?: string | null
+          entrega_id?: string | null
+          ficha_importada_id?: string | null
+          id?: string
+          usuario?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_auditoria_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "epi_auditoria_ficha_importada_id_fkey"
+            columns: ["ficha_importada_id"]
+            isOneToOne: false
+            referencedRelation: "epi_fichas_importadas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       epi_entregas: {
         Row: {
+          anulada_em: string | null
+          anulada_motivo: string | null
+          anulada_por: string | null
           ca_numero: string | null
           categoria: string
           colaborador_id: string
@@ -2113,10 +2164,14 @@ export type Database = {
           observacoes: string | null
           origem: string
           quantidade: number
+          responsavel_entrega: string | null
           tamanho: string
           troca_prevista: string | null
         }
         Insert: {
+          anulada_em?: string | null
+          anulada_motivo?: string | null
+          anulada_por?: string | null
           ca_numero?: string | null
           categoria?: string
           colaborador_id: string
@@ -2134,10 +2189,14 @@ export type Database = {
           observacoes?: string | null
           origem?: string
           quantidade?: number
+          responsavel_entrega?: string | null
           tamanho?: string
           troca_prevista?: string | null
         }
         Update: {
+          anulada_em?: string | null
+          anulada_motivo?: string | null
+          anulada_por?: string | null
           ca_numero?: string | null
           categoria?: string
           colaborador_id?: string
@@ -2155,6 +2214,7 @@ export type Database = {
           observacoes?: string | null
           origem?: string
           quantidade?: number
+          responsavel_entrega?: string | null
           tamanho?: string
           troca_prevista?: string | null
         }
