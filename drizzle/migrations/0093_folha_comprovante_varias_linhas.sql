@@ -1,0 +1,2 @@
+ALTER TABLE public.folha_comprovantes ADD COLUMN funcionarios_extra uuid[] NOT NULL DEFAULT '{}';
+COMMENT ON COLUMN public.folha_comprovantes.funcionarios_extra IS 'Outras linhas da folha (mesma pessoa) pagas por este comprovante; a soma dos líquidos precisa bater com o valor.';

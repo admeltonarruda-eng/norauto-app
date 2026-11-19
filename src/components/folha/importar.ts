@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { readPdfPagesCells } from "@/lib/bm-file-reader";
-import { classePadrao, conciliar, conferirFolha, lerComprovantesItau, lerFolhaNasajon, normNomeFolha, type Empresa, type FolhaLida, type Pendencia } from "@/lib/folha-tomador";
+import { classePadrao, conciliar, funcsDoComprovante, conferirFolha, lerComprovantesItau, lerFolhaNasajon, normNomeFolha, type Empresa, type FolhaLida, type Pendencia } from "@/lib/folha-tomador";
 
 export async function sha256(file: Blob) {
   const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -119,11 +119,18 @@ export async function gravarComprovantes(file: File, empresa: Empresa, mes: stri
 export async function conciliarCompetencia(competenciaId: string) {
   const [{ data: fs }, { data: cs }] = await Promise.all([
     supabase.from("folha_funcionarios").select("id,nome,liquido").eq("competencia_id", competenciaId),
-    supabase.from("folha_comprovantes").select("id,favorecido,valor,funcionario_id").eq("competencia_id", competenciaId),
+    supabase.from("folha_comprovantes").select("id,favorecido,valor,funcionario_id,funcionarios_extra").eq("competencia_id", competenciaId),
   ]);
-  const pagos = new Set((cs ?? []).filter((c) => c.funcionario_id).map((c) => c.funcionario_id));
+  const pagos = new Set((cs ?? []).flatMap((c) => funcsDoComprovante(c)));
   const pares = conciliar((fs ?? []).filter((f) => !pagos.has(f.id)).map((f) => ({ ...f, liquido: Number(f.liquido) })), (cs ?? []).filter((c) => !c.funcionario_id).map((c) => ({ ...c, valor: Number(c.valor) })));
-  for (const p of pares) await supabase.from("folha_comprovantes").update({ funcionario_id: p.funcId, status: p.status }).eq("id", p.compId);
+  // um comprovante pode pagar várias linhas da mesma pessoa (soma dos líquidos = valor pago)
+  const porComp = new Map<string, typeof pares>();
+  for (const p of pares) porComp.set(p.compId, [...(porComp.get(p.compId) ?? []), p]);
+  for (const [compId, ps] of porComp) {
+    const { error } = await supabase.from("folha_comprovantes")
+      .update({ funcionario_id: ps[0].funcId, funcionarios_extra: ps.slice(1).map((x) => x.funcId), status: ps[0].status }).eq("id", compId);
+    if (error) throw new Error(error.message);
+  }
   return pares.length;
 }
 

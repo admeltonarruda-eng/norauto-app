@@ -8,7 +8,7 @@ export const LIMITE_LIQUIDO_X_SALARIO = 2.5;
 export const LIMITE_VARIACAO_PCT = 30;
 
 type Func = { id: string; nome: string; matricula: string; tomador_id: string | null; colaborador_id: string | null; salario_contratual: number | null; rendimentos: number; descontos: number; liquido: number; base_fgts: number; fgts: number; situacao: string | null; competencia_id: string };
-type Comp = { id: string; favorecido: string; valor: number; funcionario_id: string | null; pago_em: string | null; status: string };
+type Comp = { id: string; favorecido: string; valor: number; funcionario_id: string | null; funcionarios_extra?: string[] | null; pago_em: string | null; status: string };
 type Tom = { id: string; nome: string; empresa: string };
 
 export function auditoriasFolha(p: { funcionarios: Func[]; comprovantes: Comp[]; tomadores: Tom[]; anteriores?: { matricula: string; nome: string; liquido: number }[] }): Pendencia[] {
@@ -23,7 +23,7 @@ export function auditoriasFolha(p: { funcionarios: Func[]; comprovantes: Comp[];
     if (f.salario_contratual && f.salario_contratual > 0 && f.liquido > f.salario_contratual * LIMITE_LIQUIDO_X_SALARIO)
       out.push({ chave: `liq_alto:${f.id}`, tipo: `Líquido acima de ${String(LIMITE_LIQUIDO_X_SALARIO).replace(".", ",")}× o salário`, gravidade: "aviso", descricao: `${f.nome} (rescisão, férias ou erro de lançamento?)`, esperado: f.salario_contratual, apurado: f.liquido });
     if (!f.colaborador_id) out.push({ chave: `sem_cadastro:${f.id}`, tipo: "Colaborador da folha sem cadastro no SGG", gravidade: "aviso", descricao: `${f.matricula} · ${f.nome}` });
-    if (/afastado definitivamente|rescis|deslig/i.test(f.situacao ?? "") && p.comprovantes.some((c) => c.funcionario_id === f.id && c.status !== "divergente"))
+    if (/afastado definitivamente|rescis|deslig/i.test(f.situacao ?? "") && p.comprovantes.some((c) => (c.funcionario_id === f.id || (c.funcionarios_extra ?? []).includes(f.id)) && c.status !== "divergente"))
       out.push({ chave: `desligado_pago:${f.id}`, tipo: "Desligado com pagamento — conferir rescisão", gravidade: "aviso", descricao: `${f.nome} · ${f.situacao}` });
   }
   // mesmo favorecido e mesmo valor pago duas vezes

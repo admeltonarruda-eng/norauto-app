@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { ClientLogo } from "@/components/ClientLogo";
-import { ETAPAS, custoPorTomador, pctEtapa, variacaoPct, type Etapa } from "@/lib/folha-tomador";
+import { ETAPAS, custoPorTomador, funcsDoComprovante, pctEtapa, variacaoPct, type Etapa } from "@/lib/folha-tomador";
 import { fmtBRL, fmtMes, useDadosCompetencias, useInvalidarFolha, type Competencia } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
 
@@ -83,7 +83,7 @@ function PainelFolha() {
   );
   const funcs = d?.funcionarios ?? []; const comps = d?.comprovantes ?? [];
   const comLiq = funcs.filter((x) => x.liquido > 0);
-  const pagos = new Set(comps.filter((c) => c.funcionario_id && c.status === "validado").map((c) => c.funcionario_id));
+  const pagos = new Set(comps.filter((c) => c.status === "validado").flatMap((c) => funcsDoComprovante(c)));
   const div = comps.filter((c) => c.status === "divergente");
   const totalCusto = custo.reduce((s, x) => s + x.custo, 0);
   const kpi: [string, string][] = [
@@ -102,7 +102,7 @@ function PainelFolha() {
     for (const x of custo) ws.addRow([f.tomPor.get(x.tomador_id)?.nome ?? "Sem tomador", x.headcount, x.proventos, x.beneficios, x.descontos, x.liquido, x.fgts, x.inssPatronal, x.custo, cAnt.get(x.tomador_id) ?? null, variacaoPct(x.custo, cAnt.get(x.tomador_id)), cAno.get(x.tomador_id) ?? null, variacaoPct(x.custo, cAno.get(x.tomador_id))]);
     const w2 = wb.addWorksheet("Colaboradores");
     w2.addRow(["Empresa", "Matrícula", "Nome", "Cargo", "Tomador", "Rendimentos", "Descontos", "Líquido", "FGTS", "Comprovante"]);
-    for (const x of funcs) { const c = comps.filter((k) => k.funcionario_id === x.id); w2.addRow([f.atuais.find((k) => k.id === x.competencia_id)?.empresa, x.matricula, x.nome, x.cargo, f.tomPor.get(x.tomador_id ?? "")?.nome ?? "Sem tomador", x.rendimentos, x.descontos, x.liquido, x.fgts, c.map((k) => k.status).join(", ") || "sem"]); }
+    for (const x of funcs) { const c = comps.filter((k) => funcsDoComprovante(k).includes(x.id)); w2.addRow([f.atuais.find((k) => k.id === x.competencia_id)?.empresa, x.matricula, x.nome, x.cargo, f.tomPor.get(x.tomador_id ?? "")?.nome ?? "Sem tomador", x.rendimentos, x.descontos, x.liquido, x.fgts, c.map((k) => k.status).join(", ") || "sem"]); }
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf])); a.download = `Folha por tomador ${f.empresas.join("-")} ${f.mes}.xlsx`; a.click();
   }

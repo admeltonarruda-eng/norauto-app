@@ -4835,6 +4835,7 @@ export type Database = {
           empresa_pagadora: string | null
           favorecido: string
           funcionario_id: string | null
+          funcionarios_extra: string[]
           id: string
           importacao_id: string | null
           info: string | null
@@ -4855,6 +4856,7 @@ export type Database = {
           empresa_pagadora?: string | null
           favorecido: string
           funcionario_id?: string | null
+          funcionarios_extra?: string[]
           id?: string
           importacao_id?: string | null
           info?: string | null
@@ -4875,6 +4877,7 @@ export type Database = {
           empresa_pagadora?: string | null
           favorecido?: string
           funcionario_id?: string | null
+          funcionarios_extra?: string[]
           id?: string
           importacao_id?: string | null
           info?: string | null

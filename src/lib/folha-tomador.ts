@@ -219,8 +219,44 @@ export function conciliar<F extends { id: string; nome: string; liquido: number 
     const cand = funcs.filter((f) => !usadoF(f) && (mesmoNome(f, g[0]) || parecido(f, g[0])) && igual(f.liquido, soma));
     if (cand.length === 1) for (const c of g) pares.push({ funcId: cand[0].id, compId: c.id, status: "validado" });
   }
+  // um comprovante pagando mais de uma linha da folha da mesma pessoa (ex.: salário + férias numa transferência):
+  // a soma dos líquidos precisa bater com o valor pago, e só vale se houver uma única combinação possível
+  for (const c of comps) {
+    if (usadoC(c)) continue;
+    const cand = funcs.filter((f) => !usadoF(f) && f.liquido > 0 && (mesmoNome(f, c) || parecido(f, c))).slice(0, 12);
+    if (cand.length < 2) continue;
+    const achados: F[][] = [];
+    for (let m = 1; m < 1 << cand.length && achados.length < 2; m++) {
+      if ((m & (m - 1)) === 0) continue; // precisa de 2 ou mais linhas
+      const g = cand.filter((_, i) => (m >> i) & 1);
+      if (igual(g.reduce((s, f) => s + f.liquido, 0), c.valor)) achados.push(g);
+    }
+    if (achados.length === 1) for (const f of achados[0]) pares.push({ funcId: f.id, compId: c.id, status: "validado" });
+  }
   tentar((f, c) => mesmoNome(f, c) || parecido(f, c), "divergente");
   return pares;
+}
+
+/** Linhas da folha pagas por um comprovante (principal + extras da mesma pessoa). */
+export const funcsDoComprovante = (c: { funcionario_id: string | null; funcionarios_extra?: string[] | null }) =>
+  c.funcionario_id ? [c.funcionario_id, ...(c.funcionarios_extra ?? []).filter((x) => x !== c.funcionario_id)] : [];
+
+/**
+ * Valor pago por linha da folha. Um comprovante ligado a várias linhas só credita cada uma pelo próprio líquido
+ * quando a soma dos líquidos bate com o valor pago; senão o valor todo fica na principal (e aparece a divergência).
+ */
+export function pagoPorFuncionario(funcs: { id: string; liquido: number }[], comps: { valor: number; funcionario_id: string | null; funcionarios_extra?: string[] | null }[]) {
+  const liq = new Map(funcs.map((f) => [f.id, f.liquido]));
+  const pago = new Map<string, number>();
+  const somar = (id: string, v: number) => pago.set(id, (pago.get(id) ?? 0) + v);
+  for (const c of comps) {
+    const ids = funcsDoComprovante(c);
+    if (!ids.length) continue;
+    const soma = ids.reduce((s, id) => s + (liq.get(id) ?? 0), 0);
+    if (ids.length > 1 && Math.abs(soma - c.valor) < 0.01) ids.forEach((id) => somar(id, liq.get(id) ?? 0));
+    else { somar(ids[0], c.valor); ids.slice(1).forEach((id) => somar(id, 0)); }
+  }
+  return pago;
 }
 
 export type Etapa = "preparacao" | "importacao" | "validacao" | "fechamento" | "comprovantes" | "distribuicao" | "encerrada";
@@ -243,7 +279,7 @@ export function validarCompetencia(p: {
   tomadores: { id: string; nome: string; interno: boolean; contract_id: string | null }[];
   rateios: { funcionario_id: string; percentual: number }[];
   rubricasSemClasse: string[];
-  comprovantes: { id: string; favorecido: string; valor: number; funcionario_id: string | null; status: string }[];
+  comprovantes: { id: string; favorecido: string; valor: number; funcionario_id: string | null; funcionarios_extra?: string[] | null; status: string }[];
   liquidoComprovantesExigido?: boolean;
 }): Pendencia[] {
   const out: Pendencia[] = [];
@@ -255,8 +291,7 @@ export function validarCompetencia(p: {
   const usados = new Set(p.tomadores.filter((t) => p.funcionarios.some((f) => f.tomador_id === t.id)).map((t) => t.id));
   for (const t of p.tomadores) if (usados.has(t.id) && !t.interno && !t.contract_id) out.push({ chave: `tomador_contrato:${t.id}`, tipo: "Tomador sem contrato vinculado", gravidade: "aviso", descricao: t.nome });
   if (p.comprovantes.length) {
-    const pago = new Map<string, number>();
-    for (const c of p.comprovantes) if (c.funcionario_id) pago.set(c.funcionario_id, (pago.get(c.funcionario_id) ?? 0) + c.valor);
+    const pago = pagoPorFuncionario(p.funcionarios, p.comprovantes);
     for (const f of p.funcionarios) {
       if (f.liquido <= 0) continue;
       const v = pago.get(f.id);

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
-import { normNomeFolha } from "@/lib/folha-tomador";
+import { funcsDoComprovante, normNomeFolha, pagoPorFuncionario } from "@/lib/folha-tomador";
 import { fmtBRL, fmtMes, useInvalidarFolha } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
 
@@ -35,9 +35,10 @@ function Colaboradores() {
   if (f.carregando) return <Card className="p-6 text-sm text-muted-foreground">Carregando…</Card>;
   if (!d || !f.atuais.length) return <Card className="p-6 text-sm">Nenhuma folha de {fmtMes(f.mes)} importada.</Card>;
   const empDe = (cid: string) => f.atuais.find((c) => c.id === cid)?.empresa;
+  const pagoTodos = pagoPorFuncionario(d.funcionarios, d.comprovantes);
   const linhas = d.funcionarios.map((x) => {
-    const comps = d.comprovantes.filter((c) => c.funcionario_id === x.id);
-    const pago = comps.reduce((s, c) => s + c.valor, 0);
+    const comps = d.comprovantes.filter((c) => funcsDoComprovante(c).includes(x.id));
+    const pago = pagoTodos.get(x.id) ?? 0;
     const st = !comps.length ? (x.liquido > 0 ? "sem" : "—") : comps.some((c) => c.status === "divergente") || Math.abs(pago - x.liquido) >= 0.01 ? "divergente" : comps.every((c) => c.status === "validado") ? "validado" : "recebido";
     return { x, pago, st, rateios: d.rateios.filter((r) => r.funcionario_id === x.id) };
   }).filter(({ x, st }) => (!busca || normNomeFolha(x.nome).includes(normNomeFolha(busca)) || x.matricula.includes(busca))

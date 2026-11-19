@@ -13,6 +13,7 @@ import { validarCompetencia, type Pendencia } from "@/lib/folha-tomador";
 import { auditoriasFolha, sugestoesAuditor } from "@/lib/folha-auditoria";
 import { fmtBRL, fmtMes, useDadosCompetencias, useInvalidarFolha } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
+import { conciliarCompetencia } from "@/components/folha/importar";
 
 export const Route = createFileRoute("/_app/folha/conferencia")({
   component: Conferencia,
@@ -72,6 +73,15 @@ function Conferencia() {
       await inv(); toast.success("Pendências registradas.");
     } catch (e) { toast.error((e as Error).message); } finally { setOcupado(false); }
   }
+  /** Refaz o casamento dos comprovantes ainda soltos (inclui um comprovante pagando várias linhas da mesma pessoa). */
+  async function reconciliar() {
+    setOcupado(true);
+    try {
+      let n = 0;
+      for (const c of f.atuais) n += await conciliarCompetencia(c.id);
+      await inv(); toast.success(n ? `${n} vínculo(s) de comprovante feitos.` : "Nenhum comprovante novo para casar.");
+    } catch (e) { toast.error((e as Error).message); } finally { setOcupado(false); }
+  }
   async function tratar(id: string, status: "justificada" | "resolvida") {
     const j = (just[id] ?? "").trim();
     if (status === "justificada" && j.length < 5) return toast.error("Escreva a justificativa (mínimo 5 letras).");
@@ -95,7 +105,8 @@ function Conferencia() {
               <p className="font-semibold">{c.empresa} · {fmtMes(c.competencia)}</p>
               <Badge variant={abertasCrit ? "destructive" : "secondary"}>{abertasCrit} crítica(s) em aberto</Badge>
               <Badge variant="outline">{pend.length - crit.length} aviso(s)</Badge>
-              {f.podeEditar && <Button size="sm" variant="outline" className="ml-auto" disabled={ocupado} onClick={registrar}>{ocupado ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1 h-4 w-4" />}Registrar pendências</Button>}
+              {f.podeEditar && <Button size="sm" variant="outline" className="ml-auto" disabled={ocupado} onClick={reconciliar}>Reconciliar comprovantes</Button>}
+              {f.podeEditar && <Button size="sm" variant="outline" disabled={ocupado} onClick={registrar}>{ocupado ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1 h-4 w-4" />}Registrar pendências</Button>}
             </div>
             <Card className="p-4">
               <p className="mb-2 flex items-center gap-1 text-sm font-semibold"><Lightbulb className="h-4 w-4 text-primary" />Sugestões ao auditor</p>

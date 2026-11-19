@@ -652,6 +652,13 @@
       "when": 1795122108856,
       "tag": "0092_km_confirmacao_saltos",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1795124813324,
+      "tag": "0093_folha_comprovante_varias_linhas",
+      "breakpoints": true
     }
   ]
 }
