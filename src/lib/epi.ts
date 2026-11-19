@@ -367,3 +367,46 @@ export function kpisPorTomador(p: Parameters<typeof kpisPerformanceEpi>[0] & { c
   }).filter((g) => g.kpis.ativos > 0)
     .sort((a, b) => (a.kpis.conformidadePct ?? -1) - (b.kpis.conformidadePct ?? -1) || a.tomador.localeCompare(b.tomador));
 }
+
+/** Indicadores de uma categoria (EPI ou Uniforme) separados, e análises de performance: perdas/danos, trocas antecipadas, evolução mensal. */
+export type KpisCategoria = {
+  categoria: Categoria; ativos: number; coberturaPct: number | null; itensEmUso: number; assinadasPct: number | null;
+  trocasEmDiaPct: number | null; trocasVencidas: number; trocasProximas: number; caValidoPct: number | null;
+  entregas12m: number; pecas12m: number; mediaPecasPorColab: number | null; perdaDanoPct: number | null; trocaAntecipadaPct: number | null;
+  porMotivo: { motivo: Motivo; qtd: number }[]; porMes: { mes: string; entregas: number }[]; conformidadePct: number | null;
+};
+export function kpisPorCategoria(p: Parameters<typeof kpisPerformanceEpi>[0], categoria: Categoria, meses = 6): KpisCategoria {
+  const ativos = p.colaboradores.filter((c) => c.ativo);
+  const ids = new Set(ativos.map((c) => c.id));
+  const ents = p.entregas.filter((e) => ids.has(e.colaborador_id) && !e.anulada_em && e.categoria === categoria);
+  const uso = emUso(ents);
+  const assinadas = ents.filter((e) => estaAssinada(situacaoAssinaturaEntrega(e, p.assinaturas, p.agora)));
+  const comPrazo = uso.filter((e) => e.troca_prevista);
+  const sit = comPrazo.map((e) => situacaoTroca(e.troca_prevista, p.hoje));
+  const itemPor = new Map(p.itens.map((i) => [i.id, i]));
+  const caOk = categoria === "epi" ? uso.filter((e) => { const i = itemPor.get(e.item_id); const s = i ? situacaoCa(i, p.hoje) : "sem_ca"; return s === "ok" || s === "a_vencer" || s === "nao_se_aplica"; }).length : 0;
+  const ult12 = ents.filter((e) => { const d = diasEntre(e.entregue_em, p.hoje); return d >= 0 && d <= 365; });
+  const reposicao = ult12.filter((e) => e.motivo !== "primeira");
+  const motivos = new Map<Motivo, number>();
+  for (const e of ult12) motivos.set(e.motivo, (motivos.get(e.motivo) ?? 0) + 1);
+  const porMes: { mes: string; entregas: number }[] = [];
+  const [ay, am] = p.hoje.slice(0, 7).split("-").map(Number);
+  for (let i = meses - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(ay, am - 1 - i, 1)); const mes = d.toISOString().slice(0, 7);
+    porMes.push({ mes, entregas: ents.filter((e) => e.entregue_em.slice(0, 7) === mes).length });
+  }
+  const pecas = ult12.reduce((s, e) => s + e.quantidade, 0);
+  const colabsCom = new Set(uso.map((e) => e.colaborador_id));
+  const k = {
+    categoria, ativos: ativos.length, coberturaPct: pct(colabsCom.size, ativos.length), itensEmUso: uso.length,
+    assinadasPct: pct(assinadas.length, ents.length), trocasEmDiaPct: pct(sit.filter((s) => s !== "vencida").length, comPrazo.length),
+    trocasVencidas: sit.filter((s) => s === "vencida").length, trocasProximas: sit.filter((s) => s === "proxima").length,
+    caValidoPct: categoria === "epi" ? pct(caOk, uso.length) : null,
+    entregas12m: ult12.length, pecas12m: pecas, mediaPecasPorColab: ativos.length ? Math.round((pecas / ativos.length) * 10) / 10 : null,
+    perdaDanoPct: pct(reposicao.filter((e) => e.motivo === "perda" || e.motivo === "dano").length, reposicao.length),
+    trocaAntecipadaPct: pct(reposicao.filter((e) => e.motivo === "desgaste" || e.motivo === "dano" || e.motivo === "perda").length, reposicao.length),
+    porMotivo: [...motivos].map(([motivo, qtd]) => ({ motivo, qtd })).sort((a, b) => b.qtd - a.qtd), porMes,
+  };
+  const partes = [k.coberturaPct, k.assinadasPct, k.trocasEmDiaPct, k.caValidoPct].filter((x): x is number => x !== null);
+  return { ...k, conformidadePct: partes.length ? Math.round((partes.reduce((s, x) => s + x, 0) / partes.length) * 10) / 10 : null };
+}

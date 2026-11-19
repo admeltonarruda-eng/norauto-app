@@ -1,7 +1,7 @@
 /** Relatório de controle de EPI e uniformes por tomador (cliente): método de controle, KPIs por cliente e relatórios de apoio. */
 import {
-  SITUACAO_CA_LABEL, emUso, estaAssinada, kpisPerformanceEpi, kpisPorTomador, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca, tomadorDe,
-  type AssinaturaEpi, type EntregaEpi, type ItemEpi, type KpisEpi,
+  MOTIVO_LABEL, SITUACAO_CA_LABEL, emUso, kpisPorCategoria, estaAssinada, kpisPerformanceEpi, kpisPorTomador, situacaoAssinaturaEntrega, situacaoCa, situacaoTroca, tomadorDe,
+  type AssinaturaEpi, type KpisCategoria, type EntregaEpi, type ItemEpi, type KpisEpi,
 } from "./epi";
 
 type Colab = { id: string; nome: string; funcao: string | null; matricula: string | null; cpf: string | null; admissao: string | null; ativo: boolean; tomador: string | null; filial_id: string | null; contract_id: string | null };
@@ -30,6 +30,7 @@ export async function gerarRelatorioTomadorPdf(p: RelatorioTomadorInput): Promis
   const grupos = kpisPorTomador({ ...base, colaboradores: p.colaboradores }).filter((g) => !p.tomadores?.length || p.tomadores.includes(g.tomador));
   const ativosEscopo = p.colaboradores.filter((c) => grupos.some((g) => g.tomador === tomadorDe(c)));
   const geral = kpisPerformanceEpi({ ...base, colaboradores: ativosEscopo });
+  let y = 0;
   const faixaNorauto = await logos.prepararFaixaLogos(null);
   let faixa = faixaNorauto;
   const cabecalho = () => { logos.desenharFaixaLogos(doc, faixa, { margin: M, top: 16, altura: 30 }); };
@@ -47,15 +48,84 @@ export async function gerarRelatorioTomadorPdf(p: RelatorioTomadorInput): Promis
     return y + 56;
   };
 
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const nl = (v: number | null) => (v === null ? "—" : String(v).replace(".", ","));
+  const novaPagSe = (alt: number) => { if (y > H - alt) { doc.addPage(); cabecalho(); y = TOP; } };
+  /** Dois quadros lado a lado: EPI e Uniformes, cada um com seus próprios indicadores. */
+  const quadrosCategoria = (e: KpisCategoria, u: KpisCategoria) => {
+    const w = (W - 2 * M - 10) / 2;
+    [e, u].forEach((k, i) => {
+      const x = M + i * (w + 10);
+      const linhas: [string, string, number | null][] = [
+        ["Colaboradores com item em uso", fp(k.coberturaPct), k.coberturaPct],
+        ["Entregas assinadas", fp(k.assinadasPct), k.assinadasPct],
+        ["Trocas em dia", fp(k.trocasEmDiaPct), k.trocasEmDiaPct],
+        ...(k.categoria === "epi" ? [["CA válido", fp(k.caValidoPct), k.caValidoPct] as [string, string, number | null]] : []),
+        ["Trocas vencidas / próximas (30 d)", `${k.trocasVencidas} / ${k.trocasProximas}`, null],
+        ["Entregas / peças em 12 meses", `${k.entregas12m} / ${k.pecas12m}`, null],
+        ["Peças por colaborador (12 m)", nl(k.mediaPecasPorColab), null],
+        ["Reposição por perda ou dano", fp(k.perdaDanoPct), null],
+        ["Reposição antes do prazo", fp(k.trocaAntecipadaPct), null],
+      ];
+      const alt = 34 + 9 * 12;
+      doc.setDrawColor(220); doc.setFillColor(247, 248, 252); doc.roundedRect(x, y, w, alt, 4, 4, "FD");
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(...NAVY); doc.text(k.categoria === "epi" ? "EPI" : "Uniformes", x + 8, y + 15);
+      doc.setFontSize(13); doc.setTextColor(...cor(k.conformidadePct)); doc.text(fp(k.conformidadePct), x + w - 8, y + 16, { align: "right" });
+      doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); doc.setTextColor(110); doc.text("conformidade", x + w - 8, y + 25, { align: "right" });
+      linhas.forEach(([l, v, n], j) => {
+        const ly = y + 40 + j * 12;
+        doc.setFontSize(7.5); doc.setTextColor(60); doc.setFont("helvetica", "normal"); doc.text(l, x + 8, ly);
+        doc.setFont("helvetica", "bold"); if (n !== null) doc.setTextColor(...cor(n)); else doc.setTextColor(40); doc.text(v, x + w - 8, ly, { align: "right" });
+      });
+    });
+    y += 34 + 9 * 12 + 20;
+  };
+  /** Barras de entregas por mês, EPI e uniformes lado a lado. */
+  const grafico = (e: KpisCategoria, u: KpisCategoria) => {
+    const alt = 80, x0 = M + 20, larg = W - 2 * M - 30;
+    const max = Math.max(1, ...e.porMes.map((m) => m.entregas), ...u.porMes.map((m) => m.entregas));
+    doc.setDrawColor(200); doc.line(x0, y + alt, x0 + larg, y + alt);
+    const passo = larg / e.porMes.length, bw = Math.min(16, passo / 3);
+    e.porMes.forEach((m, i) => {
+      const cx = x0 + i * passo + passo / 2;
+      [[m.entregas, NAVY], [u.porMes[i]?.entregas ?? 0, [120, 160, 220]]].forEach(([v, c], j) => {
+        const h = ((v as number) / max) * (alt - 12);
+        doc.setFillColor(...(c as [number, number, number])); doc.rect(cx - bw + j * bw, y + alt - h, bw - 1, h, "F");
+        doc.setFontSize(6); doc.setTextColor(60); if (v) doc.text(String(v), cx - bw / 2 + j * bw, y + alt - h - 2, { align: "center" });
+      });
+      const [a, mm] = m.mes.split("-"); doc.setFontSize(7); doc.setTextColor(90); doc.text(`${MESES[Number(mm) - 1]}/${a.slice(2)}`, cx, y + alt + 10, { align: "center" });
+    });
+    doc.setFillColor(...NAVY); doc.rect(W - M - 120, y - 4, 7, 7, "F"); doc.setFontSize(7); doc.setTextColor(60); doc.text("EPI", W - M - 110, y + 2);
+    doc.setFillColor(120, 160, 220); doc.rect(W - M - 80, y - 4, 7, 7, "F"); doc.text("Uniformes", W - M - 70, y + 2);
+    y += alt + 30;
+  };
+  /** Pontos de atenção gerados a partir dos números. */
+  const atencao = (e: KpisCategoria, u: KpisCategoria, k: KpisEpi) => {
+    const l: string[] = [];
+    if ((k.cadastroCompletoPct ?? 100) < 100) l.push(`Cadastro incompleto: ${fp(k.cadastroCompletoPct)} das fichas com todos os dados (CPF, função, matrícula, admissão).`);
+    if ((e.coberturaPct ?? 100) < 100) l.push(`${fp(e.coberturaPct)} dos colaboradores com EPI em uso — verificar quem está sem entrega registrada.`);
+    if ((u.coberturaPct ?? 100) < 100) l.push(`${fp(u.coberturaPct)} dos colaboradores com uniforme em uso.`);
+    if (e.trocasVencidas + u.trocasVencidas) l.push(`${e.trocasVencidas} troca(s) de EPI e ${u.trocasVencidas} de uniforme vencida(s): programar entrega.`);
+    if (e.caValidoPct !== null && e.caValidoPct < 100) l.push(`CA válido em ${fp(e.caValidoPct)} dos EPIs em uso — substituir itens com CA vencido ou sem CA.`);
+    if ((e.perdaDanoPct ?? 0) >= 20) l.push(`Perda/dano representa ${fp(e.perdaDanoPct)} das reposições de EPI — reforçar orientação de guarda e uso.`);
+    if ((k.assinadasPct ?? 100) < 100) l.push(`Assinaturas pendentes: ${fp(k.assinadasPct)} das entregas assinadas.`);
+    if (!l.length) l.push("Nenhum ponto crítico: indicadores dentro da meta.");
+    for (const t of l) { novaPagSe(40); y = texto(`•  ${t}`, y, 8, 40) + 2; }
+    y += 6;
+  };
+
   // Capa + método de controle
   cabecalho();
-  let y = TOP + 40;
+  y = TOP + 40;
   doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(...NAVY);
   doc.text("Controle de EPI e Uniformes", W / 2, y, { align: "center" }); y += 22;
   doc.setFont("helvetica", "normal"); doc.setFontSize(11); doc.setTextColor(70);
   doc.text("Relatório por tomador de serviço", W / 2, y, { align: "center" }); y += 16;
   doc.setFontSize(9); doc.text(`Emitido em ${fd(p.hoje)} · ${grupos.length} cliente(s) · ${geral.ativos} colaborador(es) ativo(s)`, W / 2, y, { align: "center" }); y += 30;
-  y = cards(geral, y) + 10;
+  y = cards(geral, y) + 4;
+  const ge = kpisPorCategoria({ ...base, colaboradores: ativosEscopo }, "epi"), gu = kpisPorCategoria({ ...base, colaboradores: ativosEscopo }, "uniforme");
+  titulo("EPI × Uniformes", y + 6, 11); y += 14;
+  quadrosCategoria(ge, gu);
   titulo("Como controlamos", y, 11); y += 14;
   for (const b of [
     "Ficha individual por colaborador conforme NR-6 e art. 158 da CLT, com nome, CPF, função, matrícula e admissão conferidos no cadastro.",
@@ -64,7 +134,7 @@ export async function gerarRelatorioTomadorPdf(p: RelatorioTomadorInput): Promis
     "Fichas antigas em papel são digitalizadas e anexadas como original imutável; correções só por anulação justificada, registrada em trilha de auditoria.",
     "Número do CA conferido na base oficial do Ministério do Trabalho (CAEPI), com alerta de CA vencido ou a vencer.",
     "Uniformes controlados por tamanho, com estoque por filial, baixa automática na entrega e sugestão de reposição pelo consumo médio.",
-    "Indicadores acompanhados por cliente e por filial; faixas: verde ≥ 95%, amarelo ≥ 80%, vermelho abaixo de 80%.",
+    "Indicadores acompanhados por cliente e por filial; faixas: verde a partir de 95%, amarelo a partir de 80%, vermelho abaixo de 80%.",
   ]) { y = texto(`•  ${b}`, y, 8.5, 40) + 3; }
   y += 8;
   titulo("Indicadores por cliente", y, 11); y += 6;
@@ -92,6 +162,28 @@ export async function gerarRelatorioTomadorPdf(p: RelatorioTomadorInput): Promis
     titulo(g.tomador, y, 15); y += 14;
     y = texto(`${g.kpis.ativos} colaborador(es) ativo(s) · ${g.kpis.entregas12m} entrega(s) nos últimos 12 meses · ${g.kpis.fichasDigitalizadas} ficha(s) antiga(s) digitalizada(s)`, y, 8.5, 80) + 4;
     y = cards(g.kpis, y);
+    const ce = kpisPorCategoria({ ...base, colaboradores: colabs }, "epi"), cu = kpisPorCategoria({ ...base, colaboradores: colabs }, "uniforme");
+    titulo("Indicadores separados — EPI e Uniformes", y + 4, 10); y += 12;
+    quadrosCategoria(ce, cu);
+    novaPagSe(150);
+    titulo("Análise de performance — entregas por mês (últimos 6 meses)", y, 10); y += 16;
+    grafico(ce, cu);
+    novaPagSe(120);
+    titulo("Motivos das entregas (12 meses)", y, 10); y += 4;
+    autoTable(doc, {
+      startY: y, margin: { left: M, right: M, top: TOP }, theme: "grid",
+      headStyles: { fillColor: [240, 241, 248], textColor: 30, fontSize: 7 }, styles: { fontSize: 7, cellPadding: 2.5, halign: "center" }, columnStyles: { 0: { halign: "left" } },
+      head: [["Motivo", "EPI", "% EPI", "Uniformes", "% Unif."]],
+      body: (() => { const ms = [...new Set([...ce.porMotivo, ...cu.porMotivo].map((m) => m.motivo))]; const q = (k: KpisCategoria, m: string) => k.porMotivo.find((x) => x.motivo === m)?.qtd ?? 0;
+        return ms.length ? ms.map((m) => [MOTIVO_LABEL[m], String(q(ce, m)), fp(ce.entregas12m ? Math.round((q(ce, m) / ce.entregas12m) * 1000) / 10 : null), String(q(cu, m)), fp(cu.entregas12m ? Math.round((q(cu, m) / cu.entregas12m) * 1000) / 10 : null)])
+          : [[{ content: "Sem entregas nos últimos 12 meses.", colSpan: 5, styles: { textColor: 120 } }]]; })(),
+      didDrawPage: () => cabecalho(),
+    });
+    y = lastY() + 14;
+    novaPagSe(80);
+    titulo("Pontos de atenção e plano", y, 10); y += 12;
+    atencao(ce, cu, g.kpis);
+    novaPagSe(120);
 
     titulo("Situação por colaborador", y + 6, 10); y += 10;
     autoTable(doc, {
