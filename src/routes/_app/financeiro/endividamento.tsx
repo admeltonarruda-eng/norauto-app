@@ -1,3 +1,4 @@
+import { cobre, mesmoPeriodoAnoAnterior } from "@/lib/comparacao";
 import { createFileRoute } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useMemo, useState } from "react";
@@ -49,7 +50,11 @@ function Endividamento() {
       return { d, inf: inf.length ? { saldo: inf.reduce((a, s) => a + Number(s.saldo_devedor), 0), data: inf.map((s) => s.data_ref).sort()[0], parcelas: inf.reduce((a, s) => a + (s.parcelas_restantes ?? 0), 0) } : null };
     });
     const pago = dividas.reduce((a, d) => a + d.pagoAteHoje, 0);
-    return { linhas, pago, programado: dividas.reduce((a, d) => a + d.programado, 0), saldoInformado: linhas.reduce((a, x) => a + (x.inf?.saldo ?? 0), 0), comprometimento: receitaOp ? pago / receitaOp : 0, receitaOp };
+    // Mesmo período do ano anterior, só com dados que cobrem a janela inteira.
+    const ja = mesmoPeriodoAnoAnterior(f.hoje);
+    const primeira = f.lancs.reduce<string | undefined>((m, l) => (!m || l.data < m ? l.data : m), undefined);
+    const pagoAnt = cobre(primeira, ja) ? endividamento(f.lancs.filter((l) => l.data >= ja.de && l.data <= ja.ate), f.classificar, ja.ate).filter((d) => d.credor !== "Entre empresas").reduce((a, d) => a + d.pagoAteHoje, 0) : null;
+    return { pagoAnt, ja, linhas, pago, programado: dividas.reduce((a, d) => a + d.programado, 0), saldoInformado: linhas.reduce((a, x) => a + (x.inf?.saldo ?? 0), 0), comprometimento: receitaOp ? pago / receitaOp : 0, receitaOp };
   }, [f.lancs, f.classificar, f.hoje, saldos.data]);
 
   const salvar = async () => {
@@ -67,7 +72,7 @@ function Endividamento() {
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi titulo="Pago em dívidas até hoje (ano)" valor={brl(r.pago)} />
+          <Kpi titulo="Pago em dívidas até hoje (ano)" valor={brl(r.pago)} periodo={`até ${dataBr(f.hoje)}`} comparacao={{ atual: r.pago, anterior: r.pagoAnt, rotulo: `vs mesmo período de ${r.ja.de.slice(0, 4)}`, formato: brl, melhorQuando: "neutro" }} />
           <Kpi titulo="Parcelas programadas na planilha" valor={brl(r.programado)} sub="De hoje até o fim dos lançamentos" />
           <Kpi titulo="Comprometimento da receita" valor={`${(r.comprometimento * 100).toFixed(1)}%`} tom={r.comprometimento > 0.5 ? "ruim" : r.comprometimento > 0.3 ? "atencao" : "bom"} sub={`Dívidas pagas ÷ faturamento recebido (${brl(r.receitaOp)})`} />
           <Kpi titulo="Saldo devedor informado" valor={brl(r.saldoInformado)} sub="Pelo extrato de cada credor" />

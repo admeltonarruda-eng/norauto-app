@@ -1,3 +1,4 @@
+import { cobre, janelaAnteriorDias } from "@/lib/comparacao";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useMemo, useState } from "react";
@@ -78,8 +79,17 @@ function FluxoDiario() {
     });
     const ent = linhas.filter((x) => x.l.tipo === "entrada").reduce((a, x) => a + x.l.valor, 0);
     const sai = linhas.filter((x) => x.l.tipo === "saida").reduce((a, x) => a + x.l.valor, 0);
-    return { vis, saldoAntes, ent, sai, fim: linhas.length ? linhas[linhas.length - 1].saldo : saldoAntes, total: linhas.length };
-  }, [f.lancs, f.saldoInicial, f.classificar, f.hoje, comp, filtro, busca, ate, de]);
+    // Período anterior (mesmo filtro de datas, só entradas/saídas); sem dados cobrindo a janela = sem base.
+    const primeira = ordenados[0]?.data;
+    const ja = de ? (ate ? janelaAnteriorDias(de, ate) : null) : (() => { const i = meses.indexOf(comp); return i > 0 ? { de: meses[i - 1]!, ate: meses[i - 1]! } : null; })();
+    const okAnt = de ? cobre(primeira, ja) : !!ja;
+    const doAnt = (l: Lanc) => !!ja && (de ? l.data >= ja.de && l.data <= ja.ate : l.competencia === ja.de);
+    const ant = okAnt ? ordenados.filter(doAnt) : null;
+    const entAnt = ant ? ant.filter((l) => l.tipo === "entrada").reduce((a, l) => a + l.valor, 0) : null;
+    const saiAnt = ant ? ant.filter((l) => l.tipo === "saida").reduce((a, l) => a + l.valor, 0) : null;
+    const rotAnt = !ja ? "" : de ? `vs ${dataBr(ja.de)} a ${dataBr(ja.ate)}` : `vs ${mesBr(ja.de)}`;
+    return { entAnt, saiAnt, rotAnt, vis, saldoAntes, ent, sai, fim: linhas.length ? linhas[linhas.length - 1].saldo : saldoAntes, total: linhas.length };
+  }, [f.lancs, f.saldoInicial, f.classificar, f.hoje, comp, filtro, busca, ate, de, meses]);
 
   const pg = usePaginacao(r.vis);
   const FILTROS: [Filtro, string][] = [["todos", "Todos"], ["entrada", "Entradas"], ["saida", "Saídas"], ["previsto", "Só previstos"], ["sem_conta", "Sem conta"], ["sugerida", "A confirmar"]];
@@ -98,8 +108,8 @@ function FluxoDiario() {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Kpi titulo={de ? "Saldo antes do período" : "Saldo no início do mês"} valor={brl(r.saldoAntes)} tom={r.saldoAntes < 0 ? "ruim" : undefined} />
-          <Kpi titulo={de ? "Entradas do período" : "Entradas do mês"} valor={brl(r.ent)} />
-          <Kpi titulo={de ? "Saídas do período" : "Saídas do mês"} valor={brl(r.sai)} />
+          <Kpi titulo={de ? "Entradas do período" : "Entradas do mês"} valor={brl(r.ent)} periodo={de ? `${dataBr(de)}${ate ? ` a ${dataBr(ate)}` : ""}` : mesBr(comp)} comparacao={{ atual: r.ent, anterior: r.entAnt, rotulo: r.rotAnt, formato: brl, melhorQuando: "maior" }} />
+          <Kpi titulo={de ? "Saídas do período" : "Saídas do mês"} valor={brl(r.sai)} periodo={de ? `${dataBr(de)}${ate ? ` a ${dataBr(ate)}` : ""}` : mesBr(comp)} comparacao={{ atual: r.sai, anterior: r.saiAnt, rotulo: r.rotAnt, formato: brl, melhorQuando: "menor" }} />
           <Kpi titulo={de ? "Saldo no fim do período" : "Saldo no fim do mês"} valor={brl(r.fim)} tom={r.fim < 0 ? "ruim" : "bom"} sub={`${r.total} lançamentos`} />
         </div>
         {de && (() => { const gs = porMes(r.vis.map((x) => x.l)); return gs.length > 1 && (
