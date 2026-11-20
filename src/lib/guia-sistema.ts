@@ -122,3 +122,23 @@ export const guiaPorChave = (k: string) => GUIAS.find((g) => g.chave === k);
 /** Concluído só vale para a versão atual do guia. */
 export const guiaConcluido = (g: Guia, registros: { guia: string; versao: number }[]) =>
   registros.some((r) => r.guia === g.chave && r.versao >= g.versao);
+
+/** Situação dos guias do colaborador: nunca feitos vs. feitos numa versão antiga (precisa refazer). */
+export function situacaoGuias(registros: { guia: string; versao: number }[]) {
+  const refazer: Guia[] = [];
+  const pendentes: Guia[] = [];
+  for (const g of GUIAS) {
+    if (guiaConcluido(g, registros)) continue;
+    if (registros.some((r) => r.guia === g.chave)) refazer.push(g);
+    else pendentes.push(g);
+  }
+  return { refazer, pendentes };
+}
+
+declare global {
+  interface Window {
+    __lovableEvents?: {
+      track?: (event: string, properties?: Record<string, unknown>) => string | null;
+    };
+  }
+}

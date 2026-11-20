@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpen, CheckCircle2, Circle, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +16,7 @@ import { GUIAS, guiaConcluido, type Guia } from "@/lib/guia-sistema";
 
 export const Route = createFileRoute("/_app/guia")({
   head: () => ({ meta: [{ title: "Guia do sistema · Norauto" }, { name: "description", content: "Guia institucional de uso de cada tela, com registro do treinamento." }] }),
+  validateSearch: (s: Record<string, unknown>): { g?: string } => (typeof s["g"] === "string" ? { g: s["g"] } : {}),
   component: Page,
 });
 
@@ -23,7 +24,14 @@ function Page() {
   const { user, hasRole } = useAuth();
   const gestor = hasRole("admin") || hasRole("gerente_geral");
   const qc = useQueryClient();
-  const [aberto, setAberto] = useState<string>(GUIAS[0]!.chave);
+  const { g: guiaInicial } = Route.useSearch();
+  const [aberto, setAberto] = useState<string>(guiaInicial && GUIAS.some((x) => x.chave === guiaInicial) ? guiaInicial : GUIAS[0]!.chave);
+  useEffect(() => { if (guiaInicial && GUIAS.some((x) => x.chave === guiaInicial)) setAberto(guiaInicial); }, [guiaInicial]);
+  const atual = GUIAS.find((g) => g.chave === aberto)!;
+  // Analytics: abertura do guia (por área) sempre que o guia exibido muda.
+  useEffect(() => {
+    window.__lovableEvents?.track?.("project.guia_aberto", { guia: atual.chave, setor: atual.setor, versao: atual.versao });
+  }, [atual.chave, atual.setor, atual.versao]);
   const meus = useQuery({
     queryKey: ["guia-meus", user?.id], enabled: !!user,
     queryFn: async () => {
@@ -38,6 +46,7 @@ function Page() {
   async function concluir(g: Guia) {
     const { error } = await supabase.from("guia_treinamentos").insert({ guia: g.chave, versao: g.versao });
     if (error && error.code !== "23505") { toast.error(error.message); return; }
+    window.__lovableEvents?.track?.("project.treinamento_concluido", { guia: g.chave, setor: g.setor, versao: g.versao });
     toast.success(`Treinamento “${g.titulo}” registrado.`);
     qc.invalidateQueries({ queryKey: ["guia-meus"] });
     qc.invalidateQueries({ queryKey: ["guia-equipe"] });
@@ -92,7 +101,7 @@ function Page() {
                 </div>
               ) : null}
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" asChild><a href={guia.rota}><ExternalLink className="mr-2 h-4 w-4" />Abrir a tela</a></Button>
+                <Button variant="outline" asChild><a href={guia.rota} onClick={() => window.__lovableEvents?.track?.("project.treinamento_iniciado", { guia: guia.chave, setor: guia.setor, versao: guia.versao })}><ExternalLink className="mr-2 h-4 w-4" />Abrir a tela</a></Button>
                 {guiaConcluido(guia, meus.data ?? []) ? (
                   <span className="inline-flex items-center gap-1 text-sm text-success"><CheckCircle2 className="h-4 w-4" />Treinamento concluído</span>
                 ) : (

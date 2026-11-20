@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bell, AlertTriangle, FileWarning, Clock, CheckCircle2, Receipt, Percent, Wallet } from "lucide-react";
+import { Bell, AlertTriangle, FileWarning, Clock, CheckCircle2, Receipt, Percent, Wallet, GraduationCap } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -12,6 +12,7 @@ import { ALERTA_LABEL, precisaAtencao, saldosDaCarteira } from "@/lib/contract-b
 const brlNotif = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 import { billingStatus, hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/lib/panel-filters";
+import { situacaoGuias } from "@/lib/guia-sistema";
 
 const PENDING_STATUSES = ["enviado_fornecedor", "em_validacao_fiscal", "em_rateio_analista", "aprovacao_gestor"] as const;
 
@@ -120,7 +121,24 @@ export function NotificationCenter() {
     },
   });
 
-  const groups = data
+  // Treinamentos do Guia do sistema: pendentes e guias com nova versão para refazer.
+  const { data: guias } = useQuery({
+    queryKey: ["guia-meus", user?.id],
+    enabled: !!user,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("guia_treinamentos").select("guia,versao,concluido_em").eq("user_id", user!.id);
+      if (error) throw error; return data ?? [];
+    },
+  });
+  const sitGuias = situacaoGuias(guias ?? []);
+  const itemGuia = (sub: string) => (g: { chave: string; titulo: string }): Item => ({ id: `guia-${g.chave}`, title: g.titulo, sub, to: "/guia", search: { g: g.chave } });
+  const gruposGuia = guias ? [
+    { key: "guia-refazer", title: "Guias atualizados: refazer treinamento", icon: GraduationCap, items: sitGuias.refazer.slice(0, 6).map(itemGuia("Nova versão do guia")), total: sitGuias.refazer.length },
+    { key: "guia-pendente", title: "Treinamentos pendentes", icon: GraduationCap, items: sitGuias.pendentes.slice(0, 6).map(itemGuia("Ainda não concluído")), total: sitGuias.pendentes.length },
+  ].filter((g) => g.total > 0) : [];
+
+  const groupsBase = data
     ? [
         { key: "emitir", title: "NF a emitir hoje ou amanhã", icon: Receipt, items: data.emitir, total: data.emitir.length },
         { key: "atrasos", title: "BMM ou NF atrasados", icon: AlertTriangle, items: data.atrasos, total: data.atrasos.length },
@@ -132,6 +150,7 @@ export function NotificationCenter() {
         { key: "medicoes", title: "Medições aguardando ação", icon: FileWarning, items: data.medicoes, total: data.medicoesTotal },
       ].filter((g) => g.total > 0)
     : [];
+  const groups = [...groupsBase, ...gruposGuia];
   const total = groups.reduce((s, g) => s + g.total, 0);
 
   return (

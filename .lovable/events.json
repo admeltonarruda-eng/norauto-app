@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.guia_aberto": {
+      "event_schema_version": 1,
+      "description": "Um guia do Guia do sistema foi exibido ao colaborador.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "guia",
+          "setor",
+          "versao"
+        ],
+        "properties": {
+          "guia": {
+            "type": "string"
+          },
+          "setor": {
+            "type": "string"
+          },
+          "versao": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.treinamento_concluido": {
+      "event_schema_version": 1,
+      "description": "O colaborador registrou a conclusão de um treinamento do guia.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "guia",
+          "setor",
+          "versao"
+        ],
+        "properties": {
+          "guia": {
+            "type": "string"
+          },
+          "setor": {
+            "type": "string"
+          },
+          "versao": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.treinamento_iniciado": {
+      "event_schema_version": 1,
+      "description": "O colaborador clicou em \"Abrir a tela\" para praticar um guia.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "guia",
+          "setor",
+          "versao"
+        ],
+        "properties": {
+          "guia": {
+            "type": "string"
+          },
+          "setor": {
+            "type": "string"
+          },
+          "versao": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}
