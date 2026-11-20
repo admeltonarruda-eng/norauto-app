@@ -1,3 +1,4 @@
+import { SCRIPT_TEMA } from "@/lib/tema";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { ConfirmarHost } from "@/components/Confirmar";
 import {
@@ -57,8 +58,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
-      <head><HeadContent /></head>
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} /><HeadContent /></head>
       <body>{children}<Scripts /></body>
     </html>
   );

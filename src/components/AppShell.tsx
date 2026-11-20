@@ -26,6 +26,7 @@ import { NAV, itemAtivo } from "@/components/navegacao";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
+import { AlternarTema } from "@/components/AlternarTema";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
 import { usePermissoes } from "@/hooks/use-permissoes";
 import { MODULOS, moduloDoCaminho } from "@/lib/permissoes";
@@ -325,6 +326,7 @@ function TopBar() {
         })}
       </nav>
       <FilialSwitcher />
+      <AlternarTema />
       <NotificationCenter />
     </header>
 
