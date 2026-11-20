@@ -235,7 +235,7 @@ function Page() {
             </Card>
 
             <Card className="p-4 xl:col-span-3">
-              <h2 className="font-display text-base font-semibold">Evolução mensal</h2>
+              <h2 className="font-display text-base font-semibold">Como a receita evoluiu mês a mês? (R$)</h2>
               <p className="text-xs text-muted-foreground">Líquido aprovado, glosas, em aprovação e faturado × meta mensal prevista</p>
               <div className="mt-2 h-72">
                 <ResponsiveContainer width="100%" height="100%">
@@ -326,7 +326,7 @@ function Page() {
             </Card>
 
             <Card className="p-4">
-              <h2 className="font-display text-base font-semibold">Receita por estado</h2>
+              <h2 className="font-display text-base font-semibold">Quais estados geram mais receita? (R$/mês)</h2>
               <div className="mt-2 h-40">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={view.porEstado} layout="vertical" margin={{ left: 8 }}>

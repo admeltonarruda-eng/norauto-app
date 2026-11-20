@@ -105,7 +105,7 @@ export function GlosaParetoCard({ dim = "linha" as Dim }: { dim?: Dim }) {
         <div className="flex items-center gap-2">
           <TrendingDown className="h-4 w-4 text-destructive" />
           <h3 className="font-display text-base font-semibold">
-            Pareto · {dim === "linha" ? "Glosa por linha QQP" : dim === "contrato" ? "Glosa por contrato" : "Volume por centro de custo"}
+            Onde se concentra? (R$) · {dim === "linha" ? "Glosa por linha QQP" : dim === "contrato" ? "Glosa por contrato" : "Volume por centro de custo"}
           </h3>
         </div>
         <div className="flex items-center gap-3 text-2xs uppercase tracking-wider text-muted-foreground">

@@ -122,7 +122,7 @@ function PainelCarteira() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-4">
-          <h3 className="mb-2 text-sm font-semibold">Evolução do saldo de principal (36 meses)</h3>
+          <h3 className="mb-2 text-sm font-semibold">Como o saldo de principal cai nos próximos 36 meses? (R$)</h3>
           <div className="h-64">
             <ResponsiveContainer>
               <LineChart data={evolucao}>
@@ -136,7 +136,7 @@ function PainelCarteira() {
           </div>
         </Card>
         <Card className="p-4">
-          <h3 className="mb-2 text-sm font-semibold">Desembolso mensal previsto (24 meses)</h3>
+          <h3 className="mb-2 text-sm font-semibold">Quanto sai do caixa por mês nos próximos 24 meses? (R$)</h3>
           <div className="h-64">
             <ResponsiveContainer>
               <BarChart data={ind.projecao24m.map((m) => ({ ...m, mes: `${m.mes.slice(5, 7)}/${m.mes.slice(2, 4)}` }))}>

@@ -172,7 +172,7 @@ function Page() {
               <>
                 <div className="grid gap-4 lg:grid-cols-2">
                   <Card className="p-4">
-                    <h2 className="mb-3 font-display text-lg font-semibold">Custos por mês</h2>
+                    <h2 className="mb-3 font-display text-lg font-semibold">Quanto a manutenção custou por mês? (R$)</h2>
                     <div className="h-64">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={resumo.porMes.map((m) => ({ mes: rotuloMes(m.mes), Peças: m.pecas, "Mão de obra": m.maoObra, Frete: m.frete }))}>
@@ -187,7 +187,7 @@ function Page() {
                     </div>
                   </Card>
                   <Card className="p-4">
-                    <h2 className="mb-3 font-display text-lg font-semibold">Custos por contrato</h2>
+                    <h2 className="mb-3 font-display text-lg font-semibold">Quais contratos concentram o custo de manutenção? (R$)</h2>
                     <div className="h-64">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart layout="vertical" data={resumo.porContrato.slice(0, 8).map((g) => ({ nome: g.nome.length > 18 ? `${g.nome.slice(0, 17)}…` : g.nome, Peças: g.pecas, "Mão de obra": g.maoObra, Frete: g.frete }))}>

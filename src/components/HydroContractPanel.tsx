@@ -511,7 +511,7 @@ export function HydroContractPanel({
       </ChartCard>
 
       {/* ===== Evolução mensal (full width, larger) ===== */}
-      <ChartCard title="Evolução Mensal — Total da Medição" subtitle={`${evolution.length} medição(ões) · ${fmtQtd(evolution.reduce((s, e) => s + e.Qtd, 0))} itens · ${fmt(evolution.reduce((s, e) => s + e.Valor, 0))}`}>
+      <ChartCard title="Como o total medido evoluiu mês a mês? (R$)" subtitle={`${evolution.length} medição(ões) · ${fmtQtd(evolution.reduce((s, e) => s + e.Qtd, 0))} itens · ${fmt(evolution.reduce((s, e) => s + e.Valor, 0))}`}>
         {evolution.length === 0 ? <EmptyChart label="Nenhuma medição" /> : (
           <ChartScroller count={evolution.length} perItem={64} className="h-80 xl:h-[26rem] 2xl:h-[32rem]" mobileHeight={300}>
             <ResponsiveContainer width="100%" height="100%">
@@ -536,7 +536,7 @@ export function HydroContractPanel({
       </ChartCard>
 
       {/* ===== Por GS ===== */}
-      <ChartCard title="Despesas Totais por Gerência Sênior (GS)" subtitle={`${gsBars.length} GS · ${gsBars.reduce((s, g) => s + g.qtd, 0).toLocaleString("pt-BR")} rateios · ${fmt(gsBars.reduce((s, g) => s + g.total, 0))}`}>
+      <ChartCard title="Quais gerências sêniores concentram a despesa? (R$)" subtitle={`${gsBars.length} GS · ${gsBars.reduce((s, g) => s + g.qtd, 0).toLocaleString("pt-BR")} rateios · ${fmt(gsBars.reduce((s, g) => s + g.total, 0))}`}>
         {gsBars.length === 0 ? <EmptyChart label="Sem rateio em centros de custo" /> : (
           <ChartScroller count={gsBars.length} perItem={72} className="h-80 xl:h-[26rem] 2xl:h-[32rem]" mobileHeight={300}>
             <ResponsiveContainer width="100%" height="100%">
@@ -561,7 +561,7 @@ export function HydroContractPanel({
       </ChartCard>
 
       {/* ===== Por GA - Gerência de Área ===== */}
-      <ChartCard title="Valor Total por GA - Gerência de Área" subtitle={`Top ${ccBars.length} de ${ccTotals.size} GAs · ${ccBars.reduce((s, c) => s + c.qtd, 0).toLocaleString("pt-BR")} rateios · ${fmt(ccBars.reduce((s, c) => s + c.total, 0))}`}>
+      <ChartCard title="Quais gerências de área concentram o valor? (R$)" subtitle={`Top ${ccBars.length} de ${ccTotals.size} GAs · ${ccBars.reduce((s, c) => s + c.qtd, 0).toLocaleString("pt-BR")} rateios · ${fmt(ccBars.reduce((s, c) => s + c.total, 0))}`}>
         {ccBars.length === 0 ? <EmptyChart label="Sem rateio registrado" /> : (
           <ChartScroller count={ccBars.length} perItem={72} className="h-80 xl:h-[26rem] 2xl:h-[32rem]" mobileHeight={300}>
             <ResponsiveContainer width="100%" height="100%">

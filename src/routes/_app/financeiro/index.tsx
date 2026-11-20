@@ -106,7 +106,7 @@ function PainelFinanceiro() {
         </FaixaKpis>
 
         <Card className="p-3">
-          <p className="mb-2 text-sm font-semibold">Saldo dia a dia — realizado e previsto</p>
+          <p className="mb-2 text-sm font-semibold">Como o saldo evolui dia a dia, realizado e previsto? (R$)</p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={r.serie}>
@@ -200,7 +200,7 @@ function PainelFinanceiro() {
             </ul>
           </Card>
           <Card className="p-3">
-            <p className="mb-2 text-sm font-semibold">Maiores clientes (recebido no ano)</p>
+            <p className="mb-2 text-sm font-semibold">Quais clientes mais pagaram no ano? (R$)</p>
             <Table>
               <TableHeader><TableRow><TableHead>Cliente</TableHead><TableHead className="text-right">Recebido</TableHead><TableHead className="text-right">Participação</TableHead></TableRow></TableHeader>
               <TableBody>
@@ -214,7 +214,7 @@ function PainelFinanceiro() {
         </div>
 
         <Card className="overflow-x-auto p-3">
-          <p className="mb-2 text-sm font-semibold">Resumo mensal</p>
+          <p className="mb-2 text-sm font-semibold">Quanto entrou e saiu em cada mês? (R$)</p>
           <Table>
             <TableHeader><TableRow><TableHead>Mês</TableHead><TableHead className="text-right">Saldo inicial</TableHead><TableHead className="text-right">Entradas</TableHead><TableHead className="text-right">Saídas</TableHead><TableHead className="text-right">Resultado</TableHead><TableHead className="text-right">Saldo final</TableHead><TableHead className="text-right">Ainda previsto</TableHead></TableRow></TableHeader>
             <TableBody>

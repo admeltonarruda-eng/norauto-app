@@ -236,7 +236,7 @@ function Page() {
 
           {view.chart.length > 0 && (
             <Card className="p-4">
-              <h2 className="font-display text-base font-semibold">Consumo do valor contratual</h2>
+              <h2 className="font-display text-base font-semibold">Quanto do valor contratual já foi consumido? (R$)</h2>
               <p className="text-xs text-muted-foreground">Os 15 maiores saldos: faturado, já medido sem NF e o que ainda falta</p>
               <div className="mt-2" style={{ height: Math.max(220, view.chart.length * 30 + 60) }}>
                 <ResponsiveContainer width="100%" height="100%">

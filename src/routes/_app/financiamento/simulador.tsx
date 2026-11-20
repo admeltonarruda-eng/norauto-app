@@ -68,7 +68,7 @@ function Simulador() {
       </div>
       {sims.length > 0 && (
         <Card className="p-4">
-          <h3 className="mb-2 text-sm font-semibold">Juros futuros por cenário</h3>
+          <h3 className="mb-2 text-sm font-semibold">Quanto de juros cada cenário gera? (R$)</h3>
           <div className="h-56">
             <ResponsiveContainer>
               <BarChart data={sims.map((s) => ({ nome: MODO_LABEL[s.modo], antes: s.jurosFuturosAntes, depois: s.jurosFuturosDepois }))}>

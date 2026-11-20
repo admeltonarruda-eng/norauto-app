@@ -120,7 +120,7 @@ function Page() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [cycles.data, frontById, comp, search.empresa, search.responsavel, search.uf, search.cliente, hoje]);
 
-  // Contas a receber considera todos os meses (não só o selecionado)
+  // Quanto há a receber e com que atraso? (R$) considera todos os meses (não só o selecionado)
   const receber = useMemo(() => {
     const faixas: Record<AgingFaixa, number> = { a_vencer: 0, ate_30: 0, ate_60: 0, ate_90: 0, mais_90: 0 };
     (cycles.data ?? []).forEach((c) => {
@@ -248,7 +248,7 @@ function Page() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="p-4 lg:col-span-2">
-          <h2 className="font-display text-base font-semibold">Calendário de emissão de NF</h2>
+          <h2 className="font-display text-base font-semibold">Quantas NFs vencem em cada data? (NFs)</h2>
           <p className="text-xs text-muted-foreground">Notas previstas por dia do mês</p>
           <div className="mt-2 h-56">
             {calendario.length === 0 ? <Empty /> : (
@@ -287,7 +287,7 @@ function Page() {
       </div>
 
       <Card className="p-4">
-        <h2 className="font-display text-base font-semibold">Desempenho por responsável</h2>
+        <h2 className="font-display text-base font-semibold">Quem está com faturamento em dia? (ciclos)</h2>
         <div className="mt-2 h-56">
           {porResp.length === 0 ? <Empty /> : (
             <ResponsiveContainer width="100%" height="100%">

@@ -270,7 +270,7 @@ function AndamentoPage() {
         <section className="grid gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" aria-label="Gráficos das medições em andamento">
           <Card className="min-w-0 p-4">
             <div className="mb-3">
-              <h2 className="text-base font-semibold text-foreground">Situação dos prazos</h2>
+              <h2 className="text-base font-semibold text-foreground">Quantas medições estão dentro do prazo? (medições)</h2>
               <p className="text-xs text-muted-foreground">Quantidade conforme os filtros selecionados</p>
             </div>
             <ChartContainer config={deadlineChartConfig} className="h-[220px] w-full aspect-auto">
@@ -293,7 +293,7 @@ function AndamentoPage() {
 
           <Card className="min-w-0 p-4">
             <div className="mb-3">
-              <h2 className="text-base font-semibold text-foreground">Valor pendente por etapa</h2>
+              <h2 className="text-base font-semibold text-foreground">Quanto valor está parado em cada etapa? (R$)</h2>
               <p className="text-xs text-muted-foreground">Total financeiro e número de medições em cada fase</p>
             </div>
             <ChartContainer config={stageChartConfig} className="h-[260px] w-full aspect-auto">

@@ -1,6 +1,8 @@
 /** Contrato de seleção de gráficos (browser-safe). Uma regra para escolher e validar a representação. */
 export type Objetivo = "comparar" | "evolucao" | "composicao" | "meta" | "distribuicao" | "correlacao" | "etapas";
-export type TipoGrafico = "barras_horizontais" | "linha" | "barra_empilhada" | "pizza" | "bullet" | "histograma" | "dispersao" | "funil";
+export type TipoGrafico = "barras_horizontais" | "linha" | "barra_empilhada" | "pizza" | "bullet" | "histograma" | "dispersao" | "funil"
+  /** Exceções aprovadas: Pareto (barra + % acumulado, eixos rotulados) e cascata (bruto → líquido). */
+  | "pareto" | "cascata";
 
 export const MAX_SERIES = 6;
 export const MAX_FATIAS_PIZZA = 3;

@@ -341,7 +341,7 @@ function Page() {
       <section className="space-y-4 border-t border-border pt-5" aria-labelledby="portfolio-heading">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 id="portfolio-heading" className="font-display text-lg font-semibold">Acompanhamento por contrato</h2>
+            <h2 id="portfolio-heading" className="font-display text-lg font-semibold">Como está cada contrato no mês? (R$)</h2>
             <p className="text-sm text-muted-foreground">Valores aprovados e em tramitação, separados dos meses ainda sem lançamento.</p>
           </div>
           <Link to="/medicoes/andamento" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">Ver pendências <ArrowRight className="h-4 w-4" /></Link>
@@ -449,7 +449,7 @@ function Page() {
       <Card className="p-4 sm:p-6">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-base font-semibold sm:text-lg">Evolução histórica</h2>
+            <h2 className="font-display text-base font-semibold sm:text-lg">Como o valor medido evoluiu? (R$)</h2>
             <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
                Apenas medições aprovadas: {currentYear} detalhado por mês; demais anos consolidados.
             </p>

@@ -113,7 +113,7 @@ function Painel() {
 
       {r.grafico.length > 0 && (
         <Card className="p-4">
-          <h3 className="mb-2 font-semibold">Onde estão as pendências</h3>
+          <h3 className="mb-2 font-semibold">Onde estão as pendências de segurança? (itens)</h3>
           <div className="h-72">
             <ResponsiveContainer>
               <BarChart data={r.grafico} layout="vertical" margin={{ left: 8, right: 16 }}>

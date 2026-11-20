@@ -177,7 +177,7 @@ function Page() {
           )}
 
           <Card className="p-4">
-            <h2 className="mb-3 font-display text-lg font-semibold">Faturamento x combustível por mês</h2>
+            <h2 className="mb-3 font-display text-lg font-semibold">Quanto do faturamento mensal vai para combustível? (R$)</h2>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={grafico}>

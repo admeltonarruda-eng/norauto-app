@@ -105,7 +105,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-4">
-          <h2 className="mb-3 font-display text-lg font-semibold">Desconto e frete por mês</h2>
+          <h2 className="mb-3 font-display text-lg font-semibold">Quanto se obteve de desconto e se pagou de frete por mês? (R$)</h2>
           {ind.porMes.length ? (
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">

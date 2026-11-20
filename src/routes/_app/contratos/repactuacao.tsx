@@ -305,7 +305,7 @@ function Page() {
               </div>
 
               <Card className="p-4">
-                <h2 className="mb-3 font-display text-lg font-semibold">Gastos por mês</h2>
+                <h2 className="mb-3 font-display text-lg font-semibold">Quanto se gastou por mês? (R$)</h2>
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={porMes.map((m) => ({ mes: `${m.mes.slice(5)}/${m.mes.slice(2, 4)}`, valor: m.valor }))}>

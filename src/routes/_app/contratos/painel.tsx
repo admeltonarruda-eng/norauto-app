@@ -183,7 +183,7 @@ function Page() {
             </Card>
 
             <Card className="p-4 lg:col-span-2">
-              <h2 className="font-display text-base font-semibold">Próximos 12 meses</h2>
+              <h2 className="font-display text-base font-semibold">Quantos contratos vencem e reajustam nos próximos 12 meses? (contratos)</h2>
               <p className="text-xs text-muted-foreground">Contratos que vencem e reajustes previstos por mês</p>
               <div className="mt-2 h-64">
                 <ResponsiveContainer width="100%" height="100%">
@@ -202,7 +202,7 @@ function Page() {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card className="p-4">
-              <h2 className="font-display text-base font-semibold">Por estado</h2>
+              <h2 className="font-display text-base font-semibold">Onde estão os contratos? (contratos por estado)</h2>
               <div className="mt-2 h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={porEstado} layout="vertical" margin={{ left: 10 }}>

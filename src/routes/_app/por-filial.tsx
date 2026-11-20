@@ -233,7 +233,7 @@ function Page() {
 
           {view.chart.length > 0 && (
             <Card className="p-4">
-              <h2 className="font-display text-base font-semibold">Plano × medido × faturado por unidade</h2>
+              <h2 className="font-display text-base font-semibold">Cada unidade está medindo e faturando o planejado? (R$)</h2>
               <p className="text-xs text-muted-foreground">{periodo}</p>
               <div className="mt-2" style={{ height: Math.max(240, view.chart.length * 44 + 60) }}>
                 <ResponsiveContainer width="100%" height="100%">

@@ -159,7 +159,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="p-4 lg:col-span-3">
-          <h2 className="mb-1 font-display text-lg font-semibold">Tempo médio em cada etapa</h2>
+          <h2 className="mb-1 font-display text-lg font-semibold">Em qual etapa as solicitações ficam mais tempo? (dias)</h2>
           <p className="mb-3 text-xs text-muted-foreground">Passagens encerradas no período. A etapa mais demorada aparece destacada (gargalo).</p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">

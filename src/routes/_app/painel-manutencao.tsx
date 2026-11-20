@@ -165,7 +165,7 @@ function Page() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="p-4">
-              <h2 className="mb-3 font-display text-lg font-semibold">O.S. abertas por mês</h2>
+              <h2 className="mb-3 font-display text-lg font-semibold">Quantas O.S. preventivas e corretivas são abertas por mês? (O.S.)</h2>
               <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={serie.map((m) => ({ mes: rotuloMes(m.mes), Preventiva: m.preventiva, Corretiva: m.corretiva }))}>
