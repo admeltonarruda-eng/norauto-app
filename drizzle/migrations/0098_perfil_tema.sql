@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS tema text NOT NULL DEFAULT 'sistema' CHECK (tema IN ('claro','escuro','sistema'));

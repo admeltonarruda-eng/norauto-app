@@ -10040,6 +10040,7 @@ export type Database = {
           matricula: string | null
           organization_id: string | null
           phone: string | null
+          tema: string
           updated_at: string
         }
         Insert: {
@@ -10052,6 +10053,7 @@ export type Database = {
           matricula?: string | null
           organization_id?: string | null
           phone?: string | null
+          tema?: string
           updated_at?: string
         }
         Update: {
@@ -10064,6 +10066,7 @@ export type Database = {
           matricula?: string | null
           organization_id?: string | null
           phone?: string | null
+          tema?: string
           updated_at?: string
         }
         Relationships: [

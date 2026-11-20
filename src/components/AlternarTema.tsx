@@ -3,6 +3,7 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { CHAVE_TEMA, chaveTemaUsuario, temaEfetivo, type Tema } from "@/lib/tema";
 
 function aplicar(t: Tema) {
@@ -18,10 +19,21 @@ export function AlternarTema() {
   // Ao entrar: usa a preferência salva deste usuário (neste navegador).
   useEffect(() => {
     const salvo = (user && localStorage.getItem(chaveTemaUsuario(user.id))) || localStorage.getItem(CHAVE_TEMA) || "sistema";
-    const t = (["claro", "escuro", "sistema"].includes(salvo) ? salvo : "sistema") as Tema;
-    setTema(t);
-    localStorage.setItem(CHAVE_TEMA, t);
-    aplicar(t);
+    const usar = (v: string) => {
+      const t = (["claro", "escuro", "sistema"].includes(v) ? v : "sistema") as Tema;
+      setTema(t);
+      localStorage.setItem(CHAVE_TEMA, t);
+      if (user) localStorage.setItem(chaveTemaUsuario(user.id), t);
+      aplicar(t);
+    };
+    usar(salvo);
+    // A conta manda: traz o tema salvo no perfil (igual em todos os aparelhos).
+    if (!user) return;
+    let vivo = true;
+    void supabase.from("profiles").select("tema").eq("id", user.id).maybeSingle().then(({ data }) => {
+      if (vivo && data?.tema) usar(data.tema);
+    });
+    return () => { vivo = false; };
   }, [user?.id]);
 
   // Em "sistema", acompanha a mudança do sistema operacional.
@@ -37,7 +49,10 @@ export function AlternarTema() {
     const t = v as Tema;
     setTema(t);
     localStorage.setItem(CHAVE_TEMA, t);
-    if (user) localStorage.setItem(chaveTemaUsuario(user.id), t);
+    if (user) {
+      localStorage.setItem(chaveTemaUsuario(user.id), t);
+      void supabase.from("profiles").update({ tema: t }).eq("id", user.id).then(() => {});
+    }
     aplicar(t);
   };
 

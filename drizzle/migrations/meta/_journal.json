@@ -687,6 +687,13 @@
       "when": 1795175007365,
       "tag": "0097_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1795177110471,
+      "tag": "0098_perfil_tema",
+      "breakpoints": true
     }
   ]
 }
