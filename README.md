@@ -1,0 +1,90 @@
+# Norauto — Sistema de Gestão de Contratos, Frota e Operação
+
+> README técnico. **Mantido a cada mudança relevante** (nova tela, tabela, robô, variável de ambiente ou regra).
+> Regras de engenharia: `AGENTS.md` (raiz) e `src/lib/AGENTS.md`. Identidade visual: `design.md`.
+> Auditorias: `audit.md`, `security.md`, `performance.md`. Pendências: `backlog.md`.
+
+## 1. Visão geral
+
+Sistema interno da Norauto que reúne, por filial (CNPJ), a gestão de **contratos e medições (BMs)**, **faturamento e financeiro**, **frota** (veículos, manutenção, pneus, abastecimento, km), **RH/SGG** (colaboradores, EPI, treinamentos, auditorias, folha por tomador, escalas) e **chamados**.
+
+- **Stack:** TanStack Start v1 (React 19, Vite 7) rodando em Cloudflare Workers; Tailwind v4 com tokens em `src/styles.css`; backend Lovable Cloud (Postgres + Auth + Storage); IA via Lovable AI Gateway.
+- **Acesso:** login próprio (e-mail/senha, convites por admin). Permissão = **perfil** (`user_roles` + `permissoes_perfil`/`permissoes_usuario`) × **filial** (`filial_acessos`). Todo filtro é feito no banco (RLS); a interface só reflete.
+- **Lógica de negócio** fica em módulos puros e testados em `src/lib/*.ts` (ex.: `measurement-finance`, `billing-status`, `abastecimento`, `pneus`, `permissoes`), usados por telas, robôs e testes.
+- **Server-side:** `createServerFn` em `src/lib/*.functions.ts`; robôs e integrações em `src/routes/api/public/*` (verificam o chamador).
+
+## 2. Mapa de rotas
+
+Telas internas ficam sob o layout `_app` (menu, barra superior, guarda de módulo, proteção de erro por área).
+
+| Setor | Rotas |
+|---|---|
+| Painéis | `/dashboard`, `/executivo`, `/receita`, `/por-filial`, `/relatorios` |
+| Contratos | `/contratos`, `/contratos/$id`, `/contratos/painel`, `/contratos/faturamento-mensal`, `/contratos/repactuacao` |
+| Medições | `/medicoes`, `/medicoes/$id`, `/medicoes/andamento`, `/medicoes/processo`, `/medicoes/automacao`, `/medicoes/conferencia-ia`, `/medicoes/emails`, `/medicoes/importar-lote`, `/regras`, `/sla` |
+| Faturamento / Orçamento | `/faturamento`, `/orcamento`, `/orcamento/$id` |
+| Financeiro | `/financeiro`, `/financeiro/diario`, `/dfc`, `/pagar`, `/receber`, `/conciliacao`, `/classificacao`, `/endividamento` |
+| Financiamento da frota | `/financiamento`, `/financiamento/contratos`, `/contrato/$id`, `/conciliacao`, `/importar`, `/simulador`, `/configuracoes` |
+| Frota | `/gestao-frota`, `/frota`, `/frota/contratos`, `/frota/emissao`, `/pneus`, `/abastecimento`, `/inconsistencias` |
+| Manutenção | `/manutencao`, `/manutencao/{veiculos,planos,manuais,agenda,os,esteira,reservas,reuso,qr-codes}`, `/painel-manutencao`, `/custos-manutencao` |
+| RH / SGG | `/sgg`, `/sgg/{colaboradores,veiculos,documentos,treinamentos,checklists,acoes,auditorias}`, `/sgg/auditorias/$id` |
+| EPI | `/epi`, `/epi/{itens,fichas,estoque,uniformes,liberacao,custos,historico}` |
+| Folha por tomador | `/folha`, `/folha/{importar,conferencia,colaboradores,extratos,tomadores,rubricas}` |
+| Escalas | `/escalas`, `/escalas/{montar,mensal,anual,diaria,dimensionar,simular,acordo,importar}` |
+| Chamados | `/chamados`, `/chamados/novo`, `/chamados/fila`, `/chamados/$id`, `/chamados/config` |
+| Administração | `/admin` (usuários e permissões), `/filiais`, `/automacoes`, `/auditoria`, `/assistente`, `/erros-sistema` (só admin) |
+| Públicas / por link | `/login`, `/definir-senha`, `/motorista`, `/qr/abastecer/$placa`, `/qr/manutencao/$placa`, `/c/$token` (área do cliente), `/assinar/os/$token`, `/assinar/epi/$token`, `/verificar/$codigo` |
+| API | `/api/chat` (assistente, exige login); `/api/public/jobs/*` (robôs agendados); `/api/public/n8n/*` (consultas do n8n, com segredo) |
+
+## 3. Modelo de dados (descritivo)
+
+- **Organização e acesso:** filiais (CNPJs Norauto, uma matriz), acessos por filial, perfis de usuário, permissões por perfil e por usuário (com histórico), filial ativa do cabeçalho.
+- **Contratos:** contrato do cliente (empresa, CNPJ, vigência, filial principal + filiais extras), aditivos, reajustes, tabela QQP (itens e preços), centros de custo, logos dos clientes.
+- **Medições:** medição mensal (BM) com itens, rateios e corridas; histórico de status (só avança por função controlada); revisões/auditorias de BM; liberação de envio pelo gerente geral; envios por e-mail.
+- **Faturamento:** frentes de faturamento por contrato e ciclos mensais (NF); status calculado, nunca gravado.
+- **Financeiro:** lançamentos espelhados das planilhas de fluxo de caixa, classificações, limites de alerta; financiamento da frota (contratos, parcelas, partes).
+- **Frota:** veículos (km protegido no banco, correções auditadas), transferências entre filiais, documentos, pneus (com movimentos só de inclusão), postos internos/externos, turnos e abastecimentos (sem duplicidade), faturas de posto, pendências de consistência.
+- **Manutenção:** planos por modelo/veículo, O.S. com orçamentos, ordens de compra, fotos e assinaturas por link, esteira de solicitações por etapas.
+- **RH/SGG:** colaboradores, treinamentos, documentos, checklists, auditorias e planos de ação; EPI (itens, CA, fichas, estoque, assinaturas); folha por tomador (comprovantes, ocorrências); escalas e modelos.
+- **Chamados:** chamados, filas, SLA e interações.
+- **Sistema:** travas de robôs, registro das sincronizações, registro técnico de erros das telas (só admin lê).
+
+Toda tabela tem RLS; funções privilegiadas não são executáveis por anônimos.
+
+## 4. Fluxos por setor
+
+- **Contratos → Medições → Faturamento:** contrato cadastrado/importado → medição mensal gerada (robô diário ou manual) → conferência (IA extrai o BM, regras objetivas checam) → aprovações por papel (uma etapa por vez) → liberação do gerente geral → envio do e-mail de fechamento → NF no ciclo de faturamento → saldo e receita do contrato atualizados.
+- **Financeiro:** planilhas NRT/LOG no SharePoint → robô horário espelha lançamentos → classificação (regras + confirmação humana) → DFC, projeções, contas a pagar/receber, alertas por limite.
+- **Frota:** veículo por filial → abastecimento (planilha SharePoint, Monday, fatura do posto, motorista pelo QR com 3 fotos) → km sobe só pela função protegida → inconsistências/pendências → indicadores de consumo e custos.
+- **Manutenção:** solicitação (motorista pelo QR ou equipe) → esteira por etapas → O.S. → orçamentos (≥3) → aprovação e ordens de compra → execução com fotos → assinaturas por link → NF e PDF completo → próxima preventiva agendada.
+- **RH/SGG/EPI:** colaboradores por filial → treinamentos e documentos com validade → EPI entregue com ficha NR-6 e assinatura por link (alerta, nunca bloqueio, se não liberado) → auditorias com tratativas e evidências.
+- **Folha:** importação de folha e comprovantes → reconciliação (soma de linhas deve bater com o pago) → auditorias e ocorrências por tomador.
+- **Chamados:** abertura → fila → atendimento com SLA → encerramento.
+
+## 5. Variáveis de ambiente
+
+| Nome | Onde | Uso |
+|---|---|---|
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID` | navegador (gerado) | conexão pública com o backend |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | servidor | backend em funções de servidor |
+| `SUPABASE_SERVICE_ROLE_KEY` | servidor (gerenciado) | só trabalhos privilegiados (robôs, links públicos) |
+| `LOVABLE_API_KEY` | servidor | IA (Lovable AI Gateway) |
+| `LOVABLE_SEND_URL` | servidor | envio de e-mails |
+| `LOVABLE_CRON_SECRET`, `LOVABLE_CRON_SECRET_PREVIOUS` | servidor | autenticação dos robôs agendados |
+| `MICROSOFT_SHAREPOINT_API_KEY` | servidor (conector) | leitura das planilhas no SharePoint |
+| `MONDAY_API_TOKEN` | servidor | sincronização com o Monday |
+| `N8N_WEBHOOK_SECRET` | servidor | consultas do n8n em `/api/public/n8n/*` |
+
+Valores nunca entram no código nem no README.
+
+## 6. Checklist de deploy
+
+1. Último registro de build sem erros; typecheck limpo.
+2. Testes dos módulos afetados passando (`bunx vitest run <arquivo>`).
+3. Migrações novas aplicadas, com GRANT + RLS em toda tabela nova; nenhuma função privilegiada exposta a anônimos.
+4. Variáveis de ambiente/segredos da seção 5 presentes.
+5. Robôs agendados ativos (`/api/public/jobs/*`) e trava (`automation_locks`) livre; conferir "Automações".
+6. Conferir telas principais com usuário real (admin e perfil de filial) em celular e desktop.
+7. Verificar `/erros-sistema` após publicar.
+8. Atualizar este README e `AGENTS.md` se houve mudança relevante; registrar pendências em `backlog.md`.
+9. Publicar.

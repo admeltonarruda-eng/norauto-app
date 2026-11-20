@@ -35,6 +35,6 @@
 - Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.
 - Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
 - Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.
-- Visual identity rules live in `design.md`; tokens only in `src/styles.css`, inner pages use `PaginaInterna` — one look for every screen.
+- Visual identity: `design.md`; tokens only in `src/styles.css`; inner pages use `PaginaInterna`. Update `README.md` on route/table/robot/env changes.
 
 - Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — a broken area never breaks the app.
