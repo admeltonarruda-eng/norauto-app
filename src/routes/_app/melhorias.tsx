@@ -18,6 +18,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { gerarSpecChamado } from "@/lib/tickets.functions";
 import { PrintsAlteracao } from "@/components/melhorias/PrintsAlteracao";
+import { capturarPrintChamado } from "@/lib/ticket-prints.functions";
 
 export const Route = createFileRoute("/_app/melhorias")({
   component: Page,
@@ -84,6 +85,7 @@ function Page() {
 function Detalhe({ t, ti }: { t: any; ti: boolean }) {
   const qc = useQueryClient();
   const spec = useServerFn(gerarSpecChamado);
+  const print = useServerFn(capturarPrintChamado);
   const [gerando, setGerando] = useState(false);
   const [alt, setAlt] = useState({ commit_anterior: "", commit_sha: "", branch: "", pr_url: "", flag_chave: "" });
   const extra = useQuery({ queryKey: ["ticket-extra", t.id], queryFn: async () => {
@@ -112,8 +114,12 @@ function Detalhe({ t, ti }: { t: any; ti: boolean }) {
     if (!alt.commit_anterior.trim()) { toast.error("Sem commit anterior não há rollback."); return; }
     const flag = alt.flag_chave.trim() || `ticket-${t.protocolo}`;
     await supabase.from("feature_flags").upsert({ chave: flag, ticket_id: t.id, solicitante_id: t.autor_id } as never);
-    const { error } = await supabase.from("ticket_changes").insert({ ticket_id: t.id, commit_anterior: alt.commit_anterior.trim(), commit_sha: alt.commit_sha || null, branch: alt.branch || null, pr_url: alt.pr_url || null, flag_chave: flag } as never);
+    const { data: nova, error } = await supabase.from("ticket_changes").insert({ ticket_id: t.id, commit_anterior: alt.commit_anterior.trim(), commit_sha: alt.commit_sha || null, branch: alt.branch || null, pr_url: alt.pr_url || null, flag_chave: flag } as never).select("id").single();
     if (error) { toast.error(error.message); return; }
+    // Print automático do "antes": site publicado no estado atual.
+    print({ data: { ticketId: t.id, changeId: (nova as { id: string }).id, momento: "antes", url: "https://norauto-app.lovable.app/" } })
+      .then(() => qc.invalidateQueries({ queryKey: ["ticket-prints"] }))
+      .catch((e) => toast.error(e instanceof Error ? `Print de antes: ${e.message}` : "Falha no print de antes."));
     await supabase.from("ticket_events").insert({ ticket_id: t.id, ator_tipo: "user", acao: "alteracao_registrada", detalhe: { pr: alt.pr_url, flag } } as never);
     toast.success("Alteração registrada, atrás da flag por 48 h."); recarregar();
   }
