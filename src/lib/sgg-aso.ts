@@ -25,3 +25,12 @@ export function situacaoAso(docs: AsoDoc[], hoje: string, diasAviso = 30): { sit
   const dias = Math.round((utc(u.validade) - utc(hoje)) / DIA);
   return { situacao: dias < 0 ? "vencido" : dias <= diasAviso ? "a_vencer" : "em_dia", ultimo: u, dias };
 }
+
+/** Itens que vencem em até `diasAviso` dias (hoje incluso), do mais próximo ao mais distante. Vencidos ficam fora. */
+export function proximosDoVencimento<T extends { validade: string | null }>(itens: T[], hoje: string, diasAviso = 30): (T & { dias: number })[] {
+  return itens
+    .filter((i) => i.validade)
+    .map((i) => ({ ...i, dias: Math.round((utc(i.validade!) - utc(hoje)) / DIA) }))
+    .filter((i) => i.dias >= 0 && i.dias <= diasAviso)
+    .sort((a, b) => a.dias - b.dias);
+}

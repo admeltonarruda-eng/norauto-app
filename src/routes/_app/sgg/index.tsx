@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { PctBadge, SituacaoBadge, fmtData, useFiliaisVisiveis, useSggDocs } from "@/components/sgg/shared";
-import { acaoAtrasada, avaliar, conformidade, ehPendencia, RESULTADO_LABEL, type ItemAvaliacao, type ResultadoAud } from "@/lib/sgg-requisitos";
+import { acaoAtrasada, avaliar, conformidade, conformidadePorProcesso, ehPendencia, RESULTADO_LABEL, type ItemAvaliacao, type ResultadoAud } from "@/lib/sgg-requisitos";
 import { hojeIso } from "@/lib/billing-status";
 
 export const Route = createFileRoute("/_app/sgg/")({
@@ -58,6 +58,7 @@ function Painel() {
     const cVei = conformidade(veic.flatMap((x) => x.itens));
     const todos = [...empresa, ...colab.flatMap((x) => x.itens), ...veic.flatMap((x) => x.itens)];
     const geral = conformidade(todos);
+    const proc = conformidadePorProcesso(colab.flatMap((x) => x.itens));
     const pend: Pend[] = [
       ...empresaPorFilial.flatMap((x) => x.itens.filter(ehPendencia).map((item) => ({ quem: x.f.nome, onde: "Documentos da empresa", to: "/sgg/documentos", item }))),
       ...colab.flatMap((x) => x.itens.filter(ehPendencia).map((item) => ({ quem: x.c.nome, onde: "Colaborador", to: "/sgg/colaboradores", item }))),
@@ -84,7 +85,7 @@ function Painel() {
     const mediaAud = concl.length ? concl.reduce((s, a) => s + Number(a.nota), 0) / concl.length : null;
     const acoesAbertas = base.data.acoes.filter((a) => a.status !== "concluida").length;
     const acoesAtrasadas = base.data.acoes.filter((a) => acaoAtrasada(a, hoje)).length;
-    return { cEmp, cCol, cVei, geral, pend, aVencer, grafico, mediaAud, acoesAbertas, acoesAtrasadas, nColab: colab.length, nVeic: veic.length };
+    return { proc, cEmp, cCol, cVei, geral, pend, aVencer, grafico, mediaAud, acoesAbertas, acoesAtrasadas, nColab: colab.length, nVeic: veic.length };
   }, [docs.data, base.data, hoje, filiais]);
 
   if (docs.error || base.error) return <QueryErrorCard error={docs.error ?? base.error} onRetry={() => { docs.refetch(); base.refetch(); }} />;
@@ -97,6 +98,11 @@ function Painel() {
         <Kpi icon={FileWarning} titulo="Pendências" valor={<span className="text-2xl font-bold text-destructive">{r.pend.length}</span>} sub={`${r.aVencer.length} documentos vencem em 30 dias`} />
         <Kpi icon={AlertTriangle} titulo="Auditorias (média)" valor={<span className="text-2xl font-bold">{r.mediaAud == null ? "—" : r.mediaAud.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</span>} sub="Nota média das auditorias concluídas" />
         <Kpi icon={ListTodo} titulo="Ações corretivas" valor={<span className="text-2xl font-bold">{r.acoesAbertas}</span>} sub={<span className={r.acoesAtrasadas ? "text-destructive" : ""}>{r.acoesAtrasadas} atrasadas</span>} />
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Kpi icon={ClipboardCheck} titulo="Conformidade do ASO" valor={<PctBadge pct={r.proc.aso.pct} />} sub={<Link to="/sgg/aso" className="hover:underline">{r.proc.aso.conformes} de {r.proc.aso.total} colaboradores em dia · {r.proc.aso.aVencer} a vencer</Link>} />
+        <Kpi icon={ClipboardCheck} titulo="Conformidade dos treinamentos" valor={<PctBadge pct={r.proc.treinamentos.pct} />} sub={<Link to="/sgg/treinamentos" className="hover:underline">{r.proc.treinamentos.conformes} de {r.proc.treinamentos.total} treinamentos obrigatórios em dia · {r.proc.treinamentos.aVencer} a vencer</Link>} />
       </div>
 
       <div className="grid gap-3 md:grid-cols-3">

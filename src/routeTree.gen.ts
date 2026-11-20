@@ -135,6 +135,7 @@ import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$pla
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
 import { Route as AppFinanciamentoContratoIdRouteImport } from './routes/_app/financiamento/contrato.$id'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
+import { Route as AppSggCrachaIdRouteImport } from './routes/_app/sgg/cracha.$id'
 import { Route as ApiPublicJobsAbastecimentoManutencaoRouteImport } from './routes/api/public/jobs/abastecimento-manutencao'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
 import { Route as ApiPublicJobsConsistenciaDiariaRouteImport } from './routes/api/public/jobs/consistencia-diaria'
@@ -787,6 +788,11 @@ const AppSggAuditoriasIdRoute = AppSggAuditoriasIdRouteImport.update({
   path: '/auditorias/$id',
   getParentRoute: () => AppSggRoute,
 } as any)
+const AppSggCrachaIdRoute = AppSggCrachaIdRouteImport.update({
+  id: '/cracha/$id',
+  path: '/cracha/$id',
+  getParentRoute: () => AppSggRoute,
+} as any)
 const ApiPublicJobsAbastecimentoManutencaoRoute =
   ApiPublicJobsAbastecimentoManutencaoRouteImport.update({
     id: '/api/public/jobs/abastecimento-manutencao',
@@ -978,6 +984,7 @@ export interface FileRoutesByFullPath {
   '/sgg/': typeof AppSggIndexRoute
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
+  '/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
@@ -1107,6 +1114,7 @@ export interface FileRoutesByTo {
   '/sgg': typeof AppSggIndexRoute
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
+  '/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
@@ -1247,6 +1255,7 @@ export interface FileRoutesById {
   '/_app/sgg/': typeof AppSggIndexRoute
   '/_app/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/_app/sgg/auditorias_/$id': typeof AppSggAuditoriasIdRoute
+  '/_app/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
@@ -1387,6 +1396,7 @@ export interface FileRouteTypes {
     | '/sgg/'
     | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
+    | '/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/consistencia-diaria'
@@ -1516,6 +1526,7 @@ export interface FileRouteTypes {
     | '/sgg'
     | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
+    | '/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/consistencia-diaria'
@@ -1655,6 +1666,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/'
     | '/_app/financiamento/contrato/$id'
     | '/_app/sgg/auditorias_/$id'
+    | '/_app/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/consistencia-diaria'
@@ -2578,6 +2590,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggAuditoriasIdRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/_app/sgg/cracha/$id': {
+      id: '/_app/sgg/cracha/$id'
+      path: '/cracha/$id'
+      fullPath: '/sgg/cracha/$id'
+      preLoaderRoute: typeof AppSggCrachaIdRouteImport
+      parentRoute: typeof AppSggRoute
+    }
     '/api/public/jobs/abastecimento-manutencao': {
       id: '/api/public/jobs/abastecimento-manutencao'
       path: '/api/public/jobs/abastecimento-manutencao'
@@ -2861,6 +2880,7 @@ interface AppSggRouteChildren {
   AppSggVeiculosRoute: typeof AppSggVeiculosRoute
   AppSggIndexRoute: typeof AppSggIndexRoute
   AppSggAuditoriasIdRoute: typeof AppSggAuditoriasIdRoute
+  AppSggCrachaIdRoute: typeof AppSggCrachaIdRoute
 }
 
 const AppSggRouteChildren: AppSggRouteChildren = {
@@ -2874,6 +2894,7 @@ const AppSggRouteChildren: AppSggRouteChildren = {
   AppSggVeiculosRoute: AppSggVeiculosRoute,
   AppSggIndexRoute: AppSggIndexRoute,
   AppSggAuditoriasIdRoute: AppSggAuditoriasIdRoute,
+  AppSggCrachaIdRoute: AppSggCrachaIdRoute,
 }
 
 const AppSggRouteWithChildren =

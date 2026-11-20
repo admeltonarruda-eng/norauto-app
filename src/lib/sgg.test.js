@@ -149,3 +149,18 @@ describe("planilha do RH com as duas empresas Norauto", () => {
     expect(colaboradores[1].fim_experiencia).toBe(null);
   });
 });
+
+import { conformidadePorProcesso } from "./sgg-requisitos";
+import { proximosDoVencimento } from "./sgg-aso";
+describe("ASO e treinamentos com notas separadas", () => {
+  test("ASO vencido não derruba a nota de treinamentos", () => {
+    const docs = [{ tipo: "aso", validade: "2026-01-01", created_at: "2026-01-01" }, { tipo: "ordem_servico", validade: null, created_at: "2026-01-01" }, { tipo: "nr06", validade: "2027-06-01", created_at: "2026-01-01" }];
+    const p = conformidadePorProcesso(avaliar("colaborador", { funcao: "Mecânico" }, docs, hoje));
+    expect(p.aso.pct).toBe(0);
+    expect(p.treinamentos.pct).toBe(100);
+  });
+  test("aviso só para quem vence em até 30 dias", () => {
+    const r = proximosDoVencimento([{ validade: "2026-12-03" }, { validade: "2026-12-04" }, { validade: "2026-11-02" }], hoje);
+    expect(r.map((x) => x.dias)).toEqual([30]);
+  });
+});

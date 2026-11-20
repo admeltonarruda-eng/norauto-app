@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { DocumentoDialog, PctBadge, RequisitosLista, useContratos, useSggDocs, type SggDoc } from "@/components/sgg/shared";
-import { avaliar, conformidade, ehPendencia } from "@/lib/sgg-requisitos";
+import { avaliar, conformidade, conformidadePorProcesso, ehPendencia } from "@/lib/sgg-requisitos";
 import { casarTomador, empresaDaAba, lerColaboradores, MODELO_COLUNAS, norm, type ColabImport, type Linha, type Celula } from "@/lib/sgg-import";
 import { hojeIso } from "@/lib/billing-status";
 import { AtividadesColaborador } from "@/components/sgg/AtividadesColaborador";
@@ -94,7 +94,7 @@ function Cadastro() {
     return (colabs.data ?? []).map((c) => {
       const lista = porColab.get(c.id) ?? [];
       const itens = avaliar("colaborador", c, lista, hoje);
-      return { c, lista, itens, conf: conformidade(itens) };
+      return { c, lista, itens, conf: conformidade(itens), proc: conformidadePorProcesso(itens) };
     });
   }, [colabs.data, docs.data, hoje]);
 
@@ -153,7 +153,7 @@ function Cadastro() {
           <Table>
             <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Função</TableHead><TableHead>Filial</TableHead><TableHead>Tomador / contrato</TableHead><TableHead>Conformidade</TableHead><TableHead>Pendências</TableHead></TableRow></TableHeader>
             <TableBody>
-              {visiveis.map(({ c, conf, itens }) => (
+              {visiveis.map(({ c, conf, itens, proc }) => (
                 <TableRow key={c.id} className="cursor-pointer" onClick={() => setSel(c.id)}>
                   <TableCell className="font-medium">
                     {c.nome}
@@ -163,7 +163,7 @@ function Cadastro() {
                   <TableCell>{c.funcao ?? "—"}</TableCell>
                   <TableCell className="whitespace-nowrap text-xs">{c.filial_id ? nomeFilial.get(c.filial_id) : "—"}</TableCell>
                   <TableCell className="max-w-56 truncate">{c.contract_id ? contratoLabel.get(c.contract_id) : c.tomador ?? "—"}</TableCell>
-                  <TableCell><PctBadge pct={conf.pct} /></TableCell>
+                  <TableCell><PctBadge pct={conf.pct} /><div className="mt-0.5 whitespace-nowrap text-2xs text-muted-foreground">ASO {proc.aso.total ? `${proc.aso.pct}%` : "—"} · Trein. {proc.treinamentos.total ? `${proc.treinamentos.pct}%` : "—"}</div></TableCell>
                   <TableCell className="max-w-72 truncate text-xs text-muted-foreground">
                     {itens.filter(ehPendencia).map((i) => i.alerta ?? i.req.label.split(" — ")[0].split(" (")[0]).join(", ") || (conf.aVencer ? `${conf.aVencer} a vencer` : "Em dia")}
                   </TableCell>

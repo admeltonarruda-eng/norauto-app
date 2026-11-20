@@ -1,5 +1,7 @@
 // Crachá do colaborador (PDF CR80 retrato 54×86 mm): frente com foto e dados básicos, verso com treinamentos e autorizações.
 import { jsPDF } from "jspdf";
+import QRCode from "qrcode";
+import { URL_PUBLICA } from "@/lib/url-publica";
 import { supabase } from "@/integrations/supabase/client";
 import { NORAUTO_LOGO_URL, carregarImagem } from "@/lib/client-logo";
 import { nomeCurto, nomeCompletoPadrao } from "@/lib/nome-colaborador";
@@ -18,13 +20,12 @@ async function fotoDataUrl(path: string | null | undefined) {
   return data?.signedUrl ? carregarImagem(data.signedUrl) : null;
 }
 
-export async function gerarCracha(c: ColabCracha, hoje: string) {
-  const [parts, treinos, docs, logo, foto] = await Promise.all([
+/** Situação atual do colaborador (treinamentos, ASO, autorizações) — usada no crachá e na consulta pelo QR. */
+export async function carregarSituacaoColaborador(c: Pick<ColabCracha, "id" | "cnh_categoria" | "cnh_ear" | "cnh_numero">, hoje: string) {
+  const [parts, treinos, docs] = await Promise.all([
     supabase.from("sgg_treinamento_participacoes").select("colaborador_id,treinamento_id,data_conclusao,presenca,validade_manual").eq("colaborador_id", c.id),
     supabase.from("sgg_treinamentos").select("id,nome,validade_meses"),
     supabase.from("sgg_documentos").select("tipo,emissao,validade,resultado,aso_tipo,restricoes,created_at").eq("colaborador_id", c.id),
-    carregarImagem(NORAUTO_LOGO_URL),
-    fotoDataUrl(c.foto_path),
   ]);
   for (const r of [parts, treinos, docs]) if (r.error) throw r.error;
   const nomeT = new Map((treinos.data ?? []).map((t) => [t.id, t]));
@@ -45,6 +46,16 @@ export async function gerarCracha(c: ColabCracha, hoje: string) {
   for (const d of (docs.data ?? []).filter((x) => x.tipo !== "aso").sort((a, b) => (a.emissao ?? "").localeCompare(b.emissao ?? ""))) ultimoPorTipo.set(d.tipo, d);
   for (const [tipo, d] of ultimoPorTipo) autoriz.push([labelTipo(tipo).split(" — ")[0].split(" (")[0], d.validade ? (d.validade < hoje ? `VENCIDO ${br(d.validade)}` : `até ${br(d.validade)}`) : "sem validade"]);
 
+  return { linhasT, aso, autoriz };
+}
+
+export async function gerarCracha(c: ColabCracha, hoje: string) {
+  const [{ linhasT, aso, autoriz }, logo, foto, qr] = await Promise.all([
+    carregarSituacaoColaborador(c, hoje),
+    carregarImagem(NORAUTO_LOGO_URL),
+    fotoDataUrl(c.foto_path),
+    QRCode.toDataURL(`${URL_PUBLICA}/sgg/cracha/${c.id}`, { margin: 0, width: 240 }),
+  ]);
   const doc = new jsPDF({ unit: "mm", format: [54, 86], orientation: "portrait" });
   // Frente
   doc.setFillColor(30, 58, 138); doc.rect(0, 0, 54, 14, "F");
@@ -74,14 +85,16 @@ export async function gerarCracha(c: ColabCracha, hoje: string) {
     if (!linhas.length) { doc.setFont("helvetica", "italic"); doc.text(vazio, 3, y); y += 3; return; }
     for (const [a, b] of linhas) {
       if (y > 82) { doc.setFont("helvetica", "italic"); doc.text("… mais itens no sistema", 3, y); y = 999; return; }
-      doc.setFont("helvetica", "normal"); const t = doc.splitTextToSize(a, 33); doc.text(t, 3, y);
-      doc.setFont("helvetica", "bold"); if (/VENCIDO/.test(b)) doc.setTextColor(185, 28, 28); doc.text(b, 51, y, { align: "right" }); doc.setTextColor(30);
+      doc.setFont("helvetica", "normal"); const perto = y > 67; const t = doc.splitTextToSize(a, perto ? 20 : 33); doc.text(t, 3, y);
+      doc.setFont("helvetica", "bold"); if (/VENCIDO/.test(b)) doc.setTextColor(185, 28, 28); doc.text(b, perto ? 39.5 : 51, y, { align: "right" }); doc.setTextColor(30);
       y += 2.4 * t.length + 0.6;
     }
     y += 1.5;
   };
   bloco("TREINAMENTOS E VALIDADES", linhasT, "Nenhum treinamento registrado");
   if (y < 80) bloco("AUTORIZAÇÕES E DOCUMENTOS", autoriz, "Nenhuma autorização registrada");
+  // QR: abre a consulta atual (exige login no sistema).
+  doc.addImage(qr, "PNG", 41, 70, 11, 11);
   doc.setFontSize(4.5); doc.setTextColor(120); doc.setFont("helvetica", "normal"); doc.text(`Emitido em ${br(hoje)} · conferir validade no SGG`, 27, 84.5, { align: "center" });
   doc.save(`cracha-${nomeCurto(c.nome).replace(/\s+/g, "-").toLowerCase()}.pdf`);
 }

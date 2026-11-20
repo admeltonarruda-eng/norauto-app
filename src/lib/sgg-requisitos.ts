@@ -162,6 +162,13 @@ export function conformidade(itens: ItemAvaliacao[]): Conformidade {
   };
 }
 
+/** Processos de colaborador com nota própria: ASO (saúde ocupacional) e treinamentos. */
+export const ehItemAso = (i: ItemAvaliacao) => i.req.codigo === "aso";
+export const ehItemTreinamento = (i: ItemAvaliacao) => i.req.categoria === "Treinamentos";
+export function conformidadePorProcesso(itens: ItemAvaliacao[]): { aso: Conformidade; treinamentos: Conformidade } {
+  return { aso: conformidade(itens.filter(ehItemAso)), treinamentos: conformidade(itens.filter(ehItemTreinamento)) };
+}
+
 // ---------------- Auditorias ----------------
 
 export type RespostaAud = "conforme" | "parcial" | "nao_conforme" | "na";

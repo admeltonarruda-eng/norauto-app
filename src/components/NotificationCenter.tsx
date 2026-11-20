@@ -13,6 +13,9 @@ const brlNotif = (v: number) => v.toLocaleString("pt-BR", { style: "currency", c
 import { billingStatus, hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/lib/panel-filters";
 import { situacaoGuias } from "@/lib/guia-sistema";
+import { proximosDoVencimento, ultimoAso } from "@/lib/sgg-aso";
+import { ultimaConclusao, vencimentoDe } from "@/lib/treinamentos";
+import { nomeCurto } from "@/lib/nome-colaborador";
 
 const PENDING_STATUSES = ["enviado_fornecedor", "em_validacao_fiscal", "em_rateio_analista", "aprovacao_gestor"] as const;
 
@@ -150,7 +153,38 @@ export function NotificationCenter() {
         { key: "medicoes", title: "Medições aguardando ação", icon: FileWarning, items: data.medicoes, total: data.medicoesTotal },
       ].filter((g) => g.total > 0)
     : [];
-  const groups = [...groupsBase, ...gruposGuia];
+  // SGG: ASOs e treinamentos que vencem em até 30 dias. Só quem pode ver o SGG recebe linhas (RLS).
+  const { data: sgg } = useQuery({
+    queryKey: ["notif-sgg-venc", user?.id, hoje],
+    enabled: !!user && isAnyRole(["admin", "gerente_geral", "gestor", "fiscal", "analista"]),
+    staleTime: 15 * 60_000,
+    queryFn: async () => {
+      const [c, d, p, t] = await Promise.all([
+        supabase.from("sgg_colaboradores").select("id,nome").eq("ativo", true),
+        supabase.from("sgg_documentos").select("colaborador_id,tipo,emissao,validade,resultado,created_at").eq("tipo", "aso").not("colaborador_id", "is", null),
+        supabase.from("sgg_treinamento_participacoes").select("colaborador_id,treinamento_id,data_conclusao,presenca,validade_manual"),
+        supabase.from("sgg_treinamentos").select("id,nome,validade_meses"),
+      ]);
+      for (const r of [c, d, p, t]) if (r.error) throw r.error;
+      const nome = new Map((c.data ?? []).map((x) => [x.id, x.nome]));
+      const asos = [...nome.keys()].map((id) => ({ id, u: ultimoAso((d.data ?? []).filter((x) => x.colaborador_id === id)) }))
+        .filter((x) => x.u && !/inapto/i.test(x.u.resultado ?? "")).map((x) => ({ id: x.id, validade: x.u!.validade }));
+      const treino = new Map((t.data ?? []).map((x) => [x.id, x]));
+      const grupos = new Map<string, NonNullable<typeof p.data>>();
+      for (const x of p.data ?? []) if (nome.has(x.colaborador_id)) { const k = `${x.colaborador_id}|${x.treinamento_id}`; grupos.set(k, [...(grupos.get(k) ?? []), x]); }
+      const treinos: { id: string; colab: string; nomeT: string; validade: string | null }[] = [];
+      for (const [k, ps] of grupos) { const [colab, tid] = k.split("|") as [string, string]; const tr = treino.get(tid); const u = ultimaConclusao(ps); if (tr && u) treinos.push({ id: k, colab, nomeT: tr.nome, validade: vencimentoDe(u, tr) }); }
+      return {
+        aso: proximosDoVencimento(asos, hoje).map((x): Item => ({ id: `aso-${x.id}`, title: nomeCurto(nome.get(x.id) ?? ""), sub: `ASO vence ${x.dias === 0 ? "hoje" : `em ${x.dias} dia(s)`} · ${fmtData(x.validade!)}`, to: "/sgg/aso" })),
+        treino: proximosDoVencimento(treinos, hoje).map((x): Item => ({ id: `tr-${x.id}`, title: nomeCurto(nome.get(x.colab) ?? ""), sub: `${x.nomeT} vence ${x.dias === 0 ? "hoje" : `em ${x.dias} dia(s)`} · ${fmtData(x.validade!)}`, to: "/sgg/treinamentos" })),
+      };
+    },
+  });
+  const gruposSgg = sgg ? [
+    { key: "sgg-aso", title: "ASOs vencendo em 30 dias", icon: Clock, items: sgg.aso.slice(0, 8), total: sgg.aso.length },
+    { key: "sgg-treino", title: "Treinamentos SGG vencendo em 30 dias", icon: GraduationCap, items: sgg.treino.slice(0, 8), total: sgg.treino.length },
+  ].filter((g) => g.total > 0) : [];
+  const groups = [...groupsBase, ...gruposSgg, ...gruposGuia];
   const total = groups.reduce((s, g) => s + g.total, 0);
 
   return (
