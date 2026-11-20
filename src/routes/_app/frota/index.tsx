@@ -1,3 +1,4 @@
+import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { createFileRoute } from "@tanstack/react-router";
 import { confirmar } from "@/components/Confirmar";
 import { Carregando } from "@/components/EstadosLista";
@@ -46,6 +47,8 @@ function Page() {
   const [editModelo, setEditModelo] = useState<"novo" | "atual" | null>(null);
   const [editPeca, setEditPeca] = useState<PecaRow | "nova" | null>(null);
   const [colar, setColar] = useState(false);
+  const [filtroPecas, setFiltroPecas] = useState({ busca: "" });
+
 
   const porModelo = useMemo(() => agruparPorModelo(pecas.data ?? []), [pecas.data]);
   const lista = modelos.data ?? [];
@@ -54,6 +57,15 @@ function Page() {
   const achados = atual ? conferirTabela(atual, pecasAtual) : [];
   const usos = atual ? (itens.data ?? []).filter((i) => i.modelo_id === atual.id) : [];
   const nomeContrato = new Map((contratos.data ?? []).map((c) => [c.id, `${c.contratada} · ${c.numero_contrato}`]));
+
+  const colunasPecas: Coluna<PecaRow>[] = [
+    { id: "sistema", titulo: "Sistema", valor: (l) => l.sistema, celula: (l) => <span className="font-medium text-primary">{l.sistema}</span> },
+    { id: "peca", titulo: "Peça / componente", valor: (l) => l.peca, celula: (l) => <span className={cn(achados.some((a) => a.peca === l.peca && a.nivel !== "info") && "bg-warning/10")}>{l.peca}</span> },
+    { id: "km", titulo: "Vida útil (km)", valor: (l) => l.km, celula: (l) => <>{fmtKm(l.km)}</>, numero: true },
+    { id: "meses", titulo: "Prazo", valor: (l) => l.meses, celula: (l) => <>{fmtMeses(l.meses)}</>, numero: true },
+    { id: "observacao", titulo: "Observação", valor: (l) => l.observacao, celula: (l) => <span className="text-xs text-muted-foreground">{l.observacao}</span>, detalhe: true }
+  ];
+  const pecasVisiveis = pecasAtual.filter((l) => (!filtroPecas.busca || String(`${l.sistema} ${l.peca} ${l.observacao ?? ""}`).toLocaleLowerCase("pt-BR").includes(filtroPecas.busca.trim().toLocaleLowerCase("pt-BR"))));
 
   if (modelos.error) return <QueryErrorCard error={modelos.error} onRetry={() => modelos.refetch()} />;
 
@@ -188,39 +200,22 @@ function Page() {
               )}
             </div>
             <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Sistema</TableHead>
-                    <TableHead>Peça / componente</TableHead>
-                    <TableHead className="text-right">Vida útil (km)</TableHead>
-                    <TableHead className="text-right">Prazo</TableHead>
-                    <TableHead>Observação</TableHead>
-                    {podeEditar && <TableHead className="w-20" />}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pecasAtual.map((p, i) => {
-                    const marcado = achados.some((a) => a.peca === p.peca && a.nivel !== "info");
-                    return (
-                      <TableRow key={p.id} className={cn(marcado && "bg-warning/10")}>
-                        <TableCell className="font-medium text-primary">{i === 0 || pecasAtual[i - 1].sistema !== p.sistema ? p.sistema : ""}</TableCell>
-                        <TableCell>{p.peca}</TableCell>
-                        <TableCell className="text-right tabular-nums">{fmtKm(p.km)}</TableCell>
-                        <TableCell className="text-right">{fmtMeses(p.meses)}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{p.observacao}</TableCell>
-                        {podeEditar && (
-                          <TableCell className="whitespace-nowrap text-right">
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditPeca(p)} aria-label="Editar"><Pencil className="h-3.5 w-3.5" /></Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => excluirPeca(p)} aria-label="Excluir"><Trash2 className="h-3.5 w-3.5" /></Button>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    );
-                  })}
-                  {!pecasAtual.length && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground">Nenhuma peça cadastrada.</TableCell></TableRow>}
-                </TableBody>
-              </Table>
+              <FilterBar
+            busca={{ value: filtroPecas.busca, onChange: (busca) => setFiltroPecas((f) => ({ ...f, busca })) }}
+            ativos={Object.values(filtroPecas).filter(Boolean).length}
+            onLimpar={() => setFiltroPecas({ busca: "" })}
+          />
+          <DataTable
+            linhas={pecasVisiveis}
+            colunas={colunasPecas}
+            chave={(l) => l.id}
+            tituloDetalhe={(l) => l.peca}
+            textoVazio="Nenhuma peça cadastrada."
+            exportar={{ arquivo: "frota_vida_util", titulo: "Vida útil das peças" }}
+            visoes={{ id: "frota.modelos.pecas", estado: { ...filtroPecas, sel }, aplicar: (e) => { setFiltroPecas({ busca: typeof e.busca === "string" ? e.busca : "" }); setSel(typeof e.sel === "string" ? e.sel : null); } }}
+            carregando={pecas.isLoading} error={pecas.error} onRetry={() => pecas.refetch()}
+            acoesLinha={(p) => podeEditar ? [{ id: "editar", rotulo: "Editar", onClick: () => setEditPeca(p) }, { id: "excluir", rotulo: "Excluir", onClick: () => excluirPeca(p) }] : []}
+          />
             </div>
           </Card>
 

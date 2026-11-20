@@ -1,3 +1,4 @@
+import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { useServerFn } from "@tanstack/react-start";
@@ -10,7 +11,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
@@ -70,6 +70,8 @@ function Page() {
   const docs = useDocumentosFrota();
   const podeEditar = usePodeEditar();
   const [emitir, setEmitir] = useState<ModeloFrota | null>(null);
+  const [filtroDocs, setFiltroDocs] = useState({ busca: "", de: "", ate: "", status: "", responsavel: "" });
+
 
   const mapaModelos = useMemo(() => new Map((modelos.data ?? []).map((m) => [m.id, m as ModeloFrota])), [modelos.data]);
   const pecasPadrao = useMemo(() => agruparPorModelo(pecas.data ?? []), [pecas.data]);
@@ -81,6 +83,26 @@ function Page() {
   const its = (itens.data ?? []).filter((i) => i.contract_id === contrato?.id);
   const pecasPorModelo = pecasEfetivas(pecasPadrao, pecasContrato.data ?? [], contrato?.id ?? "");
   const docsContrato = (docs.data ?? []).filter((d) => d.contract_id === contrato?.id && (d as { oficial?: boolean }).oficial);
+
+  const documentos = docsContrato.map((d) => {
+    const c = d.conteudo as ConteudoDocumento;
+    const mid = (d as { modelo_id?: string }).modelo_id;
+    const vigente = !docsContrato.some((o) => (o as { modelo_id?: string }).modelo_id === mid && o.versao > d.versao);
+    return { ...d, c, situacaoTabela: vigente ? "vigente" : "substituido" };
+  });
+  const colunasDocs: Coluna<(typeof documentos)[number]>[] = [
+    { id: "numero", titulo: "Número", valor: (l) => l.numero, celula: (l) => <span className="font-mono text-xs">{l.numero}</span> },
+    { id: "modelo", titulo: "Modelo", valor: (l) => l.c.escopo?.modeloNome, celula: (l) => <>{l.c.escopo?.modeloNome ?? "—"}</> },
+    { id: "signatario", titulo: "Assinado por", valor: (l) => l.signatario_nome, celula: (l) => <> {l.signatario_nome} </> },
+    { id: "data", titulo: "Data", valor: (l) => l.emitido_em, celula: (l) => <>{fmtHora(l.emitido_em)}</> },
+    { id: "codigo", titulo: "Código", valor: (l) => l.c.assinatura?.codigo, celula: (l) => <span className="font-mono text-xs">{l.c.assinatura?.codigo}</span>, detalhe: true },
+    { id: "situacao", titulo: "Situação", valor: (l) => l.situacaoTabela, celula: (l) => l.situacaoTabela === "vigente" ? <Badge className="rounded-full bg-success text-success-foreground">Vigente</Badge> : <Badge variant="outline" className="rounded-full">Substituído</Badge> }
+  ];
+  const docsVisiveis = documentos.filter((l) => (!filtroDocs.busca || String(`${l.numero} ${l.c.escopo?.modeloNome ?? ""} ${l.signatario_nome ?? ""} ${l.c.assinatura?.codigo ?? ""}`).toLocaleLowerCase("pt-BR").includes(filtroDocs.busca.trim().toLocaleLowerCase("pt-BR")))
+      && (!filtroDocs.de || (l.emitido_em ?? "").slice(0, 10) >= filtroDocs.de)
+      && (!filtroDocs.ate || (l.emitido_em ?? "").slice(0, 10) <= filtroDocs.ate)
+      && (!filtroDocs.status || l.situacaoTabela === filtroDocs.status)
+      && (!filtroDocs.responsavel || (l.signatario_nome ?? "") === filtroDocs.responsavel));
 
   const porModelo = useMemo(() => {
     const m = new Map<string, ItemRow[]>();
@@ -185,39 +207,26 @@ function Page() {
 
       <Card className="p-4">
         <h3 className="mb-2 flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4 text-primary" />Anexos oficiais emitidos neste contrato</h3>
-        {docsContrato.length ? (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Número</TableHead><TableHead>Modelo</TableHead><TableHead>Assinado por</TableHead><TableHead>Data</TableHead>
-                  <TableHead>Código</TableHead><TableHead>Situação</TableHead><TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {docsContrato.map((d) => {
-                  const c = d.conteudo as ConteudoDocumento;
-                  const mid = (d as { modelo_id?: string }).modelo_id;
-                  const vigente = !docsContrato.some((o) => (o as { modelo_id?: string }).modelo_id === mid && o.versao > d.versao);
-                  return (
-                    <TableRow key={d.id}>
-                      <TableCell className="font-mono text-xs">{d.numero}</TableCell>
-                      <TableCell>{c.escopo?.modeloNome ?? "—"}</TableCell>
-                      <TableCell>{d.signatario_nome}</TableCell>
-                      <TableCell>{fmtHora(d.emitido_em)}</TableCell>
-                      <TableCell className="font-mono text-xs">{c.assinatura?.codigo}</TableCell>
-                      <TableCell>{vigente ? <Badge className="bg-success text-success-foreground">Vigente</Badge> : <Badge variant="outline">Substituído</Badge>}</TableCell>
-                      <TableCell className="whitespace-nowrap text-right">
-                        <Button variant="ghost" size="sm" onClick={() => baixar(c)}><Download className="mr-1 h-4 w-4" />PDF</Button>
-                        {c.assinatura && <a href={`/verificar/${c.assinatura.codigo}`} target="_blank" rel="noreferrer" className="text-xs text-primary underline">Verificar</a>}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        ) : <EstadoVazio texto="Nenhum anexo oficial emitido ainda." />}
+        <FilterBar
+            busca={{ value: filtroDocs.busca, onChange: (busca) => setFiltroDocs((f) => ({ ...f, busca })) }}
+            periodo={{ de: filtroDocs.de, ate: filtroDocs.ate, onChange: (de, ate) => setFiltroDocs((f) => ({ ...f, de, ate })) }}
+            status={{ value: filtroDocs.status, onChange: (status) => setFiltroDocs((f) => ({ ...f, status })), opcoes: [{ value: "vigente", label: "Vigente" }, { value: "substituido", label: "Substituído" }] }}
+            responsavel={{ value: filtroDocs.responsavel, onChange: (responsavel) => setFiltroDocs((f) => ({ ...f, responsavel })), opcoes: Array.from(new Set(documentos.map((l) => l.signatario_nome).filter((v): v is string => !!v))).sort().map((value) => ({ value, label: value })) }}
+            ativos={Object.values(filtroDocs).filter(Boolean).length}
+            onLimpar={() => setFiltroDocs({ busca: "", de: "", ate: "", status: "", responsavel: "" })}
+          />
+          <DataTable
+            linhas={docsVisiveis}
+            colunas={colunasDocs}
+            chave={(l) => l.id}
+            tituloDetalhe={(l) => l.numero}
+            textoVazio="Nenhum anexo oficial emitido ainda."
+            exportar={{ arquivo: "frota_anexos_oficiais", titulo: "Anexos oficiais emitidos" }}
+            visoes={{ id: "frota.emissao.anexos", estado: { ...filtroDocs, contrato: contrato?.id ?? "" }, aplicar: (e) => { setFiltroDocs({ busca: typeof e.busca === "string" ? e.busca : "", de: typeof e.de === "string" ? e.de : "", ate: typeof e.ate === "string" ? e.ate : "", status: typeof e.status === "string" ? e.status : "", responsavel: typeof e.responsavel === "string" ? e.responsavel : "" }); void navigate({ search: { contrato: typeof e.contrato === "string" ? e.contrato : undefined } }); } }}
+            ordemInicial={{ coluna: "data", direcao: "desc" }}
+            carregando={docs.isLoading} error={docs.error} onRetry={() => docs.refetch()}
+            acoesLinha={(d) => [{ id: "pdf", rotulo: "PDF", onClick: () => baixar(d.c) }, ...(d.c.assinatura ? [{ id: "verificar", rotulo: "Verificar", onClick: () => { window.open(`/verificar/${d.c.assinatura!.codigo}`, "_blank", "noopener,noreferrer"); } }] : [])]}
+          />
       </Card>
 
       {emitir && <EmitirOficialDialog contrato={contrato} modelo={emitir} onClose={() => setEmitir(null)} versao={proximaVersao(docsContrato.filter((d) => (d as { modelo_id?: string }).modelo_id === emitir.id).map((d) => d.versao))} />}

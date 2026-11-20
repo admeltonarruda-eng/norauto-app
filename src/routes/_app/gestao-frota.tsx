@@ -1,7 +1,6 @@
 import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Paginacao, usePaginacao } from "@/components/Paginacao";
-import { CabecalhoModulo } from "@/components/dados";
+import { CabecalhoModulo, DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeftRight, FileCheck2, Plus, Search, Truck } from "lucide-react";
@@ -14,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { SemPermissao, useContratos } from "@/components/sgg/shared";
 import { PODE_VER, VeiculoDialog, type VeiculoRow } from "@/components/manutencao/shared";
@@ -168,15 +166,25 @@ function Kpi({ l, v, s, alerta }: { l: string; v: string; s?: string; alerta?: b
 function Cadastro({ veiculos, nomeFilial, ctrNome, placaInicial }: { veiculos: VeiculoFrota[]; nomeFilial: Map<string, string>; ctrNome: (id: string | null) => string; placaInicial?: string | undefined }) {
   const [busca, setBusca] = useState(placaInicial ?? "");
   const [classe, setClasse] = useState(placaInicial ? "todos" : "ativos");
+  const [filial, setFilial] = useState("");
   const [editar, setEditar] = useState<VeiculoRow | "novo" | null>(null);
   const [transferir, setTransferir] = useState<VeiculoRow | null>(null);
   const [docs, setDocs] = useState<VeiculoFrota | null>(null);
   const qc = useQueryClient();
   const b = busca.trim().toUpperCase();
-  const lista = veiculos.filter((v) => (classe === "todos" || (classe === "ativos" ? v.ativo : classeDe(v) === classe))
+  const lista = veiculos.filter((v) => (classe === "todos" || (classe === "ativos" ? v.ativo : classeDe(v) === classe)) && (!filial || v.filial_id === filial)
     && (!b || buscaTemPlaca(v.placa, b) || (v.modelo ?? "").toUpperCase().includes(b) || (clienteDe(v) ?? "").toUpperCase().includes(b)
       || buscaTemTag(v.tag_cliente, b) || (v.chassi ?? "").includes(b) || (!!v.renavam && b.length >= 4 && v.renavam.includes(b))));
-  const pagLista = usePaginacao(lista);
+
+  const colunasCadastro: Coluna<VeiculoFrota>[] = [
+    { id: "placa", titulo: "Placa", valor: (l) => `${l.placa} ${l.tag_cliente ?? ""}`, celula: (l) => <span className="font-semibold">{l.placa}{l.tag_cliente && <div className="text-3xs font-medium text-primary">TAG {l.tag_cliente}</div>}</span> },
+    { id: "modelo", titulo: "Modelo", valor: (l) => `${textoNorauto(l.modelo ?? "—")} ${l.chassi ?? ""}`, celula: (l) => <span className="text-xs">{textoNorauto(l.modelo ?? "—")}{l.chassi && <div className="text-3xs text-muted-foreground">Chassi {l.chassi}</div>}</span> },
+    { id: "ano", titulo: "Ano", valor: (l) => l.ano_modelo, celula: (l) => <>{l.ano_modelo ?? "—"}</>, numero: true },
+    { id: "situacao", titulo: "Situação", valor: (l) => CLASSE_LABEL[classeDe(l)], celula: (l) => <Badge variant="secondary" className="rounded-full">{CLASSE_LABEL[classeDe(l)]}</Badge> },
+    { id: "filial", titulo: "Filial", valor: (l) => nomeFilial.get(l.filial_id ?? ""), celula: (l) => <>{nomeFilial.get(l.filial_id ?? "") ?? "—"}</> },
+    { id: "contrato", titulo: "Cliente / contrato", valor: (l) => l.contract_id ? ctrNome(l.contract_id) : (clienteDe(l) ? `${clienteDe(l)} (contrato a vincular)` : situacaoDe(l)), celula: (l) => <> {l.contract_id ? ctrNome(l.contract_id) : (clienteDe(l) ? `${clienteDe(l)} (contrato a vincular)` : situacaoDe(l))} </> },
+    { id: "km", titulo: "Km", valor: (l) => l.km_atual, celula: (l) => <>{num(l.km_atual)}</>, numero: true }
+  ];
   const abrir = async (v: VeiculoFrota, acao: "editar" | "transferir") => {
     const { data } = await supabase.from("manut_veiculos").select("*").eq("id", v.id).single();
     if (!data) return;
@@ -191,46 +199,27 @@ function Cadastro({ veiculos, nomeFilial, ctrNome, placaInicial }: { veiculos: V
   }, [placaInicial, veiculos]);
   return (
     <Card className="space-y-3 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1"><Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-8" placeholder="Buscar placa, TAG, modelo, cliente, chassi ou renavam" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
-        <Select value={classe} onValueChange={setClasse}>
-          <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ativos">Todos os ativos</SelectItem>
-            {Object.entries(CLASSE_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
-            <SelectItem value="todos">Todos (inclui vendidos)</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button onClick={() => setEditar("novo")}><Plus className="mr-1 h-4 w-4" />Novo veículo</Button>
-      </div>
+      <FilterBar
+        busca={{ value: busca, onChange: setBusca, placeholder: "Buscar placa, TAG, modelo, cliente, chassi ou renavam" }}
+        status={{ value: classe, onChange: setClasse, opcoes: [{ value: "ativos", label: "Todos os ativos" }, ...Object.entries(CLASSE_LABEL).map(([value, label]) => ({ value, label })), { value: "todos", label: "Todos (inclui vendidos)" }] }}
+        responsavel={{ value: filial, onChange: setFilial, rotulo: "Filial", opcoes: [...nomeFilial].map(([value, label]) => ({ value, label })) }}
+        ativos={Number(!!busca) + Number(classe !== (placaInicial ? "todos" : "ativos")) + Number(!!filial)}
+        onLimpar={() => { setBusca(""); setClasse(placaInicial ? "todos" : "ativos"); setFilial(""); }}
+        extras={<Button onClick={() => setEditar("novo")}><Plus className="mr-1 h-4 w-4" />Novo veículo</Button>}
+      />
       <p className="text-xs text-muted-foreground">{lista.length} veículo(s)</p>
       <div className="overflow-x-auto">
-        <Table>
-          <TableHeader><TableRow>
-            <TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Ano</TableHead><TableHead>Situação</TableHead><TableHead>Filial</TableHead>
-            <TableHead>Cliente / contrato</TableHead><TableHead className="text-right">Km</TableHead><TableHead></TableHead>
-          </TableRow></TableHeader>
-          <TableBody>
-            {pagLista.itens.map((v) => (
-              <TableRow key={v.id}>
-                <TableCell className="font-semibold">{v.placa}{v.tag_cliente && <div className="text-3xs font-medium text-primary">TAG {v.tag_cliente}</div>}</TableCell>
-                <TableCell className="text-xs">{textoNorauto(v.modelo ?? "—")}{v.chassi && <div className="text-3xs text-muted-foreground">Chassi {v.chassi}</div>}</TableCell>
-                <TableCell className="text-xs">{v.ano_modelo ?? "—"}</TableCell>
-                <TableCell><Badge variant="secondary">{CLASSE_LABEL[classeDe(v)]}</Badge></TableCell>
-                <TableCell className="text-xs">{nomeFilial.get(v.filial_id ?? "") ?? "—"}</TableCell>
-                <TableCell className="text-xs">{v.contract_id ? ctrNome(v.contract_id) : (clienteDe(v) ? `${clienteDe(v)} (contrato a vincular)` : situacaoDe(v))}</TableCell>
-                <TableCell className="text-right text-xs">{num(v.km_atual)}</TableCell>
-                <TableCell className="whitespace-nowrap">
-                  <Button size="sm" variant="ghost" onClick={() => abrir(v, "editar")}>Editar</Button>
-                  <Button size="sm" variant="ghost" title="Documentos e validades" aria-label="Documentos" onClick={() => setDocs(v)}><FileCheck2 className="h-4 w-4" /></Button>
-                  {v.ativo && <Button size="sm" variant="ghost" onClick={() => abrir(v, "transferir")}><ArrowLeftRight className="h-4 w-4" /></Button>}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table><Paginacao {...pagLista} />
-        {lista.length > 300 && <p className="p-2 text-xs text-muted-foreground">Mostrando 300 de {lista.length}. Refine a busca.</p>}
+        <DataTable
+            linhas={lista}
+            colunas={colunasCadastro}
+            chave={(l) => l.id}
+            tituloDetalhe={(l) => l.placa}
+            textoVazio="Nenhum veículo encontrado."
+            exportar={{ arquivo: "frota_cadastro", titulo: "Cadastro da frota" }}
+            visoes={{ id: "frota.gestao.cadastro", estado: { busca, classe, filial }, aplicar: (e) => { setBusca(typeof e.busca === "string" ? e.busca : ""); setClasse(typeof e.classe === "string" ? e.classe : placaInicial ? "todos" : "ativos"); setFilial(typeof e.filial === "string" ? e.filial : ""); } }}
+            ordemInicial={{ coluna: "km", direcao: "desc" }}
+            acoesLinha={(v) => [{ id: "editar", rotulo: "Editar", onClick: () => abrir(v, "editar") }, { id: "documentos", rotulo: "Documentos", onClick: () => setDocs(v) }, ...(v.ativo ? [{ id: "transferir", rotulo: "Transferir", onClick: () => abrir(v, "transferir") }] : [])]}
+          />
       </div>
       <VeiculoDialog open={!!editar} onOpenChange={(o) => { if (!o) { setEditar(null); qc.invalidateQueries({ queryKey: ["frota-veiculos"] }); } }} veiculo={editar === "novo" ? null : editar} />
       <VeiculoDocumentosModal veiculo={docs} veiculos={veiculos} onClose={() => setDocs(null)} />
@@ -302,6 +291,8 @@ function Alocacao({ veiculos, contratos, prevista }: {
 }
 
 function Transferencias({ nomeFilial }: { nomeFilial: Map<string, string> }) {
+  const [filtroTransferencias, setFiltroTransferencias] = useState({ busca: "", de: "", ate: "", responsavel: "" });
+
   const q = useQuery({
     queryKey: ["manut-transferencias", "todas"],
     queryFn: async () => {
@@ -312,25 +303,39 @@ function Transferencias({ nomeFilial }: { nomeFilial: Map<string, string> }) {
       return data ?? [];
     },
   });
+  const colunasTransferencias: Coluna<NonNullable<typeof q.data>[number]>[] = [
+    { id: "data", titulo: "Data", valor: (l) => l.data_transferencia, celula: (l) => <span className="text-xs">{new Date(l.data_transferencia + "T12:00").toLocaleDateString("pt-BR")}</span> },
+    { id: "placa", titulo: "Placa", valor: (l) => l.manut_veiculos?.placa, celula: (l) => <span className="font-semibold">{l.manut_veiculos?.placa ?? "—"}</span> },
+    { id: "origem", titulo: "Origem", valor: (l) => nomeFilial.get(l.filial_origem ?? ""), celula: (l) => <>{nomeFilial.get(l.filial_origem ?? "") ?? "—"}</> },
+    { id: "destino", titulo: "Destino", valor: (l) => nomeFilial.get(l.filial_destino), celula: (l) => <>{nomeFilial.get(l.filial_destino) ?? "—"}</> },
+    { id: "km", titulo: "Km", valor: (l) => l.km, celula: (l) => <>{num(l.km)}</>, numero: true },
+    { id: "motivo", titulo: "Motivo", valor: (l) => l.motivo, celula: (l) => <span className="text-xs">{l.motivo}</span>, detalhe: true }
+  ];
+  const transferenciasVisiveis = (q.data ?? []).filter((l) => (!filtroTransferencias.busca || String(`${l.manut_veiculos?.placa ?? ""} ${nomeFilial.get(l.filial_origem ?? "") ?? ""} ${nomeFilial.get(l.filial_destino) ?? ""} ${l.motivo ?? ""}`).toLocaleLowerCase("pt-BR").includes(filtroTransferencias.busca.trim().toLocaleLowerCase("pt-BR")))
+      && (!filtroTransferencias.de || (l.data_transferencia ?? "").slice(0, 10) >= filtroTransferencias.de)
+      && (!filtroTransferencias.ate || (l.data_transferencia ?? "").slice(0, 10) <= filtroTransferencias.ate)
+      && (!filtroTransferencias.responsavel || (l.filial_destino ?? "") === filtroTransferencias.responsavel));
   return (
     <Card className="p-4">
       <p className="mb-2 text-sm text-muted-foreground">Para transferir, use o botão de setas na aba Cadastro.</p>
-      <Table>
-        <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Origem</TableHead><TableHead>Destino</TableHead><TableHead>Km</TableHead><TableHead>Motivo</TableHead></TableRow></TableHeader>
-        <TableBody>
-          {(q.data ?? []).map((t: any) => (
-            <TableRow key={t.id}>
-              <TableCell className="text-xs">{new Date(t.data_transferencia + "T12:00").toLocaleDateString("pt-BR")}</TableCell>
-              <TableCell className="font-semibold">{t.manut_veiculos?.placa ?? "—"}</TableCell>
-              <TableCell className="text-xs">{nomeFilial.get(t.filial_origem) ?? "—"}</TableCell>
-              <TableCell className="text-xs">{nomeFilial.get(t.filial_destino) ?? "—"}</TableCell>
-              <TableCell className="text-xs">{num(t.km)}</TableCell>
-              <TableCell className="text-xs">{t.motivo}</TableCell>
-            </TableRow>
-          ))}
-          {!q.data?.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">Nenhuma transferência registrada.</TableCell></TableRow>}
-        </TableBody>
-      </Table>
+      <FilterBar
+            busca={{ value: filtroTransferencias.busca, onChange: (busca) => setFiltroTransferencias((f) => ({ ...f, busca })) }}
+            periodo={{ de: filtroTransferencias.de, ate: filtroTransferencias.ate, onChange: (de, ate) => setFiltroTransferencias((f) => ({ ...f, de, ate })) }}
+            responsavel={{ value: filtroTransferencias.responsavel, onChange: (responsavel) => setFiltroTransferencias((f) => ({ ...f, responsavel })), opcoes: [...nomeFilial].map(([value, label]) => ({ value, label })) }}
+            ativos={Object.values(filtroTransferencias).filter(Boolean).length}
+            onLimpar={() => setFiltroTransferencias({ busca: "", de: "", ate: "", responsavel: "" })}
+          />
+          <DataTable
+            linhas={transferenciasVisiveis}
+            colunas={colunasTransferencias}
+            chave={(l) => l.id}
+            tituloDetalhe={(l) => `Transferência — ${l.manut_veiculos?.placa ?? "Veículo"}`}
+            textoVazio="Nenhuma transferência registrada."
+            exportar={{ arquivo: "frota_transferencias", titulo: "Transferências da frota" }}
+            visoes={{ id: "frota.gestao.transferencias", estado: filtroTransferencias, aplicar: (e) => { setFiltroTransferencias({ busca: typeof e.busca === "string" ? e.busca : "", de: typeof e.de === "string" ? e.de : "", ate: typeof e.ate === "string" ? e.ate : "", responsavel: typeof e.responsavel === "string" ? e.responsavel : "" }); } }}
+            ordemInicial={{ coluna: "data", direcao: "desc" }}
+            carregando={q.isLoading} error={q.error} onRetry={() => q.refetch()}
+          />
     </Card>
   );
 }
@@ -339,12 +344,23 @@ function Economia({ veiculos, mensal, abast, ctrNome, hoje }: {
   veiculos: VeiculoFrota[]; mensal: Map<string, number>; hoje: string; ctrNome: (id: string | null) => string;
   abast: { veiculo_id: string | null; valor_total: number }[];
 }) {
+  const [filtroEconomia, setFiltroEconomia] = useState({ busca: "", responsavel: "" });
   const receita = receitaPorVeiculo(veiculos, mensal);
   const comb = new Map<string, number>();
   for (const a of abast) if (a.veiculo_id) comb.set(a.veiculo_id, (comb.get(a.veiculo_id) ?? 0) + Number(a.valor_total));
   const linhas = veiculos.map((v) => ({ v, e: economiaVeiculo(v, hoje, receita.get(v.id) ?? 0, comb.get(v.id) ?? 0) }))
     .sort((a, b) => a.e.margem - b.e.margem);
-  const pagLinhas = usePaginacao(linhas);
+
+  const colunasEconomia: Coluna<(typeof linhas)[number]>[] = [
+    { id: "placa", titulo: "Placa", valor: (l) => l.v.placa, celula: (l) => <span className="font-semibold">{l.v.placa}</span> },
+    { id: "contrato", titulo: "Contrato", valor: (l) => l.v.contract_id ? ctrNome(l.v.contract_id) : CLASSE_LABEL[classeDe(l.v)], celula: (l) => l.v.contract_id ? <>{ctrNome(l.v.contract_id)}</> : <span className="text-muted-foreground">{CLASSE_LABEL[classeDe(l.v)]}</span> },
+    { id: "receita", titulo: "Receita", valor: (l) => l.e.receita, celula: (l) => <>{brl(l.e.receita)}</>, numero: true },
+    { id: "depreciacao", titulo: "Depreciação", valor: (l) => l.e.depreciacao, celula: (l) => <>{brl(l.e.depreciacao)}{l.e.estimada && l.e.depreciacao > 0 && <span className="text-muted-foreground"> (estimada)</span>}</>, numero: true },
+    { id: "combustivel", titulo: "Combustível", valor: (l) => l.e.combustivel, celula: (l) => <>{brl(l.e.combustivel)}</>, numero: true },
+    { id: "margem", titulo: "Margem", valor: (l) => l.e.margem, celula: (l) => <span className={l.e.margem < 0 ? "font-semibold text-destructive" : "font-semibold"}>{brl(l.e.margem)}</span>, numero: true }
+  ];
+  const economiaVisivel = linhas.filter((l) => (!filtroEconomia.busca || String(`${l.v.placa} ${l.v.contract_id ? ctrNome(l.v.contract_id) : CLASSE_LABEL[classeDe(l.v)]}`).toLocaleLowerCase("pt-BR").includes(filtroEconomia.busca.trim().toLocaleLowerCase("pt-BR")))
+      && (!filtroEconomia.responsavel || (l.v.contract_id ?? "") === filtroEconomia.responsavel));
   const tot = linhas.reduce((s, l) => ({ r: s.r + l.e.receita, d: s.d + l.e.depreciacao, c: s.c + l.e.combustivel }), { r: 0, d: 0, c: 0 });
   const negativos = linhas.filter((l) => l.e.margem < 0);
   return (
@@ -360,24 +376,22 @@ function Economia({ veiculos, mensal, abast, ctrNome, hoje }: {
           Receita = valor mensal do contrato dividido pelos veículos vinculados. Depreciação = (compra − FIPE atual) ÷ meses de uso; sem FIPE, compra ÷ 60 meses (marcado "estimada").
           Combustível = abastecimentos lançados nos últimos 30 dias. Manutenção e pneus entram quando tiverem custo lançado. Ordenado pela pior margem.
         </p>
-        <Table>
-          <TableHeader><TableRow>
-            <TableHead>Placa</TableHead><TableHead>Contrato</TableHead><TableHead className="text-right">Receita</TableHead>
-            <TableHead className="text-right">Depreciação</TableHead><TableHead className="text-right">Combustível</TableHead><TableHead className="text-right">Margem</TableHead>
-          </TableRow></TableHeader>
-          <TableBody>
-            {pagLinhas.itens.map(({ v, e }) => (
-              <TableRow key={v.id}>
-                <TableCell className="font-semibold">{v.placa}</TableCell>
-                <TableCell className="text-xs">{v.contract_id ? ctrNome(v.contract_id) : <span className="text-muted-foreground">{CLASSE_LABEL[classeDe(v)]}</span>}</TableCell>
-                <TableCell className="text-right text-xs">{brl(e.receita)}</TableCell>
-                <TableCell className="text-right text-xs">{brl(e.depreciacao)}{e.estimada && e.depreciacao > 0 && <span className="text-muted-foreground"> (estimada)</span>}</TableCell>
-                <TableCell className="text-right text-xs">{brl(e.combustivel)}</TableCell>
-                <TableCell className={`text-right text-xs font-semibold ${e.margem < 0 ? "text-destructive" : ""}`}>{brl(e.margem)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table><Paginacao {...pagLinhas} />
+        <FilterBar
+            busca={{ value: filtroEconomia.busca, onChange: (busca) => setFiltroEconomia((f) => ({ ...f, busca })) }}
+            responsavel={{ value: filtroEconomia.responsavel, onChange: (responsavel) => setFiltroEconomia((f) => ({ ...f, responsavel })), opcoes: Array.from(new Map(veiculos.filter((v) => v.contract_id).map((v) => [v.contract_id!, { value: v.contract_id!, label: ctrNome(v.contract_id) }])).values()) }}
+            ativos={Object.values(filtroEconomia).filter(Boolean).length}
+            onLimpar={() => setFiltroEconomia({ busca: "", responsavel: "" })}
+          />
+          <DataTable
+            linhas={economiaVisivel}
+            colunas={colunasEconomia}
+            chave={(l) => l.v.id}
+            tituloDetalhe={(l) => l.v.placa}
+            textoVazio="Nenhum veículo encontrado."
+            exportar={{ arquivo: "frota_economia", titulo: "Economia da frota" }}
+            visoes={{ id: "frota.gestao.economia", estado: filtroEconomia, aplicar: (e) => { setFiltroEconomia({ busca: typeof e.busca === "string" ? e.busca : "", responsavel: typeof e.responsavel === "string" ? e.responsavel : "" }); } }}
+            
+          />
       </Card>
     </div>
   );

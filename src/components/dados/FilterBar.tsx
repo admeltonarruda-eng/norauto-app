@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 
 type Opcao = { value: string; label: string };
+/** Garante a opção "Todos" (valor vazio) quando a tela não trouxe uma — vazio = sem filtro. */
+const comTodos = (o: Opcao[], rotulo: string) => (o.some((x) => x.value === "" || /^tod/i.test(x.label)) ? o : [{ value: "", label: `Todos (${rotulo.toLowerCase()})` }, ...o]);
 /** Barra de filtros padrão: busca, período, status e responsável (cada um opcional) + filtros extras.
  *  Só controla estado de tela — a filtragem continua na própria tela. "Limpar" fica sempre visível. */
 export function FilterBar({ busca, periodo, status, responsavel, extras, ativos, onLimpar }: {
@@ -30,8 +32,8 @@ export function FilterBar({ busca, periodo, status, responsavel, extras, ativos,
           <Input type="date" aria-label="Data final" className="w-40" value={periodo.ate} onChange={(e) => periodo.onChange(periodo.de, e.target.value)} />
         </div>
       )}
-      {status && <NativeSelect aria-label={status.rotulo ?? "Status"} className="w-44" value={status.value} onChange={(e) => status.onChange(e.target.value)}>{status.opcoes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</NativeSelect>}
-      {responsavel && <NativeSelect aria-label={responsavel.rotulo ?? "Responsável"} className="w-44" value={responsavel.value} onChange={(e) => responsavel.onChange(e.target.value)}>{responsavel.opcoes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</NativeSelect>}
+      {status && <NativeSelect aria-label={status.rotulo ?? "Status"} className="w-44" value={status.value} onChange={(e) => status.onChange(e.target.value)}>{comTodos(status.opcoes, status.rotulo ?? "Status").map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</NativeSelect>}
+      {responsavel && <NativeSelect aria-label={responsavel.rotulo ?? "Responsável"} className="w-44" value={responsavel.value} onChange={(e) => responsavel.onChange(e.target.value)}>{comTodos(responsavel.opcoes, responsavel.rotulo ?? "Responsável").map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</NativeSelect>}
       {extras}
       <div className="ml-auto flex items-center gap-2">
         <span className="text-xs text-muted-foreground" aria-live="polite">{ativos ? `${ativos} filtro${ativos > 1 ? "s" : ""} ativo${ativos > 1 ? "s" : ""}` : "Sem filtros"}</span>

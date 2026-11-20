@@ -1,3 +1,4 @@
+import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { confirmar } from "@/components/Confirmar";
@@ -57,6 +58,9 @@ function Page() {
   const [soLocacao, setSoLocacao] = useState(true);
   const [editItem, setEditItem] = useState<ItemRow | "novo" | null>(null);
   const [copiar, setCopiar] = useState(false);
+  const [filtroItens, setFiltroItens] = useState({ busca: "", status: "" });
+  const [filtroAnexos, setFiltroAnexos] = useState({ busca: "", de: "", ate: "", status: "", responsavel: "" });
+
 
   const mapaModelos = useMemo(() => new Map((modelos.data ?? []).map((m) => [m.id, m as ModeloFrota])), [modelos.data]);
   const pecasPorModelo = useMemo(() => agruparPorModelo(pecas.data ?? []), [pecas.data]);
@@ -86,6 +90,29 @@ function Page() {
     .filter((l) => !q || norm(`${l.c.contratada} ${l.c.numero_contrato} ${l.c.objeto ?? ""}`).includes(q))
     .sort((a, b) => b.its.length - a.its.length || a.c.contratada.localeCompare(b.c.contratada));
   const atual = linhas.find((l) => l.c.id === sel) ?? visiveis.find((l) => l.its.length) ?? visiveis[0] ?? null;
+
+  const colunasItens: Coluna<ItemRow>[] = [
+    { id: "item", titulo: "Item", valor: (l) => l.item, celula: (l) => <> {l.item} </>, numero: true },
+    { id: "descricao", titulo: "Descrição no contrato", valor: (l) => l.descricao, celula: (l) => <> {l.descricao} </> },
+    { id: "modelo", titulo: "Modelo ofertado", valor: (l) => mapaModelos.get(l.modelo_id) ? nomeModelo(mapaModelos.get(l.modelo_id)!) : "—", celula: (l) => <>{mapaModelos.get(l.modelo_id) ? nomeModelo(mapaModelos.get(l.modelo_id)!) : "—"} {mapaModelos.get(l.modelo_id) && mapaModelos.get(l.modelo_id)!.situacao !== "aprovado" && <Badge variant="outline" className="ml-1 rounded-full text-3xs">em revisão</Badge>}</> },
+    { id: "condicao", titulo: "Condição", valor: (l) => l.condicao === "usado" ? "Usado" : "Zero km", celula: (l) => <Badge variant="outline" className="rounded-full">{l.condicao === "usado" ? "Usado" : "Zero km"}</Badge> },
+    { id: "quantidade", titulo: "Qtd.", valor: (l) => l.quantidade, celula: (l) => <> {l.quantidade} </>, numero: true },
+    { id: "km", titulo: "km/mês", valor: (l) => l.km_mes_estimado, celula: (l) => <>{l.km_mes_estimado?.toLocaleString("pt-BR") ?? "—"}</>, numero: true },
+    { id: "requisitos", titulo: "Requisitos", valor: (l) => l.requisitos.length, celula: (l) => <> {l.requisitos.length} </>, numero: true }
+  ];
+  const itensVisiveis = [...(atual?.its ?? [])].sort((a, b) => a.item - b.item).filter((l) => (!filtroItens.busca || String(`${l.item} ${l.descricao} ${mapaModelos.get(l.modelo_id) ? nomeModelo(mapaModelos.get(l.modelo_id)!) : ""}`).toLocaleLowerCase("pt-BR").includes(filtroItens.busca.trim().toLocaleLowerCase("pt-BR")))
+      && (!filtroItens.status || l.condicao === filtroItens.status));
+  const colunasAnexos: Coluna<NonNullable<typeof docs.data>[number]>[] = [
+    { id: "numero", titulo: "Documento", valor: (l) => l.numero, celula: (l) => <span className="font-medium">{l.numero}</span> },
+    { id: "data", titulo: "Emitido em", valor: (l) => l.emitido_em, celula: (l) => <>{new Date(l.emitido_em).toLocaleString("pt-BR")}</> },
+    { id: "signatario", titulo: "Signatário", valor: (l) => l.signatario_nome, celula: (l) => <>{l.signatario_nome ?? "—"}</> },
+    { id: "tipo", titulo: "Tipo", valor: (l) => l.minuta ? "minuta" : "final", celula: (l) => l.minuta ? <Badge variant="outline" className="rounded-full">Minuta</Badge> : <Badge className="rounded-full bg-success text-success-foreground">Final</Badge> }
+  ];
+  const anexosVisiveis = (atual?.ds ?? []).filter((l) => (!filtroAnexos.busca || String(`${l.numero} ${l.signatario_nome ?? ""}`).toLocaleLowerCase("pt-BR").includes(filtroAnexos.busca.trim().toLocaleLowerCase("pt-BR")))
+      && (!filtroAnexos.de || (l.emitido_em ?? "").slice(0, 10) >= filtroAnexos.de)
+      && (!filtroAnexos.ate || (l.emitido_em ?? "").slice(0, 10) <= filtroAnexos.ate)
+      && (!filtroAnexos.status || (l.minuta ? "minuta" : "final") === filtroAnexos.status)
+      && (!filtroAnexos.responsavel || (l.signatario_nome ?? "") === filtroAnexos.responsavel));
 
   const kpi = {
     contratos: linhas.filter((l) => l.its.length).length,
@@ -167,48 +194,24 @@ function Page() {
             <Card className="p-4">
               <h3 className="mb-2 font-semibold">Frota do contrato</h3>
               <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12">Item</TableHead>
-                      <TableHead>Descrição no contrato</TableHead>
-                      <TableHead>Modelo ofertado</TableHead>
-                      <TableHead>Condição</TableHead>
-                      <TableHead className="text-right">Qtd.</TableHead>
-                      <TableHead className="text-right">km/mês</TableHead>
-                      <TableHead className="text-right">Requisitos</TableHead>
-                      {podeEditar && <TableHead className="w-20" />}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {[...atual.its].sort((a, b) => a.item - b.item).map((i) => {
-                      const m = mapaModelos.get(i.modelo_id);
-                      return (
-                        <TableRow key={i.id}>
-                          <TableCell className="text-center">{i.item}</TableCell>
-                          <TableCell>{i.descricao}</TableCell>
-                          <TableCell>{m ? nomeModelo(m) : "—"} {m && m.situacao !== "aprovado" && <Badge variant="outline" className="ml-1 text-3xs">em revisão</Badge>}</TableCell>
-                          <TableCell>{i.condicao === "usado" ? "Usado" : "Zero km"}</TableCell>
-                          <TableCell className="text-right tabular-nums">{i.quantidade}</TableCell>
-                          <TableCell className="text-right tabular-nums">{i.km_mes_estimado?.toLocaleString("pt-BR") ?? "—"}</TableCell>
-                          <TableCell className="text-right">{i.requisitos.length}</TableCell>
-                          {podeEditar && (
-                            <TableCell className="whitespace-nowrap text-right">
-                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditItem(i)} aria-label="Editar"><Pencil className="h-3.5 w-3.5" /></Button>
-                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => excluirItem(i)} aria-label="Excluir"><Trash2 className="h-3.5 w-3.5" /></Button>
-                            </TableCell>
-                          )}
-                        </TableRow>
-                      );
-                    })}
-                    {!atual.its.length && (
-                      <TableRow><TableCell colSpan={8} className="text-center text-sm text-muted-foreground">Sem frota cadastrada. Adicione os itens ou copie de outro contrato.</TableCell></TableRow>
-                    )}
-                    {atual.its.length > 0 && (
-                      <TableRow className="font-semibold"><TableCell /><TableCell>Total</TableCell><TableCell /><TableCell /><TableCell className="text-right">{atual.veiculos}</TableCell><TableCell colSpan={3} /></TableRow>
-                    )}
-                  </TableBody>
-                </Table>
+                <FilterBar
+            busca={{ value: filtroItens.busca, onChange: (busca) => setFiltroItens((f) => ({ ...f, busca })) }}
+            status={{ value: filtroItens.status, onChange: (status) => setFiltroItens((f) => ({ ...f, status })), opcoes: [{ value: "usado", label: "Usado" }, { value: "zero_km", label: "Zero km" }] }}
+            ativos={Object.values(filtroItens).filter(Boolean).length}
+            onLimpar={() => setFiltroItens({ busca: "", status: "" })}
+          />
+          <DataTable
+            linhas={itensVisiveis}
+            colunas={colunasItens}
+            chave={(l) => l.id}
+            tituloDetalhe={(l) => `Item ${l.item} — ${l.descricao}`}
+            textoVazio="Sem frota cadastrada. Adicione os itens ou copie de outro contrato."
+            exportar={{ arquivo: "frota_itens_contrato", titulo: "Frota do contrato" }}
+            visoes={{ id: "frota.contratos.itens", estado: { ...filtroItens, sel, buscaContrato: busca, soLocacao }, aplicar: (e) => { setFiltroItens({ busca: typeof e.busca === "string" ? e.busca : "", status: typeof e.status === "string" ? e.status : "" }); setSel(typeof e.sel === "string" ? e.sel : null); setBusca(typeof e.buscaContrato === "string" ? e.buscaContrato : ""); setSoLocacao(typeof e.soLocacao === "boolean" ? e.soLocacao : true); } }}
+            carregando={itens.isLoading} error={itens.error} onRetry={() => itens.refetch()}
+            rodape={atual.its.length > 0 ? <p className="text-right font-semibold">Total: {atual.veiculos}</p> : null}
+            acoesLinha={(i) => podeEditar ? [{ id: "editar", rotulo: "Editar", onClick: () => setEditItem(i) }, { id: "excluir", rotulo: "Excluir", onClick: () => excluirItem(i) }] : []}
+          />
               </div>
             </Card>
 
@@ -230,24 +233,26 @@ function Page() {
 
             <Card className="p-4">
               <h3 className="mb-2 font-semibold">Anexos emitidos</h3>
-              {atual.ds.length ? (
-                <Table>
-                  <TableHeader><TableRow><TableHead>Documento</TableHead><TableHead>Emitido em</TableHead><TableHead>Signatário</TableHead><TableHead>Tipo</TableHead><TableHead /></TableRow></TableHeader>
-                  <TableBody>
-                    {atual.ds.map((d) => (
-                      <TableRow key={d.id}>
-                        <TableCell className="font-medium">{d.numero}</TableCell>
-                        <TableCell>{new Date(d.emitido_em).toLocaleString("pt-BR")}</TableCell>
-                        <TableCell>{d.signatario_nome ?? "—"}</TableCell>
-                        <TableCell>{d.minuta ? <Badge variant="outline">Minuta</Badge> : <Badge className="bg-success text-success-foreground">Final</Badge>}</TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="ghost" size="sm" onClick={() => baixar(d.conteudo as ConteudoDocumento)}><Download className="mr-1 h-4 w-4" />PDF</Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : <EstadoVazio texto="Nenhum anexo emitido para este contrato." />}
+              <FilterBar
+            busca={{ value: filtroAnexos.busca, onChange: (busca) => setFiltroAnexos((f) => ({ ...f, busca })) }}
+            periodo={{ de: filtroAnexos.de, ate: filtroAnexos.ate, onChange: (de, ate) => setFiltroAnexos((f) => ({ ...f, de, ate })) }}
+            status={{ value: filtroAnexos.status, onChange: (status) => setFiltroAnexos((f) => ({ ...f, status })), opcoes: [{ value: "minuta", label: "Minuta" }, { value: "final", label: "Final" }] }}
+            responsavel={{ value: filtroAnexos.responsavel, onChange: (responsavel) => setFiltroAnexos((f) => ({ ...f, responsavel })), opcoes: Array.from(new Set((atual.ds ?? []).map((l) => l.signatario_nome).filter((v): v is string => !!v))).sort().map((value) => ({ value, label: value })) }}
+            ativos={Object.values(filtroAnexos).filter(Boolean).length}
+            onLimpar={() => setFiltroAnexos({ busca: "", de: "", ate: "", status: "", responsavel: "" })}
+          />
+          <DataTable
+            linhas={anexosVisiveis}
+            colunas={colunasAnexos}
+            chave={(l) => l.id}
+            tituloDetalhe={(l) => l.numero}
+            textoVazio="Nenhum anexo emitido para este contrato."
+            exportar={{ arquivo: "frota_anexos_contrato", titulo: "Anexos emitidos" }}
+            visoes={{ id: "frota.contratos.anexos", estado: { ...filtroAnexos, sel, buscaContrato: busca, soLocacao }, aplicar: (e) => { setFiltroAnexos({ busca: typeof e.busca === "string" ? e.busca : "", de: typeof e.de === "string" ? e.de : "", ate: typeof e.ate === "string" ? e.ate : "", status: typeof e.status === "string" ? e.status : "", responsavel: typeof e.responsavel === "string" ? e.responsavel : "" }); setSel(typeof e.sel === "string" ? e.sel : null); setBusca(typeof e.buscaContrato === "string" ? e.buscaContrato : ""); setSoLocacao(typeof e.soLocacao === "boolean" ? e.soLocacao : true); } }}
+            ordemInicial={{ coluna: "data", direcao: "desc" }}
+            carregando={docs.isLoading} error={docs.error} onRetry={() => docs.refetch()}
+            acoesLinha={(d) => [{ id: "pdf", rotulo: "PDF", onClick: () => baixar(d.conteudo as ConteudoDocumento) }]}
+          />
             </Card>
           </div>
         ) : <Card className="p-6 text-sm text-muted-foreground">Selecione um contrato.</Card>}
