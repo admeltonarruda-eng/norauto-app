@@ -1,3 +1,4 @@
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
@@ -256,20 +257,11 @@ function Page() {
   };
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Link to="/contratos" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Contratos</Link>
-          <h1 className="mt-1 font-display text-2xl font-semibold sm:text-3xl">Repactuação contratual de combustível</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Tudo o que foi gasto com combustível no contrato nos últimos 12 meses, histórico de preços e memória de cálculo.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <PaginaInterna titulo="Repactuação contratual de combustível" descricao="Tudo o que foi gasto com combustível no contrato nos últimos 12 meses, histórico de preços e memória de cálculo." topo={<Link to="/contratos" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Contratos</Link>} acoes={<>
           <Button asChild variant="outline"><Link to="/contratos/faturamento-mensal" search={contratoId ? { contrato: contratoId } : {}}>Ver faturamento por mês</Link></Button>
           <Button variant="outline" disabled={!contrato || !lancs.length || !!gerando} onClick={() => exportar("xlsx")}><FileSpreadsheet className="mr-2 h-4 w-4" />{gerando === "xlsx" ? "Gerando…" : "Excel"}</Button>
           <Button disabled={!contrato || !lancs.length || !!gerando} onClick={() => exportar("pdf")}><Download className="mr-2 h-4 w-4" />{gerando === "pdf" ? "Gerando…" : "PDF"}</Button>
-        </div>
-      </div>
-
+        </>}>
       <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1 sm:col-span-2">
           <Label htmlFor="rp-contrato">Contrato</Label>
@@ -527,9 +519,10 @@ function Page() {
           </Card>
         </>
       )}
-    </div>
+    </PaginaInterna>
   );
 }
+
 
 function Kpi({ titulo, valor }: { titulo: string; valor: string }) {
   return (

@@ -1,3 +1,4 @@
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useQuery } from "@tanstack/react-query";
@@ -129,19 +130,10 @@ function Page() {
   };
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Link to="/contratos" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Contratos</Link>
-          <h1 className="mt-1 font-display text-2xl font-semibold sm:text-3xl">Faturamento por contrato e mês</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Quanto cada contrato faturou mês a mês nos últimos 12 meses, ao lado do gasto de combustível usado na repactuação.</p>
-        </div>
-        <div className="flex gap-2">
+    <PaginaInterna titulo="Faturamento por contrato e mês" descricao="Quanto cada contrato faturou mês a mês nos últimos 12 meses, ao lado do gasto de combustível usado na repactuação." topo={<Link to="/contratos" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Contratos</Link>} acoes={<>
           <Button variant="outline" disabled={carregando || !visiveis.length || !!gerando} onClick={() => exportar("xlsx")}><FileSpreadsheet className="mr-2 h-4 w-4" />{gerando === "xlsx" ? "Gerando…" : "Excel"}</Button>
           <Button disabled={carregando || !visiveis.length || !!gerando} onClick={() => exportar("pdf")}><Download className="mr-2 h-4 w-4" />{gerando === "pdf" ? "Gerando…" : "PDF"}</Button>
-        </div>
-      </div>
-
+        </>}>
       <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1 sm:col-span-2">
           <Label htmlFor="fm-contrato">Contrato</Label>
@@ -287,9 +279,10 @@ function Page() {
           )}
         </>
       )}
-    </div>
+    </PaginaInterna>
   );
 }
+
 
 function Kpi({ icone: Icone, titulo, valor }: { icone: typeof Fuel; titulo: string; valor: string }) {
   return (

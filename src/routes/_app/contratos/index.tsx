@@ -1,3 +1,4 @@
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ClientLogo } from "@/components/ClientLogo";
@@ -85,13 +86,7 @@ function Page() {
   const ufs = Array.from(new Set(contracts.map((c) => c.uf).filter(Boolean))) as string[];
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Contratos</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Empresas, contratos e vigências · {contracts.length} cadastrados</p>
-        </div>
-        <div className="flex flex-wrap justify-end gap-2">
+    <PaginaInterna titulo="Contratos" icone={FileText} descricao={<>Empresas, contratos e vigências · {contracts.length} cadastrados</>} acoes={<>
         <Button variant="outline" asChild><Link to="/contratos/repactuacao"><Fuel className="mr-2 h-4 w-4" />Repactuação de combustível</Link></Button>
         {canCreate && (
           <Dialog open={open} onOpenChange={setOpen}>
@@ -115,8 +110,7 @@ function Page() {
             </DialogContent>
           </Dialog>
         )}
-        </div>
-      </div>
+      </>}>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
@@ -189,9 +183,10 @@ function Page() {
           <Card className="col-span-full p-12 text-center text-muted-foreground">Nenhum contrato encontrado.</Card>
         )}
       </div>
-    </div>
+    </PaginaInterna>
   );
 }
+
 
 function Field({ name, label, type = "text", required, colSpan }: { name: string; label: string; type?: string; required?: boolean; colSpan?: boolean }) {
   return (

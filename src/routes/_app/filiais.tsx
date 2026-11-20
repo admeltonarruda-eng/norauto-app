@@ -1,3 +1,4 @@
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { createFileRoute } from "@tanstack/react-router";
 import { confirmar } from "@/components/Confirmar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,11 +46,7 @@ function Page() {
   const { hasRole } = useAuth();
   if (!hasRole("admin")) return <Card className="m-6 p-6 text-sm text-muted-foreground">Somente o administrador da matriz gerencia filiais e acessos.</Card>;
   return (
-    <div className="space-y-4 p-4 sm:p-6 lg:p-8">
-      <header>
-        <h1 className="flex items-center gap-2 font-display text-2xl font-semibold"><Building2 className="h-6 w-6 text-primary" />Matriz e filiais</h1>
-        <p className="text-sm text-muted-foreground">Quem tem acesso à matriz vê e gerencia todos os CNPJs. Quem tem acesso a uma filial vê só os contratos, medições, faturamento e SGG dela.</p>
-      </header>
+    <PaginaInterna titulo="Matriz e filiais" icone={Building2} descricao="Quem tem acesso à matriz vê e gerencia todos os CNPJs. Quem tem acesso a uma filial vê só os contratos, medições, faturamento e SGG dela.">
       <Tabs defaultValue="filiais">
         <TabsList>
           <TabsTrigger value="filiais">CNPJs</TabsTrigger>
@@ -62,7 +59,7 @@ function Page() {
         <TabsContent value="acessos"><AbaAcessos /></TabsContent>
         <TabsContent value="contratos"><AbaContratos /></TabsContent>
       </Tabs>
-    </div>
+    </PaginaInterna>
   );
 }
 

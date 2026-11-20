@@ -1,3 +1,5 @@
+import { PaginaInterna } from "@/components/PaginaInterna";
+import { LayoutDashboard } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useQuery } from "@tanstack/react-query";
@@ -136,17 +138,10 @@ function Page() {
   ];
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">Painel de contratos</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Análise geral da carteira em {hoje.toLocaleDateString("pt-BR", { timeZone: "UTC" })}: prazos, reajustes e aditivos</p>
-        </div>
-        <NativeSelect className="h-9 rounded-md border bg-background px-3 text-sm" value={uf} onChange={(e) => setUf(e.target.value)} aria-label="Estado">
+    <PaginaInterna titulo="Painel de contratos" icone={LayoutDashboard} descricao={<>Análise geral da carteira em {hoje.toLocaleDateString("pt-BR", { timeZone: "UTC" })}: prazos, reajustes e aditivos</>} acoes={<NativeSelect className="h-9 rounded-md border bg-background px-3 text-sm" value={uf} onChange={(e) => setUf(e.target.value)} aria-label="Estado">
           <option value="todos">Todos os estados</option>
           {ufs.map((u) => <option key={u} value={u}>{UF_NOME[u] ?? u}</option>)}
-        </NativeSelect>
-      </div>
+        </NativeSelect>}>
 
       {isLoading ? (
         <Card className="p-12 text-center text-muted-foreground">Carregando contratos…</Card>
@@ -354,6 +349,7 @@ function Page() {
           </Card>
         </>
       )}
-    </div>
+    </PaginaInterna>
   );
 }
+
