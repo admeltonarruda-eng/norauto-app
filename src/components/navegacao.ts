@@ -23,7 +23,7 @@ export const NAV: NavGroup[] = [
     items: [
       { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita", "/por-filial"] },
       { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
-      { to: "/assistente", label: "Assistente IA", icon: Brain },
+      { to: "/assistente", label: "Nora (atendente IA)", icon: Brain },
       { to: "/guia", label: "Guia do sistema", icon: BookOpen },
     ],
   },

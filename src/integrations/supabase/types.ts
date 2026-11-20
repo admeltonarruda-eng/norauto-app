@@ -7145,6 +7145,56 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_lancamentos: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          data: string
+          descricao: string
+          filial_id: string | null
+          id: string
+          origem: string
+          robo_id: string | null
+          tipo: string
+          valor: number | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          data?: string
+          descricao: string
+          filial_id?: string | null
+          id?: string
+          origem?: string
+          robo_id?: string | null
+          tipo: string
+          valor?: number | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          data?: string
+          descricao?: string
+          filial_id?: string | null
+          id?: string
+          origem?: string
+          robo_id?: string | null
+          tipo?: string
+          valor?: number | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_lancamentos_robo_id_fkey"
+            columns: ["robo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_robos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_manuais: {
         Row: {
           anos: string | null
@@ -8999,6 +9049,48 @@ export type Database = {
           },
         ]
       }
+      manut_robos: {
+        Row: {
+          ativo: boolean
+          codigo: string
+          created_at: string
+          filial_id: string | null
+          id: string
+          local: string | null
+          nome: string
+          observacao: string | null
+          status: string
+          ultima_leitura_em: string | null
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          codigo: string
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          local?: string | null
+          nome: string
+          observacao?: string | null
+          status?: string
+          ultima_leitura_em?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          codigo?: string
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          local?: string | null
+          nome?: string
+          observacao?: string | null
+          status?: string
+          ultima_leitura_em?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       manut_solicitacao_historico: {
         Row: {
           acao: string
@@ -9862,6 +9954,122 @@ export type Database = {
           veiculo_id?: string | null
         }
         Relationships: []
+      }
+      nora_acoes: {
+        Row: {
+          antes: Json | null
+          conversa_id: string | null
+          created_at: string
+          decidido_em: string | null
+          depois: Json | null
+          erro: string | null
+          expira_em: string
+          ferramenta: string
+          id: string
+          parametros: Json
+          resumo: string
+          status: string
+          user_id: string
+          usuario_email: string | null
+          usuario_nome: string | null
+        }
+        Insert: {
+          antes?: Json | null
+          conversa_id?: string | null
+          created_at?: string
+          decidido_em?: string | null
+          depois?: Json | null
+          erro?: string | null
+          expira_em?: string
+          ferramenta: string
+          id?: string
+          parametros?: Json
+          resumo: string
+          status?: string
+          user_id?: string
+          usuario_email?: string | null
+          usuario_nome?: string | null
+        }
+        Update: {
+          antes?: Json | null
+          conversa_id?: string | null
+          created_at?: string
+          decidido_em?: string | null
+          depois?: Json | null
+          erro?: string | null
+          expira_em?: string
+          ferramenta?: string
+          id?: string
+          parametros?: Json
+          resumo?: string
+          status?: string
+          user_id?: string
+          usuario_email?: string | null
+          usuario_nome?: string | null
+        }
+        Relationships: []
+      }
+      nora_conversas: {
+        Row: {
+          created_at: string
+          id: string
+          titulo: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          titulo?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          titulo?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nora_mensagens: {
+        Row: {
+          conversa_id: string
+          created_at: string
+          id: string
+          msg_id: string
+          parts: Json
+          role: string
+          user_id: string
+        }
+        Insert: {
+          conversa_id: string
+          created_at?: string
+          id?: string
+          msg_id: string
+          parts?: Json
+          role: string
+          user_id?: string
+        }
+        Update: {
+          conversa_id?: string
+          created_at?: string
+          id?: string
+          msg_id?: string
+          parts?: Json
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nora_mensagens_conversa_id_fkey"
+            columns: ["conversa_id"]
+            isOneToOne: false
+            referencedRelation: "nora_conversas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       organization_invites: {
         Row: {
@@ -12805,6 +13013,32 @@ export type Database = {
       my_org_ids: { Args: never; Returns: string[] }
       nome_curto: { Args: { _nome: string }; Returns: string }
       nome_norm: { Args: { _s: string }; Returns: string }
+      nora_decidir_acao: {
+        Args: { _confirmar: boolean; _id: string }
+        Returns: {
+          antes: Json | null
+          conversa_id: string | null
+          created_at: string
+          decidido_em: string | null
+          depois: Json | null
+          erro: string | null
+          expira_em: string
+          ferramenta: string
+          id: string
+          parametros: Json
+          resumo: string
+          status: string
+          user_id: string
+          usuario_email: string | null
+          usuario_nome: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nora_acoes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       placa_norm: { Args: { _p: string }; Returns: string }
       qqp_exec_agg: {
         Args: { _contract: string }

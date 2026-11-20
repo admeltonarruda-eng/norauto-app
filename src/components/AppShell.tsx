@@ -99,7 +99,7 @@ const TITLES: Record<string, string> = {
   "/regras": "Regras de Medição",
   "/admin": "Usuários",
   "/filiais": "Matriz e filiais",
-  "/assistente": "Assistente IA",
+  "/assistente": "Nora",
 };
 
 function getPageTitle(pathname: string): string {

@@ -1,0 +1,157 @@
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport, type UIMessage } from "ai";
+import { useEffect, useMemo, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { RefreshCw, Send, Wrench, User as UserIcon } from "lucide-react";
+import { AcaoCard } from "./AcaoCard";
+import { NoraAvatar } from "./NoraAvatar";
+
+const SUGESTOES = [
+  "Gere o resumo diário da operação",
+  "Qual o status dos robôs?",
+  "Agende uma preventiva para a placa ABC1D23 na próxima segunda",
+  "Abra uma corretiva: veículo ABC1D23 com barulho no freio",
+];
+
+const ROTULO_FERRAMENTA: Record<string, string> = {
+  resumo_diario: "Resumo do dia",
+  buscar_ativos: "Busca de ativos",
+  listar_solicitacoes: "Solicitações",
+  status_robos: "Status dos robôs",
+  listar_lancamentos: "Lançamentos",
+  propor_agendar_preventiva: "Proposta de preventiva",
+  propor_abrir_corretiva: "Proposta de corretiva",
+  propor_lancamento: "Proposta de lançamento",
+};
+
+/** Conversa com a Nora; salva as mensagens na conta ao fim de cada resposta. */
+export function NoraChat({ conversaId, iniciais, token }: { conversaId: string; iniciais: UIMessage[]; token: string }) {
+  const qc = useQueryClient();
+  const [input, setInput] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const transport = useMemo(
+    () => new DefaultChatTransport<UIMessage>({ api: "/api/chat", headers: { Authorization: `Bearer ${token}` }, body: { conversaId } }),
+    [token, conversaId],
+  );
+  const { messages, sendMessage, status, error } = useChat({ id: conversaId, messages: iniciais, transport });
+  const busy = status === "submitted" || status === "streaming";
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, status]);
+  useEffect(() => {
+    if (!busy) inputRef.current?.focus();
+  }, [busy, conversaId]);
+
+  // Persiste ao terminar uma resposta
+  const salvos = useRef(new Set(iniciais.map((m) => m.id)));
+  useEffect(() => {
+    if (status !== "ready" || messages.length === 0) return;
+    const novos = messages.filter((m) => !salvos.current.has(m.id));
+    if (!novos.length) return;
+    (async () => {
+      const { error: e } = await supabase.from("nora_mensagens").upsert(
+        novos.map((m) => ({ conversa_id: conversaId, msg_id: m.id, role: m.role, parts: m.parts as any })),
+        { onConflict: "conversa_id,msg_id" },
+      );
+      if (e) { console.error("Falha ao salvar conversa", e); return; }
+      novos.forEach((m) => salvos.current.add(m.id));
+      const primeira = messages.find((m) => m.role === "user");
+      const texto = primeira?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim();
+      const upd: { updated_at: string; titulo?: string } = { updated_at: new Date().toISOString() };
+      if (texto && salvos.current.size <= 2) upd.titulo = texto.slice(0, 60);
+      await supabase.from("nora_conversas").update(upd).eq("id", conversaId);
+      qc.invalidateQueries({ queryKey: ["nora_conversas"] });
+    })();
+  }, [status, messages, conversaId, qc]);
+
+  const enviar = (t?: string) => {
+    const texto = (t ?? input).trim();
+    if (!texto || busy) return;
+    setInput("");
+    void sendMessage({ text: texto });
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6" aria-live="polite">
+        {messages.length === 0 && (
+          <div className="mx-auto max-w-md space-y-3 py-8 text-center">
+            <NoraAvatar className="mx-auto h-12 w-12" />
+            <p className="text-sm text-muted-foreground">Oi, eu sou a Nora. Consulto a operação e preparo ações para você confirmar.</p>
+            <div className="flex flex-col gap-2">
+              {SUGESTOES.map((s) => (
+                <button key={s} type="button" onClick={() => enviar(s)} className="min-h-11 rounded-md border border-border bg-muted/30 px-3 py-2 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {messages.map((m) => <Mensagem key={m.id} m={m} />)}
+        {status === "submitted" && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Nora está consultando…</div>
+        )}
+        {error && <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Não consegui responder agora. Tente de novo.</div>}
+      </div>
+      <form onSubmit={(e) => { e.preventDefault(); enviar(); }} className="flex items-end gap-2 border-t bg-background/60 p-3">
+        <Textarea
+          ref={inputRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(); } }}
+          placeholder="Fale com a Nora…"
+          aria-label="Mensagem para a Nora"
+          rows={1}
+          className="max-h-40 min-h-11 resize-none"
+        />
+        <Button type="submit" size="icon" className="h-11 w-11 shrink-0" disabled={busy || !input.trim()} aria-label="Enviar">
+          {busy ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+        </Button>
+      </form>
+    </div>
+  );
+}
+
+function Mensagem({ m }: { m: UIMessage }) {
+  const eu = m.role === "user";
+  return (
+    <div className={`flex gap-3 ${eu ? "flex-row-reverse" : ""}`}>
+      {eu ? (
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><UserIcon className="h-4 w-4" /></div>
+      ) : <NoraAvatar className="h-8 w-8 shrink-0" />}
+      <div className={`flex min-w-0 max-w-[88%] flex-col gap-2 ${eu ? "items-end" : ""}`}>
+        {m.parts.map((p, i) => {
+          if (p.type === "text") {
+            return eu ? (
+              <div key={i} className="whitespace-pre-wrap break-words rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">{p.text}</div>
+            ) : (
+              <div key={i} className="prose prose-sm max-w-none break-words text-foreground dark:prose-invert [&_table]:block [&_table]:overflow-x-auto"><ReactMarkdown>{p.text}</ReactMarkdown></div>
+            );
+          }
+          if (p.type.startsWith("tool-")) {
+            const nome = p.type.slice(5);
+            const tp = p as any;
+            if (nome.startsWith("propor_") && tp.state === "output-available" && tp.output?.acao_id) {
+              return <AcaoCard key={i} acaoId={tp.output.acao_id} />;
+            }
+            return (
+              <Badge key={i} variant="outline" className="w-fit gap-1 text-3xs">
+                <Wrench className="h-2.5 w-2.5" aria-hidden />
+                {ROTULO_FERRAMENTA[nome] ?? nome}
+                {tp.state === "output-error" ? " · falhou" : tp.state === "output-available" ? "" : "…"}
+              </Badge>
+            );
+          }
+          return null;
+        })}
+      </div>
+    </div>
+  );
+}
