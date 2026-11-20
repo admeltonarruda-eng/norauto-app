@@ -3,13 +3,14 @@ import { Card } from "@/components/ui/card";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function Kpi({ titulo, valor, sub, tom }: { titulo: string; valor: ReactNode; sub?: ReactNode; tom?: "bom" | "ruim" | "atencao" }) {
+export function Kpi({ titulo, valor, sub, tom, alerta }: { titulo: string; valor: ReactNode; sub?: ReactNode; tom?: "bom" | "ruim" | "atencao"; alerta?: string }) {
   const cls = tom === "ruim" ? "text-destructive" : tom === "bom" ? "text-success" : tom === "atencao" ? "text-warning-foreground" : "text-foreground";
   return (
     <Card className="p-3">
       <p className="text-xs text-muted-foreground">{titulo}</p>
       <p className={`mt-1 break-words text-base font-bold sm:text-xl tabular-nums leading-tight ${cls}`}>{valor}</p>
       {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
+      {tom === "ruim" && alerta && <p role="note" className="mt-1.5 border-t pt-1.5 text-xs text-destructive">Por que está vermelho: {alerta}</p>}
     </Card>
   );
 }
