@@ -22,6 +22,8 @@ export const analisarAbastecimentos = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(i))
   .handler(async ({ data, context }): Promise<ResultadoAuditoria> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "abastecimento", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     const sb = context.supabase;
     const cols = "id,placa,data,litros,valor_total,km,posto_id";
     const { data: sel, error } = await sb.from("frota_abastecimentos").select(cols).in("id", data.ids);
@@ -87,6 +89,8 @@ export const explicarAlertaAbastecimento = createServerFn({ method: "POST" })
     motivo: z.string().min(1).max(1000),
   }).parse(i))
   .handler(async ({ data, context }): Promise<ExplicacaoAlerta> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "abastecimento", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     const sb = context.supabase;
     const cols = "id,placa,data,litros,valor_total,km,posto_id,posto,motorista,origem,combustivel";
     const { data: reg, error } = await sb.from("frota_abastecimentos").select(cols).eq("id", data.id).maybeSingle();
@@ -153,6 +157,8 @@ export const conferirCupomAbastecimento = createServerFn({ method: "POST" })
     images: z.array(z.string().startsWith("data:image/").max(6_000_000)).max(4),
   }).refine((v) => !!v.alertaId || !!v.abastecimentoId, "Informe o alerta ou o abastecimento.").parse(i))
   .handler(async ({ data, context }): Promise<ConferenciaCupom> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "abastecimento", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     const sb = context.supabase;
     if (!data.text?.trim() && !data.images.length) throw new Error("O arquivo não tem conteúdo legível.");
     let abastId = data.abastecimentoId ?? null;

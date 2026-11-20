@@ -27,7 +27,9 @@ const SCHEMA = {
 export const lerNotaFiscalOs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => Input.parse(input))
-  .handler(async ({ data }): Promise<NfLida> => {
+  .handler(async ({ data, context }): Promise<NfLida> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "manutencao", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     if (!data.text?.trim() && data.images.length === 0) throw new Error("O arquivo não tem conteúdo legível.");
     const content: Array<{ type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "high" }> = [
       ...(data.dica ? [{ type: "input_text" as const, text: `CONTEXTO (use só para desambiguar; o documento manda): ${data.dica}` }] : []),

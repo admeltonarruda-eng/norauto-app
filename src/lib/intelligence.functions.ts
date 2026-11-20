@@ -253,6 +253,8 @@ export const validateMeasurementWithAI = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ValidateMeasInput.parse(input))
   .handler(async ({ data, context }) => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "medicoes", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     const { supabase } = context;
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("LOVABLE_API_KEY ausente no servidor");

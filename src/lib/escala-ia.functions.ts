@@ -8,7 +8,9 @@ const Item = z.object({ motorista: z.string().max(120), padrao: z.string().max(2
 export const analisarEscalasIA = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ contrato: z.string().max(200), itens: z.array(Item).min(1).max(120) }).parse(i))
-  .handler(async ({ data }): Promise<{ texto: string }> => {
+  .handler(async ({ data, context }): Promise<{ texto: string }> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "escalas", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     try {
       const { generateResponse } = await import("@lovable.dev/ai-gateway");
       const r = await generateResponse({

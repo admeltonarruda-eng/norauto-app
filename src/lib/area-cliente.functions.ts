@@ -122,7 +122,7 @@ export const solicitarQr = createServerFn({ method: "POST" })
   .inputValidator((i: SolicitarIn) => ({
     token: String(i?.token ?? ""), sessao: i?.sessao ? String(i.sessao) : null, tipo: String(i?.tipo ?? "").slice(0, 40), descricao: String(i?.descricao ?? "").trim().slice(0, 1000),
     nome: String(i?.nome ?? "").trim().slice(0, 120), telefone: String(i?.telefone ?? "").slice(0, 30), email: String(i?.email ?? "").trim().slice(0, 120),
-    foto: i?.foto && typeof i.foto.base64 === "string" ? { base64: i.foto.base64, mime: String(i.foto.mime) } : null, forcar: !!i?.forcar, natureza: (NATUREZAS as readonly string[]).includes(String(i?.natureza)) ? (String(i?.natureza) as Natureza) : ("Corretiva" as Natureza),
+    foto: i?.foto && typeof i.foto.base64 === "string" && i.foto.base64.length <= Math.ceil(TAMANHO_FOTO_MAX * 1.37) + 100 ? { base64: i.foto.base64, mime: String(i.foto.mime) } : null, forcar: !!i?.forcar, natureza: (NATUREZAS as readonly string[]).includes(String(i?.natureza)) ? (String(i?.natureza) as Natureza) : ("Corretiva" as Natureza),
   }))
   .handler(async ({ data }) => {
     const d = await db(); const ip = await ipDaRequisicao();

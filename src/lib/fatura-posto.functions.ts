@@ -35,7 +35,9 @@ export type FaturaPosto = Extrato;
 export const lerFaturaPosto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => Input.parse(input))
-  .handler(async ({ data }): Promise<FaturaPosto> => {
+  .handler(async ({ data, context }): Promise<FaturaPosto> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "abastecimento", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     if (!data.text?.trim() && data.images.length === 0) throw new Error("O arquivo não tem conteúdo legível.");
     const content: Array<{ type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "high" }> = [
       { type: "input_text", text: `FATURA DO POSTO — arquivo "${data.fileName}":\n${data.text?.slice(0, 150_000) ?? "(ver imagens)"}` },

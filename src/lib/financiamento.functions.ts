@@ -84,7 +84,9 @@ Regras:
 export const lerDocumentoFinanciamento = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => Input.parse(input))
-  .handler(async ({ data }): Promise<LeituraDocumento> => {
+  .handler(async ({ data, context }): Promise<LeituraDocumento> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "financiamento", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     if (!data.text?.trim() && data.images.length === 0) throw new Error("O arquivo não tem conteúdo legível.");
     const dicas = data.dicas.length ? `\nAprendido em importações anteriores deste banco:\n- ${data.dicas.join("\n- ")}` : "";
     const content: Array<{ type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "high" }> = [
@@ -131,7 +133,9 @@ const ResumoInput = z.object({ dados: z.string().min(2).max(40_000) });
 export const resumoExecutivoFinanciamento = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ResumoInput.parse(input))
-  .handler(async ({ data }): Promise<{ texto: string }> => {
+  .handler(async ({ data, context }): Promise<{ texto: string }> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "financiamento", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     try {
       const { generateResponse } = await import("@lovable.dev/ai-gateway");
       const response = await generateResponse({

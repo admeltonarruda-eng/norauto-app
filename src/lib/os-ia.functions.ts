@@ -29,6 +29,8 @@ export const redigirTextoOs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => Input.parse(input))
   .handler(async ({ data, context }): Promise<TextoIaOs> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "manutencao", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     const sb = context.supabase;
     const { data: os, error } = await sb.from("manut_os").select("*").eq("id", data.osId).maybeSingle();
     if (error || !os) throw new Error("O.S. não encontrada ou sem acesso.");

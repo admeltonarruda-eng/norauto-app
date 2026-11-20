@@ -33,7 +33,9 @@ export interface ChecklistLido { titulo: string | null; itens: ChecklistItemLido
 export const lerChecklistSgg = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => Input.parse(input))
-  .handler(async ({ data }): Promise<ChecklistLido> => {
+  .handler(async ({ data, context }): Promise<ChecklistLido> => {
+    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "sgg", _acao: "editar" });
+    if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     if (!data.text?.trim() && data.images.length === 0) throw new Error("O arquivo não tem conteúdo legível.");
     const content: Array<{ type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "high" }> = [
       { type: "input_text", text: `ARQUIVO "${data.fileName}":\n${data.text?.slice(0, 150_000) ?? "(ver imagens)"}` },
