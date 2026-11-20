@@ -9,10 +9,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { brl, dataBr, mesBr, useFinanceiro } from "@/components/financeiro/dados";
 import { Estado, Kpi, valorCls } from "@/components/financeiro/ui";
 import { ReclassificarDialog, nomeConta } from "@/components/financeiro/Reclassificar";
-import { assinado, realizado, type Lanc } from "@/lib/fluxo-caixa";
+import { FONTE_LABEL, assinado, realizado, type Lanc } from "@/lib/fluxo-caixa";
 import { normTexto } from "@/lib/fluxo-caixa-planilha";
 import { porMes } from "@/lib/fin-alertas";
-import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { DataTable, StatusPill, type Coluna } from "@/components/dados";
 import { usePermissoes } from "@/hooks/use-permissoes";
 
 export const Route = createFileRoute("/_app/financeiro/diario")({
@@ -92,7 +92,21 @@ function FluxoDiario() {
     return { perAnt, entAnt, saiAnt, rotAnt, vis, saldoAntes, ent, sai, fim: linhas.length ? linhas[linhas.length - 1].saldo : saldoAntes, total: linhas.length };
   }, [f.lancs, f.saldoInicial, f.classificar, f.hoje, comp, filtro, busca, ate, de, meses]);
 
-  const pg = usePaginacao(r.vis);
+  type LD = (typeof r.vis)[number];
+  const colunas: Coluna<LD>[] = [
+    { id: "data", titulo: "Data", valor: ({ l }) => l.data, celula: ({ l }) => <span className="whitespace-nowrap text-xs">{dataBr(l.data)}{l.data_lida && l.data_lida !== l.data && <span className="ml-1 text-3xs text-muted-foreground" title={`Digitado ${dataBr(l.data_lida)} na planilha`}>*</span>}</span> },
+    { id: "nome", titulo: "Cliente / fornecedor", valor: ({ l }) => l.descricao ?? "", className: "max-w-md", celula: ({ l }) => <span className="text-xs">{f.empresa === "TODAS" && <Badge variant="secondary" className="mr-1 text-3xs">{l.empresa}</Badge>}{l.descricao ?? "—"}<div className="text-2xs text-muted-foreground">{l.finalidade ?? "sem finalidade"}</div></span> },
+    { id: "conta", titulo: "Conta", valor: ({ l }) => nomeConta(f.classificar(l).conta), className: "max-w-[16rem]", celula: ({ l }) => { const c = f.classificar(l); return <span className={`text-xs ${!c.conta ? "text-destructive" : c.fonte === "regra" || c.fonte === "historico" ? "text-muted-foreground" : ""}`}>{nomeConta(c.conta)}</span>; } },
+    { id: "situacao", titulo: "Situação", valor: ({ l }) => (realizado(l, f.hoje) ? "Realizado" : "Previsto"), celula: ({ l }) => <StatusPill status={realizado(l, f.hoje) ? "r" : "p"} mapa={{ r: { rotulo: "Realizado", tom: "sucesso" }, p: { rotulo: "Previsto", tom: "atencao" } }} /> },
+    { id: "entrada", titulo: "Entrada", numero: true, valor: ({ l }) => (l.tipo === "entrada" ? l.valor : null), celula: ({ l }) => <span className="text-success">{l.tipo === "entrada" ? brl(l.valor) : ""}</span> },
+    { id: "saida", titulo: "Saída", numero: true, valor: ({ l }) => (l.tipo === "saida" ? l.valor : null), celula: ({ l }) => (l.tipo === "saida" ? brl(l.valor) : "") },
+    { id: "saldo", titulo: "Saldo", numero: true, valor: (x) => x.saldo, celula: (x) => <span className={`font-medium ${valorCls(x.saldo)}`}>{brl(x.saldo)}</span> },
+    { id: "empresa", titulo: "Empresa", detalhe: true, valor: ({ l }) => l.empresa, celula: ({ l }) => l.empresa },
+    { id: "finalidade", titulo: "Finalidade na planilha", detalhe: true, valor: ({ l }) => l.finalidade ?? "", celula: ({ l }) => l.finalidade ?? "sem finalidade" },
+    { id: "competencia", titulo: "Competência", detalhe: true, valor: ({ l }) => l.competencia, celula: ({ l }) => mesBr(l.competencia) },
+    { id: "data_lida", titulo: "Data digitada", detalhe: true, valor: ({ l }) => l.data_lida ?? "", celula: ({ l }) => (l.data_lida ? dataBr(l.data_lida) : "—") },
+    { id: "fonte", titulo: "Origem da conta", detalhe: true, valor: ({ l }) => FONTE_LABEL[f.classificar(l).fonte], celula: ({ l }) => FONTE_LABEL[f.classificar(l).fonte] },
+  ];
   const FILTROS: [Filtro, string][] = [["todos", "Todos"], ["entrada", "Entradas"], ["saida", "Saídas"], ["previsto", "Só previstos"], ["sem_conta", "Sem conta"], ["sugerida", "A confirmar"]];
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
@@ -132,30 +146,13 @@ function FluxoDiario() {
             </Table>
           </Card>
         ); })()}
-        <Card className="overflow-x-auto">
-          <Table>
-            <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Cliente / fornecedor</TableHead><TableHead>Conta</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead><TableHead className="text-right">Saldo</TableHead></TableRow></TableHeader>
-            <TableBody>
-              {pg.itens.map(({ l, saldo }) => {
-                const c = f.classificar(l);
-                const prev = !realizado(l, f.hoje);
-                return (
-                  <TableRow key={`${l.empresa}${l.origem_id}`} className={`cursor-pointer ${prev ? "bg-warning/5" : ""}`} onClick={() => setSel(l)}>
-                    <TableCell className="whitespace-nowrap text-xs">{dataBr(l.data)}{prev && <Badge variant="outline" className="ml-1 text-3xs">previsto</Badge>}{l.data_lida && l.data_lida !== l.data && <span className="ml-1 text-3xs text-muted-foreground" title={`Digitado ${dataBr(l.data_lida)} na planilha`}>*</span>}</TableCell>
-                    <TableCell className="max-w-md text-xs">{f.empresa === "TODAS" && <Badge variant="secondary" className="mr-1 text-3xs">{l.empresa}</Badge>}{l.descricao ?? "—"}<div className="text-2xs text-muted-foreground">{l.finalidade ?? "sem finalidade"}</div></TableCell>
-                    <TableCell className={`max-w-[16rem] text-xs ${!c.conta ? "text-destructive" : c.fonte === "regra" || c.fonte === "historico" ? "text-muted-foreground" : ""}`}>{nomeConta(c.conta)}</TableCell>
-                    <TableCell className="text-right text-xs tabular-nums text-success">{l.tipo === "entrada" ? brl(l.valor) : ""}</TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">{l.tipo === "saida" ? brl(l.valor) : ""}</TableCell>
-                    <TableCell className={`text-right text-xs font-medium tabular-nums ${valorCls(saldo)}`}>{brl(saldo)}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-          <Paginacao {...pg} />
-          {!r.vis.length && <p className="p-4 text-sm text-muted-foreground">Nenhum lançamento com esse filtro.</p>}
-        </Card>
-        <p className="text-xs text-muted-foreground">* data digitada com ano/mês diferente do bloco da planilha — o sistema usa o mês do bloco. Conta em cinza = sugestão automática; clique para confirmar ou trocar.</p>
+        <DataTable linhas={r.vis} colunas={colunas} chave={({ l }) => `${l.empresa}${l.origem_id}`}
+          exportar={{ arquivo: "financeiro_fluxo_diario", titulo: "Fluxo de caixa diário" }}
+          visoes={{ id: "financeiro.diario", estado: { mes, filtro, busca }, aplicar: (e) => { setMes((e.mes as string) ?? ""); setFiltro((e.filtro as Filtro) ?? "todos"); setBusca((e.busca as string) ?? ""); } }}
+          acoesLinha={({ l }) => [{ id: "reclass", rotulo: "Reclassificar", onClick: () => setSel(l) }]}
+          tituloDetalhe={({ l }) => `${dataBr(l.data)} · ${l.descricao ?? "Lançamento"}`}
+          textoVazio="Nenhum lançamento com esse filtro." dicaVazio="Troque o filtro, o mês ou limpe a busca." />
+        <p className="text-xs text-muted-foreground">* data digitada com ano/mês diferente do bloco da planilha — o sistema usa o mês do bloco. Conta em cinza = sugestão automática; use Reclassificar para confirmar ou trocar.</p>
         <ReclassificarDialog lanc={sel} atual={sel ? f.classificar(sel) : null} onClose={() => setSel(null)} podeEditar={pode("financeiro", "editar")} />
       </div>
     </Estado>
