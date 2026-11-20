@@ -855,6 +855,13 @@
       "when": 1795209001476,
       "tag": "0121_nora_atendente",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1795217301355,
+      "tag": "0122_restringe_funcoes_regras_papeis_filiais",
+      "breakpoints": true
     }
   ]
 }
