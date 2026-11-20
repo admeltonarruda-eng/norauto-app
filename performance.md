@@ -40,7 +40,7 @@ Confirmar com EXPLAIN antes de criar.
 ## Ordem sugerida (uma por vez, com verificação)
 1. ✅ Índices do item 3 — feito em 20/11.
 2. ~~Paralelizar item 5~~ — revisado, nada a fazer.
-3. Sino de avisos (item 1) — requer sua aprovação.
+3. ✅ Sino de avisos (item 1) — saldo da carteira separado, atualiza a cada 30 min (20/11).
 4. Regras de acesso (item 2) — requer sua aprovação.
 5. Dividir telas grandes (item 6) aos poucos.
 

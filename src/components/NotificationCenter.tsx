@@ -33,7 +33,7 @@ export function NotificationCenter() {
       const desde = new Date(d.getFullYear(), d.getMonth() - 4, 1).toISOString().slice(0, 10);
       const em30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
-      const [cyc, ctr, pend, aprov, libs, cart] = await Promise.all([
+      const [cyc, ctr, pend, aprov, libs] = await Promise.all([
         supabase
           .from("billing_cycles")
           .select("id,competencia,bmm_previsto,bmm_enviado_em,nf_prevista,nf_emitida_em,vencimento,pago_em,atraso_cliente,valor_faturado,billing_fronts(nome,contracts(contratada))")
@@ -58,20 +58,8 @@ export function NotificationCenter() {
         hasRole("gerente_geral")
           ? supabase.from("bm_send_approvals").select("measurement_id,decisao,valor_liquido_aprovado").limit(2000)
           : Promise.resolve({ data: [], error: null }),
-        isAnyRole(["admin", "gestor"])
-          ? Promise.all([
-              supabase.from("contracts").select("id,numero_contrato,contratada,status,data_inicio,data_vencimento,termino_aditivo_vigente,prazo_indeterminado,vigencia_meses"),
-              supabase.from("billing_fronts").select("contract_id,ativo,valor_mensal_medio,valor_contratual"),
-              supabase.from("qqp_items").select("contract_id,quantidade_contratada,quantidade_aditivo,preco_unitario,preco_unitario_aditivo").limit(10000),
-              supabase.from("measurements").select("contract_id,status,valor_liquido,valor_bruto").limit(10000),
-              supabase.from("contract_amendments").select("contract_id,valor_acrescimo"),
-            ]).then(([a, b, c, m, e]) => ({
-              error: a.error ?? b.error ?? c.error ?? m.error ?? e.error,
-              data: { contracts: a.data ?? [], fronts: b.data ?? [], qqp: c.data ?? [], meds: m.data ?? [], aditivos: e.data ?? [] },
-            }))
-          : Promise.resolve({ data: null, error: null }),
       ]);
-      const err = cyc.error ?? ctr.error ?? pend.error ?? aprov.error ?? libs.error ?? cart.error;
+      const err = cyc.error ?? ctr.error ?? pend.error ?? aprov.error ?? libs.error;
       if (err) throw err;
 
       const emitir: Item[] = [], atrasos: Item[] = [], vencidos: Item[] = [];
@@ -99,16 +87,36 @@ export function NotificationCenter() {
           return !l || (l.decisao === "aprovado" && !situacaoLiberacao(m, l).liberado);
         })
         .map((m) => ({ id: m.id, title: `${m.contracts?.contratada ?? "Contrato"} · ${m.competencia}`, sub: "Aprovar envio do BM por e-mail", to: "/medicoes/$id", params: { id: m.id } }));
-      const saldoBaixo: Item[] = cart.data
-        ? saldosDaCarteira(cart.data, hoje)
-            .filter((x) => precisaAtencao(x.saldo.alerta))
-            .sort((a, b) => (a.saldo.folga ?? a.saldo.disponivel) - (b.saldo.folga ?? b.saldo.disponivel))
-            .map((x) => ({ id: x.contrato.id, title: x.contrato.contratada, sub: `${ALERTA_LABEL[x.saldo.alerta]} · disponível ${brlNotif(x.saldo.disponivel)}`, to: "/contratos/$id", params: { id: x.contrato.id } }))
-        : [];
       return {
-        emitir, atrasos, vencidos, vencendo, reajustes, medicoes, liberar, saldoBaixo,
+        emitir, atrasos, vencidos, vencendo, reajustes, medicoes, liberar,
         medicoesTotal: pend.count ?? medicoes.length,
       };
+    },
+  });
+
+  // Saldo da carteira: leitura pesada (contratos, frentes, QQP, medições, aditivos) — atualiza a cada 30 min.
+  const podeSaldo = isAnyRole(["admin", "gestor"]);
+  const { data: saldoBaixo = [] } = useQuery({
+    queryKey: ["notif-saldo", user?.id],
+    enabled: !!user && podeSaldo,
+    refetchInterval: 30 * 60_000,
+    staleTime: 15 * 60_000,
+    queryFn: async (): Promise<Item[]> => {
+      const cart = await Promise.all([
+              supabase.from("contracts").select("id,numero_contrato,contratada,status,data_inicio,data_vencimento,termino_aditivo_vigente,prazo_indeterminado,vigencia_meses"),
+              supabase.from("billing_fronts").select("contract_id,ativo,valor_mensal_medio,valor_contratual"),
+              supabase.from("qqp_items").select("contract_id,quantidade_contratada,quantidade_aditivo,preco_unitario,preco_unitario_aditivo").limit(10000),
+              supabase.from("measurements").select("contract_id,status,valor_liquido,valor_bruto").limit(10000),
+              supabase.from("contract_amendments").select("contract_id,valor_acrescimo"),
+            ]).then(([a, b, c, m, e]) => ({
+              error: a.error ?? b.error ?? c.error ?? m.error ?? e.error,
+              data: { contracts: a.data ?? [], fronts: b.data ?? [], qqp: c.data ?? [], meds: m.data ?? [], aditivos: e.data ?? [] },
+            }));
+      if (cart.error) throw cart.error;
+      return saldosDaCarteira(cart.data, hoje)
+        .filter((x) => precisaAtencao(x.saldo.alerta))
+        .sort((a, b) => (a.saldo.folga ?? a.saldo.disponivel) - (b.saldo.folga ?? b.saldo.disponivel))
+        .map((x) => ({ id: x.contrato.id, title: x.contrato.contratada, sub: `${ALERTA_LABEL[x.saldo.alerta]} · disponível ${brlNotif(x.saldo.disponivel)}`, to: "/contratos/$id", params: { id: x.contrato.id } }));
     },
   });
 
@@ -119,7 +127,7 @@ export function NotificationCenter() {
         { key: "vencidos", title: "Pagamentos vencidos", icon: Wallet, items: data.vencidos, total: data.vencidos.length },
         { key: "vencendo", title: "Contratos vencendo em 30 dias", icon: Clock, items: data.vencendo, total: data.vencendo.length },
         { key: "reajustes", title: "Reajustes atrasados", icon: Percent, items: data.reajustes, total: data.reajustes.length },
-        { key: "saldo", title: "Saldo do contrato não cobre o prazo", icon: Wallet, items: data.saldoBaixo.slice(0, 8), total: data.saldoBaixo.length },
+        { key: "saldo", title: "Saldo do contrato não cobre o prazo", icon: Wallet, items: saldoBaixo.slice(0, 8), total: saldoBaixo.length },
         { key: "liberar", title: "BMs aguardando sua aprovação para envio", icon: FileWarning, items: data.liberar.slice(0, 8), total: data.liberar.length },
         { key: "medicoes", title: "Medições aguardando ação", icon: FileWarning, items: data.medicoes, total: data.medicoesTotal },
       ].filter((g) => g.total > 0)
