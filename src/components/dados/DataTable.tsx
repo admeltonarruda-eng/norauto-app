@@ -50,8 +50,8 @@ export function DataTable<T>({ linhas, colunas, chave, ordemInicial, porPagina =
   const pag = usePaginacao(ordenadas, porPagina);
   const alternar = (id: string) => setOrdem((o) => (o?.coluna === id ? (o.direcao === "asc" ? { coluna: id, direcao: "desc" } : null) : { coluna: id, direcao: "asc" }));
   const exp = exportar && {
-    columns: colunas.filter((c) => c.valor).map((c) => ({ header: c.titulo, key: c.id, align: c.numero ? "right" as const : "left" as const })),
-    rows: ordenadas.map((l) => Object.fromEntries(colunas.filter((c) => c.valor).map((c) => [c.id, c.valor!(l) ?? "—"]))),
+    columns: colunas.filter((c) => c.valor).map((c) => ({ header: c.titulo, key: c.id, align: c.numero ? "right" as const : "left" as const, ...(c.numero ? { tipo: "numero" as const } : {}) })),
+    rows: ordenadas.map((l) => Object.fromEntries(colunas.filter((c) => c.valor).map((c) => [c.id, c.valor!(l) ?? null]))),
   };
   return (
     <div className={cn("space-y-2", className)}>

@@ -73,3 +73,12 @@ export function fontePadrao(modulo?: string): string {
   if (/contrat|fatur|receita/.test(m)) return "Contratos, frentes e ciclos de faturamento no Norauto Gestão";
   return "Norauto Gestão (banco de dados do sistema)";
 }
+
+const slug = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** Nome padrão de arquivo exportado: modulo_assunto_periodo_data (data = aaaa-mm-dd da geração). */
+export function nomeArquivo(p: { modulo?: string | null; assunto: string; periodo?: string | null; data: Date }): string {
+  const d = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(p.data);
+  const mod = slug((p.modulo ?? "").split("›").pop() ?? "") || "sistema";
+  const asu = slug(p.assunto) || "dados";
+  return [mod, asu === mod ? "dados" : asu, slug(p.periodo ?? "") || "tudo", d].join("_");
+}

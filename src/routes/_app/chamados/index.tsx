@@ -1,4 +1,4 @@
-import { envolverCsv } from "@/lib/relatorio-contexto";
+import { exportarDados, colunasDaMatriz } from "@/lib/exportar-dados";
 import { createFileRoute } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMemo } from "react";
@@ -29,10 +29,8 @@ function Painel() {
     const nomeS = new Map((setores.data ?? []).map((s) => [s.id, s.nome])), nomeV = new Map((servicos.data ?? []).map((s) => [s.id, s.nome]));
     const linhas = [["Nº", "Setor", "Serviço", "Título", "Prioridade", "Status", "Solicitante", "Aberto em", "Prazo resposta", "Respondido em", "Prazo solução", "Resolvido em", "Reaberturas"],
       ...(chamados.data ?? []).map((c) => [c.numero, nomeS.get(c.setor_id), nomeV.get(c.servico_id), c.titulo, PRIORIDADE_LABEL[c.prioridade], STATUS_LABEL[c.status], c.solicitante_nome, c.created_at, c.prazo_resposta, c.respondido_em, c.prazo_solucao, c.resolvido_em, c.reaberturas])];
-    const csv = linhas.map((l) => l.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + envolverCsv(csv, "Chamados")], { type: "text/csv;charset=utf-8" }));
-    a.download = "chamados.csv"; a.click();
+    const m = colunasDaMatriz(linhas);
+    void exportarDados({ assunto: "Chamados", formato: "csv", linhas: m.linhas, colunas: m.colunas.map((c, i) => (i >= 7 && i <= 11 ? { ...c, tipo: "datahora" as const } : c)) });
   };
   const kpis: [string, string, string][] = [
     ["Em aberto", String(geral.backlog), ""], ["Atrasados", String(geral.atrasados), geral.atrasados ? "text-destructive" : ""],

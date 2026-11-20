@@ -1,4 +1,4 @@
-import { envolverCsv } from "@/lib/relatorio-contexto";
+import { exportarDados, colunasDaMatriz } from "@/lib/exportar-dados";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,19 +43,7 @@ async function fetchAll<T>(build: (from: number, to: number) => any): Promise<T[
 
 function downloadCsv(filename: string, rows: Record<string, any>[]) {
   if (rows.length === 0) return;
-  const headers = Object.keys(rows[0]);
-  const esc = (v: any) => {
-    const s = v == null ? "" : String(v);
-    return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const csv = [headers.join(";"), ...rows.map((r) => headers.map((h) => esc(r[h])).join(";"))].join("\n");
-  const blob = new Blob(["\ufeff" + envolverCsv(csv, "Auditoria")], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  void exportarDados({ assunto: filename.replace(/\.csv$/i, ""), formato: "csv", linhas: rows, colunas: Object.keys(rows[0]!).map((k) => ({ titulo: k, chave: k })) });
 }
 
 // Regra: ciclo de medição 16 → 15 do mês seguinte

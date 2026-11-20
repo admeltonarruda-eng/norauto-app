@@ -19,7 +19,7 @@ async function loadExcel() {
   return _xlsxCache;
 }
 
-export type ExportColumn = { header: string; key: string; align?: "left" | "right" };
+export type ExportColumn = { header: string; key: string; align?: "left" | "right"; tipo?: import("@/lib/exportar-dados").TipoValor; oculta?: boolean };
 export type { ClienteRef } from "@/lib/client-logo";
 import type { ClienteRef } from "@/lib/client-logo";
 
@@ -28,33 +28,10 @@ async function faixa(cliente?: ClienteRef | null) {
   return { f: await m.prepararFaixaLogos(cliente), draw: m.desenharFaixaLogos };
 }
 
+/** Mantido por compatibilidade: delega à função única `exportarDados` (mesmo recorte, cabeçalho de contexto e nome padrão). */
 export async function exportToExcel(filename: string, columns: ExportColumn[], rows: any[]) {
-  const ExcelJS = await loadExcel();
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet("Relatório");
-  ws.columns = columns.map((c) => ({
-    header: c.header,
-    key: c.key,
-    width: Math.max(12, Math.min(40, c.header.length + 4)),
-    style: { alignment: { horizontal: c.align ?? "left" } },
-  }));
-  ws.getRow(1).font = { bold: true };
-  rows.forEach((r) => {
-    const o: Record<string, any> = {};
-    columns.forEach((c) => (o[c.key] = r[c.key] ?? ""));
-    ws.addRow(o);
-  });
-  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: filename }, rc.textosDoWorkbook(wb)); }
-  const buf = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buf], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${filename}.xlsx`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const { exportarDados } = await import("@/lib/exportar-dados");
+  await exportarDados({ assunto: filename, formato: "xlsx", linhas: rows, colunas: columns.map((c) => ({ titulo: c.header, chave: c.key, tipo: c.tipo, oculta: c.oculta, alinhamento: c.align })) });
 }
 
 export async function exportToPDF(
@@ -64,30 +41,8 @@ export async function exportToPDF(
   rows: any[],
   opts: { cliente?: ClienteRef | null } = {},
 ) {
-  const [{ jsPDF, autoTable }, logos] = await Promise.all([loadPdf(), faixa(opts.cliente)]);
-  const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
-  const y0 = logos.draw(doc as any, logos.f, { top: 16, margin: 40 });
-  doc.setFontSize(14);
-  doc.text(title, 40, y0 + 10);
-  doc.setFontSize(9);
-  doc.setTextColor(120);
-  doc.text(new Date().toLocaleString("pt-BR"), 40, y0 + 26);
-  autoTable(doc, {
-    startY: y0 + 38,
-    margin: { top: 80, left: 40, right: 40 },
-    didDrawPage: (d: any) => {
-      if (d.pageNumber > 1) logos.draw(doc as any, logos.f, { top: 16, margin: 40 });
-    },
-    head: [columns.map((c) => c.header)],
-    body: rows.map((r) => columns.map((c) => String(r[c.key] ?? ""))),
-    styles: { fontSize: 8, cellPadding: 4 },
-    headStyles: { fillColor: [30, 41, 59], textColor: 255 },
-    columnStyles: Object.fromEntries(
-      columns.map((c, i) => [i, { halign: c.align ?? "left" }]),
-    ),
-  });
-  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: title }, columns.map((c) => c.header));
-  doc.save(`${filename}.pdf`);
+  const { exportarDados } = await import("@/lib/exportar-dados");
+  await exportarDados({ assunto: filename, titulo: title, formato: "pdf", cliente: opts.cliente, linhas: rows, colunas: columns.map((c) => ({ titulo: c.header, chave: c.key, tipo: c.tipo, oculta: c.oculta, alinhamento: c.align })) });
 }
 
 // ===== Rateio MPSA — PDF estruturado =====

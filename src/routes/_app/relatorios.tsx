@@ -1,4 +1,4 @@
-import { envolverCsv } from "@/lib/relatorio-contexto";
+import { exportarDados, colunasDaMatriz } from "@/lib/exportar-dados";
 import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
@@ -23,7 +23,7 @@ import { useContratos } from "@/components/sgg/shared";
 import { useFiliais } from "@/hooks/use-filial";
 import { textoNorauto } from "@/lib/manutencao";
 import {
-  agrupar, CLASSE_LABEL, classeDe, clienteDe, ehAlocadoSemVinculo, ehReservaDisponivel, paraCsv, situacaoDe,
+  agrupar, CLASSE_LABEL, classeDe, clienteDe, ehAlocadoSemVinculo, ehReservaDisponivel, situacaoDe,
   sugestoesFrota, type VeiculoRel,
 } from "@/lib/relatorios-frota";
 
@@ -58,12 +58,7 @@ function useFrota() {
 }
 
 function baixar(nome: string, linhas: (string | number | null)[][]) {
-  const blob = new Blob(["\ufeff" + envolverCsv(paraCsv(linhas), "Relatório")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `${nome}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  void exportarDados({ assunto: nome, formato: "csv", ...colunasDaMatriz(linhas) });
 }
 
 function Page() {

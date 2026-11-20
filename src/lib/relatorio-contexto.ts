@@ -105,9 +105,9 @@ export function textosDoWorkbook(wb: unknown): string[] {
 }
 
 /** CSV: linhas de contexto antes dos dados e definições/fonte depois (colunas e linhas de dados inalteradas). */
-export function envolverCsv(csv: string, titulo: string): string {
+export function envolverCsv(csv: string, titulo: string, extra: Partial<ContextoRelatorio> = {}): string {
   const primeira = csv.split(/\r?\n/, 1)[0] ?? "";
-  const ctx = contextoCompleto({ titulo }, primeira.split(/[;,]/).map((x) => x.replace(/"/g, "")));
+  const ctx = contextoCompleto({ ...extra, titulo }, primeira.split(/[;,]/).map((x) => x.replace(/"/g, "")));
   const q = (t: string) => `"${t.replace(/"/g, '""')}"`;
   return [q(titulo), ...linhasCabecalho(ctx).map(q), "", csv.replace(/\s+$/, ""), "", ...linhasRodape(ctx).map(q)].join("\n");
 }
