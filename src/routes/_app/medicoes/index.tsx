@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { Carregando } from "@/components/EstadosLista";
 import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
@@ -199,31 +200,24 @@ function KanbanPage() {
   }, [filtered]);
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-10 p-6 md:p-10 animate-fade-up">
-      <PageTabs tabs={MEDICOES_TABS} />
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-primary/10 p-2.5">
-              <KanbanSquare className="h-6 w-6 text-primary" />
-            </div>
-            <h1 className="text-4xl md:text-5xl tracking-tight text-foreground">Fluxo de <span className="text-primary font-bold">Medições</span></h1>
-          </div>
-          <p className="max-w-2xl text-lg font-medium text-muted-foreground/80 text-balance">
-            Gestão estratégica do ciclo de faturamento. {canMove ? "Arraste os cartões para atualizar o status em tempo real." : "Acompanhe o status e progresso de cada contrato."}
-          </p>
-        </div>
-        <div className="relative w-full md:w-96 group">
+    <PaginaInterna
+      topo={<PageTabs tabs={MEDICOES_TABS} />}
+      icone={KanbanSquare}
+      titulo="Fluxo de medições"
+      descricao={<>Gestão do ciclo de faturamento. {canMove ? "Arraste os cartões para atualizar o status." : "Acompanhe o status e o progresso de cada contrato."}</>}
+      acoes={
+        <div className="relative w-full sm:w-80 group">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary" aria-hidden="true" />
           <Input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Buscar por contrato ou competência..."
             aria-label="Filtrar medições por contrato ou competência"
-            className="h-14 pl-12 pr-4 text-base rounded-2xl border-border/50 bg-card shadow-sm transition-all focus-visible:ring-4 focus-visible:ring-primary/10"
+            className="pl-12"
           />
         </div>
-      </div>
+      }
+    >
 
       {canMove && (
         <div className="flex flex-wrap items-center gap-2">
@@ -391,7 +385,7 @@ function KanbanPage() {
           </div>
         </div>
       )}
-    </div>
+    </PaginaInterna>
   );
 }
 

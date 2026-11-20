@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -175,11 +176,10 @@ function Page() {
   const nextStatus = m ? NEXT[m.status] : undefined;
 
   return (
-    <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Processo guiado de medição</h1>
-        <p className="text-sm text-muted-foreground">Do boletim do fornecedor à aprovação final, em cinco etapas.</p>
-      </div>
+    <PaginaInterna
+      titulo="Processo guiado de medição"
+      descricao="Do boletim do fornecedor à aprovação final, em cinco etapas."
+    >
 
       <ol className="grid gap-2 sm:grid-cols-5">
         {STEPS.map((s, i) => (
@@ -322,7 +322,7 @@ function Page() {
         <Button variant="outline" disabled={step === 0} onClick={() => setStep((s) => s - 1)}><ChevronLeft className="mr-1 h-4 w-4" />Voltar</Button>
         <Button disabled={step === STEPS.length - 1 || !canNext} onClick={() => setStep((s) => s + 1)}>Avançar<ChevronRight className="ml-1 h-4 w-4" /></Button>
       </div>
-    </div>
+    </PaginaInterna>
   );
 }
 

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { CarregandoInline } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -80,12 +81,12 @@ function Page() {
   const enviosFiltrados = (envios.data ?? []).filter((e) => !alvo || (e.destinatarios ?? []).some((d: string) => d.toLowerCase() === alvo));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-primary"><Mail className="h-6 w-6" />E-mails enviados</h1>
-          <p className="text-sm text-muted-foreground">Envios do BM de fechamento ao cliente e o que o provedor de e-mail registrou para cada destinatário.</p>
-        </div>
+    <PaginaInterna
+      embutida
+      icone={Mail}
+      titulo="E-mails enviados"
+      descricao="Envios do BM de fechamento ao cliente e o que o provedor de e-mail registrou para cada destinatário."
+      acoes={
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setDestinatario(filtro.trim()); }}>
           <Input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Destinatário (vazio = todos)" className="w-72" type="email" />
           <Button type="submit" variant="outline"><Search className="mr-1.5 h-4 w-4" />Filtrar</Button>
@@ -93,7 +94,8 @@ function Page() {
             <RefreshCw className={`h-4 w-4 ${envios.isFetching || eventos.isFetching ? "animate-spin" : ""}`} />
           </Button>
         </form>
-      </div>
+      }
+    >
 
       <Card className="overflow-hidden">
         <div className="border-b p-4">
@@ -188,6 +190,6 @@ function Page() {
           </div>
         )}
       </Card>
-    </div>
+    </PaginaInterna>
   );
 }

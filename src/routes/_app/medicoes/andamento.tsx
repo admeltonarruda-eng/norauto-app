@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -208,8 +209,12 @@ function AndamentoPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-4 p-3 sm:p-6">
-      <PageTabs tabs={MEDICOES_TABS} />
+    <PaginaInterna
+      topo={<PageTabs tabs={MEDICOES_TABS} />}
+      icone={Calendar}
+      titulo="Medições em andamento"
+      descricao="Medições abertas, atrasos e valor pendente por contrato."
+    >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Em andamento" value={String(kpis.total)} />
         <Kpi
@@ -399,7 +404,7 @@ function AndamentoPage() {
           })}
         </div>
       )}
-    </div>
+    </PaginaInterna>
   );
 }
 

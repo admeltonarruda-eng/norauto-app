@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { Carregando } from "@/components/EstadosLista";
 import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -243,41 +244,27 @@ function Page() {
   const canAdvance = step && isAnyRole(step.roles as any);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 p-6 md:p-10 animate-fade-up">
-      <Link 
-        to="/contratos/$id" 
-        params={{ id: m.contract_id }} 
-        className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Voltar ao contrato
-      </Link>
-      
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-1">
-          <h1 className="text-4xl md:text-5xl tracking-tight text-foreground text-balance">
-            Medição <span className="text-primary">{m.competencia}</span>
-          </h1>
-          <p className="text-lg font-medium text-muted-foreground/80">
-            {(m as any).contracts?.contratada} <span className="mx-2 text-border">|</span> 
-            <span className="text-muted-foreground">Contrato {(m as any).contracts?.numero_contrato}</span>
-          </p>
-          <div className="pt-2">
-            <StatusBadge status={m.status} />
-          </div>
-        </div>
-        {canAdvance && (
-          <Button 
-            size="lg" 
-            onClick={() => advance.mutate()} 
-            disabled={advance.isPending}
-            className="shine-effect h-12 px-8 text-base font-semibold shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] cubic-bezier"
-          >
+    <PaginaInterna
+      topo={
+        <Link
+          to="/contratos/$id"
+          params={{ id: m.contract_id }}
+          className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Voltar ao contrato
+        </Link>
+      }
+      titulo={<>Medição <span className="text-primary">{m.competencia}</span></>}
+      descricao={<>{(m as any).contracts?.contratada} <span className="mx-2 text-border">|</span> Contrato {(m as any).contracts?.numero_contrato}</>}
+      extra={<StatusBadge status={m.status} />}
+      acoes={canAdvance && (
+          <Button onClick={() => advance.mutate()} disabled={advance.isPending}>
             {step.label}
             <span className="ml-2">→</span>
           </Button>
         )}
-      </div>
+    >
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {[
@@ -684,7 +671,7 @@ function Page() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </PaginaInterna>
   );
 }
 

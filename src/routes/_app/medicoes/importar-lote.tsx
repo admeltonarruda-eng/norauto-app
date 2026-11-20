@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { CarregandoInline } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -155,15 +156,16 @@ function Page() {
   const medExcel = linhaExcel ? resol[linhaExcel.key]?.medicao : null;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-primary">Importar BMs em lote</h1>
-        <p className="text-sm text-muted-foreground">
+    <PaginaInterna
+      embutida
+      icone={FolderUp}
+      titulo="Importar BMs em lote"
+      descricao={<>
           Envie os boletins de vários contratos de uma vez. Os PDFs no modelo BMM Norauto são identificados pelo número do
           contrato e pelo mês, conferidos e lançados juntos. As planilhas detalhadas (QQP e rateio) entram na lista e
           são conferidas uma a uma, sem sair desta tela.
-        </p>
-      </div>
+      </>}
+    >
 
       <Card
         className="flex flex-col items-center gap-3 border-2 border-dashed p-8 text-center"
@@ -252,7 +254,7 @@ function Page() {
         Cada boletim passa pelas mesmas conferências da importação individual; divergências críticas bloqueiam o lançamento.
         Os valores lançados seguem o fluxo normal de aprovação. Veja as medições em <Link to="/medicoes" className="underline">Acompanhamento</Link>.
       </p>
-    </div>
+    </PaginaInterna>
   );
 }
 

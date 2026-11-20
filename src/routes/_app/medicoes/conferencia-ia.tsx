@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useRef, useState } from "react";
@@ -166,11 +167,12 @@ function Page() {
   const count = (s: keyof typeof SEV) => issues.filter((i) => i.severidade === s && !i.resolvido).length;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-fluid-h1 flex items-center gap-2"><Sparkles className="h-6 w-6 text-primary" /> Conferência de BM com IA</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Envie o boletim de medição. A IA lê o documento e o sistema compara valores, corridas e períodos com o contrato e as medições anteriores.</p>
-      </div>
+    <PaginaInterna
+      embutida
+      icone={Sparkles}
+      titulo="Conferência de BM com IA"
+      descricao="Envie o boletim de medição. A IA lê o documento e o sistema compara valores, corridas e períodos com o contrato e as medições anteriores."
+    >
 
       <Card className="p-5">
         <div className="grid gap-4 md:grid-cols-[1fr,1fr,auto] md:items-end">
@@ -332,7 +334,7 @@ function Page() {
           </Card>
         </div>
       )}
-    </div>
+    </PaginaInterna>
   );
 }
 

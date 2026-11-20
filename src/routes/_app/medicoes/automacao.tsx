@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PaginaInterna } from "@/components/PaginaInterna";
 import { Carregando } from "@/components/EstadosLista";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -117,20 +118,19 @@ function Page() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-fluid-h1 flex items-center gap-2"><Bot className="h-6 w-6 text-primary" /> Medições automáticas</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+    <PaginaInterna
+      embutida
+      icone={Bot}
+      titulo="Medições automáticas"
+      descricao={<>
             Todo dia o robô cria o rascunho da medição até 5 dias antes do fechamento, repetindo o valor do último mês aprovado, e envia o fechamento por e-mail ao cliente (com cópia interna) na data do BMM — somente se a medição estiver aprovada pelo gestor e o envio do BM aprovado pelo gerente geral.
-          </p>
-        </div>
-        {canRun && (
+</>}
+      acoes={canRun && (
           <Button onClick={() => exec.mutate()} disabled={exec.isPending}>
             {exec.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Play className="mr-1.5 h-4 w-4" />}Executar agora
           </Button>
         )}
-      </div>
+    >
 
       {!EMAIL_ENVIO_ATIVO && (
         <Card className="flex gap-3 border-warning/60 bg-warning/10 p-4 text-sm">
@@ -204,7 +204,7 @@ function Page() {
           </ul>
         )}
       </Card>
-    </div>
+    </PaginaInterna>
   );
 }
 
