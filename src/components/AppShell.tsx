@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { AreaSegura } from "@/components/AreaSegura";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MessageSquarePlus } from "lucide-react";
 import { LifeBuoy,
   LayoutDashboard,
   FileText,
@@ -332,6 +332,7 @@ function TopBar() {
       </nav>
       <FilialSwitcher />
       <AlternarTema />
+      {pathname !== "/melhorias" && <Link to="/melhorias" search={{ tela: pathname, novo: true }} aria-label="Pedir melhoria ou relatar erro nesta tela" title="Pedir melhoria nesta tela" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted"><MessageSquarePlus className="h-5 w-5" /></Link>}
       <NotificationCenter />
     </header>
 

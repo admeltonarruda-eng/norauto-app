@@ -1,4 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { NovoChamado, PRIORIDADES, TIPOS } from "@/components/melhorias/NovoChamado";
+import { AnexosChamado, ConversaChamado } from "@/components/melhorias/ConversaChamado";
+import { Plus, Search } from "lucide-react";
+import { useMemo } from "react";
 import { Status } from "@/components/dados/StatusPill";
 import { rotulosDe } from "@/lib/status-taxonomia";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +27,10 @@ import { PrintsAlteracao } from "@/components/melhorias/PrintsAlteracao";
 import { capturarPrintChamado } from "@/lib/ticket-prints.functions";
 
 export const Route = createFileRoute("/_app/melhorias")({
+  validateSearch: (s: Record<string, unknown>): { tela?: string; novo?: boolean } => ({
+    ...(typeof s["tela"] === "string" && s["tela"].startsWith("/") ? { tela: s["tela"].slice(0, 200) } : {}),
+    ...(s["novo"] === true || s["novo"] === "1" || s["novo"] === "true" ? { novo: true } : {}),
+  }),
   component: Page,
   head: () => ({ meta: [
     { title: "Chamados de melhoria | Norauto" },
@@ -39,52 +47,70 @@ const PROXIMOS: Record<string, string[]> = { rascunho: ["em_analise", "cancelado
 function Page() {
   const { user, isAnyRole } = useAuth();
   const ti = isAnyRole(["admin", "ti", "agente"]);
-  const qc = useQueryClient();
+  const busca = Route.useSearch();
+  const navigate = useNavigate({ from: "/melhorias" });
   const [sel, setSel] = useState<string | null>(null);
-  const [novo, setNovo] = useState({ area: "sistema", tipo: "melhoria", titulo: "", descricao: "" });
+  const [abrirNovo, setAbrirNovo] = useState(!!busca.novo || !!busca.tela);
+  const [escolha, setEscopo] = useState<"meus" | "todos" | null>(null);
+  const escopo = escolha ?? (ti ? "todos" : "meus");
+  const [filtro, setFiltro] = useState("abertos");
+  const [texto, setTexto] = useState("");
   const lista = useQuery({ queryKey: ["tickets"], queryFn: async () => {
     const { data, error } = await supabase.from("tickets").select("*").order("created_at", { ascending: false }).limit(500);
     if (error) throw error; return data ?? [];
   } });
-  async function criar() {
-    if (!novo.titulo.trim()) { toast.error("Informe o título."); return; }
-    const { error } = await supabase.from("tickets").insert({ ...novo, autor_id: user!.id } as never);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Chamado criado como rascunho."); setNovo({ ...novo, titulo: "", descricao: "" });
-    qc.invalidateQueries({ queryKey: ["tickets"] });
-  }
-  const atual = lista.data?.find((t) => t.id === sel);
+  const todos = lista.data ?? [];
+  const base = escopo === "meus" ? todos.filter((t) => t.autor_id === user?.id) : todos;
+  const FIM = ["concluido", "recusado", "cancelado"];
+  const visiveis = useMemo(() => base.filter((t) => (filtro === "todos" || (filtro === "abertos" ? !FIM.includes(t.status) : t.status === filtro))
+    && (!texto.trim() || `${t.protocolo} ${t.titulo} ${t.descricao ?? ""}`.toLowerCase().includes(texto.toLowerCase()))), [base, filtro, texto]);
+  const conta = (f: (t: (typeof todos)[number]) => boolean) => base.filter(f).length;
+  const kpis = [
+    { k: "abertos", l: "Em aberto", v: conta((t) => !FIM.includes(t.status)) },
+    { k: "em_analise", l: "Em análise", v: conta((t) => t.status === "em_analise") },
+    { k: "aguardando_aprovacao", l: "Aguardando aprovação", v: conta((t) => t.status === "aguardando_aprovacao") },
+    { k: "em_execucao", l: "Em execução", v: conta((t) => t.status === "em_execucao") },
+    { k: "concluido", l: "Concluídos", v: conta((t) => t.status === "concluido") },
+  ];
+  const atual = todos.find((t) => t.id === sel);
   return (
     <PaginaInterna titulo="Chamados de melhoria" icone={GitPullRequest}
-      descricao="Peça melhorias no sistema. Risco baixo com arquivos permitidos pode ser aplicado com IA; o merge sempre precisa de aprovação humana e toda alteração pode ser revertida.">
-      <Card className="grid gap-3 p-4 sm:grid-cols-4">
-        <div><Label htmlFor="m-area">Área</Label><NativeSelect id="m-area" value={novo.area} onChange={(e) => setNovo({ ...novo, area: e.target.value })}>{["sistema", "rh", "financeiro", "frota", "manutencao", "medicoes"].map((a) => <option key={a}>{a}</option>)}</NativeSelect></div>
-        <div><Label htmlFor="m-tipo">Tipo</Label><NativeSelect id="m-tipo" value={novo.tipo} onChange={(e) => setNovo({ ...novo, tipo: e.target.value })}>{["melhoria", "erro", "duvida", "acesso"].map((a) => <option key={a}>{a}</option>)}</NativeSelect></div>
-        <div className="sm:col-span-2"><Label htmlFor="m-tit">Título</Label><Input id="m-tit" value={novo.titulo} onChange={(e) => setNovo({ ...novo, titulo: e.target.value })} /></div>
-        <div className="sm:col-span-4"><Label htmlFor="m-desc">Problema, solicitação e critérios de aceite</Label><Textarea id="m-desc" rows={3} value={novo.descricao} onChange={(e) => setNovo({ ...novo, descricao: e.target.value })} /></div>
-        <div className="sm:col-span-4"><Button onClick={criar}>Criar chamado</Button></div>
+      descricao="Peça melhorias, relate erros e acompanhe a resposta da TI. Anexe prints e deixe a IA escrever o pedido para você."
+      acoes={<Button onClick={() => setAbrirNovo((v) => !v)}><Plus className="mr-1 h-4 w-4" />{abrirNovo ? "Fechar novo chamado" : "Novo chamado"}</Button>}>
+      {abrirNovo && <div className="mb-4"><NovoChamado telaInicial={busca.tela} onCriado={(id) => { setSel(id); setAbrirNovo(false); setFiltro("abertos"); void navigate({ search: {} }); }} /></div>}
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {kpis.map((x) => (
+          <button key={x.k} type="button" aria-pressed={filtro === x.k} onClick={() => setFiltro(x.k)} className={`rounded-md border p-3 text-left ${filtro === x.k ? "border-primary bg-primary-subtle" : "bg-card hover:bg-muted"}`}>
+            <div className="text-xs text-muted-foreground">{x.l}</div><div className="text-2xl font-semibold">{x.v}</div>
+          </button>
+        ))}
+      </div>
+      <Card className="mb-3 flex flex-wrap items-end gap-3 p-3">
+        <div className="relative min-w-56 flex-1"><Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Buscar chamado" className="pl-8" placeholder="Buscar por protocolo, título ou texto" value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
+        <div className="grid gap-1"><Label htmlFor="m-st">Situação</Label><NativeSelect id="m-st" value={filtro} onChange={(e) => setFiltro(e.target.value)}><option value="abertos">Em aberto</option><option value="todos">Todas</option>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></div>
+        {ti && <div className="grid gap-1"><Label htmlFor="m-esc">Mostrar</Label><NativeSelect id="m-esc" value={escopo} onChange={(e) => setEscopo(e.target.value as "meus" | "todos")}><option value="todos">Todos os chamados</option><option value="meus">Só os meus</option></NativeSelect></div>}
       </Card>
       {lista.error && <QueryErrorCard error={lista.error} onRetry={() => lista.refetch()} />}
-      {lista.isLoading ? <Carregando /> : !lista.data?.length ? <EstadoVazio texto="Nenhum chamado de melhoria ainda." /> : (
+      {lista.isLoading ? <Carregando /> : !visiveis.length ? <EstadoVazio texto="Nenhum chamado nesta visão." dica="Clique em “Novo chamado” para pedir uma melhoria ou relatar um erro." /> : (
         <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
-          <Card className="divide-y p-0">
-            {lista.data.map((t) => (
+          <Card className="max-h-[70vh] divide-y overflow-y-auto p-0">
+            {visiveis.map((t) => (
               <button key={t.id} type="button" onClick={() => setSel(t.id)} aria-current={sel === t.id ? "true" : undefined}
                 className={`block w-full px-3 py-2 text-left text-sm ${sel === t.id ? "bg-primary-subtle" : "hover:bg-muted"}`}>
                 <div className="flex items-center justify-between gap-2"><span className="font-medium">{t.protocolo}</span><Status dominio="melhoria" valor={t.status} /></div>
                 <div className="line-clamp-1">{t.titulo}</div>
-                <div className="text-2xs text-muted-foreground">{t.area} · {t.tipo}{t.risco ? ` · risco ${t.risco}` : ""}{t.auto_aplicavel ? " · automático" : ""}</div>
+                <div className="text-2xs text-muted-foreground">{TIPOS[t.tipo as keyof typeof TIPOS] ?? t.tipo} · prioridade {PRIORIDADES[(t.prioridade ?? "media") as keyof typeof PRIORIDADES]?.split(" ")[0] ?? t.prioridade}{t.risco ? ` · risco ${t.risco}` : ""} · {new Date(t.created_at).toLocaleDateString("pt-BR")}</div>
               </button>
             ))}
           </Card>
-          {atual ? <Detalhe t={atual} ti={ti} /> : <Card className="p-6 text-sm text-muted-foreground">Escolha um chamado na lista.</Card>}
+          {atual ? <Detalhe t={atual} ti={ti} souAutor={atual.autor_id === user?.id} /> : <Card className="p-6 text-sm text-muted-foreground">Escolha um chamado na lista para ver detalhes, prints e a conversa com a TI.</Card>}
         </div>
       )}
     </PaginaInterna>
   );
 }
 
-function Detalhe({ t, ti }: { t: any; ti: boolean }) {
+function Detalhe({ t, ti, souAutor }: { t: any; ti: boolean; souAutor: boolean }) {
   const qc = useQueryClient();
   const spec = useServerFn(gerarSpecChamado);
   const print = useServerFn(capturarPrintChamado);
@@ -140,10 +166,17 @@ function Detalhe({ t, ti }: { t: any; ti: boolean }) {
     <Card className="space-y-4 p-5">
       <div>
         <h2 className="text-lg font-semibold">{t.protocolo} · {t.titulo}</h2>
-        <p className="whitespace-pre-wrap text-sm text-muted-foreground">{t.descricao}</p>
+        <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted-foreground">
+          <Badge variant="outline">{TIPOS[t.tipo as keyof typeof TIPOS] ?? t.tipo}</Badge>
+          <Badge variant={t.prioridade === "critica" || t.prioridade === "alta" ? "destructive" : "secondary"}>Prioridade {PRIORIDADES[(t.prioridade ?? "media") as keyof typeof PRIORIDADES]?.split(" ")[0]}</Badge>
+          {t.tela_rota && <Badge variant="outline">Tela {t.tela_rota}</Badge>}
+          <span>Aberto em {new Date(t.created_at).toLocaleString("pt-BR")}</span>
+        </div>
+        <p className="mt-2 whitespace-pre-wrap text-sm">{t.descricao}</p>
       </div>
+      <AnexosChamado ticketId={t.id} />
       <div className="flex flex-wrap gap-2">
-        {(PROXIMOS[t.status] ?? []).map((n) => <Button key={n} size="sm" variant={["recusado", "cancelado"].includes(n) ? "outline" : "secondary"} onClick={() => status(n)}>{STATUS[n]}</Button>)}
+        {(PROXIMOS[t.status] ?? []).filter((n) => ti || (souAutor && ((t.status === "rascunho" && ["em_analise", "cancelado"].includes(n)) || (t.status === "em_analise" && n === "cancelado")))).map((n) => <Button key={n} size="sm" variant={["recusado", "cancelado"].includes(n) ? "outline" : "secondary"} onClick={() => status(n)}>{t.status === "rascunho" && n === "em_analise" ? "Enviar para a TI" : STATUS[n]}</Button>)}
         {ti && <Button size="sm" variant="outline" disabled={gerando} onClick={gerar}><Sparkles className="mr-1 h-4 w-4" />{gerando ? "Gerando…" : "Gerar spec com IA"}</Button>}
       </div>
       {s && (
@@ -176,6 +209,7 @@ function Detalhe({ t, ti }: { t: any; ti: boolean }) {
           <PrintsAlteracao ticketId={t.id} changeId={c.id} podeEnviar={ti} />
         </div>
       ))}
+      <ConversaChamado ticketId={t.id} />
       <div>
         <div className="mb-1 text-sm font-semibold">Trilha de auditoria</div>
         <ul className="space-y-1 text-xs">{extra.data?.eventos.map((e: any) => <li key={e.id}>{new Date(e.created_at).toLocaleString("pt-BR")} · {e.ator_tipo} · {e.acao}{e.detalhe?.motivo ? ` — ${e.detalhe.motivo}` : ""}</li>)}</ul>

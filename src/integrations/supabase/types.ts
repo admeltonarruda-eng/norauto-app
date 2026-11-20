@@ -12016,17 +12016,20 @@ export type Database = {
           autor_id: string
           confianca_risco: number | null
           created_at: string
+          criterios_aceite: string[]
           descricao: string | null
           execucao_tipo: string | null
           id: string
           justificativa_risco: string | null
           motivos_portao: string[] | null
           parent_ticket_id: string | null
+          prioridade: string
           protocolo: string
           risco: string | null
           sla_prazo: string | null
           spec: Json | null
           status: string
+          tela_rota: string | null
           tipo: string
           titulo: string
           updated_at: string
@@ -12039,17 +12042,20 @@ export type Database = {
           autor_id?: string
           confianca_risco?: number | null
           created_at?: string
+          criterios_aceite?: string[]
           descricao?: string | null
           execucao_tipo?: string | null
           id?: string
           justificativa_risco?: string | null
           motivos_portao?: string[] | null
           parent_ticket_id?: string | null
+          prioridade?: string
           protocolo?: string
           risco?: string | null
           sla_prazo?: string | null
           spec?: Json | null
           status?: string
+          tela_rota?: string | null
           tipo: string
           titulo: string
           updated_at?: string
@@ -12062,17 +12068,20 @@ export type Database = {
           autor_id?: string
           confianca_risco?: number | null
           created_at?: string
+          criterios_aceite?: string[]
           descricao?: string | null
           execucao_tipo?: string | null
           id?: string
           justificativa_risco?: string | null
           motivos_portao?: string[] | null
           parent_ticket_id?: string | null
+          prioridade?: string
           protocolo?: string
           risco?: string | null
           sla_prazo?: string | null
           spec?: Json | null
           status?: string
+          tela_rota?: string | null
           tipo?: string
           titulo?: string
           updated_at?: string

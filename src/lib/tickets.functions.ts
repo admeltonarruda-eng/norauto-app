@@ -52,3 +52,53 @@ export const gerarSpecChamado = createServerFn({ method: "POST" })
     await context.supabase.from("ticket_events").insert({ ticket_id: t.id, ator_tipo: "ia", ator_id: null, acao: "classificado", detalhe: { modelo: MODEL, risco: String(spec["risco"]), confianca: conf } });
     return { ok: true };
   });
+
+const SCHEMA_ESCRITA = {
+  type: "object", additionalProperties: false,
+  required: ["titulo", "problema", "solicitacao", "criterios", "tipo", "prioridade", "perguntas"],
+  properties: {
+    titulo: { type: "string" },
+    problema: { type: "string" },
+    solicitacao: { type: "string" },
+    criterios: { type: "array", items: { type: "string" } },
+    tipo: { type: "string", enum: ["melhoria", "erro", "duvida", "acesso"] },
+    prioridade: { type: "string", enum: ["baixa", "media", "alta", "critica"] },
+    perguntas: { type: "array", items: { type: "string" } },
+  },
+};
+export type EscritaChamado = { titulo: string; problema: string; solicitacao: string; criterios: string[]; tipo: string; prioridade: string; perguntas: string[] };
+
+/** "Escrever com IA": transforma o relato livre (e os prints) num chamado claro. Não grava nada — o usuário revisa antes de enviar. */
+export const escreverChamadoIA = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({
+    texto: z.string().trim().min(5).max(4000),
+    tela: z.string().max(200).optional(),
+    tipo: z.string().max(20).optional(),
+    imagens: z.array(z.string().regex(/^data:image\/(png|jpe?g|webp);base64,/).max(2_800_000)).max(3).optional(),
+  }).parse(i))
+  .handler(async ({ data }): Promise<EscritaChamado> => {
+    try {
+      const { generateResponse } = await import("@lovable.dev/ai-gateway");
+      const r = await generateResponse({
+        model: MODEL,
+        instructions:
+          "Você é analista de sistemas da Norauto e ajuda colaboradores a escrever chamados de melhoria do sistema interno de gestão (frota, manutenção, RH/folha, financeiro, medições, contratos, SGG). " +
+          "Reescreva o relato em português claro e objetivo, sem inventar fatos. Use os prints (se houver) para entender a tela. " +
+          "Título curto com verbo no infinitivo. Problema = o que acontece hoje. Solicitação = o que deve mudar. Critérios de aceite = 2 a 5 itens verificáveis. " +
+          "Prioridade: critica só se parar a operação, alta se afetar muitos usuários ou valores, media padrão, baixa para ajustes visuais. " +
+          "Em 'perguntas' liste até 3 informações que faltam para a TI entender (vazio se estiver completo).",
+        input: [{ role: "user", content: [
+          { type: "input_text", text: `Tela: ${data.tela ?? "não informada"}\nTipo indicado: ${data.tipo ?? "—"}\nRelato:\n${data.texto}` },
+          ...(data.imagens ?? []).map((url) => ({ type: "input_image" as const, image_url: url, detail: "auto" as const })),
+        ] }],
+        reasoning: { effort: "low" },
+        text: { format: { type: "json_schema", name: "escrita_chamado", strict: true, schema: SCHEMA_ESCRITA as unknown as Record<string, unknown> } },
+      });
+      const out = (r.output ?? []).flatMap((i) => (i.type === "message" ? i.content : [])).map((c) => (c.type === "output_text" ? c.text : "")).join("");
+      return JSON.parse(out) as EscritaChamado;
+    } catch (e) {
+      console.error("escreverChamadoIA", e);
+      throw new Error("A IA não conseguiu escrever o chamado agora. Tente de novo ou escreva manualmente.");
+    }
+  });

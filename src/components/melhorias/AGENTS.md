@@ -1,0 +1,2 @@
+# src/components/melhorias rules
+- Improvement tickets (`/melhorias`, table `tickets`): requesters describe freely, attach prints (paste/drag/upload/`getDisplayMedia` capture, stored in `ticket-anexos/<uid>/<ticket>/…`, readable by the ticket team via `ticket_acesso`), and `escreverChamadoIA` only drafts title/problem/request/criteria for review — it never saves; status still changes only via `ticket_mudar_status`; the top-bar shortcut opens `/melhorias?tela=<current path>&novo=1`.

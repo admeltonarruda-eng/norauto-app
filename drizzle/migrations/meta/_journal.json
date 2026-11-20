@@ -799,6 +799,13 @@
       "when": 1795191816918,
       "tag": "0113_robo_executar_regra_somente_servidor",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1795191969549,
+      "tag": "0114_tickets_tela_prioridade_prints",
+      "breakpoints": true
     }
   ]
 }
