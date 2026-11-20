@@ -11898,6 +11898,39 @@ export type Database = {
           },
         ]
       }
+      tabela_visoes: {
+        Row: {
+          autor_nome: string | null
+          compartilhada: boolean
+          created_at: string
+          estado: Json
+          id: string
+          nome: string
+          tabela: string
+          user_id: string
+        }
+        Insert: {
+          autor_nome?: string | null
+          compartilhada?: boolean
+          created_at?: string
+          estado?: Json
+          id?: string
+          nome: string
+          tabela: string
+          user_id?: string
+        }
+        Update: {
+          autor_nome?: string | null
+          compartilhada?: boolean
+          created_at?: string
+          estado?: Json
+          id?: string
+          nome?: string
+          tabela?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ticket_attachments: {
         Row: {
           change_id: string | null

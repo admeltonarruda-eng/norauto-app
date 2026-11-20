@@ -4,9 +4,13 @@ import { ExportMenu } from "@/components/ExportMenu";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { EstadoDados } from "./Estados";
 import { BotaoAcao, useAcoesPermitidas, type AcaoModulo } from "./Acoes";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { dividirColunas } from "@/lib/tabelas-padrao";
+import { VisoesSalvas, type Estado } from "./VisoesSalvas";
 
 export type Coluna<T> = {
   id: string; titulo: string;
@@ -15,12 +19,14 @@ export type Coluna<T> = {
   /** Valor para ordenar e exportar; sem ele a coluna não ordena. */
   valor?: (l: T) => string | number | null | undefined;
   numero?: boolean; className?: string;
+  /** Mostra só no painel de detalhe (colunas densas). Acima de 7 colunas o excedente também vai para o detalhe. */
+  detalhe?: boolean;
 };
 
 /** Tabela padrão: alinhamento (texto à esquerda, número à direita), ordenação por clique, paginação de 50,
  *  contagem total, exportação do recorte visível (linhas filtradas na ordem atual) e estados padrão.
  *  Não busca nem filtra dados: recebe a lista pronta da tela. */
-export function DataTable<T>({ linhas, colunas, chave, ordemInicial, porPagina = 50, exportar, carregando, error, onRetry, semPermissao, textoVazio, dicaVazio, rodape, className, acoesLinha, acoesLote }: {
+export function DataTable<T>({ linhas, colunas, chave, ordemInicial, porPagina = 50, exportar, carregando, error, onRetry, semPermissao, textoVazio, dicaVazio, rodape, className, acoesLinha, acoesLote, visoes, tituloDetalhe }: {
   linhas: readonly T[]; colunas: Coluna<T>[]; chave: (l: T) => string;
   /** Sem `ordemInicial` a ordem recebida da tela é mantida. */
   ordemInicial?: { coluna: string; direcao: "asc" | "desc" };
@@ -31,7 +37,12 @@ export function DataTable<T>({ linhas, colunas, chave, ordemInicial, porPagina =
   acoesLinha?: (l: T) => AcaoModulo[];
   /** Ações em lote sobre as linhas marcadas; a seleção só aparece se o perfil puder executar alguma. */
   acoesLote?: (selecionadas: T[]) => AcaoModulo[];
+  /** Visões salvas: `id` único da tabela, estado atual dos filtros da tela e como reaplicá-lo. A ordem da tabela entra junto. */
+  visoes?: { id: string; estado: Estado; aplicar: (e: Estado) => void };
+  tituloDetalhe?: (l: T) => string;
 }) {
+  const { visiveis, detalhe } = dividirColunas(colunas);
+  const [aberta, setAberta] = useState<T | null>(null);
   const { permitido, modo } = useAcoesPermitidas();
   const [sel, setSel] = useState<Set<string>>(new Set());
   const loteVisivel = !!acoesLote && acoesLote([]).some((a) => permitido(a) || modo(a) === "bloquear");
@@ -63,29 +74,40 @@ export function DataTable<T>({ linhas, colunas, chave, ordemInicial, porPagina =
             {acoesLote(selecionadas).map((a) => <BotaoAcao key={a.id} acao={{ ...a, onClick: async () => { await a.onClick(); setSel(new Set()); } }} />)}
           </div>
         )}
+        <div className="ml-auto flex items-center gap-2">
+        {visoes && <VisoesSalvas tabela={visoes.id} estado={{ ...visoes.estado, __ordem: ordem }} aplicar={(e) => { const { __ordem, ...resto } = e; setOrdem((__ordem as typeof ordem) ?? ordemInicial ?? null); visoes.aplicar(resto); }} />}
         {exp && <ExportMenu filename={exportar.arquivo} title={exportar.titulo} columns={exp.columns} rows={exp.rows} />}
+        </div>
       </div>
       <EstadoDados semPermissao={semPermissao} error={error} carregando={carregando} vazio={!linhas.length} onRetry={onRetry} textoVazio={textoVazio} dicaVazio={dicaVazio}>
         <Table>
-          <TableHeader><TableRow>{loteVisivel && <TableHead className="w-8"><Checkbox aria-label="Selecionar página" checked={pag.itens.length > 0 && pag.itens.every((l) => sel.has(chave(l)))} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); pag.itens.forEach((l) => (v ? n.add(chave(l)) : n.delete(chave(l)))); return n; })} /></TableHead>}{colunas.map((c) => {
+          <TableHeader><TableRow>{loteVisivel && <TableHead className="w-8"><Checkbox aria-label="Selecionar página" checked={pag.itens.length > 0 && pag.itens.every((l) => sel.has(chave(l)))} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); pag.itens.forEach((l) => (v ? n.add(chave(l)) : n.delete(chave(l)))); return n; })} /></TableHead>}{visiveis.map((c) => {
             const ativa = ordem?.coluna === c.id; const Icone = !ativa ? ArrowUpDown : ordem.direcao === "asc" ? ArrowUp : ArrowDown;
             return (
               <TableHead key={c.id} className={cn(c.numero && "text-right", c.className)} aria-sort={ativa ? (ordem.direcao === "asc" ? "ascending" : "descending") : undefined}>
                 {c.valor ? <button type="button" onClick={() => alternar(c.id)} className={cn("inline-flex items-center gap-1 hover:text-foreground", c.numero && "flex-row-reverse")}>{c.titulo}<Icone className={cn("h-3 w-3", !ativa && "opacity-40")} aria-hidden /></button> : c.titulo}
               </TableHead>
             );
-          })}{acoesLinha && <TableHead className="text-right">Ações</TableHead>}</TableRow></TableHeader>
+          })}{(acoesLinha || detalhe.length > 0) && <TableHead className="text-right">Ações</TableHead>}</TableRow></TableHeader>
           <TableBody>{pag.itens.map((l) => (
             <TableRow key={chave(l)} data-state={sel.has(chave(l)) ? "selected" : undefined}>
               {loteVisivel && <TableCell><Checkbox aria-label="Selecionar linha" checked={sel.has(chave(l))} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(chave(l)); else n.delete(chave(l)); return n; })} /></TableCell>}
-              {colunas.map((c) => <TableCell key={c.id} className={cn(c.numero && "text-right font-mono tabular-nums", c.className)}>{c.celula(l)}</TableCell>)}
-              {acoesLinha && <TableCell className="text-right"><div className="flex justify-end gap-1">{acoesLinha(l).map((a) => <BotaoAcao key={a.id} acao={a} />)}</div></TableCell>}
+              {visiveis.map((c) => <TableCell key={c.id} className={cn(c.numero && "text-right font-mono tabular-nums", c.className)}>{c.celula(l)}</TableCell>)}
+              {(acoesLinha || detalhe.length > 0) && <TableCell className="text-right"><div className="flex justify-end gap-1">{acoesLinha?.(l).map((a) => <BotaoAcao key={a.id} acao={a} />)}{detalhe.length > 0 && <Button size="sm" variant="ghost" onClick={() => setAberta(l)}>Detalhes</Button>}</div></TableCell>}
             </TableRow>
           ))}</TableBody>
         </Table>
         <Paginacao {...pag} />
       </EstadoDados>
       {rodape}
+      <Sheet open={!!aberta} onOpenChange={(v) => !v && setAberta(null)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+          <SheetHeader><SheetTitle>{aberta && tituloDetalhe ? tituloDetalhe(aberta) : "Detalhes"}</SheetTitle></SheetHeader>
+          {aberta && <dl className="mt-4 space-y-3 text-sm">{[...visiveis, ...detalhe].map((c) => (
+            <div key={c.id} className="grid grid-cols-[8rem_1fr] gap-2 border-b pb-2"><dt className="text-muted-foreground">{c.titulo}</dt><dd className={cn(c.numero && "text-right font-mono tabular-nums")}>{c.celula(aberta)}</dd></div>
+          ))}</dl>}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

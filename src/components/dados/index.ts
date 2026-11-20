@@ -10,3 +10,4 @@ export { PaginaModulo, PainelDetalhe } from "./PaginaModulo";
 export { BotaoAcao, GrupoAcoes, useAcoesPermitidas, type AcaoModulo } from "./Acoes";
 export { CabecalhoModulo } from "./CabecalhoModulo";
 export { PainelLateralContent, FaixaKpis } from "./PainelLateral";
+export { VisoesSalvas } from "./VisoesSalvas";

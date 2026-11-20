@@ -48,6 +48,8 @@ function Fila() {
         ativos={ativos} onLimpar={() => { setVer("abertos"); setSetor("todos"); setBusca(""); }}
       />
       <DataTable linhas={lista} colunas={colunas} chave={(c) => c.id} exportar={{ arquivo: "chamados", titulo: "Fila de chamados" }}
+        visoes={{ id: "chamados.fila", estado: { ver, setor, busca }, aplicar: (e) => { setVer((e.ver as typeof ver) ?? "abertos"); setSetor((e.setor as string) ?? "todos"); setBusca((e.busca as string) ?? ""); } }}
+        tituloDetalhe={(c) => `Chamado ${c.numero}`}
         carregando={chamados.isLoading} error={chamados.error} onRetry={() => chamados.refetch()}
         textoVazio={`Nenhum chamado ${ver === "abertos" ? "em aberto" : ""}.`} dicaVazio={`${Object.keys(STATUS_LABEL).length} status possíveis.`} />
     </Card>
