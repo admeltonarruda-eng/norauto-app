@@ -4,10 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, StatusPill, type Coluna, type TomStatus } from "@/components/dados";
 import { brl, useFinanceiro } from "@/components/financeiro/dados";
 import { Estado, Kpi } from "@/components/financeiro/ui";
 import { ContaSelect, confirmarFinalidade, nomeConta } from "@/components/financeiro/Reclassificar";
@@ -28,6 +27,8 @@ export const Route = createFileRoute("/_app/financeiro/classificacao")({
     ],
   }),
 });
+
+const MAPA_FONTE: Record<FonteClass, { rotulo: string; tom: TomStatus }> = Object.fromEntries((Object.keys(FONTE_LABEL) as FonteClass[]).map((k) => [k, { rotulo: FONTE_LABEL[k], tom: k === "confirmada" ? "sucesso" : k === "sem" ? "perigo" : "atencao" }])) as Record<FonteClass, { rotulo: string; tom: TomStatus }>;
 
 type Item = { fin: string; tipo: "entrada" | "saida"; n: number; total: number; conta: string | null; fonte: FonteClass; exemplos: string[] };
 
@@ -63,7 +64,8 @@ function Classificacao() {
   }, [f.todos, f.mapa]);
 
   const q = normTexto(busca);
-  const vis = itens.filter((i) => (filtro === "todas" || (filtro === "confirmadas" ? i.fonte === "confirmada" : i.fonte !== "confirmada")) && (!q || i.fin.includes(q)));
+  const vis0 = itens.filter((i) => (filtro === "todas" || (filtro === "confirmadas" ? i.fonte === "confirmada" : i.fonte !== "confirmada")) && (!q || i.fin.includes(q)));
+  const vis = vis0;
   const semFin = f.todos.filter((l) => !l.finalidade_norm);
   const semFinCls = semFin.map(f.classificar);
   const confirmadas = itens.filter((i) => i.fonte === "confirmada").length;
@@ -85,6 +87,14 @@ function Classificacao() {
     finally { setSalvando(false); }
   };
 
+  const colunas: Coluna<Item>[] = [
+    { id: "fin", titulo: "Finalidade na planilha", valor: (i) => i.fin, celula: (i) => <span className="text-xs font-medium">{i.fin}<div className="text-2xs font-normal text-muted-foreground">{i.exemplos.join(" · ")}</div></span> },
+    { id: "tipo", titulo: "Tipo", valor: (i) => (i.tipo === "entrada" ? "Entrada" : "Saída"), celula: (i) => <span className="text-xs">{i.tipo === "entrada" ? "Entrada" : "Saída"}</span> },
+    { id: "n", titulo: "Lançamentos", numero: true, valor: (i) => i.n, celula: (i) => i.n },
+    { id: "total", titulo: "Total", numero: true, valor: (i) => i.total, celula: (i) => brl(i.total) },
+    { id: "fonte", titulo: "Situação", valor: (i) => FONTE_LABEL[i.fonte], celula: (i) => <StatusPill status={i.fonte} mapa={MAPA_FONTE} /> },
+    { id: "conta", titulo: "Conta", valor: (i) => nomeConta(edit[`${i.fin}|${i.tipo}`] ?? i.conta), className: "min-w-[18rem]", celula: (i) => { const k = `${i.fin}|${i.tipo}`; return <span className="text-xs">{editar ? <ContaSelect value={edit[k] ?? i.conta ?? ""} onChange={(v) => setEdit((e) => ({ ...e, [k]: v }))} /> : nomeConta(i.conta)}</span>; } },
+  ];
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
@@ -106,30 +116,10 @@ function Classificacao() {
           <Kpi titulo="Sem sugestão" valor={itens.filter((i) => !i.conta).length} tom={itens.some((i) => !i.conta) ? "ruim" : "bom"} />
           <Kpi titulo="Lançamentos sem finalidade" valor={semFin.length} sub={`${semFinCls.filter((c) => c.fonte === "historico").length} classificados pelo histórico da contraparte`} />
         </div>
-        <Card className="overflow-x-auto">
-          <Table>
-            <TableHeader><TableRow><TableHead>Finalidade na planilha</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Lançamentos</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="min-w-[18rem]">Conta</TableHead><TableHead /></TableRow></TableHeader>
-            <TableBody>
-              {vis.map((i) => {
-                const k = `${i.fin}|${i.tipo}`;
-                return (
-                  <TableRow key={k}>
-                    <TableCell className="text-xs font-medium">{i.fin}<div className="text-2xs font-normal text-muted-foreground">{i.exemplos.join(" · ")}</div></TableCell>
-                    <TableCell className="text-xs">{i.tipo === "entrada" ? "Entrada" : "Saída"}</TableCell>
-                    <TableCell className="text-right text-xs">{i.n}</TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">{brl(i.total)}</TableCell>
-                    <TableCell className="text-xs">
-                      {editar ? <ContaSelect value={edit[k] ?? i.conta ?? ""} onChange={(v) => setEdit((e) => ({ ...e, [k]: v }))} /> : nomeConta(i.conta)}
-                      <Badge variant={i.fonte === "confirmada" ? "secondary" : "outline"} className="mt-1 text-3xs">{FONTE_LABEL[i.fonte]}</Badge>
-                    </TableCell>
-                    <TableCell>{editar && (i.fonte !== "confirmada" || edit[k]) && <Button size="sm" variant="outline" disabled={salvando || !(edit[k] || i.conta)} onClick={() => salvarVarios([i])}>Confirmar</Button>}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-          {!vis.length && <p className="p-4 text-sm text-muted-foreground">Nada aqui.</p>}
-        </Card>
+        <DataTable linhas={vis} colunas={colunas} chave={(i) => `${i.fin}|${i.tipo}`} exportar={{ arquivo: "financeiro_classificacao", titulo: "Classificação no plano de contas" }}
+          visoes={{ id: "financeiro.classificacao", estado: { filtro, busca }, aplicar: (e) => { setFiltro((e.filtro as typeof filtro) ?? "confirmar"); setBusca((e.busca as string) ?? ""); } }}
+          acoesLinha={(i) => { const k = `${i.fin}|${i.tipo}`; return (i.fonte !== "confirmada" || edit[k]) && (edit[k] || i.conta) && !salvando ? [{ id: "confirmar", rotulo: "Confirmar", modulo: "financeiro", acao: "editar", onClick: () => salvarVarios([i]) }] : []; }}
+          textoVazio="Nada aqui." dicaVazio="Troque o filtro para ver as finalidades confirmadas." tituloDetalhe={(i) => i.fin} />
         <Card className="p-3">
           <p className="mb-2 text-sm font-semibold">Últimas mudanças de classificação</p>
           <ul className="space-y-1 text-xs">

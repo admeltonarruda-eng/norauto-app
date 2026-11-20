@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type Coluna } from "@/components/dados";
 import { brl, dataBr, useFinanceiro } from "@/components/financeiro/dados";
 import { Estado, Kpi } from "@/components/financeiro/ui";
 import { endividamento, entreEmpresas, type Divida } from "@/lib/fluxo-caixa";
@@ -57,6 +57,18 @@ function Endividamento() {
     return { pagoAnt, ja, linhas, pago, programado: dividas.reduce((a, d) => a + d.programado, 0), saldoInformado: linhas.reduce((a, x) => a + (x.inf?.saldo ?? 0), 0), comprometimento: receitaOp ? pago / receitaOp : 0, receitaOp };
   }, [f.lancs, f.classificar, f.hoje, saldos.data]);
 
+  type L = (typeof r.linhas)[number];
+  const saldoDe = (x: L) => x.inf?.saldo ?? x.d.saldoEstimado ?? null;
+  const colunas: Coluna<L>[] = [
+    { id: "credor", titulo: "Credor", valor: (x) => x.d.credor, celula: ({ d }) => <span className="text-xs font-medium">{d.credor}<div className="text-2xs font-normal text-muted-foreground">{d.empresas.join(" · ")} · {d.parcelas} parcela(s) no fluxo · {d.series} contrato(s) ativo(s)</div></span> },
+    { id: "tipo", titulo: "Tipo", valor: (x) => x.d.tipos.join(", "), className: "max-w-[14rem]", celula: ({ d }) => <span className="text-2xs text-muted-foreground">{d.tipos.join(", ")}</span> },
+    { id: "pago", titulo: "Pago até hoje", numero: true, valor: (x) => x.d.pagoAteHoje, celula: ({ d }) => brl(d.pagoAteHoje) },
+    { id: "programado", titulo: "Programado", numero: true, valor: (x) => x.d.programado, celula: ({ d }) => brl(d.programado) },
+    { id: "proximo", titulo: "Próxima", valor: (x) => x.d.proximo, celula: ({ d }) => <span className="text-xs">{dataBr(d.proximo)}</span> },
+    { id: "saldo", titulo: "Saldo devedor", numero: true, valor: saldoDe, celula: ({ d, inf }) => inf ? <>{brl(inf.saldo)}<div className="text-2xs text-muted-foreground">informado em {dataBr(inf.data)}{inf.parcelas ? ` · ${inf.parcelas} parcelas` : ""}</div></>
+      : d.saldoEstimado ? <>{brl(d.saldoEstimado)}<div className="text-2xs text-muted-foreground">estimado pelas parcelas "x/y"{d.seriesSemParcela ? ` (${d.seriesSemParcela} contrato(s) sem "x/y" fora)` : ""}</div></>
+      : <span className="text-muted-foreground">não informado</span> },
+  ];
   const salvar = async () => {
     if (!form) return;
     const saldo = numero(form.saldo);
@@ -77,28 +89,11 @@ function Endividamento() {
           <Kpi titulo="Comprometimento da receita" valor={`${(r.comprometimento * 100).toFixed(1)}%`} tom={r.comprometimento > 0.5 ? "ruim" : r.comprometimento > 0.3 ? "atencao" : "bom"} sub={`Dívidas pagas ÷ faturamento recebido (${brl(r.receitaOp)})`} />
           <Kpi titulo="Saldo devedor informado" valor={brl(r.saldoInformado)} sub="Pelo extrato de cada credor" />
         </div>
-        <Card className="overflow-x-auto">
-          <Table>
-            <TableHeader><TableRow><TableHead>Credor</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Pago até hoje</TableHead><TableHead className="text-right">Programado</TableHead><TableHead>Próxima</TableHead><TableHead className="text-right">Saldo devedor</TableHead><TableHead /></TableRow></TableHeader>
-            <TableBody>
-              {r.linhas.map(({ d, inf }) => (
-                <TableRow key={d.credor}>
-                  <TableCell className="text-xs font-medium">{d.credor}<div className="text-2xs font-normal text-muted-foreground">{d.empresas.join(" · ")} · {d.parcelas} parcela(s) no fluxo · {d.series} contrato(s) ativo(s)</div></TableCell>
-                  <TableCell className="max-w-[14rem] text-2xs text-muted-foreground">{d.tipos.join(", ")}</TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">{brl(d.pagoAteHoje)}</TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">{brl(d.programado)}</TableCell>
-                  <TableCell className="text-xs">{dataBr(d.proximo)}</TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {inf ? <>{brl(inf.saldo)}<div className="text-2xs text-muted-foreground">informado em {dataBr(inf.data)}{inf.parcelas ? ` · ${inf.parcelas} parcelas` : ""}</div></>
-                      : d.saldoEstimado ? <>{brl(d.saldoEstimado)}<div className="text-2xs text-muted-foreground">estimado pelas parcelas "x/y"{d.seriesSemParcela ? ` (${d.seriesSemParcela} contrato(s) sem "x/y" fora)` : ""}</div></>
-                      : <span className="text-muted-foreground">não informado</span>}
-                  </TableCell>
-                  <TableCell>{pode("financeiro", "editar") && <Button size="sm" variant="outline" onClick={() => setForm({ credor: d.credor, empresa: d.empresas[0] ?? "NRT", data: f.hoje, saldo: "", parcelas: "", obs: "" })}>Informar saldo</Button>}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+        <DataTable linhas={r.linhas} colunas={colunas} chave={(x) => x.d.credor} ordemInicial={{ coluna: "proximo", direcao: "asc" }}
+          exportar={{ arquivo: "financeiro_endividamento", titulo: "Endividamento por credor" }} tituloDetalhe={(x) => x.d.credor}
+          visoes={{ id: "financeiro.endividamento", estado: {}, aplicar: () => {} }}
+          acoesLinha={(x) => [{ id: "saldo", rotulo: "Informar saldo", modulo: "financeiro", acao: "editar", onClick: () => setForm({ credor: x.d.credor, empresa: x.d.empresas[0] ?? "NRT", data: f.hoje, saldo: "", parcelas: "", obs: "" }) }]}
+          textoVazio="Nenhuma dívida identificada nos lançamentos." />
         <p className="text-xs text-muted-foreground">Credores identificados pela descrição dos lançamentos de CDC, leasing, consórcio, capital de giro, conta garantida e empréstimos. O saldo devedor real vem do extrato do banco; sem ele, só é estimado quando a descrição traz a parcela (ex.: "PC 11/36").</p>
         {form && (
           <Dialog open onOpenChange={(o) => !o && setForm(null)}>

@@ -5,11 +5,10 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, FilterBar, StatusPill, type Coluna } from "@/components/dados";
 import { brl, dataBr, useFinanceiro } from "@/components/financeiro/dados";
 import { Estado, Kpi, valorCls } from "@/components/financeiro/ui";
 import { bancoDoLancamento, bancoPadrao, conciliar, saldoDiario } from "@/lib/fluxo-caixa";
@@ -37,6 +36,7 @@ function Conciliacao() {
   const [data, setData] = useState(f.hoje);
   const [valores, setValores] = useState<Record<string, string>>({});
   const [novoBanco, setNovoBanco] = useState("");
+  const [situacao, setSituacao] = useState("todas"); const [pde, setPde] = useState(""); const [pate, setPate] = useState("");
   const empresa = f.empresa === "TODAS" ? null : f.empresa;
   const ext = useQuery({ queryKey: ["fin-saldos-banco"], queryFn: async () => { const { data, error } = await supabase.from("fin_saldos_banco").select("*").order("data", { ascending: false }); if (error) throw error; return data ?? []; } });
   const extratos = (ext.data ?? []).filter((e) => !empresa || e.empresa === empresa);
@@ -76,6 +76,15 @@ function Conciliacao() {
     if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["fin-saldos-banco"] });
   };
   const ult = r.linhas[0];
+  const linhasVis = r.linhas.filter((l) => (situacao === "todas" || (situacao === "confere") === l.confere) && (!pde || l.data >= pde) && (!pate || l.data <= pate));
+  type LC = (typeof r.linhas)[number];
+  const colunasConc: Coluna<LC>[] = [
+    { id: "data", titulo: "Data", valor: (l) => l.data, celula: (l) => <span className="text-xs">{dataBr(l.data)}<div className="text-2xs text-muted-foreground">{extratos.filter((e) => e.data === l.data).map((e) => `${e.banco} ${brl(Number(e.saldo_extrato))}`).join(" · ")}</div></span> },
+    { id: "extrato", titulo: "Soma dos extratos", numero: true, valor: (l) => l.extrato, celula: (l) => brl(l.extrato) },
+    { id: "calculado", titulo: "Saldo do fluxo", numero: true, valor: (l) => l.calculado, celula: (l) => brl(l.calculado) },
+    { id: "diferenca", titulo: "Diferença", numero: true, valor: (l) => l.diferenca, celula: (l) => <span className={`font-semibold ${valorCls(l.confere ? 0 : -1)}`}>{brl(l.diferenca)}</span> },
+    { id: "status", titulo: "Status", valor: (l) => (l.confere ? "Confere" : "Investigar"), celula: (l) => <StatusPill status={l.confere ? "ok" : "inv"} mapa={{ ok: { rotulo: "Confere", tom: "sucesso" }, inv: { rotulo: "Investigar", tom: "perigo" } }} /> },
+  ];
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
@@ -101,23 +110,14 @@ function Conciliacao() {
           </Card>
         )}
         <div className="grid gap-4 lg:grid-cols-3">
-          <Card className="overflow-x-auto lg:col-span-2">
-            <Table>
-              <TableHeader><TableRow><TableHead>Data</TableHead><TableHead className="text-right">Soma dos extratos</TableHead><TableHead className="text-right">Saldo do fluxo</TableHead><TableHead className="text-right">Diferença</TableHead><TableHead /></TableRow></TableHeader>
-              <TableBody>
-                {r.linhas.map((l) => (
-                  <TableRow key={l.data}>
-                    <TableCell className="text-xs">{dataBr(l.data)}<div className="text-2xs text-muted-foreground">{extratos.filter((e) => e.data === l.data).map((e) => `${e.banco} ${brl(Number(e.saldo_extrato))}`).join(" · ")}</div></TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">{brl(l.extrato)}</TableCell>
-                    <TableCell className="text-right text-xs tabular-nums">{brl(l.calculado)}</TableCell>
-                    <TableCell className={`text-right text-xs font-semibold tabular-nums ${valorCls(l.confere ? 0 : -1)}`}>{brl(l.diferenca)}</TableCell>
-                    <TableCell>{l.confere ? <Badge variant="secondary">Confere</Badge> : <Badge variant="destructive">Investigar</Badge>}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {!r.linhas.length && <p className="p-4 text-sm text-muted-foreground">Nenhum extrato informado ainda.</p>}
-          </Card>
+          <div className="lg:col-span-2">
+            <FilterBar status={{ value: situacao, onChange: setSituacao, opcoes: [{ value: "todas", label: "Todas as datas" }, { value: "investigar", label: "Investigar" }, { value: "confere", label: "Confere" }] }}
+              periodo={{ de: pde, ate: pate, onChange: (d, a) => { setPde(d); setPate(a); } }}
+              ativos={(situacao !== "todas" ? 1 : 0) + (pde || pate ? 1 : 0)} onLimpar={() => { setSituacao("todas"); setPde(""); setPate(""); }} />
+            <DataTable className="mt-2" linhas={linhasVis} colunas={colunasConc} chave={(l) => l.data} exportar={{ arquivo: "financeiro_conciliacao", titulo: "Conciliação bancária" }}
+              visoes={{ id: "financeiro.conciliacao", estado: { situacao, pde, pate }, aplicar: (e) => { setSituacao((e.situacao as string) ?? "todas"); setPde((e.pde as string) ?? ""); setPate((e.pate as string) ?? ""); } }}
+              tituloDetalhe={(l) => `Conciliação de ${dataBr(l.data)}`} textoVazio="Nenhum extrato informado ainda." />
+          </div>
           <Card className="space-y-2 p-3 text-xs">
             <p className="text-sm font-semibold">Saldos iniciais do ano (planilha)</p>
             {f.saldosIniciais.filter((b) => !empresa || b.empresa === empresa).map((b) => <div key={`${b.empresa}${b.banco}`} className="flex justify-between"><span>{b.empresa} · {b.banco}</span><span className={`tabular-nums ${valorCls(Number(b.saldo))}`}>{brl(Number(b.saldo))}</span></div>)}
