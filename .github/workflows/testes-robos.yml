@@ -1,0 +1,20 @@
+name: Testes de acesso aos robôs
+on:
+  push:
+  pull_request:
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Regras de perfil
+        run: bun test src/lib/robos-permissoes.test.js
+      - name: Filial e permissão no banco (pulado sem as sessões de teste)
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          ROBOS_TESTE_ADMIN_TOKEN: ${{ secrets.ROBOS_TESTE_ADMIN_TOKEN }}
+          ROBOS_TESTE_USUARIOS: ${{ secrets.ROBOS_TESTE_USUARIOS }}
+        run: bun test tests/robos-acesso.integration.test.js
