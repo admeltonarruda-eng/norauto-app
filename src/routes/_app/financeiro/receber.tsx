@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { confirmar } from "@/components/Confirmar";
 import { Button } from "@/components/ui/button";
 import { Eye, FileDown } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -106,7 +107,19 @@ function ContasReceber() {
         { titulo: "Período anterior", chave: "periodoAnterior" }, { titulo: "Valor anterior", chave: "anterior", alinhamento: "right" as const },
         { titulo: "Diferença", chave: "diferenca", alinhamento: "right" as const }, { titulo: "Regra", chave: "regra" }], secoes };
   };
-  const exportarComparacoes = () => void exportarDados(opcoesComparacoes());
+  // Aviso: notas sem valor faturado somam R$ 0,00 nos indicadores em reais (contagem de notas não é afetada).
+  const avisoSemValor = () => {
+    const sv = (x: (typeof r.linhas)[number]) => x.c.valor_faturado == null;
+    const nAberto = r.abertas.filter(sv).length, nVenc = r.vencidas.filter(sv).length, nTotal = r.linhas.filter(sv).length;
+    if (!nTotal) return null;
+    const afetados = [nAberto && `Sem recebimento encontrado (${nAberto} nota(s))`, nVenc && `Vencidas sem recebimento (${nVenc} nota(s))`].filter(Boolean);
+    return `${nTotal} nota(s) estão sem valor faturado e entram como R$ 0,00. Indicadores que podem estar subavaliados (hoje e/ou em ${dataBr(r.D)}): ${afetados.length ? afetados.join("; ") : "nenhum em aberto hoje, mas a comparação de " + dataBr(r.D) + " pode ser afetada"}. "Notas emitidas acompanhadas" é contagem e não é afetado. Exportar mesmo assim?`;
+  };
+  const exportarComparacoes = async () => {
+    const aviso = avisoSemValor();
+    if (aviso && !(await confirmar(aviso))) return;
+    void exportarDados(opcoesComparacoes());
+  };
   const [previa, setPrevia] = useState<string | null>(null);
   const abrirPrevia = async () => { const { blob } = await gerarPdfDados(opcoesComparacoes()); setPrevia(URL.createObjectURL(blob)); };
   const fecharPrevia = () => { if (previa) URL.revokeObjectURL(previa); setPrevia(null); };
@@ -122,13 +135,14 @@ function ContasReceber() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => void abrirPrevia()}><Eye className="mr-1 h-4 w-4" />Prévia do PDF</Button>
-            <Button size="sm" variant="outline" onClick={exportarComparacoes}><FileDown className="mr-1 h-4 w-4" />Exportar comparações (PDF)</Button>
+            <Button size="sm" variant="outline" onClick={() => void exportarComparacoes()}><FileDown className="mr-1 h-4 w-4" />Exportar comparações (PDF)</Button>
           </div></div>
           <Dialog open={!!previa} onOpenChange={(o) => { if (!o) fecharPrevia(); }}>
             <DialogContent className="max-w-5xl">
               <DialogHeader><DialogTitle>Prévia · Comparações de Contas a receber</DialogTitle></DialogHeader>
+              {avisoSemValor() && <p role="note" className="rounded-md border border-attention/40 bg-attention/10 p-2 text-xs">{avisoSemValor()!.replace(" Exportar mesmo assim?", "")}</p>}
               {previa && <iframe title="Prévia do PDF" src={previa} className="h-[70vh] w-full rounded-md border" />}
-              <DialogFooter><Button variant="outline" onClick={fecharPrevia}>Fechar</Button><Button onClick={() => { exportarComparacoes(); fecharPrevia(); }}><FileDown className="mr-1 h-4 w-4" />Exportar</Button></DialogFooter>
+              <DialogFooter><Button variant="outline" onClick={fecharPrevia}>Fechar</Button><Button onClick={async () => { fecharPrevia(); await exportarComparacoes(); }}><FileDown className="mr-1 h-4 w-4" />Exportar</Button></DialogFooter>
             </DialogContent>
           </Dialog>
           <div className="grid gap-3 sm:grid-cols-3">
