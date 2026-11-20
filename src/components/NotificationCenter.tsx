@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bell, AlertTriangle, FileWarning, Clock, CheckCircle2, Receipt, Percent, Wallet, GraduationCap } from "lucide-react";
+import { Bell, AlertTriangle, FileWarning, Clock, CheckCircle2, Receipt, Percent, Wallet, GraduationCap, Activity } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -16,6 +16,7 @@ import { situacaoGuias } from "@/lib/guia-sistema";
 import { proximosDoVencimento, ultimoAso } from "@/lib/sgg-aso";
 import { ultimaConclusao, vencimentoDe } from "@/lib/treinamentos";
 import { nomeCurto } from "@/lib/nome-colaborador";
+import { alertasSaude } from "@/lib/robo/saude";
 
 const PENDING_STATUSES = ["enviado_fornecedor", "em_validacao_fiscal", "em_rateio_analista", "aprovacao_gestor"] as const;
 
@@ -184,7 +185,28 @@ export function NotificationCenter() {
     { key: "sgg-aso", title: "ASOs vencendo em 30 dias", icon: Clock, items: sgg.aso.slice(0, 8), total: sgg.aso.length },
     { key: "sgg-treino", title: "Treinamentos SGG vencendo em 30 dias", icon: GraduationCap, items: sgg.treino.slice(0, 8), total: sgg.treino.length },
   ].filter((g) => g.total > 0) : [];
-  const groups = [...groupsBase, ...gruposSgg, ...gruposGuia];
+  // Robô Avaliador: funcionalidades com saúde vermelha ou queda significativa (só administradores).
+  const { data: saude = [] } = useQuery({
+    queryKey: ["notif-robo-saude"],
+    enabled: !!user && hasRole("admin"),
+    staleTime: 30 * 60_000,
+    queryFn: async () => {
+      const desde = new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 10);
+      const [h, r] = await Promise.all([
+        supabase.from("robo_feature_health_daily").select("feature_id,dia,health_score").gte("dia", desde).limit(10000),
+        supabase.from("robo_feature_registry").select("id,nome"),
+      ]);
+      if (h.error || r.error) return [];
+      const nome = new Map((r.data ?? []).map((x) => [x.id, x.nome]));
+      const ontem = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+      return alertasSaude((h.data ?? []) as never).filter((a) => a.dia >= ontem).map((a): Item => ({
+        id: `robo-${a.feature_id}`, title: nome.get(a.feature_id) ?? "Funcionalidade",
+        sub: a.motivo === "vermelha" ? `Saúde vermelha: ${a.score}` : `Queda de saúde: ${a.score} (média 7 dias ${a.media})`, to: "/admin/robo-avaliador",
+      }));
+    },
+  });
+  const gruposRobo = saude.length ? [{ key: "robo-saude", title: "Saúde das funcionalidades", icon: Activity, items: saude.slice(0, 8), total: saude.length }] : [];
+  const groups = [...groupsBase, ...gruposSgg, ...gruposRobo, ...gruposGuia];
   const total = groups.reduce((s, g) => s + g.total, 0);
 
   return (

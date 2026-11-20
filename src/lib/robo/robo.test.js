@@ -18,3 +18,12 @@ describe("robô avaliador", () => {
     expect(classificarChamada("https://x/rest/v1/rpc/robo_registrar_eventos", "POST")).toBeNull();
   });
 });
+import { alertasSaude } from "./saude";
+describe("alertas de saúde", () => {
+  it("vermelha abaixo de 70", () => expect(alertasSaude([{ feature_id: "a", dia: "2026-11-20", health_score: 69 }])[0]?.motivo).toBe("vermelha"));
+  it("queda de 15 pontos vs média de 7 dias", () => {
+    const l = [{ feature_id: "a", dia: "2026-11-20", health_score: 80 }, { feature_id: "a", dia: "2026-11-19", health_score: 95 }, { feature_id: "a", dia: "2026-11-18", health_score: 95 }];
+    expect(alertasSaude(l)[0]?.motivo).toBe("queda");
+  });
+  it("queda de 14 pontos não alerta", () => expect(alertasSaude([{ feature_id: "a", dia: "2026-11-20", health_score: 81 }, { feature_id: "a", dia: "2026-11-19", health_score: 95 }])).toHaveLength(0));
+});
