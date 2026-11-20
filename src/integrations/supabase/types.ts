@@ -10759,6 +10759,7 @@ export type Database = {
           empresa: string | null
           filial_id: string | null
           fim_experiencia: string | null
+          foto_path: string | null
           funcao: string | null
           id: string
           matricula: string | null
@@ -10785,6 +10786,7 @@ export type Database = {
           empresa?: string | null
           filial_id?: string | null
           fim_experiencia?: string | null
+          foto_path?: string | null
           funcao?: string | null
           id?: string
           matricula?: string | null
@@ -10811,6 +10813,7 @@ export type Database = {
           empresa?: string | null
           filial_id?: string | null
           fim_experiencia?: string | null
+          foto_path?: string | null
           funcao?: string | null
           id?: string
           matricula?: string | null
@@ -10845,6 +10848,7 @@ export type Database = {
         Row: {
           arquivo_nome: string | null
           arquivo_path: string | null
+          aso_tipo: string | null
           colaborador_id: string | null
           contract_id: string | null
           created_at: string
@@ -10854,6 +10858,7 @@ export type Database = {
           filial_id: string | null
           id: string
           observacoes: string | null
+          restricoes: string | null
           resultado: string | null
           tipo: string
           updated_at: string
@@ -10863,6 +10868,7 @@ export type Database = {
         Insert: {
           arquivo_nome?: string | null
           arquivo_path?: string | null
+          aso_tipo?: string | null
           colaborador_id?: string | null
           contract_id?: string | null
           created_at?: string
@@ -10872,6 +10878,7 @@ export type Database = {
           filial_id?: string | null
           id?: string
           observacoes?: string | null
+          restricoes?: string | null
           resultado?: string | null
           tipo: string
           updated_at?: string
@@ -10881,6 +10888,7 @@ export type Database = {
         Update: {
           arquivo_nome?: string | null
           arquivo_path?: string | null
+          aso_tipo?: string | null
           colaborador_id?: string | null
           contract_id?: string | null
           created_at?: string
@@ -10890,6 +10898,7 @@ export type Database = {
           filial_id?: string | null
           id?: string
           observacoes?: string | null
+          restricoes?: string | null
           resultado?: string | null
           tipo?: string
           updated_at?: string

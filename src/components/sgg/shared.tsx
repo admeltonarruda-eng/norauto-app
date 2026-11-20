@@ -20,11 +20,12 @@ import {
 } from "@/lib/sgg-requisitos";
 import { hojeIso } from "@/lib/billing-status";
 import { useFilial } from "@/hooks/use-filial";
+import { ASO_TIPO_LABEL } from "@/lib/sgg-aso";
 
 export type SggDoc = {
   id: string; escopo: string; tipo: string; contract_id: string | null; colaborador_id: string | null; veiculo_id: string | null;
   filial_id: string | null; emissao: string | null; validade: string | null; resultado: string | null; arquivo_path: string | null; arquivo_nome: string | null;
-  observacoes: string | null; created_at: string;
+  observacoes: string | null; created_at: string; aso_tipo?: string | null; restricoes?: string | null;
 };
 
 export const fmtData = (iso: string | null | undefined) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR") : "—");
@@ -98,6 +99,8 @@ export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, vei
   const [resultado, setResultado] = useState("Apto");
   const [filial, setFilial] = useState(filialId ?? "");
   const [obs, setObs] = useState("");
+  const [asoTipo, setAsoTipo] = useState("periodico");
+  const [restricoes, setRestricoes] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -108,7 +111,7 @@ export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, vei
   const chaveAtual = `${open}-${tipoInicial}-${colaboradorId}-${veiculoId}-${filialId}`;
   if (chave !== chaveAtual) {
     setChave(chaveAtual);
-    if (open) { setTipo(tipoInicial ?? ""); setEmissao(""); setValidade(""); setValidadeManual(false); setResultado("Apto"); setObs(""); setArquivo(null); setFilial(filialId ?? ativa?.id ?? ""); }
+    if (open) { setTipo(tipoInicial ?? ""); setEmissao(""); setValidade(""); setValidadeManual(false); setResultado("Apto"); setObs(""); setAsoTipo("periodico"); setRestricoes(""); setArquivo(null); setFilial(filialId ?? ativa?.id ?? ""); }
   }
 
   const mudarEmissao = (v: string) => {
@@ -142,6 +145,8 @@ export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, vei
         ...(escopo === "empresa" ? { filial_id: filial } : {}),
         emissao: emissao || null, validade: validade || null,
         resultado: tipo === "aso" ? resultado : null,
+        aso_tipo: tipo === "aso" ? asoTipo : null,
+        restricoes: tipo === "aso" && restricoes.trim() ? restricoes.trim() : null,
         arquivo_path, arquivo_nome: arquivo?.name ?? null,
         observacoes: obs || null, created_by: u.user?.id ?? null,
       });
@@ -176,6 +181,18 @@ export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, vei
             <div className="grid gap-1.5"><Label>Validade</Label><Input type="date" value={validade} onChange={(e) => { setValidade(e.target.value); setValidadeManual(true); }} /></div>
           </div>
           {tipo && validadeSugerida(tipo, "2000-01-01") && <p className="-mt-1 text-xs text-muted-foreground">A validade é calculada pela emissão; ajuste se o laudo ou órgão indicar outra data.</p>}
+          {tipo === "aso" && (
+            <div className="grid gap-1.5">
+              <Label>Tipo de exame</Label>
+              <Select value={asoTipo} onValueChange={setAsoTipo}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{Object.entries(ASO_TIPO_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
+          {tipo === "aso" && resultado !== "Apto" && (
+            <div className="grid gap-1.5"><Label>Restrições</Label><Input value={restricoes} onChange={(e) => setRestricoes(e.target.value)} placeholder="Ex.: não dirigir à noite" /></div>
+          )}
           {tipo === "aso" && (
             <div className="grid gap-1.5">
               <Label>Resultado</Label>

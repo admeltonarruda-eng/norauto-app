@@ -122,6 +122,7 @@ import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/i
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
 import { Route as AppSggIndexRouteImport } from './routes/_app/sgg/index'
 import { Route as AppSggAcoesRouteImport } from './routes/_app/sgg/acoes'
+import { Route as AppSggAsoRouteImport } from './routes/_app/sgg/aso'
 import { Route as AppSggAuditoriasRouteImport } from './routes/_app/sgg/auditorias'
 import { Route as AppSggChecklistsRouteImport } from './routes/_app/sgg/checklists'
 import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colaboradores'
@@ -720,6 +721,11 @@ const AppSggAcoesRoute = AppSggAcoesRouteImport.update({
   path: '/acoes',
   getParentRoute: () => AppSggRoute,
 } as any)
+const AppSggAsoRoute = AppSggAsoRouteImport.update({
+  id: '/aso',
+  path: '/aso',
+  getParentRoute: () => AppSggRoute,
+} as any)
 const AppSggAuditoriasRoute = AppSggAuditoriasRouteImport.update({
   id: '/auditorias',
   path: '/auditorias',
@@ -947,6 +953,7 @@ export interface FileRoutesByFullPath {
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/sgg/acoes': typeof AppSggAcoesRoute
+  '/sgg/aso': typeof AppSggAsoRoute
   '/sgg/auditorias': typeof AppSggAuditoriasRoute
   '/sgg/checklists': typeof AppSggChecklistsRoute
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
@@ -1075,6 +1082,7 @@ export interface FileRoutesByTo {
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/sgg/acoes': typeof AppSggAcoesRoute
+  '/sgg/aso': typeof AppSggAsoRoute
   '/sgg/auditorias': typeof AppSggAuditoriasRoute
   '/sgg/checklists': typeof AppSggChecklistsRoute
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
@@ -1214,6 +1222,7 @@ export interface FileRoutesById {
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
   '/_app/sgg/acoes': typeof AppSggAcoesRoute
+  '/_app/sgg/aso': typeof AppSggAsoRoute
   '/_app/sgg/auditorias': typeof AppSggAuditoriasRoute
   '/_app/sgg/checklists': typeof AppSggChecklistsRoute
   '/_app/sgg/colaboradores': typeof AppSggColaboradoresRoute
@@ -1353,6 +1362,7 @@ export interface FileRouteTypes {
     | '/medicoes/processo'
     | '/orcamento/$id'
     | '/sgg/acoes'
+    | '/sgg/aso'
     | '/sgg/auditorias'
     | '/sgg/checklists'
     | '/sgg/colaboradores'
@@ -1481,6 +1491,7 @@ export interface FileRouteTypes {
     | '/medicoes/processo'
     | '/orcamento/$id'
     | '/sgg/acoes'
+    | '/sgg/aso'
     | '/sgg/auditorias'
     | '/sgg/checklists'
     | '/sgg/colaboradores'
@@ -1619,6 +1630,7 @@ export interface FileRouteTypes {
     | '/_app/medicoes/processo'
     | '/_app/orcamento/$id'
     | '/_app/sgg/acoes'
+    | '/_app/sgg/aso'
     | '/_app/sgg/auditorias'
     | '/_app/sgg/checklists'
     | '/_app/sgg/colaboradores'
@@ -2475,6 +2487,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggAcoesRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/_app/sgg/aso': {
+      id: '/_app/sgg/aso'
+      path: '/aso'
+      fullPath: '/sgg/aso'
+      preLoaderRoute: typeof AppSggAsoRouteImport
+      parentRoute: typeof AppSggRoute
+    }
     '/_app/sgg/auditorias': {
       id: '/_app/sgg/auditorias'
       path: '/auditorias'
@@ -2833,6 +2852,7 @@ const AppManutencaoRouteWithChildren = AppManutencaoRoute._addFileChildren(
 
 interface AppSggRouteChildren {
   AppSggAcoesRoute: typeof AppSggAcoesRoute
+  AppSggAsoRoute: typeof AppSggAsoRoute
   AppSggAuditoriasRoute: typeof AppSggAuditoriasRoute
   AppSggChecklistsRoute: typeof AppSggChecklistsRoute
   AppSggColaboradoresRoute: typeof AppSggColaboradoresRoute
@@ -2845,6 +2865,7 @@ interface AppSggRouteChildren {
 
 const AppSggRouteChildren: AppSggRouteChildren = {
   AppSggAcoesRoute: AppSggAcoesRoute,
+  AppSggAsoRoute: AppSggAsoRoute,
   AppSggAuditoriasRoute: AppSggAuditoriasRoute,
   AppSggChecklistsRoute: AppSggChecklistsRoute,
   AppSggColaboradoresRoute: AppSggColaboradoresRoute,

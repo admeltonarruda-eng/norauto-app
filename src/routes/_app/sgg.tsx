@@ -8,7 +8,8 @@ import { PODE_SGG, SemPermissao } from "@/components/sgg/shared";
 const SGG_TABS: PageTab[] = [
   { to: "/sgg", label: "Painel" },
   { to: "/sgg/documentos", label: "Documentos da empresa" },
-  { to: "/sgg/colaboradores", label: "Colaboradores (ASO e treinamentos)" },
+  { to: "/sgg/colaboradores", label: "Colaboradores" },
+  { to: "/sgg/aso", label: "ASO" },
   { to: "/sgg/treinamentos", label: "Treinamentos" },
   { to: "/sgg/veiculos", label: "Veículos" },
   { to: "/sgg/checklists", label: "Checklists por cliente" },

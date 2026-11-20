@@ -1,3 +1,6 @@
+import { gerarCracha } from "@/components/sgg/Cracha";
+import { FotoColaborador } from "@/components/sgg/FotoColaborador";
+import { IdCard } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 import { mascaraCpf } from "@/lib/mascaras";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -32,9 +35,9 @@ export const Route = createFileRoute("/_app/sgg/colaboradores")({
   component: Page,
   head: () => ({
     meta: [
-      { title: "Colaboradores — ASO e treinamentos | SGG Norauto" },
+      { title: "Colaboradores — cadastro e crachá | SGG Norauto" },
       { name: "description", content: "Controle de ASO, CNH, exame toxicológico, curso de transporte coletivo e treinamentos obrigatórios por colaborador." },
-      { property: "og:title", content: "Colaboradores — ASO e treinamentos | SGG Norauto" },
+      { property: "og:title", content: "Colaboradores — cadastro e crachá | SGG Norauto" },
       { property: "og:description", content: "Gestão ocupacional dos motoristas e equipe, com importação por planilha." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -42,7 +45,7 @@ export const Route = createFileRoute("/_app/sgg/colaboradores")({
   }),
 });
 
-type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null; empresa: string | null; matricula: string | null; situacao: string | null; tomador: string | null; filial_id: string | null; data_nascimento: string | null; sexo?: string | null; fim_experiencia: string | null; responsavel: string | null };
+type Colab = { id: string; nome: string; cpf: string | null; funcao: string | null; contract_id: string | null; admissao: string | null; cnh_numero: string | null; cnh_categoria: string | null; cnh_ear: boolean; ativo: boolean; observacoes: string | null; empresa: string | null; matricula: string | null; situacao: string | null; tomador: string | null; filial_id: string | null; data_nascimento: string | null; sexo?: string | null; fim_experiencia: string | null; responsavel: string | null; foto_path?: string | null };
 
 function useColaboradores() {
   return useQuery({
@@ -183,7 +186,11 @@ function Cadastro() {
                   {atual.c.empresa && <>{atual.c.empresa} · </>}{atual.c.matricula && <>Matrícula {atual.c.matricula} · </>}{atual.c.situacao && <>{atual.c.situacao} · </>}{atual.c.tomador && <>Tomador {atual.c.tomador} · </>}
                   {atual.c.funcao ?? "Sem função"} · CPF {atual.c.cpf ?? "—"} · CNH {atual.c.cnh_numero ?? "—"} {atual.c.cnh_categoria && `cat. ${atual.c.cnh_categoria}`}{atual.c.cnh_ear && " EAR"}
                 </p>
-                <div><Button size="sm" variant="outline" onClick={() => setEditar(atual.c)}><Pencil className="mr-1 h-3.5 w-3.5" />Editar dados</Button></div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <FotoColaborador colab={atual.c} />
+                  <Button size="sm" variant="outline" onClick={() => setEditar(atual.c)}><Pencil className="mr-1 h-3.5 w-3.5" />Editar dados</Button>
+                  <Button size="sm" onClick={async () => { try { await gerarCracha({ ...atual.c, filial: atual.c.filial_id ? nomeFilial.get(atual.c.filial_id) ?? null : null }, hoje); } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível gerar o crachá."); } }}><IdCard className="mr-1 h-3.5 w-3.5" />Gerar crachá</Button>
+                </div>
               </SheetHeader>
               <div className="mt-4"><AtividadesColaborador colaboradorId={atual.c.id} /></div>
               <div className="mt-4"><RequisitosLista itens={atual.itens} onAdicionar={(t) => setDoc({ tipo: t })} historico={atual.lista} /></div>

@@ -757,6 +757,13 @@
       "when": 1795187771453,
       "tag": "0107_robo_nomes_config",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1795188340230,
+      "tag": "0108_sgg_aso_cracha",
+      "breakpoints": true
     }
   ]
 }
