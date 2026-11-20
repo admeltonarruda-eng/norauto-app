@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 
 const AJUDA: Record<string, { titulo: string; texto: string }> = {
   "/folha": { titulo: "Painel", texto: "Resumo da competência: etapa do fechamento, custo e headcount por tomador e situação dos comprovantes. Use os botões da etapa para avançar o fechamento." },
-  "/folha/importar": { titulo: "Importar", texto: "Envie primeiro o PDF da folha analítica (o sistema lê empresa e mês do arquivo e confere os totais). Depois envie os comprovantes do banco: cada pagamento é ligado ao colaborador automaticamente." },
+  "/folha/importar": { titulo: "Importar", texto: "Um único envio para toda a documentação: arraste juntos os PDFs da folha analítica e dos comprovantes do banco, de qualquer empresa. O sistema reconhece o tipo, a empresa e a competência, mostra tudo para conferir e só grava após “Conferido, salvar”. Se a empresa estiver errada, use “Corrigir empresa” — a correção vale nas próximas importações." },
   "/folha/conferencia": { titulo: "Conferência e pendências", texto: "Lista o que precisa de atenção: comprovantes sem colaborador, valores que não batem e ocorrências da auditoria. Pendências críticas devem ser resolvidas ou justificadas antes de fechar." },
   "/folha/colaboradores": { titulo: "Colaboradores e rateio", texto: "Veja cada colaborador com seu tomador. Quando alguém trabalha para mais de um cliente, divida o custo em percentuais (o total precisa dar 100%)." },
   "/folha/extratos": { titulo: "Extratos por tomador", texto: "Gere o extrato em PDF de cada cliente com colaboradores, valores e comprovantes, pronto para enviar." },
@@ -38,11 +38,11 @@ export function RoteiroFolha() {
   const encerradas = f.atuais.length > 0 && f.atuais.every((c) => c.etapa === "encerrada" || c.etapa === "distribuicao");
 
   const passos: Passo[] = [
-    { n: 1, titulo: "Importar folha", to: "/folha/importar", feito: imps.some((i) => i.tipo === "folha"), detalhe: funcs.length ? `${funcs.length} colaboradores` : "PDF da folha analítica" },
-    { n: 2, titulo: "Importar comprovantes", to: "/folha/importar", feito: imps.some((i) => i.tipo === "comprovantes"), detalhe: comps.length ? `${comps.length} pagamentos${semComp ? ` · ${semComp} sem vínculo` : ""}` : "PDF do banco", alerta: semComp > 0 },
-    { n: 3, titulo: "Resolver pendências", to: "/folha/conferencia", feito: funcs.length > 0 && ocAbertas.length === 0 && semComp === 0, detalhe: ocAbertas.length ? `${ocAbertas.length} abertas${criticas ? ` · ${criticas} críticas` : ""}` : "Nada pendente", alerta: criticas > 0 },
-    { n: 4, titulo: "Conferir rateio", to: "/folha/colaboradores", feito: funcs.length > 0 && semTomador === 0, detalhe: semTomador ? `${semTomador} sem tomador` : "Todos com tomador", alerta: semTomador > 0 },
-    { n: 5, titulo: "Fechar e enviar extratos", to: "/folha/extratos", feito: encerradas, detalhe: encerradas ? "Competência aprovada" : "Avançar etapa no Painel" },
+    { n: 1, titulo: "Enviar documentos da folha", to: "/folha/importar", feito: imps.some((i) => i.tipo === "folha") && imps.some((i) => i.tipo === "comprovantes"),
+      detalhe: funcs.length || comps.length ? `${funcs.length} colaboradores · ${comps.length} pagamentos${semComp ? ` · ${semComp} sem vínculo` : ""}` : "Folha e comprovantes juntos", alerta: semComp > 0 },
+    { n: 2, titulo: "Resolver pendências", to: "/folha/conferencia", feito: funcs.length > 0 && ocAbertas.length === 0 && semComp === 0, detalhe: ocAbertas.length ? `${ocAbertas.length} abertas${criticas ? ` · ${criticas} críticas` : ""}` : "Nada pendente", alerta: criticas > 0 },
+    { n: 3, titulo: "Conferir rateio", to: "/folha/colaboradores", feito: funcs.length > 0 && semTomador === 0, detalhe: semTomador ? `${semTomador} sem tomador` : "Todos com tomador", alerta: semTomador > 0 },
+    { n: 4, titulo: "Fechar e enviar extratos", to: "/folha/extratos", feito: encerradas, detalhe: encerradas ? "Competência aprovada" : "Avançar etapa no Painel" },
   ];
   const feitos = passos.filter((p) => p.feito).length;
   const proximo = passos.find((p) => !p.feito);
@@ -55,7 +55,7 @@ export function RoteiroFolha() {
         {proximo ? <Link to={proximo.to} className="text-sm font-medium text-primary hover:underline">Próximo passo: {proximo.titulo} →</Link>
           : <span className="text-sm font-medium text-success">Mês concluído</span>}
       </div>
-      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {passos.map((p) => {
           const atual = p === proximo;
           const Icone = p.alerta ? AlertTriangle : p.feito ? CheckCircle2 : Circle;

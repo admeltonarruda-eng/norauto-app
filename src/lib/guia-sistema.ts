@@ -92,10 +92,10 @@ export const GUIAS: Guia[] = [
       "Na ficha do colaborador, registre a entrega e envie o link de assinatura por WhatsApp.",
       "O estoque da filial baixa automaticamente.",
     ], dicas: ["EPI não liberado gera alerta, mas não impede a entrega."] },
-  { chave: "folha", titulo: "Folha por tomador", setor: "RH e SGG", rota: "/folha", versao: 1,
-    objetivo: "Importar folha e conferir comprovantes.",
+  { chave: "folha", titulo: "Folha por tomador", setor: "RH e SGG", rota: "/folha", versao: 2,
+    objetivo: "Enviar a documentação da folha em um único padrão e conferir os pagamentos.",
     passos: [
-      "Em Importar, envie a folha e os comprovantes.",
+      "Em Importar, arraste juntos a folha e os comprovantes (NRT e LOG): o sistema identifica tipo, empresa e competência; confira e salve.",
       "Na Conferência, use “Reconciliar comprovantes” — a soma das linhas precisa bater com o pago.",
       "Revise as ocorrências por tomador.",
     ] },
