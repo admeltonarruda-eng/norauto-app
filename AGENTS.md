@@ -30,11 +30,11 @@
 - Service desk rules: `src/components/chamados/AGENTS.md`.
 - Long on-screen lists paginate in the browser with `usePaginacao`/`Paginacao` (50 per page) over the data already fetched, instead of `slice(0, N)` truncation — no hidden rows and no change to fetches.
 - Responsive rules (touch targets, fluid type, single-column forms/dialogs on phones, nowrap table cells) live globally in `src/styles.css` base layer, not per screen — every page inherits them without touching data or logic.
-- Loading/empty use `EstadosLista`, errors `QueryErrorCard` (also router defaults) — one feedback pattern.
+- Loading/empty: `EstadosLista`; errors: `QueryErrorCard` — one feedback pattern.
 - Native `<select>` uses `ui/native-select`; toasts use the shared sonner `Toaster` — one look.
 - Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.
 - Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
 - Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.
 - Visual identity rules live in `design.md`; tokens only in `src/styles.css`, inner pages use `PaginaInterna` — one look for every screen.
 
-- Erros das telas: cada área (menu, barra superior, conteúdo) tem seu próprio limite de erro (`AreaSegura`) e todo erro é registrado via `registrarErro` em `app_erros` (só admin lê) — uma área quebrada não derruba o sistema.
+- Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — one broken area never takes down the app.
