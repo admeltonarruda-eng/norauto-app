@@ -10,6 +10,7 @@ import { Estado, Kpi, valorCls } from "@/components/financeiro/ui";
 import { ReclassificarDialog, nomeConta } from "@/components/financeiro/Reclassificar";
 import { assinado, realizado, type Lanc } from "@/lib/fluxo-caixa";
 import { normTexto } from "@/lib/fluxo-caixa-planilha";
+import { porMes } from "@/lib/fin-alertas";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { usePermissoes } from "@/hooks/use-permissoes";
 
@@ -101,6 +102,25 @@ function FluxoDiario() {
           <Kpi titulo={de ? "Saídas do período" : "Saídas do mês"} valor={brl(r.sai)} />
           <Kpi titulo={de ? "Saldo no fim do período" : "Saldo no fim do mês"} valor={brl(r.fim)} tom={r.fim < 0 ? "ruim" : "bom"} sub={`${r.total} lançamentos`} />
         </div>
+        {de && (() => { const gs = porMes(r.vis.map((x) => x.l)); return gs.length > 1 && (
+          <Card className="overflow-x-auto p-3">
+            <h3 className="mb-2 text-sm font-semibold">Totais por mês no período</h3>
+            <Table>
+              <TableHeader><TableRow><TableHead>Mês</TableHead><TableHead className="text-right">Lançamentos</TableHead><TableHead className="text-right">Entradas</TableHead><TableHead className="text-right">Saídas</TableHead><TableHead className="text-right">Resultado</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {gs.map((g) => (
+                  <TableRow key={g.competencia}>
+                    <TableCell className="text-xs">{mesBr(g.competencia)}</TableCell>
+                    <TableCell className="text-right text-xs tabular-nums">{g.itens.length}</TableCell>
+                    <TableCell className="text-right text-xs tabular-nums">{brl(g.entradas)}</TableCell>
+                    <TableCell className="text-right text-xs tabular-nums">{brl(g.saidas)}</TableCell>
+                    <TableCell className={`text-right text-xs font-medium tabular-nums ${valorCls(g.entradas - g.saidas)}`}>{brl(g.entradas - g.saidas)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
+        ); })()}
         <Card className="overflow-x-auto">
           <Table>
             <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Cliente / fornecedor</TableHead><TableHead>Conta</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead><TableHead className="text-right">Saldo</TableHead></TableRow></TableHeader>

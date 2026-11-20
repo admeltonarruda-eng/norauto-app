@@ -37,3 +37,18 @@ export function lancamentosDoAlerta(ind: IndicadorAlerta, lancs: Lanc[], hoje: s
   };
   return lancs.filter(filtro).sort((a, b) => b.valor - a.valor);
 }
+
+export type GrupoMes = { competencia: string; entradas: number; saidas: number; itens: Lanc[] };
+
+/** Agrupa lançamentos por mês (competência), em ordem cronológica, com totais de entradas e saídas. */
+export function porMes(lancs: Lanc[]): GrupoMes[] {
+  const m = new Map<string, GrupoMes>();
+  for (const l of lancs) {
+    const g = m.get(l.competencia) ?? { competencia: l.competencia, entradas: 0, saidas: 0, itens: [] };
+    if (l.tipo === "entrada") g.entradas += l.valor; else g.saidas += l.valor;
+    g.itens.push(l);
+    m.set(l.competencia, g);
+  }
+  return [...m.values()].sort((a, b) => a.competencia.localeCompare(b.competencia))
+    .map((g) => ({ ...g, entradas: Math.round(g.entradas * 100) / 100, saidas: Math.round(g.saidas * 100) / 100 }));
+}

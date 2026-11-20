@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SlidersHorizontal } from "lucide-react";
+import { Download, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePermissoes } from "@/hooks/use-permissoes";
-import { brl, dataBr } from "@/components/financeiro/dados";
-import { LIMITES_PADRAO, ROTULO_INDICADOR, limitesDe, type IndicadorAlerta, type Limites } from "@/lib/fin-alertas";
+import { brl, dataBr, mesBr } from "@/components/financeiro/dados";
+import { LIMITES_PADRAO, ROTULO_INDICADOR, limitesDe, porMes, type IndicadorAlerta, type Limites } from "@/lib/fin-alertas";
 import type { Lanc } from "@/lib/fluxo-caixa";
+import { paraCsv } from "@/lib/relatorios-frota";
 
 const CHAVE = ["fin-alerta-limites"];
 
@@ -79,9 +80,26 @@ export function LimitesAlertaButton({ limites }: { limites: Limites }) {
   );
 }
 
+function baixarCsv(nome: string, lancs: Lanc[]) {
+  const num = (n: number) => n.toFixed(2).replace(".", ",");
+  const linhas: (string | number | null)[][] = [["Mês", "Data", "Empresa", "Tipo", "Descrição", "Finalidade", "Entrada", "Saída"]];
+  for (const g of porMes(lancs)) {
+    for (const l of g.itens) linhas.push([mesBr(g.competencia), dataBr(l.data), l.empresa, l.tipo === "entrada" ? "Entrada" : "Saída", l.descricao, l.finalidade, l.tipo === "entrada" ? num(l.valor) : "", l.tipo === "saida" ? num(l.valor) : ""]);
+    linhas.push([`Total ${mesBr(g.competencia)}`, "", "", "", "", "", num(g.entradas), num(g.saidas)]);
+  }
+  const blob = new Blob(["\ufeff" + paraCsv(linhas)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 export function DetalheAlerta({ titulo, explicacao, lancs }: { titulo: string; explicacao: string; lancs: Lanc[] }) {
   const [aberto, setAberto] = useState(false);
-  const total = lancs.reduce((a, l) => a + l.valor, 0);
+  const grupos = porMes(lancs);
+  const totEnt = grupos.reduce((a, g) => a + g.entradas, 0);
+  const totSai = grupos.reduce((a, g) => a + g.saidas, 0);
+  const nome = `${titulo.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}.csv`;
   return (
     <>
       <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => setAberto(true)}>Detalhar ({lancs.length})</button>
@@ -89,23 +107,36 @@ export function DetalheAlerta({ titulo, explicacao, lancs }: { titulo: string; e
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>{titulo}</DialogTitle>
-            <DialogDescription>{explicacao} Saídas da maior para a menor — total {brl(total)}.</DialogDescription>
+            <DialogDescription>{explicacao} Agrupado por mês, do maior valor para o menor — entradas {brl(totEnt)}, saídas {brl(totSai)}.</DialogDescription>
           </DialogHeader>
           <div className="max-h-[60vh] overflow-auto">
             <Table>
-              <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Empresa</TableHead><TableHead>Descrição</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Empresa</TableHead><TableHead>Descrição</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead></TableRow></TableHeader>
               <TableBody>
-                {lancs.map((l) => (
-                  <TableRow key={`${l.empresa}-${l.origem_id}`}>
-                    <TableCell>{dataBr(l.data)}</TableCell><TableCell>{l.empresa}</TableCell>
-                    <TableCell className="max-w-[22rem] truncate" title={l.descricao ?? ""}>{l.descricao ?? l.finalidade ?? "—"}</TableCell>
-                    <TableCell className="text-right tabular-nums">{brl(l.valor)}</TableCell>
-                  </TableRow>
+                {grupos.map((g) => (
+                  <Fragment key={g.competencia}>
+                    <TableRow className="bg-muted/50 font-semibold">
+                      <TableCell colSpan={3}>{mesBr(g.competencia)} · {g.itens.length} lançamento(s)</TableCell>
+                      <TableCell className="text-right tabular-nums">{brl(g.entradas)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{brl(g.saidas)}</TableCell>
+                    </TableRow>
+                    {g.itens.map((l) => (
+                      <TableRow key={`${l.empresa}-${l.origem_id}`}>
+                        <TableCell>{dataBr(l.data)}</TableCell><TableCell>{l.empresa}</TableCell>
+                        <TableCell className="max-w-[22rem] truncate" title={l.descricao ?? ""}>{l.descricao ?? l.finalidade ?? "—"}</TableCell>
+                        <TableCell className="text-right tabular-nums">{l.tipo === "entrada" ? brl(l.valor) : ""}</TableCell>
+                        <TableCell className="text-right tabular-nums">{l.tipo === "saida" ? brl(l.valor) : ""}</TableCell>
+                      </TableRow>
+                    ))}
+                  </Fragment>
                 ))}
-                {!lancs.length && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nenhuma saída no período.</TableCell></TableRow>}
+                {!lancs.length && <TableRow><TableCell colSpan={5} className="text-muted-foreground">Nenhum lançamento no período.</TableCell></TableRow>}
               </TableBody>
             </Table>
           </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={!lancs.length} onClick={() => baixarCsv(nome, lancs)}><Download className="mr-1 h-4 w-4" />Exportar CSV</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
