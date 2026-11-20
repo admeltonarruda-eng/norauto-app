@@ -17,6 +17,7 @@ const fmtDia = (d: string) => d.slice(8, 10) + "/" + d.slice(5, 7);
 export function Evolucao() {
   const [dias, setDias] = useState("30");
   const [feature, setFeature] = useState("");
+  const [sfFunc, setSfFunc] = useState(""), [sfMotivo, setSfMotivo] = useState("");
   const q = useQuery({
     queryKey: ["robo-evolucao", dias],
     queryFn: async () => {
@@ -111,7 +112,17 @@ export function Evolucao() {
             {!!calc?.soEnviados.length && (
               <div className="mt-4">
                 <h3 className="mb-2 text-xs font-semibold">Enviados sem correspondência no recálculo</h3>
-                <ul className="space-y-1 text-xs">{calc.soEnviados.map((x) => <li key={x.feature_id + x.dia + x.motivo}>{fmtDia(x.dia)} · {q.data?.nomes.get(x.feature_id) ?? "Funcionalidade"} · {x.motivo === "vermelha" ? "Saúde vermelha" : "Queda significativa"} · enviado {new Date(x.enviado_em).toLocaleString("pt-BR")}</li>)}</ul>
+                <div className="mb-2 flex flex-wrap gap-2">
+                  <NativeSelect aria-label="Funcionalidade dos enviados sem correspondência" value={sfFunc} onChange={(e) => setSfFunc(e.target.value)} className="w-56">
+                    <option value="">Todas as funcionalidades</option>
+                    {[...new Set(calc.soEnviados.map((x) => x.feature_id))].map((id) => <option key={id} value={id}>{q.data?.nomes.get(id) ?? "Funcionalidade"}</option>)}
+                  </NativeSelect>
+                  <NativeSelect aria-label="Motivo dos enviados sem correspondência" value={sfMotivo} onChange={(e) => setSfMotivo(e.target.value)} className="w-48">
+                    <option value="">Todos os motivos</option><option value="vermelha">Saúde vermelha</option><option value="queda">Queda significativa</option>
+                  </NativeSelect>
+                </div>
+                {!calc.soEnviados.some((x) => (!sfFunc || x.feature_id === sfFunc) && (!sfMotivo || x.motivo === sfMotivo)) && <p className="text-xs text-muted-foreground">Nenhum alerta com esses filtros.</p>}
+                <ul className="space-y-1 text-xs">{calc.soEnviados.filter((x) => (!sfFunc || x.feature_id === sfFunc) && (!sfMotivo || x.motivo === sfMotivo)).map((x) => <li key={x.feature_id + x.dia + x.motivo}>{fmtDia(x.dia)} · {q.data?.nomes.get(x.feature_id) ?? "Funcionalidade"} · {x.motivo === "vermelha" ? "Saúde vermelha" : "Queda significativa"} · enviado {new Date(x.enviado_em).toLocaleString("pt-BR")}</li>)}</ul>
               </div>
             )}
       </Card>
