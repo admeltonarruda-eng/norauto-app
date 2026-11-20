@@ -25,11 +25,11 @@ export function emAlerta(ind: IndicadorAlerta, valor: number, limites: Limites):
   return ind === "necessidade_caixa_30d" ? valor > lim : valor < lim;
 }
 
-/** Saídas que explicam o alerta, da maior para a menor. */
+/** Entradas e saídas que explicam o alerta, do maior valor para o menor. */
 export function lancamentosDoAlerta(ind: IndicadorAlerta, lancs: Lanc[], hoje: string, dataMenor: string | null, ignorar: (l: Lanc) => boolean = () => false): Lanc[] {
   const comp = `${hoje.slice(0, 7)}-01`;
   const filtro = (l: Lanc) => {
-    if (l.tipo !== "saida" || ignorar(l)) return false;
+    if (ignorar(l)) return false;
     if (ind === "saldo_hoje") return l.competencia === comp && l.data <= hoje;
     if (ind === "saldo_fim_mes") return l.competencia === comp;
     const ate = dataMenor ?? hoje;
@@ -51,4 +51,13 @@ export function porMes(lancs: Lanc[]): GrupoMes[] {
   }
   return [...m.values()].sort((a, b) => a.competencia.localeCompare(b.competencia))
     .map((g) => ({ ...g, entradas: Math.round(g.entradas * 100) / 100, saidas: Math.round(g.saidas * 100) / 100 }));
+}
+
+export type FiltroDetalhe = { empresa: string; tipo: "todos" | "entrada" | "saida"; de: string; ate: string };
+
+/** Filtros do detalhamento: empresa ("TODAS" = todas), tipo e período (datas vazias = sem limite). */
+export function filtrarDetalhe(lancs: Lanc[], f: FiltroDetalhe): Lanc[] {
+  return lancs.filter((l) => (f.empresa === "TODAS" || l.empresa === f.empresa)
+    && (f.tipo === "todos" || l.tipo === f.tipo)
+    && (!f.de || l.data >= f.de) && (!f.ate || l.data <= f.ate));
 }

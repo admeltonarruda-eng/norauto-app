@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePermissoes } from "@/hooks/use-permissoes";
 import { brl, dataBr, mesBr } from "@/components/financeiro/dados";
-import { LIMITES_PADRAO, ROTULO_INDICADOR, limitesDe, porMes, type IndicadorAlerta, type Limites } from "@/lib/fin-alertas";
+import { LIMITES_PADRAO, ROTULO_INDICADOR, limitesDe, porMes, filtrarDetalhe, type FiltroDetalhe, type IndicadorAlerta, type Limites } from "@/lib/fin-alertas";
 import type { Lanc } from "@/lib/fluxo-caixa";
 import { paraCsv } from "@/lib/relatorios-frota";
 
@@ -96,20 +97,38 @@ function baixarCsv(nome: string, lancs: Lanc[]) {
 
 export function DetalheAlerta({ titulo, explicacao, lancs }: { titulo: string; explicacao: string; lancs: Lanc[] }) {
   const [aberto, setAberto] = useState(false);
-  const grupos = porMes(lancs);
+  const vazio: FiltroDetalhe = { empresa: "TODAS", tipo: "todos", de: "", ate: "" };
+  const [filtro, setFiltro] = useState<FiltroDetalhe>(vazio);
+  const empresas = [...new Set(lancs.map((l) => l.empresa))].sort();
+  const vis = filtrarDetalhe(lancs, filtro);
+  const grupos = porMes(vis);
   const totEnt = grupos.reduce((a, g) => a + g.entradas, 0);
   const totSai = grupos.reduce((a, g) => a + g.saidas, 0);
   const nome = `${titulo.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}.csv`;
   return (
     <>
-      <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => setAberto(true)}>Detalhar ({lancs.length})</button>
+      <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => { setFiltro(vazio); setAberto(true); }}>Detalhar ({lancs.length})</button>
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>{titulo}</DialogTitle>
             <DialogDescription>{explicacao} Agrupado por mês, do maior valor para o menor — entradas {brl(totEnt)}, saídas {brl(totSai)}.</DialogDescription>
           </DialogHeader>
-          <div className="max-h-[60vh] overflow-auto">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="grid gap-1"><Label htmlFor="det-emp" className="text-xs">Empresa</Label>
+              <NativeSelect id="det-emp" value={filtro.empresa} onChange={(e) => setFiltro({ ...filtro, empresa: e.target.value })} className="h-9">
+                <option value="TODAS">Todas</option>{empresas.map((e) => <option key={e} value={e}>{e}</option>)}
+              </NativeSelect></div>
+            <div className="grid gap-1"><Label htmlFor="det-tipo" className="text-xs">Tipo</Label>
+              <NativeSelect id="det-tipo" value={filtro.tipo} onChange={(e) => setFiltro({ ...filtro, tipo: e.target.value as FiltroDetalhe["tipo"] })} className="h-9">
+                <option value="todos">Entradas e saídas</option><option value="entrada">Só entradas</option><option value="saida">Só saídas</option>
+              </NativeSelect></div>
+            <div className="grid gap-1"><Label htmlFor="det-de" className="text-xs">De</Label><Input id="det-de" type="date" className="h-9" value={filtro.de} onChange={(e) => setFiltro({ ...filtro, de: e.target.value })} /></div>
+            <div className="grid gap-1"><Label htmlFor="det-ate" className="text-xs">Até</Label><Input id="det-ate" type="date" className="h-9" value={filtro.ate} onChange={(e) => setFiltro({ ...filtro, ate: e.target.value })} /></div>
+            {(filtro.empresa !== "TODAS" || filtro.tipo !== "todos" || filtro.de || filtro.ate) && <Button variant="ghost" size="sm" onClick={() => setFiltro(vazio)}>Limpar filtros</Button>}
+          </div>
+          <p className="text-xs text-muted-foreground">{vis.length} de {lancs.length} lançamento(s) · resultado {brl(totEnt - totSai)}</p>
+          <div className="max-h-[55vh] overflow-auto">
             <Table>
               <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Empresa</TableHead><TableHead>Descrição</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead></TableRow></TableHeader>
               <TableBody>
@@ -130,12 +149,12 @@ export function DetalheAlerta({ titulo, explicacao, lancs }: { titulo: string; e
                     ))}
                   </Fragment>
                 ))}
-                {!lancs.length && <TableRow><TableCell colSpan={5} className="text-muted-foreground">Nenhum lançamento no período.</TableCell></TableRow>}
+                {!vis.length && <TableRow><TableCell colSpan={5} className="text-muted-foreground">Nenhum lançamento com esses filtros.</TableCell></TableRow>}
               </TableBody>
             </Table>
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={!lancs.length} onClick={() => baixarCsv(nome, lancs)}><Download className="mr-1 h-4 w-4" />Exportar CSV</Button>
+            <Button variant="outline" disabled={!vis.length} onClick={() => baixarCsv(nome, vis)}><Download className="mr-1 h-4 w-4" />Exportar CSV</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
