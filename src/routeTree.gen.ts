@@ -79,6 +79,7 @@ import { Route as AppEscalasSimularRouteImport } from './routes/_app/escalas/sim
 import { Route as AppFinanceiroIndexRouteImport } from './routes/_app/financeiro/index'
 import { Route as AppFinanceiroClassificacaoRouteImport } from './routes/_app/financeiro/classificacao'
 import { Route as AppFinanceiroConciliacaoRouteImport } from './routes/_app/financeiro/conciliacao'
+import { Route as AppFinanceiroConfirmacoesRouteImport } from './routes/_app/financeiro/confirmacoes'
 import { Route as AppFinanceiroDfcRouteImport } from './routes/_app/financeiro/dfc'
 import { Route as AppFinanceiroDiarioRouteImport } from './routes/_app/financeiro/diario'
 import { Route as AppFinanceiroEndividamentoRouteImport } from './routes/_app/financeiro/endividamento'
@@ -500,6 +501,12 @@ const AppFinanceiroConciliacaoRoute =
   AppFinanceiroConciliacaoRouteImport.update({
     id: '/conciliacao',
     path: '/conciliacao',
+    getParentRoute: () => AppFinanceiroRoute,
+  } as any)
+const AppFinanceiroConfirmacoesRoute =
+  AppFinanceiroConfirmacoesRouteImport.update({
+    id: '/confirmacoes',
+    path: '/confirmacoes',
     getParentRoute: () => AppFinanceiroRoute,
   } as any)
 const AppFinanceiroDfcRoute = AppFinanceiroDfcRouteImport.update({
@@ -936,6 +943,7 @@ export interface FileRoutesByFullPath {
   '/escalas/simular': typeof AppEscalasSimularRoute
   '/financeiro/classificacao': typeof AppFinanceiroClassificacaoRoute
   '/financeiro/conciliacao': typeof AppFinanceiroConciliacaoRoute
+  '/financeiro/confirmacoes': typeof AppFinanceiroConfirmacoesRoute
   '/financeiro/dfc': typeof AppFinanceiroDfcRoute
   '/financeiro/diario': typeof AppFinanceiroDiarioRoute
   '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
@@ -1068,6 +1076,7 @@ export interface FileRoutesByTo {
   '/escalas/simular': typeof AppEscalasSimularRoute
   '/financeiro/classificacao': typeof AppFinanceiroClassificacaoRoute
   '/financeiro/conciliacao': typeof AppFinanceiroConciliacaoRoute
+  '/financeiro/confirmacoes': typeof AppFinanceiroConfirmacoesRoute
   '/financeiro/dfc': typeof AppFinanceiroDfcRoute
   '/financeiro/diario': typeof AppFinanceiroDiarioRoute
   '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
@@ -1211,6 +1220,7 @@ export interface FileRoutesById {
   '/_app/escalas/simular': typeof AppEscalasSimularRoute
   '/_app/financeiro/classificacao': typeof AppFinanceiroClassificacaoRoute
   '/_app/financeiro/conciliacao': typeof AppFinanceiroConciliacaoRoute
+  '/_app/financeiro/confirmacoes': typeof AppFinanceiroConfirmacoesRoute
   '/_app/financeiro/dfc': typeof AppFinanceiroDfcRoute
   '/_app/financeiro/diario': typeof AppFinanceiroDiarioRoute
   '/_app/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
@@ -1354,6 +1364,7 @@ export interface FileRouteTypes {
     | '/escalas/simular'
     | '/financeiro/classificacao'
     | '/financeiro/conciliacao'
+    | '/financeiro/confirmacoes'
     | '/financeiro/dfc'
     | '/financeiro/diario'
     | '/financeiro/endividamento'
@@ -1486,6 +1497,7 @@ export interface FileRouteTypes {
     | '/escalas/simular'
     | '/financeiro/classificacao'
     | '/financeiro/conciliacao'
+    | '/financeiro/confirmacoes'
     | '/financeiro/dfc'
     | '/financeiro/diario'
     | '/financeiro/endividamento'
@@ -1628,6 +1640,7 @@ export interface FileRouteTypes {
     | '/_app/escalas/simular'
     | '/_app/financeiro/classificacao'
     | '/_app/financeiro/conciliacao'
+    | '/_app/financeiro/confirmacoes'
     | '/_app/financeiro/dfc'
     | '/_app/financeiro/diario'
     | '/_app/financeiro/endividamento'
@@ -2224,6 +2237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFinanceiroConciliacaoRouteImport
       parentRoute: typeof AppFinanceiroRoute
     }
+    '/_app/financeiro/confirmacoes': {
+      id: '/_app/financeiro/confirmacoes'
+      path: '/confirmacoes'
+      fullPath: '/financeiro/confirmacoes'
+      preLoaderRoute: typeof AppFinanceiroConfirmacoesRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
     '/_app/financeiro/dfc': {
       id: '/_app/financeiro/dfc'
       path: '/dfc'
@@ -2793,6 +2813,7 @@ const AppEscalasRouteWithChildren = AppEscalasRoute._addFileChildren(
 interface AppFinanceiroRouteChildren {
   AppFinanceiroClassificacaoRoute: typeof AppFinanceiroClassificacaoRoute
   AppFinanceiroConciliacaoRoute: typeof AppFinanceiroConciliacaoRoute
+  AppFinanceiroConfirmacoesRoute: typeof AppFinanceiroConfirmacoesRoute
   AppFinanceiroDfcRoute: typeof AppFinanceiroDfcRoute
   AppFinanceiroDiarioRoute: typeof AppFinanceiroDiarioRoute
   AppFinanceiroEndividamentoRoute: typeof AppFinanceiroEndividamentoRoute
@@ -2804,6 +2825,7 @@ interface AppFinanceiroRouteChildren {
 const AppFinanceiroRouteChildren: AppFinanceiroRouteChildren = {
   AppFinanceiroClassificacaoRoute: AppFinanceiroClassificacaoRoute,
   AppFinanceiroConciliacaoRoute: AppFinanceiroConciliacaoRoute,
+  AppFinanceiroConfirmacoesRoute: AppFinanceiroConfirmacoesRoute,
   AppFinanceiroDfcRoute: AppFinanceiroDfcRoute,
   AppFinanceiroDiarioRoute: AppFinanceiroDiarioRoute,
   AppFinanceiroEndividamentoRoute: AppFinanceiroEndividamentoRoute,

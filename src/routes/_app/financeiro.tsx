@@ -15,6 +15,7 @@ const TABS: PageTab[] = [
   { to: "/financeiro/endividamento", label: "Endividamento" },
   { to: "/financeiro/conciliacao", label: "Conciliação" },
   { to: "/financeiro/classificacao", label: "Classificação" },
+  { to: "/financeiro/confirmacoes", label: "Confirmações de exportação" },
 ];
 
 export const Route = createFileRoute("/_app/financeiro")({
