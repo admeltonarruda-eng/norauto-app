@@ -50,7 +50,16 @@ function ContasReceber() {
     }).filter((x) => f.empresa === "TODAS" || !x.emp || x.emp === f.empresa);
     const abertas = linhas.filter((x) => !x.pago);
     const vencidas = abertas.filter((x) => x.c.vencimento && x.c.vencimento < f.hoje);
-    return { linhas, abertas, vencidas, totalAberto: abertas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0), totalVencido: vencidas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0) };
+    // Posição no fim do mês anterior, recalculada com as mesmas notas (emitida até a data, sem recebimento até a data).
+    const ini = `${f.hoje.slice(0, 7)}-01`; const dAnt = new Date(`${ini}T12:00:00Z`); dAnt.setUTCDate(0); const D = dAnt.toISOString().slice(0, 10);
+    const primeira = f.todos.reduce<string | undefined>((m, l) => (!m || l.data < m ? l.data : m), undefined);
+    const temBase = !!primeira && primeira <= D;
+    const emitidasAnt = linhas.filter((x) => String(x.c.nf_emitida_em).slice(0, 10) <= D);
+    const abertasAnt = emitidasAnt.filter((x) => !((x.c.pago_em && String(x.c.pago_em).slice(0, 10) <= D) || (x.rec && x.rec.data <= D)));
+    const vencAnt = abertasAnt.filter((x) => x.c.vencimento && x.c.vencimento < D);
+    const soma = (xs: typeof linhas) => xs.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0);
+    const ant = temBase ? { data: D, n: emitidasAnt.length, aberto: soma(abertasAnt), nAberto: abertasAnt.length, vencido: soma(vencAnt), nVenc: vencAnt.length } : null;
+    return { ant, D, linhas, abertas, vencidas, totalAberto: abertas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0), totalVencido: vencidas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0) };
   }, [nfs.data, f.todos, f.hoje, f.empresa]);
 
   return (
@@ -63,9 +72,9 @@ function ContasReceber() {
             <p className="text-xs text-muted-foreground">Uma nota conta como recebida quando a planilha tem uma entrada citando o número dela (ex.: "NF 3520") ou quando o pagamento foi registrado no Faturamento.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Kpi titulo="Notas emitidas acompanhadas" valor={r.linhas.length} />
-            <Kpi titulo="Sem recebimento encontrado" valor={brl(r.totalAberto)} sub={`${r.abertas.length} nota(s)`} tom={r.abertas.length ? "atencao" : "bom"} />
-            <Kpi titulo="Vencidas sem recebimento" valor={brl(r.totalVencido)} sub={`${r.vencidas.length} nota(s)`} tom={r.vencidas.length ? "ruim" : "bom"} />
+            <Kpi titulo="Notas emitidas acompanhadas" valor={r.linhas.length} periodo={`até ${dataBr(f.hoje)}`} fonte="Faturamento × fluxo de caixa" comparacao={{ atual: r.linhas.length, anterior: r.ant?.n ?? null, rotulo: `vs ${dataBr(r.D)}`, formato: (n) => n.toLocaleString("pt-BR"), melhorQuando: "neutro", periodoAtual: `Hoje (${dataBr(f.hoje)})`, periodoAnterior: `Fim do mês anterior (${dataBr(r.D)})`, regra: "Anterior = notas com NF emitida até a data de corte. Sem lançamentos da planilha até essa data, não há base." }} />
+            <Kpi titulo="Sem recebimento encontrado" valor={brl(r.totalAberto)} periodo={`até ${dataBr(f.hoje)}`} fonte="Faturamento × fluxo de caixa" comparacao={{ atual: r.totalAberto, anterior: r.ant?.aberto ?? null, rotulo: `vs ${dataBr(r.D)}`, formato: brl, melhorQuando: "menor", periodoAtual: `Hoje (${dataBr(f.hoje)})`, periodoAnterior: `Fim do mês anterior (${dataBr(r.D)})`, regra: "Anterior = notas emitidas até a data de corte sem pagamento registrado nem entrada na planilha até essa data." }} sub={`${r.abertas.length} nota(s)`} tom={r.abertas.length ? "atencao" : "bom"} />
+            <Kpi titulo="Vencidas sem recebimento" valor={brl(r.totalVencido)} periodo={`até ${dataBr(f.hoje)}`} fonte="Faturamento × fluxo de caixa" comparacao={{ atual: r.totalVencido, anterior: r.ant?.vencido ?? null, rotulo: `vs ${dataBr(r.D)}`, formato: brl, melhorQuando: "menor", periodoAtual: `Hoje (${dataBr(f.hoje)})`, periodoAnterior: `Fim do mês anterior (${dataBr(r.D)})`, regra: "Anterior = das notas sem recebimento na data de corte, as que já tinham vencimento antes dela." }} sub={`${r.vencidas.length} nota(s)`} tom={r.vencidas.length ? "ruim" : "bom"} />
           </div>
           <div className="overflow-x-auto">
             <Table>

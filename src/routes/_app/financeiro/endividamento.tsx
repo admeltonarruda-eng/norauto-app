@@ -72,7 +72,7 @@ function Endividamento() {
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kpi titulo="Pago em dívidas até hoje (ano)" valor={brl(r.pago)} periodo={`até ${dataBr(f.hoje)}`} comparacao={{ atual: r.pago, anterior: r.pagoAnt, rotulo: `vs mesmo período de ${r.ja.de.slice(0, 4)}`, formato: brl, melhorQuando: "neutro" }} />
+          <Kpi titulo="Pago em dívidas até hoje (ano)" valor={brl(r.pago)} periodo={`até ${dataBr(f.hoje)}`} comparacao={{ atual: r.pago, anterior: r.pagoAnt, rotulo: `vs mesmo período de ${r.ja.de.slice(0, 4)}`, formato: brl, melhorQuando: "neutro", periodoAtual: `Até ${dataBr(f.hoje)}`, periodoAnterior: `${dataBr(r.ja.de)} a ${dataBr(r.ja.ate)}`, regra: "Parcelas de dívida realizadas no período; só conta quando a planilha cobre o ano anterior inteiro até a mesma data." }} />
           <Kpi titulo="Parcelas programadas na planilha" valor={brl(r.programado)} sub="De hoje até o fim dos lançamentos" />
           <Kpi titulo="Comprometimento da receita" valor={`${(r.comprometimento * 100).toFixed(1)}%`} tom={r.comprometimento > 0.5 ? "ruim" : r.comprometimento > 0.3 ? "atencao" : "bom"} sub={`Dívidas pagas ÷ faturamento recebido (${brl(r.receitaOp)})`} />
           <Kpi titulo="Saldo devedor informado" valor={brl(r.saldoInformado)} sub="Pelo extrato de cada credor" />
