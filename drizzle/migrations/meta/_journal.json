@@ -659,6 +659,13 @@
       "when": 1795124813324,
       "tag": "0093_folha_comprovante_varias_linhas",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1795171099915,
+      "tag": "0094_convites_exigem_email_confirmado",
+      "breakpoints": true
     }
   ]
 }

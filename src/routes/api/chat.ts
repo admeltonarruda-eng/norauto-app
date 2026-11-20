@@ -28,11 +28,16 @@ export const Route = createFileRoute("/api/chat")({
         const url = process.env.SUPABASE_URL!;
         const anon = process.env.SUPABASE_PUBLISHABLE_KEY!;
 
+        // Só usuário logado usa o assistente (evita gasto de IA por visitante)
+        if (!/^Bearer\s+\S+/i.test(auth)) return new Response("Unauthorized", { status: 401 });
+        const quem = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: auth } });
+        if (!quem.ok) return new Response("Unauthorized", { status: 401 });
+
         const restGet = async (path: string) => {
           const r = await fetch(`${url}/rest/v1/${path}`, {
             headers: {
               apikey: anon,
-              Authorization: auth || `Bearer ${anon}`,
+              Authorization: auth,
               Accept: "application/json",
             },
           });

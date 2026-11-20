@@ -97,5 +97,10 @@ export function agrupar<T>(itens: T[], chave: (t: T) => string): [string, T[]][]
 }
 
 export function paraCsv(linhas: (string | number | null)[][]): string {
-  return linhas.map((l) => l.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+  // Texto que começa com = + - @ (ou tab/CR) ganha um apóstrofo para não virar fórmula; números ficam como estão
+  const cel = (c: string | number | null) => {
+    const t = String(c ?? "");
+    return typeof c === "string" && /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+  };
+  return linhas.map((l) => l.map((c) => `"${cel(c).replace(/"/g, '""')}"`).join(";")).join("\n");
 }

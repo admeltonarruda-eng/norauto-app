@@ -101,7 +101,8 @@ export const validarPosseQr = createServerFn({ method: "POST" })
     if (!ctx) return fim({ ok: false as const, bloqueado: false, mensagem: NEUTRO });
     if (await falhasRecentes(d, "posse", ctx.tk.id, ip) >= LIMITE_TENTATIVAS)
       return fim({ ok: false as const, bloqueado: true, mensagem: `Muitas tentativas. Aguarde ${JANELA_BLOQUEIO_MIN} minutos ou solicite sem cadastro.` });
-    const { data: c } = /^[0-9a-f-]{36}$/.test(data.contractId)
+    // O contrato informado precisa ser o do veículo do QR
+    const { data: c } = /^[0-9a-f-]{36}$/.test(data.contractId) && data.contractId === ctx.v.contract_id
       ? await d.from("contracts").select("id,area_cliente_qr,cliente_telefones,cliente_emails").eq("id", data.contractId).maybeSingle() : { data: null };
     const ok = !!c && c.area_cliente_qr && posseConfere({ telefone: data.telefone, email: data.email }, { telefones: c.cliente_telefones ?? [], emails: c.cliente_emails ?? [] });
     await registrar(d, "posse", ok, ctx.tk.id, ip);

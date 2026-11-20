@@ -1,5 +1,5 @@
-## Segurança (verificação completa de 20/11) — aguardando aprovação
-- [crítico] Assistente IA (`/api/chat`) responde sem login — qualquer pessoa gasta créditos de IA.
-- [crítico] Área do cliente por QR (`validarPosseQr`) não confere se o contrato informado é do veículo do QR — expõe dados de outro cliente.
-- [crítico] Convites antigos (`accept_pending_invites`) dão papel a quem cria conta com o e-mail convidado, sem confirmar o e-mail.
-- [aviso] Relatório CSV da frota não neutraliza células que começam com = + - @ (fórmulas).
+## Segurança (verificação completa de 20/11) — corrigido em 20/11
+- ✅ [crítico] Assistente IA (`/api/chat`) responde sem login — qualquer pessoa gasta créditos de IA.
+- ✅ [crítico] Área do cliente por QR (`validarPosseQr`) não confere se o contrato informado é do veículo do QR — expõe dados de outro cliente.
+- ✅ [crítico] Convites antigos (`accept_pending_invites`) dão papel a quem cria conta com o e-mail convidado, sem confirmar o e-mail.
+- ✅ [aviso] Relatório CSV da frota não neutraliza células que começam com = + - @ (fórmulas).
