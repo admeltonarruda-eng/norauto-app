@@ -478,3 +478,5 @@ p.valor-formatado { margin-top: 0.25rem; font-size: 0.75rem; color: var(--muted-
 [data-sem-editar] button:has(> svg.lucide-square-pen), [data-sem-editar] button:has(> svg.lucide-upload),
 [data-sem-editar] button:has(> svg.lucide-file-up), [data-sem-editar] a:has(> svg.lucide-plus),
 [data-sem-excluir] button:has(> svg.lucide-trash-2), [data-sem-excluir] button:has(> svg.lucide-trash) { display: none !important; }
+/* Sem "aprovar": botões de aprovar/executar ficam visíveis, porém apagados; o clique mostra o aviso (GuardaModulo). */
+[data-sem-aprovar] .acao-aprovar-bloqueada { opacity: 0.5; cursor: not-allowed; }

@@ -334,6 +334,10 @@ function TopBar() {
   );
 }
 
+/** Botão de aprovar/executar reconhecido pelo texto (só visual; o banco já valida a permissão). */
+const TEXTO_APROVAR = /^\s*(aprovar|reprovar|executar|liberar|validar|homologar|autorizar|assinar como|decidir|enviar agora|rodar agora|sincronizar agora|avançar)/i;
+function ehAcaoAprovar(el: Element) { return TEXTO_APROVAR.test(el.textContent ?? "") || el.hasAttribute("data-acao-aprovar"); }
+
 function AvisoNegado({ nome, destino }: { nome: string; destino: string }) {
   useEffect(() => { toast.warning(`Seu perfil não tem acesso a ${nome}. Peça a liberação ao administrador.`, { id: "acesso-negado" }); }, [nome]);
   return <Navigate to={destino} replace />;
@@ -350,7 +354,16 @@ function GuardaModulo({ children }: { children: React.ReactNode }) {
   if (pode(modulo, "ver")) {
     // Só visual: esconde botões de incluir/editar/excluir que o perfil não pode usar (o banco já bloqueia).
     return (
-      <div className="contents" data-sem-editar={pode(modulo, "editar") ? undefined : ""} data-sem-excluir={pode(modulo, "excluir") ? undefined : ""}>
+      <div className="contents" data-sem-editar={pode(modulo, "editar") ? undefined : ""} data-sem-excluir={pode(modulo, "excluir") ? undefined : ""}
+        data-sem-aprovar={pode(modulo, "aprovar") ? undefined : ""}
+        onClickCapture={pode(modulo, "aprovar") ? undefined : (e) => {
+          const botao = (e.target as HTMLElement).closest("button, a");
+          if (botao && ehAcaoAprovar(botao)) {
+            e.preventDefault(); e.stopPropagation();
+            toast.warning("Seu perfil não pode aprovar ou executar nesta tela. Peça a liberação ao administrador.", { id: "aprovar-negado" });
+          }
+        }}>
+        {!pode(modulo, "aprovar") && <MarcadorAprovar />}
         {children}
       </div>
     );
@@ -380,4 +393,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
     </SidebarProvider>
   );
+}
+
+/** Marca visualmente (apagado) os botões de aprovar/executar quando o perfil não tem "aprovar". */
+export function marcarBotoesAprovar(raiz: ParentNode) {
+  raiz.querySelectorAll("[data-sem-aprovar] button, [data-sem-aprovar] a").forEach((b) => {
+    b.classList.toggle("acao-aprovar-bloqueada", ehAcaoAprovar(b));
+    if (ehAcaoAprovar(b)) b.setAttribute("title", "Seu perfil não pode aprovar ou executar nesta tela");
+  });
+}
+
+function MarcadorAprovar() {
+  useEffect(() => {
+    let t = 0;
+    const rodar = () => { window.clearTimeout(t); t = window.setTimeout(() => marcarBotoesAprovar(document), 150); };
+    rodar();
+    const obs = new MutationObserver(rodar);
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    return () => { obs.disconnect(); window.clearTimeout(t); };
+  }, []);
+  return null;
 }
