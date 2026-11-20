@@ -21,13 +21,15 @@ export function Evolucao() {
     queryKey: ["robo-evolucao", dias],
     queryFn: async () => {
       const desde = new Date(Date.now() - (Number(dias) + 8) * 864e5).toISOString().slice(0, 10);
-      const [h, r] = await Promise.all([
+      const [h, r, e] = await Promise.all([
         supabase.from("robo_feature_health_daily").select("feature_id,dia,health_score").gte("dia", desde).order("dia").limit(20000),
         supabase.from("robo_feature_registry").select("id,nome"),
+        supabase.from("robo_saude_alertas_enviados").select("feature_id,dia,motivo,enviado_em,destinatarios").gte("dia", desde).limit(5000),
       ]);
       if (h.error) throw h.error;
+      if (e.error) throw e.error;
       if (r.error) throw r.error;
-      return { linhas: (h.data ?? []) as unknown as LinhaSaude[], nomes: new Map((r.data ?? []).map((x) => [x.id as string, x.nome as string])) };
+      return { linhas: (h.data ?? []) as unknown as LinhaSaude[], enviados: new Map((e.data ?? []).map((x) => [`${x.feature_id}|${x.dia}|${x.motivo}`, x])), nomes: new Map((r.data ?? []).map((x) => [x.id as string, x.nome as string])) };
     },
   });
 
@@ -43,7 +45,10 @@ export function Evolucao() {
       return { dia: fmtDia(d), media: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10, minimo: Math.min(...v), vermelhas: v.filter((x) => x < 70).length };
     });
     const alertas = diasOrd.flatMap((d) => alertasSaude(linhas.filter((l) => l.dia <= d)).filter((a) => a.dia === d)).sort((a, b) => b.dia.localeCompare(a.dia));
-    return { serie, alertas };
+    const chaves = new Set(alertas.map((a) => `${a.feature_id}|${a.dia}|${a.motivo}`));
+    const soEnviados = [...q.data.enviados.values()].filter((x) => x.dia >= inicio && (!feature || x.feature_id === feature) && !chaves.has(`${x.feature_id}|${x.dia}|${x.motivo}`));
+    const enviadosCount = alertas.filter((a) => q.data.enviados.has(`${a.feature_id}|${a.dia}|${a.motivo}`)).length;
+    return { serie, alertas, soEnviados, enviadosCount };
   }, [q.data, dias, feature]);
 
   const pag = usePaginacao(calc?.alertas ?? []);
@@ -81,11 +86,12 @@ export function Evolucao() {
         )}
       </Card>
       <Card className="p-4">
-        <h2 className="mb-3 text-sm font-semibold">Alertas recebidos ({calc?.alertas.length ?? 0})</h2>
+        <h2 className="mb-1 text-sm font-semibold">Alertas: recalculados × enviados</h2>
+        <p className="mb-3 text-xs text-muted-foreground">{calc?.alertas.length ?? 0} recalculados · {calc?.enviadosCount ?? 0} também enviados · {(calc?.alertas.length ?? 0) - (calc?.enviadosCount ?? 0)} sem envio registrado · {calc?.soEnviados.length ?? 0} enviados que o recálculo não confirma</p>
         {!calc?.alertas.length ? <EstadoVazio texto="Nenhum alerta no período" dica="Alertas surgem com saúde abaixo de 70 ou queda significativa." /> : (
           <>
             <Table>
-              <TableHeader><TableRow><TableHead>Dia</TableHead><TableHead>Funcionalidade</TableHead><TableHead>Motivo</TableHead><TableHead className="text-right">Nota</TableHead><TableHead className="text-right">Média 7 dias</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Dia</TableHead><TableHead>Funcionalidade</TableHead><TableHead>Motivo</TableHead><TableHead className="text-right">Nota</TableHead><TableHead className="text-right">Média 7 dias</TableHead><TableHead>Envio</TableHead></TableRow></TableHeader>
               <TableBody>
                 {pag.itens.map((a) => (
                   <TableRow key={a.feature_id + a.dia}>
@@ -94,11 +100,18 @@ export function Evolucao() {
                     <TableCell><Badge variant={a.motivo === "vermelha" ? "destructive" : "secondary"}>{a.motivo === "vermelha" ? "Saúde vermelha" : "Queda significativa"}</Badge></TableCell>
                     <TableCell className="text-right">{a.score}</TableCell>
                     <TableCell className="text-right">{a.media ?? "—"}</TableCell>
+                    <TableCell>{(() => { const env = q.data?.enviados.get(`${a.feature_id}|${a.dia}|${a.motivo}`); return env ? <span className="text-xs">{new Date(env.enviado_em).toLocaleString("pt-BR")} · {env.destinatarios} admin(s)</span> : <Badge variant="outline">Não enviado</Badge>; })()}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
             <Paginacao {...pag} />
+            {!!calc?.soEnviados.length && (
+              <div className="mt-4">
+                <h3 className="mb-2 text-xs font-semibold">Enviados sem correspondência no recálculo</h3>
+                <ul className="space-y-1 text-xs">{calc.soEnviados.map((x) => <li key={x.feature_id + x.dia + x.motivo}>{fmtDia(x.dia)} · {q.data?.nomes.get(x.feature_id) ?? "Funcionalidade"} · {x.motivo === "vermelha" ? "Saúde vermelha" : "Queda significativa"} · enviado {new Date(x.enviado_em).toLocaleString("pt-BR")}</li>)}</ul>
+              </div>
+            )}
           </>
         )}
       </Card>

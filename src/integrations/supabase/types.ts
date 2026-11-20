@@ -10628,6 +10628,50 @@ export type Database = {
         }
         Relationships: []
       }
+      robo_saude_alertas_enviados: {
+        Row: {
+          canal: string
+          destinatarios: number
+          dia: string
+          enviado_em: string
+          feature_id: string
+          id: string
+          media: number | null
+          motivo: string
+          score: number
+        }
+        Insert: {
+          canal?: string
+          destinatarios?: number
+          dia: string
+          enviado_em?: string
+          feature_id: string
+          id?: string
+          media?: number | null
+          motivo: string
+          score: number
+        }
+        Update: {
+          canal?: string
+          destinatarios?: number
+          dia?: string
+          enviado_em?: string
+          feature_id?: string
+          id?: string
+          media?: number | null
+          motivo?: string
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "robo_saude_alertas_enviados_feature_id_fkey"
+            columns: ["feature_id"]
+            isOneToOne: false
+            referencedRelation: "robo_feature_registry"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       robo_telemetry_events: {
         Row: {
           acao: string

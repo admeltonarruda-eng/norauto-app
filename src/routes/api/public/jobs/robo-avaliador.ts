@@ -20,7 +20,17 @@ export const Route = createFileRoute("/api/public/jobs/robo-avaliador")({
           falhas += res.filter((r) => r.error || (r.data as { ok?: boolean } | null)?.ok === false).length;
         }
         await db.rpc("robo_cruzar_telemetria");
-        return Response.json({ ok: true, regras: ids.length, falhas });
+        // Registra os alertas de saúde efetivamente enviados ao sino dos administradores (um por funcionalidade/dia/motivo).
+        const { alertasSaude } = await import("@/lib/robo/saude");
+        const desde = new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 10);
+        const [{ data: hist }, { count: admins }] = await Promise.all([
+          db.from("robo_feature_health_daily").select("feature_id,dia,health_score").gte("dia", desde).limit(10000),
+          db.from("user_roles").select("user_id", { count: "exact", head: true }).eq("role", "admin"),
+        ]);
+        const novos = alertasSaude((hist ?? []) as never).filter((a) => a.dia >= ontem)
+          .map((a) => ({ feature_id: a.feature_id, dia: a.dia, motivo: a.motivo, score: a.score, media: a.media, canal: "sino", destinatarios: admins ?? 0 }));
+        if (novos.length) await db.from("robo_saude_alertas_enviados").upsert(novos, { onConflict: "feature_id,dia,motivo,canal", ignoreDuplicates: true });
+        return Response.json({ ok: true, regras: ids.length, falhas, alertas: novos.length });
       },
     },
   },
