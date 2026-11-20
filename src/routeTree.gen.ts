@@ -23,6 +23,7 @@ import { Route as AppChamadosRouteImport } from './routes/_app/chamados'
 import { Route as AppCustosManutencaoRouteImport } from './routes/_app/custos-manutencao'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppEpiRouteImport } from './routes/_app/epi'
+import { Route as AppErrosSistemaRouteImport } from './routes/_app/erros-sistema'
 import { Route as AppEscalasRouteImport } from './routes/_app/escalas'
 import { Route as AppExecutivoRouteImport } from './routes/_app/executivo'
 import { Route as AppFaturamentoRouteImport } from './routes/_app/faturamento'
@@ -209,6 +210,11 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
 const AppEpiRoute = AppEpiRouteImport.update({
   id: '/epi',
   path: '/epi',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppErrosSistemaRoute = AppErrosSistemaRouteImport.update({
+  id: '/erros-sistema',
+  path: '/erros-sistema',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEscalasRoute = AppEscalasRouteImport.update({
@@ -836,6 +842,7 @@ export interface FileRoutesByFullPath {
   '/custos-manutencao': typeof AppCustosManutencaoRoute
   '/dashboard': typeof AppDashboardRoute
   '/epi': typeof AppEpiRouteWithChildren
+  '/erros-sistema': typeof AppErrosSistemaRoute
   '/escalas': typeof AppEscalasRouteWithChildren
   '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
@@ -967,6 +974,7 @@ export interface FileRoutesByTo {
   '/automacoes': typeof AppAutomacoesRoute
   '/custos-manutencao': typeof AppCustosManutencaoRoute
   '/dashboard': typeof AppDashboardRoute
+  '/erros-sistema': typeof AppErrosSistemaRoute
   '/executivo': typeof AppExecutivoRoute
   '/faturamento': typeof AppFaturamentoRoute
   '/filiais': typeof AppFiliaisRoute
@@ -1095,6 +1103,7 @@ export interface FileRoutesById {
   '/_app/custos-manutencao': typeof AppCustosManutencaoRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/epi': typeof AppEpiRouteWithChildren
+  '/_app/erros-sistema': typeof AppErrosSistemaRoute
   '/_app/escalas': typeof AppEscalasRouteWithChildren
   '/_app/executivo': typeof AppExecutivoRoute
   '/_app/faturamento': typeof AppFaturamentoRoute
@@ -1230,6 +1239,7 @@ export interface FileRouteTypes {
     | '/custos-manutencao'
     | '/dashboard'
     | '/epi'
+    | '/erros-sistema'
     | '/escalas'
     | '/executivo'
     | '/faturamento'
@@ -1361,6 +1371,7 @@ export interface FileRouteTypes {
     | '/automacoes'
     | '/custos-manutencao'
     | '/dashboard'
+    | '/erros-sistema'
     | '/executivo'
     | '/faturamento'
     | '/filiais'
@@ -1488,6 +1499,7 @@ export interface FileRouteTypes {
     | '/_app/custos-manutencao'
     | '/_app/dashboard'
     | '/_app/epi'
+    | '/_app/erros-sistema'
     | '/_app/escalas'
     | '/_app/executivo'
     | '/_app/faturamento'
@@ -1732,6 +1744,13 @@ declare module '@tanstack/react-router' {
       path: '/epi'
       fullPath: '/epi'
       preLoaderRoute: typeof AppEpiRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/erros-sistema': {
+      id: '/_app/erros-sistema'
+      path: '/erros-sistema'
+      fullPath: '/erros-sistema'
+      preLoaderRoute: typeof AppErrosSistemaRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/escalas': {
@@ -2792,6 +2811,7 @@ interface AppRouteChildren {
   AppCustosManutencaoRoute: typeof AppCustosManutencaoRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppEpiRoute: typeof AppEpiRouteWithChildren
+  AppErrosSistemaRoute: typeof AppErrosSistemaRoute
   AppEscalasRoute: typeof AppEscalasRouteWithChildren
   AppExecutivoRoute: typeof AppExecutivoRoute
   AppFaturamentoRoute: typeof AppFaturamentoRoute
@@ -2838,6 +2858,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCustosManutencaoRoute: AppCustosManutencaoRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppEpiRoute: AppEpiRouteWithChildren,
+  AppErrosSistemaRoute: AppErrosSistemaRoute,
   AppEscalasRoute: AppEscalasRouteWithChildren,
   AppExecutivoRoute: AppExecutivoRoute,
   AppFaturamentoRoute: AppFaturamentoRoute,

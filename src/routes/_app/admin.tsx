@@ -1,6 +1,6 @@
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { ShieldCheck } from "lucide-react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -54,7 +54,7 @@ function Page() {
   });
 
   return (
-    <PaginaInterna titulo="Usuários e permissões" descricao="Gerencie perfis de acesso (acesso restrito a admins)" icone={ShieldCheck}>
+    <PaginaInterna titulo="Usuários e permissões" descricao="Gerencie perfis de acesso (acesso restrito a admins)" icone={ShieldCheck} acoes={<Button variant="outline" asChild><Link to="/erros-sistema">Erros registrados</Link></Button>}>
       {usersError && <QueryErrorCard error={usersError} onRetry={() => refetch()} />}
       <Tabs defaultValue="usuarios">
         <TabsList>
