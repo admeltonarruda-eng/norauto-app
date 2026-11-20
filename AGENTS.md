@@ -33,4 +33,4 @@
 - Loading/empty states use `Carregando`/`CarregandoInline`/`EstadoVazio` from `EstadosLista` and errors use `QueryErrorCard`; the router sets the same as default pending/error components — one visual feedback pattern, no logic change.
 - Native `<select>` always goes through `ui/native-select` (same props as `<select>`) and toasts only through the shared sonner `Toaster` defaults — one look for fields and notifications.
 - Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.
-- Financeiro panel alert thresholds live in `fin_alerta_limites` (one row per indicator, edit needs financeiro "editar"; missing row = R$ 0 default) and the red/alert rule plus the drill-down list live only in browser-safe `fin-alertas` — one tested rule for colour, explanation and detail.
+- Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
