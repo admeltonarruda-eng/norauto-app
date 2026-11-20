@@ -17,3 +17,15 @@ describe("envio único da folha", () => {
     expect(resolverEnvio({ empresaArquivo: null, competenciaArquivo: null, escolhida: null, mesSelecionado: "2026-10" }).empresa).toBeNull();
   });
 });
+
+import { chaveCorrecao } from "./folha-envio";
+describe("correção de empresa", () => {
+  it("correção salva vale antes da regra do nome", () => {
+    const corr = new Map([[chaveCorrecao("NORAUTO RENT A CAR LTDA"), "LOG"]]);
+    expect(empresaDoPagador("NORAUTO RENT A CAR LTDA", new Map(), corr)).toEqual({ empresa: "LOG", fonte: "correcao" });
+  });
+  it("corrigir na tela troca a empresa lida do arquivo", () => {
+    expect(resolverEnvio({ empresaArquivo: "NRT", competenciaArquivo: "2026-10", escolhida: null, mesSelecionado: "2026-10", corrigida: "LOG" }).empresa).toBe("LOG");
+  });
+  it("CNPJ vira a chave quando existe", () => expect(chaveCorrecao("X", "30.181.350/0001-00")).toBe("cnpj:30181350"));
+});

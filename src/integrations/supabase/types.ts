@@ -5000,6 +5000,33 @@ export type Database = {
           },
         ]
       }
+      folha_empresa_correcoes: {
+        Row: {
+          atualizado_em: string
+          chave: string
+          corrigido_por: string
+          empresa: string
+          origem: string
+          usos: number
+        }
+        Insert: {
+          atualizado_em?: string
+          chave: string
+          corrigido_por?: string
+          empresa: string
+          origem: string
+          usos?: number
+        }
+        Update: {
+          atualizado_em?: string
+          chave?: string
+          corrigido_por?: string
+          empresa?: string
+          origem?: string
+          usos?: number
+        }
+        Relationships: []
+      }
       folha_funcionarios: {
         Row: {
           admissao: string | null

@@ -10,10 +10,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 import { fmtBRL, fmtMes, useInvalidarFolha, useMesFolha } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
 import { gravarComprovantes, gravarFolha, lerArquivoComprovantes, lerArquivoFolha } from "@/components/folha/importar";
-import { competenciaPorPagamento, empresaDoPagador, FONTE_LABEL, resolverEnvio, type Fonte } from "@/lib/folha-envio";
+import { chaveCorrecao, competenciaPorPagamento, empresaDoPagador, FONTE_LABEL, resolverEnvio, type Fonte } from "@/lib/folha-envio";
 import { normNomeFolha, type Comprovante, type Empresa, type FolhaLida } from "@/lib/folha-tomador";
 
 export const Route = createFileRoute("/_app/folha/importar")({
@@ -33,11 +34,12 @@ export const Route = createFileRoute("/_app/folha/importar")({
 type Grupo = { empresa: Empresa | null; fonte: Fonte | null; comps: Comprovante[] };
 type Item = {
   id: number; file: File; tipo?: "folha" | "comprovantes"; status: "lendo" | "pronta" | "gravando" | "gravada" | "erro";
-  folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; grupos?: Grupo[]; manual?: Empresa; erro?: string; msg?: string;
+  folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; grupos?: Grupo[]; manual?: Empresa; corr?: Record<string, Empresa>; editar?: Record<string, boolean>; erro?: string; msg?: string;
 };
 
 function ImportarFolha() {
   const f = useFolhaMes();
+  const { user } = useAuth();
   const invalidar = useInvalidarFolha();
   const { mes } = useMesFolha();
   const input = useRef<HTMLInputElement>(null);
@@ -58,6 +60,16 @@ function ImportarFolha() {
     },
   });
 
+  // Correções feitas por usuários: valem antes da leitura automática nas próximas importações.
+  const correcoes = useQuery({
+    queryKey: ["folha-empresa-correcoes"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("folha_empresa_correcoes").select("chave,empresa");
+      if (error) throw error;
+      return new Map((data ?? []).map((r) => [r.chave, r.empresa as Empresa]));
+    },
+  });
+
   const atualizar = (id: number, p: Partial<Item>) => setItens((a) => a.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const esc = escolhida === "AUTO" ? null : escolhida;
 
@@ -73,7 +85,7 @@ function ImportarFolha() {
         if (comps.length) {
           const m = aprendido.data ?? new Map();
           const porEmp = new Map<string, Grupo>();
-          for (const c of comps) { const r = empresaDoPagador(c.empresaPagadora, m); const k = r.empresa ?? "?"; const g = porEmp.get(k) ?? { empresa: r.empresa, fonte: r.fonte, comps: [] }; g.comps.push(c); porEmp.set(k, g); }
+          for (const c of comps) { const r = empresaDoPagador(c.empresaPagadora, m, correcoes.data ?? new Map()); const k = r.empresa ?? "?"; const g = porEmp.get(k) ?? { empresa: r.empresa, fonte: r.fonte, comps: [] }; g.comps.push(c); porEmp.set(k, g); }
           atualizar(it.id, { tipo: "comprovantes", grupos: [...porEmp.values()], status: "pronta" });
           continue;
         }
@@ -87,9 +99,13 @@ function ImportarFolha() {
   /** Decisão por parte do arquivo (folha inteira, ou cada empresa pagadora dos comprovantes). */
   function partes(it: Item) {
     const escolhaItem = it.manual ?? esc;
-    if (it.tipo === "folha" && it.folha) return [{ chave: "folha", n: it.folha.funcionarios.length, g: undefined as Grupo | undefined, res: resolverEnvio({ empresaArquivo: it.folha.empresa, competenciaArquivo: it.folha.competencia, escolhida: escolhaItem, mesSelecionado: mes }) }];
-    return (it.grupos ?? []).map((g, k) => ({ chave: String(k), n: g.comps.length, g: g as Grupo | undefined, res: resolverEnvio({
-      empresaArquivo: g.empresa, fonteArquivo: g.fonte, escolhida: escolhaItem, mesSelecionado: mes,
+    if (it.tipo === "folha" && it.folha) {
+      const k = chaveCorrecao(it.folha.empresaNome, it.folha.cnpj);
+      const c = k ? correcoes.data?.get(k) : undefined;
+      return [{ chave: "folha", aprender: k, n: it.folha.funcionarios.length, g: undefined as Grupo | undefined, res: resolverEnvio({ empresaArquivo: c ?? it.folha.empresa, fonteArquivo: c ? "correcao" : "arquivo", competenciaArquivo: it.folha.competencia, escolhida: escolhaItem, mesSelecionado: mes, corrigida: it.corr?.["folha"] }) }];
+    }
+    return (it.grupos ?? []).map((g, k) => ({ chave: String(k), aprender: chaveCorrecao(g.comps[0]?.empresaPagadora ?? null), n: g.comps.length, g: g as Grupo | undefined, res: resolverEnvio({
+      empresaArquivo: g.empresa, fonteArquivo: g.fonte, escolhida: escolhaItem, mesSelecionado: mes, corrigida: it.corr?.[String(k)],
       competenciaArquivo: competenciaPorPagamento(g.comps.map((c) => c.pagoEm)), fonteCompArquivo: "pagamentos" }) }));
   }
 
@@ -99,8 +115,16 @@ function ImportarFolha() {
     atualizar(it.id, { status: "gravando", erro: undefined });
     try {
       const msgs: string[] = [];
+      // Aprende: correções na tela (e empresas escolhidas quando o arquivo não dizia) passam a valer nos próximos envios.
+      const novas = ps.filter((p) => p.aprender && (it.corr?.[p.chave] || p.res.fonteEmpresa === "escolha")).map((p) => ({
+        chave: p.aprender!, origem: it.tipo === "folha" ? (it.folha?.empresaNome ?? it.folha?.cnpj ?? "folha") : (p.g?.comps[0]?.empresaPagadora ?? "pagador"), empresa: p.res.empresa!, atualizado_em: new Date().toISOString(), corrigido_por: user!.id,
+      }));
+      if (novas.length) {
+        const { error } = await supabase.from("folha_empresa_correcoes").upsert(novas, { onConflict: "chave" });
+        if (error) toast.error(`Correção não memorizada: ${error.message}`); else { msgs.push(`${novas.length} correção(ões) de empresa memorizada(s)`); correcoes.refetch(); }
+      }
       if (it.tipo === "folha" && it.folha) {
-        const r = await gravarFolha(it.file, it.folha, { empresa: ps[0].res.empresa, competencia: ps[0].res.competencia });
+        const r = await gravarFolha(it.file, { ...it.folha, empresa: ps[0].res.empresa }, { empresa: ps[0].res.empresa, competencia: ps[0].res.competencia });
         msgs.push(`${r.gravados} colaborador(es) gravado(s)${r.repetidos ? `, ${r.repetidos} já existiam` : ""}${r.semTomador ? `, ${r.semTomador} sem tomador` : ""}`);
       } else {
         for (const p of ps) {
@@ -169,6 +193,19 @@ function ImportarFolha() {
                     {" · "}<b>{fmtMes(p.res.competencia)}</b> <span className="text-muted-foreground">({FONTE_LABEL[p.res.fonteCompetencia]})</span>
                     {" · "}{p.n} {it.tipo === "folha" ? "colaboradores" : `pagamento(s) · ${fmtBRL(p.g!.comps.reduce((s, c) => s + c.valor, 0))}`}</p>
                   {p.res.avisos.map((a) => <p key={a} className="text-warning-foreground">{a}</p>)}
+                  {(it.status === "pronta") && (it.editar?.[p.chave] || it.corr?.[p.chave] ? (
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="text-muted-foreground">Empresa correta:</span>
+                      <Select value={it.corr?.[p.chave] ?? p.res.empresa ?? ""} onValueChange={(v) => atualizar(it.id, { corr: { ...it.corr, [p.chave]: v as Empresa } })}>
+                        <SelectTrigger className="h-7 w-28"><SelectValue placeholder="Escolher" /></SelectTrigger>
+                        <SelectContent><SelectItem value="NRT">NRT</SelectItem><SelectItem value="LOG">LOG</SelectItem></SelectContent>
+                      </Select>
+                      {it.corr?.[p.chave] && <Button size="sm" variant="ghost" className="h-7" onClick={() => { const c = { ...it.corr }; delete c[p.chave]; atualizar(it.id, { corr: c, editar: { ...it.editar, [p.chave]: false } }); }}>Desfazer correção</Button>}
+                      {p.aprender && <span className="text-2xs text-muted-foreground">Será lembrada nas próximas importações.</span>}
+                    </div>
+                  ) : p.res.empresa && (
+                    <button type="button" className="mt-1 text-2xs font-medium text-primary hover:underline" onClick={() => atualizar(it.id, { editar: { ...it.editar, [p.chave]: true } })}>Corrigir empresa</button>
+                  ))}
                 </div>
               ))}
               {it.tipo === "folha" && it.folha && <p>{it.folha.lotacoes.length} tomador(es) · líquido {fmtBRL(it.conf?.liquido)} · {it.conf?.ok ? <span className="text-success">totais conferem com o PDF</span> : <span className="text-destructive">totais divergentes do PDF</span>}</p>}
