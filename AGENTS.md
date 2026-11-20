@@ -38,4 +38,4 @@
 - Visual identity: `design.md`; tokens only in `src/styles.css`; inner pages use `PaginaInterna`. Keep `README.md` current.
 
 - Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — a broken area never breaks the app.
-- Improvement tickets (`tickets` + `ticket_*`, screen `/melhorias`): status changes only via `ticket_mudar_status` (trigger blocks direct updates, every change logged in append-only `ticket_events`); auto-apply is decided by the allow/blocklist gate in browser-safe `pipeline-risco`, mirrored by trigger `tickets_portao_risco` (DB forces `auto_aplicavel=false` on blocked/unknown files or risk ≠ baixo); merge approval (`ticket_aprovar_merge`) and conclusion require a human and a `ticket_changes.commit_anterior`; revert via `ticket_pedir_revert` turns off the change's `feature_flags` row; AI-originated changes sit behind `useFlag` (requester only until `liberar_todos_em`) — the AI can never self-approve or touch blocked areas.
+- Improvement tickets (`/melhorias`): rules in `src/lib/AGENTS.md`.
