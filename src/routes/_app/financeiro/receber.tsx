@@ -1,14 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileDown } from "lucide-react";
-import { exportarDados } from "@/lib/exportar-dados";
+import { Eye, FileDown } from "lucide-react";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { exportarDados, gerarPdfDados } from "@/lib/exportar-dados";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { brl, dataBr, useFinanceiro } from "@/components/financeiro/dados";
+import { brl, dataBr, mesBr as mesCurto, useFinanceiro } from "@/components/financeiro/dados";
 import { Estado, Kpi } from "@/components/financeiro/ui";
 import { AgendaPlanilha } from "@/components/financeiro/Agenda";
 import { empresaDoContrato, faixaAgenda, notasCitadas } from "@/lib/fluxo-caixa";
@@ -65,7 +66,7 @@ function ContasReceber() {
     return { ant, D, linhas, abertas, vencidas, totalAberto: abertas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0), totalVencido: vencidas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0) };
   }, [nfs.data, f.todos, f.hoje, f.empresa]);
 
-  const exportarComparacoes = () => {
+  const opcoesComparacoes = () => {
     const per = { atual: `Hoje (${dataBr(f.hoje)})`, ant: `Fim do mês anterior (${dataBr(r.D)})` };
     const linha = (indicador: string, atual: number, anterior: number | null | undefined, moeda: boolean, regra: string) => ({
       indicador, periodoAtual: per.atual, atual: moeda ? brl(atual) : atual.toLocaleString("pt-BR"), periodoAnterior: per.ant,
@@ -77,12 +78,38 @@ function ContasReceber() {
       linha("Sem recebimento encontrado", r.totalAberto, r.ant?.aberto, true, "Anterior = notas emitidas até a data de corte sem pagamento registrado nem entrada na planilha até essa data."),
       linha("Vencidas sem recebimento", r.totalVencido, r.ant?.vencido, true, "Anterior = das notas sem recebimento na data de corte, as que já tinham vencimento antes dela."),
     ];
-    void exportarDados({ assunto: "Comparações Contas a receber", titulo: "Comparações dos indicadores · Contas a receber", modulo: "Financeiro", formato: "pdf",
+    // Notas que compõem cada indicador: hoje e na data de corte (mesmos critérios do cálculo).
+    const D = r.D;
+    const recebidaAte = (x: (typeof r.linhas)[number], d: string) => (x.c.pago_em && String(x.c.pago_em).slice(0, 10) <= d) || (x.rec && x.rec.data <= d);
+    const status = (x: (typeof r.linhas)[number]) => x.c.pago_em ? `Recebida ${dataBr(String(x.c.pago_em).slice(0, 10))} (Faturamento)` : x.rec ? `Recebida ${dataBr(x.rec.data)} (planilha, ${brl(x.rec.valor)})` : "Sem recebimento";
+    const emitAnt = (x: (typeof r.linhas)[number]) => String(x.c.nf_emitida_em).slice(0, 10) <= D;
+    const abertaAnt = (x: (typeof r.linhas)[number]) => emitAnt(x) && !recebidaAte(x, D);
+    const vencAnt = (x: (typeof r.linhas)[number]) => abertaAnt(x) && !!x.c.vencimento && x.c.vencimento < D;
+    const colNotas = [
+      { titulo: "Nota", valor: (x: any) => x.num ?? x.c.documento_numero ?? "—" }, { titulo: "Cliente · contrato", valor: (x: any) => `${x.ct?.contratada ?? "—"} · ${x.ct?.numero_contrato ?? "—"}` },
+      { titulo: "Competência", valor: (x: any) => x.c.competencia ? mesCurto(x.c.competencia) : "—" }, { titulo: "Emissão", valor: (x: any) => x.c.nf_emitida_em ? dataBr(String(x.c.nf_emitida_em).slice(0, 10)) : "—" },
+      { titulo: "Vencimento", valor: (x: any) => x.c.vencimento ? dataBr(x.c.vencimento) : "—" }, { titulo: "Status de recebimento", valor: status },
+      { titulo: "Valor usado", valor: (x: any) => (x.c.valor_faturado == null ? "— (sem valor; soma R$ 0,00)" : brl(Number(x.c.valor_faturado))), alinhamento: "right" as const },
+      { titulo: "Conta hoje", valor: (x: any) => (x._hoje ? "Sim" : "Não") }, { titulo: `Conta em ${dataBr(D)}`, valor: (x: any) => (x._ant ? "Sim" : "Não") },
+    ];
+    const sec = (titulo: string, hoje: (x: any) => boolean, ant: (x: any) => boolean) => ({ titulo, colunas: colNotas,
+      linhas: r.linhas.filter((x) => hoje(x) || (r.ant && ant(x))).map((x) => ({ ...x, _hoje: hoje(x), _ant: !!r.ant && ant(x) })) });
+    const abertaHoje = (x: any) => !x.pago;
+    const secoes = [
+      sec("Notas emitidas acompanhadas", () => true, emitAnt),
+      sec("Sem recebimento encontrado", abertaHoje, abertaAnt),
+      sec("Vencidas sem recebimento", (x: any) => abertaHoje(x) && !!x.c.vencimento && x.c.vencimento < f.hoje, vencAnt),
+    ];
+    return { assunto: "Comparações Contas a receber", titulo: "Comparações dos indicadores · Contas a receber", modulo: "Financeiro", formato: "pdf" as const,
       periodo: `${dataBr(r.D)} × ${dataBr(f.hoje)}`, filtros: [`Empresa: ${f.empresa === "TODAS" ? "Consolidado" : f.empresa}`], linhas,
-      colunas: [{ titulo: "Indicador", chave: "indicador" }, { titulo: "Período atual", chave: "periodoAtual" }, { titulo: "Valor atual", chave: "atual", alinhamento: "right" },
-        { titulo: "Período anterior", chave: "periodoAnterior" }, { titulo: "Valor anterior", chave: "anterior", alinhamento: "right" },
-        { titulo: "Diferença", chave: "diferenca", alinhamento: "right" }, { titulo: "Regra", chave: "regra" }] });
+      colunas: [{ titulo: "Indicador", chave: "indicador" }, { titulo: "Período atual", chave: "periodoAtual" }, { titulo: "Valor atual", chave: "atual", alinhamento: "right" as const },
+        { titulo: "Período anterior", chave: "periodoAnterior" }, { titulo: "Valor anterior", chave: "anterior", alinhamento: "right" as const },
+        { titulo: "Diferença", chave: "diferenca", alinhamento: "right" as const }, { titulo: "Regra", chave: "regra" }], secoes };
   };
+  const exportarComparacoes = () => void exportarDados(opcoesComparacoes());
+  const [previa, setPrevia] = useState<string | null>(null);
+  const abrirPrevia = async () => { const { blob } = await gerarPdfDados(opcoesComparacoes()); setPrevia(URL.createObjectURL(blob)); };
+  const fecharPrevia = () => { if (previa) URL.revokeObjectURL(previa); setPrevia(null); };
 
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
@@ -93,7 +120,17 @@ function ContasReceber() {
             <p className="text-sm font-semibold">Notas emitidas no faturamento × recebimento no caixa</p>
             <p className="text-xs text-muted-foreground">Uma nota conta como recebida quando a planilha tem uma entrada citando o número dela (ex.: "NF 3520") ou quando o pagamento foi registrado no Faturamento.</p>
           </div>
-          <Button size="sm" variant="outline" onClick={exportarComparacoes}><FileDown className="mr-1 h-4 w-4" />Exportar comparações (PDF)</Button></div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => void abrirPrevia()}><Eye className="mr-1 h-4 w-4" />Prévia do PDF</Button>
+            <Button size="sm" variant="outline" onClick={exportarComparacoes}><FileDown className="mr-1 h-4 w-4" />Exportar comparações (PDF)</Button>
+          </div></div>
+          <Dialog open={!!previa} onOpenChange={(o) => { if (!o) fecharPrevia(); }}>
+            <DialogContent className="max-w-5xl">
+              <DialogHeader><DialogTitle>Prévia · Comparações de Contas a receber</DialogTitle></DialogHeader>
+              {previa && <iframe title="Prévia do PDF" src={previa} className="h-[70vh] w-full rounded-md border" />}
+              <DialogFooter><Button variant="outline" onClick={fecharPrevia}>Fechar</Button><Button onClick={() => { exportarComparacoes(); fecharPrevia(); }}><FileDown className="mr-1 h-4 w-4" />Exportar</Button></DialogFooter>
+            </DialogContent>
+          </Dialog>
           <div className="grid gap-3 sm:grid-cols-3">
             <Kpi titulo="Notas emitidas acompanhadas" valor={r.linhas.length} periodo={`até ${dataBr(f.hoje)}`} fonte="Faturamento × fluxo de caixa" comparacao={{ atual: r.linhas.length, anterior: r.ant?.n ?? null, rotulo: `vs ${dataBr(r.D)}`, formato: (n) => n.toLocaleString("pt-BR"), melhorQuando: "neutro", periodoAtual: `Hoje (${dataBr(f.hoje)})`, periodoAnterior: `Fim do mês anterior (${dataBr(r.D)})`, regra: "Anterior = notas com NF emitida até a data de corte. Sem lançamentos da planilha até essa data, não há base." }} />
             <Kpi titulo="Sem recebimento encontrado" valor={brl(r.totalAberto)} periodo={`até ${dataBr(f.hoje)}`} fonte="Faturamento × fluxo de caixa" comparacao={{ atual: r.totalAberto, anterior: r.ant?.aberto ?? null, rotulo: `vs ${dataBr(r.D)}`, formato: brl, melhorQuando: "menor", periodoAtual: `Hoje (${dataBr(f.hoje)})`, periodoAnterior: `Fim do mês anterior (${dataBr(r.D)})`, regra: "Anterior = notas emitidas até a data de corte sem pagamento registrado nem entrada na planilha até essa data." }} sub={`${r.abertas.length} nota(s)`} tom={r.abertas.length ? "atencao" : "bom"} />

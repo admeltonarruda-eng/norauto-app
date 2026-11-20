@@ -15,7 +15,10 @@ export type FormatoExport = "xlsx" | "pdf" | "csv";
 export type OpcoesExport<T> = {
   assunto: string; titulo?: string; modulo?: string; periodo?: string | null; filtros?: string[];
   colunas: ColunaExport<T>[]; linhas: readonly T[]; formato: FormatoExport; incluirOcultas?: boolean;
-  cliente?: ClienteRef | null; /** Nome legado só para compatibilidade; o arquivo sempre segue o padrão. */ arquivo?: string;
+  cliente?: ClienteRef | null;
+  /** Só PDF: tabelas adicionais após a principal (ex.: itens que compõem cada indicador). */
+  secoes?: { titulo: string; colunas: ColunaExport<any>[]; linhas: readonly any[] }[];
+  /** Nome legado só para compatibilidade; o arquivo sempre segue o padrão. */ arquivo?: string;
 };
 
 const fmtD = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -75,6 +78,24 @@ export async function exportarDados<T>(o: OpcoesExport<T>): Promise<string> {
     const buf = await wb.xlsx.writeBuffer();
     baixar(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${nome}.xlsx`);
   } else {
+    const { blob } = await gerarPdfDados(o);
+    baixar(blob, `${nome}.pdf`);
+  }
+  return nome;
+}
+
+/** Gera o PDF padrão sem baixar (usado pela exportação e por prévias na tela). */
+export async function gerarPdfDados<T>(o: Omit<OpcoesExport<T>, "formato">): Promise<{ nome: string; blob: Blob }> {
+  const agora = new Date(); agora.setSeconds(0, 0);
+  const cols = o.colunas.filter((c) => o.incluirOcultas || !c.oculta);
+  const cel = (l: T, c: ColunaExport<T>) => formatarValor(c.valor ? c.valor(l) : (l as Record<string, unknown>)[c.chave ?? ""], c.tipo, c.casas);
+  const cab = cols.map((c) => c.titulo);
+  const corpo = o.linhas.map((l) => cols.map((c) => cel(l, c)));
+  const titulo = o.titulo ?? o.assunto;
+  const ctx = contextoCompleto({ titulo, modulo: o.modulo, periodo: o.periodo, filtros: o.filtros, geradoEm: agora }, cab);
+  const nome = nomeArquivo({ modulo: ctx.modulo, assunto: o.assunto, periodo: ctx.periodo, data: agora });
+  const contrato = { titulo, modulo: ctx.modulo, periodo: ctx.periodo, filtros: ctx.filtros, geradoEm: agora };
+  const direita = (c: ColunaExport<any>) => c.alinhamento === "right" || (c.tipo != null && c.tipo !== "texto" && c.tipo !== "data" && c.tipo !== "datahora");
     const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("@/lib/client-logo")]);
     const f = await logos.prepararFaixaLogos(o.cliente);
     const doc = new jsPDF({ orientation: cols.length > 6 ? "landscape" : "portrait", unit: "pt", format: "a4" });
@@ -88,8 +109,19 @@ export async function exportarDados<T>(o: OpcoesExport<T>): Promise<string> {
       head: [cab], body: corpo, styles: { fontSize: 8, cellPadding: 4 }, headStyles: { fillColor: [30, 41, 59], textColor: 255 },
       columnStyles: Object.fromEntries(cols.map((c, i) => [i, { halign: direita(c) ? "right" : "left" }])),
     });
+    for (const sec of o.secoes ?? []) {
+      let y = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y0) + 22;
+      if (y > doc.internal.pageSize.getHeight() - 90) { doc.addPage(); y = logos.desenharFaixaLogos(doc as never, f, { top: 16, margin: 40 }) + 14; }
+      doc.setFontSize(11); doc.setTextColor(30); doc.text(sec.titulo, 40, y);
+      autoTable(doc, {
+        startY: y + 8, margin: { top: 80, left: 40, right: 40 },
+        didDrawPage: (d: { pageNumber: number }) => { if (d.pageNumber > 1) logos.desenharFaixaLogos(doc as never, f, { top: 16, margin: 40 }); },
+        head: [sec.colunas.map((c) => c.titulo)],
+        body: sec.linhas.length ? sec.linhas.map((l) => sec.colunas.map((c) => formatarValor(c.valor ? c.valor(l) : l[c.chave ?? ""], c.tipo, c.casas))) : [[{ content: "Nenhuma nota.", colSpan: sec.colunas.length }]],
+        styles: { fontSize: 7.5, cellPadding: 3 }, headStyles: { fillColor: [71, 85, 105], textColor: 255 },
+        columnStyles: Object.fromEntries(sec.colunas.map((c, i) => [i, { halign: direita(c) ? "right" : "left" }])),
+      });
+    }
     aplicarContratoPdf(doc, contrato, cab);
-    baixar(doc.output("blob"), `${nome}.pdf`);
-  }
-  return nome;
+    return { nome, blob: doc.output("blob") };
 }
