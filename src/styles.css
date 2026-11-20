@@ -442,3 +442,19 @@
 .recharts-legend-item-text { color: var(--foreground) !important; font-size: 0.75rem; }
 .recharts-default-tooltip { background: var(--popover) !important; border: 1px solid var(--border) !important; border-radius: var(--radius-md); box-shadow: var(--shadow-md); font-size: 0.75rem; }
 .recharts-tooltip-label { color: var(--foreground); font-weight: 600; }
+
+/* Telas de dados: tabela compacta, cabeçalho fixo, linhas alternadas e números à direita */
+.tabela-rolavel { max-height: 75vh; overflow-y: auto; }
+.tabela-rolavel > table > thead > tr > th {
+  position: sticky; top: 0; z-index: 12;
+  background: var(--card);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+.tabela-rolavel > table > thead > tr > th:first-child { z-index: 13; }
+.tabela-rolavel > table > tbody > tr:nth-child(even) { background: color-mix(in oklab, var(--muted) 85%, var(--foreground) 3%); }
+.tabela-rolavel > table > tbody > tr:hover { background: var(--accent); }
+@media (max-width: 47.99rem) {
+  .tabela-rolavel > table > tbody > tr:nth-child(even) > :first-child { background: color-mix(in oklab, var(--muted) 85%, var(--foreground) 3%); }
+}
+[data-num] { text-align: right !important; font-variant-numeric: tabular-nums; }
+th[data-num] { text-align: right !important; }
