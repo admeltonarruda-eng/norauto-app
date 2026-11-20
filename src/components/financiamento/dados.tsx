@@ -1,3 +1,4 @@
+import { brlValor } from "@/lib/format";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -119,7 +120,7 @@ export function useCarteira() {
   };
 }
 
-export const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+export const brl = (v: number | null | undefined) => brlValor(v);
 export const brlK = (v: number) => {
   const a = Math.abs(v), s = v < 0 ? "−" : "";
   return a >= 1e6 ? `${s}R$ ${(a / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi` : a >= 1e3 ? `${s}R$ ${(a / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : brl(v);

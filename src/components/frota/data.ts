@@ -1,3 +1,4 @@
+import { brlValor } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -70,7 +71,7 @@ export function useAbastecimentos(desde: string) {
   });
 }
 
-export const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+export const brl = (n: number | null | undefined) => brlValor(n);
 export const num = (n: number, d = 0) => n.toLocaleString("pt-BR", { maximumFractionDigits: d, minimumFractionDigits: d });
 export const hojeISO = () => new Date().toISOString().slice(0, 10);
 export const inicioMes = (d = hojeISO()) => d.slice(0, 7) + "-01";

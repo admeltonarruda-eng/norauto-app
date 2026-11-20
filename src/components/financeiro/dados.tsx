@@ -1,3 +1,4 @@
+import { brlValor } from "@/lib/format";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -63,7 +64,7 @@ export function useFinanceiro() {
   };
 }
 
-export const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export const brl = (n: number | null | undefined) => brlValor(n);
 export const brlK = (n: number) => {
   const a = Math.abs(n), s = n < 0 ? "−" : "";
   return a >= 1e6 ? `${s}R$ ${(a / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi` : a >= 1e3 ? `${s}R$ ${(a / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : brl(n);

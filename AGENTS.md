@@ -39,3 +39,4 @@
 
 - Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — a broken area never breaks the app.
 - Improvement tickets: see `src/lib/AGENTS.md`.
+- Money/number display goes through `brlValor`/`formatMoney`/`formatPercent`/`formatNumber` in `src/lib/format.tsx` (absent → "—", never 0; module `brl` helpers delegate to it) — one display rule, calculations untouched.

@@ -1,3 +1,4 @@
+import { brlValor } from "@/lib/format";
 /** Filtros dos painéis guardados no endereço da página (podem ser compartilhados). */
 export interface PanelFilters {
   uf?: string;
@@ -32,8 +33,8 @@ export function normEmpresa(e?: string | null) {
 
 export const EMPRESA_LABEL: Record<string, string> = { NRT: "Norauto Rent a Car", LOG: "Norauto Logística", "NRT-MANAUS": "Norauto Manaus" };
 
-export const brl = (v: number | null | undefined, dec = 0) =>
-  (Number(v ?? 0) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: dec, minimumFractionDigits: dec });
+// `dec` mantido na assinatura; a exibição segue o padrão único (2 a 3 casas, ausente "—").
+export const brl = (v: number | null | undefined, _dec = 0) => brlValor(v);
 
 export const brlCompact = (v: number) =>
   Math.abs(v) >= 1_000_000 ? `R$ ${(v / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi`
