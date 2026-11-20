@@ -136,8 +136,19 @@
   }
   /* Garante 44x44 mínimo (WCAG 2.5.5) em targets touch dentro de mobile. */
   @media (pointer: coarse) {
-    button, [role="button"], a.btn, .touch-target {
+    button, [role="button"], a.btn, .touch-target,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea,
+    [role="combobox"], [role="tab"], [role="menuitem"], [role="option"] {
       min-height: 2.75rem;
+    }
+    /* Ícones-botão quadrados também ganham largura mínima de toque. */
+    button:has(> svg:only-child) { min-width: 2.75rem; }
+    /* Checkbox/radio: área de toque ampliada sem mudar o desenho. */
+    input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="switch"] {
+      position: relative;
+    }
+    input[type="checkbox"]::after, input[type="radio"]::after {
+      content: ""; position: absolute; inset: -12px;
     }
     /* Em telas touch o estado :hover "gruda" após o tap até tocar em outro lugar.
        Removemos lift/scale baseados em hover; foco visível continua via :focus-visible. */
@@ -154,6 +165,22 @@
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
+  /* Tipografia fluida: escala de 320px a 1920px sem degraus. */
+  html { font-size: clamp(15px, 14.4px + 0.1vw, 16.5px); }
+  h1 { font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem); }
+  h2 { font-size: clamp(1.125rem, 0.95rem + 0.8vw, 1.5rem); }
+  h3 { font-size: clamp(1rem, 0.92rem + 0.4vw, 1.25rem); }
+
+  /* Celular (< 640px): formulários e janelas em coluna única, janelas com rolagem interna,
+     células de tabela sem quebra (a tabela rola de lado no próprio quadro). */
+  @media (max-width: 639px) {
+    form .grid, [role="dialog"] .grid, [data-form] .grid { grid-template-columns: minmax(0, 1fr) !important; }
+    form .grid > *, [role="dialog"] .grid > * { grid-column: auto !important; }
+    [role="dialog"] { max-height: calc(100dvh - 1rem); overflow-y: auto; width: calc(100vw - 1rem); max-width: calc(100vw - 1rem); }
+    td, th { white-space: nowrap; }
+    main img, main video { max-width: 100%; height: auto; }
+  }
+
   h1, h2, h3, h4 { 
     font-family: var(--font-display); 
     letter-spacing: -0.02em; 
