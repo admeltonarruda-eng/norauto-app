@@ -1,3 +1,4 @@
+import { usePermissoes } from "@/hooks/use-permissoes";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +16,8 @@ type Profile = { id: string; nome: string; rules: any; is_default: boolean };
 
 export function ContractRulesTab({ contractId }: { contractId: string }) {
   const { isAnyRole } = useAuth();
-  const canEdit = isAnyRole(["admin", "gestor"]);
+  const { pode } = usePermissoes();
+  const canEdit = isAnyRole(["admin", "gestor"]) && pode("contratos", "editar");
   const qc = useQueryClient();
 
   const { data: contract } = useQuery({

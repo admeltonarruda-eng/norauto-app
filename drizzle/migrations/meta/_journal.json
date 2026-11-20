@@ -841,6 +841,13 @@
       "when": 1795203489694,
       "tag": "0119_contratos_permissoes_auditoria",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1795205467047,
+      "tag": "0120_contratos_permissoes_tabelas_filhas",
+      "breakpoints": true
     }
   ]
 }

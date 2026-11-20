@@ -1,3 +1,4 @@
+import { usePermissoes } from "@/hooks/use-permissoes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pencil, Plus, Receipt } from "lucide-react";
@@ -56,7 +57,8 @@ const FIELDS: { k: string; label: string; type?: "text" | "number" | "date"; spa
 
 export function ContractBillingFronts({ contractId, contractCnpj }: { contractId: string; contractCnpj?: string | null }) {
   const { isAnyRole } = useAuth();
-  const canEdit = isAnyRole(["admin", "gestor", "analista"]);
+  const { pode } = usePermissoes();
+  const canEdit = isAnyRole(["admin", "gestor", "analista"]) && pode("contratos", "editar");
   const [edit, setEdit] = useState<Front | null>(null);
   const [busca, setBusca] = useState(""); const [sit, setSit] = useState(""); const [resp, setResp] = useState("");
   const { data = [], error, refetch } = useQuery({
