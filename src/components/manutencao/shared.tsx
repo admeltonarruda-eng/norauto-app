@@ -1,3 +1,4 @@
+import { ClienteNome } from "@/components/ClientLogo";
 import { useEffect, useState } from "react";
 import { Status } from "@/components/dados/StatusPill";
 import { ESTADOS } from "@/lib/status-taxonomia";
@@ -460,7 +461,7 @@ export function HistoricoManutencaoDialog({ veiculo, onClose }: { veiculo: Veicu
                   <td className="py-1.5 pr-2 font-semibold">{o.numero}</td>
                   <td className="pr-2">{o.tag_cliente ?? "—"}</td>
                   <td className="pr-2">{TIPO_OS[o.tipo] ?? o.tipo}</td>
-                  <td className="max-w-[12rem] pr-2">{(() => { const c = contratoDe(o.contract_id); return c ? <>{c.contratada}<div className="text-xs text-muted-foreground">{c.numero_contrato}</div></> : <span className="text-muted-foreground">Sem contrato</span>; })()}</td>
+                  <td className="max-w-[12rem] pr-2">{(() => { const c = contratoDe(o.contract_id); return c ? <><ClienteNome nome={c.contratada} tamanho="xs" /><div className="text-xs text-muted-foreground">{c.numero_contrato}</div></> : <span className="text-muted-foreground">Sem contrato</span>; })()}</td>
                   <td className="max-w-[14rem] pr-2">{o.tipo === "corretiva" ? (o.categoria ?? "Corretiva") : o.planos.join(" + ")}</td>
                   <td className="pr-2">{dataBR(o.data_agendada)}</td>
                   <td className="pr-2">{o.fornecedor ?? "—"}{o.fornecedor_telefone && <div className="text-xs text-muted-foreground">{o.fornecedor_telefone}</div>}</td>

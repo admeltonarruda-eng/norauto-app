@@ -38,4 +38,5 @@
 
 - Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — a broken area never breaks the app.
 - Improvement tickets: see `src/lib/AGENTS.md`.
+- Client names on screens render through `ClienteNome` (logo + name, CNPJ or name lookup); PDFs use the `client-logo` header — one look for every client mention.
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look per state.

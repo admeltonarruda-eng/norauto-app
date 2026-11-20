@@ -1,3 +1,4 @@
+import { ClienteNome } from "@/components/ClientLogo";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { LayoutDashboard } from "lucide-react";
@@ -247,7 +248,7 @@ function Page() {
                 {r.atencao.map((a) => (
                   <li key={a.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
                     <Link to="/contratos/$id" params={{ id: a.id }} className="min-w-0 hover:underline">
-                      <div className="font-semibold leading-tight">{a.contratada}</div>
+                      <ClienteNome nome={a.contratada} cnpj={a.cnpj} className="font-semibold leading-tight" />
                       <div className="text-xs text-muted-foreground">{a.numero_contrato} · {UF_NOME[a.uf ?? ""] ?? a.uf ?? "—"} · término {a.prazo_indeterminado ? "indeterminado" : fmt(a.data_vencimento)}</div>
                     </Link>
                     <div className="flex flex-col gap-1 sm:max-w-[55%] sm:items-end">
@@ -325,7 +326,7 @@ function Page() {
                 <tbody className="divide-y">
                   {tabela.map((a) => (
                     <tr key={a.id} className="hover:bg-muted/30">
-                      <td className="px-3 py-2"><Link to="/contratos/$id" params={{ id: a.id }} className="font-medium hover:underline">{a.contratada}</Link></td>
+                      <td className="px-3 py-2"><Link to="/contratos/$id" params={{ id: a.id }} className="font-medium hover:underline"><ClienteNome nome={a.contratada} cnpj={a.cnpj} tamanho="xs" /></Link></td>
                       <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">{a.numero_contrato}</td>
                       <td className="px-3 py-2"><span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${PRAZO_INFO[a.prazo].badge}`}>{PRAZO_INFO[a.prazo].label.split(" (")[0]}</span></td>
                       <td className="whitespace-nowrap px-3 py-2 text-xs">{a.prazo_indeterminado ? "—" : fmt(a.data_vencimento)}{a.diasRestantes !== null && a.diasRestantes >= 0 ? <span className="text-muted-foreground"> · {a.diasRestantes}d</span> : null}</td>

@@ -1,3 +1,4 @@
+import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { confirmar } from "@/components/Confirmar";
 import { EstadoVazio } from "@/components/EstadosLista";
@@ -131,7 +132,7 @@ function Page() {
                   className={cn("w-full rounded-md border p-2 text-left hover:bg-muted/60", atual?.c.id === l.c.id && "border-primary bg-primary/5")}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-sm font-semibold leading-tight">{l.c.contratada}</span>
+                    <ClienteNome nome={l.c.contratada} className="text-sm font-semibold leading-tight" />
                     <SituacaoBadge s={l.situacao} />
                   </div>
                   <div className="mt-0.5 text-xs text-muted-foreground">{l.c.numero_contrato} · {l.c.objeto ?? "—"}</div>

@@ -1,3 +1,4 @@
+import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CabecalhoModulo } from "@/components/dados";
@@ -276,7 +277,7 @@ function Page() {
                 {view.linhas.map((l) => (
                   <tr key={l.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="p-3">
-                      <Link to="/contratos/$id" params={{ id: l.id }} className="line-clamp-2 max-w-[260px] font-medium text-foreground hover:text-primary hover:underline" title={l.cliente}>{l.cliente}</Link>
+                      <Link to="/contratos/$id" params={{ id: l.id }} className="line-clamp-2 max-w-[260px] font-medium text-foreground hover:text-primary hover:underline" title={l.cliente}><ClienteNome nome={l.cliente} /></Link>
                       <div className="text-xs text-muted-foreground">{l.numero}{l.uf ? ` · ${l.uf}` : ""}</div>
                     </td>
                     <td className="p-3 text-right">

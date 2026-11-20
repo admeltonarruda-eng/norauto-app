@@ -143,3 +143,39 @@ export function ClientLogoUpload({ cnpj, nome }: { cnpj: string | null | undefin
     </>
   );
 }
+
+const normNome = (s: string | null | undefined) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/** Liga nome de cliente → CNPJ (contratos visíveis + logos cadastradas), para achar a logo só pelo nome. */
+export function useCnpjPorNomeCliente() {
+  const logos = useQuery({ queryKey: CLIENTE_LOGOS_KEY, queryFn: listarLogosClientes, staleTime: 10 * 60 * 1000 });
+  const contratos = useQuery({
+    queryKey: ["cliente-nomes-cnpj"],
+    staleTime: 10 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("contracts").select("contratada, cnpj");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const m = new Map<string, string>();
+  for (const r of logos.data ?? []) if (r.cliente_nome) m.set(normNome(r.cliente_nome), r.cnpj_raiz);
+  for (const c of contratos.data ?? []) if (c.contratada && c.cnpj && !m.has(normNome(c.contratada))) m.set(normNome(c.contratada), c.cnpj);
+  return (nome: string | null | undefined) => m.get(normNome(nome)) ?? null;
+}
+
+/** Padrão único: logo do cliente + nome. Usa o CNPJ quando houver; senão acha pelo nome. */
+export function ClienteNome({
+  nome, cnpj, tamanho = "sm", className, nomeClassName,
+}: { nome: string | null | undefined; cnpj?: string | null; tamanho?: "xs" | "sm" | "md"; className?: string; nomeClassName?: string }) {
+  const porNome = useCnpjPorNomeCliente();
+  const doc = cnpj ?? porNome(nome);
+  const alt = tamanho === "xs" ? "h-6 min-w-6 max-w-full text-3xs" : tamanho === "md" ? "h-9 min-w-9 max-w-full" : "h-7 min-w-7 max-w-full text-3xs";
+  const caixa = tamanho === "xs" ? "w-12" : tamanho === "md" ? "w-24" : "w-16";
+  return (
+    <span className={cn("inline-flex min-w-0 items-center gap-2", className)}>
+      <span className={cn("flex shrink-0 items-center justify-center", caixa)}><ClientLogo cnpj={doc} nome={nome} className={alt} /></span>
+      <span className={cn("min-w-0 truncate", nomeClassName)} title={nome ?? undefined}>{nome ?? "—"}</span>
+    </span>
+  );
+}

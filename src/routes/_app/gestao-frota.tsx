@@ -1,3 +1,4 @@
+import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { CabecalhoModulo } from "@/components/dados";
@@ -275,7 +276,7 @@ function Alocacao({ veiculos, contratos, prevista }: {
         return (
           <Card key={c.id} className="p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div><span className="font-semibold">{c.contratada}</span> <span className="text-xs text-muted-foreground">{c.numero_contrato}</span></div>
+              <div><ClienteNome nome={c.contratada} className="font-semibold" /> <span className="text-xs text-muted-foreground">{c.numero_contrato}</span></div>
               <div className="flex items-center gap-2 text-sm">
                 <Badge variant="secondary">{vs.length} alocado(s)</Badge>
                 {p > 0 && <Badge variant={vs.length < p ? "destructive" : "secondary"}>previsto {p}</Badge>}

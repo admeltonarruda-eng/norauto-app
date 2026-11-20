@@ -1,3 +1,4 @@
+import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { EstadoVazio } from "@/components/EstadosLista";
@@ -244,7 +245,7 @@ function Resumo({ titulo, grupos, total }: { titulo: string; grupos: [string, un
         {grupos.map(([k, l]) => (
           <div key={k}>
             <div className="flex justify-between gap-2 text-sm">
-              <span className="truncate">{k}</span>
+              <ClienteNome nome={k} tamanho="xs" />
               <span className="font-medium">{l.length}</span>
             </div>
             <div className="h-1.5 rounded bg-muted">

@@ -1,3 +1,4 @@
+import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery } from "@tanstack/react-query";
@@ -317,7 +318,7 @@ function Page() {
                 {view.reajustes.map(({ f, c, atrasado }) => (
                   <li key={f.id} className="flex items-start justify-between gap-2 py-2 text-xs">
                     <Link to="/contratos/$id" params={{ id: c.id }} className="min-w-0 hover:underline">
-                      <div className="truncate font-medium">{c.contratada}</div>
+                      <ClienteNome nome={c.contratada} className="font-medium" />
                       <div className="text-muted-foreground">{f.nome} · {f.indice_reajuste ?? "índice não definido"}{f.aplicacao_reajuste ? ` · ${f.aplicacao_reajuste}` : ""}</div>
                     </Link>
                     <div className="shrink-0 text-right">
@@ -346,7 +347,7 @@ function Page() {
               <ul className="mt-1 max-h-48 divide-y overflow-y-auto">
                 {view.vencendo.map(({ c, mensal: m }) => (
                   <li key={c.id} className="flex justify-between gap-2 py-1.5 text-xs">
-                    <Link to="/contratos/$id" params={{ id: c.id }} className="min-w-0 truncate hover:underline">{c.contratada} · {c.numero_contrato}</Link>
+                    <Link to="/contratos/$id" params={{ id: c.id }} className="min-w-0 truncate hover:underline"><span className="inline-flex min-w-0 items-center gap-1"><ClienteNome nome={c.contratada} tamanho="xs" /><span className="shrink-0">· {c.numero_contrato}</span></span></Link>
                     <span className="shrink-0 text-muted-foreground">{fmtData(c.data_vencimento)} · {brlCompact(m)}/mês</span>
                   </li>
                 ))}

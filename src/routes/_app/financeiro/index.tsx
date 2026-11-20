@@ -1,3 +1,4 @@
+import { ClienteNome } from "@/components/ClientLogo";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMemo, useState } from "react";
@@ -204,7 +205,7 @@ function PainelFinanceiro() {
               <TableHeader><TableRow><TableHead>Cliente</TableHead><TableHead className="text-right">Recebido</TableHead><TableHead className="text-right">Participação</TableHead></TableRow></TableHeader>
               <TableBody>
                 {r.clientes.map((c) => (
-                  <TableRow key={c.k}><TableCell className="py-1.5 text-xs">{c.k}</TableCell><TableCell className="py-1.5 text-right text-xs tabular-nums">{brl(c.v)}</TableCell><TableCell className="py-1.5 text-right text-xs">{(c.p * 100).toFixed(1)}%</TableCell></TableRow>
+                  <TableRow key={c.k}><TableCell className="py-1.5 text-xs"><ClienteNome nome={c.k} tamanho="xs" /></TableCell><TableCell className="py-1.5 text-right text-xs tabular-nums">{brl(c.v)}</TableCell><TableCell className="py-1.5 text-right text-xs">{(c.p * 100).toFixed(1)}%</TableCell></TableRow>
                 ))}
               </TableBody>
             </Table>
