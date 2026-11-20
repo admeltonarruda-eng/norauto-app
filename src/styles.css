@@ -400,3 +400,25 @@
 /* Altura máxima padrão de janelas e painéis rolantes */
 @utility max-h-dialog { max-height: 90vh; }
 @utility max-h-painel { max-height: 50vh; }
+
+/* Tabelas largas: sombra nas bordas quando há mais conteúdo para rolar */
+.tabela-moldura::before, .tabela-moldura::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 1.25rem; z-index: 15;
+  pointer-events: none; opacity: 0; transition: opacity .2s;
+}
+.tabela-moldura::before { left: 0; background: linear-gradient(to right, color-mix(in oklab, var(--foreground) 14%, transparent), transparent); }
+.tabela-moldura::after { right: 0; background: linear-gradient(to left, color-mix(in oklab, var(--foreground) 14%, transparent), transparent); }
+.tabela-moldura[data-rola-esq]::before, .tabela-moldura[data-rola-dir]::after { opacity: 1; }
+
+/* Telas pequenas: primeira coluna fica fixa ao rolar de lado */
+@media (max-width: 47.99rem) {
+  .tabela-rolavel > table > * > tr > :first-child,
+  .overflow-x-auto > table > * > tr > :first-child {
+    position: sticky; left: 0; z-index: 10;
+    background: var(--card);
+    box-shadow: 1px 0 0 var(--border);
+  }
+  .tabela-rolavel > table > thead > tr > :first-child,
+  .overflow-x-auto > table > thead > tr > :first-child { background: var(--muted); }
+}
+@media (min-width: 48rem) { .tabela-dica { display: none; } }
