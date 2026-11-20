@@ -77,9 +77,14 @@ function Page() {
   const [exportando, setExportando] = useState<"pdf" | "xlsx" | null>(null);
   const [sel, setSel] = useState<OsRow | null>(null);
   const [placa, setPlaca] = useState("");
+  // Período (data de abertura da O.S.): padrão = mês corrente; vale para a tela e para o PDF/Excel.
+  const [de, setDe] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`; });
+  const [ate, setAte] = useState(() => { const d = new Date(); const f = new Date(d.getFullYear(), d.getMonth() + 1, 0); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`; });
+  const noPeriodo = (iso: string) => { const d = new Date(iso); const dia = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; return (!de || dia >= de) && (!ate || dia <= ate); };
+  const fmtDia = (d: string) => d.split("-").reverse().join("/");
   const vMap = useMemo(() => new Map((veiculos.data ?? []).map((v) => [v.id, v])), [veiculos.data]);
-  const lista = useMemo(() => (ordens.data ?? []).filter((o) => (tipo === "todos" || o.tipo === tipo) &&
-    (status === "todas" || (status === "abertas" ? ["aberta", "em_execucao"].includes(o.status) : o.status === status)) && (!placa.trim() || (() => { const v = vMap.get(o.veiculo_id); return buscaTemPlaca(v?.placa ?? "", placa) || `${v?.placa ?? ""} ${o.tag_cliente ?? v?.tag_cliente ?? ""}`.toLowerCase().includes(placa.trim().toLowerCase()); })())), [ordens.data, tipo, status, placa, vMap]);
+  const lista = useMemo(() => (ordens.data ?? []).filter((o) => noPeriodo(o.aberta_em) && (tipo === "todos" || o.tipo === tipo) &&
+    (status === "todas" || (status === "abertas" ? ["aberta", "em_execucao"].includes(o.status) : o.status === status)) && (!placa.trim() || (() => { const v = vMap.get(o.veiculo_id); return buscaTemPlaca(v?.placa ?? "", placa) || `${v?.placa ?? ""} ${o.tag_cliente ?? v?.tag_cliente ?? ""}`.toLowerCase().includes(placa.trim().toLowerCase()); })())), [ordens.data, tipo, status, placa, vMap, de, ate]);
   const pagLista = usePaginacao(lista);
   const grupos = useMemo(() => agruparOsPorContrato(lista, (contratos.data ?? []).map((c) => ({ id: c.id, contratada: c.contratada, numero_contrato: c.numero_contrato, cnpj: c.cnpj })), new Date()), [lista, contratos.data]);
   if (ordens.error) return <QueryErrorCard error={ordens.error} onRetry={() => ordens.refetch()} />;
@@ -96,7 +101,7 @@ function Page() {
       };
       const dados = {
         titulo: status === "abertas" ? "Manutenções em andamento por contrato" : `Ordens de serviço por contrato · ${STATUS_FILTRO[status]}`,
-        subtitulo: `${TIPO_FILTRO[tipo]} · ${STATUS_FILTRO[status]} · posição de ${new Date().toLocaleDateString("pt-BR")}`,
+        subtitulo: `${TIPO_FILTRO[tipo]} · ${STATUS_FILTRO[status]} · abertas ${de ? `de ${fmtDia(de)}` : ""} ${ate ? `até ${fmtDia(ate)}` : ""} · posição de ${new Date().toLocaleDateString("pt-BR")}`,
         grupos: grupos.map((g) => ({ ...g, ordens: g.ordens.map(linhas) })),
       };
       const mod = await import("@/lib/os-por-contrato-export");
@@ -143,6 +148,10 @@ function Page() {
           <Button key={k} size="sm" variant={status === k ? "default" : "outline"} onClick={() => setStatus(k)}>{l}</Button>
         ))}
         <Input className="h-8 w-48" placeholder="Filtrar pela placa ou TAG" value={placa} onChange={(e) => setPlaca(e.target.value)} />
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">Aberta de
+          <Input type="date" className="h-8 w-36" value={de} max={ate || undefined} onChange={(e) => setDe(e.target.value)} aria-label="Data inicial" /></label>
+        <label className="flex items-center gap-1 text-xs text-muted-foreground">até
+          <Input type="date" className="h-8 w-36" value={ate} min={de || undefined} onChange={(e) => setAte(e.target.value)} aria-label="Data final" /></label>
         <div className="ml-auto flex flex-wrap gap-2">
           <CadastrosOsBotao />
           <div className="flex rounded-md border p-0.5">
