@@ -30,8 +30,7 @@
 - Service desk rules: `src/components/chamados/AGENTS.md`.
 - Long on-screen lists paginate in the browser with `usePaginacao`/`Paginacao` (50 per page) over the data already fetched, instead of `slice(0, N)` truncation — no hidden rows and no change to fetches.
 - Responsive rules live globally in the `src/styles.css` base layer, not per screen — every page inherits them.
-- Loading/empty: `EstadosLista`; errors: `QueryErrorCard` — one feedback pattern.
-- Native `<select>` uses `ui/native-select`; toasts use the shared sonner `Toaster` — one look.
+- Loading/empty `EstadosLista`, errors `QueryErrorCard`, `<select>` via `ui/native-select`, sonner `Toaster` — one look.
 - Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.
 - Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
 - Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.
@@ -39,4 +38,4 @@
 
 - Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — a broken area never breaks the app.
 - Improvement tickets: see `src/lib/AGENTS.md`.
-- Status labels/colours/icons come from browser-safe `status-taxonomia` (`ESTADOS` closed list + per-domain `MAPA` from stored value) rendered by `<Status dominio valor>`; stored values never change and unknown historical values show their readable name — one look per state across modules.
+- Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look per state.
