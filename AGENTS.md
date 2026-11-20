@@ -41,4 +41,3 @@
 - Names: clients `ClienteNome`/`client-logo`; staff `ColaboradorNome`/`nomeRh` (display, PDF, Excel; RH name).
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look per state.
 
-- Robô Avaliador (fase 1) only observes: `RoboTelemetria` (AppShell) wraps fetch/download to send batched, PII-free events through the `robo_registrar_eventos` RPC (feature key = route fullPath, resolved in the DB); rules live in browser-safe `src/lib/robo/*`, health via `robo_calcular_saude`; `robo_*` tables are admin-only and the registry change log is written by trigger — never writes business data.
