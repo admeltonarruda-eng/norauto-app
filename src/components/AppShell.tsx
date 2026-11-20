@@ -24,7 +24,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
 import { usePermissoes } from "@/hooks/use-permissoes";
-import { moduloDoCaminho } from "@/lib/permissoes";
+import { MODULOS, moduloDoCaminho } from "@/lib/permissoes";
 import {
   Sidebar,
   SidebarContent,
@@ -415,6 +415,9 @@ function GuardaModulo({ children }: { children: React.ReactNode }) {
   const { pode, ready } = usePermissoes();
   const modulo = moduloDoCaminho(pathname);
   if (!modulo || !ready || pode(modulo, "ver")) return <>{children}</>;
+  // Sem permissão: leva para o primeiro módulo liberado do perfil.
+  const destino = MODULOS.find((m) => m.path !== pathname && pode(m.key, "ver"))?.path;
+  if (destino) return <Navigate to={destino} replace />;
   return (
     <div className="p-8">
       <h1 className="font-display text-2xl font-semibold">Acesso não liberado</h1>

@@ -1,4 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { bloqueioRestante, limparTentativas, mensagemBloqueio, registrarFalha } from "@/lib/limite-tentativas";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getSessionSafe } from "@/lib/auth-gate";
@@ -77,6 +78,8 @@ function LoginPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const espera = bloqueioRestante("login");
+    if (espera) { toast.error(mensagemBloqueio(espera)); return; }
     setLoading(true);
     try {
       if (mode === "signup") {
@@ -94,7 +97,8 @@ function LoginPage() {
         toast.success("Conta criada com sucesso");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        if (error) { registrarFalha("login"); throw error; }
+        limparTentativas("login");
       }
       ir();
     } catch (err) {
@@ -109,6 +113,9 @@ function LoginPage() {
 
   async function esqueci() {
     if (!email) { toast.error("Digite seu e-mail acima primeiro."); return; }
+    const espera = bloqueioRestante("esqueci");
+    if (espera) { toast.error(mensagemBloqueio(espera)); return; }
+    registrarFalha("esqueci"); // cada pedido conta: no máximo 5 links a cada 5 minutos
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/definir-senha` });
     if (error) toast.error(traduzirErroAuth(error.message));
     else toast.success("Enviamos um link para definir sua senha. Confira seu e-mail.");

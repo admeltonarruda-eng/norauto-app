@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { urlSegura } from "@/lib/url-segura";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -54,7 +55,7 @@ function ValoresEFotos({ r }: { r: Dados }) {
     <figure className="min-w-0 space-y-1">
       <figcaption className={`text-center text-xs font-bold uppercase ${lado === "antes" ? "text-muted-foreground" : "text-primary"}`}>{lado === "antes" ? "Antes" : "Depois"}</figcaption>
       {f?.url ? (
-        <a href={f.url} target="_blank" rel="noreferrer" className="block aspect-[4/3] overflow-hidden rounded-md border bg-muted">
+        <a href={urlSegura(f.url)} target="_blank" rel="noreferrer" className="block aspect-[4/3] overflow-hidden rounded-md border bg-muted">
           <img src={f.url} alt={`${lado === "antes" ? "Antes" : "Depois"}${f.legenda ? ` — ${f.legenda}` : ""}`} loading="lazy" className="h-full w-full object-contain" />
         </a>
       ) : (
@@ -89,7 +90,7 @@ function ValoresEFotos({ r }: { r: Dados }) {
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                   {o.escolhido && <span className="rounded bg-success/15 px-1.5 py-0.5 font-semibold text-success">Aprovado {aprovacaoDe(o, o.itens_aprovados ?? [])}{o.oc_numero ? ` · ${o.oc_numero}` : ""}</span>}
                   {menor?.id === o.id && <span className="rounded bg-primary/10 px-1.5 py-0.5 font-semibold text-primary">Menor valor</span>}
-                  {o.arquivo_url && <a href={o.arquivo_url} target="_blank" rel="noreferrer" className="font-medium text-primary underline">Ver orçamento original</a>}
+                  {o.arquivo_url && <a href={urlSegura(o.arquivo_url)} target="_blank" rel="noreferrer" className="font-medium text-primary underline">Ver orçamento original</a>}
                 </div>
               </li>
             ))}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { urlSegura } from "@/lib/url-segura";
 import { CadastroOsDatalist, GerenciarCadastroBotao, useAprenderCadastros, useCadastrosOs } from "@/components/manutencao/CadastrosOs";
 import { contatoDoCadastro } from "@/lib/os-cadastros";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -478,7 +479,7 @@ export async function abrirManual(m: { link_url?: string | null; arquivo_path?: 
     window.open(data.signedUrl, "_blank", "noopener");
     return;
   }
-  if (m.link_url) window.open(m.link_url, "_blank", "noopener");
+  if (urlSegura(m.link_url)) window.open(urlSegura(m.link_url), "_blank", "noopener");
   else toast.error("Este manual ainda não tem PDF nem link.");
 }
 

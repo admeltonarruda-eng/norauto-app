@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { urlSegura } from "@/lib/url-segura";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowDown, ArrowUp, Camera, CheckSquare, Plus, Settings2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -271,7 +272,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
               <span className="text-muted-foreground">Pedido por {s.solicitante_nome ?? "—"} em {new Date(s.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}{s.km ? ` · ${s.km.toLocaleString("pt-BR")} km` : ""}</span>
             </div>
             <p>{s.descricao}</p>
-            {det.data?.foto && <a href={det.data.foto} target="_blank" rel="noreferrer"><img src={det.data.foto} alt="Foto enviada pelo motorista" className="max-h-64 rounded-md border object-contain" /></a>}
+            {det.data?.foto && <a href={urlSegura(det.data.foto)} target="_blank" rel="noreferrer"><img src={urlSegura(det.data.foto)} alt="Foto enviada pelo motorista" className="max-h-64 rounded-md border object-contain" /></a>}
             <Card className="flex flex-wrap items-center justify-between gap-2 p-3">
               {s.os_id ? (
                 <span>O.S. {os.data ? `${os.data.tipo === "corretiva" ? "corretiva" : "preventiva"} nº ${os.data.numero} (${os.data.status.replace("_", " ")})` : "vinculada"} — acompanhe em Ordens de serviço.</span>

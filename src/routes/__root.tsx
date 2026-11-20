@@ -11,6 +11,10 @@ import appCss from "../styles.css?url";
 import { AuthProvider } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { toast } from "sonner";
+import { instalarErroAmigavel } from "@/lib/erro-amigavel";
+
+instalarErroAmigavel(toast);
 import { GlobalLoadingBar } from "@/components/GlobalLoadingBar";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
