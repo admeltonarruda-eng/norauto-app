@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -13,6 +13,13 @@ import { normTexto } from "@/lib/fluxo-caixa-planilha";
 import { usePermissoes } from "@/hooks/use-permissoes";
 
 export const Route = createFileRoute("/_app/financeiro/diario")({
+  validateSearch: (s: Record<string, unknown>): { mes?: string; filtro?: Filtro; ate?: string } => {
+    const out: { mes?: string; filtro?: Filtro; ate?: string } = {};
+    if (typeof s["mes"] === "string" && /^\d{4}-\d{2}-01$/.test(s["mes"])) out.mes = s["mes"];
+    if (typeof s["filtro"] === "string" && ["todos", "entrada", "saida", "previsto", "sem_conta", "sugerida"].includes(s["filtro"])) out.filtro = s["filtro"] as Filtro;
+    if (typeof s["ate"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s["ate"])) out.ate = s["ate"];
+    return out;
+  },
   component: FluxoDiario,
   head: () => ({
     meta: [
@@ -33,9 +40,11 @@ function FluxoDiario() {
   const { pode } = usePermissoes();
   const meses = useMemo(() => [...new Set(f.lancs.map((l) => l.competencia))].sort(), [f.lancs]);
   const atual = `${f.hoje.slice(0, 7)}-01`;
-  const [mes, setMes] = useState<string>("");
+  const sp = Route.useSearch();
+  const [mes, setMes] = useState<string>(sp.mes ?? "");
+  const ate = sp.ate;
   const comp = mes || (meses.includes(atual) ? atual : meses[meses.length - 1] ?? "");
-  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [filtro, setFiltro] = useState<Filtro>(sp.filtro ?? "todos");
   const [busca, setBusca] = useState("");
   const [sel, setSel] = useState<Lanc | null>(null);
 
@@ -53,6 +62,7 @@ function FluxoDiario() {
     const q = normTexto(busca);
     const vis = linhas.filter(({ l }) => {
       const c = f.classificar(l);
+      if (ate && l.data > ate) return false;
       if (filtro === "entrada" && l.tipo !== "entrada") return false;
       if (filtro === "saida" && l.tipo !== "saida") return false;
       if (filtro === "previsto" && realizado(l, f.hoje)) return false;
@@ -63,7 +73,7 @@ function FluxoDiario() {
     const ent = linhas.filter((x) => x.l.tipo === "entrada").reduce((a, x) => a + x.l.valor, 0);
     const sai = linhas.filter((x) => x.l.tipo === "saida").reduce((a, x) => a + x.l.valor, 0);
     return { vis, saldoAntes, ent, sai, fim: linhas.length ? linhas[linhas.length - 1].saldo : saldoAntes, total: linhas.length };
-  }, [f.lancs, f.saldoInicial, f.classificar, f.hoje, comp, filtro, busca]);
+  }, [f.lancs, f.saldoInicial, f.classificar, f.hoje, comp, filtro, busca, ate]);
 
   const FILTROS: [Filtro, string][] = [["todos", "Todos"], ["entrada", "Entradas"], ["saida", "Saídas"], ["previsto", "Só previstos"], ["sem_conta", "Sem conta"], ["sugerida", "A confirmar"]];
   return (
@@ -74,6 +84,7 @@ function FluxoDiario() {
             {meses.map((m) => <option key={m} value={m}>{mesBr(m)}</option>)}
           </NativeSelect>
           <div className="inline-flex flex-wrap gap-1">
+            {ate && <Link to="/financeiro/diario" search={{ mes: comp, filtro }} className="rounded-md border border-primary bg-primary/10 px-2.5 py-1 text-xs text-primary">Até {dataBr(ate)} ✕</Link>}
             {FILTROS.map(([k, l]) => <button aria-pressed={filtro === k} key={k} onClick={() => setFiltro(k)} className={`rounded-md border px-2.5 py-1 text-xs ${filtro === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>)}
           </div>
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente, fornecedor ou finalidade" className="h-9 max-w-xs" />
