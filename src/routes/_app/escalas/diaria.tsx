@@ -1,3 +1,4 @@
+import { ColaboradorNome } from "@/components/ColaboradorNome";
 import { createFileRoute } from "@tanstack/react-router";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { useMemo, useState } from "react";
@@ -170,7 +171,7 @@ function Page() {
                       <tr key={l.escala.id} className="border-t border-border align-top">
                         <td className="p-1 font-semibold">{l.escala.rota || "—"}</td>
                         <td className="p-1">{[l.escala.veiculo, l.escala.placa].filter(Boolean).join(" · ") || "—"}</td>
-                        <td className="p-1 font-medium">{l.escala.motorista}{l.status === "EX" && <span className="block text-2xs font-normal text-primary">{l.cobre ? `cobrindo ${l.cobre.motorista}` : "extra"}</span>}</td>
+                        <td className="p-1 font-medium"><ColaboradorNome nome={l.escala.motorista} />{l.status === "EX" && <span className="block text-2xs font-normal text-primary">{l.cobre ? `cobrindo ${l.cobre.motorista}` : "extra"}</span>}</td>
                         <td className="p-1">{l.horarios.length ? l.horarios.map((s, i) => <span key={i} className="mr-3 inline-block"><span className="text-xs text-muted-foreground">{i + 1}ª</span> {s.inicio}–{s.fim}</span>) : <span className="text-muted-foreground">sem horário</span>}{doDia && <span className="block text-2xs text-primary">pegas só de hoje</span>}{l.escala.observacoes && !l.escala.observacoes.startsWith("Importada de") && <span className="block text-xs text-muted-foreground">{l.escala.observacoes}</span>}</td>
                         <td className="p-1 text-xs">{j ? `${hhmm(j.inicio % 1440)} às ${hhmm(j.fim % 1440)}` : "—"}{j && <span className="block text-muted-foreground">{hhmm(j.trabalhado)} trab.</span>}</td>
                         <td className="p-1 print:hidden">

@@ -1,3 +1,4 @@
+import { ColaboradorNome } from "@/components/ColaboradorNome";
 import { createFileRoute } from "@tanstack/react-router";
 import { mascaraCnpj } from "@/lib/mascaras";
 import { CabecalhoModulo } from "@/components/dados";
@@ -296,7 +297,7 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
                 <TableCell className="text-right text-xs">{num(Number(a.litros), 1)}</TableCell>
                 <TableCell className="text-right text-xs">{brl(Number(a.valor_total))}</TableCell>
                 <TableCell className="text-right text-xs">{a.km == null ? "—" : num(a.km)}</TableCell>
-                <TableCell className="text-xs">{a.motorista ?? "—"}</TableCell>
+                <TableCell className="text-xs"><ColaboradorNome nome={a.motorista} /></TableCell>
                 <TableCell className="whitespace-nowrap">
                   {a.foto_bomba && <Button size="sm" variant="outline" className="mr-1 h-7 px-2 text-xs" onClick={() => setFotosDe({ id: a.id, placa: a.placa, data: a.data, motorista: a.motorista, foto_bomba: a.foto_bomba ?? null, foto_hodometro: a.foto_hodometro ?? null, foto_cupom: a.foto_cupom ?? null })}>Fotos</Button>}
                   <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setCupomDe({ id: a.id, placa: a.placa, data: a.data })}>Conferir cupom</Button>

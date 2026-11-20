@@ -1,3 +1,4 @@
+import { ColaboradorNome } from "@/components/ColaboradorNome";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { confirmar } from "@/components/Confirmar";
 import { Carregando } from "@/components/EstadosLista";
@@ -154,7 +155,7 @@ function Page() {
                         return (
                           <TableRow key={e.id} className="cursor-pointer" data-state={sel.has(e.id) ? "selected" : undefined} onClick={() => setEditar(e)}>
                             <TableCell onClick={(ev) => ev.stopPropagation()}><Checkbox aria-label={`Selecionar ${e.motorista}`} checked={sel.has(e.id)} onCheckedChange={(v) => marcar([e.id], !!v)} /></TableCell>
-                            <TableCell className="font-medium">{e.motorista}{!e.ativo && <Badge variant="outline" className="ml-2">Inativa</Badge>}</TableCell>
+                            <TableCell className="font-medium"><ColaboradorNome nome={e.motorista} />{!e.ativo && <Badge variant="outline" className="ml-2">Inativa</Badge>}</TableCell>
                             <TableCell className="whitespace-nowrap text-xs">{e.veiculo ?? "—"}{e.placa && <span className="ml-1 font-mono">{e.placa}</span>}</TableCell>
                             <TableCell className="max-w-56 truncate text-xs">{e.rota ?? "—"}</TableCell>
                             <TableCell className="whitespace-nowrap">

@@ -38,5 +38,5 @@
 
 - Screen errors: `AreaSegura` per area, logged via `registrarErro` to admin-only `app_erros`.
 - Improvement tickets: see `src/lib/AGENTS.md`.
-- Client names: `ClienteNome` on screens, `client-logo` header in PDFs.
+- Names: clients `ClienteNome`/`client-logo`; staff `ColaboradorNome` (display only, RH name).
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look per state.
