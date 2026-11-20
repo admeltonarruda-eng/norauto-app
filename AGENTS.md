@@ -41,4 +41,3 @@
 - Names: clients `ClienteNome`/`client-logo`; staff `ColaboradorNome`/`nomeRh` (display, PDF, Excel; RH name).
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look per state.
 
-- Chart type choice and checks (pie only ≤3 slices with one >50%, ≤6 series with "Outros", labelled dual axes, zero-based bars) live only in browser-safe `graficos-contrato`; composition charts render through `dados/ComposicaoGrafico` — one tested rule for every chart.
