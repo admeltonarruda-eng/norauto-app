@@ -75,6 +75,7 @@ export function NovoChamado({ telaInicial, onCriado }: { telaInicial?: string; o
       if (r.tipo in TIPOS) setTipo(r.tipo as keyof typeof TIPOS);
       if (r.prioridade in PRIORIDADES) setPrioridade(r.prioridade as keyof typeof PRIORIDADES);
       setPerguntas(r.perguntas);
+      window.__lovableEvents?.track?.("project.chamado_ia_usada", { tipo: String(r.tipo), prints: Math.min(prints.length, 3), perguntas: r.perguntas.length });
       toast.success("A IA escreveu o chamado. Revise antes de enviar.");
     } catch (e) { toast.error((e as Error).message); } finally { setIa(false); }
   }
@@ -96,7 +97,8 @@ export function NovoChamado({ telaInicial, onCriado }: { telaInicial?: string; o
         const { error: e2 } = await supabase.from("ticket_attachments").insert({ ticket_id: tk.id, storage_path: path, mime: p.file.type || "image/png", legenda: "Print do solicitante", url_origem: tela || null } as never);
         if (e2) falhas++;
       }
-      if (enviar) await supabase.rpc("ticket_mudar_status", { _ticket: tk.id, _novo: "em_analise" });
+      window.__lovableEvents?.track?.("project.chamado_aberto", { tipo: String(tipo), prioridade: String(prioridade), area: String(areaDa(tela)), prints: prints.length, com_ia: !!f.problema || !!f.solicitacao, enviado: enviar });
+      if (enviar) { const { error: e3 } = await supabase.rpc("ticket_mudar_status", { _ticket: tk.id, _novo: "em_analise" }); if (!e3) window.__lovableEvents?.track?.("project.chamado_enviado", { origem: "abertura", tipo: String(tipo), prioridade: String(prioridade) }); }
       toast.success(`${tk.protocolo} ${enviar ? "enviado para a TI" : "salvo como rascunho"}${falhas ? ` · ${falhas} print(s) não anexado(s)` : ""}.`);
       prints.forEach((p) => URL.revokeObjectURL(p.url));
       setPrints([]); setRelato(""); setF({ titulo: "", problema: "", solicitacao: "", criterios: "" }); setPerguntas([]);

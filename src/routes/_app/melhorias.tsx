@@ -130,7 +130,11 @@ function Detalhe({ t, ti, souAutor }: { t: any; ti: boolean; souAutor: boolean }
     const motivo = precisaMotivo ? window.prompt("Motivo:") ?? "" : null;
     if (precisaMotivo && !motivo?.trim()) return;
     const { error } = await supabase.rpc("ticket_mudar_status", { _ticket: t.id, _novo: novo, _motivo: motivo ?? undefined });
-    if (error) toast.error(error.message); else { toast.success(`Status: ${STATUS[novo]}`); recarregar(); }
+    if (error) toast.error(error.message); else {
+      if (novo === "em_analise" && t.status === "rascunho") window.__lovableEvents?.track?.("project.chamado_enviado", { origem: "rascunho", tipo: String(t.tipo), prioridade: String(t.prioridade) });
+      if (novo === "concluido") window.__lovableEvents?.track?.("project.chamado_concluido", { tipo: String(t.tipo), prioridade: String(t.prioridade), dias_ate_concluir: Math.round((Date.now() - new Date(t.created_at).getTime()) / 864e5) });
+      toast.success(`Status: ${STATUS[novo]}`); recarregar();
+    }
   }
   async function gerar() {
     setGerando(true);

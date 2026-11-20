@@ -1,6 +1,134 @@
 {
   "schema_version": 1,
   "events": {
+    "project.chamado_aberto": {
+      "event_schema_version": 1,
+      "description": "Um chamado de melhoria foi criado (rascunho ou já enviado à TI).",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo",
+          "prioridade",
+          "area",
+          "prints",
+          "com_ia",
+          "enviado"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "prioridade": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "prints": {
+            "type": "number"
+          },
+          "com_ia": {
+            "type": "boolean"
+          },
+          "enviado": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "project.chamado_concluido": {
+      "event_schema_version": 1,
+      "description": "Um chamado de melhoria foi marcado como concluído.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo",
+          "prioridade",
+          "dias_ate_concluir"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "prioridade": {
+            "type": "string"
+          },
+          "dias_ate_concluir": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.chamado_enviado": {
+      "event_schema_version": 1,
+      "description": "Um chamado de melhoria foi enviado para análise da TI.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "origem",
+          "tipo",
+          "prioridade"
+        ],
+        "properties": {
+          "origem": {
+            "type": "string",
+            "enum": [
+              "abertura",
+              "rascunho"
+            ]
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "prioridade": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "project.chamado_ia_usada": {
+      "event_schema_version": 1,
+      "description": "A IA escreveu com sucesso o texto de um chamado de melhoria.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo",
+          "prints",
+          "perguntas"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "prints": {
+            "type": "number"
+          },
+          "perguntas": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "project.guia_aberto": {
       "event_schema_version": 1,
       "description": "Um guia do Guia do sistema foi exibido ao colaborador.",
