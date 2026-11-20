@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { mascaraTelefone } from "@/lib/mascaras";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { urlSegura } from "@/lib/url-segura";
 import { CadastroOsDatalist, GerenciarCadastroBotao, useAprenderCadastros, useCadastrosOs } from "@/components/manutencao/CadastrosOs";
@@ -419,7 +420,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
             <div><Label>Fornecedor / oficina<GerenciarCadastroBotao tipo="fornecedor" /></Label><Input list="cad-os-fornecedor" value={fornecedor} placeholder="Ex.: Oficina Central"
               onChange={(e) => { const v = e.target.value; setFornecedor(v); const c = contatoDoCadastro(cadastros.data ?? [], "fornecedor", v); if (c && !telefone.trim()) setTelefone(c); }} />
               <CadastroOsDatalist id="cad-os-fornecedor" tipo="fornecedor" /></div>
-            <div><Label>Telefone de contato</Label><Input type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="(91) 99999-9999" /></div>
+            <div><Label>Telefone de contato</Label><Input type="tel" value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} placeholder="(91) 99999-9999" /></div>
           </div>
           <p className="-mt-1 text-xs text-muted-foreground">A data de agendamento e o fornecedor entram sozinhos no histórico de manutenção do veículo.</p>
           {tipo === "preventiva" && <div><Label>Observação</Label><Textarea value={desc} onChange={(e) => setDesc(e.target.value)} /></div>}

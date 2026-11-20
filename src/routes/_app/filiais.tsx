@@ -1,4 +1,5 @@
 import { PaginaInterna } from "@/components/PaginaInterna";
+import { mascaraCnpj } from "@/lib/mascaras";
 import { createFileRoute } from "@tanstack/react-router";
 import { confirmar } from "@/components/Confirmar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -150,7 +151,7 @@ function FilialDialog({ filial, onClose }: { filial: Filial | null; onClose: () 
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2 grid gap-1.5"><Label>Nome de exibição</Label><Input value={f.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Rent a Car — Manaus" /></div>
           <div className="col-span-2 grid gap-1.5"><Label>Razão social</Label><Input value={f.razao_social} onChange={(e) => set("razao_social", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>CNPJ</Label><Input value={f.cnpj} onChange={(e) => set("cnpj", e.target.value)} onBlur={(e) => set("cnpj", e.target.value ? fmtCnpj(e.target.value) : "")} placeholder="00.000.000/0000-00" /></div>
+          <div className="grid gap-1.5"><Label>CNPJ</Label><Input value={f.cnpj} inputMode="numeric" onChange={(e) => set("cnpj", mascaraCnpj(e.target.value))} onBlur={(e) => set("cnpj", e.target.value ? fmtCnpj(e.target.value) : "")} placeholder="00.000.000/0000-00" /></div>
           <div className="grid gap-1.5"><Label>Código</Label><Input value={f.codigo} onChange={(e) => set("codigo", e.target.value)} placeholder="NRT" /></div>
           <div className="grid gap-1.5"><Label>Cidade</Label><Input value={f.cidade} onChange={(e) => set("cidade", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>UF</Label><Input value={f.uf} maxLength={2} onChange={(e) => set("uf", e.target.value)} /></div>

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { mascaraCnpj } from "@/lib/mascaras";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -403,7 +404,7 @@ function PostoDialog({ tipo, onClose }: { tipo: "interno" | "externo" | null; on
           ) : (
             <>
               <div><Label>Fornecedor</Label><Input value={f.fornecedor} onChange={(e) => setF({ ...f, fornecedor: e.target.value })} /></div>
-              <div><Label>CNPJ</Label><Input value={f.cnpj} onChange={(e) => setF({ ...f, cnpj: e.target.value })} /></div>
+              <div><Label>CNPJ</Label><Input value={f.cnpj} onChange={(e) => setF({ ...f, cnpj: mascaraCnpj(e.target.value) })} /></div>
               <div><Label>Nº do contrato</Label><Input value={f.contrato} onChange={(e) => setF({ ...f, contrato: e.target.value })} /></div>
               <div><Label>Fechamento</Label>
                 <Select value={f.periodicidade} onValueChange={(v) => setF({ ...f, periodicidade: v as Periodicidade })}><SelectTrigger><SelectValue /></SelectTrigger>

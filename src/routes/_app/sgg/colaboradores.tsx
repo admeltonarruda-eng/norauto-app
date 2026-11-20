@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { mascaraCpf } from "@/lib/mascaras";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Carregando } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -250,7 +251,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
           <div className="grid gap-1.5"><Label>Matrícula</Label><Input value={f.matricula} onChange={(e) => set("matricula", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Situação</Label><Input value={f.situacao} onChange={(e) => set("situacao", e.target.value)} placeholder="Normal, Férias, Afastado…" /></div>
           <div className="grid gap-1.5"><Label>Tomador</Label><Input value={f.tomador} onChange={(e) => set("tomador", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label>CPF</Label><Input value={f.cpf} onChange={(e) => set("cpf", e.target.value)} /></div>
+          <div className="grid gap-1.5"><Label>CPF</Label><Input value={f.cpf} onChange={(e) => set("cpf", mascaraCpf(e.target.value))} /></div>
           <div className="grid gap-1.5"><Label>Função</Label><Input value={f.funcao} onChange={(e) => set("funcao", e.target.value)} /></div>
           <div className="col-span-2 grid gap-1.5">
             <Label>Contrato / cliente</Label>

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { mascaraCpf } from "@/lib/mascaras";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -136,7 +137,7 @@ function AssinarEpi() {
                     <div><Label htmlFor="nome">Nome completo</Label><Input id="nome" value={nomeAtual} onChange={(e) => setNome(e.target.value)} /></div>
                     <div>
                       <Label htmlFor="cpf">CPF{r.colaborador.pede_cpf ? "" : " (opcional)"}</Label>
-                      <Input id="cpf" inputMode="numeric" value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" />
+                      <Input id="cpf" inputMode="numeric" value={cpf} onChange={(e) => setCpf(mascaraCpf(e.target.value))} placeholder="000.000.000-00" />
                     </div>
                   </div>
                   <div><Label>Assine com o dedo</Label><SignaturePad nome={nomeAtual} onChange={setPng} tamanho="grande" /></div>

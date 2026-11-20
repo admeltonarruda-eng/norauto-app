@@ -1,4 +1,5 @@
 // Orçamentos (3 ou mais), ordem de compra com orçamentos completos ou parciais de um ou mais fornecedores,
+import { mascaraCnpj, mascaraTelefone } from "@/lib/mascaras";
 // histórico da cotação e fotos de antes/depois da O.S.
 import { useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
 import { confirmar } from "@/components/Confirmar";
@@ -316,8 +317,8 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <div className="col-span-2"><Label htmlFor="orc-1">Fornecedor</Label><Input id="orc-1" value={r.fornecedor} onChange={(e) => setR({ ...r, fornecedor: e.target.value })} /></div>
-          <div><Label htmlFor="orc-2">CNPJ</Label><Input id="orc-2" value={r.cnpj} onChange={(e) => setR({ ...r, cnpj: e.target.value })} /></div>
-          <div><Label htmlFor="orc-3">Telefone</Label><Input id="orc-3" value={r.telefone} onChange={(e) => setR({ ...r, telefone: e.target.value })} /></div>
+          <div><Label htmlFor="orc-2">CNPJ</Label><Input id="orc-2" value={r.cnpj} onChange={(e) => setR({ ...r, cnpj: mascaraCnpj(e.target.value) })} /></div>
+          <div><Label htmlFor="orc-3">Telefone</Label><Input id="orc-3" value={r.telefone} onChange={(e) => setR({ ...r, telefone: mascaraTelefone(e.target.value) })} /></div>
           <div><Label htmlFor="orc-4">Nº do orçamento</Label><Input id="orc-4" value={r.numero} onChange={(e) => setR({ ...r, numero: e.target.value })} /></div>
           <div><Label htmlFor="orc-5">Data</Label><Input id="orc-5" type="date" value={r.data_orcamento} onChange={(e) => setR({ ...r, data_orcamento: e.target.value })} /></div>
           <div><Label htmlFor="orc-6">Validade</Label><Input id="orc-6" type="date" value={r.validade} onChange={(e) => setR({ ...r, validade: e.target.value })} /></div>

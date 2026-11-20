@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { mascaraTelefone } from "@/lib/mascaras";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -146,7 +147,7 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
         const rd = new FileReader(); rd.onload = () => setFoto({ base64: String(rd.result), mime: f.type }); rd.readAsDataURL(f);
       }} /></div>
       <div><Label>Seu nome (opcional)</Label><Input value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-      <div><Label>Telefone de contato (obrigatório)</Label><Input inputMode="tel" placeholder="(91) 98888-7766" value={telefone} onChange={(e) => setTelefone(e.target.value)} /></div>
+      <div><Label>Telefone de contato (obrigatório)</Label><Input inputMode="tel" placeholder="(91) 98888-7766" value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} /></div>
       {duplicada && <Card className="space-y-2 border-primary p-3 text-sm">Já existe uma solicitação aberta deste tipo para este veículo nas últimas 72 h: <b className="font-mono">{duplicada}</b>.
         <div className="flex gap-2"><Button size="sm" onClick={() => onFeito(duplicada)}>Acompanhar a existente</Button><Button size="sm" variant="outline" disabled={enviando} onClick={() => enviar(true)}>É outro problema, abrir nova</Button></div></Card>}
       {msg && <p className="text-sm text-destructive">{msg}</p>}
@@ -185,7 +186,7 @@ function ValidarCadastro({ token, onVoltar, onSemCadastro, onOk }: { token: stri
       </> : <>
         <div className="rounded-md border p-2 text-sm"><b>{sel.nome}</b><div className="text-xs text-muted-foreground">{sel.documento}</div><button className="text-xs underline" onClick={() => { setSel(null); setMsg(null); }}>trocar</button></div>
         <p className="text-xs text-muted-foreground"><ShieldCheck className="mr-1 inline h-3 w-3" />Para confirmar que você é deste cliente, informe o telefone ou o e-mail cadastrado no contrato.</p>
-        <div><Label>Telefone do cadastro</Label><Input inputMode="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} /></div>
+        <div><Label>Telefone do cadastro</Label><Input inputMode="tel" value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} /></div>
         <div><Label>E-mail do cadastro</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         {msg && <p className="text-sm text-destructive">{msg}</p>}
         <Button className="w-full" disabled={validando || bloq || (!telefone && !email)} onClick={async () => {
@@ -246,7 +247,7 @@ function Acompanhar({ inicial }: { inicial?: string | null }) {
   return (
     <Card className="space-y-3 p-4">
       <div><Label>Protocolo</Label><Input value={protocolo} onChange={(e) => setProtocolo(e.target.value)} placeholder="MNT-261120-ABC123" /></div>
-      <div><Label>Telefone informado no pedido</Label><Input inputMode="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} /></div>
+      <div><Label>Telefone informado no pedido</Label><Input inputMode="tel" value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} /></div>
       <Button className="w-full" disabled={carregando || !protocolo || !telefone} onClick={async () => { setCarregando(true); try { setR(await acompanhar({ data: { protocolo, telefone } })); } finally { setCarregando(false); } }}>Consultar</Button>
       {r && !r.ok && <p className="text-sm text-destructive">{r.mensagem}</p>}
       {r && r.ok && <div className="space-y-1 text-sm">

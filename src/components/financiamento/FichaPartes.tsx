@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { mascaraDocumento } from "@/lib/mascaras";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -122,7 +123,7 @@ export function Garantias({ contratoId }: { contratoId: string }) {
             <Select value={nova.tipo} onValueChange={(v) => setNova({ ...nova, tipo: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(GARANTIA_LABEL).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent></Select>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><Label>Nome</Label><Input value={nova.nome} onChange={(e) => setNova({ ...nova, nome: e.target.value })} /></div>
-              <div><Label>CPF/CNPJ</Label><Input value={nova.documento} onChange={(e) => setNova({ ...nova, documento: e.target.value })} /></div>
+              <div><Label>CPF/CNPJ</Label><Input value={nova.documento} onChange={(e) => setNova({ ...nova, documento: mascaraDocumento(e.target.value) })} /></div>
             </div>
             <div><Label>Descrição / bem em garantia</Label><Textarea value={nova.descricao} onChange={(e) => setNova({ ...nova, descricao: e.target.value })} /></div>
             <DialogFooter><Button onClick={salvar}>Salvar</Button></DialogFooter>

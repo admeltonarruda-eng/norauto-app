@@ -1,4 +1,5 @@
 import { PaginaInterna } from "@/components/PaginaInterna";
+import { mascaraCnpj } from "@/lib/mascaras";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ClientLogo } from "@/components/ClientLogo";
@@ -97,7 +98,7 @@ function Page() {
                 <Field name="cod_sap" label="Cód. SAP / referência" required />
                 <Field name="numero_contrato" label="Nº Contrato" required />
                 <Field name="contratada" label="Empresa (cliente)" required colSpan />
-                <Field name="cnpj" label="CNPJ da empresa" />
+                <Field name="cnpj" label="CNPJ da empresa" mascara={mascaraCnpj} />
                 <Field name="uf" label="Estado (PA, AM, MA)" />
                 <Field name="empresa_norauto" label="Empresa Norauto" />
                 <Field name="unidade_negocio" label="Unidade de Negócio" />
@@ -188,11 +189,11 @@ function Page() {
 }
 
 
-function Field({ name, label, type = "text", required, colSpan }: { name: string; label: string; type?: string; required?: boolean; colSpan?: boolean }) {
+function Field({ name, label, type = "text", required, colSpan, mascara }: { name: string; label: string; type?: string; required?: boolean; colSpan?: boolean; mascara?: (v: string) => string }) {
   return (
     <div className={colSpan ? "col-span-2" : ""}>
       <Label>{label}</Label>
-      <Input name={name} type={type} required={required} />
+      <Input name={name} type={type} required={required} onInput={mascara ? (e) => { e.currentTarget.value = mascara(e.currentTarget.value); } : undefined} />
     </div>
   );
 }
