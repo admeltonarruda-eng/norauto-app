@@ -4,7 +4,7 @@
  *
  * Variáveis:
  *  ROBOS_TESTE_ADMIN_TOKEN  sessão de um admin (vê todas as filiais; serve de referência)
- *  ROBOS_TESTE_USUARIOS     JSON: [{ "perfil": "analista", "token": "...", "filiais": ["<uuid>"] | "todas", "podeEditar": false }]
+ *  ROBOS_TESTE_USUARIOS     JSON (analista, gestor, fiscal, gerente_geral...): [{ "perfil": "analista", "token": "...", "filiais": ["<uuid>"] | "todas", "podeEditar": false }]
  * Sem as variáveis, o teste é pulado. Rodar: bun test tests/robos-acesso.integration.test.js
  */
 import { describe, expect, test } from "bun:test";
@@ -47,6 +47,18 @@ describe.skipIf(!ativo)("robôs físicos — filial e permissão no banco", asyn
           expect(data ?? []).toEqual([]);
         }
       });
+
+      if (u.podeEditar) {
+        test("com permissão de edição altera robôs da filial liberada", async () => {
+          const alvo = todos.filter(liberada);
+          expect(alvo.length).toBeGreaterThan(0);
+          for (const r of alvo) {
+            const { data, error: e } = await db.from("manut_robos").update({ observacao: r.observacao }).eq("id", r.id).select("id");
+            expect(e ?? null).toBeNull();
+            expect((data ?? []).map((x) => x.id)).toEqual([r.id]);
+          }
+        });
+      }
 
       if (!u.podeEditar) {
         test("sem permissão de edição não altera robôs da própria filial", async () => {
