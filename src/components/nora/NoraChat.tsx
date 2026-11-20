@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { RefreshCw, Send, Wrench, User as UserIcon } from "lucide-react";
+import { AlertTriangle, RefreshCw, Send, Wrench, User as UserIcon } from "lucide-react";
 import { AcaoCard } from "./AcaoCard";
 import { NoraAvatar } from "./NoraAvatar";
 
@@ -33,13 +33,14 @@ const ROTULO_FERRAMENTA: Record<string, string> = {
 export function NoraChat({ conversaId, iniciais, token }: { conversaId: string; iniciais: UIMessage[]; token: string }) {
   const qc = useQueryClient();
   const [input, setInput] = useState("");
+  const [falhaSalvar, setFalhaSalvar] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const transport = useMemo(
     () => new DefaultChatTransport<UIMessage>({ api: "/api/chat", headers: { Authorization: `Bearer ${token}` }, body: { conversaId } }),
     [token, conversaId],
   );
-  const { messages, sendMessage, status, error } = useChat({ id: conversaId, messages: iniciais, transport });
+  const { messages, sendMessage, status, error, regenerate, stop, clearError } = useChat({ id: conversaId, messages: iniciais, transport });
   const busy = status === "submitted" || status === "streaming";
 
   useEffect(() => {
@@ -60,7 +61,8 @@ export function NoraChat({ conversaId, iniciais, token }: { conversaId: string; 
         novos.map((m) => ({ conversa_id: conversaId, msg_id: m.id, role: m.role, parts: m.parts as any })),
         { onConflict: "conversa_id,msg_id" },
       );
-      if (e) { console.error("Falha ao salvar conversa", e); return; }
+      if (e) { console.error("Falha ao salvar conversa", e); setFalhaSalvar(true); return; }
+      setFalhaSalvar(false);
       novos.forEach((m) => salvos.current.add(m.id));
       const primeira = messages.find((m) => m.role === "user");
       const texto = primeira?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim();
@@ -74,6 +76,7 @@ export function NoraChat({ conversaId, iniciais, token }: { conversaId: string; 
   const enviar = (t?: string) => {
     const texto = (t ?? input).trim();
     if (!texto || busy) return;
+    if (error) clearError();
     setInput("");
     void sendMessage({ text: texto });
   };
@@ -96,9 +99,36 @@ export function NoraChat({ conversaId, iniciais, token }: { conversaId: string; 
         )}
         {messages.map((m) => <Mensagem key={m.id} m={m} />)}
         {status === "submitted" && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Nora está consultando…</div>
+          <div className="flex items-center gap-3" role="status">
+            <NoraAvatar className="h-8 w-8 shrink-0" />
+            <div className="flex items-center gap-2 rounded-2xl border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              <span className="flex gap-1" aria-hidden>
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.3s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground [animation-delay:-0.15s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground" />
+              </span>
+              Nora está consultando…
+            </div>
+          </div>
         )}
-        {error && <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Não consegui responder agora. Tente de novo.</div>}
+        {status === "streaming" && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+            <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Nora está escrevendo…
+            <button type="button" onClick={() => stop()} className="min-h-8 rounded px-2 text-primary underline-offset-2 hover:underline">Parar</button>
+          </div>
+        )}
+        {error && (
+          <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span className="flex-1">{mensagemErro(error)}</span>
+            <Button type="button" size="sm" variant="outline" onClick={() => { clearError(); void regenerate(); }}>Tentar de novo</Button>
+          </div>
+        )}
+        {falhaSalvar && !error && (
+          <div role="alert" className="rounded-md border border-warning/30 bg-warning/10 p-2 text-xs text-foreground">
+            A resposta chegou, mas não consegui salvar esta conversa na sua conta. Ela pode sumir ao recarregar.
+          </div>
+        )}
       </div>
       <form onSubmit={(e) => { e.preventDefault(); enviar(); }} className="flex items-end gap-2 border-t bg-background/60 p-3">
         <Textarea
@@ -154,4 +184,14 @@ function Mensagem({ m }: { m: UIMessage }) {
       </div>
     </div>
   );
+}
+
+/** Texto amigável para falha no envio, sem detalhes técnicos. */
+function mensagemErro(e: Error): string {
+  const t = (e.message || "").toLowerCase();
+  if (typeof navigator !== "undefined" && !navigator.onLine) return "Sem conexão com a internet. Verifique e tente de novo.";
+  if (t.includes("401") || t.includes("unauthor")) return "Sua sessão expirou. Recarregue a página e entre de novo.";
+  if (t.includes("429") || t.includes("limit")) return "Muitas perguntas seguidas. Aguarde um instante e tente de novo.";
+  if (t.includes("402") || t.includes("crédit") || t.includes("credit")) return "A Nora está sem créditos de IA no momento. Avise o administrador.";
+  return "Não consegui responder agora. Tente de novo.";
 }
