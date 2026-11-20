@@ -792,6 +792,13 @@
       "when": 1795191329081,
       "tag": "0112_robo_avaliador_fase2_integridade",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1795191816918,
+      "tag": "0113_robo_executar_regra_somente_servidor",
+      "breakpoints": true
     }
   ]
 }

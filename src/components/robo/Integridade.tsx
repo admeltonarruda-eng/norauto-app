@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Play, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { executarRegrasRobo } from "@/lib/robo/integridade.functions";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -52,12 +53,14 @@ export function Integridade() {
   async function reprocessar() {
     const ativas = regras.filter((r) => r.ativa);
     let falhas = 0;
-    for (let i = 0; i < ativas.length; i += 6) {
-      setRodando(`${Math.min(i + 6, ativas.length)}/${ativas.length}`);
-      const res = await Promise.all(ativas.slice(i, i + 6).map((r) => supabase.rpc("robo_executar_regra", { _id: r.id })));
-      falhas += res.filter((x) => x.error || (x.data as { ok?: boolean } | null)?.ok === false).length;
-    }
-    await supabase.rpc("robo_cruzar_telemetria");
+    try {
+      for (let i = 0; i < ativas.length; i += 30) {
+        setRodando(`${Math.min(i + 30, ativas.length)}/${ativas.length}`);
+        const fim = i + 30 >= ativas.length;
+        const r = await executarRegrasRobo({ data: { ids: ativas.slice(i, i + 30).map((x) => x.id), cruzar: fim } });
+        falhas += r.falhas;
+      }
+    } catch (e) { toast.error((e as Error).message); }
     setRodando(null);
     toast[falhas ? "warning" : "success"](`${ativas.length} verificações executadas${falhas ? ` · ${falhas} com falha (veja nas regras)` : ""}.`);
     void qc.invalidateQueries({ queryKey: ["robo-integridade"] });
