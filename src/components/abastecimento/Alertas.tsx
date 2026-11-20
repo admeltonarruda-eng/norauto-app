@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 import { useState } from "react";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { Carregando, CarregandoInline, EstadoVazio } from "@/components/EstadosLista";
@@ -175,7 +176,7 @@ export function AlertaDialog({ id, onClose }: { id: string | null; onClose: () =
               <StatusBadge s={a.status} />
               <Badge variant={a.severidade === "alta" ? "destructive" : "secondary"}>{a.tipo}</Badge>
               <Badge variant="outline">{a.fonte === "ia" ? "IA" : a.fonte === "fatura" ? "Fatura do posto" : "Regra"}</Badge>
-              {r && <span className="text-muted-foreground">{num(Number(r.litros), 1)} L · {brl(Number(r.valor_total))} · {r.km == null ? "sem km" : `${num(r.km)} km`} · {r.motorista ?? "sem motorista"}</span>}
+              {r && <span className="text-muted-foreground">{num(Number(r.litros), 1)} L · {brl(Number(r.valor_total))} · {r.km == null ? "sem km" : `${num(r.km)} km`} · {nomeRh(r.motorista, "sem motorista")}</span>}
             </div>
             <p>{a.motivo}</p>
 

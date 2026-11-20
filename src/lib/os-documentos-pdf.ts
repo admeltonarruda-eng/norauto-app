@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 // Documentos para impressão junto com a O.S. (gerados no navegador): Plano de preventiva, Atestado de freio, rodas e direção
 // e Plano de manutenção do veículo (histórico + programadas). As assinaturas são as mesmas da O.S. (link de assinatura).
 import { rotuloPapel, type PapelAssinatura } from "@/lib/os-assinatura";
@@ -224,7 +225,7 @@ export function desenharDocumentosOs(ctx: ContextoPdfDocumentos, d: DadosDocumen
       const mt = d.manutencao;
       cabecalho("PLANO DE MANUTENÇÃO DO VEÍCULO — HISTÓRICO E PRÓXIMAS PREVENTIVAS", `${v?.placa ?? ""}${v?.tag ? ` · TAG ${v.tag}` : ""} · emitido com a O.S. nº ${d.os.numero} em ${new Date().toLocaleDateString("pt-BR")}`);
       campos([["Placa", v?.placa ?? "—"], ["Veículo", veicNome], ["Chassi", v?.chassi ?? "—"], ["Ano", v?.ano_modelo ?? "—"], ["Hodômetro atual", km(v?.km_atual)],
-        ["TAG", v?.tag ?? "—"], ["Unidade usuária", unidade], ["Contrato", d.contrato?.numero_contrato ?? "—"], ["Responsável", d.os.lider ?? "—"]], 3);
+        ["TAG", v?.tag ?? "—"], ["Unidade usuária", unidade], ["Contrato", d.contrato?.numero_contrato ?? "—"], ["Responsável", nomeRh(d.os.lider)]], 3);
 
       titulo("1. Cronograma por quilometragem — executadas (histórico) e programadas");
       const fx = mt.cronograma.faixas;

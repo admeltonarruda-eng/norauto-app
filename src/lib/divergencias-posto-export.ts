@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 // Relatório de divergências da fatura do posto em PDF e Excel, no layout do extrato do fornecedor
 // (Movimentação | Dados adicionais | Placa | KM | COO/NFe | Descrição | Qtde. | R$ (UN.) | Total) + colunas da conferência.
 // Norauto à esquerda, posto à direita. Gerado no navegador.
@@ -73,7 +74,7 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
     },
     head: [["Movimentação", "Dados adicionais", "Placa", "KM", "COO/NFe", "Descrição", "Qtde.", "R$ (UN.)", "Total", "Sistema (L)", "Sistema (R$)", "Dif. (R$)", "Situação / divergência", "A contestar"]],
     body: linhas.map((l) => [
-      fd(l.data), l.motorista ?? "", l.placa, l.km == null ? "" : n2(l.km), l.cupom ?? "", l.produto ?? "", n3(l.qtde), l.preco == null ? "" : n3(l.preco), n2(l.total),
+      fd(l.data), nomeRh(l.motorista, ""), l.placa, l.km == null ? "" : n2(l.km), l.cupom ?? "", l.produto ?? "", n3(l.qtde), l.preco == null ? "" : n3(l.preco), n2(l.total),
       l.sistemaLitros == null ? "—" : n2(l.sistemaLitros), l.sistemaValor == null ? "—" : n2(l.sistemaValor), sinal(l.difValor),
       l.marca === "ok" ? "Confere" : `${l.situacao}${l.motivos ? ": " + l.motivos : ""}`, l.contestar ? n2(l.contestar) : "",
     ]),
@@ -128,7 +129,7 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
     autoTable(doc, {
       startY: y, margin: { left: M, right: M, top: 50 }, theme: "grid", styles: { fontSize: 7 }, headStyles: { fillColor: NAVY },
       head: [["Data", "Placa", "Origem", "Litros", "Valor", "Motorista", "Posto informado"]],
-      body: d.analise.soInterno.map((x) => [fd(x.data), x.placa ?? "—", ORIGEM_LABEL[x.origem] ?? x.origem, n2(x.litros), n2(x.valor_total), x.motorista ?? "—", x.posto ?? "—"]),
+      body: d.analise.soInterno.map((x) => [fd(x.data), x.placa ?? "—", ORIGEM_LABEL[x.origem] ?? x.origem, n2(x.litros), n2(x.valor_total), nomeRh(x.motorista), x.posto ?? "—"]),
     });
     y = lastY() + 10;
   }
@@ -188,7 +189,7 @@ export async function gerarExcelDivergencias(d: DadosRelatorioDivergencias): Pro
   larguras.forEach((w, i) => (ws.getColumn(i + 1).width = w));
   linhas.forEach((l, i) => {
     const r = ws.getRow(5 + i);
-    r.values = [l.linha, l.data ? new Date(l.data + "T12:00:00Z") : null, l.motorista ?? "", l.placa, l.km, l.cupom ?? "", l.produto ?? "", l.qtde, l.preco, l.total,
+    r.values = [l.linha, l.data ? new Date(l.data + "T12:00:00Z") : null, nomeRh(l.motorista, ""), l.placa, l.km, l.cupom ?? "", l.produto ?? "", l.qtde, l.preco, l.total,
       l.fonte ?? "—", l.sistemaLitros, l.sistemaValor, l.difLitros, l.difValor, l.situacao, l.motivos, l.contestar || null];
     r.font = fonte;
     r.getCell(2).numFmt = "dd/mm/yyyy";
@@ -230,7 +231,7 @@ export async function gerarExcelDivergencias(d: DadosRelatorioDivergencias): Pro
     const ni = wb.addWorksheet("Não faturado");
     ni.columns = [{ header: "Data", width: 12 }, { header: "Placa", width: 10 }, { header: "Origem", width: 20 }, { header: "Litros", width: 10 }, { header: "Valor", width: 12 }, { header: "Motorista", width: 26 }, { header: "Posto informado", width: 26 }];
     ni.getRow(1).font = { ...fonte, bold: true };
-    for (const x of d.analise.soInterno) { const r = ni.addRow([new Date(x.data + "T12:00:00Z"), x.placa, ORIGEM_LABEL[x.origem] ?? x.origem, x.litros, x.valor_total, x.motorista, x.posto]); r.font = fonte; r.getCell(1).numFmt = "dd/mm/yyyy"; r.getCell(5).numFmt = "#,##0.00"; }
+    for (const x of d.analise.soInterno) { const r = ni.addRow([new Date(x.data + "T12:00:00Z"), x.placa, ORIGEM_LABEL[x.origem] ?? x.origem, x.litros, x.valor_total, nomeRh(x.motorista, ""), x.posto]); r.font = fonte; r.getCell(1).numFmt = "dd/mm/yyyy"; r.getCell(5).numFmt = "#,##0.00"; }
   }
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });

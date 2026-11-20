@@ -1,3 +1,4 @@
+import { nomeRh, nomeRhCompleto } from "@/lib/nome-rh";
 import { createFileRoute } from "@tanstack/react-router";
 import { Carregando } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
@@ -84,7 +85,7 @@ function Page() {
     setIa({ carregando: true, texto: null });
     try {
       const { texto } = await analisar({ data: { contrato: contrato !== "todos" ? nomeContrato.get(contrato) ?? "" : "Todos os contratos", itens: vis.slice(0, 120).map(({ e, al, situacao }) => ({
-        motorista: e.motorista, padrao: e.padrao, sexo: e.sexo ?? null, jornada: jornadaTexto(e.horarios).slice(0, 60), situacao: SITUACAO[situacao].rotulo,
+        motorista: nomeRh(e.motorista), padrao: e.padrao, sexo: e.sexo ?? null, jornada: jornadaTexto(e.horarios).slice(0, 60), situacao: SITUACAO[situacao].rotulo,
         alertas: al.filter((a) => a.nivel !== "info").slice(0, 20).map((a) => `${a.titulo}: ${a.detalhe}`.slice(0, 400)),
       })) } });
       setIa({ carregando: false, texto });
@@ -161,7 +162,7 @@ function LinhaEscala({ e, al, situacao, onEditar }: { e: Escala; al: Alerta[]; s
   return (
     <div className="py-3 print:break-inside-avoid">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-medium">{e.motorista}</span>
+        <span className="font-medium" title={nomeRhCompleto(e.motorista)}>{nomeRh(e.motorista)}</span>
         <span className="text-sm"><b>{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}</b>{e.placa && <span className="ml-1 font-mono text-xs text-muted-foreground">{e.placa}</span>}</span>
         <span className="text-xs text-muted-foreground">{horarioTexto(e.horarios)} · jornada {jornadaTexto(e.horarios)}</span>
         <Badge className={`gap-1 ${classe}`}><Icone className="h-3 w-3" />{rotulo}</Badge>

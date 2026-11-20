@@ -1,3 +1,4 @@
+import { nomeRh, nomeRhCompleto } from "@/lib/nome-rh";
 import { createFileRoute } from "@tanstack/react-router";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { useMemo, useState } from "react";
@@ -139,7 +140,7 @@ function Page() {
                   ),
                   <tr key={e.id} className="border-t border-border">
                     <td className="sticky left-0 z-10 bg-card p-1">
-                      <div className="font-medium">{e.motorista}</div>
+                      <div className="font-medium" title={nomeRhCompleto(e.motorista)}>{nomeRh(e.motorista)}</div>
                       <div className="text-3xs text-muted-foreground">{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}{e.placa ? ` · ${e.placa}` : ""} · {horarioTexto(e.horarios)}</div>
                     </td>
                     {mesDias.map((d) => <DiaCelula key={d.data} e={e} d={d} ajustar={ajustar} />)}
@@ -176,7 +177,7 @@ function DiaCelula({ e, d, ajustar }: { e: Escala; d: DiaMes; ajustar: (id: stri
           </button>
         </PopoverTrigger>
         <PopoverContent className={pegas ? "w-[min(25rem,calc(100vw-1rem))] p-2" : "w-60 p-1"}>
-          <p className="px-2 py-1 text-xs text-muted-foreground">{d.data.split("-").reverse().join("/")} · {e.motorista}</p>
+          <p className="px-2 py-1 text-xs text-muted-foreground">{d.data.split("-").reverse().join("/")} · {nomeRh(e.motorista)}</p>
           {pegas ? (
             <div className="space-y-2 p-1">
               <p className="text-xs font-medium">Pegas só deste dia</p>

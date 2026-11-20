@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -97,7 +98,7 @@ export function EditarLoteDialog({ escalas, onClose, onDone }: { escalas: Escala
           <DialogTitle>Editar {escalas.length} escala(s) em lote</DialogTitle>
           <DialogDescription>Marque só o que quer mudar. O resto de cada escala fica como está.</DialogDescription>
         </DialogHeader>
-        <p className="line-clamp-2 text-xs text-muted-foreground">{escalas.map((e) => e.motorista).join(", ")}</p>
+        <p className="line-clamp-2 text-xs text-muted-foreground">{escalas.map((e) => nomeRh(e.motorista)).join(", ")}</p>
         <div className="space-y-2">
           <Campo label="pegas (entrada e saída)" on={pegas.on} setOn={(on) => setPegas({ ...pegas, on })}>
             <HorariosEditor compacto value={pegas.v} onChange={(v) => setPegas({ on: true, v })} />
@@ -225,7 +226,7 @@ export function AjustesLoteDialog({ escalas, de: de0, ate: ate0, onClose }: { es
               {escalas.map((e) => (
                 <label key={e.id} className="flex cursor-pointer items-center gap-2 text-sm">
                   <Checkbox checked={sel.has(e.id)} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(e.id); else n.delete(e.id); return n; })} />
-                  <span className="truncate">{e.motorista}<span className="ml-1 text-xs text-muted-foreground">{e.placa ?? ""}</span></span>
+                  <span className="truncate">{nomeRh(e.motorista)}<span className="ml-1 text-xs text-muted-foreground">{e.placa ?? ""}</span></span>
                 </label>
               ))}
             </div>

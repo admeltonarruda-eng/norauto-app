@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { Carregando } from "@/components/EstadosLista";
@@ -271,7 +272,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Badge>{etapaAtual?.nome ?? "—"}</Badge>
-              <span className="text-muted-foreground">Pedido por {s.solicitante_nome ?? "—"} em {new Date(s.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}{s.km ? ` · ${s.km.toLocaleString("pt-BR")} km` : ""}</span>
+              <span className="text-muted-foreground">Pedido por {nomeRh(s.solicitante_nome)} em {new Date(s.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}{s.km ? ` · ${s.km.toLocaleString("pt-BR")} km` : ""}</span>
             </div>
             <p>{s.descricao}</p>
             {det.data?.foto && <a href={urlSegura(det.data.foto)} target="_blank" rel="noreferrer"><img src={urlSegura(det.data.foto)} alt="Foto enviada pelo motorista" className="max-h-64 rounded-md border object-contain" /></a>}

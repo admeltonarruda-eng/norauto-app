@@ -1,3 +1,4 @@
+import { CarregarCadastroRh } from "@/components/ColaboradorNome";
 import { RoboNomes } from "@/components/sgg/VincularNomes";
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { useEffect, useState } from "react";
@@ -388,7 +389,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen w-full bg-background">
         <a href="#conteudo" className="pular-conteudo">Pular para o conteúdo</a>
         <AreaSegura area="menu"><AppSidebar /></AreaSegura>
-        <AreaSegura area="robo-nomes"><RoboNomes /></AreaSegura>
+        <AreaSegura area="robo-nomes"><RoboNomes /><CarregarCadastroRh /></AreaSegura>
         <SidebarInset className="flex min-w-0 flex-1 flex-col">
           <AreaSegura area="barra-superior"><TopBar /></AreaSegura>
           <div id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden outline-none"><AreaConteudo><GuardaModulo>{children}</GuardaModulo></AreaConteudo></div>

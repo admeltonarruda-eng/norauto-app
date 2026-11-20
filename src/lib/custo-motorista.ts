@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 // Custo por motorista (browser-safe, regra única).
 // Km: em cada veículo, a distância entre dois abastecimentos seguidos conta para o motorista do abastecimento posterior
 // (ele rodou com o tanque anterior). Saltos implausíveis (> 25 km/L do trecho ou km que desce) não contam.
@@ -15,7 +16,7 @@ const nomeNorm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "
 
 export function custoPorMotorista(abast: AbastMot[], lancs: Lanc[], inicio: string, fim: string, nomes: Map<string, string> = new Map()): ResumoMotorista {
   const chaveDe = (a: AbastMot) => a.colaborador_id ? `c:${a.colaborador_id}` : a.motorista?.trim() ? `n:${nomeNorm(a.motorista)}` : "sem";
-  const nomeDe = (a: AbastMot) => (a.colaborador_id && nomes.get(a.colaborador_id)) || a.motorista?.trim() || "Sem motorista informado";
+  const nomeDe = (a: AbastMot) => nomeRh((a.colaborador_id && nomes.get(a.colaborador_id)) || a.motorista, "Sem motorista informado");
   const por = new Map<string, CustoMotorista>();
   const m = (a: AbastMot) => {
     const k = chaveDe(a);

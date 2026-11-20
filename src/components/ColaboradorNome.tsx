@@ -1,3 +1,4 @@
+import { definirCadastroRh } from "@/lib/nome-rh";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +16,7 @@ export function useCadastroRh() {
         supabase.from("colaborador_apelidos").select("nome_norm, colaborador_id").eq("status", "ativo"),
       ]);
       if (c.error) throw c.error;
+      definirCadastroRh((c.data ?? []) as ColabRef[], a.data ?? []);
       return { colabs: (c.data ?? []) as ColabRef[], apelidos: a.data ?? [] };
     },
   });
@@ -27,6 +29,9 @@ export function useCadastroRh() {
     return (nome: string | null | undefined) => resolverNome(nome, colabs, porNorm);
   }, [q.data]);
 }
+
+/** Carrega o cadastro do RH uma vez para PDFs, Excel e indicadores usarem o nome resumido. */
+export function CarregarCadastroRh() { useCadastroRh(); return null; }
 
 /** Padrão único: primeiro + último nome, nome completo do RH ao passar o mouse. */
 export function ColaboradorNome({ nome, className }: { nome: string | null | undefined; className?: string }) {

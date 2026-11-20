@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 // PDF do relatório de conferência e aprovação de pagamento do posto. Norauto à esquerda, posto à direita.
 // Gerado do conteúdo assinado (snapshot) — ou da prévia, marcada como "não assinado".
 import { STATUS_LABEL, ORIGEM_LABEL, type Analise } from "./aprovacao-posto";
@@ -77,7 +78,7 @@ export async function gerarPdfAprovacao(c: ConteudoAprovacao, extra: { hash?: st
     autoTable(doc, {
       startY: y, margin: { left: M, right: M }, styles: { fontSize: 7.5 }, headStyles: { fillColor: NAVY },
       head: [["Data", "Placa", "Origem", "Litros", "Valor", "Motorista", "Posto informado"]],
-      body: c.analise.soInterno.map((x) => [fd(x.data), x.placa ?? "—", ORIGEM_LABEL[x.origem] ?? x.origem, x.litros.toFixed(2), brl(x.valor_total), x.motorista ?? "—", x.posto ?? "—"]),
+      body: c.analise.soInterno.map((x) => [fd(x.data), x.placa ?? "—", ORIGEM_LABEL[x.origem] ?? x.origem, x.litros.toFixed(2), brl(x.valor_total), nomeRh(x.motorista), x.posto ?? "—"]),
     });
     y = lastY() + 12;
   }

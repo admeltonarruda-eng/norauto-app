@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 import { useQuery } from "@tanstack/react-query";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,7 +20,7 @@ export function FotosDialog({ lanc, onClose }: { lanc: FotosLanc | null; onClose
   return (
     <Dialog open={!!lanc} onOpenChange={(o) => !o && onClose()}>
       <PainelLateralContent className="max-h-dialog max-w-4xl overflow-y-auto">
-        <DialogHeader><DialogTitle>Fotos do abastecimento {lanc ? `— ${lanc.placa} em ${new Date(lanc.data + "T12:00").toLocaleDateString("pt-BR")}${lanc.motorista ? ` · ${lanc.motorista}` : ""}` : ""}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Fotos do abastecimento {lanc ? `— ${lanc.placa} em ${new Date(lanc.data + "T12:00").toLocaleDateString("pt-BR")}${lanc.motorista ? ` · ${nomeRh(lanc.motorista)}` : ""}` : ""}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-3">
           {FOTOS_ABASTECIMENTO.map((f, i) => (
             <div key={f.key} className="space-y-1">

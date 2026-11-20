@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 import { confirmar } from "@/components/Confirmar";
 import { rotulosDe } from "@/lib/status-taxonomia";
 import { Status } from "@/components/dados/StatusPill";
@@ -140,7 +141,7 @@ export function TratativaAcao({ acaoId, onClose }: { acaoId: string; onClose: ()
                 <span>{a.descricao}</span>
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
-                {a.contracts ? `${a.contracts.contratada} · ${a.contracts.numero_contrato}` : "Sem contrato"} · Responsável: {a.responsavel || "—"} · Prazo: {fmtData(a.prazo)}
+                {a.contracts ? `${a.contracts.contratada} · ${a.contracts.numero_contrato}` : "Sem contrato"} · Responsável: {nomeRh(a.responsavel)} · Prazo: {fmtData(a.prazo)}
                 {a.prazo && !fechada && diasAte(a.prazo, hoje) < 0 && <span className="text-destructive"> · {-diasAte(a.prazo, hoje)} dias de atraso</span>}
                 {fechada && a.concluida_em && ` · Concluída em ${new Date(a.concluida_em).toLocaleDateString("pt-BR")}`}
               </div>

@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 import { clicavel } from "@/lib/clicavel";
 import { useMemo, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
@@ -71,7 +72,7 @@ export function PorColaborador({ d, sel, setSel }: { d: D; sel: string | null; s
                 <TableRow key={c.id} className="cursor-pointer" {...clicavel(() => setSel(c.id))}>
                   <TableCell className="font-medium">{c.nome}{c.matricula && <span className="block text-xs font-normal text-muted-foreground">Matrícula {c.matricula}</span>}</TableCell>
                   <TableCell className="text-sm">{c.funcao ?? "—"}</TableCell>
-                  <TableCell className="text-sm">{c.responsavel ?? "—"}</TableCell>
+                  <TableCell className="text-sm">{nomeRh(c.responsavel)}</TableCell>
                   <TableCell>{conf.exigencias ? <PctBadge pct={conf.pct} /> : <span className="text-xs text-muted-foreground">sem exigência</span>}</TableCell>
                   <TableCell className="max-w-80 text-xs text-muted-foreground">
                     {pend.length ? <span className="text-destructive">{pend.map((a) => `${a.treinamento.nome} (${STATUS_LABEL[a.status].toLowerCase()})`).join(", ")}</span> : conf.aVencer ? `${conf.aVencer} a vencer` : conf.exigencias ? "Em dia" : "—"}

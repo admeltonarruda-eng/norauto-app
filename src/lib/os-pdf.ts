@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 // PDF da O.S. completa (gerado no navegador): dados da O.S., checklist, mapa de cotação, ordem de compra
 // (peças e serviços), fotos de antes e depois e assinaturas. Orçamentos/documentos em PDF entram depois como anexo
 // (pdf-anexos), sem página de índice: a página de cada anexo aparece onde ele é citado ("anexo p. 8").
@@ -156,7 +157,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
   const cor = d.os.tipo === "corretiva" ? d.corretiva ?? null : null;
   const dh = (s: string | null | undefined) => (s ? new Date(s).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }) : "—");
   const checklistTabela = (c: ChecklistES & { observacoes?: string | null }) => {
-    campos([["Hodômetro", km(c.km)], ["Combustível", c.combustivel ?? "—"], ["Responsável", c.responsavel ?? "—"], ["Realizado em", dh(c.realizado_em)]], 4);
+    campos([["Hodômetro", km(c.km)], ["Combustível", c.combustivel ?? "—"], ["Responsável", nomeRh(c.responsavel)], ["Realizado em", dh(c.realizado_em)]], 4);
     tabela(["Item", "Estado", "Observação"], c.itens.map((i) => [i.descricao, ESTADO_LABEL[i.estado], i.obs ?? ""]), { larguras: { 0: 190, 1: 80 } });
     if (c.observacoes) paragrafo(`Observações: ${c.observacoes}`, 8);
   };
@@ -178,7 +179,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
     ["Abertura", dataBr(d.os.aberta_em)], ["Agendada para", dataBr(d.os.data_agendada)],
     ["Situação", d.os.concluida_em ? `Concluída em ${dataBr(d.os.concluida_em)}` : d.situacao ?? d.rotulos.status],
     ["Km abertura / encerramento", `${km(d.os.km_abertura)} / ${km(d.os.km_fechamento)}`],
-    ["Mecânico executor", d.os.mecanico || assinMecNome || "Não informado"], ["Líder de oficina", d.os.lider || "Não informado"],
+    ["Mecânico executor", nomeRh(d.os.mecanico || assinMecNome, "Não informado")], ["Líder de oficina", nomeRh(d.os.lider, "Não informado")],
     ...(d.identificacao?.length ? [] : [["Contrato", d.contrato ? `${d.contrato.contratada ?? ""} · ${d.contrato.numero_contrato ?? ""}` : "Sem contrato"]] as [string, string][]),
     ...(temAprovado || laudo ? [] : [["Fornecedor", `${d.os.fornecedor ?? "—"}${d.os.fornecedor_telefone ? ` · ${d.os.fornecedor_telefone}` : ""}`]] as [string, string][]),
     ...(d.os.tipo === "corretiva" ? [["Causa", d.rotulos.causa ?? "—"], ["Prioridade", d.rotulos.prioridade ?? "—"]] as [string, string][] : []),
@@ -398,7 +399,7 @@ export async function gerarPdfOs(d: DadosPdfOs): Promise<ResultadoPdfOs> {
   // Checklist de saída (liberação), comparado com a entrada
   if (cor?.saida) {
     titulo(`${sec()}. Checklist de saída do veículo — comparado com a entrada`); y += 8;
-    campos([["Hodômetro", km(cor.saida.km)], ["Combustível", cor.saida.combustivel ?? "—"], ["Responsável", cor.saida.responsavel ?? "—"], ["Realizado em", dh(cor.saida.realizado_em)]], 4);
+    campos([["Hodômetro", km(cor.saida.km)], ["Combustível", cor.saida.combustivel ?? "—"], ["Responsável", nomeRh(cor.saida.responsavel)], ["Realizado em", dh(cor.saida.realizado_em)]], 4);
     const res: Record<string, string> = { corrigido: "Corrigido", nova_avaria: "AVARIA NOVA", mantida: "Continua", ok: "OK" };
     tabela(["Item", "Entrada", "Saída", "Resultado", "Observação na saída"], compararChecklists(cor.entrada, cor.saida).map((c) => [
       c.descricao, c.entrada ? ESTADO_LABEL[c.entrada] : "—", c.saida ? ESTADO_LABEL[c.saida] : "—", res[c.resultado], c.saida === "avaria" ? cor.saida!.itens.find((i) => i.codigo === c.codigo)?.obs ?? "" : ""]),

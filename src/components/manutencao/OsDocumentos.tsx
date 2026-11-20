@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 // Atestado de sistema de freio, rodas e direção (toda O.S.) e documentos para impressão junto com a O.S.
 // (plano de preventiva, atestado e plano de manutenção do veículo) — regras em os-documentos, PDF em os-documentos-pdf.
 import { useState } from "react";
@@ -56,7 +57,7 @@ export function AtestadoFreioOs({ os, atestado, exige, fechada, tipoVeiculo, kmS
       </div>
       {atestado ? (
         <>
-          <p className="text-xs text-muted-foreground">Inspeção em {dataHora(atestado.inspecao_em)} por {atestado.responsavel || "—"}{atestado.funcao ? ` (${atestado.funcao})` : ""} · {atestado.km != null ? `${atestado.km.toLocaleString("pt-BR")} km` : "km não informado"}</p>
+          <p className="text-xs text-muted-foreground">Inspeção em {dataHora(atestado.inspecao_em)} por {nomeRh(atestado.responsavel)}{atestado.funcao ? ` (${atestado.funcao})` : ""} · {atestado.km != null ? `${atestado.km.toLocaleString("pt-BR")} km` : "km não informado"}</p>
           <div className="flex flex-wrap gap-1">
             {itensAtestado(atestado.itens).map((i) => (
               <span key={i.codigo} className={cn("rounded border px-1.5 py-0.5 text-2xs", i.estado === "nc" ? "border-destructive/60 bg-destructive/10" : i.estado ? "" : "border-dashed text-muted-foreground")}>

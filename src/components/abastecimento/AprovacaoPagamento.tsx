@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 import { useMemo, useState } from "react";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -221,7 +222,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
                 <Table>
                   <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Origem</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>Motorista</TableHead></TableRow></TableHeader>
                   <TableBody>{mostrar.soInterno.map((x) => (
-                    <TableRow key={x.id}><TableCell className="text-xs">{fd(x.data)}</TableCell><TableCell className="font-semibold">{x.placa}</TableCell><TableCell className="text-xs">{ORIGEM_LABEL[x.origem] ?? x.origem}</TableCell><TableCell className="text-right text-xs">{x.litros.toFixed(2)}</TableCell><TableCell className="text-right text-xs">{brl(x.valor_total)}</TableCell><TableCell className="text-xs">{x.motorista ?? "—"}</TableCell></TableRow>
+                    <TableRow key={x.id}><TableCell className="text-xs">{fd(x.data)}</TableCell><TableCell className="font-semibold">{x.placa}</TableCell><TableCell className="text-xs">{ORIGEM_LABEL[x.origem] ?? x.origem}</TableCell><TableCell className="text-right text-xs">{x.litros.toFixed(2)}</TableCell><TableCell className="text-right text-xs">{brl(x.valor_total)}</TableCell><TableCell className="text-xs">{nomeRh(x.motorista)}</TableCell></TableRow>
                   ))}</TableBody>
                 </Table>
               </div>

@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 import { ColaboradorNome } from "@/components/ColaboradorNome";
 import { createFileRoute } from "@tanstack/react-router";
 import { ReportLogosHeader } from "@/components/ClientLogo";
@@ -81,7 +82,7 @@ function Page() {
     // O substituto assume as pegas da escala que ele cobre (as do dia, se houver).
     const pegasAusente = pegasDoDia(gerarDias(ausente, data, data, porEscala.get(ausente.id) ?? [])[0], ausente.horarios);
     if (!(await lancar(sub.id, "trabalho", marcaCobertura(ausente.id, `Cobre ${rotulo} de ${ausente.motorista}`), pegasAusente))) return;
-    toast.success(`${sub.motorista} cobre ${ausente.motorista} em ${brData(data)}.`);
+    toast.success(`${nomeRh(sub.motorista)} cobre ${nomeRh(ausente.motorista)} em ${brData(data)}.`);
   }
 
   if (escalas.error) return <QueryErrorCard error={escalas.error} onRetry={() => escalas.refetch()} />;
@@ -128,10 +129,10 @@ function Page() {
                 const subs = substitutos(todas, porEscala, data, d.escala);
                 return (
                   <div key={d.escala.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-medium">{d.escala.motorista}</span>
+                    <span className="font-medium">{nomeRh(d.escala.motorista)}</span>
                     <span className="text-muted-foreground">{[d.escala.rota && `Rota ${d.escala.rota}`, d.escala.placa].filter(Boolean).join(" · ")} — {d.motivo}</span>
                     {d.cobertoPor ? (
-                      <Badge className="gap-1 bg-success text-success-foreground hover:bg-success"><CheckCircle2 className="h-3 w-3" />Coberto por {d.cobertoPor.motorista}
+                      <Badge className="gap-1 bg-success text-success-foreground hover:bg-success"><CheckCircle2 className="h-3 w-3" />Coberto por {nomeRh(d.cobertoPor.motorista)}
                         <button type="button" aria-label="Desfazer cobertura" className="ml-1" onClick={() => lancar(d.cobertoPor!.id, null)}><X className="h-3 w-3" /></button>
                       </Badge>
                     ) : (
@@ -140,7 +141,7 @@ function Page() {
                         <PopoverContent className="w-80 p-1">
                           {!subs.length ? <p className="p-2 text-sm text-muted-foreground">Ninguém disponível neste contrato sem passar de 6 dias seguidos. Avalie reserva ou contratação em "Dimensionar equipe".</p> : subs.map((s) => (
                             <button key={s.escala.id} type="button" className="flex w-full flex-col rounded px-2 py-1.5 text-left hover:bg-muted" onClick={() => cobrir(s.escala, d.escala)}>
-                              <span className="text-sm font-medium">{s.escala.motorista}</span>
+                              <span className="text-sm font-medium">{nomeRh(s.escala.motorista)}</span>
                               <span className="text-xs text-muted-foreground">{s.status === "D" ? "Sob demanda / reserva" : "De folga hoje"} · {s.seguidos} dia(s) seguidos antes{s.mesmoTurno ? " · mesmo turno" : ""}</span>
                             </button>
                           ))}
@@ -178,7 +179,7 @@ function Page() {
                           <Popover>
                             <PopoverTrigger asChild><Button size="sm" variant="ghost" className="h-7 px-2 text-xs">…</Button></PopoverTrigger>
                             <PopoverContent className="w-52 p-1">
-                              <p className="px-2 py-1 text-xs text-muted-foreground">{l.escala.motorista} · {brData(data)}</p>
+                              <p className="px-2 py-1 text-xs text-muted-foreground">{nomeRh(l.escala.motorista)} · {brData(data)}</p>
                               {[["afastamento", "Falta / atestado"], ["folga", "Dar folga"], ["treinamento", "Treinamento / integração"]].map(([tipo, label]) => (
                                 <button key={tipo} type="button" className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => lancar(l.escala.id, tipo)}>{label}</button>
                               ))}
@@ -198,7 +199,7 @@ function Page() {
           <div className="grid gap-x-6 gap-y-1 rounded-md border border-border p-3 text-sm sm:grid-cols-2">
             <p className="text-xs font-bold uppercase tracking-wide sm:col-span-2">Diversos</p>
             {([["folga", STATUS_LABEL.F], ["ferias", STATUS_LABEL.FE], ["afastamento", "Afastamento / atestado"], ["treinamento", STATUS_LABEL.TR], ["disposicao", "À disposição / reserva"]] as const).map(([k, label]) => (
-              <p key={k}><span className="font-semibold">{label}:</span> <span className="text-muted-foreground">{quadro.diversos[k].map((e) => e.motorista).join(", ") || "—"}</span></p>
+              <p key={k}><span className="font-semibold">{label}:</span> <span className="text-muted-foreground">{quadro.diversos[k].map((e) => nomeRh(e.motorista)).join(", ") || "—"}</span></p>
             ))}
             <p><span className="font-semibold">DDS:</span> <span className="text-muted-foreground">{dds || "—"}</span></p>
           </div>

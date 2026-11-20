@@ -1,3 +1,4 @@
+import { nomeRh } from "@/lib/nome-rh";
 // O.S. corretiva: sinistro e documentos mínimos, checklist do veículo na entrada e na saída e relatório técnico de avarias.
 // Regras em @/lib/os-corretiva; o banco confere as mesmas pendências ao concluir.
 import { useEffect, useRef, useState } from "react";
@@ -220,7 +221,7 @@ export function ChecklistVeiculo({ os, momento, atual, entrada, fechada, kmSuger
       </div>
       {atual ? (
         <>
-          <p className="text-xs text-muted-foreground">Por {atual.responsavel ?? "—"} · {atual.km != null ? `${atual.km.toLocaleString("pt-BR")} km` : "—"} · combustível {atual.combustivel ?? "—"} · {avarias.length ? `${avarias.length} avaria(s)` : "sem avarias"}</p>
+          <p className="text-xs text-muted-foreground">Por {nomeRh(atual.responsavel)} · {atual.km != null ? `${atual.km.toLocaleString("pt-BR")} km` : "—"} · combustível {atual.combustivel ?? "—"} · {avarias.length ? `${avarias.length} avaria(s)` : "sem avarias"}</p>
           {avarias.length > 0 && <ul className="text-xs">{avarias.map((i) => <li key={i.codigo}><b>{i.descricao}:</b> {i.obs}</li>)}</ul>}
           {comp.length > 0 && (
             <div className="flex flex-wrap gap-1.5 text-xs">
