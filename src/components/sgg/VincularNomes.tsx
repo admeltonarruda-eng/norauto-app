@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link2, Search, Undo2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,19 +25,13 @@ async function paginas<T>(build: (a: number, b: number) => PromiseLike<{ data: T
   return out;
 }
 
-/**
- * Nomes digitados em abastecimentos, escalas e manutenções que ainda não estão ligados a um colaborador.
- * Liga sozinho só o que tem certeza (mostra o motivo e permite desfazer) e aprende cada vínculo para os próximos lançamentos.
- */
-export function VincularNomes() {
+/** Dados e ações de vínculo nome → colaborador do RH (usado pela tela e pelo robô de nomes). */
+export function useVinculosNomes(ativo = true) {
   const qc = useQueryClient();
-  const [busca, setBusca] = useState("");
-  const [escolha, setEscolha] = useState<Record<string, string>>({});
-  const [gravando, setGravando] = useState<string | null>(null);
-  const autoFeito = useRef(false);
-
   const dados = useQuery({
     queryKey: ["colaborador-vinculos"],
+    enabled: ativo,
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const [colabs, ab, esc, os, sol, ctxAb, ap] = await Promise.all([
         paginas<ColabRef & { funcao: string | null }>((a, b) => supabase.from("sgg_colaboradores").select("id,nome,ativo,funcao").order("id").range(a, b)),
@@ -99,6 +94,47 @@ export function VincularNomes() {
     if (error) throw error;
     return data as { abastecimentos?: number; escalas?: number; manutencoes?: number; ignorado?: boolean };
   };
+
+  return { dados, grupos, nomeColab, recarregar, vincular };
+}
+
+/** Robô de nomes: em segundo plano, liga ao RH os nomes com certeza (sem concorrente, não desfeitos), no máximo a cada 30 min. */
+export function RoboNomes() {
+  const { isAnyRole } = useAuth();
+  const pode = isAnyRole(["admin", "gerente_geral", "gestor", "analista", "fiscal", "ti", "agente"]);
+  const { dados, grupos, recarregar, vincular } = useVinculosNomes(pode && podeRodarRobo());
+  const feito = useRef(false);
+  useEffect(() => {
+    if (feito.current || !dados.data) return;
+    feito.current = true;
+    try { sessionStorage.setItem("robo-nomes", String(Date.now())); } catch { /* sem armazenamento */ }
+    const certos = grupos.filter((g) => g.sug?.automatica);
+    if (!certos.length) return;
+    (async () => {
+      let n = 0;
+      for (const g of certos) { try { const r = await vincular(g, g.sug!.id, true); if (!r.ignorado) n++; } catch { /* segue */ } }
+      if (n) recarregar();
+    })();
+  }, [dados.data, grupos, recarregar, vincular]);
+  return null;
+}
+function podeRodarRobo() {
+  if (typeof window === "undefined") return false;
+  try { const t = Number(sessionStorage.getItem("robo-nomes") ?? 0); return Date.now() - t > 30 * 60 * 1000; } catch { return true; }
+}
+
+/**
+ * Nomes digitados em abastecimentos, escalas e manutenções que ainda não estão ligados a um colaborador.
+ * Liga sozinho só o que tem certeza (mostra o motivo e permite desfazer) e aprende cada vínculo para os próximos lançamentos.
+ */
+export function VincularNomes() {
+  const qc = useQueryClient();
+  const [busca, setBusca] = useState("");
+  const [escolha, setEscolha] = useState<Record<string, string>>({});
+  const [gravando, setGravando] = useState<string | null>(null);
+  const autoFeito = useRef(false);
+
+  const { dados, grupos, nomeColab, recarregar, vincular } = useVinculosNomes();
 
   // Liga sozinho, uma vez por abertura da tela, os nomes com certeza (sem concorrente e não desfeitos).
   useEffect(() => {

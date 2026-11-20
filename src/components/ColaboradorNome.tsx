@@ -10,14 +10,20 @@ export function useCadastroRh() {
     queryKey: ["cadastro-rh-nomes"],
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("sgg_colaboradores").select("id, nome, ativo");
-      if (error) throw error;
-      return (data ?? []) as ColabRef[];
+      const [c, a] = await Promise.all([
+        supabase.from("sgg_colaboradores").select("id, nome, ativo"),
+        supabase.from("colaborador_apelidos").select("nome_norm, colaborador_id").eq("status", "ativo"),
+      ]);
+      if (c.error) throw c.error;
+      return { colabs: (c.data ?? []) as ColabRef[], apelidos: a.data ?? [] };
     },
   });
   return useMemo(() => {
-    const colabs = q.data ?? [];
+    const colabs = q.data?.colabs ?? [];
+    const porId = new Map(colabs.map((c) => [c.id, c]));
     const porNorm = new Map(colabs.map((c) => [normNome(c.nome), c]));
+    // Vínculos aprendidos (robô de nomes / "Vincular nomes") valem antes da semelhança.
+    for (const a of q.data?.apelidos ?? []) { const c = porId.get(a.colaborador_id); if (c) porNorm.set(a.nome_norm, c); }
     return (nome: string | null | undefined) => resolverNome(nome, colabs, porNorm);
   }, [q.data]);
 }
