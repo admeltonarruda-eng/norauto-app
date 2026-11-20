@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, FilterBar, StatusPill, type Coluna } from "@/components/dados";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { bmsEntreguesPorMes } from "@/lib/bm-entregues";
@@ -34,7 +34,7 @@ const nomeMes = (iso: string) => new Date(`${iso}-01T12:00:00`).toLocaleDateStri
 function Page() {
   const [contrato, setContrato] = useState("");
   const [de, setDe] = useState("");
-  const [ate, setAte] = useState("");
+  const [ate, setAte] = useState(""); const [busca, setBusca] = useState(""); const [sit, setSit] = useState("");
   const q = useQuery({
     queryKey: ["bm-entregues"],
     queryFn: async () => {
@@ -65,6 +65,16 @@ function Page() {
   const periodoTxt = de || ate ? `${de ? de.split("-").reverse().join("/") : "início"} a ${ate ? ate.split("-").reverse().join("/") : "hoje"}` : "Todo o histórico";
   const fonteTxt = "Medições aprovadas e envios de e-mail";
 
+  type LE = (typeof linhas)[number];
+  const vis = linhas.filter((l) => (!busca || nomeMes(l.mes).toLowerCase().includes(busca.toLowerCase())) && (!sit || (sit === "pend" ? l.pendentes > 0 : l.pendentes === 0)));
+  const colunas: Coluna<LE>[] = [
+    { id: "mes", titulo: "Mês", valor: (l) => l.mes, celula: (l) => <span className="capitalize">{nomeMes(l.mes)}</span> },
+    { id: "aprovados", titulo: "Aprovados", numero: true, valor: (l) => l.aprovados, celula: (l) => l.aprovados },
+    { id: "entregues", titulo: "Entregues", numero: true, valor: (l) => l.entregues, celula: (l) => l.entregues },
+    { id: "pendentes", titulo: "Aprovados sem envio", numero: true, valor: (l) => l.pendentes, celula: (l) => <span className={l.pendentes ? "text-attention" : ""}>{l.pendentes}</span> },
+    { id: "situacao", titulo: "Situação", valor: (l) => (l.pendentes ? "Pendente" : "Entregue"), celula: (l) => <StatusPill status={l.pendentes ? "p" : "ok"} mapa={{ p: { rotulo: "Envio pendente", tom: "atencao" }, ok: { rotulo: "Tudo entregue", tom: "sucesso" } }} /> },
+    { id: "taxa", titulo: "Taxa de entrega", detalhe: true, valor: (l) => (l.aprovados ? Math.round((l.entregues / l.aprovados) * 100) : null), celula: (l) => (l.aprovados ? `${Math.round((l.entregues / l.aprovados) * 100)}%` : "—") },
+  ];
   return (
     <PaginaInterna titulo="BMs entregues ao cliente" icone={PackageCheck}
       descricao="Boletins aprovados por mês de competência e quantos já foram enviados ao cliente por e-mail.">
@@ -88,14 +98,13 @@ function Page() {
             <KpiCard titulo="Taxa de entrega" valor={taxa == null ? "—" : `${taxa}%`} periodo={periodoTxt} fonte={fonteTxt}
               variacao={taxa != null && taxaAnt != null ? { valor: taxa - taxaAnt, texto: `${taxa - taxaAnt > 0 ? "+" : ""}${taxa - taxaAnt} p.p.`, rotulo: anterior!.rotulo, melhorQuando: "maior" } : undefined} />
           </div>
-          <Card className="p-0">
-            <Table>
-              <TableHeader><TableRow><TableHead>Mês</TableHead><TableHead>Aprovados</TableHead><TableHead>Entregues</TableHead><TableHead>Aprovados sem envio</TableHead></TableRow></TableHeader>
-              <TableBody>{linhas.map((l) => (
-                <TableRow key={l.mes}><TableCell className="capitalize">{nomeMes(l.mes)}</TableCell><TableCell>{l.aprovados}</TableCell><TableCell>{l.entregues}</TableCell><TableCell className={l.pendentes ? "text-attention" : ""}>{l.pendentes}</TableCell></TableRow>
-              ))}</TableBody>
-            </Table>
-          </Card>
+          <FilterBar busca={{ value: busca, onChange: setBusca, placeholder: "Buscar mês" }}
+            status={{ value: sit, onChange: setSit, rotulo: "Situação", opcoes: [{ value: "", label: "Todos os meses" }, { value: "pend", label: "Com aprovados sem envio" }, { value: "ok", label: "Tudo entregue" }] }}
+            ativos={(busca ? 1 : 0) + (sit ? 1 : 0)} onLimpar={() => { setBusca(""); setSit(""); }} />
+          <DataTable linhas={vis} colunas={colunas} chave={(l) => l.mes} ordemInicial={{ coluna: "mes", direcao: "desc" }}
+            exportar={{ arquivo: "medicoes_bms_entregues", titulo: "BMs entregues ao cliente" }} tituloDetalhe={(l) => nomeMes(l.mes)}
+            visoes={{ id: "medicoes.entregues", estado: { contrato, de, ate, busca, sit }, aplicar: (e) => { setContrato((e.contrato as string) ?? ""); setDe((e.de as string) ?? ""); setAte((e.ate as string) ?? ""); setBusca((e.busca as string) ?? ""); setSit((e.sit as string) ?? ""); } }}
+            textoVazio="Nenhum mês com esse filtro." />
         </>
       )}
     </PaginaInterna>

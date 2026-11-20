@@ -4,7 +4,8 @@ import { PaginaInterna } from "@/components/PaginaInterna";
 import { Carregando } from "@/components/EstadosLista";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { Bot, CalendarClock, Loader2, Mail, MailWarning, Play } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -97,6 +98,38 @@ function Page() {
       });
   }, [data.data, hoje]);
 
+  const [busca, setBusca] = useState(""); const [de, setDe] = useState(""); const [ateF, setAteF] = useState(""); const [sit, setSit] = useState("");
+  const [buscaH, setBuscaH] = useState(""); const [stH, setStH] = useState("");
+  type LP = (typeof linhas)[number];
+  const dataFech = (l: LP) => (l.c.bmm_enviado_em ?? l.c.bmm_previsto ?? "").slice(0, 10);
+  const linhasVis = linhas.filter((l) => {
+    const d = dataFech(l); if (de && d < de) return false; if (ateF && d > ateF) return false; if (sit && l.envio.acao !== sit) return false;
+    const t = busca.trim().toLowerCase();
+    return !t || `${l.c.contracts?.contratada ?? ""} ${l.c.contracts?.numero_contrato ?? ""} ${l.c.billing_fronts?.nome ?? ""}`.toLowerCase().includes(t);
+  });
+  const pill = (k: string) => <Badge className={`rounded-full ${STATUS[k]?.cls ?? ""}`}>{STATUS[k]?.label ?? k}</Badge>;
+  const valorMed = (l: LP) => (l.medicao ? Number(l.medicao.valor_liquido) || Number(l.medicao.valor_bruto) || 0 : null);
+  const colProx: Coluna<LP>[] = [
+    { id: "fechamento", titulo: "Fechamento", valor: dataFech, celula: ({ c }) => <span className="whitespace-nowrap">{fmtData(c.bmm_enviado_em ?? c.bmm_previsto)}</span> },
+    { id: "cliente", titulo: "Cliente / frente", valor: ({ c }) => c.contracts?.contratada ?? "", celula: ({ c }) => <><div className="font-medium">{c.contracts?.contratada}</div><div className="text-xs text-muted-foreground">{c.contracts?.numero_contrato} · {c.billing_fronts?.nome}</div></> },
+    { id: "medicao", titulo: "Medição", valor: ({ medicao }) => medicao?.competencia ?? "", celula: ({ medicao, geracao }) => <span className="text-xs">
+      {medicao ? <Link to="/medicoes/$id" params={{ id: medicao.id }} className="text-primary hover:underline">{medicao.competencia} · {medicao.status.replace(/_/g, " ")}</Link> : "—"}
+      {medicao?.origem === "automatico" && <div className="text-muted-foreground">gerada automaticamente</div>}
+      {medicao?.origem === "importado" && <div className="text-muted-foreground">importada do boletim</div>}
+      {geracao.acao !== "nada" && <div className="text-primary">{geracao.motivo}</div>}</span> },
+    { id: "valor", titulo: "Valor", numero: true, valor: valorMed, celula: (l) => (valorMed(l) == null ? "—" : brl(valorMed(l)!)) },
+    { id: "situacao", titulo: "Situação", valor: (l) => STATUS[l.envio.acao]?.label ?? l.envio.acao, celula: (l) => pill(l.envio.acao) },
+    { id: "envio", titulo: "Envio", detalhe: true, valor: ({ c, envio }) => (c.billing_fronts?.envio_automatico ? `${envio.destinatarios.length} destinatário(s)` : "Manual"), celula: ({ c, envio }) => (c.billing_fronts?.envio_automatico ? <span className="flex items-center gap-1 text-xs"><Mail className="h-3.5 w-3.5" />{envio.destinatarios.length} destinatário(s)</span> : "Manual") },
+    { id: "motivo", titulo: "Motivo da situação", detalhe: true, valor: (l) => l.envio.motivo, celula: (l) => <span className="text-xs text-muted-foreground">{l.envio.motivo}</span> },
+  ];
+  type DH = NonNullable<typeof data.data>["dispatches"][number];
+  const histVis = (data.data?.dispatches ?? []).filter((d) => (!stH || d.status === stH) && (!buscaH || `${d.contracts?.contratada ?? ""} ${d.motivo ?? ""}`.toLowerCase().includes(buscaH.toLowerCase())));
+  const colHist: Coluna<DH>[] = [
+    { id: "data", titulo: "Data", valor: (d) => d.enviado_em ?? d.updated_at, celula: (d) => <span className="whitespace-nowrap text-xs">{new Date(d.enviado_em ?? d.updated_at).toLocaleString("pt-BR")}</span> },
+    { id: "cliente", titulo: "Cliente", valor: (d) => d.contracts?.contratada ?? "", celula: (d) => <span className="font-medium">{d.contracts?.contratada}</span> },
+    { id: "status", titulo: "Status", valor: (d) => STATUS[d.status]?.label ?? d.status, celula: (d) => pill(d.status) },
+    { id: "motivo", titulo: "Motivo", valor: (d) => d.motivo ?? "", celula: (d) => <span className="text-xs text-muted-foreground">{d.motivo}</span> },
+  ];
   const exec = useMutation({
     mutationFn: () => run(),
     onSuccess: (r) => {
@@ -158,52 +191,29 @@ function Page() {
 
       <Card className="p-0">
         <div className="flex items-center gap-2 border-b p-4"><CalendarClock className="h-4 w-4 text-primary" /><h2 className="text-lg">Próximos fechamentos</h2></div>
-        {data.isLoading ? <Carregando cartao /> : linhas.length === 0 ? (
-          <div className="p-6 text-sm text-muted-foreground">Nenhum fechamento nos próximos 30 dias.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/40 text-xs text-muted-foreground">
-                <tr>{["Fechamento", "Cliente / frente", "Medição", "Valor", "Envio", "Situação"].map((h) => <th key={h} className="px-3 py-2 text-left font-medium">{h}</th>)}</tr>
-              </thead>
-              <tbody className="divide-y">
-                {linhas.map(({ c, medicao, envio, geracao }) => (
-                  <tr key={c.id}>
-                    <td className="whitespace-nowrap px-3 py-2">{fmtData(c.bmm_enviado_em ?? c.bmm_previsto)}</td>
-                    <td className="px-3 py-2"><div className="font-medium">{c.contracts?.contratada}</div><div className="text-xs text-muted-foreground">{c.contracts?.numero_contrato} · {c.billing_fronts?.nome}</div></td>
-                    <td className="px-3 py-2 text-xs">
-                      {medicao ? (
-                        <Link to="/medicoes/$id" params={{ id: medicao.id }} className="text-primary hover:underline">{medicao.competencia} · {medicao.status.replace(/_/g, " ")}</Link>
-                      ) : "—"}
-                      {medicao?.origem === "automatico" && <div className="text-muted-foreground">gerada automaticamente</div>}
-                      {medicao?.origem === "importado" && <div className="text-muted-foreground">importada do boletim</div>}
-                      {geracao.acao !== "nada" && <div className="text-primary">{geracao.motivo}</div>}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-xs">{medicao ? brl(Number(medicao.valor_liquido) || Number(medicao.valor_bruto) || 0) : "—"}</td>
-                    <td className="px-3 py-2 text-xs">{c.billing_fronts?.envio_automatico ? <span className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" />{envio.destinatarios.length} destinatário(s)</span> : "Manual"}</td>
-                    <td className="px-3 py-2"><Badge className={STATUS[envio.acao]?.cls}>{STATUS[envio.acao]?.label ?? envio.acao}</Badge><div className="mt-1 text-xs text-muted-foreground">{envio.motivo}</div></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div className="space-y-2 p-3">
+          <FilterBar busca={{ value: busca, onChange: setBusca, placeholder: "Buscar cliente, contrato ou frente" }}
+            periodo={{ de, ate: ateF, onChange: (d, a) => { setDe(d); setAteF(a); } }}
+            status={{ value: sit, onChange: setSit, rotulo: "Situação", opcoes: [{ value: "", label: "Todas as situações" }, ...[...new Set(linhas.map((l) => l.envio.acao))].map((k) => ({ value: k, label: STATUS[k]?.label ?? k }))] }}
+            ativos={[busca, de || ateF, sit].filter(Boolean).length} onLimpar={() => { setBusca(""); setDe(""); setAteF(""); setSit(""); }} />
+          <DataTable linhas={linhasVis} colunas={colProx} chave={(l) => l.c.id} carregando={data.isLoading} ordemInicial={{ coluna: "fechamento", direcao: "asc" }}
+            exportar={{ arquivo: "medicoes_proximos_fechamentos", titulo: "Próximos fechamentos" }} tituloDetalhe={(l) => `${l.c.contracts?.contratada ?? "Fechamento"} · ${l.c.billing_fronts?.nome ?? ""}`}
+            visoes={{ id: "medicoes.automacao.proximos", estado: { busca, de, ate: ateF, sit }, aplicar: (e) => { setBusca((e.busca as string) ?? ""); setDe((e.de as string) ?? ""); setAteF((e.ate as string) ?? ""); setSit((e.sit as string) ?? ""); } }}
+            textoVazio="Nenhum fechamento nos próximos 30 dias." />
+        </div>
       </Card>
 
       <Card className="p-0">
         <div className="border-b p-4"><h2 className="text-lg">Histórico de envios</h2></div>
-        {(data.data?.dispatches ?? []).length === 0 ? <div className="p-6 text-sm text-muted-foreground">Nenhum envio registrado ainda.</div> : (
-          <ul className="divide-y text-sm">
-            {data.data!.dispatches.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-                <Badge className={STATUS[d.status]?.cls}>{STATUS[d.status]?.label ?? d.status}</Badge>
-                <span className="font-medium">{d.contracts?.contratada}</span>
-                <span className="text-xs text-muted-foreground">{d.motivo}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{new Date(d.enviado_em ?? d.updated_at).toLocaleString("pt-BR")}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="space-y-2 p-3">
+          <FilterBar busca={{ value: buscaH, onChange: setBuscaH, placeholder: "Buscar cliente ou motivo" }}
+            status={{ value: stH, onChange: setStH, opcoes: [{ value: "", label: "Todos os status" }, ...[...new Set((data.data?.dispatches ?? []).map((d) => d.status))].map((k) => ({ value: k, label: STATUS[k]?.label ?? k }))] }}
+            ativos={(buscaH ? 1 : 0) + (stH ? 1 : 0)} onLimpar={() => { setBuscaH(""); setStH(""); }} />
+          <DataTable linhas={histVis} colunas={colHist} chave={(d) => d.id} carregando={data.isLoading} ordemInicial={{ coluna: "data", direcao: "desc" }}
+            exportar={{ arquivo: "medicoes_historico_envios", titulo: "Histórico de envios" }}
+            visoes={{ id: "medicoes.automacao.historico", estado: { buscaH, stH }, aplicar: (e) => { setBuscaH((e.buscaH as string) ?? ""); setStH((e.stH as string) ?? ""); } }}
+            textoVazio="Nenhum envio registrado ainda." />
+        </div>
       </Card>
     </PaginaInterna>
   );

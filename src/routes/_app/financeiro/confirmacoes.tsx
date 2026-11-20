@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
-import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { exportarDados } from "@/lib/exportar-dados";
 
 export const Route = createFileRoute("/_app/financeiro/confirmacoes")({
@@ -34,7 +34,7 @@ const notasTxt = (ns: Nota[]) => ns.map((n) => `${n.nota} (${n.cliente} · ${n.c
 
 function Confirmacoes() {
   const [de, setDe] = useState(""); const [ate, setAte] = useState(""); const [busca, setBusca] = useState("");
-  const [aberto, setAberto] = useState<string | null>(null);
+  const [empresa, setEmpresa] = useState(""); const [usuario, setUsuario] = useState("");
   const q = useQuery({
     queryKey: ["fin-export-confirmacoes"],
     queryFn: async () => {
@@ -50,9 +50,21 @@ function Confirmacoes() {
     const d = r.confirmado_em.slice(0, 10);
     if (de && d < de) return false; if (ate && d > ate) return false;
     const t = busca.trim().toLowerCase();
+    if (empresa && r.empresa !== empresa) return false; if (usuario && r.usuario !== usuario) return false;
     return !t || `${r.usuario} ${r.empresa ?? ""} ${notasTxt(r.lista)}`.toLowerCase().includes(t);
-  }), [q.data, de, ate, busca]);
-  const pg = usePaginacao(linhas);
+  }), [q.data, de, ate, busca, empresa, usuario]);
+  const empresas = [...new Set((q.data ?? []).map((r) => r.empresa).filter((x): x is string => !!x))].sort();
+  const usuarios = [...new Set((q.data ?? []).map((r) => r.usuario))].sort();
+  type R = (typeof linhas)[number];
+  const colunas: Coluna<R>[] = [
+    { id: "data", titulo: "Data e hora", valor: (r) => r.confirmado_em, celula: (r) => dh(r.confirmado_em) },
+    { id: "usuario", titulo: "Usuário", valor: (r) => r.usuario, celula: (r) => <>{r.usuario}<div className="text-xs text-muted-foreground">{r.email}</div></> },
+    { id: "empresa", titulo: "Empresa", valor: (r) => (r.empresa === "TODAS" ? "Consolidado" : r.empresa ?? ""), celula: (r) => (r.empresa === "TODAS" ? "Consolidado" : r.empresa ?? "—") },
+    { id: "relatorio", titulo: "Relatório", valor: (r) => r.relatorio, celula: (r) => r.relatorio },
+    { id: "notas", titulo: "Notas sem valor", numero: true, valor: (r) => r.notas_sem_valor, celula: (r) => r.notas_sem_valor },
+    { id: "indicadores", titulo: "Indicadores afetados", valor: (r) => r.indicadores.join("; "), className: "text-xs", celula: (r) => r.indicadores.join("; ") || "—" },
+    { id: "lista", titulo: "Notas afetadas", detalhe: true, valor: (r) => notasTxt(r.lista), celula: (r) => <ul className="space-y-1 text-xs">{r.lista.map((n, i) => <li key={i}><strong>{n.nota}</strong> · {n.cliente} · {n.contrato} · venc. {dBr(n.vencimento)} — {n.afeta.join("; ") || "nenhum indicador em reais"}</li>)}</ul> },
+  ];
 
   const exportarCsv = () => void exportarDados({
     assunto: "Confirmações exportação notas sem valor", modulo: "Financeiro", formato: "csv",
@@ -67,36 +79,19 @@ function Confirmacoes() {
 
   return (
     <div className="space-y-3">
-      <Card className="grid gap-3 p-3 sm:grid-cols-4">
-        <div><Label htmlFor="c-de">De</Label><Input id="c-de" type="date" value={de} onChange={(e) => setDe(e.target.value)} /></div>
-        <div><Label htmlFor="c-ate">Até</Label><Input id="c-ate" type="date" value={ate} onChange={(e) => setAte(e.target.value)} /></div>
-        <div><Label htmlFor="c-busca">Buscar</Label><Input id="c-busca" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Usuário, empresa, nota ou cliente" /></div>
-        <div className="flex items-end"><Button variant="outline" onClick={exportarCsv} disabled={!linhas.length}><FileDown className="mr-1 h-4 w-4" />Exportar CSV</Button></div>
-      </Card>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="flex-1"><FilterBar busca={{ value: busca, onChange: setBusca, placeholder: "Usuário, empresa, nota ou cliente" }} periodo={{ de, ate, onChange: (d, a) => { setDe(d); setAte(a); } }}
+          status={{ value: empresa, onChange: setEmpresa, rotulo: "Empresa", opcoes: [{ value: "", label: "Todas as empresas" }, ...empresas.map((e) => ({ value: e, label: e === "TODAS" ? "Consolidado" : e }))] }}
+          responsavel={{ value: usuario, onChange: setUsuario, rotulo: "Usuário", opcoes: [{ value: "", label: "Todos os usuários" }, ...usuarios.map((u) => ({ value: u, label: u }))] }}
+          ativos={[busca, de || ate, empresa, usuario].filter(Boolean).length} onLimpar={() => { setBusca(""); setDe(""); setAte(""); setEmpresa(""); setUsuario(""); }} /></div>
+        <Button variant="outline" onClick={exportarCsv} disabled={!linhas.length}><FileDown className="mr-1 h-4 w-4" />Exportar CSV (com notas)</Button>
+      </div>
       <p className="text-xs text-muted-foreground">Cada linha é uma exportação de PDF confirmada mesmo com notas sem valor faturado. Você vê as suas; administrador e gerente geral veem todas.</p>
       {q.error && <QueryErrorCard error={q.error} onRetry={() => q.refetch()} />}
-      {q.isLoading ? <Carregando /> : !linhas.length ? <EstadoVazio texto="Nenhuma confirmação registrada no período." /> : (
-        <Card className="p-0">
-          <Table>
-            <TableHeader><TableRow><TableHead>Data e hora</TableHead><TableHead>Usuário</TableHead><TableHead>Empresa</TableHead><TableHead>Relatório</TableHead><TableHead className="text-right">Notas sem valor</TableHead><TableHead>Indicadores afetados</TableHead><TableHead /></TableRow></TableHeader>
-            <TableBody>
-              {pg.itens.map((r) => (<Fragment key={r.id}>
-                <TableRow key={r.id}>
-                  <TableCell>{dh(r.confirmado_em)}</TableCell><TableCell>{r.usuario}<div className="text-xs text-muted-foreground">{r.email}</div></TableCell><TableCell>{r.empresa === "TODAS" ? "Consolidado" : r.empresa ?? "—"}</TableCell>
-                  <TableCell>{r.relatorio}</TableCell><TableCell className="text-right tabular-nums">{r.notas_sem_valor}</TableCell><TableCell className="text-xs">{r.indicadores.join("; ") || "—"}</TableCell>
-                  <TableCell><Button size="sm" variant="ghost" aria-expanded={aberto === r.id} onClick={() => setAberto(aberto === r.id ? null : r.id)}>{aberto === r.id ? "Ocultar notas" : "Ver notas"}</Button></TableCell>
-                </TableRow>
-                {aberto === r.id && (
-                  <TableRow key={`${r.id}-n`}><TableCell colSpan={7} className="bg-muted/40">
-                    <ul className="space-y-0.5 text-xs">{r.lista.map((n, i) => <li key={i}><strong>{n.nota}</strong> · {n.cliente} · {n.contrato} · venc. {dBr(n.vencimento)} — {n.afeta.join("; ") || "nenhum indicador em reais"}</li>)}</ul>
-                  </TableCell></TableRow>
-                )}
-              </Fragment>))}
-            </TableBody>
-          </Table>
-          <Paginacao {...pg} />
-        </Card>
-      )}
+      <DataTable linhas={linhas} colunas={colunas} chave={(r) => r.id} carregando={q.isLoading}
+        exportar={{ arquivo: "financeiro_confirmacoes_exportacao", titulo: "Confirmações de exportação" }}
+        visoes={{ id: "financeiro.confirmacoes", estado: { de, ate, busca, empresa, usuario }, aplicar: (e) => { setDe((e.de as string) ?? ""); setAte((e.ate as string) ?? ""); setBusca((e.busca as string) ?? ""); setEmpresa((e.empresa as string) ?? ""); setUsuario((e.usuario as string) ?? ""); } }}
+        tituloDetalhe={(r) => `Confirmação de ${dh(r.confirmado_em)}`} textoVazio="Nenhuma confirmação registrada no período." />
     </div>
   );
 }
