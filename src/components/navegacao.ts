@@ -91,6 +91,7 @@ export const NAV: NavGroup[] = [
     label: "Atendimento",
     items: [
       { to: "/chamados", label: "Chamados", icon: LifeBuoy, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/melhorias", label: "Chamados de melhoria", icon: Sparkles },
     ],
   },
   {

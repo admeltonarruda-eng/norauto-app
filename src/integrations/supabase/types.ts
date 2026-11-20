@@ -3347,6 +3347,41 @@ export type Database = {
         }
         Relationships: []
       }
+      feature_flags: {
+        Row: {
+          chave: string
+          created_at: string
+          desligada: boolean
+          liberar_todos_em: string
+          solicitante_id: string
+          ticket_id: string | null
+        }
+        Insert: {
+          chave: string
+          created_at?: string
+          desligada?: boolean
+          liberar_todos_em?: string
+          solicitante_id: string
+          ticket_id?: string | null
+        }
+        Update: {
+          chave?: string
+          created_at?: string
+          desligada?: boolean
+          liberar_todos_em?: string
+          solicitante_id?: string
+          ticket_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feature_flags_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback: {
         Row: {
           anomaly_id: string | null
@@ -11413,10 +11448,15 @@ export type Database = {
           aprovado_por: string | null
           arquivos_alterados: string[] | null
           branch: string | null
+          commit_anterior: string | null
           commit_sha: string | null
           created_at: string
           diff_resumo: string | null
+          flag_chave: string | null
           id: string
+          pr_url: string | null
+          revert_solicitado_em: string | null
+          revertido_em: string | null
           rollback_disponivel: boolean
           ticket_id: string
         }
@@ -11425,10 +11465,15 @@ export type Database = {
           aprovado_por?: string | null
           arquivos_alterados?: string[] | null
           branch?: string | null
+          commit_anterior?: string | null
           commit_sha?: string | null
           created_at?: string
           diff_resumo?: string | null
+          flag_chave?: string | null
           id?: string
+          pr_url?: string | null
+          revert_solicitado_em?: string | null
+          revertido_em?: string | null
           rollback_disponivel?: boolean
           ticket_id: string
         }
@@ -11437,10 +11482,15 @@ export type Database = {
           aprovado_por?: string | null
           arquivos_alterados?: string[] | null
           branch?: string | null
+          commit_anterior?: string | null
           commit_sha?: string | null
           created_at?: string
           diff_resumo?: string | null
+          flag_chave?: string | null
           id?: string
+          pr_url?: string | null
+          revert_solicitado_em?: string | null
+          revertido_em?: string | null
           rollback_disponivel?: boolean
           ticket_id?: string
         }
@@ -11535,6 +11585,7 @@ export type Database = {
           aprovado_em: string | null
           aprovado_por: string | null
           area: string
+          auto_aplicavel: boolean
           autor_id: string
           confianca_risco: number | null
           created_at: string
@@ -11542,10 +11593,12 @@ export type Database = {
           execucao_tipo: string | null
           id: string
           justificativa_risco: string | null
+          motivos_portao: string[] | null
           parent_ticket_id: string | null
           protocolo: string
           risco: string | null
           sla_prazo: string | null
+          spec: Json | null
           status: string
           tipo: string
           titulo: string
@@ -11555,6 +11608,7 @@ export type Database = {
           aprovado_em?: string | null
           aprovado_por?: string | null
           area: string
+          auto_aplicavel?: boolean
           autor_id?: string
           confianca_risco?: number | null
           created_at?: string
@@ -11562,10 +11616,12 @@ export type Database = {
           execucao_tipo?: string | null
           id?: string
           justificativa_risco?: string | null
+          motivos_portao?: string[] | null
           parent_ticket_id?: string | null
           protocolo?: string
           risco?: string | null
           sla_prazo?: string | null
+          spec?: Json | null
           status?: string
           tipo: string
           titulo: string
@@ -11575,6 +11631,7 @@ export type Database = {
           aprovado_em?: string | null
           aprovado_por?: string | null
           area?: string
+          auto_aplicavel?: boolean
           autor_id?: string
           confianca_risco?: number | null
           created_at?: string
@@ -11582,10 +11639,12 @@ export type Database = {
           execucao_tipo?: string | null
           id?: string
           justificativa_risco?: string | null
+          motivos_portao?: string[] | null
           parent_ticket_id?: string | null
           protocolo?: string
           risco?: string | null
           sla_prazo?: string | null
+          spec?: Json | null
           status?: string
           tipo?: string
           titulo?: string
@@ -12206,6 +12265,21 @@ export type Database = {
         Returns: boolean
       }
       ticket_acesso: { Args: { _ticket: string }; Returns: boolean }
+      ticket_aprovar_merge: { Args: { _ticket: string }; Returns: undefined }
+      ticket_eh_ti: { Args: never; Returns: boolean }
+      ticket_mudar_status: {
+        Args: {
+          _detalhe?: Json
+          _motivo?: string
+          _novo: string
+          _ticket: string
+        }
+        Returns: undefined
+      }
+      ticket_pedir_revert: {
+        Args: { _change: string; _motivo: string }
+        Returns: undefined
+      }
       transferir_veiculo: {
         Args: {
           _destino: string

@@ -36,6 +36,7 @@ import { Route as AppGestaoFrotaRouteImport } from './routes/_app/gestao-frota'
 import { Route as AppGuiaRouteImport } from './routes/_app/guia'
 import { Route as AppInconsistenciasRouteImport } from './routes/_app/inconsistencias'
 import { Route as AppManutencaoRouteImport } from './routes/_app/manutencao'
+import { Route as AppMelhoriasRouteImport } from './routes/_app/melhorias'
 import { Route as AppPainelManutencaoRouteImport } from './routes/_app/painel-manutencao'
 import { Route as AppPneusRouteImport } from './routes/_app/pneus'
 import { Route as AppPorFilialRouteImport } from './routes/_app/por-filial'
@@ -277,6 +278,11 @@ const AppInconsistenciasRoute = AppInconsistenciasRouteImport.update({
 const AppManutencaoRoute = AppManutencaoRouteImport.update({
   id: '/manutencao',
   path: '/manutencao',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMelhoriasRoute = AppMelhoriasRouteImport.update({
+  id: '/melhorias',
+  path: '/melhorias',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPainelManutencaoRoute = AppPainelManutencaoRouteImport.update({
@@ -867,6 +873,7 @@ export interface FileRoutesByFullPath {
   '/guia': typeof AppGuiaRoute
   '/inconsistencias': typeof AppInconsistenciasRoute
   '/manutencao': typeof AppManutencaoRouteWithChildren
+  '/melhorias': typeof AppMelhoriasRoute
   '/painel-manutencao': typeof AppPainelManutencaoRoute
   '/pneus': typeof AppPneusRoute
   '/por-filial': typeof AppPorFilialRoute
@@ -995,6 +1002,7 @@ export interface FileRoutesByTo {
   '/gestao-frota': typeof AppGestaoFrotaRoute
   '/guia': typeof AppGuiaRoute
   '/inconsistencias': typeof AppInconsistenciasRoute
+  '/melhorias': typeof AppMelhoriasRoute
   '/painel-manutencao': typeof AppPainelManutencaoRoute
   '/pneus': typeof AppPneusRoute
   '/por-filial': typeof AppPorFilialRoute
@@ -1132,6 +1140,7 @@ export interface FileRoutesById {
   '/_app/guia': typeof AppGuiaRoute
   '/_app/inconsistencias': typeof AppInconsistenciasRoute
   '/_app/manutencao': typeof AppManutencaoRouteWithChildren
+  '/_app/melhorias': typeof AppMelhoriasRoute
   '/_app/painel-manutencao': typeof AppPainelManutencaoRoute
   '/_app/pneus': typeof AppPneusRoute
   '/_app/por-filial': typeof AppPorFilialRoute
@@ -1270,6 +1279,7 @@ export interface FileRouteTypes {
     | '/guia'
     | '/inconsistencias'
     | '/manutencao'
+    | '/melhorias'
     | '/painel-manutencao'
     | '/pneus'
     | '/por-filial'
@@ -1398,6 +1408,7 @@ export interface FileRouteTypes {
     | '/gestao-frota'
     | '/guia'
     | '/inconsistencias'
+    | '/melhorias'
     | '/painel-manutencao'
     | '/pneus'
     | '/por-filial'
@@ -1534,6 +1545,7 @@ export interface FileRouteTypes {
     | '/_app/guia'
     | '/_app/inconsistencias'
     | '/_app/manutencao'
+    | '/_app/melhorias'
     | '/_app/painel-manutencao'
     | '/_app/pneus'
     | '/_app/por-filial'
@@ -1859,6 +1871,13 @@ declare module '@tanstack/react-router' {
       path: '/manutencao'
       fullPath: '/manutencao'
       preLoaderRoute: typeof AppManutencaoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/melhorias': {
+      id: '/_app/melhorias'
+      path: '/melhorias'
+      fullPath: '/melhorias'
+      preLoaderRoute: typeof AppMelhoriasRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/painel-manutencao': {
@@ -2862,6 +2881,7 @@ interface AppRouteChildren {
   AppGuiaRoute: typeof AppGuiaRoute
   AppInconsistenciasRoute: typeof AppInconsistenciasRoute
   AppManutencaoRoute: typeof AppManutencaoRouteWithChildren
+  AppMelhoriasRoute: typeof AppMelhoriasRoute
   AppPainelManutencaoRoute: typeof AppPainelManutencaoRoute
   AppPneusRoute: typeof AppPneusRoute
   AppPorFilialRoute: typeof AppPorFilialRoute
@@ -2911,6 +2931,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppGuiaRoute: AppGuiaRoute,
   AppInconsistenciasRoute: AppInconsistenciasRoute,
   AppManutencaoRoute: AppManutencaoRouteWithChildren,
+  AppMelhoriasRoute: AppMelhoriasRoute,
   AppPainelManutencaoRoute: AppPainelManutencaoRoute,
   AppPneusRoute: AppPneusRoute,
   AppPorFilialRoute: AppPorFilialRoute,
