@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { readPdfPagesCells } from "@/lib/bm-file-reader";
-import { classePadrao, conciliar, funcsDoComprovante, conferirFolha, lerComprovantesItau, lerFolhaNasajon, normNomeFolha, type Empresa, type FolhaLida, type Pendencia } from "@/lib/folha-tomador";
+import { classePadrao, conciliar, funcsDoComprovante, conferirFolha, lerComprovantesItau, lerFolhaNasajon, normNomeFolha, type Comprovante, type Empresa, type FolhaLida, type Pendencia } from "@/lib/folha-tomador";
 
 export async function sha256(file: Blob) {
   const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -29,7 +29,9 @@ export async function garantirCompetencia(empresa: Empresa, mes: string) {
 const chunk = <T,>(a: T[], n = 500) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
 /** Grava a folha lida: tomadores pela lotação, colaboradores (sem repetir matrícula já importada no mês), rubricas e lançamentos. */
-export async function gravarFolha(file: File, f: FolhaLida) {
+export async function gravarFolha(file: File, f0: FolhaLida, padrao?: { empresa?: Empresa | null; competencia?: string | null }) {
+  // Envio único: quando o PDF não traz empresa/competência, usa a decisão confirmada na tela.
+  const f: FolhaLida = { ...f0, empresa: f0.empresa ?? padrao?.empresa ?? null, competencia: f0.competencia ?? padrao?.competencia ?? null };
   if (!f.empresa || !f.competencia) throw new Error("Não foi possível identificar a empresa (NRT/LOG) ou a competência no arquivo.");
   const comp = await garantirCompetencia(f.empresa, f.competencia);
   if (["comprovantes", "distribuicao", "encerrada"].includes(comp.etapa)) throw new Error("Competência já fechada.");
@@ -91,12 +93,13 @@ export async function gravarFolha(file: File, f: FolhaLida) {
 }
 
 /** Grava os comprovantes (sem repetir autenticação) e casa com os colaboradores da folha do mês. */
-export async function gravarComprovantes(file: File, empresa: Empresa, mes: string) {
-  const comps = await lerArquivoComprovantes(file);
+export async function gravarComprovantes(file: File, empresa: Empresa, mes: string, lidos?: Comprovante[]) {
+  const comps = lidos ?? await lerArquivoComprovantes(file);
   if (!comps.length) throw new Error("Nenhum comprovante Itaú encontrado no arquivo.");
   const comp = await garantirCompetencia(empresa, mes);
   const hash = await sha256(file);
   const path = `${empresa}/${mes}/comprovantes-${hash.slice(0, 16)}.pdf`;
+  // (mesmo arquivo com duas empresas pagadoras é gravado uma vez por empresa, cada uma na sua competência)
   const up = await supabase.storage.from("folha-documentos").upload(path, file, { contentType: "application/pdf", upsert: true });
   if (up.error) throw new Error(`Arquivo não guardado: ${up.error.message}`);
   const total = comps.reduce((s, c) => s + c.valor, 0);

@@ -7,10 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fmtBRL, fmtMes, useInvalidarFolha, useMesFolha, useEmpresasFolha } from "@/components/folha/dados";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+import { fmtBRL, fmtMes, useInvalidarFolha, useMesFolha } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
-import { gravarComprovantes, gravarFolha, lerArquivoFolha } from "@/components/folha/importar";
-import type { Empresa, FolhaLida } from "@/lib/folha-tomador";
+import { gravarComprovantes, gravarFolha, lerArquivoComprovantes, lerArquivoFolha } from "@/components/folha/importar";
+import { competenciaPorPagamento, empresaDoPagador, FONTE_LABEL, resolverEnvio, type Fonte } from "@/lib/folha-envio";
+import { normNomeFolha, type Comprovante, type Empresa, type FolhaLida } from "@/lib/folha-tomador";
 
 export const Route = createFileRoute("/_app/folha/importar")({
   component: ImportarFolha,
@@ -26,114 +30,170 @@ export const Route = createFileRoute("/_app/folha/importar")({
   }),
 });
 
-type Lida = { file: File; folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; erro?: string; status: "lendo" | "pronta" | "gravando" | "gravada" | "erro"; msg?: string };
-type Resultado = { nome: string; ok: boolean; msg: string };
+type Grupo = { empresa: Empresa | null; fonte: Fonte | null; comps: Comprovante[] };
+type Item = {
+  id: number; file: File; tipo?: "folha" | "comprovantes"; status: "lendo" | "pronta" | "gravando" | "gravada" | "erro";
+  folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; grupos?: Grupo[]; manual?: Empresa; erro?: string; msg?: string;
+};
 
 function ImportarFolha() {
   const f = useFolhaMes();
   const invalidar = useInvalidarFolha();
   const { mes } = useMesFolha();
-  const empresas = useEmpresasFolha();
-  const inFolha = useRef<HTMLInputElement>(null);
-  const inComp = useRef<HTMLInputElement>(null);
-  const [folhas, setFolhas] = useState<Lida[]>([]);
-  const [empresaComp, setEmpresaComp] = useState<Empresa>(empresas[0]);
-  const [compOcupado, setCompOcupado] = useState(false);
-  const [resComp, setResComp] = useState<Resultado[]>([]);
+  const input = useRef<HTMLInputElement>(null);
+  const [itens, setItens] = useState<Item[]>([]);
+  const [escolhida, setEscolhida] = useState<Empresa | "AUTO">("AUTO");
+  const [arrastando, setArrastando] = useState(false);
+  const seq = useRef(0);
 
-  const atualizar = (i: number, p: Partial<Lida>) => setFolhas((a) => a.map((x, j) => (j === i ? { ...x, ...p } : x)));
-  async function escolherFolhas(files: FileList | null) {
-    if (!files?.length) return;
-    const base = folhas.length;
-    const novos = [...files].map((file) => ({ file, status: "lendo" as const }));
-    setFolhas((a) => [...a, ...novos]);
-    for (let k = 0; k < novos.length; k++) {
+  // Aprendizado: nomes de pagador já gravados em cada empresa (cresce a cada envio).
+  const aprendido = useQuery({
+    queryKey: ["folha-pagadores-aprendidos"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("folha_comprovantes").select("empresa_pagadora,folha_competencias(empresa)").not("empresa_pagadora", "is", null).limit(5000);
+      if (error) throw error;
+      const m = new Map<string, Empresa>();
+      for (const r of data ?? []) { const e = (r.folha_competencias as { empresa: Empresa } | null)?.empresa; if (e && r.empresa_pagadora) m.set(normNomeFolha(r.empresa_pagadora), e); }
+      return m;
+    },
+  });
+
+  const atualizar = (id: number, p: Partial<Item>) => setItens((a) => a.map((x) => (x.id === id ? { ...x, ...p } : x)));
+  const esc = escolhida === "AUTO" ? null : escolhida;
+
+  async function receber(files: FileList | File[] | null) {
+    const lista = [...(files ?? [])].filter((x) => /\.pdf$/i.test(x.name) || x.type === "application/pdf");
+    if (!lista.length) return toast.error("Envie arquivos PDF (folha analítica ou comprovantes do banco).");
+    const novos = lista.map((file) => ({ id: ++seq.current, file, status: "lendo" as const }));
+    setItens((a) => [...novos, ...a]);
+    for (const it of novos) {
       try {
-        const r = await lerArquivoFolha(novos[k].file);
-        if (!r.folha.empresa || !r.folha.competencia) throw new Error("Empresa (NRT/LOG) ou competência não identificada no PDF.");
-        atualizar(base + k, { folha: r.folha, conf: r.conferencia, status: "pronta" });
-      } catch (e) { atualizar(base + k, { status: "erro", erro: (e as Error).message }); }
+        // Mesmo caminho para qualquer PDF: tenta comprovantes, senão folha.
+        const comps = await lerArquivoComprovantes(it.file);
+        if (comps.length) {
+          const m = aprendido.data ?? new Map();
+          const porEmp = new Map<string, Grupo>();
+          for (const c of comps) { const r = empresaDoPagador(c.empresaPagadora, m); const k = r.empresa ?? "?"; const g = porEmp.get(k) ?? { empresa: r.empresa, fonte: r.fonte, comps: [] }; g.comps.push(c); porEmp.set(k, g); }
+          atualizar(it.id, { tipo: "comprovantes", grupos: [...porEmp.values()], status: "pronta" });
+          continue;
+        }
+        const r = await lerArquivoFolha(it.file);
+        if (!r.folha.funcionarios.length) throw new Error("Não reconheci o PDF: não é uma folha analítica (Nasajon/Persona) nem comprovantes Itaú SISPAG.");
+        atualizar(it.id, { tipo: "folha", folha: r.folha, conf: r.conferencia, status: "pronta" });
+      } catch (e) { atualizar(it.id, { status: "erro", erro: (e as Error).message }); }
     }
   }
-  async function gravar(i: number) {
-    const l = folhas[i]; if (!l.folha) return;
-    atualizar(i, { status: "gravando" });
+
+  /** Decisão por parte do arquivo (folha inteira, ou cada empresa pagadora dos comprovantes). */
+  function partes(it: Item) {
+    const escolhaItem = it.manual ?? esc;
+    if (it.tipo === "folha" && it.folha) return [{ chave: "folha", n: it.folha.funcionarios.length, g: undefined as Grupo | undefined, res: resolverEnvio({ empresaArquivo: it.folha.empresa, competenciaArquivo: it.folha.competencia, escolhida: escolhaItem, mesSelecionado: mes }) }];
+    return (it.grupos ?? []).map((g, k) => ({ chave: String(k), n: g.comps.length, g: g as Grupo | undefined, res: resolverEnvio({
+      empresaArquivo: g.empresa, fonteArquivo: g.fonte, escolhida: escolhaItem, mesSelecionado: mes,
+      competenciaArquivo: competenciaPorPagamento(g.comps.map((c) => c.pagoEm)), fonteCompArquivo: "pagamentos" }) }));
+  }
+
+  async function gravar(it: Item) {
+    const ps = partes(it);
+    if (ps.some((p) => !p.res.empresa)) return toast.error("Escolha a empresa deste arquivo antes de salvar.");
+    atualizar(it.id, { status: "gravando", erro: undefined });
     try {
-      const r = await gravarFolha(l.file, l.folha);
-      atualizar(i, { status: "gravada", msg: `${r.gravados} colaborador(es) gravado(s)${r.repetidos ? `, ${r.repetidos} já existiam` : ""}${r.semTomador ? `, ${r.semTomador} sem tomador` : ""}.` });
-      invalidar();
-    } catch (e) { atualizar(i, { status: "pronta", erro: (e as Error).message }); toast.error((e as Error).message); }
+      const msgs: string[] = [];
+      if (it.tipo === "folha" && it.folha) {
+        const r = await gravarFolha(it.file, it.folha, { empresa: ps[0].res.empresa, competencia: ps[0].res.competencia });
+        msgs.push(`${r.gravados} colaborador(es) gravado(s)${r.repetidos ? `, ${r.repetidos} já existiam` : ""}${r.semTomador ? `, ${r.semTomador} sem tomador` : ""}`);
+      } else {
+        for (const p of ps) {
+          const r = await gravarComprovantes(it.file, p.res.empresa!, p.res.competencia, p.g!.comps);
+          msgs.push(`${p.res.empresa}: ${r.novos} novo(s), ${r.repetidos} repetido(s), ${r.casados} vinculado(s) à folha`);
+        }
+      }
+      atualizar(it.id, { status: "gravada", msg: msgs.join(" · ") + "." });
+      invalidar(); aprendido.refetch();
+    } catch (e) { atualizar(it.id, { status: "pronta", erro: (e as Error).message }); toast.error((e as Error).message); }
   }
-  async function gravarTodas() { for (let i = 0; i < folhas.length; i++) if (folhas[i].status === "pronta") await gravar(i); }
-
-  async function escolherComprovantes(files: FileList | null) {
-    if (!files?.length) return;
-    setCompOcupado(true);
-    const out: Resultado[] = [];
-    for (const file of [...files]) {
-      try {
-        const r = await gravarComprovantes(file, empresaComp, mes);
-        out.push({ nome: file.name, ok: true, msg: `${r.lidos} lido(s), ${r.novos} novo(s), ${r.repetidos} repetido(s), ${r.casados} vinculado(s) à folha${r.outraEmpresa ? ` · ${r.outraEmpresa} de outra empresa pagadora` : ""}.` });
-      } catch (e) { out.push({ nome: file.name, ok: false, msg: (e as Error).message }); }
-    }
-    setResComp((a) => [...out, ...a]);
-    setCompOcupado(false);
-    invalidar();
+  async function gravarTodas() {
+    // folhas primeiro, para os comprovantes já encontrarem os colaboradores
+    const prontas = itens.filter((x) => x.status === "pronta" && partes(x).every((p) => p.res.empresa));
+    for (const it of [...prontas.filter((x) => x.tipo === "folha"), ...prontas.filter((x) => x.tipo === "comprovantes")]) await gravar(it);
   }
 
   const imps = f.dados.data?.importacoes ?? [];
   const sem = !f.podeEditar;
+  const prontas = itens.filter((x) => x.status === "pronta").length;
   return (
     <div className="space-y-4">
       {sem && <Card className="p-3 text-sm text-warning-foreground">Você pode ver, mas não tem permissão para importar na folha.</Card>}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="space-y-3 p-4">
-          <div className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" /><p className="font-semibold">1. Folha analítica por tomador</p></div>
-          <p className="text-xs text-muted-foreground">PDF do sistema de folha (Nasajon/Persona). Empresa e competência são lidas do próprio arquivo; você pode enviar vários PDFs (NRT, LOG, filiais) de uma vez — cada um é conferido e gravado separado.</p>
-          <input ref={inFolha} type="file" accept="application/pdf" multiple hidden onChange={(e) => { escolherFolhas(e.target.files); e.target.value = ""; }} />
-          <div className="flex gap-2">
-            <Button size="sm" disabled={sem} onClick={() => inFolha.current?.click()}><Upload className="mr-1 h-4 w-4" />Importar folha</Button>
-            {folhas.some((x) => x.status === "pronta") && <Button size="sm" variant="outline" onClick={gravarTodas}>Salvar todas conferidas</Button>}
+      <Card className="space-y-3 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="flex items-center gap-2 font-semibold"><Upload className="h-5 w-5 text-primary" />Enviar arquivos da folha</p>
+            <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Envie juntos, em qualquer ordem, os PDFs da folha analítica (Nasajon/Persona) e dos comprovantes do banco (Itaú SISPAG). O sistema reconhece o tipo, a empresa e a competência de cada arquivo; quando o arquivo não informa a empresa, usa o que aprendeu em envios anteriores ou a sua escolha. Nada é gravado antes de você conferir.</p>
           </div>
-          {folhas.map((l, i) => (
-            <div key={i} className="rounded-md border p-2 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium">{l.file.name}</span>
-                {l.status === "lendo" && <span className="flex items-center gap-1 text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />lendo…</span>}
-                {l.status === "erro" && <Badge variant="destructive">erro</Badge>}
-                {l.status === "gravada" && <Badge className="bg-success text-success-foreground">gravada</Badge>}
-              </div>
-              {l.folha && <p className="mt-1">{l.folha.empresa} · {fmtMes(l.folha.competencia!)} · {l.folha.funcionarios.length} colaboradores · {l.folha.lotacoes.length} tomador(es) · líquido {fmtBRL(l.conf?.liquido)}
-                {" "}{l.conf?.ok ? <span className="text-success">· totais conferem com o PDF</span> : <span className="text-destructive">· totais divergentes do PDF</span>}
-                {l.folha.competencia !== mes && <span className="text-warning-foreground"> · competência diferente do mês selecionado</span>}</p>}
-              {l.conf && !l.conf.ok && <ul className="mt-1 list-disc pl-4 text-destructive">{l.conf.linhas.filter((x) => !x.ok).map((x) => <li key={x.codigo}>{x.nome}: lido {fmtBRL(x.liquido)} / PDF {fmtBRL(x.esperadoLiquido)}</li>)}</ul>}
-              {l.erro && <p className="mt-1 text-destructive">{l.erro}</p>}
-              {l.msg && <p className="mt-1 text-success">{l.msg}</p>}
-              {(l.status === "pronta" || l.status === "gravando") && <Button size="sm" className="mt-2 h-7" disabled={l.status === "gravando"} onClick={() => gravar(i)}>{l.status === "gravando" && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}Salvar esta folha</Button>}
-            </div>
-          ))}
-        </Card>
-
-        <Card className="space-y-3 p-4">
-          <div className="flex items-center gap-2"><Receipt className="h-5 w-5 text-primary" /><p className="font-semibold">2. Comprovantes de pagamento</p></div>
-          <p className="text-xs text-muted-foreground">PDF de comprovantes do banco (Itaú SISPAG). Escolha a empresa; a competência é a do mês selecionado no topo ({fmtMes(mes)}). Comprovantes repetidos são ignorados e os novos são casados com a folha.</p>
-          <input ref={inComp} type="file" accept="application/pdf" multiple hidden onChange={(e) => { escolherComprovantes(e.target.files); e.target.value = ""; }} />
-          <div className="flex flex-wrap items-center gap-2">
-            <Select value={empresaComp} onValueChange={(v) => setEmpresaComp(v as Empresa)}>
-              <SelectTrigger className="h-9 w-28"><SelectValue /></SelectTrigger>
-              <SelectContent>{(["NRT", "LOG"] as Empresa[]).map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
+          <label className="flex items-center gap-2 text-xs">
+            <span className="text-muted-foreground">Empresa</span>
+            <Select value={escolhida} onValueChange={(v) => setEscolhida(v as Empresa | "AUTO")}>
+              <SelectTrigger className="h-9 w-48"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="AUTO">Automático (ler do arquivo)</SelectItem><SelectItem value="NRT">NRT</SelectItem><SelectItem value="LOG">LOG</SelectItem></SelectContent>
             </Select>
-            <Button size="sm" disabled={sem || compOcupado} onClick={() => inComp.current?.click()}>{compOcupado ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Upload className="mr-1 h-4 w-4" />}Importar comprovantes</Button>
-          </div>
-          {resComp.map((r, i) => (
-            <div key={i} className="flex items-start gap-2 rounded-md border p-2 text-xs">
-              {r.ok ? <CheckCircle2 className="h-4 w-4 shrink-0 text-success" /> : <XCircle className="h-4 w-4 shrink-0 text-destructive" />}
-              <div><p className="font-medium">{r.nome}</p><p className={r.ok ? "" : "text-destructive"}>{r.msg}</p></div>
+          </label>
+        </div>
+        <input ref={input} type="file" accept="application/pdf" multiple hidden onChange={(e) => { receber(e.target.files); e.target.value = ""; }} />
+        <button type="button" disabled={sem} onClick={() => input.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setArrastando(true); }} onDragLeave={() => setArrastando(false)}
+          onDrop={(e) => { e.preventDefault(); setArrastando(false); if (!sem) receber(e.dataTransfer.files); }}
+          className={cn("flex w-full flex-col items-center gap-1 rounded-lg border-2 border-dashed p-6 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+            arrastando ? "border-primary bg-primary/5" : "border-border hover:bg-accent")}>
+          <Upload className="h-6 w-6 text-primary" aria-hidden />
+          <span className="font-medium">Arraste os PDFs aqui ou clique para escolher</span>
+          <span className="text-2xs text-muted-foreground">Folha e comprovantes, NRT e LOG, vários de uma vez</span>
+        </button>
+        {prontas > 1 && <Button size="sm" onClick={gravarTodas}>Salvar todos os conferidos ({prontas})</Button>}
+        {itens.map((it) => {
+          const ps = it.status === "lendo" || it.status === "erro" ? [] : partes(it);
+          const faltaEmpresa = ps.some((p) => !p.res.empresa);
+          return (
+            <div key={it.id} className="space-y-1.5 rounded-md border p-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2 font-medium">{it.tipo === "comprovantes" ? <Receipt className="h-4 w-4 text-primary" /> : <FileText className="h-4 w-4 text-primary" />}{it.file.name}</span>
+                <span className="flex items-center gap-2">
+                  {it.tipo && <Badge variant="outline">{it.tipo === "folha" ? "Folha analítica" : "Comprovantes"}</Badge>}
+                  {it.status === "lendo" && <span className="flex items-center gap-1 text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />lendo…</span>}
+                  {it.status === "erro" && <Badge variant="destructive">erro</Badge>}
+                  {it.status === "gravada" && <Badge className="bg-success text-success-foreground">gravado</Badge>}
+                </span>
+              </div>
+              {ps.map((p) => (
+                <div key={p.chave} className="rounded bg-muted/40 p-2">
+                  <p><b>{p.res.empresa ?? "Empresa ?"}</b> <span className="text-muted-foreground">({p.res.fonteEmpresa ? FONTE_LABEL[p.res.fonteEmpresa] : "não identificada"})</span>
+                    {" · "}<b>{fmtMes(p.res.competencia)}</b> <span className="text-muted-foreground">({FONTE_LABEL[p.res.fonteCompetencia]})</span>
+                    {" · "}{p.n} {it.tipo === "folha" ? "colaboradores" : `pagamento(s) · ${fmtBRL(p.g!.comps.reduce((s, c) => s + c.valor, 0))}`}</p>
+                  {p.res.avisos.map((a) => <p key={a} className="text-warning-foreground">{a}</p>)}
+                </div>
+              ))}
+              {it.tipo === "folha" && it.folha && <p>{it.folha.lotacoes.length} tomador(es) · líquido {fmtBRL(it.conf?.liquido)} · {it.conf?.ok ? <span className="text-success">totais conferem com o PDF</span> : <span className="text-destructive">totais divergentes do PDF</span>}</p>}
+              {it.conf && !it.conf.ok && <ul className="list-disc pl-4 text-destructive">{it.conf.linhas.filter((x) => !x.ok).map((x) => <li key={x.codigo}>{x.nome}: lido {fmtBRL(x.liquido)} / PDF {fmtBRL(x.esperadoLiquido)}</li>)}</ul>}
+              {it.erro && <p className="text-destructive">{it.erro}</p>}
+              {it.msg && <p className="flex items-center gap-1 text-success"><CheckCircle2 className="h-3.5 w-3.5" />{it.msg}</p>}
+              {(it.status === "pronta" || it.status === "gravando") && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {(faltaEmpresa || it.manual) && (
+                    <Select value={it.manual ?? ""} onValueChange={(v) => atualizar(it.id, { manual: v as Empresa })}>
+                      <SelectTrigger className="h-7 w-36"><SelectValue placeholder="Escolher empresa" /></SelectTrigger>
+                      <SelectContent><SelectItem value="NRT">NRT</SelectItem><SelectItem value="LOG">LOG</SelectItem></SelectContent>
+                    </Select>
+                  )}
+                  <Button size="sm" className="h-7" disabled={sem || it.status === "gravando" || faltaEmpresa} onClick={() => gravar(it)}>
+                    {it.status === "gravando" && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}Conferido, salvar
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-7" onClick={() => setItens((a) => a.filter((x) => x.id !== it.id))}><XCircle className="mr-1 h-3 w-3" />Descartar</Button>
+                </div>
+              )}
             </div>
-          ))}
-          <p className="text-xs text-muted-foreground">Dica: importe a folha antes dos comprovantes para o sistema já vincular cada pagamento ao colaborador. Depois confira em <Link to="/folha" className="underline">Painel</Link>.</p>
-        </Card>
-      </div>
+          );
+        })}
+        <p className="text-xs text-muted-foreground">Ao salvar vários arquivos, as folhas são gravadas antes dos comprovantes para cada pagamento já encontrar o colaborador. Depois confira em <Link to="/folha" className="underline">Painel</Link>.</p>
+      </Card>
 
       <Card className="p-0">
         <p className="border-b px-4 py-2 text-sm font-semibold">Arquivos importados em {fmtMes(mes)}</p>

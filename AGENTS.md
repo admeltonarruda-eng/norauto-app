@@ -40,3 +40,4 @@
 - Improvement tickets: see `src/lib/AGENTS.md`.
 - Names: clients `ClienteNome`/`client-logo`; staff `ColaboradorNome`/`nomeRh` (display, PDF, Excel; RH name).
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look per state.
+

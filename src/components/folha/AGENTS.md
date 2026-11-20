@@ -1,0 +1,2 @@
+# src/components/folha rules
+- Payroll uploads (folha + Itaú receipts) go through one drop zone: type is detected from the PDF and company/competência are decided only by browser-safe `folha-envio` (file → payer names learned from saved receipts → user choice; receipts competência from payment dates), then saved by the existing `gravarFolha`/`gravarComprovantes` — same rule whether or not the PDF names the company.
