@@ -3,7 +3,29 @@ import { SheetContent } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
+const restrictToVerticalAxis = ({ transform }: { transform: { x: number; y: number; scaleX: number; scaleY: number } }) => ({ ...transform, x: 0 });
+
+/** Linha arrastável: a alça (⋮⋮) arrasta com mouse, toque ou teclado (espaço + setas). */
+function ItemOrdenavel({ id, children }: { id: string; children: (alca: React.ReactNode) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const alca = (
+    <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Arrastar ${id}`}
+      className="grid h-9 w-8 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing">
+      <GripVertical className="h-4 w-4" />
+    </button>
+  );
+  return (
+    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn("flex items-center gap-1 rounded bg-popover", isDragging && "relative z-10 shadow-md ring-1 ring-border")}>
+      {children(alca)}
+    </li>
+  );
+}
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -113,6 +135,11 @@ export function FaixaKpis({ children, max = 5, className, id }: { children: Reac
     if (marcados.includes(n)) salvar(marcados.filter((x) => x !== n));
     else if (marcados.length < max) salvar([...marcados, n]);
   };
+  const sensores = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const mover = (i: number, d: number) => {
     const v = [...marcados]; const j = i + d;
     if (j < 0 || j >= v.length) return;
@@ -135,29 +162,42 @@ export function FaixaKpis({ children, max = 5, className, id }: { children: Reac
             <PopoverTrigger className="text-xs text-muted-foreground hover:text-foreground hover:underline">Escolher principais</PopoverTrigger>
             <PopoverContent align="start" className="w-72 space-y-2">
               <p className="text-xs text-muted-foreground">Marque até {max} indicadores e use as setas para definir a ordem ({marcados.length}/{max}).</p>
-              <ul className="max-h-72 space-y-1 overflow-y-auto" aria-label="Indicadores">
-                {[...marcados, ...nomes.filter((n) => !marcados.includes(n))].map((n) => {
-                  const pos = marcados.indexOf(n);
-                  const on = pos >= 0;
-                  return (
-                    <li key={n} className="flex items-center gap-1">
+              <DndContext sensors={sensores} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]}
+                onDragEnd={({ active, over }) => {
+                  if (!over || active.id === over.id) return;
+                  salvar(arrayMove(marcados, marcados.indexOf(String(active.id)), marcados.indexOf(String(over.id))));
+                }}>
+                <ul className="max-h-72 space-y-1 overflow-y-auto" aria-label="Indicadores">
+                  <SortableContext items={marcados} strategy={verticalListSortingStrategy}>
+                    {marcados.map((n, pos) => (
+                      <ItemOrdenavel key={n} id={n}>
+                        {(alca) => (
+                          <>
+                            {alca}
+                            <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
+                              <Checkbox checked onCheckedChange={() => alternar(n)} />
+                              <span className="w-4 shrink-0 text-xs tabular-nums text-muted-foreground">{pos + 1}º</span>
+                              <span className="truncate">{n}</span>
+                            </label>
+                            <button type="button" aria-label={`Subir ${n}`} disabled={pos === 0} onClick={() => mover(pos, -1)}
+                              className="grid h-9 w-9 shrink-0 place-items-center rounded hover:bg-muted disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button>
+                            <button type="button" aria-label={`Descer ${n}`} disabled={pos === marcados.length - 1} onClick={() => mover(pos, 1)}
+                              className="grid h-9 w-9 shrink-0 place-items-center rounded hover:bg-muted disabled:opacity-30"><ChevronDown className="h-4 w-4" /></button>
+                          </>
+                        )}
+                      </ItemOrdenavel>
+                    ))}
+                  </SortableContext>
+                  {nomes.filter((n) => !marcados.includes(n)).map((n) => (
+                    <li key={n} className="flex items-center gap-1 pl-9">
                       <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
-                        <Checkbox checked={on} disabled={!on && marcados.length >= max} onCheckedChange={() => alternar(n)} />
-                        {on && <span className="w-4 shrink-0 text-xs tabular-nums text-muted-foreground">{pos + 1}º</span>}
+                        <Checkbox checked={false} disabled={marcados.length >= max} onCheckedChange={() => alternar(n)} />
                         <span className="truncate">{n}</span>
                       </label>
-                      {on && (
-                        <>
-                          <button type="button" aria-label={`Subir ${n}`} disabled={pos === 0} onClick={() => mover(pos, -1)}
-                            className="grid h-9 w-9 shrink-0 place-items-center rounded hover:bg-muted disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button>
-                          <button type="button" aria-label={`Descer ${n}`} disabled={pos === marcados.length - 1} onClick={() => mover(pos, 1)}
-                            className="grid h-9 w-9 shrink-0 place-items-center rounded hover:bg-muted disabled:opacity-30"><ChevronDown className="h-4 w-4" /></button>
-                        </>
-                      )}
                     </li>
-                  );
-                })}
-              </ul>
+                  ))}
+                </ul>
+              </DndContext>
               <button type="button" onClick={() => salvar(null)} className="text-xs text-primary hover:underline">Voltar ao padrão</button>
             </PopoverContent>
           </Popover>
