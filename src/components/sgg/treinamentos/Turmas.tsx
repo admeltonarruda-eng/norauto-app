@@ -1,4 +1,5 @@
 import { clicavel } from "@/lib/clicavel";
+import { Status } from "@/components/dados/StatusPill";
 import { useMemo, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
 import { CalendarPlus, Pencil, Trash2, Users } from "lucide-react";
@@ -69,7 +70,7 @@ export function Turmas({ d }: { d: D }) {
               <li key={t.id} className="cursor-pointer space-y-1 p-2.5 text-sm" {...clicavel(() => setSel(t.id))}>
                 <div className="flex items-start justify-between gap-2">
                   <span className="min-w-0 font-medium">{nomeTreino.get(t.treinamento_id)?.nome}{t.codigo && ` — ${t.codigo}`}</span>
-                  <Badge className={`shrink-0 ${STATUS_TURMA[t.status].cls}`}>{STATUS_TURMA[t.status].label}</Badge>
+                  <Status dominio="turma" valor={t.status} className="shrink-0" />
                 </div>
                 <div className="text-xs text-muted-foreground">{fmtData(t.data_inicio)}{t.data_fim && t.data_fim !== t.data_inicio && ` a ${fmtData(t.data_fim)}`} · {t.entidade ?? "fornecedor não definido"}{n && ` · ${n.p} presentes${n.a ? `, ${n.a} faltas` : ""}`}{t.custo != null && ` · ${brl(t.custo)}`}</div>
                 {atrasada && <div className="text-xs text-destructive">Data passou e a turma não foi realizada</div>}
@@ -92,7 +93,7 @@ export function Turmas({ d }: { d: D }) {
                     <TableCell className="text-sm">{t.entidade ?? <span className="text-destructive">fornecedor não definido</span>}{t.local && <span className="block text-xs text-muted-foreground">{t.local}</span>}</TableCell>
                     <TableCell className="text-sm">{n ? `${n.p} presentes${n.a ? ` · ${n.a} faltas` : ""}` : "—"}</TableCell>
                     <TableCell className="text-sm">{brl(t.custo)}</TableCell>
-                    <TableCell><Badge className={STATUS_TURMA[t.status].cls}>{STATUS_TURMA[t.status].label}</Badge>{atrasada && <span className="block text-xs text-destructive">data passou</span>}</TableCell>
+                    <TableCell><Status dominio="turma" valor={t.status} />{atrasada && <span className="block text-xs text-destructive">data passou</span>}</TableCell>
                   </TableRow>
                 );
               })}

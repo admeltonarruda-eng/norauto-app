@@ -11,6 +11,7 @@ export type EstadoOficial = { rotulo: string; tom: TomStatus; familia: Familia; 
 export const ESTADOS = {
   // Fluxo de trabalho (O.S., chamados, melhorias, ações)
   rascunho: { rotulo: "Rascunho", tom: "neutro", familia: "fluxo", descricao: "Registro iniciado, ainda não enviado." },
+  planejado: { rotulo: "Planejado", tom: "info", familia: "fluxo", descricao: "Agendado para uma data futura." },
   aberto: { rotulo: "Aberto", tom: "info", familia: "fluxo", descricao: "Registrado e aguardando início do trabalho." },
   em_analise: { rotulo: "Em análise", tom: "info", familia: "fluxo", descricao: "Sendo avaliado antes de seguir." },
   em_andamento: { rotulo: "Em andamento", tom: "andamento", familia: "fluxo", descricao: "Trabalho em execução por uma pessoa ou equipe." },
@@ -56,6 +57,7 @@ export const MAPA: Record<string, Record<string, EstadoId>> = {
   treinamento: { em_dia: "em_dia", a_vencer: "a_vencer", vencido: "vencido", nao_realizado: "nao_realizado", dispensado: "dispensado" },
   plano_manutencao: { em_dia: "em_dia", proximo: "a_vencer", vencido: "vencido", concluido: "concluido" },
   importacao: { lido: "aguardando_revisao", confirmado: "confirmado", erro: "erro", descartado: "descartado" },
+  turma: { planejada: "planejado", realizada: "concluido", cancelada: "cancelado" },
   envio_bm: { aprovado: "liberado_envio" },
 };
 export type Dominio = keyof typeof MAPA;

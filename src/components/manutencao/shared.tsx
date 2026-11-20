@@ -466,7 +466,7 @@ export function HistoricoManutencaoDialog({ veiculo, onClose }: { veiculo: Veicu
                   <td className="pr-2">{o.fornecedor ?? "—"}{o.fornecedor_telefone && <div className="text-xs text-muted-foreground">{o.fornecedor_telefone}</div>}</td>
                   <td className="pr-2">{(o.km_fechamento ?? o.km_abertura)?.toLocaleString("pt-BR") ?? "—"}</td>
                   <td className="pr-2">{dataBR(o.concluida_em)}</td>
-                  <td><Badge variant={o.status === "concluida" ? "default" : "outline"}>{STATUS_OS[o.status] ?? o.status}</Badge></td>
+                  <td><Status dominio="os" valor={o.status} /></td>
                 </tr>))}</tbody>
             </table>
           </div>

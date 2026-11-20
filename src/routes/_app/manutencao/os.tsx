@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Status } from "@/components/dados/StatusPill";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { confirmar } from "@/components/Confirmar";
 import { EstadoVazio } from "@/components/EstadosLista";
@@ -133,7 +134,7 @@ function Page() {
         {["aberta", "em_execucao"].includes(o.status) && <span className={`ml-1 text-xs ${diasEmAberto(o.aberta_em) > 15 ? "font-semibold text-destructive" : "text-muted-foreground"}`}>({diasEmAberto(o.aberta_em)} d)</span>}
         {o.data_agendada && <div className="text-xs text-muted-foreground">Agendada: {o.data_agendada.split("-").reverse().join("/")}</div>}
         {o.fornecedor && <div className="text-xs text-muted-foreground">{o.fornecedor}</div>}</TableCell>
-      <TableCell><Badge variant={o.status === "concluida" ? "default" : "outline"}>{STATUS_OS[o.status]}</Badge></TableCell>
+      <TableCell><Status dominio="os" valor={o.status} /></TableCell>
     </TableRow>
   );
   const vazio = <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Nenhuma O.S. aqui. Abra pelo painel da frota.</TableCell></TableRow>;
