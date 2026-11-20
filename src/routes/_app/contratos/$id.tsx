@@ -873,7 +873,7 @@ export function StatusBadge({ status }: { status: string }) {
     rascunho: "bg-muted text-muted-foreground",
     enviado_fornecedor: "bg-info/10 text-info",
     em_validacao_fiscal: "bg-warning/20 text-warning-foreground",
-    em_rateio_analista: "bg-purple-100 text-purple-800",
+    em_rateio_analista: "bg-info-subtle text-info",
     aprovacao_gestor: "bg-gold/20 text-gold",
     aprovado: "bg-success/15 text-success",
     rejeitado: "bg-destructive/15 text-destructive",

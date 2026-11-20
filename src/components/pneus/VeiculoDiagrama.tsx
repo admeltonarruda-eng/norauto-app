@@ -45,7 +45,7 @@ export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClic
     return (
       <button type="button" title={titulo} aria-label={titulo} disabled={!clicavel} onClick={() => onClick?.(pos, p)}
         style={{ width: t.w, height: t.h }}
-        className={`relative z-10 flex shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden px-1.5 rounded-[10px] border-2 bg-card leading-tight shadow-sm transition
+        className={`relative z-10 flex shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden px-1.5 rounded-md border-2 bg-card leading-tight shadow-sm transition
           ${tom ? tom.borda : "border-dashed border-muted-foreground/40 text-muted-foreground"}
           ${sel ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}
           ${clicavel ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-md" : "cursor-default"}`}>
@@ -91,7 +91,7 @@ export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClic
       </div>
       <div className="relative">
         {/* carroceria */}
-        <div className="absolute inset-y-0 rounded-[26px] border-2 border-primary/30 bg-muted shadow-md"
+        <div className="absolute inset-y-0 rounded-3xl border-2 border-primary/30 bg-muted shadow-md"
           style={{ left: gW - 6, right: gW - 6, borderBottomLeftRadius: pesado ? 10 : 22, borderBottomRightRadius: pesado ? 10 : 22 }} />
         <div className="relative">
           <Faixa h={t.capo + 6}>

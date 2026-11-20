@@ -306,7 +306,7 @@ function Page() {
               </div>
             )}
             {kpi.highlight && (
-              <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
+              <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-primary-foreground/10 blur-2xl" />
             )}
           </Card>
         ))}

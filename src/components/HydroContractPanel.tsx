@@ -20,17 +20,17 @@ import { ChartScroller } from "@/components/ChartScroller";
  */
 
 const HYDRO = {
-  red: "#25267A",
-  redDark: "#16174F",
-  redSoft: "#C9CAEB",
-  teal: "#E0A800",
-  tealDark: "#B38600",
-  sand: "#F3F4FB",
-  sandDark: "#DCDEF0",
-  graphite: "#1B1C3A",
-  ink: "#2E2F52",
-  mute: "#6B6E8F",
-  gold: "#FFD400",
+  red: "var(--primary)",
+  redDark: "var(--sidebar)",
+  redSoft: "var(--secondary)",
+  teal: "var(--attention)",
+  tealDark: "var(--attention)",
+  sand: "var(--muted)",
+  sandDark: "var(--border)",
+  graphite: "var(--foreground)",
+  ink: "var(--card-foreground)",
+  mute: "var(--muted-foreground)",
+  gold: "var(--gold)",
 };
 
 const PIE_COLORS = [HYDRO.red, HYDRO.teal, HYDRO.gold, HYDRO.redDark, HYDRO.tealDark, HYDRO.sandDark, HYDRO.mute];
@@ -420,7 +420,7 @@ export function HydroContractPanel({
         </div>
 
         {/* ===== Barra de filtros padrão Norauto ===== */}
-        <div className="border-t px-6 py-3 pl-9" style={{ borderColor: HYDRO.sandDark, background: "#F8F9FD" }}>
+        <div className="border-t px-6 py-3 pl-9" style={{ borderColor: HYDRO.sandDark, background: "var(--muted)" }}>
           <div className="mb-2 flex items-center gap-2">
             <Filter className="h-3.5 w-3.5" style={{ color: HYDRO.red }} />
             <span className="text-2xs font-semibold uppercase tracking-wider" style={{ color: HYDRO.red }}>
@@ -601,7 +601,7 @@ function HydroSelect({ label, value, onChange, options }: {
       <NativeSelect
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full rounded-md border bg-white px-3 text-xs font-medium outline-none focus:ring-2"
+        className="h-9 w-full rounded-md border bg-card px-3 text-xs font-medium outline-none focus:ring-2"
         style={{ borderColor: HYDRO.sandDark, color: HYDRO.graphite }}
       >
         {options.map((o) => (
@@ -614,7 +614,7 @@ function HydroSelect({ label, value, onChange, options }: {
 
 function ChartCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <Card className="p-4 xl:p-6" style={{ background: "#FFFFFF", borderColor: HYDRO.sandDark }}>
+    <Card className="p-4 xl:p-6" style={{ background: "var(--card)", borderColor: HYDRO.sandDark }}>
       <div className="mb-3 flex items-center gap-2 xl:mb-4">
         <span className="h-5 w-1 rounded-sm xl:h-6" style={{ background: HYDRO.red }} />
         <div className="min-w-0 flex-1">
@@ -638,7 +638,7 @@ function HydroKpi({
   label: string; value: string; hint?: string; progress?: number; color: string; small?: boolean;
 }) {
   return (
-    <Card className="overflow-hidden p-4 xl:p-5" style={{ background: "#FFFFFF", borderColor: HYDRO.sandDark }}>
+    <Card className="overflow-hidden p-4 xl:p-5" style={{ background: "var(--card)", borderColor: HYDRO.sandDark }}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-2xs font-semibold uppercase tracking-wider xl:text-xs" style={{ color: HYDRO.mute }}>{label}</div>

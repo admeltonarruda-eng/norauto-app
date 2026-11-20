@@ -56,7 +56,7 @@ export function GlobalLoadingBar() {
       className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px] bg-transparent"
     >
       <div
-        className="h-full bg-primary shadow-[0_0_8px_hsl(var(--primary)/0.6)] transition-[width,opacity] duration-300 ease-out"
+        className="h-full bg-primary shadow-elevated transition-[width,opacity] duration-300 ease-out"
         style={{
           width: `${progress}%`,
           opacity: progress >= 100 ? 0 : 1,
