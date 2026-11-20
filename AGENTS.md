@@ -30,7 +30,7 @@
 - Long lists paginate in-browser via `usePaginacao`/`Paginacao` (50/page), never `slice(0, N)`.
 - Responsive rules: global in `src/styles.css` base layer.
 - Loading/empty `EstadosLista`, errors `QueryErrorCard`, `<select>` via `ui/native-select`, sonner `Toaster` — one look.
-- Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.
+- Confirmations: `confirmar()` (`components/Confirmar`, host in __root), never `window.confirm`.
 - Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
 - Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.
 - Identity: `design.md`; tokens only in `src/styles.css`; inner pages use `PaginaInterna`. Keep `README.md` current.
