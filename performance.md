@@ -45,3 +45,12 @@ Confirmar com EXPLAIN antes de criar.
 5. Dividir telas grandes (item 6) aos poucos.
 
 Observação: as medições reais de velocidade dos visitantes (tempo de abertura das páginas) não foram consultadas nesta análise.
+
+## Medição do item 2 — checagem de acesso (20/11)
+Tabelas pequenas (contratos 43, ciclos 137, frentes 62, medições 60, escalas 32 linhas), mas cada linha repete a checagem completa: papel do usuário (até 3×), filiais permitidas e contratos conjuntos.
+- `billing_cycles`, `billing_fronts`: `user_can_access_contract(auth.uid(), contract_id)` **por linha**.
+- `contracts`: `has_role` ×3 + `contrato_filial_ok` por linha (e também dentro de cada junção com contratos).
+- `escalas`: `contrato_na_filial` por linha.
+- `measurements` já usa a forma rápida (`contract_id IN (SELECT my_contract_ids())`).
+
+**Proposta (aguarda aprovação):** trocar a forma das regras de leitura de ciclos, frentes e escalas para `contract_id IN (SELECT my_contract_ids())`, calculada uma vez por consulta. Quem vê o quê continua exatamente igual. Ganho estimado: 5–20× nessas leituras.
