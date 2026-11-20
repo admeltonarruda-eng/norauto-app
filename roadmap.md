@@ -159,3 +159,11 @@
 - [ ] Pendente de decisão: código de confirmação (OTP) — por ora, contato divergente segue sem cadastro
 - [ ] Cadastrar o SLA (padrão geral e por contrato) e os telefones/e-mails de cada cliente — aguardando a equipe
 - [ ] Imprimir e trocar as etiquetas nos veículos (o QR de manutenção mudou)
+
+## Biblioteca de componentes de dados (src/components/dados)
+- [x] Criar KpiCard, StatusPill, DataTable, FilterBar, estados, PageHeader, ChartCard
+- [x] Chamados: selos → StatusPill; fila → FilterBar + DataTable
+- [ ] Financeiro — KPIs (painel) e tabelas
+- [ ] Medições e Contratos — KpiCard (contratos/$id, executivo, faturamento, receita, por-filial)
+- [ ] Frota/manutenção — painel-manutencao, pneus, PainelCompras, PainelDesempenho
+- [ ] Folha/Orçamento, SGG/EPI/Escalas, Administração
