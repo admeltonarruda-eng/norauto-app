@@ -28,7 +28,7 @@ const UF_NOME: Record<string, string> = { PA: "Pará", AM: "Amazonas", MA: "Mara
 const PRAZO_INFO: Record<PrazoSituacao, { label: string; color: string; badge: string }> = {
   no_prazo: { label: "No prazo", color: "var(--success)", badge: "bg-success/10 text-success" },
   atencao: { label: "Atenção (31–90 dias)", color: "var(--warning)", badge: "bg-warning/20 text-warning-foreground" },
-  critico: { label: "Crítico (até 30 dias)", color: "var(--accent)", badge: "bg-accent/10 text-accent" },
+  critico: { label: "Crítico (até 30 dias)", color: "var(--destructive)", badge: "bg-destructive/10 text-destructive" },
   vencido: { label: "Vencido", color: "var(--destructive)", badge: "bg-destructive/10 text-destructive" },
   indeterminado: { label: "Prazo indeterminado", color: "var(--muted-foreground)", badge: "bg-muted text-muted-foreground" },
 };
