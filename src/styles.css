@@ -165,6 +165,12 @@
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
+  /* Tabelas montadas à mão seguem o visual de components/ui/table (utilitários na própria tabela continuam valendo). */
+  table th { height: 2.5rem; padding-inline: 0.5rem; text-align: left; vertical-align: middle; font-weight: 500; color: var(--color-muted-foreground); }
+  table td { padding: 0.5rem; vertical-align: middle; }
+  table thead tr, table tbody tr { border-bottom: 1px solid var(--color-border); }
+  table tbody tr:last-child { border-bottom: 0; }
+
   /* Tipografia fluida: escala de 320px a 1920px sem degraus. */
   html { font-size: clamp(15px, 14.4px + 0.1vw, 16.5px); }
   h1 { font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem); }

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -69,9 +70,9 @@ function FluxoDiario() {
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Mês" value={comp} onChange={(e) => setMes(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
+          <NativeSelect aria-label="Mês" value={comp} onChange={(e) => setMes(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
             {meses.map((m) => <option key={m} value={m}>{mesBr(m)}</option>)}
-          </select>
+          </NativeSelect>
           <div className="inline-flex flex-wrap gap-1">
             {FILTROS.map(([k, l]) => <button key={k} onClick={() => setFiltro(k)} className={`rounded-md border px-2.5 py-1 text-xs ${filtro === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>)}
           </div>

@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import type { PanelFilters } from "@/lib/panel-filters";
 
@@ -29,33 +30,33 @@ export function PanelFilterBar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {competencias && (
-        <select className={sel} aria-label="Mês" value={value.competencia ?? ""} onChange={(e) => set("competencia", e.target.value)}>
+        <NativeSelect className={sel} aria-label="Mês" value={value.competencia ?? ""} onChange={(e) => set("competencia", e.target.value)}>
           {competencias.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        </NativeSelect>
       )}
       {ufs.length > 0 && (
-        <select className={sel} aria-label="Estado" value={value.uf ?? ""} onChange={(e) => set("uf", e.target.value)}>
+        <NativeSelect className={sel} aria-label="Estado" value={value.uf ?? ""} onChange={(e) => set("uf", e.target.value)}>
           <option value="">Todos os estados</option>
           {ufs.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        </NativeSelect>
       )}
       {empresas.length > 0 && (
-        <select className={sel} aria-label="Empresa Norauto" value={value.empresa ?? ""} onChange={(e) => set("empresa", e.target.value)}>
+        <NativeSelect className={sel} aria-label="Empresa Norauto" value={value.empresa ?? ""} onChange={(e) => set("empresa", e.target.value)}>
           <option value="">Todas as empresas</option>
           {empresas.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        </NativeSelect>
       )}
       {responsaveis.length > 0 && (
-        <select className={sel} aria-label="Responsável" value={value.responsavel ?? ""} onChange={(e) => set("responsavel", e.target.value)}>
+        <NativeSelect className={sel} aria-label="Responsável" value={value.responsavel ?? ""} onChange={(e) => set("responsavel", e.target.value)}>
           <option value="">Todos os responsáveis</option>
           {responsaveis.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        </NativeSelect>
       )}
       {clientes.length > 0 && (
-        <select className={`${sel} max-w-[220px]`} aria-label="Cliente" value={value.cliente ?? ""} onChange={(e) => set("cliente", e.target.value)}>
+        <NativeSelect className={`${sel} max-w-[220px]`} aria-label="Cliente" value={value.cliente ?? ""} onChange={(e) => set("cliente", e.target.value)}>
           <option value="">Todos os clientes</option>
           {clientes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        </NativeSelect>
       )}
       {ativos > 0 && (
         <Button variant="ghost" size="sm" onClick={() => onChange({ competencia: value.competencia })}>

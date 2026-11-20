@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -188,12 +189,12 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
         <div>
           <h3 className="font-semibold">{imp.arquivo_nome}</h3>
           <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-            <select aria-label="Tipo do documento" className="rounded border bg-background px-1 py-0.5 text-foreground" value={tipoDoc} onChange={(e) => setTipoDoc(e.target.value as LeituraDocumento["tipo"])}>
+            <NativeSelect aria-label="Tipo do documento" className="rounded border bg-background px-1 py-0.5 text-foreground" value={tipoDoc} onChange={(e) => setTipoDoc(e.target.value as LeituraDocumento["tipo"])}>
               <option value="contrato">Contrato</option><option value="extrato">Extrato de parcelas</option>
-            </select>
-            <select aria-label="Empresa do documento" disabled={!!existenteVm?.empresa} className={`rounded border bg-background px-1 py-0.5 text-foreground ${!empresaFinal ? "border-destructive" : ""}`} value={empresaFinal ?? ""} onChange={(e) => setEmpresa(e.target.value)}>
+            </NativeSelect>
+            <NativeSelect aria-label="Empresa do documento" disabled={!!existenteVm?.empresa} className={`rounded border bg-background px-1 py-0.5 text-foreground ${!empresaFinal ? "border-destructive" : ""}`} value={empresaFinal ?? ""} onChange={(e) => setEmpresa(e.target.value)}>
               <option value="">Empresa…</option><option value="NRT">NRT</option><option value="LOG">LOG</option>
-            </select>
+            </NativeSelect>
             <span>· lido por {leitura.leitor === "ia" ? "leitura assistida (IA)" : "modelo reconhecido do banco"}{existenteVm ? ` · atualiza o contrato ${existenteVm.numero} já cadastrado` : " · contrato novo"}</span></p>
         </div>
         <Button variant="ghost" size="sm" onClick={onFechar}>Fechar</Button>

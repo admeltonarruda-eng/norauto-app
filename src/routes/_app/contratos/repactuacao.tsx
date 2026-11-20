@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -272,10 +273,10 @@ function Page() {
       <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1 sm:col-span-2">
           <Label htmlFor="rp-contrato">Contrato</Label>
-          <select id="rp-contrato" className={sel} value={contratoId} onChange={(e) => navigate({ search: e.target.value ? { contrato: e.target.value } : {}, replace: true })}>
+          <NativeSelect id="rp-contrato" className={sel} value={contratoId} onChange={(e) => navigate({ search: e.target.value ? { contrato: e.target.value } : {}, replace: true })}>
             <option value="">Escolha o contrato…</option>
             {contratos.map((c) => <option key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}{c.status === "vencido" ? " (vencido)" : ""}</option>)}
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-1">
           <Label htmlFor="rp-fim">Último mês do relatório</Label>
@@ -284,10 +285,10 @@ function Page() {
         </div>
         <div className="space-y-1">
           <Label htmlFor="rp-produto">Combustível de referência</Label>
-          <select id="rp-produto" className={sel} value={produto} onChange={(e) => setProduto(e.target.value)} disabled={!produtos.length}>
+          <NativeSelect id="rp-produto" className={sel} value={produto} onChange={(e) => setProduto(e.target.value)} disabled={!produtos.length}>
             {!produtos.length && <option value="">—</option>}
             {produtos.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
+          </NativeSelect>
         </div>
       </Card>
 
@@ -381,9 +382,9 @@ function Page() {
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="space-y-1">
                     <Label htmlFor="rp-comp">Comparar o preço base com</Label>
-                    <select id="rp-comp" className={sel} value={comparacao} onChange={(e) => setComparacao(e.target.value as Comparacao)}>
+                    <NativeSelect id="rp-comp" className={sel} value={comparacao} onChange={(e) => setComparacao(e.target.value as Comparacao)}>
                       {(Object.keys(COMPARACAO_LABEL) as Comparacao[]).map((k) => <option key={k} value={k}>{COMPARACAO_LABEL[k]}</option>)}
-                    </select>
+                    </NativeSelect>
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="rp-base">Preço base (R$/L) — opcional</Label>

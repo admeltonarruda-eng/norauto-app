@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { ClientLogo } from "@/components/ClientLogo";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -122,15 +123,15 @@ function Page() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-9" placeholder="Buscar empresa, nº do contrato ou CNPJ" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
-        <select className="h-9 rounded-md border bg-background px-3 text-sm" value={uf} onChange={(e) => setUf(e.target.value)} aria-label="Estado">
+        <NativeSelect className="h-9 rounded-md border bg-background px-3 text-sm" value={uf} onChange={(e) => setUf(e.target.value)} aria-label="Estado">
           <option value="todos">Todos os estados</option>
           {ufs.map((u) => <option key={u} value={u}>{UF_NOME[u] ?? u}</option>)}
-        </select>
-        <select className="h-9 rounded-md border bg-background px-3 text-sm" value={situacao} onChange={(e) => setSituacao(e.target.value)} aria-label="Situação">
+        </NativeSelect>
+        <NativeSelect className="h-9 rounded-md border bg-background px-3 text-sm" value={situacao} onChange={(e) => setSituacao(e.target.value)} aria-label="Situação">
           <option value="todos">Todas as situações</option>
           <option value="ativo">Vigentes</option>
           <option value="vencido">Vencidos</option>
-        </select>
+        </NativeSelect>
       </div>
 
       {filtered.length > 0 && (() => {

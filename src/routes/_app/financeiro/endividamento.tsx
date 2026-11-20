@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -99,7 +100,7 @@ function Endividamento() {
             <DialogContent>
               <DialogHeader><DialogTitle>Saldo devedor — {form.credor}</DialogTitle></DialogHeader>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1"><Label htmlFor="emp">Empresa</Label><select id="emp" value={form.empresa} onChange={(e) => setForm({ ...form, empresa: e.target.value })} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"><option value="NRT">NRT</option><option value="LOG">LOG</option></select></div>
+                <div className="space-y-1"><Label htmlFor="emp">Empresa</Label><NativeSelect id="emp" value={form.empresa} onChange={(e) => setForm({ ...form, empresa: e.target.value })} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"><option value="NRT">NRT</option><option value="LOG">LOG</option></NativeSelect></div>
                 <div className="space-y-1"><Label htmlFor="dt">Data do extrato</Label><Input id="dt" type="date" value={form.data} onChange={(e) => setForm({ ...form, data: e.target.value })} /></div>
                 <div className="space-y-1"><Label htmlFor="sd">Saldo devedor (R$)</Label><Input id="sd" inputMode="decimal" value={form.saldo} onChange={(e) => setForm({ ...form, saldo: e.target.value })} placeholder="1.234.567,89" /></div>
                 <div className="space-y-1"><Label htmlFor="pr">Parcelas restantes</Label><Input id="pr" type="number" min={0} value={form.parcelas} onChange={(e) => setForm({ ...form, parcelas: e.target.value })} /></div>

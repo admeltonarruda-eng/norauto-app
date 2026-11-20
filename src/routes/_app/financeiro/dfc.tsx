@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -41,9 +42,9 @@ function Dfc() {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="flex items-center gap-1">Detalhe
-            <select value={nivel} onChange={(e) => setNivel(Number(e.target.value))} className="h-8 rounded-md border border-input bg-background px-2 text-sm">
+            <NativeSelect value={nivel} onChange={(e) => setNivel(Number(e.target.value))} className="h-8 rounded-md border border-input bg-background px-2 text-sm">
               <option value={1}>Seções</option><option value={2}>Grupos</option><option value={3}>Subgrupos</option><option value={4}>Contas</option>
-            </select>
+            </NativeSelect>
           </label>
           <div className="inline-flex gap-1">
             {([["tudo", "Realizado + previsto"], ["realizado", "Só realizado"], ["previsto", "Só previsto"]] as const).map(([k, l]) => (

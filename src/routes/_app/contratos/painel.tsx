@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -141,10 +142,10 @@ function Page() {
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">Painel de contratos</h1>
           <p className="text-xs text-muted-foreground sm:text-sm">Análise geral da carteira em {hoje.toLocaleDateString("pt-BR", { timeZone: "UTC" })}: prazos, reajustes e aditivos</p>
         </div>
-        <select className="h-9 rounded-md border bg-background px-3 text-sm" value={uf} onChange={(e) => setUf(e.target.value)} aria-label="Estado">
+        <NativeSelect className="h-9 rounded-md border bg-background px-3 text-sm" value={uf} onChange={(e) => setUf(e.target.value)} aria-label="Estado">
           <option value="todos">Todos os estados</option>
           {ufs.map((u) => <option key={u} value={u}>{UF_NOME[u] ?? u}</option>)}
-        </select>
+        </NativeSelect>
       </div>
 
       {isLoading ? (
@@ -301,7 +302,7 @@ function Page() {
           <Card className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 p-4">
               <h2 className="font-display text-base font-semibold">Contratos ({tabela.length})</h2>
-              <select className="h-8 rounded-md border bg-background px-2 text-xs" value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)} aria-label="Filtro">
+              <NativeSelect className="h-8 rounded-md border bg-background px-2 text-xs" value={filtro} onChange={(e) => setFiltro(e.target.value as Filtro)} aria-label="Filtro">
                 <option value="todos">Todos</option>
                 <option value="no_prazo">No prazo</option>
                 <option value="atencao">Atenção (31–90 dias)</option>
@@ -310,7 +311,7 @@ function Page() {
                 <option value="aditivo">Precisam de aditivo</option>
                 <option value="reajuste">Reajuste atrasado ou próximo</option>
                 <option value="indeterminado">Prazo indeterminado</option>
-              </select>
+              </NativeSelect>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">

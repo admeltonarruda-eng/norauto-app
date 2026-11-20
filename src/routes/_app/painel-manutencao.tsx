@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -124,10 +125,10 @@ function Page() {
         <div className="space-y-1"><Label htmlFor="pm-ini">De</Label><Input id="pm-ini" type="month" value={ini} max={fim} onChange={(e) => setIni(e.target.value || ini)} /></div>
         <div className="space-y-1"><Label htmlFor="pm-fim">Até</Label><Input id="pm-fim" type="month" value={fim} max={mesAtual()} onChange={(e) => setFim(e.target.value || fim)} /></div>
         <div className="space-y-1"><Label htmlFor="pm-ct">Contrato</Label>
-          <select id="pm-ct" className={sel} value={contrato} onChange={(e) => setContrato(e.target.value)}>
+          <NativeSelect id="pm-ct" className={sel} value={contrato} onChange={(e) => setContrato(e.target.value)}>
             <option value="">Todos os contratos</option>
             {(contratos.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}</option>)}
-          </select>
+          </NativeSelect>
         </div>
       </Card>
 

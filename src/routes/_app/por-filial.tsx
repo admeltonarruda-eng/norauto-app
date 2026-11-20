@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -202,14 +203,14 @@ function Page() {
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">Painel por filial</h1>
           <p className="text-xs text-muted-foreground sm:text-sm">Total de cada unidade comparado com o plano da receita · {periodo}</p>
         </div>
-        <select
+        <NativeSelect
           className="h-9 rounded-md border bg-background px-3 text-sm"
           aria-label="Ano"
           value={ano}
           onChange={(e) => navigate({ search: { ano: Number(e.target.value) === anoAtual ? undefined : Number(e.target.value) } })}
         >
           {anos.map((a) => <option key={a} value={a}>{a}</option>)}
-        </select>
+        </NativeSelect>
       </div>
 
       {fil.ativa && (

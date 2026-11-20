@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Carregando } from "@/components/EstadosLista";
 import { useServerFn } from "@tanstack/react-start";
 import { provisionMeasurements } from "@/lib/provisioning.functions";
@@ -386,10 +387,10 @@ function Page() {
                     <DialogHeader><DialogTitle>Item QQP</DialogTitle></DialogHeader>
                     <form onSubmit={(e) => { e.preventDefault(); addQqp.mutate(new FormData(e.currentTarget)); }} className="grid grid-cols-3 gap-3">
                       <div><Label>Tipo</Label>
-                        <select name="tipo" defaultValue="S" className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                        <NativeSelect name="tipo" defaultValue="S" className="h-10 w-full rounded-md border bg-background px-3 text-sm">
                           <option value="S">S - Serviço</option>
                           <option value="D">D - Despesa</option>
-                        </select>
+                        </NativeSelect>
                       </div>
                       <div><Label>Item SAP / Linha</Label><Input name="linha" required /></div>
                       <div><Label>Unidade</Label><Input name="unidade" required /></div>
@@ -1176,10 +1177,10 @@ function EditQqpDialog({
         >
           <div>
             <Label>Tipo</Label>
-            <select name="tipo" defaultValue={item.tipo ?? "S"} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+            <NativeSelect name="tipo" defaultValue={item.tipo ?? "S"} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
               <option value="S">S - Serviço</option>
               <option value="D">D - Despesa</option>
-            </select>
+            </NativeSelect>
           </div>
           <div><Label>Item SAP / Linha</Label><Input name="linha" defaultValue={item.linha} required /></div>
           <div><Label>Unidade</Label><Input name="unidade" defaultValue={item.unidade ?? ""} required /></div>

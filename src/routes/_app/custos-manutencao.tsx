@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -132,16 +133,16 @@ function Page() {
           <div className="space-y-1"><Label htmlFor="cc-ini">De</Label><Input id="cc-ini" type="date" value={ini} max={hoje} onChange={(e) => e.target.value && setIni(e.target.value)} /></div>
           <div className="space-y-1"><Label htmlFor="cc-fim">Até</Label><Input id="cc-fim" type="date" value={fim} max={hoje} onChange={(e) => e.target.value && setFim(e.target.value)} /></div>
           <div className="space-y-1"><Label htmlFor="cc-ct">Contrato</Label>
-            <select id="cc-ct" className={sel} value={contrato} onChange={(e) => setContrato(e.target.value)}>
+            <NativeSelect id="cc-ct" className={sel} value={contrato} onChange={(e) => setContrato(e.target.value)}>
               <option value="">Todos os contratos</option>
               {(contratos.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}</option>)}
-            </select>
+            </NativeSelect>
           </div>
           <div className="space-y-1"><Label htmlFor="cc-tp">Tipo de O.S.</Label>
-            <select id="cc-tp" className={sel} value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            <NativeSelect id="cc-tp" className={sel} value={tipo} onChange={(e) => setTipo(e.target.value)}>
               <option value="">Todos</option>
               {Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            </NativeSelect>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">

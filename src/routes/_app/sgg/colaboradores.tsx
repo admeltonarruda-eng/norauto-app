@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Carregando } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -260,7 +261,7 @@ function ColabDialog({ colab, onClose }: { colab: Colab | null; onClose: () => v
           </div>
           <div className="grid gap-1.5"><Label>Admissão</Label><Input type="date" value={f.admissao} onChange={(e) => set("admissao", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Nascimento</Label><Input type="date" value={f.data_nascimento} onChange={(e) => set("data_nascimento", e.target.value)} /></div>
-          <div className="grid gap-1.5"><Label htmlFor="col-sexo">Sexo</Label><select id="col-sexo" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={f.sexo} onChange={(e) => set("sexo", e.target.value)}><option value="">Não informado</option><option value="M">Masculino</option><option value="F">Feminino</option></select></div>
+          <div className="grid gap-1.5"><Label htmlFor="col-sexo">Sexo</Label><NativeSelect id="col-sexo" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={f.sexo} onChange={(e) => set("sexo", e.target.value)}><option value="">Não informado</option><option value="M">Masculino</option><option value="F">Feminino</option></NativeSelect></div>
           <div className="grid gap-1.5"><Label>Fim da experiência</Label><Input type="date" value={f.fim_experiencia} onChange={(e) => set("fim_experiencia", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Responsável</Label><Input value={f.responsavel} onChange={(e) => set("responsavel", e.target.value)} /></div>
           <div className="grid gap-1.5"><Label>Nº CNH</Label><Input value={f.cnh_numero} onChange={(e) => set("cnh_numero", e.target.value)} /></div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,7 +18,7 @@ const folhas = PLANO_CONTAS.filter((c) => c.nivel >= 3 && !PLANO_CONTAS.some((o)
 /** Lista de contas analíticas (último nível) agrupadas por grupo — o navegador permite buscar digitando. */
 export function ContaSelect({ value, onChange, id }: { value: string; onChange: (v: string) => void; id?: string }) {
   return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
+    <NativeSelect id={id} value={value} onChange={(e) => onChange(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
       <option value="">Escolha a conta…</option>
       {grupos.map((g) => (
         <optgroup key={g.codigo} label={`${g.codigo} ${g.nome}`}>
@@ -26,7 +27,7 @@ export function ContaSelect({ value, onChange, id }: { value: string; onChange: 
           ))}
         </optgroup>
       ))}
-    </select>
+    </NativeSelect>
   );
 }
 export const nomeConta = (c: string | null) => (c ? `${c} — ${CONTA_POR_CODIGO.get(c)?.nome ?? "?"}` : "Sem conta");

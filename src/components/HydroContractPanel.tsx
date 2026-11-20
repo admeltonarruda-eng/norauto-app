@@ -1,4 +1,5 @@
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
+import { NativeSelect } from "@/components/ui/native-select";
 import { ClientLogo, ClientLogoUpload } from "@/components/ClientLogo";
 import { useMemo, useState } from "react";
 import { round3 } from "@/lib/round";
@@ -597,7 +598,7 @@ function HydroSelect({ label, value, onChange, options }: {
   return (
     <label className="flex flex-col gap-1">
       <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: HYDRO.graphite }}>{label}</span>
-      <select
+      <NativeSelect
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="h-9 w-full rounded-md border bg-white px-3 text-xs font-medium outline-none focus:ring-2"
@@ -606,7 +607,7 @@ function HydroSelect({ label, value, onChange, options }: {
         {options.map((o) => (
           <option key={o.v} value={o.v}>{o.l}</option>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   );
 }

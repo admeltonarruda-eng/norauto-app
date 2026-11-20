@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useGlobalBusy, beginGlobalBusy, endGlobalBusy } from "@/lib/global-busy";
 import { useServerFn } from "@tanstack/react-start";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -1852,7 +1853,7 @@ export function BmFornImportDialog({
           {tplMode === "boa_passagens" && (
             <div className="rounded-md border bg-muted/30 p-3">
               <Label className="text-xs">Item da QQP padrão (fallback)</Label>
-              <select
+              <NativeSelect
                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                 value={boaQqpItemId}
                 onChange={(e) => setBoaQqpItemId(e.target.value)}
@@ -1863,7 +1864,7 @@ export function BmFornImportDialog({
                     {q.linha} · {q.descricao} ({q.preco_unitario.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })})
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <p className="mt-1 text-[11px] text-muted-foreground">
                 A <strong>linha QQP</strong> é vinculada automaticamente pela coluna <strong>{fzCols.qqp || "QQP"}</strong> da planilha contra os itens cadastrados no contrato.
                 Use o seletor acima apenas como fallback para linhas que vierem sem QQP.
@@ -1924,7 +1925,7 @@ export function BmFornImportDialog({
           {headers.length > 0 && (
             <div className="rounded-md border bg-muted/30 p-3">
               <Label className="text-xs">Coluna “Centro de Custo”</Label>
-              <select
+              <NativeSelect
                 className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                 value={colCcOverride || (fzCols.cc ?? "")}
                 onChange={(e) => setColCcOverride(e.target.value)}
@@ -1933,7 +1934,7 @@ export function BmFornImportDialog({
                 {headers.map((h) => (
                   <option key={h} value={h}>{h}</option>
                 ))}
-              </select>
+              </NativeSelect>
               <p className="mt-1 text-[11px] text-muted-foreground">
                 Coluna usada para o rateio por Centro de Custo. Detecção automática:{" "}
                 <strong>{fzCols.cc || "nenhuma encontrada"}</strong>. Selecione manualmente se quiser sobrescrever
@@ -1947,7 +1948,7 @@ export function BmFornImportDialog({
             <div className="grid grid-cols-2 gap-3 rounded-md border bg-muted/30 p-3">
               <div>
                 <Label className="text-xs">Coluna “Linha QQP / Item”</Label>
-                <select
+                <NativeSelect
                   className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                   value={colLinha}
                   onChange={(e) => setColLinha(e.target.value)}
@@ -1956,11 +1957,11 @@ export function BmFornImportDialog({
                   {headers.map((h) => (
                     <option key={h} value={h}>{h}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <div>
                 <Label className="text-xs">Coluna “Quantidade”</Label>
-                <select
+                <NativeSelect
                   className="h-9 w-full rounded-md border bg-background px-2 text-sm"
                   value={colQtd}
                   onChange={(e) => setColQtd(e.target.value)}
@@ -1970,7 +1971,7 @@ export function BmFornImportDialog({
                   {headers.map((h) => (
                     <option key={h} value={h}>{h}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <p className="col-span-2 text-[11px] text-muted-foreground">
                 <strong>Regra especial:</strong> para a linha QQP <strong>50</strong> (Horas), a quantidade é calculada por

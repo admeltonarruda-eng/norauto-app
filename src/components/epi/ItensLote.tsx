@@ -1,5 +1,6 @@
 // Cadastro em massa de itens, fotos em lote e liberação de EPI. Regras em @/lib/epi-itens-lote.
 import { useMemo, useRef, useState } from "react";
+import { NativeSelect } from "@/components/ui/native-select";
 import { toast } from "sonner";
 import { CheckCircle2, Download, Images, Loader2, ShieldCheck, ShieldOff, Upload } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -218,10 +219,10 @@ export function FotosLote({ itens, onClose }: { itens: ItemLib[]; onClose: () =>
                   <TableRow key={p.arquivo}>
                     <TableCell className="text-xs">{p.arquivo}</TableCell>
                     <TableCell>
-                      <select className="h-8 w-full rounded border bg-background px-2 text-xs" value={alvo(p.arquivo, p.item?.id ?? null)} onChange={(e) => setEscolha({ ...escolha, [p.arquivo]: e.target.value })}>
+                      <NativeSelect className="h-8 w-full rounded border bg-background px-2 text-xs" value={alvo(p.arquivo, p.item?.id ?? null)} onChange={(e) => setEscolha({ ...escolha, [p.arquivo]: e.target.value })}>
                         <option value="">— não enviar —</option>
                         {itens.map((i) => <option key={i.id} value={i.id}>{i.nome}{i.ca_numero ? ` (CA ${i.ca_numero})` : ""}</option>)}
-                      </select>
+                      </NativeSelect>
                     </TableCell>
                     <TableCell className="text-xs">{escolha[p.arquivo] !== undefined ? "manual" : p.por === "CA" ? "nº do CA" : p.por === "nome" ? "nome do item" : p.por === "ambiguo" ? "CA em vários itens — escolha" : "não identificado"}</TableCell>
                   </TableRow>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -144,10 +145,10 @@ function Page() {
       <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1 sm:col-span-2">
           <Label htmlFor="fm-contrato">Contrato</Label>
-          <select id="fm-contrato" className={sel} value={contratoParam ?? ""} onChange={(e) => navigate({ search: e.target.value ? { contrato: e.target.value } : {}, replace: true })}>
+          <NativeSelect id="fm-contrato" className={sel} value={contratoParam ?? ""} onChange={(e) => navigate({ search: e.target.value ? { contrato: e.target.value } : {}, replace: true })}>
             <option value="">Todos os contratos</option>
             {contratos.map((c) => <option key={c.id} value={c.id}>{c.contratada} · {c.numero_contrato}{c.status === "vencido" ? " (vencido)" : ""}</option>)}
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-1">
           <Label htmlFor="fm-fim">Último mês do relatório</Label>
