@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeftRight, FileCheck2, Plus, Search, Truck } from "lucide-react";
@@ -176,6 +177,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
   const lista = veiculos.filter((v) => (classe === "todos" || (classe === "ativos" ? v.ativo : classeDe(v) === classe))
     && (!b || buscaTemPlaca(v.placa, b) || (v.modelo ?? "").toUpperCase().includes(b) || (clienteDe(v) ?? "").toUpperCase().includes(b)
       || buscaTemTag(v.tag_cliente, b) || (v.chassi ?? "").includes(b) || (!!v.renavam && b.length >= 4 && v.renavam.includes(b))));
+  const pagLista = usePaginacao(lista);
   const abrir = async (v: VeiculoFrota, acao: "editar" | "transferir") => {
     const { data } = await supabase.from("manut_veiculos").select("*").eq("id", v.id).single();
     if (!data) return;
@@ -204,7 +206,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
             <TableHead>Cliente / contrato</TableHead><TableHead className="text-right">Km</TableHead><TableHead></TableHead>
           </TableRow></TableHeader>
           <TableBody>
-            {lista.slice(0, 300).map((v) => (
+            {pagLista.itens.map((v) => (
               <TableRow key={v.id}>
                 <TableCell className="font-semibold">{v.placa}{v.tag_cliente && <div className="text-[10px] font-medium text-primary">TAG {v.tag_cliente}</div>}</TableCell>
                 <TableCell className="text-xs">{textoNorauto(v.modelo ?? "—")}{v.chassi && <div className="text-[10px] text-muted-foreground">Chassi {v.chassi}</div>}</TableCell>
@@ -221,7 +223,7 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </Table><Paginacao {...pagLista} />
         {lista.length > 300 && <p className="p-2 text-xs text-muted-foreground">Mostrando 300 de {lista.length}. Refine a busca.</p>}
       </div>
       <VeiculoDialog open={!!editar} onOpenChange={(o) => { if (!o) { setEditar(null); qc.invalidateQueries({ queryKey: ["frota-veiculos"] }); } }} veiculo={editar === "novo" ? null : editar} />
@@ -336,6 +338,7 @@ function Economia({ veiculos, mensal, abast, ctrNome, hoje }: {
   for (const a of abast) if (a.veiculo_id) comb.set(a.veiculo_id, (comb.get(a.veiculo_id) ?? 0) + Number(a.valor_total));
   const linhas = veiculos.map((v) => ({ v, e: economiaVeiculo(v, hoje, receita.get(v.id) ?? 0, comb.get(v.id) ?? 0) }))
     .sort((a, b) => a.e.margem - b.e.margem);
+  const pagLinhas = usePaginacao(linhas);
   const tot = linhas.reduce((s, l) => ({ r: s.r + l.e.receita, d: s.d + l.e.depreciacao, c: s.c + l.e.combustivel }), { r: 0, d: 0, c: 0 });
   const negativos = linhas.filter((l) => l.e.margem < 0);
   return (
@@ -357,7 +360,7 @@ function Economia({ veiculos, mensal, abast, ctrNome, hoje }: {
             <TableHead className="text-right">Depreciação</TableHead><TableHead className="text-right">Combustível</TableHead><TableHead className="text-right">Margem</TableHead>
           </TableRow></TableHeader>
           <TableBody>
-            {linhas.slice(0, 300).map(({ v, e }) => (
+            {pagLinhas.itens.map(({ v, e }) => (
               <TableRow key={v.id}>
                 <TableCell className="font-semibold">{v.placa}</TableCell>
                 <TableCell className="text-xs">{v.contract_id ? ctrNome(v.contract_id) : <span className="text-muted-foreground">{CLASSE_LABEL[classeDe(v)]}</span>}</TableCell>
@@ -368,7 +371,7 @@ function Economia({ veiculos, mensal, abast, ctrNome, hoje }: {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </Table><Paginacao {...pagLinhas} />
       </Card>
     </div>
   );

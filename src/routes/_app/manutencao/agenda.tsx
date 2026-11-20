@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useMemo, useState } from "react";
 import { Printer, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -59,7 +60,6 @@ function Page() {
   const agendadaDe = (veiculoId: string, codigo: string) => [...(agendadas.data ?? [])]
     .filter((a) => a.veiculo_id === veiculoId && a.planos.includes(codigo)).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const err = veiculos.error ?? planos.error ?? ordens.error;
-  if (err) return <QueryErrorCard error={err} onRetry={() => { veiculos.refetch(); planos.refetch(); ordens.refetch(); }} />;
 
   const limite = janela === "todas" || janela === "atrasadas" ? Infinity : Number(janela);
   const q = busca.trim().toLowerCase();
@@ -72,6 +72,8 @@ function Page() {
       const o = { vencido: 0, proximo: 1, em_dia: 2, concluido: 3 };
       return o[a.p.situacao] - o[b.p.situacao] || (a.p.proximaData ?? "9999").localeCompare(b.p.proximaData ?? "9999") || (a.p.faltamKm ?? Infinity) - (b.p.faltamKm ?? Infinity);
     });
+  const pagVis = usePaginacao(vis);
+  if (err) return <QueryErrorCard error={err} onRetry={() => { veiculos.refetch(); planos.refetch(); ordens.refetch(); }} />;
 
   return (
     <Card className="space-y-3 p-4 print:border-0 print:p-0 print:shadow-none">
@@ -98,7 +100,7 @@ function Page() {
           <TableHead>Situação</TableHead><TableHead className="print:hidden"></TableHead>
         </TableRow></TableHeader>
         <TableBody>
-          {vis.slice(0, 500).map(({ v, p, plano: pl, aberta }) => (
+          {pagVis.itens.map(({ v, p, plano: pl, aberta }) => (
             <TableRow key={`${v.id}-${p.codigo}`}>
               <TableCell><div className="font-semibold">{v.placa}</div>{v.tag_cliente && <div className="text-xs font-medium text-primary">TAG {v.tag_cliente}</div>}<div className="text-xs text-muted-foreground">{v.modelo}</div></TableCell>
               <TableCell><div className="font-medium">{p.codigo} — {pl.nome}</div><div className="text-xs text-muted-foreground">{intervaloLabel(pl)}</div>
@@ -115,7 +117,7 @@ function Page() {
           {!vis.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">
             {veiculos.isLoading || planos.isLoading || ordens.isLoading ? "Carregando a agenda…" : "Nenhuma preventiva nesse período."}</TableCell></TableRow>}
         </TableBody>
-      </Table>
+      </Table><Paginacao {...pagVis} />
       {vis.length > 500 && <p className="text-xs text-muted-foreground">Mostrando 500 de {vis.length}. Use os filtros para refinar.</p>}
       <AbrirOsDialog open={!!abrir} onOpenChange={(o) => !o && setAbrir(null)} veiculo={abrir?.v ?? null} sugeridos={abrir?.sug ?? []} planos={planos.data ?? []} />
     </Card>

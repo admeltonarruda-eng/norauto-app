@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, FileDown, FileSpreadsheet, Layers, List, Loader2, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
@@ -77,6 +78,7 @@ function Page() {
   const vMap = useMemo(() => new Map((veiculos.data ?? []).map((v) => [v.id, v])), [veiculos.data]);
   const lista = useMemo(() => (ordens.data ?? []).filter((o) => (tipo === "todos" || o.tipo === tipo) &&
     (status === "todas" || (status === "abertas" ? ["aberta", "em_execucao"].includes(o.status) : o.status === status)) && (!placa.trim() || (() => { const v = vMap.get(o.veiculo_id); return buscaTemPlaca(v?.placa ?? "", placa) || `${v?.placa ?? ""} ${o.tag_cliente ?? v?.tag_cliente ?? ""}`.toLowerCase().includes(placa.trim().toLowerCase()); })())), [ordens.data, tipo, status, placa, vMap]);
+  const pagLista = usePaginacao(lista);
   const grupos = useMemo(() => agruparOsPorContrato(lista, (contratos.data ?? []).map((c) => ({ id: c.id, contratada: c.contratada, numero_contrato: c.numero_contrato, cnpj: c.cnpj })), new Date()), [lista, contratos.data]);
   if (ordens.error) return <QueryErrorCard error={ordens.error} onRetry={() => ordens.refetch()} />;
 
@@ -152,7 +154,7 @@ function Page() {
         </div>
       </div>
       {visao === "lista" ? (
-        <Table>{cabecalho}<TableBody>{lista.map(linha)}{!lista.length && vazio}</TableBody></Table>
+        <><Table>{cabecalho}<TableBody>{pagLista.itens.map(linha)}{!lista.length && vazio}</TableBody></Table><Paginacao {...pagLista} /></>
       ) : (
         <div className="space-y-4">
           {!grupos.length && <p className="text-sm text-muted-foreground">Nenhuma O.S. aqui. Abra pelo painel da frota.</p>}

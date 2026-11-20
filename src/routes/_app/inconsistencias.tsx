@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Printer, SearchCheck } from "lucide-react";
@@ -82,11 +83,12 @@ function InconsistenciasPage() {
     const precosConferidos = new Set(ajustes.data.filter((a) => ["aplicada", "mantido", "desfeita"].includes(a.status)).map((a) => a.abastecimento_id).filter((x): x is string => !!x));
     return analisarInconsistencias({ ...dados.data, precosConferidos, tratadas: new Set(trat.data.map((t) => t.chave)), hoje: hoje() });
   }, [dados.data, ajustes.data, trat.data]);
-  if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
 
   const totais = dados.data ? { Abastecimento: dados.data.abast.length, Frota: dados.data.veiculos.filter((v) => v.ativo).length, Pneus: dados.data.pneus.length, "Manutenção": dados.data.os.length } : {};
   const conf = confiabilidade(incs, totais);
   const filtradas = incs.filter((i) => (modulo === "todos" || i.modulo === modulo) && (sev === "todas" || i.severidade === sev) && (!tipo || i.tipo === tipo) && (!busca.trim() || buscaTemPlaca(i.placa, busca) || i.detalhe.toLowerCase().includes(busca.toLowerCase())));
+  const pagFiltradas = usePaginacao(filtradas);
+  if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
   const porTipo = new Map<string, { n: number; sev: Severidade; modulo: Modulo }>();
   for (const i of incs.filter((x) => modulo === "todos" || x.modulo === modulo)) { const t = porTipo.get(i.tipo) ?? { n: 0, sev: i.severidade, modulo: i.modulo }; t.n++; porTipo.set(i.tipo, t); }
   const tipos = [...porTipo].sort((a, b) => b[1].n - a[1].n);
@@ -206,7 +208,7 @@ function InconsistenciasPage() {
             <Table>
               <TableHeader><TableRow><TableHead>Severidade</TableHead><TableHead>Placa</TableHead><TableHead>Data</TableHead><TableHead>Inconsistência</TableHead><TableHead className="print:hidden" /></TableRow></TableHeader>
               <TableBody>
-                {filtradas.slice(0, 300).map((i) => (
+                {pagFiltradas.itens.map((i) => (
                   <TableRow key={i.chave}>
                     <TableCell><Badge variant={SEV[i.severidade].v}>{SEV[i.severidade].l}</Badge></TableCell>
                     <TableCell className="whitespace-nowrap font-semibold">{i.placa ?? "—"}</TableCell>
@@ -228,7 +230,7 @@ function InconsistenciasPage() {
                 ))}
                 {!filtradas.length && <TableRow><TableCell colSpan={5} className="text-sm text-muted-foreground">{carregando ? "Analisando todos os lançamentos…" : "Nenhuma inconsistência com esses filtros."}</TableCell></TableRow>}
               </TableBody>
-            </Table>
+            </Table><Paginacao {...pagFiltradas} />
           </div>
           {filtradas.length > 300 && <p className="text-xs text-muted-foreground">Mostrando 300 de {filtradas.length}. Use os filtros ou exporte o Excel para ver todos.</p>}
         </Card>

@@ -23,7 +23,7 @@ import { compareQqp } from "@/lib/compare-qqp";
 import { summarizeMeasurementDeductions } from "@/lib/measurement-deductions";
 import { CcImportDialog } from "@/components/CcImportDialog";
 import { ContractRulesTab } from "@/components/ContractRulesTab";
-import { HydroContractPanel } from "@/components/HydroContractPanel";
+const HydroContractPanel = lazy(() => import("@/components/HydroContractPanel").then((m) => ({ default: m.HydroContractPanel })));
 import { ContractRaciFlowCard } from "@/components/ContractRaciFlowCard";
 import { Download, Fuel } from "lucide-react";
 import {
@@ -355,7 +355,7 @@ function Page() {
         )}
       </div>
 
-      <HydroContractPanel contract={contract} qqp={qqp} ccs={ccs} measurements={measurements} execAgg={execAgg} />
+      <Suspense fallback={null}><HydroContractPanel contract={contract} qqp={qqp} ccs={ccs} measurements={measurements} execAgg={execAgg} /></Suspense>
 
       <ContractRaciFlowCard contract={contract} measurements={measurements} />
 

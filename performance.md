@@ -55,3 +55,9 @@ Tabelas pequenas (contratos 43, ciclos 137, frentes 62, medições 60, escalas 3
 
 **Proposta (aguarda aprovação):** trocar a forma das regras de leitura de ciclos, frentes e escalas para `contract_id IN (SELECT my_contract_ids())`, calculada uma vez por consulta. Quem vê o quê continua exatamente igual. Ganho estimado: 5–20× nessas leituras.
 - ✅ Aplicado (20/11) em `billing_cycles` e `billing_fronts` (leitura e filtro de edição); regra de gravação inalterada. `escalas` ficou de fora: a regra dela é diferente da de `my_contract_ids` e trocar mudaria o acesso.
+
+## Exibição (20/11)
+- Páginas de 50 linhas (`Paginacao`) em Gestão de frota (cadastro e economia), Inconsistências, Agenda de preventivas e lista de O.S. — antes cortavam em 300/500 linhas ou mostravam tudo.
+- Sob demanda: painel do contrato (Hydro) e importação de medição completa no lote. As demais janelas pesadas de BM já eram sob demanda; as rotas já são divididas automaticamente.
+- Virtualização não adicionada: com 50 linhas por página não há ganho e exigiria nova dependência.
+- Pendente: Colaboradores da folha (a tela calcula a lista depois de verificações de carregamento; exige reorganizar a ordem).

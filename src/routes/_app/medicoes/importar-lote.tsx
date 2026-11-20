@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, FileSpreadsheet, FileText, FolderUp, Loader2, Trash2, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
-import { MedicaoCompletaImportDialog } from "@/components/MedicaoCompletaImportDialog";
+const MedicaoCompletaImportDialog = lazy(() => import("@/components/MedicaoCompletaImportDialog").then((m) => ({ default: m.MedicaoCompletaImportDialog })));
 import { applyBmmPdfToMeasurement } from "@/lib/measurement-automation.functions";
 import { conferirBmm, groupPdfLines, parseNorautoBmm, valorDoBmm, type BmmFinding, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
 import { acharContrato, acharMedicao, competenciaDoBmm, situacaoLinha, type ContratoLote, type MedicaoLote } from "@/lib/bm-lote";
@@ -234,7 +234,7 @@ function Page() {
       )}
 
       {linhaExcel && medExcel && linhaExcel.contractId && (
-        <MedicaoCompletaImportDialog
+        <Suspense fallback={null}><MedicaoCompletaImportDialog
           key={linhaExcel.key}
           measurementId={medExcel.id}
           contractId={linhaExcel.contractId}
@@ -244,7 +244,7 @@ function Page() {
           open
           onOpenChange={(v) => { if (!v) setExcelAberto(null); }}
           onImported={() => { patch(linhaExcel.key, { estado: "lancado", erro: undefined }); }}
-        />
+        /></Suspense>
       )}
 
       <p className="text-xs text-muted-foreground">
