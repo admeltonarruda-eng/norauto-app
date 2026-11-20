@@ -480,10 +480,10 @@ function TiposDocDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
               <Label>Validade padrão</Label>
               <div className="flex flex-wrap items-center gap-1.5">
                 {PRAZOS_VALIDADE_MESES.map((n) => (
-                  <button key={n} type="button" onClick={() => setF({ ...f, validade_meses: String(n) })}
+                  <button key={n} type="button" aria-pressed={f.validade_meses === String(n)} onClick={() => setF({ ...f, validade_meses: String(n) })}
                     className={cn("rounded-full border px-2.5 py-1 text-xs", f.validade_meses === String(n) ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{n} meses</button>
                 ))}
-                <button type="button" onClick={() => setF({ ...f, validade_meses: "" })}
+                <button type="button" aria-pressed={!f.validade_meses} onClick={() => setF({ ...f, validade_meses: "" })}
                   className={cn("rounded-full border px-2.5 py-1 text-xs", !f.validade_meses ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>Sem validade</button>
                 <Input inputMode="numeric" className="h-7 w-20 px-2 text-xs" aria-label="Validade padrão em meses" value={f.validade_meses}
                   onChange={(e) => setF({ ...f, validade_meses: e.target.value.replace(/\D/g, "").slice(0, 3) })} placeholder="outro" />
@@ -498,7 +498,7 @@ function TiposDocDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
             <Label>Vale para os tipos de veículo (nenhum marcado = todos)</Label>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {TIPOS_VEICULO.map((x) => (
-                <button key={x} type="button" onClick={() => alternarAplica(x)}
+                <button key={x} type="button" aria-pressed={f.aplica.includes(x)} onClick={() => alternarAplica(x)}
                   className={cn("rounded-full border px-2.5 py-1 text-xs", f.aplica.includes(x) ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{x}</button>
               ))}
             </div>
