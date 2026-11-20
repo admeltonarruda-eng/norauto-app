@@ -470,3 +470,5 @@ th[data-num] { text-align: right !important; }
 p.erro-campo { margin-top: 0.25rem; font-size: 0.75rem; line-height: 1.3; color: var(--destructive); }
 form [aria-invalid="true"] { border-color: var(--destructive); }
 form [aria-invalid="true"]:focus-visible { outline-color: var(--destructive); }
+/* Valor em R$ formatado abaixo do campo de dinheiro (ValorAoVivo). */
+p.valor-formatado { margin-top: 0.25rem; font-size: 0.75rem; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
