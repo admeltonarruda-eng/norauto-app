@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { Carregando } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -115,7 +116,7 @@ function PainelFolha() {
           pendCriticas={(d?.ocorrencias ?? []).filter((o) => o.competencia_id === c.id && o.gravidade === "critica" && o.status === "aberta").length}
           pendentes={comps.filter((k) => k.competencia_id === c.id && (k.status === "recebido" || k.status === "pendente" || k.status === "divergente")).length} />
       ))}</div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">{kpi.map(([l, v]) => <Card key={l} className="p-3"><p className="text-xs text-muted-foreground">{l}</p><p className="text-lg font-semibold">{v}</p></Card>)}</div>
+      <FaixaKpis id="folha-index">{kpi.map(([l, v]) => <Card key={l} title={l} className="p-3"><p className="text-xs text-muted-foreground">{l}</p><p className="text-lg font-semibold">{v}</p></Card>)}</FaixaKpis>
       <Card className="p-0">
         <div className="flex items-center justify-between border-b px-4 py-2">
           <div><p className="text-sm font-semibold">Custo por tomador</p><p className="text-xs text-muted-foreground">Comparado com {fmtMes(f.mesAnt)} e {fmtMes(f.mesAnoAnt)} · encargos = FGTS + INSS patronal estimado em 20% · admissões no mês: {novos} · desligamentos: {deslig}</p></div>

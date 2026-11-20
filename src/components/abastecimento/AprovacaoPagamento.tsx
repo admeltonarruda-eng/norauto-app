@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FileDown, ShieldCheck } from "lucide-react";
@@ -149,7 +150,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
 
   return (
     <Dialog open={!!faturaId} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-6xl">
+      <PainelLateralContent className="max-h-dialog overflow-y-auto sm:max-w-6xl">
         <DialogHeader><DialogTitle>Conferência da fatura {q.data?.fat.fatura.emitente_nome ? `— ${q.data.fat.fatura.emitente_nome}` : ""}</DialogTitle></DialogHeader>
         {ativa && !ap && (
           <div className="flex flex-wrap items-center gap-2 rounded border border-destructive/40 bg-destructive/5 p-2 text-sm">
@@ -267,7 +268,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
             )}
           </div>
         )}
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

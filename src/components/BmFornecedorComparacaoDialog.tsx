@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -299,7 +300,7 @@ export function BmFornecedorComparacaoDialog({
           Comparar BM do fornecedor
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl">
+      <PainelLateralContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 pr-6">
             <GitCompareArrows className="h-5 w-5 shrink-0" />
@@ -420,7 +421,7 @@ export function BmFornecedorComparacaoDialog({
             </>
           )}
         </div>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

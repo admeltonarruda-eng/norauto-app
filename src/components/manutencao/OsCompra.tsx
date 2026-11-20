@@ -1,5 +1,6 @@
 // Orçamentos (3 ou mais), ordem de compra com orçamentos completos ou parciais de um ou mais fornecedores,
 import { mascaraCnpj, mascaraTelefone } from "@/lib/mascaras";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 // histórico da cotação e fotos de antes/depois da O.S.
 import { useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
 import { confirmar } from "@/components/Confirmar";
@@ -310,7 +311,7 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose(false)}>
-      <DialogContent className="max-h-dialog max-w-4xl overflow-y-auto sm:max-w-4xl">
+      <PainelLateralContent className="max-h-dialog max-w-4xl overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{r.id ? "Editar orçamento" : "Conferir orçamento"}</DialogTitle>
           <DialogDescription>{r.lidoPorIa ? "Valores lidos automaticamente do arquivo — confira cada linha antes de salvar." : r.arquivo_nome ? `Arquivo: ${r.arquivo_nome}` : "Preencha os dados do orçamento."}</DialogDescription>
@@ -386,7 +387,7 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
           <Button variant="ghost" onClick={() => onClose(false)}>Cancelar</Button>
           <Button disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salvar orçamento</Button>
         </DialogFooter>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

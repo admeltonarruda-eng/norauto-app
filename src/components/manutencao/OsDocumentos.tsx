@@ -1,6 +1,7 @@
 // Atestado de sistema de freio, rodas e direção (toda O.S.) e documentos para impressão junto com a O.S.
 // (plano de preventiva, atestado e plano de manutenção do veículo) — regras em os-documentos, PDF em os-documentos-pdf.
 import { useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, FileDown, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -109,7 +110,7 @@ function AtestadoDialog({ os, atual, pesado, kmSugerido, responsavelSugerido, on
   const grupos = [...new Set(ITENS_ATESTADO_FREIO.map((i) => i.grupo))];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-dialog max-w-3xl overflow-y-auto sm:max-w-3xl">
+      <PainelLateralContent className="max-h-dialog max-w-3xl overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="pr-6">Atestado de freio, rodas e direção — O.S. {os.numero}</DialogTitle>
           <DialogDescription>Marque cada item como conforme (OK), não conforme (NC) ou não se aplica (NA). Item NC precisa de observação.</DialogDescription>
@@ -153,7 +154,7 @@ function AtestadoDialog({ os, atual, pesado, kmSugerido, responsavelSugerido, on
           <Button disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salvar atestado</Button>
         </div>
         <p className="text-xs text-muted-foreground">As assinaturas do atestado são as mesmas da O.S. (mecânico executor e responsável Norauto pelo link de assinatura).</p>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

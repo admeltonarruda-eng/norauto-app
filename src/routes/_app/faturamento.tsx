@@ -1,4 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState } from "react";
@@ -233,7 +235,7 @@ function Page() {
 
       {err && <QueryErrorCard error={err} onRetry={() => { fronts.refetch(); cycles.refetch(); }} />}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <FaixaKpis id="routes-app-faturamento-tsx-236">
         <Kpi icon={FileText} label="Frentes no mês" value={String(k.total)} hint={`${k.emitidas} com NF emitida`} />
         <Kpi icon={CalendarClock} label="Emitir hoje ou amanhã" value={String(k.hojeAmanha)} hint="notas a emitir" tone="text-warning-foreground" />
         <Kpi icon={AlertTriangle} label="Atrasados" value={String(k.atrasados)} hint="BMM ou NF fora do prazo" tone="text-destructive" />
@@ -242,7 +244,7 @@ function Page() {
         <Kpi icon={Wallet} label="Recebido no mês" value={brlCompact(k.recebido)} hint="pagamentos registrados" tone="text-success" />
         <Kpi icon={Clock} label="A receber" value={brlCompact(k.aReceber)} hint="todas as NFs em aberto" />
         <Kpi icon={AlertTriangle} label="Vencido" value={brlCompact(k.vencido)} hint="pagamentos em atraso" tone="text-destructive" />
-      </div>
+      </FaixaKpis>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="p-4 lg:col-span-2">
@@ -409,7 +411,7 @@ function CycleDialog({ cycle, front, onClose }: { cycle: Cycle; front: Front; on
   );
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl">
+      <PainelLateralContent className="max-w-2xl">
         <DialogHeader><DialogTitle>{front.contracts?.contratada} · {front.nome}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-1 gap-1 rounded-md bg-muted/50 p-3 text-xs text-muted-foreground sm:grid-cols-2">
           <span>Período: {fmtData(cycle.periodo_inicio)} a {fmtData(cycle.periodo_fim)} ({front.periodo_corte ?? "—"})</span>
@@ -437,7 +439,7 @@ function CycleDialog({ cycle, front, onClose }: { cycle: Cycle; front: Front; on
             <Button type="submit" disabled={save.isPending}>Salvar</Button>
           </div>
         </form>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { confirmar } from "@/components/Confirmar";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -291,7 +292,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-dialog max-w-3xl overflow-y-auto">
+      <PainelLateralContent className="max-h-dialog max-w-3xl overflow-y-auto">
         <DialogHeader><DialogTitle>{escala ? `Escala — ${escala.motorista}` : "Nova escala"}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2 [&>div]:min-w-0 [&_[role=combobox]]:w-full [&_[role=combobox]]:min-w-0 [&_[role=combobox]>span]:truncate">
           <div className="grid gap-1.5 sm:col-span-2">
@@ -388,7 +389,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
           {escala ? <Button variant="ghost" className="text-destructive" onClick={excluir}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button> : <span />}
           <div className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar}>Salvar escala</Button></div>
         </DialogFooter>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

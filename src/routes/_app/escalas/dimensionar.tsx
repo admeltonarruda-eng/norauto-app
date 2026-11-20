@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, UserPlus, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -167,14 +168,14 @@ function CenarioCard({ r, equipe, dias }: { r: ResultadoCenario; equipe: number;
         {status && Icon && <span className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${status.cls}`}><Icon className="h-3.5 w-3.5" />{status.txt}</span>}
       </div>
       <p className="text-xs text-muted-foreground">{r.cenario.nota}</p>
-      <div className="grid grid-cols-3 gap-2 text-center">
+      <FaixaKpis id="routes-app-escalas-dimensionar-tsx-170">
         <Kpi label="Turnos por veículo/dia" valor={r.turnosPorDia} />
         <Kpi label="Motoristas na escala" valor={r.motoristasBase} />
         <Kpi label="+ Reserva" valor={r.reservaMotoristas} />
         <Kpi label="Total necessário" valor={r.necessarios} destaque />
         <Kpi label="Tenho" valor={equipe} />
         <Kpi label={r.saldo >= 0 ? "Sobra" : "Falta"} valor={Math.abs(r.saldo)} tom={r.saldo >= 0 ? "ok" : "ruim"} />
-      </div>
+      </FaixaKpis>
       <div className="space-y-1 text-xs text-muted-foreground">
         <p>Demanda {fmtH(r.horasDemandadas)}/semana · capacidade da escala {fmtH(r.horasContratadas)}/semana{r.ociosidadeSemanal > 0 ? ` · ${fmtH(r.ociosidadeSemanal)} de jornada sem operação (turno maior que a necessidade)` : ""}.</p>
         {!r.cobreSemReserva && !vazio && (

@@ -1,4 +1,6 @@
 import { clicavel } from "@/lib/clicavel";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { createFileRoute } from "@tanstack/react-router";
 import { CabecalhoModulo } from "@/components/dados";
 import { confirmar } from "@/components/Confirmar";
@@ -369,14 +371,14 @@ function Page() {
         <Button onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Cadastrar pneu</Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+      <FaixaKpis id="routes-app-pneus-tsx-372">
         <Kpi l="Pneus ativos" v={num(ativos.length)} />
         <Kpi l="Montados" v={num(ativos.filter((p) => p.status === "montado").length)} />
         <Kpi l="Em estoque" v={num(ativos.filter((p) => p.status === "estoque").length)} />
         <Kpi l={`Críticos (≤ ${SULCO_LEGAL} mm)`} v={num(criticos.length)} alerta={criticos.length > 0} />
         <Kpi l={`Recapar (≤ ${SULCO_RECAPAGEM} mm)`} v={num(recapar.length)} alerta={recapar.length > 0} />
         <Kpi l="Custo por km médio" v={cpkMedio == null ? "—" : `R$ ${cpkMedio.toFixed(3)}`} />
-      </div>
+      </FaixaKpis>
 
       <Tabs defaultValue="alertas">
         <TabsList className="flex h-auto flex-wrap">
@@ -655,7 +657,7 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
 
   return (
     <Dialog open={!!pneu} onOpenChange={(o) => !o && fechar()}>
-      <DialogContent className="max-w-lg">
+      <PainelLateralContent className="max-w-lg">
         <DialogHeader><DialogTitle>Pneu {pneu.numero_fogo} — {STATUS[pneu.status]}</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div><Label>Movimentação</Label>
@@ -698,7 +700,7 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
           <p className="text-xs text-muted-foreground">Custo acumulado: {brl(Number(pneu.custo_total))} · Vida: {pneu.vida === 0 ? "novo" : `${pneu.vida}ª recapagem`}</p>
         </div>
         <DialogFooter><Button variant="outline" onClick={fechar}>Cancelar</Button><Button onClick={salvar} disabled={salvando}>Registrar</Button></DialogFooter>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

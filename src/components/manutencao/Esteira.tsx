@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { Carregando } from "@/components/EstadosLista";
 import { urlSegura } from "@/lib/url-segura";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -264,7 +265,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
   };
   return (
     <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
+      <PainelLateralContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>{s ? `nº ${s.numero} — ${s.placa} · ${s.categoria}` : "Solicitação"}</DialogTitle></DialogHeader>
         {!s ? <Carregando /> : (
           <div className="space-y-4 text-sm">
@@ -312,7 +313,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
         )}
         <AbrirOsDialog open={!!corretiva} onOpenChange={(o) => !o && setCorretiva(null)} veiculo={corretiva?.v ?? null} sugeridos={SEM_PLANOS}
           planos={planos.data ?? []} tipoInicial="corretiva" solicitacao={corretiva?.origem ?? null} onAberta={recarregar} />
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CabecalhoModulo } from "@/components/dados";
 import { useEffect, useMemo, useState } from "react";
@@ -534,7 +535,7 @@ function Page() {
 
 function SummaryStrip({ items }: { items: { label: string; value: number; danger?: boolean }[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
+    <FaixaKpis id="routes-app-auditoria-tsx-537">
       {items.map((it) => {
         const tone = it.value === 0
           ? "border-success/30 bg-success/5 text-success"
@@ -548,7 +549,7 @@ function SummaryStrip({ items }: { items: { label: string; value: number; danger
           </div>
         );
       })}
-    </div>
+    </FaixaKpis>
   );
 }
 

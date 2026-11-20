@@ -1,4 +1,5 @@
 import { PaginaInterna } from "@/components/PaginaInterna";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { LayoutDashboard } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -147,7 +148,7 @@ function Page() {
         <Card className="p-12 text-center text-muted-foreground">Carregando contratos…</Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <FaixaKpis id="routes-app-contratos-painel-tsx-150">
             {kpis.map((k) => (
               <button key={k.label} type="button" onClick={() => setFiltro(k.f)} className="text-left">
                 <Card className={`h-full p-4 transition-shadow hover:shadow-md ${filtro === k.f && k.f !== "todos" ? "ring-2 ring-primary" : ""}`}>
@@ -160,7 +161,7 @@ function Page() {
                 </Card>
               </button>
             ))}
-          </div>
+          </FaixaKpis>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Card className="p-4">

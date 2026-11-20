@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { Carregando } from "@/components/EstadosLista";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -141,14 +142,14 @@ function Page() {
 
       {data.error && <QueryErrorCard error={data.error} onRetry={() => data.refetch()} />}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+      <FaixaKpis id="routes-app-medicoes-automacao-tsx-144">
         <Kpi label="Frentes com envio automático" value={autoLigadas} />
         <Kpi label="Prontas para envio" value={kpi.hoje} />
         <Kpi label="Aguardando gerente geral" value={kpi.liberar} />
         <Kpi label="Retidas (não aprovadas)" value={kpi.retidas} />
         <Kpi label="Sem e-mail do cliente" value={kpi.semEmail} />
         <Kpi label="Rascunhos a gerar" value={kpi.gerar} />
-      </div>
+      </FaixaKpis>
       <p className="text-xs text-muted-foreground">
         Última execução: {data.data?.lock?.last_run_at ? new Date(data.data.lock.last_run_at).toLocaleString("pt-BR") : "ainda não executado"}
         {lr ? ` · ${(lr.geradas ?? 0) + (lr.preenchidas ?? 0)} gerada(s), ${lr.enviadas ?? 0} enviada(s), ${lr.retidas ?? 0} retida(s)` : ""}

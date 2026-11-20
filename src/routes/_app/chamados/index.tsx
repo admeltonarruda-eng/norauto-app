@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMemo } from "react";
 import { Download } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -39,9 +40,9 @@ function Painel() {
   ];
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+      <FaixaKpis id="routes-app-chamados-index-tsx-42">
         {kpis.map(([l, v, c]) => <Card key={l} className="p-3"><p className={`text-2xl font-bold leading-none ${c}`}>{v}</p><p className="mt-1 text-xs text-muted-foreground">{l}</p></Card>)}
-      </div>
+      </FaixaKpis>
       <Card className="p-4">
         <div className="mb-2 flex items-center justify-between"><p className="font-medium">Por setor</p><Button size="sm" variant="outline" onClick={exportar}><Download className="mr-1 h-4 w-4" />Exportar CSV</Button></div>
         <div className="overflow-x-auto"><Table>

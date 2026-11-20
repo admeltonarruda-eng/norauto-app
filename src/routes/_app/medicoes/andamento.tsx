@@ -215,21 +215,6 @@ function AndamentoPage() {
       titulo="Medições em andamento"
       descricao="Medições abertas, atrasos e valor pendente por contrato."
     >
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Em andamento" value={String(kpis.total)} />
-        <Kpi
-          label="Atrasadas"
-          value={String(kpis.atrasadas)}
-          accent={kpis.atrasadas > 0 ? "text-destructive" : undefined}
-        />
-        <Kpi label="Valor pendente" value={brl(kpis.valor)} />
-        <Kpi
-          label="Maior atraso"
-          value={kpis.maiorAtraso > 0 ? `${kpis.maiorAtraso}d` : "—"}
-          accent={kpis.maiorAtraso > 0 ? "text-attention" : undefined}
-        />
-      </div>
-
       <Card className="flex flex-col gap-2 p-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="relative w-full min-w-0 flex-1 sm:min-w-[220px]">
           <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -265,6 +250,21 @@ function AndamentoPage() {
           Só atrasadas
         </Button>
       </Card>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Em andamento" value={String(kpis.total)} />
+        <Kpi
+          label="Atrasadas"
+          value={String(kpis.atrasadas)}
+          accent={kpis.atrasadas > 0 ? "text-destructive" : undefined}
+        />
+        <Kpi label="Valor pendente" value={brl(kpis.valor)} />
+        <Kpi
+          label="Maior atraso"
+          value={kpis.maiorAtraso > 0 ? `${kpis.maiorAtraso}d` : "—"}
+          accent={kpis.maiorAtraso > 0 ? "text-attention" : undefined}
+        />
+      </div>
 
       {!isLoading && filtered.length > 0 && (
         <section className="grid gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" aria-label="Gráficos das medições em andamento">

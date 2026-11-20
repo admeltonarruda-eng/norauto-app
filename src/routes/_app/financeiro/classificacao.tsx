@@ -88,15 +88,6 @@ function Classificacao() {
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Kpi titulo="Finalidades diferentes na planilha" valor={itens.length} sub="Cada uma × entrada/saída" />
-          <Kpi titulo="Confirmadas por pessoa" valor={`${confirmadas} de ${itens.length}`} tom={confirmadas === itens.length ? "bom" : "atencao"} />
-          <Kpi titulo="Sem sugestão" valor={itens.filter((i) => !i.conta).length} tom={itens.some((i) => !i.conta) ? "ruim" : "bom"} />
-          <Kpi titulo="Lançamentos sem finalidade" valor={semFin.length} sub={`${semFinCls.filter((c) => c.fonte === "historico").length} classificados pelo histórico da contraparte`} />
-        </div>
-        <Card className="p-3 text-xs text-muted-foreground">
-          Como funciona: a finalidade digitada na planilha recebe uma <strong>sugestão</strong> de conta. Ao <strong>confirmar</strong>, todos os lançamentos com aquela finalidade passam a seguir a conta escolhida — inclusive os que chegarem depois. Lançamentos sem finalidade usam o que a mesma contraparte costuma ser (aprendido do histórico). Exceções se ajustam no lançamento, pelo Fluxo diário. Toda mudança fica registrada.
-        </Card>
         <div className="flex flex-wrap items-center gap-2">
           {([["confirmar", "A confirmar"], ["confirmadas", "Confirmadas"], ["todas", "Todas"]] as const).map(([k, l]) => (
             <button aria-pressed={filtro === k} key={k} onClick={() => setFiltro(k)} className={`rounded-md border px-2.5 py-1 text-xs ${filtro === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>
@@ -105,6 +96,15 @@ function Classificacao() {
           {editar && filtro === "confirmar" && vis.some((i) => i.conta || edit[`${i.fin}|${i.tipo}`]) && (
             <Button size="sm" className="ml-auto" disabled={salvando} onClick={() => salvarVarios(vis)}>Confirmar as {vis.filter((i) => i.conta || edit[`${i.fin}|${i.tipo}`]).length} sugestões da lista</Button>
           )}
+        </div>
+        <Card className="p-3 text-xs text-muted-foreground">
+          Como funciona: a finalidade digitada na planilha recebe uma <strong>sugestão</strong> de conta. Ao <strong>confirmar</strong>, todos os lançamentos com aquela finalidade passam a seguir a conta escolhida — inclusive os que chegarem depois. Lançamentos sem finalidade usam o que a mesma contraparte costuma ser (aprendido do histórico). Exceções se ajustam no lançamento, pelo Fluxo diário. Toda mudança fica registrada.
+        </Card>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Kpi titulo="Finalidades diferentes na planilha" valor={itens.length} sub="Cada uma × entrada/saída" />
+          <Kpi titulo="Confirmadas por pessoa" valor={`${confirmadas} de ${itens.length}`} tom={confirmadas === itens.length ? "bom" : "atencao"} />
+          <Kpi titulo="Sem sugestão" valor={itens.filter((i) => !i.conta).length} tom={itens.some((i) => !i.conta) ? "ruim" : "bom"} />
+          <Kpi titulo="Lançamentos sem finalidade" valor={semFin.length} sub={`${semFinCls.filter((c) => c.fonte === "historico").length} classificados pelo histórico da contraparte`} />
         </div>
         <Card className="overflow-x-auto">
           <Table>

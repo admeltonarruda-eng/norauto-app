@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
@@ -142,7 +143,7 @@ function ResolverDialog({ d, c, sugestao, onClose }: { d: DivergenciaRow; c: Con
   };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <PainelLateralContent>
         <DialogHeader><DialogTitle>Resolver — contrato {c.numero}</DialogTitle></DialogHeader>
         <p className="text-sm">{d.motivo}</p>
         <div><Label>Ação</Label>
@@ -160,7 +161,7 @@ function ResolverDialog({ d, c, sugestao, onClose }: { d: DivergenciaRow; c: Con
           <Button variant="outline" onClick={salvarTratativa}>Só registrar responsável</Button>
           <Button onClick={resolver} disabled={salvando}>Resolver</Button>
         </DialogFooter>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

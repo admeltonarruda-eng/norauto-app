@@ -1,4 +1,5 @@
 import { clicavel } from "@/lib/clicavel";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMemo, useState } from "react";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { Copy, MessageCircle } from "lucide-react";
@@ -47,14 +48,14 @@ export function Painel({ d, onAbrir }: { d: D; onAbrir: (colabId: string) => voi
           Nenhuma função tem treinamento obrigatório ainda. Em <b>Catálogo e funções</b>, diga quais treinamentos cada função precisa — a conformidade e a cobrança aos gestores partem disso.
         </Card>
       )}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <FaixaKpis id="components-sgg-treinamentos-painel-tsx-50">
         <Kpi titulo="Conformidade" valor={geral.exigencias ? <PctBadge pct={geral.pct} /> : "—"} detalhe={geral.exigencias ? `${geral.exigencias} exigências de ${d.linhas.length} ativos` : "Nenhuma exigência definida"} />
         <Kpi titulo="Vencidos" valor={geral.vencidos} tom={geral.vencidos ? "ruim" : undefined} />
         <Kpi titulo="Não realizados" valor={geral.naoRealizados} tom={geral.naoRealizados ? "ruim" : undefined} />
         <Kpi titulo="A vencer (aviso)" valor={geral.aVencer} tom={geral.aVencer ? "aviso" : undefined} />
         <Kpi titulo="Dispensados" valor={geral.dispensados} />
         <Kpi titulo="Em dia" valor={geral.emDia} />
-      </div>
+      </FaixaKpis>
 
       <Card className="p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -64,14 +65,14 @@ export function Painel({ d, onAbrir }: { d: D; onAbrir: (colabId: string) => voi
             <SelectContent>{anos.map((a) => <SelectItem key={a} value={String(a)}>{a}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        <FaixaKpis id="components-sgg-treinamentos-painel-tsx-67">
           <Kpi titulo="Horas de treinamento" valor={fmtHoras(ind.horas)} detalhe={`${ind.participacoes} participações`} />
           <Kpi titulo="Presença" valor={ind.presencaPct == null ? "—" : `${ind.presencaPct.toLocaleString("pt-BR")}%`} />
           <Kpi titulo="Aderência ao plano" valor={ind.aderenciaPlanoPct == null ? "—" : `${ind.aderenciaPlanoPct.toLocaleString("pt-BR")}%`} detalhe="Turmas realizadas ÷ previstas até hoje" />
           <Kpi titulo="Turmas no plano" valor={ind.turmasPrevistas} detalhe={`${ind.turmasRealizadas} realizadas`} />
           <Kpi titulo="Turmas atrasadas" valor={ind.turmasAtrasadas} tom={ind.turmasAtrasadas ? "aviso" : undefined} detalhe="Data passou e não foi realizada" />
           <Kpi titulo="Custo das turmas" valor={<span className="text-lg">{brl(ind.custo)}</span>} />
-        </div>
+        </FaixaKpis>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">

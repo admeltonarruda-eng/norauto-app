@@ -1,6 +1,7 @@
 // O.S. corretiva: sinistro e documentos mínimos, checklist do veículo na entrada e na saída e relatório técnico de avarias.
 // Regras em @/lib/os-corretiva; o banco confere as mesmas pendências ao concluir.
 import { useEffect, useRef, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { confirmar } from "@/components/Confirmar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Loader2, ShieldAlert, Trash2, Upload } from "lucide-react";
@@ -270,7 +271,7 @@ function ChecklistDialog({ os, momento, atual, entrada, kmSugerido, responsavelS
   const grupos = [...new Set(CHECKLIST_VEICULO.map((i) => i.grupo))];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-dialog max-w-3xl overflow-y-auto sm:max-w-3xl">
+      <PainelLateralContent className="max-h-dialog max-w-3xl overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>{momento === "entrada" ? "Checklist de entrada" : "Checklist de saída"} — O.S. {os.numero}</DialogTitle>
           <DialogDescription>{momento === "entrada" ? "Estado do veículo ao chegar. Descreva toda avaria ou falta encontrada." : "Estado na liberação. Vem preenchido com a entrada — atualize o que mudou."}</DialogDescription></DialogHeader>
         <div className="grid gap-2 sm:grid-cols-3">
@@ -305,7 +306,7 @@ function ChecklistDialog({ os, momento, atual, entrada, kmSugerido, responsavelS
           extra={[`Checklist de ${momento}`, km && `Hodômetro: ${km}`, `Combustível: ${comb}`, `Avarias marcadas agora: ${itens.filter((i) => i.estado === "avaria").map((i) => `${i.descricao}${i.obs ? ` (${i.obs})` : ""}`).join("; ") || "nenhuma"}`].filter(Boolean).join("\n")} /></div>
           <Textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} /></div>
         <DialogFooter><Button disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salvar checklist</Button></DialogFooter>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

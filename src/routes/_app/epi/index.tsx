@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -145,7 +146,7 @@ function Painel() {
           <h2 className="font-semibold">Indicadores de performance</h2>
           <p className="text-xs text-muted-foreground">Colaboradores ativos · conformidade = média dos 5 percentuais</p>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+        <FaixaKpis id="routes-app-epi-index-tsx-148">
           <KpiPct label="Conformidade geral" v={perf.conformidadePct} destaque />
           <KpiPct label="Cadastro mínimo completo (CPF, função, matrícula, admissão)" v={perf.cadastroCompletoPct} />
           <KpiPct label="Com EPI em uso" v={perf.coberturaEpiPct} />
@@ -154,7 +155,7 @@ function Painel() {
           <KpiPct label="EPI em uso com CA válido" v={perf.caValidoPct} />
           <KpiNum label="Dias médios até assinar" v={perf.diasMedioAssinatura === null ? "—" : String(perf.diasMedioAssinatura).replace(".", ",")} />
           <KpiNum label="Entregas 12 meses · fichas digitalizadas" v={`${perf.entregas12m} · ${perf.fichasDigitalizadas}`} />
-        </div>
+        </FaixaKpis>
         {porTomador.length > 0 && (
           <div className="mt-4 overflow-x-auto">
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
@@ -203,14 +204,14 @@ function Painel() {
           </div>
         )}
       </Card>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <FaixaKpis id="routes-app-epi-index-tsx-206">
         <Kpi icon={Users} label="Colaboradores ativos" valor={r.ativos.length} />
         <Kpi icon={ShieldAlert} label="Sem nenhum EPI entregue" valor={r.semEpi.length} tom="atencao" />
         <Kpi icon={AlertTriangle} label="Trocas vencidas" valor={r.trocas.filter((x) => x.s === "vencida").length} tom="ruim" />
         <Kpi icon={CalendarClock} label="Trocas nos próximos 30 dias" valor={r.trocas.filter((x) => x.s === "proxima").length} tom="atencao" />
         <Kpi icon={PenLine} label="Colaboradores com ficha sem assinatura" valor={r.colabsSemAss.size} tom="ruim" />
         <Kpi icon={PackageX} label="Itens abaixo do mínimo" valor={r.baixos.length} tom="atencao" />
-      </div>
+      </FaixaKpis>
 
       <Card className="p-0">
         <div className="border-b px-4 py-2 text-sm font-semibold">Trocas a fazer ({r.trocas.length})</div>

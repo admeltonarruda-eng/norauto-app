@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -280,7 +281,7 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
       </Card>
 
       <Dialog open={!!editar} onOpenChange={(o) => !o && setEditar(null)}>
-        <DialogContent>
+        <PainelLateralContent>
           <DialogHeader><DialogTitle>Corrigir lançamento {editar ? porId.get(editar.x.id)?.placa : ""}</DialogTitle></DialogHeader>
           {editar && (
             <div className="grid gap-3">
@@ -295,7 +296,7 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
             </div>
           )}
           <DialogFooter><Button variant="ghost" onClick={() => setEditar(null)}>Cancelar</Button><Button disabled={!!editar && ocupado === editar.x.id} onClick={salvarEdicao}>Salvar correção</Button></DialogFooter>
-        </DialogContent>
+        </PainelLateralContent>
       </Dialog>
     </div>
   );

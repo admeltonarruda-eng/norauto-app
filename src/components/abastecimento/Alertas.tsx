@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { Carregando, CarregandoInline, EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -166,7 +167,7 @@ export function AlertaDialog({ id, onClose }: { id: string | null; onClose: () =
   const opcoes = a ? proximosStatus(a.status as StatusAlerta) : [];
   return (
     <Dialog open={!!id} onOpenChange={(o) => { if (!o) fechar(); }}>
-      <DialogContent className="max-h-dialog max-w-3xl overflow-y-auto">
+      <PainelLateralContent className="max-h-dialog max-w-3xl overflow-y-auto">
         <DialogHeader><DialogTitle>Alerta de abastecimento {r ? `— ${r.placa} em ${dataBR(r.data)}` : ""}</DialogTitle></DialogHeader>
         {!a ? <p className="text-sm text-muted-foreground">{det.isLoading ? <CarregandoInline /> : "Alerta não encontrado."}</p> : (
           <div className="space-y-4 text-sm">
@@ -230,7 +231,7 @@ export function AlertaDialog({ id, onClose }: { id: string | null; onClose: () =
           </div>
         )}
         <DialogFooter><Button variant="outline" onClick={fechar}>Fechar</Button></DialogFooter>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

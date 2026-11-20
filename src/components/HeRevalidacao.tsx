@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -375,14 +376,14 @@ export function HeRevalidacao({ contractId, cobertura }: { contractId?: string; 
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <FaixaKpis id="components-herevalidacao-tsx-378">
         <Kpi label="Competências" value={String(linhas.length)} />
         <Kpi label="Com divergência" value={String(tot.divergentes)} tone={tot.divergentes ? "bad" : "good"} />
         <Kpi label="Falta pagar" value={fmt(tot.pagar)} tone={tot.pagar ? "bad" : "good"} />
         <Kpi label="A recuperar" value={fmt(tot.recuperar)} tone={tot.recuperar ? "blue" : "good"} />
         <Kpi label="Líquido (pagamento único)" value={fmt(tot.liquido)} tone={tot.liquido >= 0 ? "bad" : "blue"} />
         <Kpi label="Bloqueadas (sem base)" value={String(tot.bloqueadas)} tone={tot.bloqueadas ? "bad" : "good"} />
-      </div>
+      </FaixaKpis>
 
       {linhas.length === 0 ? (
         <p className="text-xs text-muted-foreground">Nenhuma medição ou competência para comparar.</p>

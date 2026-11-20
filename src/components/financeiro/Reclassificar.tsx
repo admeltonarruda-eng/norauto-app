@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -77,7 +78,7 @@ function ReclassificarConteudo({ lanc, atual, onClose, podeEditar }: DialogProps
   };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg">
+      <PainelLateralContent className="max-w-lg">
         <DialogHeader><DialogTitle>Classificar lançamento</DialogTitle></DialogHeader>
         <div className="space-y-3 text-sm">
           <div className="rounded-md border bg-muted/40 p-2">
@@ -101,7 +102,7 @@ function ReclassificarConteudo({ lanc, atual, onClose, podeEditar }: DialogProps
             </div>
           </DialogFooter>
         )}
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

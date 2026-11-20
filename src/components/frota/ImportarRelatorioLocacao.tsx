@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp } from "lucide-react";
 import { toast } from "sonner";
@@ -213,7 +214,7 @@ export function ImportarRelatorioLocacao() {
                 <Button onClick={confirmar} disabled={salvando}>{salvando ? "Gravando…" : "Confirmar importação"}</Button>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+            <FaixaKpis id="components-frota-importarrelatoriolocacao-tsx-216">
               <Kpi l="Encontrados na frota" v={resumo.encontrados} />
               <Kpi l="Veículos novos" v={resumo.novos} />
               <Kpi l="Passam a ter contrato" v={resumo.ganhaContrato} />
@@ -224,7 +225,7 @@ export function ImportarRelatorioLocacao() {
               <Kpi l="Fora do relatório (com contrato)" v={resumo.foraDoRelatorio} alerta={resumo.foraDoRelatorio > 0} />
               <Kpi l="Placas repetidas" v={resumo.duplicadas} />
               <Kpi l="Já vinculados" v={resumo.vinculados - resumo.ganhaContrato} />
-            </div>
+            </FaixaKpis>
           </Card>
 
           <Card className="space-y-2 p-4">

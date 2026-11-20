@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, SlidersHorizontal } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -110,7 +111,7 @@ export function DetalheAlerta({ titulo, explicacao, lancs }: { titulo: string; e
     <>
       <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => { setFiltro(vazio); setAberto(true); }}>Detalhar ({lancs.length})</button>
       <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent className="max-w-3xl">
+        <PainelLateralContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>{titulo}</DialogTitle>
             <DialogDescription>{explicacao} Agrupado por mês, do maior valor para o menor — entradas {brl(totEnt)}, saídas {brl(totSai)}.</DialogDescription>
@@ -174,7 +175,7 @@ export function DetalheAlerta({ titulo, explicacao, lancs }: { titulo: string; e
           <DialogFooter>
             <Button variant="outline" disabled={!vis.length} onClick={() => baixarCsv(nome, vis)}><Download className="mr-1 h-4 w-4" />Exportar CSV</Button>
           </DialogFooter>
-        </DialogContent>
+        </PainelLateralContent>
       </Dialog>
     </>
   );

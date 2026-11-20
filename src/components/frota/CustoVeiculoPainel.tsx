@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { Carregando } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { Truck } from "lucide-react";
@@ -45,7 +46,7 @@ export function CustoVeiculoPainel() {
       </div>
       {isPending || !r ? <Carregando /> : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <FaixaKpis id="components-frota-custoveiculopainel-tsx-48">
             {[
               ["Km rodados", num(r.kmTotal)],
               ["Combustível", `${brl(r.combustivel)} · ${num(r.litros)} L`],
@@ -56,7 +57,7 @@ export function CustoVeiculoPainel() {
             ].map(([t, v]) => (
               <div key={t} className="rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">{t}</p><p className="font-semibold">{v}</p></div>
             ))}
-          </div>
+          </FaixaKpis>
           <p className="mt-2 text-xs text-muted-foreground">
             Manutenção: O.S. emitidas {brl(r.manutencaoOs)} × saídas no caixa {brl(r.caixa.manutencao)}
             {Math.abs(r.diferencaOsCaixa) >= 1 && <strong className={r.diferencaOsCaixa > 0 ? "text-destructive" : ""}> (diferença {brl(r.diferencaOsCaixa)}{r.diferencaOsCaixa > 0 ? " sem O.S., rateada pela km" : " — O.S. ainda não pagas no caixa"})</strong>}.

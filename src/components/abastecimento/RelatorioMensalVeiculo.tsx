@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery } from "@tanstack/react-query";
 import { FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
@@ -104,14 +105,14 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+      <FaixaKpis id="components-abastecimento-relatoriomensalveiculo-tsx-107">
         <Kpi l="Veículos no mês" v={num(t.veiculos)} />
         <Kpi l="Km rodados" v={num(t.km)} />
         <Kpi l="Litros de combustível" v={num(t.litros, 1)} />
         <Kpi l="Custo por km" v={t.custoKm == null ? "—" : `R$ ${t.custoKm.toFixed(2)}`} />
         <Kpi l="Média km/l" v={t.kml == null ? "—" : num(t.kml, 2)} />
         <Kpi l="Veículos com diferença no posto" v={num(t.divergentes)} alerta={t.divergentes > 0} />
-      </div>
+      </FaixaKpis>
       <Card className="space-y-1 p-3 text-sm">
         <div><b>Fechamento do posto no mês:</b> {fech.isLoading ? "carregando…" : fech.data?.faturas.length ? fech.data.faturas.map((f) => f.rotulo).join(" · ") : "nenhuma fatura importada com período neste mês."}</div>
         <div className="text-muted-foreground">Sistema nos postos com fatura: <b>{brl(t.sistemaNoPosto)}</b> × fechamento do posto: <b>{brl(t.posto)}</b> · diferença <b className={Math.abs(t.difValor) > 1 ? "text-destructive" : ""}>{brl(t.difValor)}</b></div>

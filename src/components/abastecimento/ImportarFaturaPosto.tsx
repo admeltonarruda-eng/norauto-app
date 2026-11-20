@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FileUp } from "lucide-react";
@@ -356,7 +357,7 @@ export function FaturasImportadas() {
         </Table>
       </div>
       <Dialog open={!!ver} onOpenChange={(o) => !o && setVer(null)}>
-        <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-5xl">
+        <PainelLateralContent className="max-h-dialog overflow-y-auto sm:max-w-5xl">
           <DialogHeader><DialogTitle>Conferência — {atual?.emitente_nome ?? atual?.arquivo_nome}</DialogTitle></DialogHeader>
           <Table>
             <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Cupom</TableHead><TableHead>Produto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
@@ -373,7 +374,7 @@ export function FaturasImportadas() {
               );
             })}</TableBody>
           </Table>
-        </DialogContent>
+        </PainelLateralContent>
       </Dialog>
     </>
   );

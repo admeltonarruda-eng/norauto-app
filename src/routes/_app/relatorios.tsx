@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState, type ReactNode } from "react";
@@ -109,14 +110,14 @@ function Page() {
           acoes={<Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" /> Imprimir</Button>} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <FaixaKpis id="routes-app-relatorios-tsx-112">
         <Kpi label="Frota ativa" valor={ativos.length} />
         <Kpi label="Alocados em clientes" valor={alocados.length} sub={`${ocupacao}% de ocupação`} />
         <Kpi label="Contrato a vincular" valor={semVinculo.length} destaque />
         <Kpi label="Reservas à disposição" valor={reservas.length} />
         <Kpi label="Para venda / uso interno" valor={ativos.filter((v) => ["venda", "uso_interno"].includes(classeDe(v))).length} />
         <Kpi label="Vendidos / baixados" valor={todos.length - ativos.length} />
-      </div>
+      </FaixaKpis>
 
       <Tabs value={aba} onValueChange={setAba}>
         <TabsList className="flex h-auto flex-wrap print:hidden">

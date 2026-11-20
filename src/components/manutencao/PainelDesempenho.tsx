@@ -1,5 +1,6 @@
 // Aba "Desempenho" do Painel de manutenção: tempo parado, tempo em cada etapa da esteira até a liberação e KPIs de mercado.
 import { useMemo, useState } from "react";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, CalendarCheck, Clock, FileSpreadsheet, Gauge, Hourglass, Layers, Repeat, ShieldCheck, Timer, Wrench } from "lucide-react";
@@ -143,7 +144,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <FaixaKpis id="components-manutencao-paineldesempenho-tsx-146">
         <Kpi icon={Timer} titulo="Tempo médio parado (MTTR)" valor={fmtDuracao(k.tempoMedioParadoH)} detalhe={`mediana ${fmtDuracao(k.medianaParadoH)} · ${nf(k.liberadas)} liberações`} />
         <Kpi icon={Clock} titulo="Tempo até liberação 100%" valor={fmtDuracao(k.tempoMedioLiberacaoH)} detalhe="do pedido até Concluída (média)" />
         <Kpi icon={ShieldCheck} titulo="Disponibilidade da frota" valor={pct(k.disponibilidade)} detalhe={`${fmtDuracao(k.horasParadoPeriodo)} parados no período`} meta={{ ok: ok.disponibilidade, texto: `Meta ${pctM(METAS.disponibilidade)}` }} />
@@ -154,7 +155,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
         <Kpi icon={Gauge} titulo="MTBF (dias entre corretivas)" valor={conf.mtbfDias == null ? "sem corretivas" : `${nf(conf.mtbfDias, 1)} d`} detalhe="dias de frota ÷ corretivas — quanto maior, melhor" />
         <Kpi icon={Repeat} titulo={`Reincidência (${METAS.reincidenciaDias} dias)`} valor={pct(conf.pctReincidencia)} detalhe={`${nf(conf.reincidencias)} corretivas repetidas no mesmo veículo`} meta={{ ok: ok.reincidencia, texto: `Meta até ${pctM(METAS.reincidenciaMax)}` }} />
         <Kpi icon={Hourglass} titulo="Pontualidade do agendamento" valor={pct(k.pontualidade)} detalhe={`${nf(k.agendadasNoPrazo)} de ${nf(k.agendadas)} entraram na oficina até a data`} meta={{ ok: ok.pontualidade, texto: `Meta ${pctM(METAS.pontualidade)}` }} />
-      </div>
+      </FaixaKpis>
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="p-4 lg:col-span-3">

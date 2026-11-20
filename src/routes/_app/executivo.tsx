@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery } from "@tanstack/react-query";
 import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState } from "react";
@@ -197,14 +198,14 @@ function Page() {
 
       {view && (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <FaixaKpis id="routes-app-executivo-tsx-200">
             <Kpi icon={Briefcase} label="Carteira ativa" value={`${view.ativos.length}`} hint={`contratos · ${view.fronts.length} frentes`} />
             <Kpi icon={Receipt} label="Faturamento mensal previsto" value={brlCompact(view.metaMensal)} hint="soma das frentes ativas" />
             <Kpi icon={TrendingUp} label="Aprovado (líquido)" value={brlCompact(view.t.aprovadoLiquido)} hint={`${brlCompact(view.t.emAprovacaoLiquido)} em aprovação`} tone="text-success" />
             <Kpi icon={TrendingDown} label="Glosa + SLA" value={`${(glosaPct(view.t) * 100).toFixed(1)}%`} hint={`${brlCompact(view.t.aprovadoGlosa + view.t.aprovadoSla)} sobre o bruto aprovado`} tone="text-destructive" />
             <Kpi icon={Wallet} label="A receber" value={brlCompact(view.aReceber)} hint={`${brlCompact(view.recebido)} recebidos`} />
             <Kpi icon={CalendarClock} label="Receita em renovação" value={brlCompact(view.vencendoMensal)} hint={`/mês · ${view.vencendo.length} vencem em 6 meses`} tone="text-warning-foreground" />
-          </div>
+          </FaixaKpis>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
             <Card className="p-4 xl:col-span-2">

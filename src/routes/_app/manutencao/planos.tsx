@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Printer } from "lucide-react";
@@ -276,12 +277,12 @@ function AplicacaoPlano({ plano, onClose }: { plano: PlanoRow | null; onClose: (
   };
   return (
     <Dialog open={!!plano} onOpenChange={(o) => { if (!o) { setAberto(null); onClose(); } }}>
-      <DialogContent className="max-w-lg">
+      <PainelLateralContent className="max-w-lg">
         <DialogHeader><DialogTitle>A que veículos o plano {plano?.codigo} se aplica</DialogTitle>
           <DialogDescription>Vale para a agenda, para a abertura de O.S. e para o plano impresso na O.S. O.S. já abertas não mudam.</DialogDescription></DialogHeader>
         <GruposCampo grupos={g} onChange={setG} modelos={m} onModelos={setM} />
         <DialogFooter><Button onClick={salvar}>Salvar</Button></DialogFooter>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

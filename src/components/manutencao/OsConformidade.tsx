@@ -2,6 +2,7 @@
 // local de execução/autorização do locador, alçada, nota fiscal/pagamento/garantia por fornecedor e aceite técnico.
 // Regras em @/lib/os-conformidade; o banco confere as mesmas pendências ao concluir.
 import { useEffect, useRef, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, BadgeCheck, CheckCircle2, FileText, Landmark, Loader2, Receipt, Scale, Sparkles, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -231,7 +232,7 @@ function MatrizContratoDialog({ contrato, onClose }: { contrato: ContratoManut; 
   };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
+      <PainelLateralContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Matriz de responsabilidade — {contrato.contratada} · {contrato.numero_contrato}</DialogTitle>
           <DialogDescription>Novas O.S. deste contrato já abrem com a cláusula, o limite e quem paga cada tipo de despesa.</DialogDescription>
@@ -256,7 +257,7 @@ function MatrizContratoDialog({ contrato, onClose }: { contrato: ContratoManut; 
           </div>
         </div>
         <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salvar matriz</Button></DialogFooter>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }

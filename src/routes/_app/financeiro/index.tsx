@@ -1,4 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
@@ -92,7 +93,7 @@ function PainelFinanceiro() {
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-4">
         <div className="flex justify-end"><LimitesAlertaButton limites={lim} /></div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <FaixaKpis id="routes-app-financeiro-index-tsx-95">
           <Kpi titulo="Saldo hoje (calculado)" valor={brl(r.proj.saldoHoje)} tom={emAlerta("saldo_hoje", r.proj.saldoHoje, lim) ? "ruim" : undefined} alerta={`o saldo de hoje está abaixo do limite de ${brl(lim.saldo_hoje)}.`} link={<span className="flex flex-wrap gap-x-3"><Link to="/financeiro/diario" search={{ de: `${hoje.slice(0, 4)}-01-01`, ate: hoje }}>Ver lançamentos do ano até hoje →</Link><DetalheAlerta titulo="Lançamentos do mês até hoje" explicacao={`Saldo de hoje ${brl(r.proj.saldoHoje)}, limite ${brl(lim.saldo_hoje)}.`} lancs={lancamentosDoAlerta("saldo_hoje", lancs, hoje, r.proj.dataMenor ?? null, (l) => empresa === "TODAS" && entreEmpresas(l))} /></span>} sub={`Saldo inicial do ano ${brl(saldoInicial)}`} />
           <Kpi titulo={`Entradas ${r.mes ? mesBr(r.mes.competencia) : ""}`} valor={brl(r.mes?.entradas ?? 0)} sub={`${brl(r.mes?.entradasRealizadas ?? 0)} recebido · ${brl(r.mes?.entradasPrevistas ?? 0)} a receber`} />
           <Kpi titulo={`Saídas ${r.mes ? mesBr(r.mes.competencia) : ""}`} valor={brl(r.mes?.saidas ?? 0)} sub={`${brl(r.mes?.saidasRealizadas ?? 0)} pago · ${brl(r.mes?.saidasPrevistas ?? 0)} a pagar`} />
@@ -101,7 +102,7 @@ function PainelFinanceiro() {
           <Kpi titulo="Necessidade de caixa (30 dias)" valor={r.proj.necessidadeCaixa ? brl(r.proj.necessidadeCaixa) : "Nenhuma"} tom={emAlerta("necessidade_caixa_30d", r.proj.necessidadeCaixa, lim) ? "ruim" : undefined} alerta={`falta ${brl(r.proj.necessidadeCaixa)} no pior dia dos próximos 30 para o saldo não ficar negativo, acima do limite tolerado de ${brl(lim.necessidade_caixa_30d)}.`} link={<span className="flex flex-wrap gap-x-3"><Link to="/financeiro/diario" search={{ de: `${hoje.slice(0, 4)}-01-01`, ate: r.proj.dataMenor ?? hoje }}>Ver lançamentos do ano até o pior dia →</Link><DetalheAlerta titulo="Lançamentos que geram a necessidade de caixa" explicacao={`Necessidade ${brl(r.proj.necessidadeCaixa)}, limite tolerado ${brl(lim.necessidade_caixa_30d)}. Entradas e saídas de amanhã até o pior dia.`} lancs={lancamentosDoAlerta("necessidade_caixa_30d", lancs, hoje, r.proj.dataMenor ?? null, (l) => empresa === "TODAS" && entreEmpresas(l))} /></span>} sub="Quanto falta para o saldo não ficar negativo" />
           <Kpi titulo="A receber em 30 dias" valor={brl(r.proj.entradas)} sub="Previsões lançadas na planilha" />
           <Kpi titulo="A pagar em 30 dias" valor={brl(r.proj.saidas)} sub={r.entreEmpresas ? `Consolidado sem ${brlK(r.entreEmpresas)} entre NRT e LOG` : "Compromissos lançados na planilha"} />
-        </div>
+        </FaixaKpis>
 
         <Card className="p-3">
           <p className="mb-2 text-sm font-semibold">Saldo dia a dia — realizado e previsto</p>

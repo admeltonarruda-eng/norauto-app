@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
+import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -66,14 +68,14 @@ function FichaContrato() {
           </div>
           <EditarTermos c={c} />
         </div>
-        <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        <FaixaKpis id="routes-app-financiamento-contrato-id-tsx-69">
           <Item label="Saldo para quitar hoje (calculado)" valor={brl(r.saldo.total)} sub={`Principal ${brl(r.saldo.principal)} + juros ${brl(r.saldo.jurosCorridos + r.saldo.jurosVencidos)}${r.saldo.presumidas ? ` · presume pagas ${r.saldo.presumidas} parcela(s) a confirmar` : ""}`} />
           <Item label={`Saldo informado pelo banco${c.saldoBancoEm ? ` (${dataBr(c.saldoBancoEm)})` : ""}`} valor={brl(r.saldoBanco)} />
           <Item label="Diferença calculado − banco" valor={brl(r.diferencaBanco)} tom={r.diferencaBanco != null && Math.abs(r.diferencaBanco) > tol.valor ? "text-warning-foreground" : undefined} sub="Na data do saldo do banco" />
           <Item label="Taxa total" valor={`${pct(r.taxaTotal)} a.a.`} sub={c.taxas.repasseAa != null ? `Agente ${pct(c.taxas.agenteAa)} · repasse ${pct(c.taxas.repasseAa)}` : undefined} />
           <Item label="CET (custo efetivo total)" valor={`${pct(r.cet)} a.a.`} sub="Inclui IOF, tarifas e seguros" />
           <Item label="Próxima parcela" valor={r.proximo ? brl(r.proximo.total) : "—"} sub={r.proximo ? `nº ${r.proximo.numero} · ${dataBr(r.proximo.vencimento)}` : undefined} />
-        </div>
+        </FaixaKpis>
       </Card>
 
       <Tabs defaultValue="resumo">
@@ -219,7 +221,7 @@ function EditarTermos({ c }: { c: ContratoVM }) {
       <Button size="sm" variant="outline" onClick={abrir}><Pencil className="mr-1 h-4 w-4" />Editar termos</Button>
       {t && (
         <Dialog open onOpenChange={(o) => !o && setT(null)}>
-          <DialogContent className="max-w-2xl">
+          <PainelLateralContent className="max-w-2xl">
             <DialogHeader><DialogTitle>Termos do contrato {c.numero}</DialogTitle></DialogHeader>
             <div className="grid gap-3 sm:grid-cols-3">
               <div><Label>Empresa</Label><Select value={t.empresa || "_"} onValueChange={(v) => setT({ ...t, empresa: v === "_" ? "" : v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="_">—</SelectItem><SelectItem value="NRT">NRT</SelectItem><SelectItem value="LOG">LOG</SelectItem></SelectContent></Select></div>
@@ -231,7 +233,7 @@ function EditarTermos({ c }: { c: ContratoVM }) {
             </div>
             <div><Label>Observações</Label><Textarea value={t.observacoes} onChange={(e) => setT({ ...t, observacoes: e.target.value })} /></div>
             <DialogFooter><Button onClick={salvar}>Salvar</Button></DialogFooter>
-          </DialogContent>
+          </PainelLateralContent>
         </Dialog>
       )}
     </>

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { confirmar } from "@/components/Confirmar";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
@@ -438,7 +439,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="grid-cols-[minmax(0,1fr)] max-h-dialog max-w-5xl sm:max-w-5xl overflow-y-auto print:max-h-none print:max-w-none print:border-0 print:shadow-none">
+      <PainelLateralContent className="grid-cols-[minmax(0,1fr)] max-h-dialog max-w-5xl sm:max-w-5xl overflow-y-auto print:max-h-none print:max-w-none print:border-0 print:shadow-none">
         <ReportLogosHeader sempreVisivel cnpj={contrato?.cnpj} nome={contrato?.contratada} titulo={`Ordem de serviço nº ${os.numero}`}
           subtitulo={`${veiculo?.placa ?? ""}${(os.tag_cliente ?? veiculo?.tag_cliente) ? ` · TAG ${os.tag_cliente ?? veiculo?.tag_cliente}` : ""} ${veiculo?.modelo ?? ""} · ${os.tipo === "corretiva" ? `Corretiva${os.categoria ? ` — ${os.categoria}` : ""}` : `Preventiva ${os.planos.join(" + ")}`} · ${STATUS_OS[os.status]}`} />
         <DialogHeader className="print:hidden"><DialogTitle className="sr-only">O.S. {os.numero}</DialogTitle></DialogHeader>
@@ -558,7 +559,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
             <Button onClick={() => salvar("concluida")}>Concluir O.S.</Button>
           </>}
         </div>
-      </DialogContent>
+      </PainelLateralContent>
     </Dialog>
   );
 }
