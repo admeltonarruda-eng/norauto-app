@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, FileText, Loader2, Receipt, Upload, XCircle } from "lucide-react";
+import { RotateCcw, CheckCircle2, FileText, Loader2, Receipt, Upload, XCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -78,7 +78,11 @@ function ImportarFolha() {
     if (!lista.length) return toast.error("Envie arquivos PDF (folha analítica ou comprovantes do banco).");
     const novos = lista.map((file) => ({ id: ++seq.current, file, status: "lendo" as const }));
     setItens((a) => [...novos, ...a]);
-    for (const it of novos) {
+    for (const it of novos) await ler(it);
+  }
+
+  /** Lê um arquivo (também usado para reprocessar só os que deram erro, sem reenviar os demais). */
+  async function ler(it: { id: number; file: File }) {
       try {
         // Mesmo caminho para qualquer PDF: tenta comprovantes, senão folha.
         const comps = await lerArquivoComprovantes(it.file);
@@ -87,14 +91,18 @@ function ImportarFolha() {
           const porEmp = new Map<string, Grupo>();
           for (const c of comps) { const r = empresaDoPagador(c.empresaPagadora, m, correcoes.data ?? new Map()); const k = r.empresa ?? "?"; const g = porEmp.get(k) ?? { empresa: r.empresa, fonte: r.fonte, comps: [] }; g.comps.push(c); porEmp.set(k, g); }
           atualizar(it.id, { tipo: "comprovantes", grupos: [...porEmp.values()], status: "pronta" });
-          continue;
+          return;
         }
         const r = await lerArquivoFolha(it.file);
         if (!r.folha.funcionarios.length) throw new Error("Não reconheci o PDF: não é uma folha analítica (Nasajon/Persona) nem comprovantes Itaú SISPAG.");
         atualizar(it.id, { tipo: "folha", folha: r.folha, conf: r.conferencia, status: "pronta" });
       } catch (e) { atualizar(it.id, { status: "erro", erro: (e as Error).message }); }
-    }
   }
+  async function reprocessar(it: Item) {
+    atualizar(it.id, { status: "lendo", erro: undefined, msg: undefined, tipo: undefined, folha: undefined, conf: undefined, grupos: undefined });
+    await ler(it);
+  }
+  async function reprocessarErros() { for (const it of itens.filter((x) => x.status === "erro")) await reprocessar(it); }
 
   /** Decisão por parte do arquivo (folha inteira, ou cada empresa pagadora dos comprovantes). */
   function partes(it: Item) {
@@ -145,6 +153,7 @@ function ImportarFolha() {
   const imps = f.dados.data?.importacoes ?? [];
   const sem = !f.podeEditar;
   const prontas = itens.filter((x) => x.status === "pronta").length;
+  const comErro = itens.filter((x) => x.status === "erro").length;
   return (
     <div className="space-y-4">
       {sem && <Card className="p-3 text-sm text-warning-foreground">Você pode ver, mas não tem permissão para importar na folha.</Card>}
@@ -172,7 +181,10 @@ function ImportarFolha() {
           <span className="font-medium">Arraste os PDFs aqui ou clique para escolher</span>
           <span className="text-2xs text-muted-foreground">Folha e comprovantes, NRT e LOG, vários de uma vez</span>
         </button>
-        {prontas > 1 && <Button size="sm" onClick={gravarTodas}>Salvar todos os conferidos ({prontas})</Button>}
+        <div className="flex flex-wrap gap-2">
+          {prontas > 1 && <Button size="sm" onClick={gravarTodas}>Salvar todos os conferidos ({prontas})</Button>}
+          {comErro > 1 && <Button size="sm" variant="outline" onClick={reprocessarErros}><RotateCcw className="mr-1 h-4 w-4" />Reprocessar só os com erro ({comErro})</Button>}
+        </div>
         {itens.map((it) => {
           const ps = it.status === "lendo" || it.status === "erro" ? [] : partes(it);
           const faltaEmpresa = ps.some((p) => !p.res.empresa);
@@ -211,6 +223,12 @@ function ImportarFolha() {
               {it.tipo === "folha" && it.folha && <p>{it.folha.lotacoes.length} tomador(es) · líquido {fmtBRL(it.conf?.liquido)} · {it.conf?.ok ? <span className="text-success">totais conferem com o PDF</span> : <span className="text-destructive">totais divergentes do PDF</span>}</p>}
               {it.conf && !it.conf.ok && <ul className="list-disc pl-4 text-destructive">{it.conf.linhas.filter((x) => !x.ok).map((x) => <li key={x.codigo}>{x.nome}: lido {fmtBRL(x.liquido)} / PDF {fmtBRL(x.esperadoLiquido)}</li>)}</ul>}
               {it.erro && <p className="text-destructive">{it.erro}</p>}
+              {it.status === "erro" && (
+                <div className="flex gap-2 pt-1">
+                  <Button size="sm" variant="outline" className="h-7" onClick={() => reprocessar(it)}><RotateCcw className="mr-1 h-3 w-3" />Reprocessar este arquivo</Button>
+                  <Button size="sm" variant="ghost" className="h-7" onClick={() => setItens((a) => a.filter((x) => x.id !== it.id))}><XCircle className="mr-1 h-3 w-3" />Descartar</Button>
+                </div>
+              )}
               {it.msg && <p className="flex items-center gap-1 text-success"><CheckCircle2 className="h-3.5 w-3.5" />{it.msg}</p>}
               {(it.status === "pronta" || it.status === "gravando") && (
                 <div className="flex flex-wrap items-center gap-2 pt-1">
