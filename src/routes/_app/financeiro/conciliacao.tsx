@@ -81,7 +81,7 @@ function Conciliacao() {
       <div className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
           <Kpi titulo="Última conciliação" valor={ult ? dataBr(ult.data) : "nenhuma"} sub={ult ? `${ult.bancos} banco(s) informados` : "Informe os saldos dos extratos abaixo"} />
-          <Kpi titulo="Diferença na última data" valor={ult ? brl(ult.diferenca) : "—"} tom={ult ? (ult.confere ? "bom" : "ruim") : undefined} sub="Extratos − saldo calculado do fluxo" />
+          <Kpi titulo="Diferença na última data" valor={ult ? brl(ult.diferenca) : "—"} periodo={ult ? dataBr(ult.data) : undefined} fonte="Extratos informados × fluxo" comparacao={{ atual: ult ? Math.abs(ult.diferenca) : null, anterior: r.linhas[1] ? Math.abs(r.linhas[1].diferenca) : null, rotulo: `diferença vs ${r.linhas[1] ? dataBr(r.linhas[1].data) : "anterior"}`, formato: brl, melhorQuando: "menor" }} tom={ult ? (ult.confere ? "bom" : "ruim") : undefined} sub="Extratos − saldo calculado do fluxo" />
           <Kpi titulo="Datas conciliadas sem diferença" valor={`${r.linhas.filter((l) => l.confere).length} de ${r.linhas.length}`} />
         </div>
         {pode("financeiro", "editar") && (

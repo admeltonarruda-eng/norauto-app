@@ -1,17 +1,24 @@
+import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { variacao } from "@/lib/comparacao";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function Kpi({ titulo, valor, sub, tom, alerta, link }: { titulo: string; valor: ReactNode; sub?: ReactNode; tom?: "bom" | "ruim" | "atencao"; alerta?: string; link?: ReactNode }) {
+/** Comparação real (período anterior); sem ela o card avisa "Sem base de comparação" — nunca inventa referência. */
+export type ComparacaoKpi = { atual: number | null | undefined; anterior: number | null | undefined; rotulo: string; formato: (n: number) => string; melhorQuando?: "maior" | "menor" | "neutro" };
+
+export function Kpi({ titulo, valor, sub, tom, alerta, link, comparacao, periodo, fonte = "Fluxo de caixa (planilhas NRT/LOG)" }: { titulo: string; valor: ReactNode; sub?: ReactNode; tom?: "bom" | "ruim" | "atencao"; alerta?: string; link?: ReactNode; comparacao?: ComparacaoKpi; periodo?: ReactNode; fonte?: ReactNode }) {
   const cls = tom === "ruim" ? "text-destructive" : tom === "bom" ? "text-success" : tom === "atencao" ? "text-warning-foreground" : "text-foreground";
   return (
     <Card className="p-3">
       <p className="text-xs text-muted-foreground">{titulo}</p>
       <p className={`mt-1 break-words text-base font-bold sm:text-xl tabular-nums leading-tight ${cls}`}>{valor}</p>
       {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
+      <Variacao c={comparacao} />
       {tom === "ruim" && alerta && <p role="note" className="mt-1.5 border-t pt-1.5 text-xs text-destructive">Por que está vermelho: {alerta}</p>}
       {tom === "ruim" && link && <div className="mt-1 text-xs font-medium text-primary underline-offset-2 hover:underline">{link}</div>}
+      <p className="mt-2 border-t pt-1.5 text-2xs text-muted-foreground">{[periodo, fonte].filter(Boolean).map((x, i) => <span key={i}>{i > 0 && " · "}{x}</span>)}</p>
     </Card>
   );
 }
@@ -24,3 +31,16 @@ export function Estado({ carregando, erro, vazio, children }: { carregando: bool
 }
 
 export const valorCls = (n: number) => (n < 0 ? "text-destructive" : "");
+
+function Variacao({ c }: { c: ComparacaoKpi | undefined }) {
+  const d = variacao(c?.atual, c?.anterior);
+  if (!c || d == null) return <p className="mt-1 text-xs text-muted-foreground" title="Os dados não trazem período anterior nem meta para este número.">Sem base de comparação</p>;
+  const bom = c.melhorQuando === "neutro" || d === 0 ? null : c.melhorQuando === "menor" ? d < 0 : d > 0;
+  const Seta = d > 0 ? ArrowUpRight : d < 0 ? ArrowDownRight : Minus;
+  return (
+    <p className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${bom === null ? "text-muted-foreground" : bom ? "text-success" : "text-destructive"}`}>
+      <Seta className="h-3.5 w-3.5" aria-hidden />{d > 0 ? "+" : d < 0 ? "−" : ""}{c.formato(Math.abs(d))}
+      <span className="font-normal text-muted-foreground">{c.rotulo} ({c.formato(c.anterior as number)})</span>
+    </p>
+  );
+}
