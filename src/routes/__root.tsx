@@ -1,6 +1,7 @@
 import { SCRIPT_TEMA } from "@/lib/tema";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { ConfirmarHost } from "@/components/Confirmar";
+import { ValidacaoAoVivo } from "@/components/ValidacaoAoVivo";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -79,7 +80,7 @@ function Inner() {
     });
     return () => subscription.unsubscribe();
   }, [router, qc]);
-  return (<><GlobalLoadingBar /><Outlet /><Toaster /><ConfirmarHost /></>);
+  return (<><GlobalLoadingBar /><Outlet /><Toaster /><ConfirmarHost /><ValidacaoAoVivo /></>);
 }
 
 function RootComponent() {

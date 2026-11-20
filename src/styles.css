@@ -465,3 +465,8 @@ th[data-num] { text-align: right !important; }
   :focus-visible { outline-color: var(--ring); }
   a:not([class]) { color: var(--primary); }
 }
+
+/* Validação ao vivo: mensagem logo abaixo do campo e borda de erro (ValidacaoAoVivo). */
+p.erro-campo { margin-top: 0.25rem; font-size: 0.75rem; line-height: 1.3; color: var(--destructive); }
+form [aria-invalid="true"] { border-color: var(--destructive); }
+form [aria-invalid="true"]:focus-visible { outline-color: var(--destructive); }

@@ -4,3 +4,5 @@
 - ✅ [crítico] Convites antigos (`accept_pending_invites`) dão papel a quem cria conta com o e-mail convidado, sem confirmar o e-mail.
 - ✅ [aviso] Relatório CSV da frota não neutraliza células que começam com = + - @ (fórmulas).
 - Revisar os 87 `<button>` soltos (chips, cartões clicáveis) caso a caso; não são botões primário/secundário/destrutivo.
+
+- Formulários: máscaras (CNPJ/CPF, telefone, valores), seções e textos de ajuda por formulário — aguardando aprovação (máscara pode mudar o formato gravado).
