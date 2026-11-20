@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, SlidersHorizontal } from "lucide-react";
+import { Bar, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePermissoes } from "@/hooks/use-permissoes";
-import { brl, dataBr, mesBr } from "@/components/financeiro/dados";
+import { brl, brlK, dataBr, mesBr } from "@/components/financeiro/dados";
 import { LIMITES_PADRAO, ROTULO_INDICADOR, limitesDe, porMes, filtrarDetalhe, type FiltroDetalhe, type IndicadorAlerta, type Limites } from "@/lib/fin-alertas";
 import type { Lanc } from "@/lib/fluxo-caixa";
 import { paraCsv } from "@/lib/relatorios-frota";
@@ -128,7 +129,24 @@ export function DetalheAlerta({ titulo, explicacao, lancs }: { titulo: string; e
             {(filtro.empresa !== "TODAS" || filtro.tipo !== "todos" || filtro.de || filtro.ate) && <Button variant="ghost" size="sm" onClick={() => setFiltro(vazio)}>Limpar filtros</Button>}
           </div>
           <p className="text-xs text-muted-foreground">{vis.length} de {lancs.length} lançamento(s) · resultado {brl(totEnt - totSai)}</p>
-          <div className="max-h-[55vh] overflow-auto">
+          {grupos.length > 0 && (
+            <figure aria-label="Entradas, saídas e resultado por mês" className="h-48 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={grupos.map((g) => ({ mes: mesBr(g.competencia), entradas: g.entradas, saidas: g.saidas, resultado: Math.round((g.entradas - g.saidas) * 100) / 100 }))} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => brlK(v)} width={72} />
+                  <Tooltip formatter={(v: number) => brl(v)} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <ReferenceLine y={0} stroke="var(--muted-foreground)" />
+                  <Bar dataKey="entradas" name="Entradas" fill="var(--success)" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="saidas" name="Saídas" fill="var(--destructive)" radius={[3, 3, 0, 0]} />
+                  <Line dataKey="resultado" name="Resultado" stroke="var(--primary)" strokeWidth={2} dot={{ r: 3 }} />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </figure>
+          )}
+          <div className="max-h-[45vh] overflow-auto">
             <Table>
               <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Empresa</TableHead><TableHead>Descrição</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead></TableRow></TableHeader>
               <TableBody>
