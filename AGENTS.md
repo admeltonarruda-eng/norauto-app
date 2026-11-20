@@ -36,7 +36,7 @@
 - Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.
 - Visual identity: `design.md`; tokens only in `src/styles.css`; inner pages use `PaginaInterna`. Keep `README.md` current.
 
-- Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — a broken area never breaks the app.
+- Screen errors: `AreaSegura` per area, logged via `registrarErro` to admin-only `app_erros`.
 - Improvement tickets: see `src/lib/AGENTS.md`.
 - Client names: `ClienteNome` on screens, `client-logo` header in PDFs.
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look per state.
