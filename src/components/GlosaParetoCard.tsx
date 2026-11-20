@@ -169,7 +169,7 @@ export function GlosaParetoCard({ dim = "linha" as Dim }: { dim?: Dim }) {
                 type="monotone"
                 dataKey="pct"
                 name="Acumulado %"
-                stroke="hsl(var(--primary))"
+                stroke="var(--primary)"
                 strokeWidth={2}
                 dot={{ r: 3 }}
               />

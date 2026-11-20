@@ -246,7 +246,7 @@ function Page() {
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="liquido" name="Líquido aprovado" stackId="a" fill="var(--primary)" />
                     <Bar dataKey="glosa" name="Glosa" stackId="a" fill="var(--destructive)" />
-                    <Bar dataKey="sla" name="SLA" stackId="a" fill="var(--accent)" />
+                    <Bar dataKey="sla" name="SLA" stackId="a" fill="var(--color-chart-2)" />
                     <Bar dataKey="emAprovacao" name="Em aprovação" stackId="a" fill="var(--warning)" radius={[4, 4, 0, 0]} />
                     <Line dataKey="faturado" name="Faturado" stroke="var(--success)" strokeWidth={2} dot={{ r: 2 }} />
                     <Line dataKey="meta" name="Meta mensal" stroke="var(--muted-foreground)" strokeDasharray="5 4" dot={false} />

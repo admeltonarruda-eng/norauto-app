@@ -195,7 +195,7 @@ function Page() {
                   <Tooltip formatter={(v: number) => brl(v)} />
                   <Legend />
                   <Bar dataKey="Faturamento" fill="var(--color-primary)" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="Combustível" fill="var(--color-accent)" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Combustível" fill="var(--color-chart-2)" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

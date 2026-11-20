@@ -475,7 +475,7 @@ function Page() {
               />
               <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
               <Bar dataKey="Bruto" fill="var(--primary)" radius={[3, 3, 0, 0]} maxBarSize={34} />
-              <Bar dataKey="Líquido" fill="var(--accent)" radius={[3, 3, 0, 0]} maxBarSize={34} />
+              <Bar dataKey="Líquido" fill="var(--color-chart-2)" radius={[3, 3, 0, 0]} maxBarSize={34} />
             </BarChart>
           </ResponsiveContainer>
          </ChartScroller>}

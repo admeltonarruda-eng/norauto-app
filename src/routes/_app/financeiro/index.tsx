@@ -145,7 +145,7 @@ function PainelFinanceiro() {
                     <Tooltip formatter={(v: number) => brl(v)} />
                     <Legend />
                     {comparar === "resultado" && <ReferenceLine y={0} stroke="var(--destructive)" strokeDasharray="4 4" />}
-                    {comp.cods.map((c, i) => <Bar key={c} dataKey={`${c}|${comparar}`} name={c} fill={["var(--primary)", "var(--warning)", "var(--info)", "var(--success)", "var(--attention)"][i % 5]} />)}
+                    {comp.cods.map((c, i) => <Bar key={c} dataKey={`${c}|${comparar}`} name={c} fill={`var(--color-chart-${(i % 5) + 1})`} />)}
                   </BarChart>
                 ) : (
                 <BarChart data={r.meses.map((m) => ({ mes: mesBr(m.competencia), Entradas: m.entradas, Saídas: m.saidas }))}>

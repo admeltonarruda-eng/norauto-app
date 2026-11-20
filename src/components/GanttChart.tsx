@@ -63,7 +63,7 @@ export function GanttChart({
       case "danger": return "var(--destructive)";
       case "warning": return "var(--warning, var(--gold))";
       case "ok": return "var(--success)";
-      default: return "var(--accent)";
+      default: return "var(--color-chart-2)";
     }
   };
 

@@ -33,7 +33,7 @@ const HYDRO = {
   gold: "var(--gold)",
 };
 
-const PIE_COLORS = [HYDRO.red, HYDRO.teal, HYDRO.gold, HYDRO.redDark, HYDRO.tealDark, HYDRO.sandDark, HYDRO.mute];
+const PIE_COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color-chart-3)", "var(--color-chart-4)", "var(--color-chart-5)"];
 
 const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
 const fmtCompact = (n: number) => {

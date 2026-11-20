@@ -25,6 +25,12 @@
 }
 
 @theme inline {
+  /* Gráficos: escala de uma cor (azul) + neutros; status usam success/warning/destructive */
+  --color-chart-1: var(--primary);
+  --color-chart-2: color-mix(in oklab, var(--primary) 65%, var(--background));
+  --color-chart-3: color-mix(in oklab, var(--primary) 38%, var(--background));
+  --color-chart-4: var(--muted-foreground);
+  --color-chart-5: color-mix(in oklab, var(--muted-foreground) 45%, var(--background));
   --shadow-xs: 0 1px 2px 0 color-mix(in oklab, var(--foreground) 6%, transparent);
   --shadow-sm: 0 1px 3px 0 color-mix(in oklab, var(--foreground) 8%, transparent), 0 1px 2px -1px color-mix(in oklab, var(--foreground) 8%, transparent);
   --shadow-md: 0 4px 10px -2px color-mix(in oklab, var(--foreground) 10%, transparent);
@@ -427,3 +433,12 @@
   .overflow-x-auto > table > thead > tr > :first-child { background: var(--muted); }
 }
 @media (min-width: 48rem) { .tabela-dica { display: none; } }
+
+/* Gráficos: mesma tipografia e neutros do sistema */
+.recharts-wrapper, .recharts-legend-wrapper, .recharts-tooltip-wrapper { font-family: var(--font-sans); }
+.recharts-cartesian-axis-tick text, .recharts-polar-angle-axis-tick text { fill: var(--muted-foreground); font-size: 0.6875rem; }
+.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--border); }
+.recharts-cartesian-grid line { stroke: var(--border); stroke-opacity: .7; }
+.recharts-legend-item-text { color: var(--foreground) !important; font-size: 0.75rem; }
+.recharts-default-tooltip { background: var(--popover) !important; border: 1px solid var(--border) !important; border-radius: var(--radius-md); box-shadow: var(--shadow-md); font-size: 0.75rem; }
+.recharts-tooltip-label { color: var(--foreground); font-weight: 600; }
