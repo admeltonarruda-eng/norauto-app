@@ -104,7 +104,7 @@ const SITUACAO_LABEL: Record<"ok" | "pagar" | "recuperar" | "bloqueado", string>
 function Kpi({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" | "blue" }) {
   return (
     <div className="rounded-lg border bg-card p-2.5">
-      <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-3xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
       <p
         className={`text-base font-bold tabular-nums ${
           tone === "bad" ? "text-destructive" : tone === "blue" ? "text-info" : tone === "good" ? "text-success" : ""
@@ -370,7 +370,7 @@ export function HeCobrancaConfronto({
             ))}
           </ol>
         )}
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-2xs leading-relaxed text-muted-foreground">
           <strong>Como tratar:</strong> 1) desbloqueie as competências sem base (importe a medição / lance a HE com data
           e CC); 2) rode <em>Analisar todas as medições</em> e use <em>Corrigir lançamentos</em> para alinhar percentual
           (domingo/feriado 100%, demais 50%) e preço da QQP; 3) para diferenças de critério, prevalece a QQP — notifique

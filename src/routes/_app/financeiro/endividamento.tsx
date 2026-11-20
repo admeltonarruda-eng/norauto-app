@@ -78,14 +78,14 @@ function Endividamento() {
             <TableBody>
               {r.linhas.map(({ d, inf }) => (
                 <TableRow key={d.credor}>
-                  <TableCell className="text-xs font-medium">{d.credor}<div className="text-[11px] font-normal text-muted-foreground">{d.empresas.join(" · ")} · {d.parcelas} parcela(s) no fluxo · {d.series} contrato(s) ativo(s)</div></TableCell>
-                  <TableCell className="max-w-[14rem] text-[11px] text-muted-foreground">{d.tipos.join(", ")}</TableCell>
+                  <TableCell className="text-xs font-medium">{d.credor}<div className="text-2xs font-normal text-muted-foreground">{d.empresas.join(" · ")} · {d.parcelas} parcela(s) no fluxo · {d.series} contrato(s) ativo(s)</div></TableCell>
+                  <TableCell className="max-w-[14rem] text-2xs text-muted-foreground">{d.tipos.join(", ")}</TableCell>
                   <TableCell className="text-right text-xs tabular-nums">{brl(d.pagoAteHoje)}</TableCell>
                   <TableCell className="text-right text-xs tabular-nums">{brl(d.programado)}</TableCell>
                   <TableCell className="text-xs">{dataBr(d.proximo)}</TableCell>
                   <TableCell className="text-right text-xs tabular-nums">
-                    {inf ? <>{brl(inf.saldo)}<div className="text-[11px] text-muted-foreground">informado em {dataBr(inf.data)}{inf.parcelas ? ` · ${inf.parcelas} parcelas` : ""}</div></>
-                      : d.saldoEstimado ? <>{brl(d.saldoEstimado)}<div className="text-[11px] text-muted-foreground">estimado pelas parcelas "x/y"{d.seriesSemParcela ? ` (${d.seriesSemParcela} contrato(s) sem "x/y" fora)` : ""}</div></>
+                    {inf ? <>{brl(inf.saldo)}<div className="text-2xs text-muted-foreground">informado em {dataBr(inf.data)}{inf.parcelas ? ` · ${inf.parcelas} parcelas` : ""}</div></>
+                      : d.saldoEstimado ? <>{brl(d.saldoEstimado)}<div className="text-2xs text-muted-foreground">estimado pelas parcelas "x/y"{d.seriesSemParcela ? ` (${d.seriesSemParcela} contrato(s) sem "x/y" fora)` : ""}</div></>
                       : <span className="text-muted-foreground">não informado</span>}
                   </TableCell>
                   <TableCell>{pode("financeiro", "editar") && <Button size="sm" variant="outline" onClick={() => setForm({ credor: d.credor, empresa: d.empresas[0] ?? "NRT", data: f.hoje, saldo: "", parcelas: "", obs: "" })}>Informar saldo</Button>}</TableCell>

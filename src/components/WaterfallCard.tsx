@@ -107,7 +107,7 @@ export function WaterfallCard({
         </ResponsiveContainer>
       </ChartScroller>
       {/* Legenda */}
-      <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground sm:gap-4">
+      <div className="mt-3 flex flex-wrap items-center gap-3 text-2xs text-muted-foreground sm:gap-4">
         <Legend color="var(--primary)" label="Início" />
         <Legend color="var(--success)" label="Entrada" />
         <Legend color="var(--destructive)" label="Dedução" />

@@ -122,7 +122,7 @@ function SaldoCard({ calc }: { calc: { s: ReturnType<typeof saldoDoContrato>; ba
         <div className="text-right text-sm">
           <div className="text-xs text-muted-foreground">Valor atual</div>
           <div className="font-display text-xl font-semibold">{brl(s.valorAtual)}</div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-2xs text-muted-foreground">
             {brl(calc.base.valor)} {calc.base.origem === "qqp" ? "(QQP)" : "(mensal × vigência)"}{calc.aditivosValor ? ` ${calc.aditivosValor > 0 ? "+" : "−"} ${brl(Math.abs(calc.aditivosValor))} de aditivos` : ""}
           </div>
         </div>

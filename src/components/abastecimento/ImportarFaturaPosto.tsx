@@ -207,7 +207,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
     <>
       <Button size="sm" variant="outline" onClick={() => setAberto(true)}><FileUp className="mr-1 h-4 w-4" />{rotulo}</Button>
       <Dialog open={aberto} onOpenChange={(o) => !lendo && !salvando && (setAberto(o), o || limpar())}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-6xl">
+        <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-6xl">
           <DialogHeader><DialogTitle>Fatura ou extrato do posto{postoFixo ? ` — ${postoFixo.nome}` : ""}</DialogTitle></DialogHeader>
           {!ext && (
             <div className="space-y-2">
@@ -260,7 +260,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
                 ))}
               </div>
 
-              <div className="max-h-[45vh] overflow-auto rounded border">
+              <div className="max-h-painel overflow-auto rounded border">
                 {filtro === "so_sistema" ? (
                   <Table>
                     <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Combustível</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Posto</TableHead></TableRow></TableHeader>
@@ -356,7 +356,7 @@ export function FaturasImportadas() {
         </Table>
       </div>
       <Dialog open={!!ver} onOpenChange={(o) => !o && setVer(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
+        <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-5xl">
           <DialogHeader><DialogTitle>Conferência — {atual?.emitente_nome ?? atual?.arquivo_nome}</DialogTitle></DialogHeader>
           <Table>
             <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Cupom</TableHead><TableHead>Produto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>

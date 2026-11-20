@@ -249,7 +249,7 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
                   return (
                   <div key={k} className={k === "descricao" ? "sm:col-span-2" : ""}>
                     <Label className="text-xs">{{ descricao: "Descrição", placa: "Placa", chassi: "Chassi", nota_fiscal: "Nota fiscal", valor_unitario: "Valor (R$)" }[k]}{daFrota && <span className="ml-1 text-success">· da frota</span>}</Label>
-                    <Input readOnly={daFrota} className={`h-8 ${k === "chassi" ? "px-1.5 font-mono text-[11px] tracking-tight" : ""} ${daFrota ? "border-success/50 bg-success/5" : ["placa", "chassi", "nota_fiscal"].includes(k) && !valor ? "border-destructive" : ""}`} value={valor == null ? "" : String(valor)}
+                    <Input readOnly={daFrota} className={`h-8 ${k === "chassi" ? "px-1.5 font-mono text-2xs tracking-tight" : ""} ${daFrota ? "border-success/50 bg-success/5" : ["placa", "chassi", "nota_fiscal"].includes(k) && !valor ? "border-destructive" : ""}`} value={valor == null ? "" : String(valor)}
                       onChange={(e) => setAtivos((l) => l.map((x, j) => (j === i ? { ...x, [k]: k === "valor_unitario" ? (e.target.value ? Number(e.target.value.replace(/\./g, "").replace(",", ".")) : null) : e.target.value || null } : x)))} />
                   </div>
                   );

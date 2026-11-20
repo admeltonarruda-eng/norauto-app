@@ -58,7 +58,7 @@ export function AtestadoFreioOs({ os, atestado, exige, fechada, tipoVeiculo, kmS
           <p className="text-xs text-muted-foreground">Inspeção em {dataHora(atestado.inspecao_em)} por {atestado.responsavel || "—"}{atestado.funcao ? ` (${atestado.funcao})` : ""} · {atestado.km != null ? `${atestado.km.toLocaleString("pt-BR")} km` : "km não informado"}</p>
           <div className="flex flex-wrap gap-1">
             {itensAtestado(atestado.itens).map((i) => (
-              <span key={i.codigo} className={cn("rounded border px-1.5 py-0.5 text-[11px]", i.estado === "nc" ? "border-destructive/60 bg-destructive/10" : i.estado ? "" : "border-dashed text-muted-foreground")}>
+              <span key={i.codigo} className={cn("rounded border px-1.5 py-0.5 text-2xs", i.estado === "nc" ? "border-destructive/60 bg-destructive/10" : i.estado ? "" : "border-dashed text-muted-foreground")}>
                 {i.descricao}: <b>{i.estado ? i.estado.toUpperCase() : "—"}</b>
               </span>
             ))}
@@ -109,7 +109,7 @@ function AtestadoDialog({ os, atual, pesado, kmSugerido, responsavelSugerido, on
   const grupos = [...new Set(ITENS_ATESTADO_FREIO.map((i) => i.grupo))];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-dialog max-w-3xl overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="pr-6">Atestado de freio, rodas e direção — O.S. {os.numero}</DialogTitle>
           <DialogDescription>Marque cada item como conforme (OK), não conforme (NC) ou não se aplica (NA). Item NC precisa de observação.</DialogDescription>

@@ -158,15 +158,15 @@ export function Esteira() {
                         <span className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                           <Checkbox aria-label={`Selecionar nº ${s.numero} ${s.placa}`} checked={marcado} onCheckedChange={() => alternar(s.id)} />
                           <span className="font-display text-sm font-bold">{s.placa}</span>
-                          {tagDe(s) && <Badge variant="outline" className="px-1 py-0 text-[10px]">TAG {tagDe(s)}</Badge>}
+                          {tagDe(s) && <Badge variant="outline" className="px-1 py-0 text-3xs">TAG {tagDe(s)}</Badge>}
                         </span>
                         <span className="text-muted-foreground">nº {s.numero}</span>
                       </div>
                       <div className="font-medium">{s.categoria}{s.foto && <Camera className="ml-1 inline h-3 w-3 text-muted-foreground" />}</div>
                       <div className="line-clamp-2 text-muted-foreground">{s.descricao}</div>
                       <div className="flex flex-wrap items-center gap-1 pt-1">
-                        {(s.prioridade === "urgente" || s.prioridade === "alta") && <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">{s.prioridade === "urgente" ? "Urgente" : "Alta"}</Badge>}
-                        {s.data_agendada && <Badge variant="outline" className="px-1.5 py-0 text-[10px]">Agenda {dataBR(s.data_agendada)}</Badge>}
+                        {(s.prioridade === "urgente" || s.prioridade === "alta") && <Badge variant="destructive" className="px-1.5 py-0 text-3xs">{s.prioridade === "urgente" ? "Urgente" : "Alta"}</Badge>}
+                        {s.data_agendada && <Badge variant="outline" className="px-1.5 py-0 text-3xs">Agenda {dataBR(s.data_agendada)}</Badge>}
                         {!s.concluida_em && <span className={`ml-auto ${dias >= 3 ? "font-semibold text-destructive" : "text-muted-foreground"}`}>{dias} d na etapa</span>}
                       </div>
                     </Card>
@@ -264,7 +264,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
   };
   return (
     <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>{s ? `nº ${s.numero} — ${s.placa} · ${s.categoria}` : "Solicitação"}</DialogTitle></DialogHeader>
         {!s ? <Carregando /> : (
           <div className="space-y-4 text-sm">

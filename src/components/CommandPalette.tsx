@@ -136,7 +136,7 @@ export function CommandPalette() {
                   <CommandItem key={n.to} value={`pagina ${g.label} ${n.label}`} onSelect={() => go(n.to)}>
                     <Icon className="mr-2 h-4 w-4" />
                     {n.label}
-                    <span className="ml-auto text-[10px] text-muted-foreground">{g.label}</span>
+                    <span className="ml-auto text-3xs text-muted-foreground">{g.label}</span>
                   </CommandItem>
                 );
               })}
@@ -157,7 +157,7 @@ export function CommandPalette() {
                   <Truck className="mr-2 h-4 w-4" />
                   <span className="font-medium">{v.placa}</span>
                   {v.modelo && <span className="ml-2 truncate text-xs text-muted-foreground">{v.modelo}</span>}
-                  {!v.ativo && <span className="ml-auto text-[10px] text-muted-foreground">inativo</span>}
+                  {!v.ativo && <span className="ml-auto text-3xs text-muted-foreground">inativo</span>}
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -205,7 +205,7 @@ export function CommandPalette() {
                     </span>
                   )}
                   {m.status && (
-                    <span className="ml-auto text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span className="ml-auto text-3xs uppercase tracking-wider text-muted-foreground">
                       {m.status}
                     </span>
                   )}

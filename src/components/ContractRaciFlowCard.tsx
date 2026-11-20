@@ -213,15 +213,15 @@ export function ContractRaciFlowCard({
                       <span className="text-sm font-semibold">{etapa.titulo}</span>
                     </div>
                     {ativas > 0 && (
-                      <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+                      <Badge variant="secondary" className="h-5 px-1.5 text-3xs">
                         {ativas}
                       </Badge>
                     )}
                   </div>
-                  <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                  <p className="mt-1.5 line-clamp-2 text-2xs leading-snug text-muted-foreground">
                     {etapa.descricao}
                   </p>
-                  <div className="mt-2 flex items-center justify-between text-[10px] uppercase tracking-wider">
+                  <div className="mt-2 flex items-center justify-between text-3xs uppercase tracking-wider">
                     <span className="text-muted-foreground">SLA</span>
                     <span
                       className={`font-bold ${
@@ -256,7 +256,7 @@ export function ContractRaciFlowCard({
                 {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
                   <th key={r} className="px-2 py-2 text-center font-medium">
                     <div>{ROLE_LABEL[r]}</div>
-                    <div className="text-[10px] font-normal text-muted-foreground">
+                    <div className="text-3xs font-normal text-muted-foreground">
                       {responsaveis[r]}
                     </div>
                   </th>
@@ -288,11 +288,11 @@ export function ContractRaciFlowCard({
         </div>
 
         {/* Legenda */}
-        <div className="mt-4 flex flex-wrap gap-3 text-[11px]">
+        <div className="mt-4 flex flex-wrap gap-3 text-2xs">
           {(["R", "A", "C", "I"] as RaciCell[]).map((k) => (
             <div key={k} className="flex items-center gap-1.5">
               <span
-                className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${RACI_LEGEND[k].cls}`}
+                className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-3xs font-bold ${RACI_LEGEND[k].cls}`}
               >
                 {k}
               </span>

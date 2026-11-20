@@ -340,7 +340,7 @@ function Page() {
           </p>
         </div>
         <div className="col-span-2 flex flex-col gap-1 sm:col-span-1 sm:flex-row sm:items-center sm:gap-2">
-          <label className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">Contrato</label>
+          <label className="text-3xs font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">Contrato</label>
           <Select value={contractFilter} onValueChange={setContractFilter}>
             <SelectTrigger className="w-full sm:w-[280px] lg:w-[320px]"><SelectValue placeholder="Todos os contratos" /></SelectTrigger>
             <SelectContent>
@@ -547,7 +547,7 @@ function SummaryStrip({ items }: { items: { label: string; value: number; danger
             : "border-gold/40 bg-gold/5 text-foreground";
         return (
           <div key={it.label} className={`rounded-md border p-3 ${tone}`}>
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{it.label}</div>
+            <div className="text-3xs uppercase tracking-wider text-muted-foreground">{it.label}</div>
             <div className="mt-1 font-display text-2xl font-semibold">{it.value}</div>
           </div>
         );

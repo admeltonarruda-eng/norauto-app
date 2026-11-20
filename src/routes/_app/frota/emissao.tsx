@@ -262,7 +262,7 @@ function EmitirOficialDialog({ contrato, modelo, versao, onClose }: { contrato: 
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Assinar e emitir anexo oficial</DialogTitle>
           <DialogDescription>

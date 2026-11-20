@@ -110,7 +110,7 @@ export function SemVeiculoDialog({ aberto, onClose }: { aberto: boolean; onClose
   const pend = grupos.filter((g) => !(q.data?.correcoes.get(g.placa) && q.data.correcoes.get(g.placa)!.placa_correta === null));
   return (
     <Dialog open={aberto} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
+      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-5xl">
         <DialogHeader><DialogTitle>Lançamentos com placa fora da frota</DialogTitle></DialogHeader>
         <p className="text-sm text-muted-foreground">
           Estes abastecimentos têm uma placa que não existe no cadastro de veículos (geralmente digitação errada na planilha). As placas já estão no padrão sem "-".

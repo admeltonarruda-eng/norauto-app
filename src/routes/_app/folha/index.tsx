@@ -47,7 +47,7 @@ function Cockpit({ c, pendCriticas, pendentes, podeEditar, podeAprovar }: { c: C
         <Badge variant={c.etapa === "encerrada" ? "secondary" : "outline"}>{ETAPAS[i].label} · {ETAPAS[i].dia}</Badge>
       </div>
       <Progress value={pctEtapa(c.etapa)} />
-      <div className="flex flex-wrap gap-1">{ETAPAS.map((e, k) => <span key={e.key} className={`rounded px-1.5 py-0.5 text-[11px] ${k <= i ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{e.dia} {e.label}</span>)}</div>
+      <div className="flex flex-wrap gap-1">{ETAPAS.map((e, k) => <span key={e.key} className={`rounded px-1.5 py-0.5 text-2xs ${k <= i ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{e.dia} {e.label}</span>)}</div>
       <p className="text-sm">Responsável agora: <b>{ETAPAS[i].responsavel}</b> · <span className={pendCriticas ? "text-destructive" : "text-success"}>{pendCriticas} pendência(s) crítica(s)</span> · {pendentes} comprovante(s) a conferir</p>
       <div className="flex flex-wrap items-center gap-2">
         {prox && <Button size="sm" disabled={ocupado || !(ETAPAS.findIndex((e) => e.key === prox.key) >= 5 ? podeAprovar : podeEditar)} onClick={() => mudar(prox.key)}>

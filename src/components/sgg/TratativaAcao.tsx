@@ -127,7 +127,7 @@ export function TratativaAcao({ acaoId, onClose }: { acaoId: string; onClose: ()
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="content-start sm:max-h-[92vh] sm:max-w-3xl">
+      <DialogContent className="content-start sm:max-h-dialog sm:max-w-3xl">
         <DialogHeader><DialogTitle className="pr-6">Tratativa e evidências</DialogTitle></DialogHeader>
         {q.isLoading || !a ? <p className="text-sm text-muted-foreground">{q.error ? "Não foi possível carregar a ação." : "Carregando…"}</p> : (
           <div className="space-y-4">

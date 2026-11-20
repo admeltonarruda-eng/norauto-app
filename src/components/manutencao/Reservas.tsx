@@ -207,7 +207,7 @@ function DetalheReserva({ reserva: r, suspensoes, onClose }: { reserva: Reserva;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle className="flex items-center gap-2"><CarFront className="h-5 w-5" />Reserva para {r.placa_em_manutencao} <Badge variant={corStatus(st)}>{ROTULO_STATUS[st]}</Badge></DialogTitle></DialogHeader>
         <div className="space-y-4 text-sm">
           <Card className="grid grid-cols-2 gap-2 p-3">

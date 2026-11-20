@@ -186,7 +186,7 @@ function Page() {
                         <TableRow key={i.id}>
                           <TableCell className="text-center">{i.item}</TableCell>
                           <TableCell>{i.descricao}</TableCell>
-                          <TableCell>{m ? nomeModelo(m) : "—"} {m && m.situacao !== "aprovado" && <Badge variant="outline" className="ml-1 text-[10px]">em revisão</Badge>}</TableCell>
+                          <TableCell>{m ? nomeModelo(m) : "—"} {m && m.situacao !== "aprovado" && <Badge variant="outline" className="ml-1 text-3xs">em revisão</Badge>}</TableCell>
                           <TableCell>{i.condicao === "usado" ? "Usado" : "Zero km"}</TableCell>
                           <TableCell className="text-right tabular-nums">{i.quantidade}</TableCell>
                           <TableCell className="text-right tabular-nums">{i.km_mes_estimado?.toLocaleString("pt-BR") ?? "—"}</TableCell>
@@ -305,7 +305,7 @@ const SIT: Record<string, { label: string; cls: string }> = {
   emitido: { label: "Anexo emitido", cls: "bg-success text-success-foreground" },
 };
 function SituacaoBadge({ s }: { s: string }) {
-  return <Badge className={cn("whitespace-nowrap text-[10px]", SIT[s].cls)}>{SIT[s].label}</Badge>;
+  return <Badge className={cn("whitespace-nowrap text-3xs", SIT[s].cls)}>{SIT[s].label}</Badge>;
 }
 
 function CopiarDialog({ open, onOpenChange, destino, origens, jaTem }: {

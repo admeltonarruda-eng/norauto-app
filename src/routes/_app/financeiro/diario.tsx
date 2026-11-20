@@ -130,8 +130,8 @@ function FluxoDiario() {
                 const prev = !realizado(l, f.hoje);
                 return (
                   <TableRow key={`${l.empresa}${l.origem_id}`} className={`cursor-pointer ${prev ? "bg-warning/5" : ""}`} onClick={() => setSel(l)}>
-                    <TableCell className="whitespace-nowrap text-xs">{dataBr(l.data)}{prev && <Badge variant="outline" className="ml-1 text-[10px]">previsto</Badge>}{l.data_lida && l.data_lida !== l.data && <span className="ml-1 text-[10px] text-muted-foreground" title={`Digitado ${dataBr(l.data_lida)} na planilha`}>*</span>}</TableCell>
-                    <TableCell className="max-w-md text-xs">{f.empresa === "TODAS" && <Badge variant="secondary" className="mr-1 text-[10px]">{l.empresa}</Badge>}{l.descricao ?? "—"}<div className="text-[11px] text-muted-foreground">{l.finalidade ?? "sem finalidade"}</div></TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">{dataBr(l.data)}{prev && <Badge variant="outline" className="ml-1 text-3xs">previsto</Badge>}{l.data_lida && l.data_lida !== l.data && <span className="ml-1 text-3xs text-muted-foreground" title={`Digitado ${dataBr(l.data_lida)} na planilha`}>*</span>}</TableCell>
+                    <TableCell className="max-w-md text-xs">{f.empresa === "TODAS" && <Badge variant="secondary" className="mr-1 text-3xs">{l.empresa}</Badge>}{l.descricao ?? "—"}<div className="text-2xs text-muted-foreground">{l.finalidade ?? "sem finalidade"}</div></TableCell>
                     <TableCell className={`max-w-[16rem] text-xs ${!c.conta ? "text-destructive" : c.fonte === "regra" || c.fonte === "historico" ? "text-muted-foreground" : ""}`}>{nomeConta(c.conta)}</TableCell>
                     <TableCell className="text-right text-xs tabular-nums text-success">{l.tipo === "entrada" ? brl(l.valor) : ""}</TableCell>
                     <TableCell className="text-right text-xs tabular-nums">{l.tipo === "saida" ? brl(l.valor) : ""}</TableCell>

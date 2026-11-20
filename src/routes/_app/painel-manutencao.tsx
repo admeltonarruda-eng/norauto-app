@@ -220,7 +220,7 @@ function Page() {
                 <TableBody>
                   {linhas.map((l) => (
                     <TableRow key={l.chave}>
-                      <TableCell className="font-medium">{l.placa}{l.kmAConferir && <Badge variant="outline" className="ml-2 text-[10px]">km a conferir</Badge>}</TableCell>
+                      <TableCell className="font-medium">{l.placa}{l.kmAConferir && <Badge variant="outline" className="ml-2 text-3xs">km a conferir</Badge>}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{l.modelo ?? "—"}</TableCell>
                       <TableCell className="text-right">{l.os || "—"}</TableCell>
                       <TableCell className="text-right">{brl(l.combustivel)}</TableCell>

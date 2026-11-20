@@ -193,7 +193,7 @@ function Page() {
                 i === step ? "border-primary bg-primary text-primary-foreground" : i < step ? "border-accent/40 bg-accent/10" : "bg-card",
               )}
             >
-              <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px]", i === step ? "border-primary-foreground" : "")}>
+              <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-2xs", i === step ? "border-primary-foreground" : "")}>
                 {i < step ? <Check className="h-3.5 w-3.5" /> : i + 1}
               </span>
               {s}
@@ -329,7 +329,7 @@ function Page() {
 function Kpi({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
     <Card className={cn("p-4", highlight && "border-accent/40 bg-accent/10")}>
-      <div className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="text-2xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</div>
       <div className="mt-1 font-display text-lg font-bold tabular-nums">{value}</div>
     </Card>
   );

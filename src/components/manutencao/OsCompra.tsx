@@ -214,7 +214,7 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
             <TableBody>
               {orcs.map((o) => (
                 <TableRow key={o.id} className={o.escolhido ? "bg-primary/5" : undefined}>
-                  <TableCell className="text-sm"><div className="font-medium">{o.fornecedor}{o.reuso_origem_numero != null && <Badge variant="outline" className="ml-1.5 align-middle text-[10px]">Reuso · O.S. nº {o.reuso_origem_numero}</Badge>}</div><div className="text-xs text-muted-foreground">{[o.cnpj, o.telefone].filter(Boolean).join(" · ")}</div>
+                  <TableCell className="text-sm"><div className="font-medium">{o.fornecedor}{o.reuso_origem_numero != null && <Badge variant="outline" className="ml-1.5 align-middle text-3xs">Reuso · O.S. nº {o.reuso_origem_numero}</Badge>}</div><div className="text-xs text-muted-foreground">{[o.cnpj, o.telefone].filter(Boolean).join(" · ")}</div>
                     {orcamentoIncompleto(o).length > 0 && <div className="mt-0.5 flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3 w-3" />Falta: {orcamentoIncompleto(o).join(", ")}</div>}</TableCell>
                   <TableCell className="text-xs">{o.numero ?? "—"}<div className="text-muted-foreground">{dataBr(o.data_orcamento)}</div></TableCell>
                   <TableCell className="text-xs">{o.prazo_dias != null ? `${o.prazo_dias} dia(s)` : "—"}</TableCell>
@@ -223,7 +223,7 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
                   <TableCell className="text-right text-sm text-success">{o.valor_desconto ? `− ${brl(o.valor_desconto)}` : "—"}</TableCell>
                   <TableCell className="text-right text-sm">{o.valor_frete ? brl(o.valor_frete) : "—"}</TableCell>
                   <TableCell className="text-right text-sm font-semibold">{brl(o.valor_total)}
-                    {menor?.id === o.id && orcs.length > 1 && <div><Badge variant="secondary" className="text-[10px]">Menor valor</Badge></div>}</TableCell>
+                    {menor?.id === o.id && orcs.length > 1 && <div><Badge variant="secondary" className="text-3xs">Menor valor</Badge></div>}</TableCell>
                   <TableCell className="whitespace-nowrap text-right">
                     {o.arquivo_path && <Button size="icon" variant="ghost" title="Ver orçamento original" onClick={() => abrirArquivo(o.arquivo_path!)}><FileText className="h-4 w-4" /></Button>}
                     {o.escolhido ? (
@@ -309,7 +309,7 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose(false)}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="max-h-dialog max-w-4xl overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{r.id ? "Editar orçamento" : "Conferir orçamento"}</DialogTitle>
           <DialogDescription>{r.lidoPorIa ? "Valores lidos automaticamente do arquivo — confira cada linha antes de salvar." : r.arquivo_nome ? `Arquivo: ${r.arquivo_nome}` : "Preencha os dados do orçamento."}</DialogDescription>
@@ -432,7 +432,7 @@ function MontarOcDialog({ os, orcs, inicial, onClose }: { os: OsRef; orcs: Orcam
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose(false)}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="max-h-dialog max-w-4xl overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Montar ordem de compra</DialogTitle>
           <DialogDescription>Marque o orçamento inteiro ou só os itens que vai comprar de cada fornecedor. Cada fornecedor marcado vira uma ordem de compra; os orçamentos originais continuam anexados à O.S.</DialogDescription>
@@ -451,7 +451,7 @@ function MontarOcDialog({ os, orcs, inicial, onClose }: { os: OsRef; orcs: Orcam
                     {o.itens.length > 0 && (aberto ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />)}
                     <span className="truncate text-sm font-medium">{o.fornecedor}</span>
                     <span className="text-xs text-muted-foreground">· orçamento {brl(o.valor_total)}{o.itens.length ? ` · ${o.itens.length} itens` : " · sem itens (entra inteiro)"}</span>
-                    {menor?.id === o.id && <Badge variant="secondary" className="ml-1 text-[10px]">Menor valor</Badge>}
+                    {menor?.id === o.id && <Badge variant="secondary" className="ml-1 text-3xs">Menor valor</Badge>}
                   </button>
                   <div className="text-right text-xs">
                     {f ? <><Badge variant={f.aprovacao === "completo" ? "default" : "outline"} className="mr-1">{f.oc} · {f.aprovacao === "completo" ? "Completo" : `Parcial · ${f.qtdItens} de ${f.qtdTotal}`}</Badge><b>{brl(f.total)}</b></> : <span className="text-muted-foreground">Não usado</span>}
@@ -672,7 +672,7 @@ function HistoricoCompra({ historico }: { historico: HistoricoCompraRow[] }) {
               <TableRow key={h.id}>
                 <TableCell className="whitespace-nowrap text-xs">{new Date(h.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</TableCell>
                 <TableCell className="text-xs">{h.usuario_nome ?? "—"}</TableCell>
-                <TableCell className="text-xs"><Badge variant={h.acao === "aprovado" ? "default" : h.acao === "retirado" || h.acao === "excluido" ? "destructive" : "secondary"} className="text-[10px]">{rotuloHistorico(h)}</Badge></TableCell>
+                <TableCell className="text-xs"><Badge variant={h.acao === "aprovado" ? "default" : h.acao === "retirado" || h.acao === "excluido" ? "destructive" : "secondary"} className="text-3xs">{rotuloHistorico(h)}</Badge></TableCell>
                 <TableCell className="text-xs">{h.fornecedor}</TableCell>
                 <TableCell className="whitespace-nowrap text-xs" title={h.itens.map((i) => i.descricao).join("\n")}>
                   {h.qtd_itens_orcamento ? (h.acao === "incluido" || h.acao === "excluido" ? `${h.qtd_itens_orcamento} itens` : `${h.qtd_itens ?? 0} de ${h.qtd_itens_orcamento}`) : "Inteiro"}
@@ -760,7 +760,7 @@ function FotosAntesDepois({ os, itens, fotos, fechada, onChange }: { os: OsRef; 
                 <img src={urls.data.get(f.arquivo_path) ?? undefined} alt={f.legenda ?? `Foto ${m}`} className="aspect-[4/3] w-full rounded-md border bg-muted object-contain" />
               </a>
             ) : <div className="aspect-[4/3] w-full animate-pulse rounded-md bg-muted" />}
-            {f?.reuso_origem_foto && <Badge variant="secondary" className="absolute left-2 top-2 text-[10px]">Reuso</Badge>}
+            {f?.reuso_origem_foto && <Badge variant="secondary" className="absolute left-2 top-2 text-3xs">Reuso</Badge>}
             {f?.legenda && <figcaption className="mt-1 line-clamp-2 text-xs text-muted-foreground">{f.legenda}</figcaption>}
             {f && !fechada && <Button size="icon" variant="secondary" className="absolute right-2 top-2 h-7 w-7 print:hidden" title="Excluir foto" onClick={() => remover(f)}><Trash2 className="h-3.5 w-3.5" /></Button>}
           </figure>

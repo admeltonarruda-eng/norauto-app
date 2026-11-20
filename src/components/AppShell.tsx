@@ -124,7 +124,7 @@ function AppSidebar() {
           {!collapsed && (
             <div className="min-w-0">
               <div className="font-display text-base leading-tight text-sidebar-foreground">Norauto · Gestão</div>
-              <div className="truncate text-[11px] uppercase tracking-wider text-sidebar-foreground/60">Contratos · Frota · Operação</div>
+              <div className="truncate text-2xs uppercase tracking-wider text-sidebar-foreground/60">Contratos · Frota · Operação</div>
             </div>
           )}
         </div>
@@ -141,7 +141,7 @@ function AppSidebar() {
           return (
             <Collapsible key={group.label} open={collapsed || grupoAberto(group.label)} onOpenChange={(v) => setAbertos((m) => ({ ...m, [group.label]: v }))} asChild>
             <SidebarGroup>
-              <SidebarGroupLabel asChild className="text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+              <SidebarGroupLabel asChild className="text-3xs font-semibold uppercase tracking-wider text-sidebar-foreground/60">
                 <CollapsibleTrigger className="flex w-full items-center justify-between hover:text-sidebar-foreground">
                   <span className={ativo?.grupo.label === group.label ? "text-sidebar-foreground" : ""}>{group.label}</span>
                   <ChevronDown className="h-3.5 w-3.5 transition-transform [[data-state=closed]_&]:-rotate-90" />
@@ -186,7 +186,7 @@ function AppSidebar() {
                 <>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-medium text-sidebar-foreground">{user?.email}</div>
-                    <div className="truncate text-[10px] uppercase tracking-wider text-sidebar-foreground/60">
+                    <div className="truncate text-3xs uppercase tracking-wider text-sidebar-foreground/60">
                       {roles.length > 0 ? roles.map((r) => r.replace(/_/g, " ")).join(" · ") : "Sem perfil"}
                     </div>
                   </div>
@@ -200,7 +200,7 @@ function AppSidebar() {
               <div className="truncate">{user?.email}</div>
               <div className="mt-1 flex flex-wrap gap-1">
                 {roles.map((r) => (
-                  <span key={r} className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-primary">
+                  <span key={r} className="rounded bg-primary/10 px-1.5 py-0.5 text-3xs font-medium uppercase text-primary">
                     {r.replace(/_/g, " ")}
                   </span>
                 ))}
@@ -273,7 +273,7 @@ function TopBar() {
       <div className="hidden h-5 w-px bg-border sm:block" />
       <div className="flex min-w-0 flex-1 flex-col leading-tight">
         {/* Breadcrumbs ocupam linha extra em mobile; ocultos abaixo de 360px reais */}
-        <nav aria-label="breadcrumb" className="hidden items-center gap-1 text-[11px] text-muted-foreground sm:flex">
+        <nav aria-label="breadcrumb" className="hidden items-center gap-1 text-2xs text-muted-foreground sm:flex">
           <Link to="/dashboard" className="font-medium uppercase tracking-widest hover:text-foreground">
             Norauto
           </Link>
@@ -303,7 +303,7 @@ function TopBar() {
       >
         <Search className="h-3.5 w-3.5" />
         <span>Buscar…</span>
-        <kbd className="ml-2 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+        <kbd className="ml-2 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-3xs">⌘K</kbd>
       </button>
       <nav className="hidden items-center gap-1 md:flex">
         {QUICK_NAV.map((n) => {

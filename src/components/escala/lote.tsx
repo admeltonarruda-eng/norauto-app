@@ -92,7 +92,7 @@ export function EditarLoteDialog({ escalas, onClose, onDone }: { escalas: Escala
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Editar {escalas.length} escala(s) em lote</DialogTitle>
           <DialogDescription>Marque só o que quer mudar. O resto de cada escala fica como está.</DialogDescription>
@@ -101,7 +101,7 @@ export function EditarLoteDialog({ escalas, onClose, onDone }: { escalas: Escala
         <div className="space-y-2">
           <Campo label="pegas (entrada e saída)" on={pegas.on} setOn={(on) => setPegas({ ...pegas, on })}>
             <HorariosEditor compacto value={pegas.v} onChange={(v) => setPegas({ on: true, v })} />
-            <p className="mt-1 text-[11px] text-muted-foreground">Substitui as pegas de todas as escalas marcadas por estas.</p>
+            <p className="mt-1 text-2xs text-muted-foreground">Substitui as pegas de todas as escalas marcadas por estas.</p>
           </Campo>
           <Campo label="padrão e folgas" on={padrao.on} setOn={(on) => setPadrao({ ...padrao, on })}>
             <div className="grid gap-2">
@@ -212,7 +212,7 @@ export function AjustesLoteDialog({ escalas, de: de0, ate: ate0, onClose }: { es
   const todas = escalas.length > 0 && sel.size === escalas.length;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Lançar dias em lote</DialogTitle>
           <DialogDescription>Escolha os motoristas, o período e o que muda nesses dias (pegas, folga, férias…).</DialogDescription>
@@ -248,7 +248,7 @@ export function AjustesLoteDialog({ escalas, de: de0, ate: ate0, onClose }: { es
             </Select>
           </div>
           {usaPegas && <div className="grid gap-1.5"><Label>Pegas desses dias</Label><HorariosEditor compacto value={pegas} onChange={setPegas} />
-            {tipo === "trabalho" && <p className="text-[11px] text-muted-foreground">Sem pegas, o extra usa as pegas da própria escala.</p>}</div>}
+            {tipo === "trabalho" && <p className="text-2xs text-muted-foreground">Sem pegas, o extra usa as pegas da própria escala.</p>}</div>}
           {tipo !== "trabalho" && <label className="flex items-center gap-2 text-sm"><Switch checked={soTrabalho} onCheckedChange={setSoTrabalho} />Só nos dias em que o motorista já trabalha pela escala</label>}
           {tipo !== "padrao" && <label className="grid gap-1 text-sm">Observação (opcional)<Input value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: troca de horário pedida pelo cliente" /></label>}
           <p className={`text-sm ${r.erro && sel.size ? "text-destructive" : "text-muted-foreground"}`}>{r.erro ?? (r.apagar.length ? `${r.apagar.length} dia(s) voltam ao padrão.` : `${r.gravar.length} dia(s) serão lançados. Dias que já tinham ajuste são substituídos.`)}</p>

@@ -30,8 +30,9 @@
 - Service desk rules: `src/components/chamados/AGENTS.md`.
 - Long on-screen lists paginate in the browser with `usePaginacao`/`Paginacao` (50 per page) over the data already fetched, instead of `slice(0, N)` truncation — no hidden rows and no change to fetches.
 - Responsive rules (touch targets, fluid type, single-column forms/dialogs on phones, nowrap table cells) live globally in `src/styles.css` base layer, not per screen — every page inherits them without touching data or logic.
-- Loading/empty states use `Carregando`/`CarregandoInline`/`EstadoVazio` from `EstadosLista` and errors use `QueryErrorCard`; the router sets the same as default pending/error components — one visual feedback pattern, no logic change.
-- Native `<select>` always goes through `ui/native-select` (same props as `<select>`) and toasts only through the shared sonner `Toaster` defaults — one look for fields and notifications.
+- Loading/empty use `EstadosLista`, errors `QueryErrorCard` (also router defaults) — one feedback pattern.
+- Native `<select>` uses `ui/native-select`; toasts use the shared sonner `Toaster` — one look.
 - Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.
 - Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
 - Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.
+- Design tokens (type, state colors, radii, shadows, breakpoints, max-h) live only in `src/styles.css`; no arbitrary `[..px]` values — one place to restyle.

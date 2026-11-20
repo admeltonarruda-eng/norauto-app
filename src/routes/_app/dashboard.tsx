@@ -295,7 +295,7 @@ function Page() {
           <p className="text-xs text-muted-foreground sm:text-sm">Visão geral de todos os módulos, medições e contratos</p>
         </div>
         <div className="col-span-2 flex flex-col gap-1 sm:col-span-1 sm:flex-row sm:items-center sm:gap-2">
-          <label className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">Contrato</label>
+          <label className="text-3xs font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">Contrato</label>
           <Select value={contractFilter} onValueChange={setContractFilter}>
             <SelectTrigger className="w-full sm:w-[280px] lg:w-[320px]"><SelectValue placeholder="Todos os contratos" /></SelectTrigger>
             <SelectContent>
@@ -387,7 +387,7 @@ function Page() {
             <GitMerge className="h-5 w-5 shrink-0 text-primary" />
             <h2 className="truncate font-display text-base font-semibold sm:text-lg">Sinergia entre módulos</h2>
           </div>
-          <span className={`rounded-md px-2 py-1 text-[11px] font-semibold sm:text-xs ${divergencias.length === 0 ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
+          <span className={`rounded-md px-2 py-1 text-2xs font-semibold sm:text-xs ${divergencias.length === 0 ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"}`}>
             {!sinergia ? "Conferência indisponível" : divergencias.length === 0 ? "Tudo conciliado" : `${divergencias.length} medição(ões) com divergência`}
           </span>
         </div>
@@ -456,7 +456,7 @@ function Page() {
                Apenas medições aprovadas: {currentYear} detalhado por mês; demais anos consolidados.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 text-[10px] font-medium uppercase text-muted-foreground sm:text-xs">
+          <div className="flex flex-wrap gap-2 text-3xs font-medium uppercase text-muted-foreground sm:text-xs">
             {annualPeriods > 0 && <span className="rounded-md border bg-muted/40 px-2 py-1">{annualPeriods} {annualPeriods === 1 ? "ano consolidado" : "anos consolidados"}</span>}
             {monthlyPeriods > 0 && <span className="rounded-md border bg-accent/10 px-2 py-1 text-primary">{monthlyPeriods} {monthlyPeriods === 1 ? "mês detalhado" : "meses detalhados"}</span>}
           </div>
@@ -483,10 +483,10 @@ function Page() {
       <Card className="p-4 sm:p-6">
         <h2 className="mb-4 font-display text-base font-semibold sm:text-lg">Resumo</h2>
         <dl className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(160px,1fr))]">
-          <div className="@container min-w-0"><dt className="text-[10px] uppercase text-muted-foreground sm:text-xs">Valor contratado</dt><dd className="break-words font-display text-sm tabular-nums sm:text-lg">{fmt(valorContratado)}</dd></div>
-          <div className="@container min-w-0"><dt className="text-[10px] uppercase text-muted-foreground sm:text-xs">Total bruto</dt><dd className="break-words font-display text-sm tabular-nums sm:text-lg">{fmt(totalBruto)}</dd></div>
-          <div className="@container min-w-0"><dt className="text-[10px] uppercase text-muted-foreground sm:text-xs">Total líquido aprovado</dt><dd className="break-words font-display text-sm tabular-nums text-success sm:text-lg">{fmt(totalLiq)}</dd></div>
-          <div className="@container min-w-0"><dt className="text-[10px] uppercase text-muted-foreground sm:text-xs">Saldo após aprovações</dt><dd className="break-words font-display text-sm tabular-nums text-primary sm:text-lg">{fmt(saldoContratos)}</dd></div>
+          <div className="@container min-w-0"><dt className="text-3xs uppercase text-muted-foreground sm:text-xs">Valor contratado</dt><dd className="break-words font-display text-sm tabular-nums sm:text-lg">{fmt(valorContratado)}</dd></div>
+          <div className="@container min-w-0"><dt className="text-3xs uppercase text-muted-foreground sm:text-xs">Total bruto</dt><dd className="break-words font-display text-sm tabular-nums sm:text-lg">{fmt(totalBruto)}</dd></div>
+          <div className="@container min-w-0"><dt className="text-3xs uppercase text-muted-foreground sm:text-xs">Total líquido aprovado</dt><dd className="break-words font-display text-sm tabular-nums text-success sm:text-lg">{fmt(totalLiq)}</dd></div>
+          <div className="@container min-w-0"><dt className="text-3xs uppercase text-muted-foreground sm:text-xs">Saldo após aprovações</dt><dd className="break-words font-display text-sm tabular-nums text-primary sm:text-lg">{fmt(saldoContratos)}</dd></div>
         </dl>
       </Card>
       </>}
@@ -499,14 +499,14 @@ function Stat({ icon: Icon, label, value, accent, delta }: { icon: React.Compone
     <Card className="@container p-4 sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">{label}</div>
+          <div className="text-3xs font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">{label}</div>
           <div
             className={`mt-2 break-words font-display text-sm font-semibold leading-tight tabular-nums sm:text-lg ${accent ? "text-gold" : ""}`}
             title={value}
           >
             {value}
           </div>
-          {delta && <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground sm:text-xs"><span>vs. mês anterior</span>{delta}</div>}
+          {delta && <div className="mt-1.5 flex flex-wrap items-center gap-1 text-3xs text-muted-foreground sm:text-xs"><span>vs. mês anterior</span>{delta}</div>}
         </div>
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-secondary text-primary sm:h-10 sm:w-10"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div>
       </div>

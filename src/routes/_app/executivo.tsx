@@ -225,12 +225,12 @@ function Page() {
                       <div className="mt-1 h-3 rounded-full bg-muted">
                         <div className="h-3 rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, (f.valor / base) * 100)}%`, opacity: 1 - i * 0.12 }} />
                       </div>
-                      {prev != null && <div className="mt-0.5 text-[11px] text-muted-foreground">{prev > 0 ? `${((f.valor / prev) * 100).toFixed(1)}% da etapa anterior` : "—"}</div>}
+                      {prev != null && <div className="mt-0.5 text-2xs text-muted-foreground">{prev > 0 ? `${((f.valor / prev) * 100).toFixed(1)}% da etapa anterior` : "—"}</div>}
                     </li>
                   );
                 })}
               </ul>
-              <p className="mt-3 text-[11px] text-muted-foreground">Contratado: tabela QQP em {view.viaQqp} contrato(s); nos demais, valor mensal de referência × meses de vigência.</p>
+              <p className="mt-3 text-2xs text-muted-foreground">Contratado: tabela QQP em {view.viaQqp} contrato(s); nos demais, valor mensal de referência × meses de vigência.</p>
             </Card>
 
             <Card className="p-4 xl:col-span-3">
@@ -366,7 +366,7 @@ function Kpi({ icon: Icon, label, value, hint, tone = "text-primary" }: { icon: 
     <Card className="p-4">
       <div className="flex items-center justify-between gap-2"><span className="text-xs font-medium text-muted-foreground">{label}</span><Icon className={`h-4 w-4 shrink-0 ${tone}`} /></div>
       <div className="mt-2 font-display text-xl font-semibold sm:text-2xl">{value}</div>
-      <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div>
+      <div className="mt-1 text-2xs text-muted-foreground">{hint}</div>
     </Card>
   );
 }

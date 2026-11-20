@@ -161,9 +161,9 @@ export function MeasurementValidationPanel({ measurementId }: { measurementId: s
                 <div className="flex flex-1 items-baseline justify-between gap-3">
                   <div>
                     <p className={`text-sm font-semibold ${done || current ? "text-foreground" : "text-muted-foreground"}`}>{s.label}</p>
-                    {current && !closed && <p className="mt-0.5 text-[11px] text-accent">Em andamento…</p>}
+                    {current && !closed && <p className="mt-0.5 text-2xs text-accent">Em andamento…</p>}
                   </div>
-                  <span className="text-[11px] text-muted-foreground">{fmtDate(ts)}</span>
+                  <span className="text-2xs text-muted-foreground">{fmtDate(ts)}</span>
                 </div>
               </li>
             );

@@ -48,13 +48,13 @@ export function AgendaPlanilha({ tipo }: { tipo: "entrada" | "saida" }) {
             <TableBody>
               {[...porDia.entries()].slice(0, 60).flatMap(([data, ls]) => [
                 <TableRow key={data} className="bg-muted/40">
-                  <TableCell colSpan={3} className="py-1 text-xs font-semibold">{dataBr(data)} <Badge variant="outline" className="ml-1 text-[10px]">{FAIXA[faixaAgenda(data, f.hoje)]}</Badge> <span className="ml-2 font-normal text-muted-foreground">saldo previsto ao fim do dia: <span className={valorCls(r.diario.get(data) ?? 0)}>{brl(r.diario.get(data) ?? 0)}</span></span></TableCell>
+                  <TableCell colSpan={3} className="py-1 text-xs font-semibold">{dataBr(data)} <Badge variant="outline" className="ml-1 text-3xs">{FAIXA[faixaAgenda(data, f.hoje)]}</Badge> <span className="ml-2 font-normal text-muted-foreground">saldo previsto ao fim do dia: <span className={valorCls(r.diario.get(data) ?? 0)}>{brl(r.diario.get(data) ?? 0)}</span></span></TableCell>
                   <TableCell className="py-1 text-right text-xs font-semibold tabular-nums">{brl(ls.reduce((a, l) => a + l.valor, 0))}</TableCell>
                 </TableRow>,
                 ...ls.map((l) => (
                   <TableRow key={`${l.empresa}${l.origem_id}`}>
                     <TableCell />
-                    <TableCell className="text-xs">{f.empresa === "TODAS" && <Badge variant="secondary" className="mr-1 text-[10px]">{l.empresa}</Badge>}{l.descricao ?? "—"}</TableCell>
+                    <TableCell className="text-xs">{f.empresa === "TODAS" && <Badge variant="secondary" className="mr-1 text-3xs">{l.empresa}</Badge>}{l.descricao ?? "—"}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{nomeConta(f.classificar(l).conta)}</TableCell>
                     <TableCell className="text-right text-xs tabular-nums">{brl(l.valor)}</TableCell>
                   </TableRow>

@@ -335,7 +335,7 @@ function LinhaLote(props: {
                 ))}
               </SelectContent>
             </Select>
-            {l.motivoContrato && <div className="text-[11px] text-muted-foreground">{l.motivoContrato}</div>}
+            {l.motivoContrato && <div className="text-2xs text-muted-foreground">{l.motivoContrato}</div>}
           </div>
         )}
       </TableCell>

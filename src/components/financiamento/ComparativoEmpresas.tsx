@@ -42,7 +42,7 @@ export function ComparativoEmpresas({ contratos, empresa, hoje }: { contratos: C
   const fluxoCel = (v: number | null, fonte?: LinhaBanco["fluxoFonte"]) =>
     semFluxo ? <span className="text-muted-foreground">sem acesso</span> : carregandoFluxo ? <span className="text-muted-foreground">carregando…</span>
       : v == null ? <span className="text-muted-foreground">{fonte === "nao_informado" ? "não informado" : "—"}</span>
-      : <>{brl(v)}{fonte && <span className="block text-[11px] text-muted-foreground">{fonte === "informado" ? "informado pelo extrato" : "estimado pelas parcelas"}</span>}</>;
+      : <>{brl(v)}{fonte && <span className="block text-2xs text-muted-foreground">{fonte === "informado" ? "informado pelo extrato" : "estimado pelas parcelas"}</span>}</>;
   const difCel = (d: number | null) => (d == null || semFluxo || carregandoFluxo ? <span className="text-muted-foreground">—</span>
     : <span className={Math.abs(d) < 1 ? "text-success" : "text-warning-foreground"}>{d > 0 ? "+" : ""}{brl(d)}</span>);
 
@@ -106,7 +106,7 @@ function Empresa({ l, fluxoCel, difCel }: { l: LinhaEmpresa; fluxoCel: (v: numbe
       {l.bancos.length === 0 && <TableRow><TableCell colSpan={7} className="pl-6 text-sm text-muted-foreground">Sem saldo em aberto.</TableCell></TableRow>}
       {l.bancos.map((b) => (
         <TableRow key={b.banco} className="text-sm">
-          <TableCell className="pl-6">{b.banco}{b.contratos === 0 && <span className="block text-[11px] text-muted-foreground">só no Fluxo de caixa</span>}</TableCell>
+          <TableCell className="pl-6">{b.banco}{b.contratos === 0 && <span className="block text-2xs text-muted-foreground">só no Fluxo de caixa</span>}</TableCell>
           <TableCell className="text-right tabular-nums">{b.contratos || "—"}</TableCell>
           <TableCell className="text-right tabular-nums">{b.contratos ? brl(b.saldo) : "—"}</TableCell>
           <TableCell className="text-right tabular-nums">{b.contratos ? pct(b.taxaAa) : "—"}</TableCell>
@@ -129,8 +129,8 @@ function EmpresaCelular({ l, fluxoCel, difCel }: { l: LinhaEmpresa; fluxoCel: (v
       <div className="flex justify-between gap-2 border-b px-2 py-1 text-xs"><span className="text-muted-foreground">No Fluxo de caixa</span><span className="text-right">{fluxoCel(l.fluxo)} · {difCel(l.diferenca)}</span></div>
       {l.bancos.map((b) => (
         <div key={b.banco} className="flex justify-between gap-2 border-b px-2 py-1.5 last:border-b-0">
-          <span>{b.banco}<span className="block text-[11px] text-muted-foreground">{b.contratos ? `taxa ${pct(b.taxaAa)} · CET ${pct(b.cetAa)}` : "só no Fluxo de caixa"}</span></span>
-          <span className="text-right tabular-nums">{b.contratos ? brl(b.saldo) : "—"}<span className="block text-[11px]">{fluxoCel(b.fluxo, b.fluxoFonte)}{b.diferenca != null && <> · {difCel(b.diferenca)}</>}</span></span>
+          <span>{b.banco}<span className="block text-2xs text-muted-foreground">{b.contratos ? `taxa ${pct(b.taxaAa)} · CET ${pct(b.cetAa)}` : "só no Fluxo de caixa"}</span></span>
+          <span className="text-right tabular-nums">{b.contratos ? brl(b.saldo) : "—"}<span className="block text-2xs">{fluxoCel(b.fluxo, b.fluxoFonte)}{b.diferenca != null && <> · {difCel(b.diferenca)}</>}</span></span>
         </div>
       ))}
     </div>

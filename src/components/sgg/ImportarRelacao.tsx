@@ -101,7 +101,7 @@ export function ImportarRelacao({ abertas, onClose }: { abertas: string[]; onClo
 
   return (
     <Dialog open onOpenChange={(v) => !v && !salvando && onClose()}>
-      <DialogContent className="sm:max-h-[92vh] sm:max-w-5xl">
+      <DialogContent className="sm:max-h-dialog sm:max-w-5xl">
         <DialogHeader><DialogTitle className="pr-6">Gerar plano de ação a partir de uma relação de itens</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2 [&>div]:min-w-0">
           <div className="grid gap-1.5 sm:col-span-2">
@@ -172,15 +172,15 @@ export function ImportarRelacao({ abertas, onClose }: { abertas: string[]; onClo
                       <SelectTrigger aria-label={`Prioridade do item ${k + 1}`}><SelectValue /></SelectTrigger>
                       <SelectContent>{(Object.keys(PRIORIDADE_LABEL) as Prioridade[]).map((p) => <SelectItem key={p} value={p}>{PRIORIDADE_LABEL[p]}</SelectItem>)}</SelectContent>
                     </Select>
-                    {i.prioridadeSugerida && <p className="text-[11px] text-muted-foreground">sugerido</p>}
+                    {i.prioridadeSugerida && <p className="text-2xs text-muted-foreground">sugerido</p>}
                   </div>
                   <div className="space-y-0.5">
                     <Input list="sgg-resp-itens" aria-label={`Responsável do item ${k + 1}`} placeholder="Responsável" value={i.responsavel ?? ""} onChange={(e) => muda(k, { responsavel: e.target.value || null, responsavelSugerido: false })} />
-                    {i.responsavelSugerido && <p className="text-[11px] text-muted-foreground">sugerido (padrão)</p>}
+                    {i.responsavelSugerido && <p className="text-2xs text-muted-foreground">sugerido (padrão)</p>}
                   </div>
                   <div className="space-y-0.5">
                     <Input type="date" aria-label={`Vencimento do item ${k + 1}`} value={i.prazo} onChange={(e) => muda(k, { prazo: e.target.value, prazoSugerido: false })} />
-                    {i.prazoSugerido && <p className="text-[11px] text-muted-foreground">sugerido pela prioridade</p>}
+                    {i.prazoSugerido && <p className="text-2xs text-muted-foreground">sugerido pela prioridade</p>}
                   </div>
                 </li>
               ))}

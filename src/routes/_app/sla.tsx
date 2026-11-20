@@ -72,7 +72,7 @@ function Page() {
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button><Plus className="mr-2 h-4 w-4" />Nova Avaliação</Button></DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
+          <DialogContent className="max-w-4xl max-h-dialog overflow-y-auto">
             <DialogHeader><DialogTitle>Avaliar Desempenho</DialogTitle></DialogHeader>
             <NewEvaluationForm measurements={measurements} onSaved={() => { qc.invalidateQueries({ queryKey: ["sla-evals"] }); setOpen(false); }} />
           </DialogContent>
@@ -294,7 +294,7 @@ function HydroIPForm({ measurement, rules, onSaved }: { measurement: MeasOpt; ru
             <div className="mb-2 flex items-center justify-between">
               <div>
                 <div className="font-display text-base font-semibold">{ind.codigo} · {ind.descricao}</div>
-                <div className="text-[11px] text-muted-foreground">peso {ind.peso}%</div>
+                <div className="text-2xs text-muted-foreground">peso {ind.peso}%</div>
               </div>
               <div className="text-right text-xs">
                 <div>Verificados: <b>{r.total}</b> · NC: <b className={r.nc > 0 ? "text-destructive" : ""}>{r.nc}</b> ({r.pctNc.toFixed(1)}%)</div>
@@ -337,7 +337,7 @@ function HydroIPForm({ measurement, rules, onSaved }: { measurement: MeasOpt; ru
                         />
                       </td>
                       <td className="py-1 text-center">
-                        <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${isNc ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success"}`}>{isNc ? "NC" : "C"}</span>
+                        <span className={`rounded px-2 py-0.5 text-3xs font-semibold ${isNc ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success"}`}>{isNc ? "NC" : "C"}</span>
                       </td>
                       <td className="py-1 text-center font-semibold">
                         <span className={isNc ? "text-destructive" : "text-success"}>{isNc ? "SIM" : "NÃO"}</span>
@@ -394,20 +394,20 @@ function ResumoCard({ score, faixa, unidade }: { score: number; faixa: ReturnTyp
     <Card className="border-l-4 border-l-primary p-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <div className="text-[10px] uppercase text-muted-foreground">{unidade === "IP" ? "Índice de Performance" : "Score Total"}</div>
+          <div className="text-3xs uppercase text-muted-foreground">{unidade === "IP" ? "Índice de Performance" : "Score Total"}</div>
           <div className="font-display text-2xl font-semibold">{score.toFixed(2)}{unidade === "IP" ? " / 10" : " / 100"}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase text-muted-foreground">Classificação</div>
+          <div className="text-3xs uppercase text-muted-foreground">Classificação</div>
           <div className="font-display text-base font-semibold">{faixa?.label ?? "—"}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase text-muted-foreground">% Glosa</div>
+          <div className="text-3xs uppercase text-muted-foreground">% Glosa</div>
           <div className="font-display text-2xl font-semibold text-destructive">{(faixa?.glosa_pct ?? 0).toFixed(1)}%</div>
         </div>
         {faixa?.fator !== undefined && (
           <div>
-            <div className="text-[10px] uppercase text-muted-foreground">Fator de correção</div>
+            <div className="text-3xs uppercase text-muted-foreground">Fator de correção</div>
             <div className="font-display text-2xl font-semibold">{faixa.fator.toFixed(2)}</div>
           </div>
         )}

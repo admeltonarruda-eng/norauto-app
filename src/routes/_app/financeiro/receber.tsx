@@ -75,7 +75,7 @@ function ContasReceber() {
                   const fx = c.vencimento ? faixaAgenda(c.vencimento, f.hoje) : null;
                   return (
                     <TableRow key={c.id}>
-                      <TableCell className="text-xs">{ct?.contratada ?? "—"}<div className="text-[11px] text-muted-foreground">{ct?.numero_contrato} · {emp ?? "?"}</div></TableCell>
+                      <TableCell className="text-xs">{ct?.contratada ?? "—"}<div className="text-2xs text-muted-foreground">{ct?.numero_contrato} · {emp ?? "?"}</div></TableCell>
                       <TableCell className="text-xs">{c.documento_tipo ?? "NF"} {num ?? "—"}</TableCell>
                       <TableCell className="text-xs">{dataBr(c.nf_emitida_em)}</TableCell>
                       <TableCell className="text-xs">{dataBr(c.vencimento)}</TableCell>

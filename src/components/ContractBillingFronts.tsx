@@ -145,7 +145,7 @@ function FrontDialog({ front, onClose }: { front: Front; onClose: () => void }) 
   });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-3xl overflow-y-auto">
         <DialogHeader><DialogTitle>{front.id ? `Editar ${front.nome}` : "Nova frente de faturamento"}</DialogTitle></DialogHeader>
         <form className="grid grid-cols-1 gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
           {FIELDS.map(({ k, label, type, span }) => (

@@ -95,7 +95,7 @@ function Page() {
                 return [
                   novo && <tr key={`g-${e.contract_id}`}><td colSpan={18} className="border-t-2 border-border bg-secondary p-1 font-semibold">{nomeContrato.get(e.contract_id)}</td></tr>,
                   <tr key={e.id} className="cursor-pointer border-t border-border hover:bg-muted/50" {...clicavel(() => setAberta(aberta === e.id ? null : e.id))} aria-expanded={aberta === e.id}>
-                    <td className="p-1"><div className="font-medium">{e.motorista}</div><div className="text-[10px] text-muted-foreground">{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}</div></td>
+                    <td className="p-1"><div className="font-medium">{e.motorista}</div><div className="text-3xs text-muted-foreground">{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}</div></td>
                     {meses.map((m, i) => <td key={i} className="p-1 text-center">{m.trabalhados || m.folgas ? <><b>{m.trabalhados}</b>/<span className="text-muted-foreground">{m.folgas}</span></> : "—"}</td>)}
                     <td className="p-1 text-center font-semibold">{total.trabalhados}</td>
                     <td className="p-1 text-center">{total.folgas}</td>

@@ -4,7 +4,43 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ===== Design system: tokens centralizados =====
+   Espaçamento: escala de 4px (p-1 = 4px, p-2 = 8px, p-4 = 16px...).
+   Tipografia: 4xs 9 · 3xs 10 · 2xs 11 · xs 12 · sm 14 · base 16 · lg 18 · xl 20 · 2xl 24.
+   Breakpoints: sm 640 · md 768 · lg 1024 · xl 1280 · 2xl 1536 · 3xl 1920. */
+@theme {
+  --spacing: 0.25rem;
+  --text-4xs: 0.5625rem;
+  --text-4xs--line-height: 0.875rem;
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+  --breakpoint-3xl: 120rem;
+}
+
 @theme inline {
+  --shadow-xs: 0 1px 2px 0 color-mix(in oklab, var(--foreground) 6%, transparent);
+  --shadow-sm: 0 1px 3px 0 color-mix(in oklab, var(--foreground) 8%, transparent), 0 1px 2px -1px color-mix(in oklab, var(--foreground) 8%, transparent);
+  --shadow-md: 0 4px 10px -2px color-mix(in oklab, var(--foreground) 10%, transparent);
+  --shadow-lg: 0 12px 28px -8px color-mix(in oklab, var(--foreground) 16%, transparent);
+  --shadow-elevated: 0 18px 40px -14px color-mix(in oklab, var(--primary) 30%, transparent);
+  --color-primary-hover: color-mix(in oklab, var(--primary) 88%, var(--foreground));
+  --color-primary-active: color-mix(in oklab, var(--primary) 78%, var(--foreground));
+  --color-primary-subtle: color-mix(in oklab, var(--primary) 10%, transparent);
+  --color-destructive-hover: color-mix(in oklab, var(--destructive) 88%, var(--foreground));
+  --color-destructive-subtle: color-mix(in oklab, var(--destructive) 10%, transparent);
+  --color-success-hover: color-mix(in oklab, var(--success) 88%, var(--foreground));
+  --color-success-subtle: color-mix(in oklab, var(--success) 12%, transparent);
+  --color-warning-subtle: color-mix(in oklab, var(--warning) 18%, transparent);
+  --color-info-subtle: color-mix(in oklab, var(--info) 12%, transparent);
+  --color-attention-subtle: color-mix(in oklab, var(--attention) 12%, transparent);
+  --color-disabled: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -360,3 +396,7 @@
 @layer base {
   [data-sidebar="menu-button"][data-active="true"] { box-shadow: inset 3px 0 0 var(--sidebar-primary); font-weight: 600; }
 }
+
+/* Altura máxima padrão de janelas e painéis rolantes */
+@utility max-h-dialog { max-height: 90vh; }
+@utility max-h-painel { max-height: 50vh; }

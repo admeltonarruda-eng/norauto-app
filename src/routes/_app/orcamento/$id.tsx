@@ -269,11 +269,11 @@ function Page() {
                         )
                       )}
                     </div>
-                    <div className="text-[10px] uppercase opacity-70 mt-1">Orç</div>
+                    <div className="text-3xs uppercase opacity-70 mt-1">Orç</div>
                     <div className="text-sm font-mono">{fmtBRL(cell.orcado)}</div>
-                    <div className="text-[10px] uppercase opacity-70 mt-1">Real</div>
+                    <div className="text-3xs uppercase opacity-70 mt-1">Real</div>
                     <div className="text-sm font-mono">{fmtBRL(cell.realizado)}</div>
-                    <div className="text-[10px] mt-1">{pct == null ? "—" : `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}</div>
+                    <div className="text-3xs mt-1">{pct == null ? "—" : `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}</div>
                   </Card>
                 );
               })}

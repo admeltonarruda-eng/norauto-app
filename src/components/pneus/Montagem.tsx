@@ -108,7 +108,7 @@ export function Montagem({ lista, veiculos, onServico, onAlinhar }: {
               <VeiculoDiagrama layout={layout} pneuEm={naPos} onClick={(pos) => clicar(pos)} selecionado={origem} rotulo={v.placa} />
             </div>
             <LegendaPneus />
-            <div className="flex flex-wrap gap-2 text-[11px]">
+            <div className="flex flex-wrap gap-2 text-2xs">
               <Badge variant="outline">Km do veículo: {num(v.km_atual)}</Badge>
               <Badge variant="outline">{montados.length} pneus montados</Badge>
               {montados.some((p) => situacaoPneu(p) !== "ok") && <Badge variant="destructive">Há pneus com sulco baixo</Badge>}

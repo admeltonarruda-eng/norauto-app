@@ -270,7 +270,7 @@ function ChecklistDialog({ os, momento, atual, entrada, kmSugerido, responsavelS
   const grupos = [...new Set(CHECKLIST_VEICULO.map((i) => i.grupo))];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-dialog max-w-3xl overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>{momento === "entrada" ? "Checklist de entrada" : "Checklist de saída"} — O.S. {os.numero}</DialogTitle>
           <DialogDescription>{momento === "entrada" ? "Estado do veículo ao chegar. Descreva toda avaria ou falta encontrada." : "Estado na liberação. Vem preenchido com a entrada — atualize o que mudou."}</DialogDescription></DialogHeader>
         <div className="grid gap-2 sm:grid-cols-3">

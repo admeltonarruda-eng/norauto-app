@@ -282,20 +282,20 @@ function KanbanPage() {
               >
                 <div className="flex flex-col gap-2 px-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                    <span className="text-2xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
                       {col.label}
                     </span>
-                    <Badge variant="secondary" className="rounded-full bg-background/50 px-2.5 py-0.5 text-[10px] font-bold shadow-sm">
+                    <Badge variant="secondary" className="rounded-full bg-background/50 px-2.5 py-0.5 text-3xs font-bold shadow-sm">
                       {items.length}
                     </Badge>
                   </div>
-                  <div className="text-[10px] font-medium text-muted-foreground/60 uppercase tracking-wider">
+                  <div className="text-3xs font-medium text-muted-foreground/60 uppercase tracking-wider">
                     {col.hint}
                   </div>
                 </div>
                 
                 <div className="mx-2 flex items-center justify-between rounded-xl bg-background/40 p-3 shadow-inner">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50">Total Líquido</span>
+                  <span className="text-3xs font-bold uppercase tracking-widest text-muted-foreground/50">Total Líquido</span>
                   <span className="text-sm font-bold text-foreground">{brl(totals.get(col.status) ?? 0)}</span>
                 </div>
 
@@ -347,7 +347,7 @@ function KanbanPage() {
                     );
                   })}
                   {items.length === 0 && (
-                    <div className="rounded-md border border-dashed border-muted-foreground/20 p-3 text-center text-[11px] text-muted-foreground">
+                    <div className="rounded-md border border-dashed border-muted-foreground/20 p-3 text-center text-2xs text-muted-foreground">
                       Vazio
                     </div>
                   )}
@@ -432,11 +432,11 @@ function KanbanCard({
               )}
             </div>
             {pendente && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-destructive">
+              <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-3xs font-bold uppercase tracking-wider text-destructive">
                 <AlertTriangle className="h-3 w-3" /> Pendente de informações
               </span>
             )}
-            <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground/60">
+            <div className="flex items-center gap-2 text-2xs font-medium text-muted-foreground/60">
               <Calendar className="h-3 w-3" />
               <span>Atualizado em {new Date(m.updated_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</span>
             </div>
@@ -449,14 +449,14 @@ function KanbanCard({
             <Building2 className="h-3.5 w-3.5 text-primary/60" />
             <span className="truncate">{m.contracts?.contratada ?? "—"}</span>
           </div>
-          <div className="text-[10px] font-medium text-muted-foreground/60 uppercase tracking-widest pl-5">
+          <div className="text-3xs font-medium text-muted-foreground/60 uppercase tracking-widest pl-5">
             CT {m.contracts?.numero_contrato ?? "—"}
           </div>
         </div>
 
         <div className="flex items-end justify-between border-t border-border/50 pt-4">
           <div className="flex flex-col">
-            <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground/50">Líquido</span>
+            <span className="text-4xs font-bold uppercase tracking-[0.2em] text-muted-foreground/50">Líquido</span>
             <span className="text-lg font-bold text-foreground leading-none">{brl(Number(m.valor_liquido ?? 0))}</span>
           </div>
           <div className="h-8 w-8 rounded-full bg-primary/5 flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-all">

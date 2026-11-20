@@ -134,13 +134,13 @@ function Page() {
                     <tr key={`g-${e.contract_id}`} className="border-t-2 border-border">
                       <td className="sticky left-0 z-10 bg-secondary p-1 font-semibold">{nomeContrato.get(e.contract_id)}</td>
                       {cobertura!.map((n, i) => <td key={i} className="bg-secondary p-0.5 text-center text-muted-foreground" title="Motoristas trabalhando">{n}</td>)}
-                      <td colSpan={5} className="bg-secondary p-1 text-[10px] text-muted-foreground">trabalhando no dia</td>
+                      <td colSpan={5} className="bg-secondary p-1 text-3xs text-muted-foreground">trabalhando no dia</td>
                     </tr>
                   ),
                   <tr key={e.id} className="border-t border-border">
                     <td className="sticky left-0 z-10 bg-card p-1">
                       <div className="font-medium">{e.motorista}</div>
-                      <div className="text-[10px] text-muted-foreground">{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}{e.placa ? ` · ${e.placa}` : ""} · {horarioTexto(e.horarios)}</div>
+                      <div className="text-3xs text-muted-foreground">{e.padrao === "sob_demanda" ? "Sob demanda" : e.padrao.toUpperCase()}{e.placa ? ` · ${e.placa}` : ""} · {horarioTexto(e.horarios)}</div>
                     </td>
                     {mesDias.map((d) => <DiaCelula key={d.data} e={e} d={d} ajustar={ajustar} />)}
                     <td className="p-1 text-center font-semibold">{res.trabalhados}</td>

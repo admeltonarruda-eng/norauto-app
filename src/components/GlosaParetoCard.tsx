@@ -108,7 +108,7 @@ export function GlosaParetoCard({ dim = "linha" as Dim }: { dim?: Dim }) {
             Pareto · {dim === "linha" ? "Glosa por linha QQP" : dim === "contrato" ? "Glosa por contrato" : "Volume por centro de custo"}
           </h3>
         </div>
-        <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex items-center gap-3 text-2xs uppercase tracking-wider text-muted-foreground">
           <span>
             Total: <b className="text-foreground">{brl(total)}</b>
           </span>
@@ -178,7 +178,7 @@ export function GlosaParetoCard({ dim = "linha" as Dim }: { dim?: Dim }) {
         </ChartScroller>
       )}
 
-      <p className="mt-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 text-2xs text-muted-foreground">
         Princípio 80/20: poucos itens concentram a maior parte da {dim === "cost_center" ? "exposição" : "glosa"}. Foque a ação nos {top80Count} primeiros.
       </p>
     </Card>

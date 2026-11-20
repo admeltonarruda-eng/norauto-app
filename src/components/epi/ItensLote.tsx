@@ -134,7 +134,7 @@ export function CadastroLote({ itens, onClose }: { itens: ItemLib[]; onClose: ()
           {r && !r.erroCabecalho && (
             <>
               <p><b>{r.linhas.length}</b> linha(s): {r.linhas.filter((l) => l.acao === "novo").length} nova(s), {r.linhas.filter((l) => l.acao === "atualizar").length} atualização(ões), <span className="text-destructive">{r.linhas.filter((l) => l.acao === "ignorar").length} com erro</span>{cas.isLoading && " · conferindo CAs…"}</p>
-              <div className="max-h-[45vh] overflow-auto rounded border">
+              <div className="max-h-painel overflow-auto rounded border">
                 <Table>
                   <TableHeader><TableRow><TableHead>Linha</TableHead><TableHead>Ação</TableHead><TableHead>Item</TableHead><TableHead>Tipo</TableHead><TableHead>CA (base oficial)</TableHead><TableHead className="text-right">Troca</TableHead><TableHead className="text-right">Custo</TableHead><TableHead>Observações</TableHead></TableRow></TableHeader>
                   <TableBody>
@@ -211,7 +211,7 @@ export function FotosLote({ itens, onClose }: { itens: ItemLib[]; onClose: () =>
         <input ref={inp} type="file" hidden multiple accept="image/*" onChange={(e) => { setArquivos([...(e.target.files ?? [])]); setEscolha({}); e.target.value = ""; }} />
         <Button size="sm" className="w-fit" onClick={() => inp.current?.click()}><Images className="mr-1 h-4 w-4" />Escolher fotos</Button>
         {arquivos.length > 0 && (
-          <div className="max-h-[50vh] overflow-auto rounded border">
+          <div className="max-h-painel overflow-auto rounded border">
             <Table>
               <TableHeader><TableRow><TableHead>Arquivo</TableHead><TableHead>Item</TableHead><TableHead>Ligado por</TableHead></TableRow></TableHeader>
               <TableBody>

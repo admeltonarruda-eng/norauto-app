@@ -294,7 +294,7 @@ function Page() {
               kpi.highlight ? "bg-primary text-primary-foreground shadow-2xl shadow-primary/20" : "bg-card shadow-sm border border-border/50"
             )}
           >
-            <div className={cn("text-[11px] font-bold uppercase tracking-[0.2em]", kpi.highlight ? "text-primary-foreground/70" : "text-muted-foreground")}>
+            <div className={cn("text-2xs font-bold uppercase tracking-[0.2em]", kpi.highlight ? "text-primary-foreground/70" : "text-muted-foreground")}>
               {kpi.label}
             </div>
             <div className={cn("mt-3 font-display text-3xl leading-none", kpi.highlight ? "text-primary-foreground" : kpi.color)}>
@@ -417,14 +417,14 @@ function Page() {
                   <TableHeader className="bg-muted/30">
                     <TableRow className="hover:bg-transparent border-border/50">
                       <TableHead className="w-8" />
-                      <TableHead className="text-[11px] font-bold uppercase tracking-wider py-5">Linha</TableHead>
-                      <TableHead className="text-[11px] font-bold uppercase tracking-wider py-5">Descrição</TableHead>
-                      <TableHead className="text-[11px] font-bold uppercase tracking-wider py-5">Un.</TableHead>
-                      <TableHead className="text-right text-[11px] font-bold uppercase tracking-wider py-5">Preço Unit.</TableHead>
-                      <TableHead className="w-32 text-[11px] font-bold uppercase tracking-wider py-5">Qtd Mês</TableHead>
-                      <TableHead className="text-right text-[11px] font-bold uppercase tracking-wider py-5">Valor Bruto</TableHead>
-                      <TableHead className="text-right w-16 text-[11px] font-bold uppercase tracking-wider py-5">CCs</TableHead>
-                      <TableHead className="text-right w-20 text-[11px] font-bold uppercase tracking-wider py-5">Status</TableHead>
+                      <TableHead className="text-2xs font-bold uppercase tracking-wider py-5">Linha</TableHead>
+                      <TableHead className="text-2xs font-bold uppercase tracking-wider py-5">Descrição</TableHead>
+                      <TableHead className="text-2xs font-bold uppercase tracking-wider py-5">Un.</TableHead>
+                      <TableHead className="text-right text-2xs font-bold uppercase tracking-wider py-5">Preço Unit.</TableHead>
+                      <TableHead className="w-32 text-2xs font-bold uppercase tracking-wider py-5">Qtd Mês</TableHead>
+                      <TableHead className="text-right text-2xs font-bold uppercase tracking-wider py-5">Valor Bruto</TableHead>
+                      <TableHead className="text-right w-16 text-2xs font-bold uppercase tracking-wider py-5">CCs</TableHead>
+                      <TableHead className="text-right w-20 text-2xs font-bold uppercase tracking-wider py-5">Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -763,24 +763,24 @@ function FornRow({ q, it, ccs, onSave, forceOpen }: { q: any; it: any; ccs: any[
         <TableCell className="text-right text-xs text-muted-foreground">{ccs.length || "—"}</TableCell>
         <TableCell className="text-right">
           {it?.validado ? (
-            <span className="inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">✓ Validado</span>
+            <span className="inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 text-2xs font-medium text-success">✓ Validado</span>
           ) : (
-            <span className="text-[11px] text-muted-foreground">—</span>
+            <span className="text-2xs text-muted-foreground">—</span>
           )}
         </TableCell>
       </TableRow>
       {open && hasCcs && ccs.map((a) => (
         <TableRow key={a.id} className="bg-muted/20">
           <TableCell />
-          <TableCell colSpan={2} className="pl-8 text-[11px] text-muted-foreground">
+          <TableCell colSpan={2} className="pl-8 text-2xs text-muted-foreground">
             ↳ <span className="font-mono">{a.cost_center_codigo || "— sem CC —"}</span>
             {a.cost_center_descricao ? <span className="ml-2">{a.cost_center_descricao}</span> : null}
           </TableCell>
-          <TableCell className="text-[11px] text-muted-foreground">{q.unidade}</TableCell>
-          <TableCell className="text-right font-mono text-[11px] text-muted-foreground">{fmt(Number(a.preco_unitario))}</TableCell>
-          <TableCell className="text-right font-mono text-[11px]">{Number(a.quantidade).toLocaleString("pt-BR")}</TableCell>
-          <TableCell className="text-right font-mono text-[11px]">{fmt(Number(a.subtotal))}</TableCell>
-          <TableCell className="text-right text-[11px] text-muted-foreground">{a.validado ? "✓" : "—"}</TableCell>
+          <TableCell className="text-2xs text-muted-foreground">{q.unidade}</TableCell>
+          <TableCell className="text-right font-mono text-2xs text-muted-foreground">{fmt(Number(a.preco_unitario))}</TableCell>
+          <TableCell className="text-right font-mono text-2xs">{Number(a.quantidade).toLocaleString("pt-BR")}</TableCell>
+          <TableCell className="text-right font-mono text-2xs">{fmt(Number(a.subtotal))}</TableCell>
+          <TableCell className="text-right text-2xs text-muted-foreground">{a.validado ? "✓" : "—"}</TableCell>
           <TableCell />
 
         </TableRow>

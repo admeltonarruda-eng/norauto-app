@@ -183,12 +183,12 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
                 {colunas.map((e) => (
                   <TableRow key={e.etapa}>
                     <TableCell>
-                      <div className="font-medium">{e.etapa}{e.etapa === k.gargalo && <Badge variant="destructive" className="ml-2 text-[10px]">gargalo</Badge>}</div>
-                      <div className="text-[11px] text-muted-foreground">{e.parado ? "veículo parado" : "fila (veículo rodando)"} · {nf(e.passagens)} passagens</div>
+                      <div className="font-medium">{e.etapa}{e.etapa === k.gargalo && <Badge variant="destructive" className="ml-2 text-3xs">gargalo</Badge>}</div>
+                      <div className="text-2xs text-muted-foreground">{e.parado ? "veículo parado" : "fila (veículo rodando)"} · {nf(e.passagens)} passagens</div>
                     </TableCell>
                     <TableCell className="text-right">{fmtDuracao(e.mediaH)}</TableCell>
                     <TableCell className="text-right">{fmtDuracao(e.maxH)}</TableCell>
-                    <TableCell className="text-right">{e.agora ? <span>{e.agora}<span className="block text-[11px] text-muted-foreground">há {fmtDuracao(e.idadeMediaAgoraH)}</span></span> : "—"}</TableCell>
+                    <TableCell className="text-right">{e.agora ? <span>{e.agora}<span className="block text-2xs text-muted-foreground">há {fmtDuracao(e.idadeMediaAgoraH)}</span></span> : "—"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -248,7 +248,7 @@ function LinhaTrajetoria({ x, colunas, modelo }: { x: Trajetoria; colunas: strin
       <TableCell className="text-xs">{x.sol.numero}</TableCell>
       <TableCell>
         <div className="font-medium">{x.sol.placa}</div>
-        <div className="text-[11px] text-muted-foreground">{[modelo, x.sol.categoria].filter(Boolean).join(" · ")}{x.sol.prioridade === "urgente" && <Badge variant="destructive" className="ml-1 text-[10px]">urgente</Badge>}</div>
+        <div className="text-2xs text-muted-foreground">{[modelo, x.sol.categoria].filter(Boolean).join(" · ")}{x.sol.prioridade === "urgente" && <Badge variant="destructive" className="ml-1 text-3xs">urgente</Badge>}</div>
       </TableCell>
       <TableCell className="whitespace-nowrap text-xs">{dataHora(Date.parse(x.sol.created_at))}</TableCell>
       {colunas.map((c) => (
@@ -270,7 +270,7 @@ function Kpi({ icon: Icon, titulo, valor, detalhe, meta }: { icon: typeof Gauge;
       <div className="mt-1 font-display text-2xl font-semibold">{valor}</div>
       <div className="mt-0.5 text-xs text-muted-foreground">{detalhe}</div>
       {meta && (
-        <Badge variant="outline" className={`mt-2 text-[10px] ${meta.ok == null ? "" : meta.ok ? "border-success text-success" : "border-destructive text-destructive"}`}>
+        <Badge variant="outline" className={`mt-2 text-3xs ${meta.ok == null ? "" : meta.ok ? "border-success text-success" : "border-destructive text-destructive"}`}>
           {meta.texto}{meta.ok == null ? "" : meta.ok ? " · atingida" : " · não atingida"}
         </Badge>
       )}

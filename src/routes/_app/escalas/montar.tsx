@@ -112,7 +112,7 @@ function Page() {
               </div>
               <p className="text-sm text-muted-foreground">{o.nota}</p>
               <div className="overflow-x-auto">
-                <table className="border-collapse text-[10px]">
+                <table className="border-collapse text-3xs">
                   <thead><tr><th />{amostra[0].map((d) => <th key={d.data} className={`px-0.5 font-normal ${diaSemana(d.data) === 0 ? "text-destructive" : "text-muted-foreground"}`}>{SEMANA_CURTA[diaSemana(d.data)].slice(0, 1)}<br />{d.data.slice(8)}</th>)}</tr></thead>
                   <tbody>{amostra.map((ds, i) => (
                     <tr key={i}><td className="pr-2 text-muted-foreground">M{i + 1}</td>{ds.map((d) => <td key={d.data} className="p-px"><div className={`flex h-5 w-6 items-center justify-center rounded font-semibold ${d.status ? STATUS_CLASS[d.status] : ""}`}>{d.status}</div></td>)}</tr>

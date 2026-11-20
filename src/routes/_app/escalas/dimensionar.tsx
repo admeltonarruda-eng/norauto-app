@@ -190,7 +190,7 @@ function CenarioCard({ r, equipe, dias }: { r: ResultadoCenario; equipe: number;
           <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setVerRodizio((v) => !v)}>{verRodizio ? "Esconder" : "Ver"} rodízio de folgas da semana</Button>
           {verRodizio && (
             <div className="mt-1 overflow-x-auto">
-              <table className="border-collapse text-[10px]">
+              <table className="border-collapse text-3xs">
                 <thead>
                   <tr><th />{ORDEM_SEMANA.map((w) => <th key={w} className={`px-0.5 font-normal ${w === 0 ? "text-destructive" : "text-muted-foreground"}`}>{SEMANA_CURTA[w]}</th>)}</tr>
                 </thead>
@@ -224,7 +224,7 @@ function Kpi({ label, valor, destaque, tom }: { label: string; valor: number; de
   return (
     <div className="rounded-md border p-2">
       <p className={`text-lg font-bold ${cor}`}>{valor}</p>
-      <p className="text-[10px] leading-tight text-muted-foreground">{label}</p>
+      <p className="text-3xs leading-tight text-muted-foreground">{label}</p>
     </div>
   );
 }

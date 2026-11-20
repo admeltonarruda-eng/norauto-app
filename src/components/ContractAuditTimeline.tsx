@@ -366,11 +366,11 @@ export function ContractAuditTimeline({ contractId, contractLabel }: { contractI
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-[10px] uppercase tracking-wider">De</Label>
+                  <Label className="text-3xs uppercase tracking-wider">De</Label>
                   <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8" />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[10px] uppercase tracking-wider">Até</Label>
+                  <Label className="text-3xs uppercase tracking-wider">Até</Label>
                   <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-8" />
                 </div>
               </div>
@@ -425,7 +425,7 @@ export function ContractAuditTimeline({ contractId, contractLabel }: { contractI
         <div className="space-y-6">
           {groups.map(([day, items]) => (
             <div key={day}>
-              <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="mb-2 text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {new Date(day + "T00:00:00").toLocaleDateString("pt-BR", {
                   weekday: "short",
                   day: "2-digit",
@@ -453,7 +453,7 @@ export function ContractAuditTimeline({ contractId, contractLabel }: { contractI
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                              <span className="text-3xs font-medium uppercase tracking-wider text-muted-foreground">
                                 {meta.label}
                               </span>
                               {ev.badge && (
@@ -478,7 +478,7 @@ export function ContractAuditTimeline({ contractId, contractLabel }: { contractI
                               <div className="mt-1 text-xs text-muted-foreground">{ev.description}</div>
                             )}
                           </div>
-                          <div className="shrink-0 text-right text-[10px] text-muted-foreground">
+                          <div className="shrink-0 text-right text-3xs text-muted-foreground">
                             {fmtDt(ev.at)}
                           </div>
                         </div>

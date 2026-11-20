@@ -389,7 +389,7 @@ export function HydroContractPanel({
         <div className="flex flex-wrap items-center gap-4 px-6 py-4 pl-9">
           <HydroLogo />
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: HYDRO.red }}>
+            <div className="text-2xs font-semibold uppercase tracking-[0.18em]" style={{ color: HYDRO.red }}>
               Norauto · Painel de Contrato
             </div>
             <h2 className="font-display text-2xl font-bold leading-tight" style={{ color: HYDRO.graphite }}>
@@ -405,13 +405,13 @@ export function HydroContractPanel({
             <ClientLogoUpload cnpj={contract.cnpj} nome={contract.contratada} />
           </div>
           <div className="text-right">
-            <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: HYDRO.mute }}>
+            <div className="text-3xs font-semibold uppercase tracking-wider" style={{ color: HYDRO.mute }}>
               {filtroAtivo ? "Executado no filtro" : "Valor Total Contratado"}
             </div>
             <div className="font-display text-2xl font-bold" style={{ color: HYDRO.red }}>
               {filtroAtivo ? fmt(valorExecutado) : fmt(valorTotal)}
             </div>
-            <div className="text-[10px]" style={{ color: HYDRO.mute }}>
+            <div className="text-3xs" style={{ color: HYDRO.mute }}>
               {filtroAtivo
                 ? `${measFiltered.length} medição(ões) no recorte`
                 : (valorAditivo > 0 ? `Incl. ${fmt(valorAditivo)} de aditivo` : "Sem aditivos")}
@@ -423,14 +423,14 @@ export function HydroContractPanel({
         <div className="border-t px-6 py-3 pl-9" style={{ borderColor: HYDRO.sandDark, background: "#F8F9FD" }}>
           <div className="mb-2 flex items-center gap-2">
             <Filter className="h-3.5 w-3.5" style={{ color: HYDRO.red }} />
-            <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: HYDRO.red }}>
+            <span className="text-2xs font-semibold uppercase tracking-wider" style={{ color: HYDRO.red }}>
               Filtros do painel
             </span>
             {filtroAtivo && (
               <button
                 type="button"
                 onClick={() => { setFAno("all"); setFMes("all"); setFGs("all"); setFLinha("all"); }}
-                className="ml-auto rounded-md px-2 py-1 text-[11px] font-medium hover:opacity-80"
+                className="ml-auto rounded-md px-2 py-1 text-2xs font-medium hover:opacity-80"
                 style={{ color: HYDRO.red }}
               >
                 Limpar filtros
@@ -447,7 +447,7 @@ export function HydroContractPanel({
             <HydroSelect label="Descrição Linha" value={fLinha} onChange={setFLinha}
               options={[{ v: "all", l: "Todas" }, ...linhaOptions.map((q) => ({ v: q.id, l: `${q.linha} · ${q.descricao}` }))]} />
           </div>
-          <div className="mt-2 text-[11px]" style={{ color: HYDRO.mute }}>
+          <div className="mt-2 text-2xs" style={{ color: HYDRO.mute }}>
             {filtroAtivo
               ? `Recorte: ${measFiltered.length} medição(ões) · ${fmt(valorExecutado)} executado`
               : `Visualizando todas as ${measurements.length} medição(ões) do contrato`}
@@ -597,7 +597,7 @@ function HydroSelect({ label, value, onChange, options }: {
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: HYDRO.graphite }}>{label}</span>
+      <span className="text-3xs font-semibold uppercase tracking-wider" style={{ color: HYDRO.graphite }}>{label}</span>
       <NativeSelect
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -619,7 +619,7 @@ function ChartCard({ title, subtitle, children }: { title: string; subtitle?: st
         <span className="h-5 w-1 rounded-sm xl:h-6" style={{ background: HYDRO.red }} />
         <div className="min-w-0 flex-1">
           <h3 className="font-display text-base font-semibold leading-tight xl:text-lg 2xl:text-xl" style={{ color: HYDRO.graphite }}>{title}</h3>
-          {subtitle && <div className="mt-0.5 text-[11px] font-medium uppercase tracking-wider xl:text-xs" style={{ color: HYDRO.mute }}>{subtitle}</div>}
+          {subtitle && <div className="mt-0.5 text-2xs font-medium uppercase tracking-wider xl:text-xs" style={{ color: HYDRO.mute }}>{subtitle}</div>}
         </div>
       </div>
       {children}
@@ -641,11 +641,11 @@ function HydroKpi({
     <Card className="overflow-hidden p-4 xl:p-5" style={{ background: "#FFFFFF", borderColor: HYDRO.sandDark }}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold uppercase tracking-wider xl:text-xs" style={{ color: HYDRO.mute }}>{label}</div>
+          <div className="text-2xs font-semibold uppercase tracking-wider xl:text-xs" style={{ color: HYDRO.mute }}>{label}</div>
           <div className={`mt-1 font-display font-bold leading-tight ${small ? "text-lg xl:text-xl 2xl:text-2xl" : "text-2xl xl:text-3xl 2xl:text-4xl"}`} style={{ color: HYDRO.graphite }}>
             {value}
           </div>
-          {hint && <div className="mt-1 text-[12px] xl:text-sm" style={{ color: HYDRO.mute }}>{hint}</div>}
+          {hint && <div className="mt-1 text-xs xl:text-sm" style={{ color: HYDRO.mute }}>{hint}</div>}
         </div>
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md xl:h-12 xl:w-12" style={{ background: `${color}20`, color }}>
           <Icon className="h-5 w-5 xl:h-6 xl:w-6" />

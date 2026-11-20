@@ -344,19 +344,19 @@ export function BmFornecedorComparacaoDialog({
             <>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Card className="p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">BM fornecedor</p>
+                  <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">BM fornecedor</p>
                   <p className="break-words text-sm font-bold sm:text-lg">{fmt(totals.forn)}</p>
                 </Card>
                 <Card className="p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Validado (sistema)</p>
+                  <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Validado (sistema)</p>
                   <p className="break-words text-sm font-bold sm:text-lg">{fmt(totals.sistema)}</p>
                 </Card>
                 <Card className="border-destructive/40 bg-destructive/5 p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Glosa calculada</p>
+                  <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Glosa calculada</p>
                   <p className="break-words text-sm font-bold text-destructive sm:text-lg">{fmt(totals.glosa)}</p>
                 </Card>
                 <Card className="p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Linhas divergentes</p>
+                  <p className="text-3xs font-semibold uppercase tracking-wider text-muted-foreground">Linhas divergentes</p>
                   <p className="break-words text-sm font-bold sm:text-lg">{totals.divergentes} de {totals.linhas}</p>
                 </Card>
               </div>
@@ -368,7 +368,7 @@ export function BmFornecedorComparacaoDialog({
 
               <div className="max-h-72 overflow-auto rounded-md border">
                 <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-muted text-[10px] uppercase text-muted-foreground">
+                  <thead className="sticky top-0 bg-muted text-3xs uppercase text-muted-foreground">
                     <tr>
                       <th className="px-2 py-2 text-left font-medium">Linha QQP</th>
                       <th className="px-2 py-2 text-left font-medium">Descrição</th>
@@ -391,8 +391,8 @@ export function BmFornecedorComparacaoDialog({
                         <td className="px-2 py-1.5 text-center">
                           {r.status === "ok" && <CheckCircle2 className="mx-auto h-4 w-4 text-success" />}
                           {r.status === "glosa" && <AlertTriangle className="mx-auto h-4 w-4 text-destructive" />}
-                          {r.status === "a_menor" && <span className="text-[10px] font-semibold uppercase text-warning">Abaixo da Norauto</span>}
-                          {r.status === "fora_qqp" && <span className="text-[10px] font-semibold uppercase text-destructive">Fora da QQP</span>}
+                          {r.status === "a_menor" && <span className="text-3xs font-semibold uppercase text-warning">Abaixo da Norauto</span>}
+                          {r.status === "fora_qqp" && <span className="text-3xs font-semibold uppercase text-destructive">Fora da QQP</span>}
                         </td>
                       </tr>
                     ))}

@@ -80,7 +80,7 @@ export function GanttChart({
           {yearTicks.map((t) => (
             <div
               key={t.label}
-              className="absolute top-0 -translate-x-1/2 text-[10px] font-mono text-muted-foreground"
+              className="absolute top-0 -translate-x-1/2 text-3xs font-mono text-muted-foreground"
               style={{ left: `${pct(t.date)}%` }}
             >
               <span className="absolute -bottom-0.5 left-1/2 h-2 w-px -translate-x-1/2 bg-border" />
@@ -135,7 +135,7 @@ export function GanttChart({
                     />
                   )}
                   <div
-                    className="absolute top-0 flex h-full items-center px-1.5 text-[10px] font-mono font-semibold text-foreground"
+                    className="absolute top-0 flex h-full items-center px-1.5 text-3xs font-mono font-semibold text-foreground"
                     style={{ left: `${startPct}%`, width: `${widthPct}%` }}
                   >
                     {widthPct > 12 && (
@@ -158,7 +158,7 @@ export function GanttChart({
         </div>
 
         {/* Legenda */}
-        <div className="mt-4 flex flex-wrap items-center gap-4 text-[11px] text-muted-foreground">
+        <div className="mt-4 flex flex-wrap items-center gap-4 text-2xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: "var(--success)" }} /> No prazo
           </span>

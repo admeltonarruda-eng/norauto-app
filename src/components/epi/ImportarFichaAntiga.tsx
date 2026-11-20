@@ -233,7 +233,7 @@ export function ImportarFichaAntiga({ colabFixo, onClose }: { colabFixo?: ColabE
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-5xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="pr-6">Anexar ficha antiga de EPI{colabFixo ? ` — ${colabFixo.nome}` : ""}</DialogTitle>
           <DialogDescription>Envie a ficha preenchida (PDF ou foto). O sistema lê, você confere e o histórico fica salvo com o original anexado — o original nunca é apagado nem alterado. Não mexe no estoque.</DialogDescription>

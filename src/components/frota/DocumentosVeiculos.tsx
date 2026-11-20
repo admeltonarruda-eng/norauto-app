@@ -162,7 +162,7 @@ export function DocumentosVeiculos({ veiculos }: { veiculos: VeiculoDoc[] }) {
               {lista.slice(0, 400).map((l) => (
                 <TableRow key={`${l.veiculo.id}-${l.tipo.id}`}>
                   <TableCell><button className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => setVerVeiculo(l.veiculo)}>{l.veiculo.placa}</button>
-                    <div className="text-[10px] text-muted-foreground">{l.veiculo.tipo ?? "tipo não informado"}</div></TableCell>
+                    <div className="text-3xs text-muted-foreground">{l.veiculo.tipo ?? "tipo não informado"}</div></TableCell>
                   <TableCell className="text-sm">{l.tipo.nome}{!l.exigido && <span className="ml-1 text-xs text-muted-foreground">(manual)</span>}</TableCell>
                   <TableCell className="text-xs">{l.doc?.numero ?? "—"}{l.doc?.emissor && <div className="text-muted-foreground">{l.doc.emissor}</div>}</TableCell>
                   <TableCell className="text-xs">{fd(l.doc?.emissao)}</TableCell>
@@ -171,7 +171,7 @@ export function DocumentosVeiculos({ veiculos }: { veiculos: VeiculoDoc[] }) {
                   <TableCell className="whitespace-nowrap text-right">
                     {l.doc?.arquivo_path
                       ? <Button size="icon" variant="ghost" aria-label="Abrir anexo" title={l.doc.arquivo_nome ?? "Anexo"} onClick={() => abrirArquivo(l.doc!.arquivo_path!)}><Paperclip className="h-4 w-4" /></Button>
-                      : l.doc && <span className="mr-2 text-[10px] text-muted-foreground">sem anexo</span>}
+                      : l.doc && <span className="mr-2 text-3xs text-muted-foreground">sem anexo</span>}
                     <Button size="sm" variant="outline" onClick={() => setRegistrar({ veiculoId: l.veiculo.id, tipoId: l.tipo.id })}>
                       <Plus className="mr-1 h-3.5 w-3.5" />{l.doc ? "Renovar" : "Lançar"}
                     </Button>
@@ -385,7 +385,7 @@ export function DocumentosDoVeiculoDialog({ veiculo, onClose, onRegistrar }: {
   }
   return (
     <Dialog open={!!veiculo} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle className="flex items-center gap-2"><FileCheck2 className="h-5 w-5 text-primary" />Documentos — {veiculo?.placa} <span className="text-sm font-normal text-muted-foreground">{veiculo?.tipo ?? ""}</span></DialogTitle></DialogHeader>
         <ul className="divide-y divide-border rounded-md border">
           {linhas.map((l) => (
@@ -456,7 +456,7 @@ function TiposDocDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   }
   return (
     <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setF(vazio); }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-dialog overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>Tipos de documento dos veículos</DialogTitle></DialogHeader>
         <ul className="divide-y divide-border rounded-md border text-sm">
           {(tipos.data ?? []).map((t) => (

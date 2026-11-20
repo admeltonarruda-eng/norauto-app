@@ -132,7 +132,7 @@ export function AiValidationPanel({ measurementId }: { measurementId: string }) 
                 <Icon className="mt-0.5 h-4 w-4 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <Badge variant="outline" className="text-[10px] uppercase">{f.severity}</Badge>
+                    <Badge variant="outline" className="text-3xs uppercase">{f.severity}</Badge>
                     <span className="font-medium">{KIND_LABEL[f.kind] ?? f.kind}</span>
                   </div>
                   <div className="break-words">{f.reason}</div>

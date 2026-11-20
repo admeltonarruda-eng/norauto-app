@@ -279,29 +279,29 @@ function Page() {
                   return (
                     <tr key={u.id} className="border-b last:border-0 hover:bg-muted/30">
                       <td className="p-3">
-                        <div className="font-medium">{u.nome}{u.matriz && <Badge variant="outline" className="ml-2 text-[10px]">Matriz</Badge>}</div>
+                        <div className="font-medium">{u.nome}{u.matriz && <Badge variant="outline" className="ml-2 text-3xs">Matriz</Badge>}</div>
                         <div className="text-xs text-muted-foreground">{u.cnpj ?? "—"}</div>
                       </td>
                       <td className="p-3 text-right">
                         <div className="font-medium">{u.t.contratos}</div>
-                        {u.compartilhados > 0 && <div className="text-[11px] text-muted-foreground">+{u.compartilhados} compartilhado(s)</div>}
+                        {u.compartilhados > 0 && <div className="text-2xs text-muted-foreground">+{u.compartilhados} compartilhado(s)</div>}
                       </td>
                       <td className="p-3 text-right">{u.t.planoAno ? brl(u.t.planoAno) : "—"}</td>
                       <td className="p-3 text-right font-medium">{u.t.planoAteMes ? brl(u.t.planoAteMes) : "—"}</td>
                       <td className="p-3 text-right">
                         <div className="font-medium">{brl(u.t.medido)}</div>
-                        {u.t.aprovado > 0 && <div className="text-[11px] text-muted-foreground">{brl(u.t.aprovado)} aprovado</div>}
+                        {u.t.aprovado > 0 && <div className="text-2xs text-muted-foreground">{brl(u.t.aprovado)} aprovado</div>}
                       </td>
                       <td className="p-3">
                         <Badge className={cn("whitespace-nowrap", FAIXA_TONE[ad.faixa])}>{ad.pct == null ? FAIXA_LABEL[ad.faixa] : `${pct(ad.pct)} · ${FAIXA_LABEL[ad.faixa]}`}</Badge>
                       </td>
                       <td className="p-3 text-right">
                         <div className="font-medium">{brl(u.t.faturado)}</div>
-                        {adF.pct != null && <div className="text-[11px] text-muted-foreground">{pct(adF.pct)} do plano</div>}
+                        {adF.pct != null && <div className="text-2xs text-muted-foreground">{pct(adF.pct)} do plano</div>}
                       </td>
                       <td className="p-3 text-right">
                         <div>{brl(u.t.emAprovacao)}</div>
-                        {u.t.emAprovacaoQtd > 0 && <div className="text-[11px] text-muted-foreground">{u.t.emAprovacaoQtd} medição(ões)</div>}
+                        {u.t.emAprovacaoQtd > 0 && <div className="text-2xs text-muted-foreground">{u.t.emAprovacaoQtd} medição(ões)</div>}
                       </td>
                       <td className="p-3 text-right">
                         {fil.master && u.id !== SEM && fil.ativa?.id !== u.id && (
@@ -375,7 +375,7 @@ function Page() {
             <Link to="/filiais" className="text-primary hover:underline">Matriz e filiais</Link>
           </div>
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             Cada contrato soma só na unidade principal; contratos compartilhados com outra unidade aparecem apenas como contagem, para o total bater.
             Plano da receita: orçamento (BP) do contrato no ano quando existe ({view.origemOrc} contrato(s)); senão o valor mensal de referência do faturamento × meses de vigência no ano.
             Medido: medições que saíram do rascunho, pelo líquido, com competência de janeiro até {MESES_ABREV[ateMes - 1]}. Faturado: notas emitidas em {ano} (valor da NF; se vazio, líquido da medição vinculada).
@@ -390,7 +390,7 @@ function Cel({ v, alerta, aviso, extra }: { v: number; alerta?: boolean; aviso?:
   return (
     <td className="p-3 text-center">
       <span className={cn("font-medium", v > 0 && alerta && "text-destructive", v > 0 && aviso && "text-warning-foreground", v === 0 && "text-muted-foreground")}>{v}</span>
-      {extra && <div className="text-[11px] text-muted-foreground">{extra}</div>}
+      {extra && <div className="text-2xs text-muted-foreground">{extra}</div>}
     </td>
   );
 }
@@ -403,7 +403,7 @@ function Kpi({ icon: Icon, label, value, hint, tone = "text-primary" }: { icon: 
         <Icon className={cn("h-4 w-4", tone)} />
       </div>
       <div className="mt-2 font-display text-2xl font-semibold">{value}</div>
-      <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div>
+      <div className="mt-1 text-2xs text-muted-foreground">{hint}</div>
     </Card>
   );
 }

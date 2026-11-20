@@ -102,7 +102,7 @@ function Page() {
                   <div className="flex items-center gap-2">
                     <Settings2 className="h-4 w-4 text-primary" />
                     <h3 className="font-display text-lg font-semibold">{p.nome}</h3>
-                    {p.is_default && <span className="inline-flex items-center gap-1 rounded bg-gold/20 px-2 py-0.5 text-[10px] font-medium text-gold"><Star className="h-3 w-3" />Padrão</span>}
+                    {p.is_default && <span className="inline-flex items-center gap-1 rounded bg-gold/20 px-2 py-0.5 text-3xs font-medium text-gold"><Star className="h-3 w-3" />Padrão</span>}
                   </div>
                   {p.descricao && <p className="mt-1 text-xs text-muted-foreground">{p.descricao}</p>}
                 </div>
@@ -144,7 +144,7 @@ function Page() {
 }
 
 function DT({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div><dt className="text-[10px] uppercase text-muted-foreground">{label}</dt><dd className="font-medium">{children}</dd></div>;
+  return <div><dt className="text-3xs uppercase text-muted-foreground">{label}</dt><dd className="font-medium">{children}</dd></div>;
 }
 
 export function ProfileEditor({ profile, onClose, onSave, saving }: { profile: Profile; onClose: () => void; onSave: (nome: string, descricao: string, rules: MeasurementRules) => void; saving: boolean }) {
@@ -154,7 +154,7 @@ export function ProfileEditor({ profile, onClose, onSave, saving }: { profile: P
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-dialog overflow-y-auto">
         <DialogHeader><DialogTitle>Editar Perfil: {profile.nome}</DialogTitle></DialogHeader>
         <div className="space-y-6">
           <section className="space-y-3">
@@ -215,7 +215,7 @@ export function RulesEditor({ rules, onChange }: { rules: MeasurementRules; onCh
                   {(Object.keys(SLA_MODELO_LABELS) as SlaModelo[]).map(k => <SelectItem key={k} value={k}>{SLA_MODELO_LABELS[k]}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-2xs text-muted-foreground">
                 {rules.sla.modelo === "hydro_ip"
                   ? "Modelo Norauto: cada indicador tem itens com tolerância. % NC define a nota (0–10), e a faixa correspondente aplica o fator de correção."
                   : "Modelo simples: cada indicador recebe uma nota de 0–100, ponderada pelos pesos; o score final cai em uma faixa de glosa."}
@@ -245,7 +245,7 @@ export function RulesEditor({ rules, onChange }: { rules: MeasurementRules; onCh
                     <Plus className="mr-1 h-3 w-3" />Adicionar linha
                   </Button>
                 </div>
-                <p className="mt-1 text-[11px] text-muted-foreground">Para cada indicador: se % NC ≤ max_pct, recebe a respectiva nota (avaliação crescente).</p>
+                <p className="mt-1 text-2xs text-muted-foreground">Para cada indicador: se % NC ≤ max_pct, recebe a respectiva nota (avaliação crescente).</p>
               </div>
             )}
 
@@ -311,7 +311,7 @@ export function RulesEditor({ rules, onChange }: { rules: MeasurementRules; onCh
                     </div>
                     {rules.sla.modelo === "hydro_ip" && (
                       <div className="mt-3 space-y-2 border-t pt-3">
-                        <div className="text-[11px] uppercase text-muted-foreground">Itens do indicador (com tolerância)</div>
+                        <div className="text-2xs uppercase text-muted-foreground">Itens do indicador (com tolerância)</div>
                         {(ind.items ?? []).map((it, j) => (
                           <div key={j} className="grid grid-cols-[90px,1fr,80px,32px] items-center gap-2">
                             <Input value={it.codigo} onChange={(e) => {
@@ -349,7 +349,7 @@ export function RulesEditor({ rules, onChange }: { rules: MeasurementRules; onCh
                   <Plus className="mr-1 h-3 w-3" />Adicionar indicador
                 </Button>
               </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">Soma dos pesos: {rules.sla.indicadores.reduce((s, i) => s + Number(i.peso || 0), 0)}%</p>
+              <p className="mt-1 text-2xs text-muted-foreground">Soma dos pesos: {rules.sla.indicadores.reduce((s, i) => s + Number(i.peso || 0), 0)}%</p>
             </div>
           </>
         )}

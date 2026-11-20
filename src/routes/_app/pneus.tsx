@@ -536,8 +536,8 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
       <DialogContent className="max-w-lg">
         <DialogHeader><DialogTitle>{qtd > 1 ? `Cadastrar ${qtd} pneus` : "Cadastrar pneu"}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2 rounded-md border bg-muted/40 p-3"><Label>Quantidade de pneus (cadastro em massa)</Label><Input type="number" min={1} max={200} value={f.qtd} onChange={(e) => setF({ ...f, qtd: e.target.value })} /><p className="mt-1 text-[11px] text-muted-foreground">Todos recebem os mesmos dados abaixo e números de fogo em sequência da filial. O custo é por pneu.</p></div>
-          <div><Label>Nº de fogo</Label><Input maxLength={30} disabled={qtd > 1} value={qtd > 1 ? "" : f.numero_fogo} placeholder="Automático pela filial" onChange={(e) => setF({ ...f, numero_fogo: e.target.value })} /><p className="mt-1 text-[11px] text-muted-foreground">Deixe vazio para gerar (ex.: 10-01). Preencha só para pneu já numerado.</p></div>
+          <div className="col-span-2 rounded-md border bg-muted/40 p-3"><Label>Quantidade de pneus (cadastro em massa)</Label><Input type="number" min={1} max={200} value={f.qtd} onChange={(e) => setF({ ...f, qtd: e.target.value })} /><p className="mt-1 text-2xs text-muted-foreground">Todos recebem os mesmos dados abaixo e números de fogo em sequência da filial. O custo é por pneu.</p></div>
+          <div><Label>Nº de fogo</Label><Input maxLength={30} disabled={qtd > 1} value={qtd > 1 ? "" : f.numero_fogo} placeholder="Automático pela filial" onChange={(e) => setF({ ...f, numero_fogo: e.target.value })} /><p className="mt-1 text-2xs text-muted-foreground">Deixe vazio para gerar (ex.: 10-01). Preencha só para pneu já numerado.</p></div>
           <div><Label>DOT</Label><Input maxLength={10} value={f.dot} onChange={(e) => setF({ ...f, dot: e.target.value })} placeholder="Ex.: 2526" /></div>
           <div><Label>Marca</Label><ListaSelect tipo="marca" value={f.marca} onChange={(v) => setF({ ...f, marca: v })} /></div>
           <div><Label>Modelo</Label><ListaSelect tipo="modelo" value={f.modelo} onChange={(v) => setF({ ...f, modelo: v })} /></div>
@@ -552,7 +552,7 @@ function NovoPneu({ open, onClose }: { open: boolean; onClose: () => void }) {
               <SelectTrigger><SelectValue placeholder={opcoesFilial.length ? "Escolha a filial" : "Nenhuma filial com código de fogo"} /></SelectTrigger>
               <SelectContent>{opcoesFilial.map((p) => <SelectItem key={p.id} value={p.id}>{p.pneu_codigo} — {p.nome}</SelectItem>)}</SelectContent>
             </Select>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-2xs text-muted-foreground">
               {filSel ? (qtd > 1
                 ? `Números: ${prox(filSel, 1)} a ${prox(filSel, qtd)} (código inicial ${filSel.pneu_codigo}).`
                 : `Próximo número: ${prox(filSel, 1)} (código inicial ${filSel.pneu_codigo}).`)
@@ -681,7 +681,7 @@ function Movimentar({ pneu, onClose, veiculos, montadosNoVeiculo }: {
             <div><Label>Filial de destino</Label>
               <Select value={destino} onValueChange={setDestino}><SelectTrigger><SelectValue placeholder="Filial" /></SelectTrigger>
                 <SelectContent>{permitidas.filter((f) => f.id !== pneu.filial_id).map((f) => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent></Select>
-              <p className="mt-1 text-[11px] text-muted-foreground">O número de fogo {pneu.numero_fogo} é mantido.</p></div>
+              <p className="mt-1 text-2xs text-muted-foreground">O número de fogo {pneu.numero_fogo} é mantido.</p></div>
           )}
           {acao && !["retorno", "transferencia"].includes(acao) && <div><Label>Km do veículo</Label><Input type="number" value={km} placeholder={vAtual ? String(vAtual.km_atual) : ""} onChange={(e) => setKm(e.target.value)} /></div>}
           {["inspecao", "desmontagem", "recapagem", "retorno", "sucata"].includes(acao) && (

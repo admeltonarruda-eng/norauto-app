@@ -146,7 +146,7 @@ export function DetalheAlerta({ titulo, explicacao, lancs }: { titulo: string; e
               </ResponsiveContainer>
             </figure>
           )}
-          <div className="max-h-[45vh] overflow-auto">
+          <div className="max-h-painel overflow-auto">
             <Table>
               <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Empresa</TableHead><TableHead>Descrição</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead></TableRow></TableHeader>
               <TableBody>

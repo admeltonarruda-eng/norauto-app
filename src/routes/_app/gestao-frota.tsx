@@ -218,8 +218,8 @@ function Cadastro({ veiculos, nomeFilial, ctrNome, placaInicial }: { veiculos: V
           <TableBody>
             {pagLista.itens.map((v) => (
               <TableRow key={v.id}>
-                <TableCell className="font-semibold">{v.placa}{v.tag_cliente && <div className="text-[10px] font-medium text-primary">TAG {v.tag_cliente}</div>}</TableCell>
-                <TableCell className="text-xs">{textoNorauto(v.modelo ?? "—")}{v.chassi && <div className="text-[10px] text-muted-foreground">Chassi {v.chassi}</div>}</TableCell>
+                <TableCell className="font-semibold">{v.placa}{v.tag_cliente && <div className="text-3xs font-medium text-primary">TAG {v.tag_cliente}</div>}</TableCell>
+                <TableCell className="text-xs">{textoNorauto(v.modelo ?? "—")}{v.chassi && <div className="text-3xs text-muted-foreground">Chassi {v.chassi}</div>}</TableCell>
                 <TableCell className="text-xs">{v.ano_modelo ?? "—"}</TableCell>
                 <TableCell><Badge variant="secondary">{CLASSE_LABEL[classeDe(v)]}</Badge></TableCell>
                 <TableCell className="text-xs">{nomeFilial.get(v.filial_id ?? "") ?? "—"}</TableCell>

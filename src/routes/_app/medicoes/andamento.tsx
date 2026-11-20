@@ -279,7 +279,7 @@ function AndamentoPage() {
                 <Bar dataKey="noPrazo" fill="var(--color-noPrazo)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ChartContainer>
-            <div className="mt-2 grid grid-cols-3 gap-2 text-center text-[10px] text-muted-foreground">
+            <div className="mt-2 grid grid-cols-3 gap-2 text-center text-3xs text-muted-foreground">
               <span><strong className="block text-sm text-destructive">{deadlineData[0].atrasadas}</strong>Atrasadas</span>
               <span><strong className="block text-sm text-warning-foreground">{deadlineData[0].proximas}</strong>Até 7 dias</span>
               <span><strong className="block text-sm text-success">{deadlineData[0].noPrazo}</strong>No prazo</span>
@@ -360,11 +360,11 @@ function AndamentoPage() {
                       <span className="text-xs text-muted-foreground">
                         Contrato {m.contracts?.numero_contrato ?? "—"} · {m.competencia}
                       </span>
-                      <Badge className={cn("border-0 text-[10px] uppercase tracking-wide", stage.tone)}>
+                      <Badge className={cn("border-0 text-3xs uppercase tracking-wide", stage.tone)}>
                         {stage.label}
                       </Badge>
                       {atrasada && (
-                        <Badge variant="destructive" className="text-[10px] uppercase tracking-wide">
+                        <Badge variant="destructive" className="text-3xs uppercase tracking-wide">
                           {m.atrasoDias}d de atraso
                         </Badge>
                       )}
@@ -406,7 +406,7 @@ function AndamentoPage() {
 function Kpi({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
     <Card className="p-3 sm:p-4">
-      <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</div>
+      <div className="text-3xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</div>
       <div className={cn("mt-1 font-display text-xl font-bold tabular-nums sm:text-2xl", accent)}>{value}</div>
     </Card>
   );

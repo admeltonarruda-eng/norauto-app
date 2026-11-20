@@ -169,7 +169,7 @@ function MessageBubble({ message }: { message: UIMessage }) {
         {toolParts.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {toolParts.map((p, i) => (
-              <Badge key={i} variant="outline" className="gap-1 text-[10px]">
+              <Badge key={i} variant="outline" className="gap-1 text-3xs">
                 <Wrench className="h-2.5 w-2.5" />
                 {p.type.replace("tool-", "")}
               </Badge>

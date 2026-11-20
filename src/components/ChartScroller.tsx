@@ -41,7 +41,7 @@ export function ChartScroller({
     <div className="-mx-2 overflow-x-auto overscroll-x-contain px-2" style={{ WebkitOverflowScrolling: "touch" }}>
       <div style={{ width: w, minWidth: w, height: mobileHeight }}>{children}</div>
       {count > 4 && (
-        <div className="mt-1 text-center text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="mt-1 text-center text-3xs uppercase tracking-wider text-muted-foreground">
           ← arraste para ver tudo →
         </div>
       )}

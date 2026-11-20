@@ -47,7 +47,7 @@ function KpiPct({ label, v, destaque }: { label: string; v: number | null; desta
   return (
     <div className={`rounded-md border p-2 ${destaque ? "bg-muted/40" : ""}`}>
       <p className={`text-xl font-bold leading-none ${cls}`}>{v === null ? "—" : `${String(v).replace(".", ",")}%`}</p>
-      <p className="mt-1 text-[11px] leading-tight text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xs leading-tight text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -56,7 +56,7 @@ function PctCell({ v, forte }: { v: number | null; forte?: boolean }) {
   return <TableCell className={`text-right ${forte ? "font-bold" : ""} ${corPct(v)}`}>{v === null ? "—" : `${String(v).replace(".", ",")}%`}</TableCell>;
 }
 function KpiNum({ label, v }: { label: string; v: string }) {
-  return <div className="rounded-md border p-2"><p className="text-xl font-bold leading-none">{v}</p><p className="mt-1 text-[11px] leading-tight text-muted-foreground">{label}</p></div>;
+  return <div className="rounded-md border p-2"><p className="text-xl font-bold leading-none">{v}</p><p className="mt-1 text-2xs leading-tight text-muted-foreground">{label}</p></div>;
 }
 
 function Painel() {

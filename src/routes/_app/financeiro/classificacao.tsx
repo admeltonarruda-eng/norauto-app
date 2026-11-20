@@ -114,13 +114,13 @@ function Classificacao() {
                 const k = `${i.fin}|${i.tipo}`;
                 return (
                   <TableRow key={k}>
-                    <TableCell className="text-xs font-medium">{i.fin}<div className="text-[11px] font-normal text-muted-foreground">{i.exemplos.join(" · ")}</div></TableCell>
+                    <TableCell className="text-xs font-medium">{i.fin}<div className="text-2xs font-normal text-muted-foreground">{i.exemplos.join(" · ")}</div></TableCell>
                     <TableCell className="text-xs">{i.tipo === "entrada" ? "Entrada" : "Saída"}</TableCell>
                     <TableCell className="text-right text-xs">{i.n}</TableCell>
                     <TableCell className="text-right text-xs tabular-nums">{brl(i.total)}</TableCell>
                     <TableCell className="text-xs">
                       {editar ? <ContaSelect value={edit[k] ?? i.conta ?? ""} onChange={(v) => setEdit((e) => ({ ...e, [k]: v }))} /> : nomeConta(i.conta)}
-                      <Badge variant={i.fonte === "confirmada" ? "secondary" : "outline"} className="mt-1 text-[10px]">{FONTE_LABEL[i.fonte]}</Badge>
+                      <Badge variant={i.fonte === "confirmada" ? "secondary" : "outline"} className="mt-1 text-3xs">{FONTE_LABEL[i.fonte]}</Badge>
                     </TableCell>
                     <TableCell>{editar && (i.fonte !== "confirmada" || edit[k]) && <Button size="sm" variant="outline" disabled={salvando || !(edit[k] || i.conta)} onClick={() => salvarVarios([i])}>Confirmar</Button>}</TableCell>
                   </TableRow>

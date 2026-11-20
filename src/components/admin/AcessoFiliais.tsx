@@ -69,7 +69,7 @@ export function EditarAcessoFiliais({ usuario, filiais, atuais, onClose }: {
           <DialogTitle>Acesso às filiais</DialogTitle>
           <DialogDescription>{usuario.nome} — quem tem a matriz vê todas as filiais; quem tem uma filial vê só a sua.</DialogDescription>
         </DialogHeader>
-        <div className="max-h-[50vh] space-y-1 overflow-y-auto">
+        <div className="max-h-painel space-y-1 overflow-y-auto">
           {matriz && (
             <label className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 p-2 text-sm">
               <Checkbox checked={temMatriz} onCheckedChange={(v) => alternar(matriz.id, v === true)} />

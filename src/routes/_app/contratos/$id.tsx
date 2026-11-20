@@ -582,7 +582,7 @@ function Page() {
                       <div className="flex flex-col gap-1">
                         <span>{m.competencia}</span>
                         {pendente && (
-                          <span className="inline-flex w-fit items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-destructive">
+                          <span className="inline-flex w-fit items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-3xs font-bold uppercase tracking-wider text-destructive">
                             <AlertTriangle className="h-3 w-3" /> Pendente
                           </span>
                         )}
@@ -852,9 +852,9 @@ function KpiCard({ icon: Icon, label, value, hint, progress, accent = "neutral",
     <Card className="overflow-hidden p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
+          <div className="text-3xs font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
           <div className={`mt-1 break-words font-display font-semibold leading-tight ${small ? "text-base" : "text-lg sm:text-xl"}`}>{value}</div>
-          {hint && <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div>}
+          {hint && <div className="mt-1 text-2xs text-muted-foreground">{hint}</div>}
         </div>
         <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${accentMap[accent]}`}><Icon className="h-4 w-4" /></div>
       </div>
@@ -974,7 +974,7 @@ function QqpConsolidatedTable({
             <th colSpan={3} className="border-l p-2 text-center">Contrato + Aditivo</th>
             {canEdit && <th rowSpan={2} className="border-l p-2 text-center">Ações</th>}
           </tr>
-          <tr className="border-b bg-muted/30 text-[10px] uppercase text-muted-foreground">
+          <tr className="border-b bg-muted/30 text-3xs uppercase text-muted-foreground">
             <th className="border-l p-1 text-right">Quant.</th><th className="p-1 text-right">PU (R$)</th><th className="p-1 text-right">Total (R$)</th>
             <th className="border-l p-1 text-right">Quant.</th><th className="p-1 text-right">PU (R$)</th><th className="p-1 text-right">Total (R$)</th>
             <th className="border-l p-1 text-right">Qtd Total</th><th className="p-1 text-right">Total (R$)</th><th className="p-1 text-right">%</th><th className="p-1 text-center">Farol</th>
@@ -1006,7 +1006,7 @@ function QqpConsolidatedTable({
                 <td className="p-1 font-mono">
                   {q.linha}
                   {q.vigencia_competencia && (
-                    <div className="text-[10px] font-normal text-muted-foreground" title={`Válido a partir de ${q.vigencia_competencia}`}>
+                    <div className="text-3xs font-normal text-muted-foreground" title={`Válido a partir de ${q.vigencia_competencia}`}>
                       vig. {q.vigencia_competencia}
                     </div>
                   )}
@@ -1272,7 +1272,7 @@ function EditPeriodDialog({
               placeholder="JUN/2026"
               required
             />
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-2xs text-muted-foreground">
               Datas de início (dia 16 do mês anterior) e fim (dia 15 do mês da competência) são preenchidas automaticamente.
             </p>
           </div>

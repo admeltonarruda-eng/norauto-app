@@ -70,7 +70,7 @@ export function MekkoShareBar({
           {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
         </div>
         <div className="text-right">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Total</div>
+          <div className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Total</div>
           <div className="font-mono text-base font-semibold tabular-nums">{formatMoney(total)}</div>
         </div>
       </header>
@@ -87,7 +87,7 @@ export function MekkoShareBar({
             <div
               key={`${s.label}-${i}`}
               title={`${s.label} — ${formatMoney(s.value)} (${formatPercent(pct)})`}
-              className="flex items-center justify-center overflow-hidden border-r border-background/40 px-2 text-[11px] font-semibold text-primary-foreground last:border-r-0"
+              className="flex items-center justify-center overflow-hidden border-r border-background/40 px-2 text-2xs font-semibold text-primary-foreground last:border-r-0"
               style={{ width: `${pct}%`, background: color }}
             >
               {showLabel && (
@@ -108,11 +108,11 @@ export function MekkoShareBar({
               <div key={`leg-${i}`} className="flex items-center gap-2">
                 <span className="inline-block h-2.5 w-2.5 flex-shrink-0 rounded-sm" style={{ background: palette[i % palette.length] }} />
                 <span className="flex-1 truncate" title={s.label}>
-                  <span className="font-mono text-[11px]">{s.label}</span>
+                  <span className="font-mono text-2xs">{s.label}</span>
                   {s.sublabel && <span className="ml-1 text-muted-foreground">{s.sublabel}</span>}
                 </span>
-                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{formatPercent(pct, 1)}</span>
-                <span className="font-mono text-[11px] tabular-nums">{formatMoney(s.value, { compact: true, digits: 0 })}</span>
+                <span className="font-mono text-2xs tabular-nums text-muted-foreground">{formatPercent(pct, 1)}</span>
+                <span className="font-mono text-2xs tabular-nums">{formatMoney(s.value, { compact: true, digits: 0 })}</span>
               </div>
             );
           })}

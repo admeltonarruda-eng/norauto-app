@@ -38,7 +38,7 @@ export function SyncPlanilhas() {
         return (
           <span key={e.codigo} className="flex items-center gap-1.5" title={e.arquivo}>
             <strong>{e.codigo}</strong> lida em {quando(ult?.concluido_em ?? ult?.iniciado_em ?? null)}
-            {ult && <Badge variant={ult.status === "erro" ? "destructive" : "secondary"} className="text-[10px]">{ult.status === "ok" ? `${ult.lancamentos} lançamentos` : ult.status === "erro" ? "erro" : ult.status}</Badge>}
+            {ult && <Badge variant={ult.status === "erro" ? "destructive" : "secondary"} className="text-3xs">{ult.status === "ok" ? `${ult.lancamentos} lançamentos` : ult.status === "erro" ? "erro" : ult.status}</Badge>}
             {ult?.status === "erro" && ult.erro && <span className="text-destructive">{ult.erro}</span>}
           </span>
         );

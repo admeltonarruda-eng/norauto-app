@@ -153,14 +153,14 @@ export function HorariosEditor({ value, onChange, compacto = false }: { value: S
     <div className="space-y-1.5">
       {!value.length && <p className="text-xs text-muted-foreground">Sem pegas. Adicione a 1ª pega com a entrada e a saída do motorista.</p>}
       {value.length > 0 && (
-        <div className={`grid ${GRADE} items-center gap-x-2 text-[11px] text-muted-foreground`}><span /><span>Entrada</span><span>Saída</span><span>Duração</span><span /></div>
+        <div className={`grid ${GRADE} items-center gap-x-2 text-2xs text-muted-foreground`}><span /><span>Entrada</span><span>Saída</span><span>Duração</span><span /></div>
       )}
       {value.map((s, i) => {
         const d = duracao(s);
         const iv = j && i > 0 ? j.intervalos[i - 1] : null;
         return (
           <div key={i}>
-            {iv != null && !isNaN(iv) && <p className="pl-1 text-[11px] text-muted-foreground">↳ intervalo {hhmm(Math.max(iv, 0))}</p>}
+            {iv != null && !isNaN(iv) && <p className="pl-1 text-2xs text-muted-foreground">↳ intervalo {hhmm(Math.max(iv, 0))}</p>}
             <div className={`grid ${GRADE} items-center gap-x-2`}>
               <span className="text-xs font-medium">{ORDINAL(i)}</span>
               <Input type="time" aria-label={`Entrada da ${ORDINAL(i)}`} className={compacto ? "h-8 min-w-0 px-2" : "min-w-0"} value={s.inicio} onChange={(e) => muda(i, "inicio", e.target.value)} />
@@ -291,7 +291,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-3xl overflow-y-auto">
         <DialogHeader><DialogTitle>{escala ? `Escala — ${escala.motorista}` : "Nova escala"}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2 [&>div]:min-w-0 [&_[role=combobox]]:w-full [&_[role=combobox]]:min-w-0 [&_[role=combobox]>span]:truncate">
           <div className="grid gap-1.5 sm:col-span-2">
@@ -376,7 +376,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
           <div className="flex flex-wrap gap-1">
             {proximos.map((d) => (
               <div key={d.data} className="text-center">
-                <div className="text-[10px] text-muted-foreground">{SEMANA_CURTA[new Date(`${d.data}T12:00:00Z`).getUTCDay()].slice(0, 1)}{d.data.slice(8)}</div>
+                <div className="text-3xs text-muted-foreground">{SEMANA_CURTA[new Date(`${d.data}T12:00:00Z`).getUTCDay()].slice(0, 1)}{d.data.slice(8)}</div>
                 <div className={`flex h-6 w-8 items-center justify-center rounded text-xs font-semibold ${d.status ? STATUS_CLASS[d.status] : "bg-background"}`}>{d.status ?? "·"}</div>
               </div>
             ))}

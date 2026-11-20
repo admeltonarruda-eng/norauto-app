@@ -45,7 +45,7 @@ export function ProximaPreventivaOs({ linhas, proxima, numeroOs }: { linhas: Lin
                 <td className="pr-2">{l.intervalo}</td>
                 <td className="pr-2">{fmtKm(l.proximoKm)}</td>
                 <td className="pr-2">{fmtData(l.proximaData)}</td>
-                <td><Badge className={cn("border-transparent text-[10px]", CLS[l.situacao])}>{SITUACAO_LABEL[l.situacao]}</Badge></td>
+                <td><Badge className={cn("border-transparent text-3xs", CLS[l.situacao])}>{SITUACAO_LABEL[l.situacao]}</Badge></td>
               </tr>))}</tbody>
           </table>
         </div>

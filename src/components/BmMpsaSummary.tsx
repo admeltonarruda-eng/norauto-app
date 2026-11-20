@@ -983,7 +983,7 @@ export function BmMpsaSummary({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/20 px-4 py-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="text-[10px] uppercase">
+          <Badge variant="outline" className="text-3xs uppercase">
             Status: {status ?? "—"}
           </Badge>
           <TooltipProvider>
@@ -1134,14 +1134,14 @@ export function BmMpsaSummary({
                         <TableCell className="font-mono text-xs font-semibold">{p.sap_item}</TableCell>
                         <TableCell>
                           {p.kind === "qqp" ? (
-                            <Badge variant="outline" className="text-[10px]">QQP</Badge>
+                            <Badge variant="outline" className="text-3xs">QQP</Badge>
                           ) : (
-                            <Badge variant="outline" className="border-warning/40 text-[10px] text-warning">
+                            <Badge variant="outline" className="border-warning/40 text-3xs text-warning">
                               DESPESA
                             </Badge>
                           )}
                           {p.kind === "qqp" && !p.matched && (
-                            <Badge variant="outline" className="ml-1 text-[10px] text-warning">
+                            <Badge variant="outline" className="ml-1 text-3xs text-warning">
                               sem cadastro
                             </Badge>
                           )}
@@ -1196,26 +1196,26 @@ export function BmMpsaSummary({
                             className="bg-background/40"
                           >
                             <TableCell />
-                            <TableCell className="pl-6 text-[11px] text-muted-foreground">↳ CC</TableCell>
+                            <TableCell className="pl-6 text-2xs text-muted-foreground">↳ CC</TableCell>
                             <TableCell />
-                            <TableCell className="text-[11px] text-muted-foreground">
+                            <TableCell className="text-2xs text-muted-foreground">
                               {c.cost_center === "— sem CC —" ? (
                                 <span className="text-destructive">— sem CC —</span>
                               ) : (
                                 <span className="font-mono">{c.cost_center}</span>
                               )}
                             </TableCell>
-                            <TableCell className="text-[11px] text-muted-foreground">{c.contract}</TableCell>
-                            <TableCell className="text-[11px] text-muted-foreground">{c.unit}</TableCell>
-                            <TableCell className="text-right font-mono text-[11px] text-muted-foreground">
+                            <TableCell className="text-2xs text-muted-foreground">{c.contract}</TableCell>
+                            <TableCell className="text-2xs text-muted-foreground">{c.unit}</TableCell>
+                            <TableCell className="text-right font-mono text-2xs text-muted-foreground">
                               {c.kind !== "qqp" ? "—" : fmtMoney(c.unit_price)}
                             </TableCell>
                             <TableCell />
-                            <TableCell className="text-right font-mono text-[11px]">{fmtNum(c.qty)}</TableCell>
-                            <TableCell className="text-right font-mono text-[11px]">
+                            <TableCell className="text-right font-mono text-2xs">{fmtNum(c.qty)}</TableCell>
+                            <TableCell className="text-right font-mono text-2xs">
                               {c.kind === "qqp" ? fmtNum(qtyComSla(c.qty)) : "—"}
                             </TableCell>
-                            <TableCell className="text-right font-mono text-[11px]">{c.rows}</TableCell>
+                            <TableCell className="text-right font-mono text-2xs">{c.rows}</TableCell>
                             <TableCell
                               className={`text-right font-mono text-xs ${
                                 c.kind !== "qqp" ? "text-warning" : ""
@@ -1275,11 +1275,11 @@ function SignatureCell({
     <div className="flex items-start gap-2 rounded-md border bg-background/40 px-3 py-2">
       <PenLine className="mt-0.5 h-3.5 w-3.5 text-muted-foreground" />
       <div className="min-w-0">
-        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+        <div className="text-3xs uppercase tracking-wider text-muted-foreground">{label}</div>
         {entry ? (
           <>
             <div className="truncate text-xs font-medium">{entry.nome}</div>
-            <div className="text-[10px] text-muted-foreground">{entry.quando}</div>
+            <div className="text-3xs text-muted-foreground">{entry.quando}</div>
           </>
         ) : (
           <div className="text-xs text-muted-foreground">— aguardando —</div>

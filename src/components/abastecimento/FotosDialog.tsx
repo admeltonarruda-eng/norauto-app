@@ -17,7 +17,7 @@ export function FotosDialog({ lanc, onClose }: { lanc: FotosLanc | null; onClose
   });
   return (
     <Dialog open={!!lanc} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-4xl overflow-y-auto">
         <DialogHeader><DialogTitle>Fotos do abastecimento {lanc ? `— ${lanc.placa} em ${new Date(lanc.data + "T12:00").toLocaleDateString("pt-BR")}${lanc.motorista ? ` · ${lanc.motorista}` : ""}` : ""}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-3">
           {FOTOS_ABASTECIMENTO.map((f, i) => (

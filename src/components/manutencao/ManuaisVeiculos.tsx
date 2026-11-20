@@ -228,7 +228,7 @@ function ManualForm({ manual, onClose }: { manual: Manual | "novo" | null; onClo
   };
   return (
     <Dialog open={!!manual} onOpenChange={(o) => !o && fechar()}>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-xl overflow-y-auto">
         <DialogHeader><DialogTitle>{manual === "novo" ? "Novo manual" : "Editar manual"}</DialogTitle>
           <DialogDescription>As palavras do modelo ligam o manual aos veículos (ex.: HILUX). A mais específica vence: "POLO 1.0 TSI" ganha de "POLO".</DialogDescription></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">

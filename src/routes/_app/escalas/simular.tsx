@@ -142,7 +142,7 @@ function Page() {
                     </td>
                     <td className="whitespace-nowrap py-1 pr-2 text-xs">
                       {min ? hhmm(min) : "—"}{j && j.amplitude > min ? <span className="text-muted-foreground"> (das {hhmm(j.inicio % 1440)} às {hhmm(j.fim % 1440)})</span> : null}
-                      {ped > 1 && <Badge variant="outline" className="ml-1 border-warning text-[10px]">rendição: {ped}</Badge>}
+                      {ped > 1 && <Badge variant="outline" className="ml-1 border-warning text-3xs">rendição: {ped}</Badge>}
                     </td>
                     {ORDEM.map((w) => (
                       <td key={w} className="px-0.5 py-1 text-center">
@@ -169,7 +169,7 @@ function Page() {
           {resultados.map((r) => (
             <button key={r.opcao.id} type="button" {...clicavel(() => setEscolhida(r.opcao.id))} aria-pressed={atual?.opcao.id === r.opcao.id}
               className={`w-full rounded-md border p-2 text-left text-sm ${atual?.opcao.id === r.opcao.id ? "border-primary bg-primary/5" : ""}`}>
-              <span className="font-medium">{r.opcao.titulo}</span>{melhor?.opcao.id === r.opcao.id && <Badge className="ml-1 text-[10px]">Melhor</Badge>}
+              <span className="font-medium">{r.opcao.titulo}</span>{melhor?.opcao.id === r.opcao.id && <Badge className="ml-1 text-3xs">Melhor</Badge>}
               <span className="mt-0.5 block text-xs text-muted-foreground">
                 {r.base} + {r.reserva} reserva = <b className="text-foreground">{r.total}</b> · {r.contratar ? <b className="text-destructive">contratar {r.contratar}</b> : <b className="text-success">sem contratar</b>}
                 {r.opcao.precisaAcordo ? " · precisa de acordo" : ""}{r.rendicoes.length ? ` · ${r.rendicoes.length} rendição(ões)` : ""}
@@ -195,8 +195,8 @@ function Page() {
                 <tr key={r.opcao.id} className={`cursor-pointer border-b hover:bg-muted/50 ${atual?.opcao.id === r.opcao.id ? "bg-primary/5" : ""}`} {...clicavel(() => setEscolhida(r.opcao.id))} aria-pressed={atual?.opcao.id === r.opcao.id}>
                   <td className="py-1.5 pr-2">
                     <span className="font-medium">{r.opcao.titulo}</span>
-                    {melhor?.opcao.id === r.opcao.id && <Badge className="ml-1 text-[10px]">Melhor</Badge>}
-                    {atual?.opcao.id === r.opcao.id && melhor?.opcao.id !== r.opcao.id && <Badge variant="outline" className="ml-1 text-[10px]">Em detalhe</Badge>}
+                    {melhor?.opcao.id === r.opcao.id && <Badge className="ml-1 text-3xs">Melhor</Badge>}
+                    {atual?.opcao.id === r.opcao.id && melhor?.opcao.id !== r.opcao.id && <Badge variant="outline" className="ml-1 text-3xs">Em detalhe</Badge>}
                   </td>
                   <td className="py-1.5 pr-2 text-right">{r.base}</td>
                   <td className="py-1.5 pr-2 text-right">{r.reserva}</td>
@@ -246,7 +246,7 @@ function Detalhe({ r }: { r: ResultadoSimulacao }) {
             <p className="text-sm font-semibold">{g.rotulo} · {g.rodizio.motoristas} motorista(s)</p>
             <p className="text-xs text-muted-foreground">{g.linhas.map((l) => l.rotulo).join(", ")}</p>
             <div className="overflow-x-auto">
-              <table className="border-collapse text-[11px]">
+              <table className="border-collapse text-2xs">
                 <thead><tr><th />{ORDEM.map((w) => <th key={w} className={`px-0.5 font-normal ${w === 0 ? "text-destructive" : "text-muted-foreground"}`}>{SEMANA_CURTA[w]}</th>)}</tr></thead>
                 <tbody>
                   {g.rodizio.folgas.map((f, i) => (

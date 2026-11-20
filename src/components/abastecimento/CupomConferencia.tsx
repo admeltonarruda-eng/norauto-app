@@ -97,7 +97,7 @@ export function CupomDialog({ lancamento, onClose }: { lancamento: { id: string;
   const [conf, setConf] = useState<ConferenciaCupom | null>(null);
   return (
     <Dialog open={!!lancamento} onOpenChange={(o) => { if (!o) { setConf(null); onClose(); } }}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-3xl overflow-y-auto">
         <DialogHeader><DialogTitle>Conferir cupom {lancamento ? `— ${lancamento.placa ?? "sem placa"} em ${new Date(lancamento.data + "T12:00").toLocaleDateString("pt-BR")}` : ""}</DialogTitle></DialogHeader>
         {lancamento && <CupomConferencia abastecimentoId={lancamento.id} conf={conf} onResultado={setConf} />}
       </DialogContent>

@@ -143,7 +143,7 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
                 <TableCell className="text-right text-xs">{l.kmFinal == null ? "—" : num(l.kmFinal)}</TableCell>
                 <TableCell className="text-right text-xs font-semibold">
                   {l.kmRodado == null ? "—" : num(l.kmRodado)}
-                  {l.kmAConferir && <div className="text-[10px] font-normal text-destructive">km a conferir{l.kmDescartados ? ` (${l.kmDescartados} leitura${l.kmDescartados > 1 ? "s" : ""} fora)` : ""}</div>}
+                  {l.kmAConferir && <div className="text-3xs font-normal text-destructive">km a conferir{l.kmDescartados ? ` (${l.kmDescartados} leitura${l.kmDescartados > 1 ? "s" : ""} fora)` : ""}</div>}
                 </TableCell>
                 <TableCell className="text-right text-xs">{num(l.litros, 1)}</TableCell>
                 <TableCell className="text-right text-xs">{brl(l.valor)}</TableCell>
@@ -152,7 +152,7 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
                 <TableCell className="text-right text-xs">{l.sistemaNoPosto.valor ? `${num(l.sistemaNoPosto.litros, 1)} L · ${brl(l.sistemaNoPosto.valor)}` : "—"}</TableCell>
                 <TableCell className="text-right text-xs">{l.posto.valor ? `${num(l.posto.litros, 1)} L · ${brl(l.posto.valor)}` : "—"}</TableCell>
                 <TableCell className={`text-right text-xs ${Math.abs(l.difValor) > 1 ? "font-semibold text-destructive" : ""}`}>{l.difValor ? brl(l.difValor) : "—"}</TableCell>
-                <TableCell><Badge variant={COR[l.situacao]} className="whitespace-nowrap text-[10px]">{SITUACAO_VEICULO[l.situacao]}</Badge></TableCell>
+                <TableCell><Badge variant={COR[l.situacao]} className="whitespace-nowrap text-3xs">{SITUACAO_VEICULO[l.situacao]}</Badge></TableCell>
               </TableRow>
             ))}
             {!visiveis.length && <TableRow><TableCell colSpan={13} className="text-sm text-muted-foreground">Nenhum veículo com abastecimento neste mês.</TableCell></TableRow>}

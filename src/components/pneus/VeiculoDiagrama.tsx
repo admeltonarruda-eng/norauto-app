@@ -5,8 +5,8 @@ import { POSICAO_LABEL, situacaoPneu, type Layout } from "@/lib/pneus";
 export type PneuDiagrama = { numero_fogo: string; sulco_atual: number; status: string; marca?: string | null; medida?: string | null };
 
 const TAM = {
-  md: { w: 62, h: 92, gap: 4, corpo: 136, capo: 18, para: 26, teto: 46, carga: 64, traseira: 20, fogo: "text-[12px]", sub: "text-[10px]" },
-  sm: { w: 50, h: 74, gap: 3, corpo: 104, capo: 12, para: 18, teto: 32, carga: 40, traseira: 14, fogo: "text-[10px]", sub: "text-[9px]" },
+  md: { w: 62, h: 92, gap: 4, corpo: 136, capo: 18, para: 26, teto: 46, carga: 64, traseira: 20, fogo: "text-xs", sub: "text-3xs" },
+  sm: { w: 50, h: 74, gap: 3, corpo: 104, capo: 12, para: 18, teto: 32, carga: 40, traseira: 14, fogo: "text-3xs", sub: "text-4xs" },
 } as const;
 
 const TOM = {
@@ -135,7 +135,7 @@ export function VeiculoDiagrama<P extends PneuDiagrama>({ layout, pneuEm, onClic
 export function LegendaPneus() {
   const item = (cor: string, txt: string) => <span className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-full ${cor}`} />{txt}</span>;
   return (
-    <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-3 text-2xs text-muted-foreground">
       {item("bg-success", "Bom")}{item("bg-warning", "Recapar")}{item("bg-destructive", "Crítico")}
       <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full border border-dashed border-muted-foreground" />Vazio</span>
     </div>

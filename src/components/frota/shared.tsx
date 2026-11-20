@@ -188,7 +188,7 @@ export function ModeloDialog({ modelo, open, onOpenChange, onSalvo }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>{modelo ? "Editar ficha do modelo" : "Novo modelo de veículo"}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-3">
           <Campo label="Marca *"><Input value={f.marca} onChange={set("marca")} placeholder="Toyota" /></Campo>
@@ -315,7 +315,7 @@ export function ItemDialog({ contractId, item, modelos, proximoItem, open, onOpe
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{item ? "Editar item da frota" : "Adicionar item à frota"}</DialogTitle>
           <DialogDescription>Descreva o item como está no contrato e escolha o modelo que será entregue.</DialogDescription>

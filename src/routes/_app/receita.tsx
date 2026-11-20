@@ -283,7 +283,7 @@ function Page() {
                     </td>
                     <td className="p-3 text-right">
                       <div className="font-medium">{l.r.contratado ? brl(l.r.contratado) : "—"}</div>
-                      <div className="text-[11px] text-muted-foreground">{l.r.origemContratado === "qqp" ? "pela QQP" : l.r.origemContratado === "mensal" ? "mensal × vigência" : "sem valor cadastrado"}</div>
+                      <div className="text-2xs text-muted-foreground">{l.r.origemContratado === "qqp" ? "pela QQP" : l.r.origemContratado === "mensal" ? "mensal × vigência" : "sem valor cadastrado"}</div>
                     </td>
                     <td className="p-3">
                       <div className="flex items-baseline justify-between gap-2">
@@ -291,17 +291,17 @@ function Page() {
                         <span className="text-xs text-muted-foreground">{pct(l.r.pctFaturado)}</span>
                       </div>
                       <Progresso faturado={l.r.pctFaturado} tempo={l.r.pctTempo} />
-                      {l.medidoNaoFaturado > 0 && <div className="mt-1 text-[11px] text-muted-foreground">+ {brl(l.medidoNaoFaturado)} medido sem NF</div>}
+                      {l.medidoNaoFaturado > 0 && <div className="mt-1 text-2xs text-muted-foreground">+ {brl(l.medidoNaoFaturado)} medido sem NF</div>}
                     </td>
                     <td className="p-3 text-right">
                       <div className="font-medium">{brl(l.saldo.saldoFisico)}</div>
-                      {precisaAtencao(l.saldo.alerta) && <div className="whitespace-nowrap text-[11px] font-medium text-destructive">{ALERTA_LABEL[l.saldo.alerta]}</div>}
+                      {precisaAtencao(l.saldo.alerta) && <div className="whitespace-nowrap text-2xs font-medium text-destructive">{ALERTA_LABEL[l.saldo.alerta]}</div>}
                     </td>
-                    <td className="p-3 text-right font-medium">{brl(l.r.saldo)}{l.r.excedente > 0 && <div className="text-[11px] text-destructive">{brl(l.r.excedente)} acima</div>}</td>
+                    <td className="p-3 text-right font-medium">{brl(l.r.saldo)}{l.r.excedente > 0 && <div className="text-2xs text-destructive">{brl(l.r.excedente)} acima</div>}</td>
                     <td className="p-3">{l.r.fimPrazo ? fmtData(l.r.fimPrazo) : "—"}</td>
                     <td className="p-3">
                       <div className="flex items-center gap-1.5"><Hourglass className="h-3.5 w-3.5 text-muted-foreground" />{falta(l.r)}</div>
-                      {l.r.pctTempo != null && <div className="text-[11px] text-muted-foreground">{pct(l.r.pctTempo)} do prazo decorrido</div>}
+                      {l.r.pctTempo != null && <div className="text-2xs text-muted-foreground">{pct(l.r.pctTempo)} do prazo decorrido</div>}
                     </td>
                     <td className="p-3 text-right">{l.r.ritmoNecessario != null ? brl(l.r.ritmoNecessario) : "—"}</td>
                     <td className="p-3"><Badge className={cn("whitespace-nowrap", TONE[l.r.situacao])}>{SITUACAO_LABEL[l.r.situacao]}</Badge></td>
@@ -310,7 +310,7 @@ function Page() {
               </tbody>
             </table>
           </Card>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xs text-muted-foreground">
             Valor contratual: tabela QQP quando existe; senão valor mensal de referência × meses de vigência (prazo indeterminado: 12 meses), mais aditivos de valor. Saldo físico: valor − medido aprovado. Saldo financeiro: valor − faturado. Faturado: notas emitidas no Faturamento. Fim do prazo considera o término do aditivo vigente. A barra cinza marca quanto do prazo já passou.
           </p>
         </>
@@ -338,7 +338,7 @@ function Kpi({ icon: Icon, label, value, hint, tone = "text-primary" }: { icon: 
         <Icon className={cn("h-4 w-4", tone)} />
       </div>
       <div className="mt-2 font-display text-2xl font-semibold">{value}</div>
-      <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div>
+      <div className="mt-1 text-2xs text-muted-foreground">{hint}</div>
     </Card>
   );
 }

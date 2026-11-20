@@ -69,7 +69,7 @@ export function Delta({
       <span aria-hidden>{arrow}</span>
       {fmt}
       {pct != null && Number.isFinite(pct) && (
-        <span className="text-[10px] opacity-80">({pct > 0 ? "+" : ""}{pct.toFixed(1)}%)</span>
+        <span className="text-3xs opacity-80">({pct > 0 ? "+" : ""}{pct.toFixed(1)}%)</span>
       )}
     </span>
   );

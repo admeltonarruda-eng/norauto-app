@@ -107,7 +107,7 @@ function Conciliacao() {
               <TableBody>
                 {r.linhas.map((l) => (
                   <TableRow key={l.data}>
-                    <TableCell className="text-xs">{dataBr(l.data)}<div className="text-[11px] text-muted-foreground">{extratos.filter((e) => e.data === l.data).map((e) => `${e.banco} ${brl(Number(e.saldo_extrato))}`).join(" · ")}</div></TableCell>
+                    <TableCell className="text-xs">{dataBr(l.data)}<div className="text-2xs text-muted-foreground">{extratos.filter((e) => e.data === l.data).map((e) => `${e.banco} ${brl(Number(e.saldo_extrato))}`).join(" · ")}</div></TableCell>
                     <TableCell className="text-right text-xs tabular-nums">{brl(l.extrato)}</TableCell>
                     <TableCell className="text-right text-xs tabular-nums">{brl(l.calculado)}</TableCell>
                     <TableCell className={`text-right text-xs font-semibold tabular-nums ${valorCls(l.confere ? 0 : -1)}`}>{brl(l.diferenca)}</TableCell>

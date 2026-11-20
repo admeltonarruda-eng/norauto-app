@@ -73,7 +73,7 @@ export function CadastrosOsDialog({ open, onOpenChange, tipoInicial = "fornecedo
   const [tipo, setTipo] = useState<TipoCadastroOs>(tipoInicial);
   return (
     <Dialog open={open} onOpenChange={(o) => { if (o) setTipo(tipoInicial); onOpenChange(o); }}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Cadastros da O.S.</DialogTitle>
           <DialogDescription>Nomes e contatos sugeridos ao abrir e fechar as próximas O.S. Os nomes digitados nas O.S. entram aqui sozinhos; excluir tira da lista de sugestões.</DialogDescription>

@@ -201,7 +201,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>{veiculo ? `Veículo ${veiculo.placa}` : "Novo veículo"}</DialogTitle>
           <DialogDescription>Os itens marcados definem quais planos se aplicam ao veículo.</DialogDescription></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
@@ -344,7 +344,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-lg overflow-y-auto">
         <DialogHeader><DialogTitle>Abrir O.S. — {rotuloVeiculo(veiculo.placa, veiculo.tag_cliente)}</DialogTitle>
           <DialogDescription>
             {tipo === "preventiva" ? "Planos vencidos ou próximos já vêm marcados. M2 entra junto com o M1." : "Para quebras, defeitos e avarias. Não altera o agendamento das preventivas."}
@@ -441,7 +441,7 @@ export function HistoricoManutencaoDialog({ veiculo, onClose }: { veiculo: Veicu
   const contratoDe = (id: string | null | undefined) => (contratos.data ?? []).find((c) => c.id === id);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-4xl overflow-y-auto">
         <DialogHeader><DialogTitle>Histórico de manutenção — {rotuloVeiculo(veiculo.placa, veiculo.tag_cliente)}</DialogTitle>
           <DialogDescription>Cada O.S. aberta entra aqui automaticamente, com o contrato do veículo na abertura, a data de agendamento e o fornecedor.</DialogDescription></DialogHeader>
         {ordens.isLoading ? <Carregando /> : !lista.length ? <EstadoVazio texto="Nenhuma O.S. para este veículo." /> : (

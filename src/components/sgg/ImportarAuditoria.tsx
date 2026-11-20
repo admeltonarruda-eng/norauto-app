@@ -164,7 +164,7 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(v) => !v && !salvando && onClose()}>
-      <DialogContent className="content-start sm:max-h-[92vh] sm:max-w-5xl">
+      <DialogContent className="content-start sm:max-h-dialog sm:max-w-5xl">
         <DialogHeader><DialogTitle className="pr-6">Importar auditoria do cliente</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2 [&>div]:min-w-0">
           <div className="grid gap-1.5 sm:col-span-2">
@@ -261,11 +261,11 @@ export function ImportarAuditoria({ onClose }: { onClose: () => void }) {
                       </Select>
                       <div>
                         <Input list="sgg-aud-resp" aria-label={`Responsável do item ${idx + 1}`} placeholder="Responsável" value={i.acao.responsavel ?? ""} onChange={(e) => mudaAcao(idx, { responsavel: e.target.value, responsavelSugerido: false })} />
-                        {i.acao.responsavelSugerido && <p className="text-[11px] text-muted-foreground">padrão aplicado</p>}
+                        {i.acao.responsavelSugerido && <p className="text-2xs text-muted-foreground">padrão aplicado</p>}
                       </div>
                       <div>
                         <Input type="date" aria-label={`Prazo do item ${idx + 1}`} value={i.acao.prazo} onChange={(e) => mudaAcao(idx, { prazo: e.target.value, prazoSugerido: false })} />
-                        {i.acao.prazoSugerido && <p className="text-[11px] text-muted-foreground">sugerido pela prioridade</p>}
+                        {i.acao.prazoSugerido && <p className="text-2xs text-muted-foreground">sugerido pela prioridade</p>}
                       </div>
                     </div>
                   )}

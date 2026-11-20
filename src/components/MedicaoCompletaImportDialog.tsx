@@ -729,7 +729,7 @@ export function MedicaoCompletaImportDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="max-h-[90vh] w-[min(96vw,1000px)] max-w-[min(96vw,1000px)] overflow-y-auto sm:max-w-[min(96vw,1000px)]">
+      <DialogContent className="max-h-dialog w-[min(96vw,1000px)] max-w-[min(96vw,1000px)] overflow-y-auto sm:max-w-[min(96vw,1000px)]">
         <DialogHeader>
           <DialogTitle>Importar medição completa{competencia ? ` — ${competencia}` : ""}</DialogTitle>
           <DialogDescription>

@@ -95,7 +95,7 @@ function MetasDialog({ metas, atualizadoEm, onClose }: { metas: Metas; atualizad
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Metas dos indicadores de manutenção</DialogTitle>
           <DialogDescription>
@@ -142,7 +142,7 @@ function Campo({ id, label, ajuda, sufixo, valor, disabled, padrao, onChange }: 
         <Input id={`meta-${id}`} inputMode="decimal" value={valor} disabled={disabled} onChange={(e) => onChange(e.target.value)} className="h-9" />
         <span className="w-10 text-xs text-muted-foreground">{sufixo}</span>
       </div>
-      <p className="text-[11px] text-muted-foreground">{ajuda} · padrão {padrao}</p>
+      <p className="text-2xs text-muted-foreground">{ajuda} · padrão {padrao}</p>
     </div>
   );
 }

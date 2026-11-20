@@ -231,7 +231,7 @@ function MatrizContratoDialog({ contrato, onClose }: { contrato: ContratoManut; 
   };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Matriz de responsabilidade — {contrato.contratada} · {contrato.numero_contrato}</DialogTitle>
           <DialogDescription>Novas O.S. deste contrato já abrem com a cláusula, o limite e quem paga cada tipo de despesa.</DialogDescription>

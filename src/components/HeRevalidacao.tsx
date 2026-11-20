@@ -164,13 +164,13 @@ function Anexo({
         className="font-mono text-xs"
       />
       {parsed.modo !== "vazio" && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-2xs text-muted-foreground">
           Formato detectado: <b>{parsed.modo}</b>
           {parsed.linhasIgnoradas > 0 ? ` · ${parsed.linhasIgnoradas} linhas ignoradas (sem competência/valor)` : ""}
         </p>
       )}
       {parsed.avisos.map((a) => (
-        <p key={a} className="text-[11px] text-attention">
+        <p key={a} className="text-2xs text-attention">
           {a}
         </p>
       ))}
@@ -471,7 +471,7 @@ const delta = (v: number | null) =>
 function Kpi({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" | "blue" }) {
   return (
     <div className="rounded-lg border bg-card p-2.5">
-      <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-3xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
       <p
         className={`text-base font-bold tabular-nums ${
           tone === "bad" ? "text-destructive" : tone === "blue" ? "text-info" : tone === "good" ? "text-success" : ""

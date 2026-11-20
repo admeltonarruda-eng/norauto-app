@@ -1811,7 +1811,7 @@ export function BmFornImportDialog({
                 <a
                   href="/modelos/MODELO_BOA_ESPERANCA.xlsx"
                   download
-                  className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-background px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/10"
+                  className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-background px-2 py-1 text-2xs font-medium text-primary hover:bg-primary/10"
                 >
                   ⬇ Baixar modelo (.xlsx)
                 </a>
@@ -1866,7 +1866,7 @@ export function BmFornImportDialog({
                   </option>
                 ))}
               </NativeSelect>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-2xs text-muted-foreground">
                 A <strong>linha QQP</strong> é vinculada automaticamente pela coluna <strong>{fzCols.qqp || "QQP"}</strong> da planilha contra os itens cadastrados no contrato.
                 Use o seletor acima apenas como fallback para linhas que vierem sem QQP.
                 Coluna do Centro de Custo: <strong>{fzCols.documento || fzCols.cc || "não encontrada"}</strong>.
@@ -1936,7 +1936,7 @@ export function BmFornImportDialog({
                   <option key={h} value={h}>{h}</option>
                 ))}
               </NativeSelect>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-2xs text-muted-foreground">
                 Coluna usada para o rateio por Centro de Custo. Detecção automática:{" "}
                 <strong>{fzCols.cc || "nenhuma encontrada"}</strong>. Selecione manualmente se quiser sobrescrever
                 (ex.: planilhas onde <em>CTR</em> é nº de contrato, não CC).
@@ -1974,7 +1974,7 @@ export function BmFornImportDialog({
                   ))}
                 </NativeSelect>
               </div>
-              <p className="col-span-2 text-[11px] text-muted-foreground">
+              <p className="col-span-2 text-2xs text-muted-foreground">
                 <strong>Regra especial:</strong> para a linha QQP <strong>50</strong> (Horas), a quantidade é calculada por
                 registro como <code>(Tempo Parado ÷ 60) + QTD de Horas Fiscal</code>
                 {colTempoParado || colHorasFiscal ? (
@@ -2047,7 +2047,7 @@ export function BmFornImportDialog({
                 const ccHistoricoCount = fzAudit.filter((a) => a.cc_source === "historico" && !!a.cc).length;
                 const ccAusenteCount = fzAudit.filter((a) => !a.cc).length;
                 return (
-                  <div className="mb-2 flex flex-wrap gap-2 text-[11px]">
+                  <div className="mb-2 flex flex-wrap gap-2 text-2xs">
                     <span className="rounded-md border bg-background px-2 py-0.5">CC planilha: <strong>{ccPlanilhaCount}</strong></span>
                     <span className="rounded-md border bg-background px-2 py-0.5">CC base: <strong>{ccHistoricoCount}</strong></span>
                     <span className="rounded-md border bg-background px-2 py-0.5">Sem CC: <strong>{ccAusenteCount}</strong></span>
@@ -2079,11 +2079,11 @@ export function BmFornImportDialog({
                 </div>
               </div>
               {fzCols.cc ? (
-                <p className="mb-2 text-[11px] text-muted-foreground">
+                <p className="mb-2 text-2xs text-muted-foreground">
                   Centro de Custo lido da coluna <strong>{fzCols.cc}</strong> com fallback pela base histórica do contrato · {fzAlloc.length} rateio(s) por CC serão gravados em <em>Allocations</em>.
                 </p>
               ) : (
-                <p className="mb-2 text-[11px] text-warning">
+                <p className="mb-2 text-2xs text-warning">
                   Nenhuma coluna de Centro de Custo encontrada no arquivo. Estou usando fallback pela base histórica do contrato quando existir; sem isso, o rateio ficará como <strong>—</strong>.
                 </p>
               )}
@@ -2110,7 +2110,7 @@ export function BmFornImportDialog({
                         <TableCell className="font-mono text-xs">#{a.idx + 2}</TableCell>
                         <TableCell className="max-w-[200px] truncate text-xs" title={a.chave}>{a.chave}</TableCell>
                         <TableCell className="text-xs" title={a.cc_desc}>
-                          {a.cc ? <><span className="font-mono">{a.cc}</span>{a.cc_desc ? <span className="ml-1 text-muted-foreground">· {a.cc_desc}</span> : null}<span className="ml-1 text-[10px] uppercase text-muted-foreground">({a.cc_source === "planilha" ? "planilha" : a.cc_source === "historico" ? "base" : "sem origem"})</span></> : "—"}
+                          {a.cc ? <><span className="font-mono">{a.cc}</span>{a.cc_desc ? <span className="ml-1 text-muted-foreground">· {a.cc_desc}</span> : null}<span className="ml-1 text-3xs uppercase text-muted-foreground">({a.cc_source === "planilha" ? "planilha" : a.cc_source === "historico" ? "base" : "sem origem"})</span></> : "—"}
                         </TableCell>
                         <TableCell className="max-w-[220px] truncate text-xs" title={a.qqp_descricao}>
                           {a.qqp_linha ? <><span className="font-mono">{a.qqp_linha}</span> · {a.qqp_descricao}</> : "—"}

@@ -91,11 +91,11 @@ function Etiqueta({ v, token }: { v: VeiculoRow; token?: string }) {
           <div key={q.t}>
             <div className="mb-1 rounded bg-sidebar py-0.5 text-xs font-bold text-sidebar-foreground">{q.t}</div>
             {q.src ? <img src={q.src} alt={`QR ${q.t} ${v.placa}`} className="mx-auto aspect-square w-full max-w-32" /> : <div className="aspect-square w-full bg-muted" />}
-            <div className="text-[10px] leading-tight text-muted-foreground">{q.d}</div>
+            <div className="text-3xs leading-tight text-muted-foreground">{q.d}</div>
           </div>
         ))}
       </div>
-      <div className="mt-1 text-center text-[10px] text-muted-foreground">Aponte a câmera do celular</div>
+      <div className="mt-1 text-center text-3xs text-muted-foreground">Aponte a câmera do celular</div>
     </div>
   );
 }

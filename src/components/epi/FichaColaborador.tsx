@@ -161,7 +161,7 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
                 {cli !== SEM_TOMADOR && <ClientLogo cnpj={cnpjCliente.get(cli)} nome={cli} className="h-6" />}
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-bold">{cli}</div>
-                  <div className="text-[11px] text-muted-foreground">{ls.length} colaborador(es)</div>
+                  <div className="text-2xs text-muted-foreground">{ls.length} colaborador(es)</div>
                 </div>
                 <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={`Imprimir fichas de ${cli}`} title="Imprimir as fichas de todos os colaboradores deste cliente" disabled={!!gerando} onClick={() => gerarFichasTomador(cli)}><Printer className="h-4 w-4" /></Button>
               </div>
@@ -174,10 +174,10 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
                       <span className="block truncate font-medium">{c.nome}</span>
                       <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                         {c.funcao ?? "—"}
-                        {!r?.itens && c.ativo && <Badge variant="outline" className="h-4 px-1 text-[10px]">sem entrega</Badge>}
-                        {!!r?.vencidas && <Badge className="h-4 bg-destructive px-1 text-[10px] text-destructive-foreground">{r.vencidas} troca vencida</Badge>}
-                        {!!r?.proximas && <Badge className="h-4 bg-warning px-1 text-[10px] text-warning-foreground">{r.proximas} a trocar</Badge>}
-                        {!!r?.semAssinatura && <Badge variant="outline" className="h-4 border-destructive/40 px-1 text-[10px] text-destructive">{r.semAssinatura} sem assinatura</Badge>}
+                        {!r?.itens && c.ativo && <Badge variant="outline" className="h-4 px-1 text-3xs">sem entrega</Badge>}
+                        {!!r?.vencidas && <Badge className="h-4 bg-destructive px-1 text-3xs text-destructive-foreground">{r.vencidas} troca vencida</Badge>}
+                        {!!r?.proximas && <Badge className="h-4 bg-warning px-1 text-3xs text-warning-foreground">{r.proximas} a trocar</Badge>}
+                        {!!r?.semAssinatura && <Badge variant="outline" className="h-4 border-destructive/40 px-1 text-3xs text-destructive">{r.semAssinatura} sem assinatura</Badge>}
                       </span>
                     </button>
                   </li>
