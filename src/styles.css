@@ -472,3 +472,9 @@ form [aria-invalid="true"] { border-color: var(--destructive); }
 form [aria-invalid="true"]:focus-visible { outline-color: var(--destructive); }
 /* Valor em R$ formatado abaixo do campo de dinheiro (ValorAoVivo). */
 p.valor-formatado { margin-top: 0.25rem; font-size: 0.75rem; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+
+/* Permissões refletidas na tela (GuardaModulo): sem "editar" some incluir/editar/importar; sem "excluir" some a lixeira. Só visual. */
+[data-sem-editar] button:has(> svg.lucide-plus), [data-sem-editar] button:has(> svg.lucide-pencil),
+[data-sem-editar] button:has(> svg.lucide-square-pen), [data-sem-editar] button:has(> svg.lucide-upload),
+[data-sem-editar] button:has(> svg.lucide-file-up), [data-sem-editar] a:has(> svg.lucide-plus),
+[data-sem-excluir] button:has(> svg.lucide-trash-2), [data-sem-excluir] button:has(> svg.lucide-trash) { display: none !important; }

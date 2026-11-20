@@ -1,5 +1,6 @@
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
@@ -333,6 +334,11 @@ function TopBar() {
   );
 }
 
+function AvisoNegado({ nome, destino }: { nome: string; destino: string }) {
+  useEffect(() => { toast.warning(`Seu perfil não tem acesso a ${nome}. Peça a liberação ao administrador.`, { id: "acesso-negado" }); }, [nome]);
+  return <Navigate to={destino} replace />;
+}
+
 function GuardaModulo({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { roles, rolesLoading } = useAuth();
@@ -340,10 +346,19 @@ function GuardaModulo({ children }: { children: React.ReactNode }) {
   if (!rolesLoading && roles.length > 0 && roles.every((r) => r === "motorista")) return <Navigate to="/motorista" />;
   const { pode, ready } = usePermissoes();
   const modulo = moduloDoCaminho(pathname);
-  if (!modulo || !ready || pode(modulo, "ver")) return <>{children}</>;
+  if (!modulo || !ready) return <>{children}</>;
+  if (pode(modulo, "ver")) {
+    // Só visual: esconde botões de incluir/editar/excluir que o perfil não pode usar (o banco já bloqueia).
+    return (
+      <div className="contents" data-sem-editar={pode(modulo, "editar") ? undefined : ""} data-sem-excluir={pode(modulo, "excluir") ? undefined : ""}>
+        {children}
+      </div>
+    );
+  }
   // Sem permissão: leva para o primeiro módulo liberado do perfil.
   const destino = MODULOS.find((m) => m.path !== pathname && pode(m.key, "ver"))?.path;
-  if (destino) return <Navigate to={destino} replace />;
+  const nome = MODULOS.find((m) => m.key === modulo)?.label ?? "este módulo";
+  if (destino) return <AvisoNegado nome={nome} destino={destino} />;
   return (
     <div className="p-8">
       <h1 className="font-display text-2xl font-semibold">Acesso não liberado</h1>
