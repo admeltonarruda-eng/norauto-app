@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "./PageHeader";
+import { GrupoAcoes, type AcaoModulo } from "./Acoes";
 
 type Cabecalho = Omit<Parameters<typeof PageHeader>[0], "children">;
 
@@ -10,12 +11,14 @@ type Cabecalho = Omit<Parameters<typeof PageHeader>[0], "children">;
  *  · 5 ações da tabela ficam dentro da própria tabela · 6 detalhe em painel lateral (`PainelDetalhe`).
  *  Camadas ausentes são omitidas — nunca preencher com dados inventados. `complemento` guarda blocos
  *  existentes que não se encaixam (mantidos, abaixo da área principal). */
-export function PaginaModulo({ cabecalho, filtros, kpis, grafico, tabela, complemento, children }: {
-  cabecalho: Cabecalho; filtros?: ReactNode; kpis?: ReactNode; grafico?: ReactNode; tabela?: ReactNode;
+export function PaginaModulo({ cabecalho, acoes, filtros, kpis, grafico, tabela, complemento, children }: {
+  cabecalho: Cabecalho;
+  /** Ações do cabeçalho filtradas pelo perfil (somadas às de `cabecalho`). */
+  acoes?: AcaoModulo[]; filtros?: ReactNode; kpis?: ReactNode; grafico?: ReactNode; tabela?: ReactNode;
   complemento?: ReactNode; children?: ReactNode;
 }) {
   return (
-    <PageHeader {...cabecalho}>
+    <PageHeader {...cabecalho} acoesSecundarias={acoes?.length ? <>{cabecalho.acoesSecundarias}<GrupoAcoes acoes={acoes} /></> : cabecalho.acoesSecundarias}>
       {filtros && <section aria-label="Filtros">{filtros}</section>}
       {kpis && <section aria-label="Indicadores" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{kpis}</section>}
       {(grafico || tabela) && (

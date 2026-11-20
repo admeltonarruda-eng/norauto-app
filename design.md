@@ -42,3 +42,4 @@ Use `PaginaInterna` (`src/components/PaginaInterna.tsx`):
 
 ## Componentes de dados (obrigatório em telas novas)
 Use `@/components/dados`: `PageHeader`, `FilterBar`, `KpiCard`, `StatusPill` (lista fechada de tons: sucesso, atenção, perigo, info, andamento, pausa, neutro), `DataTable` (texto à esquerda, número à direita, ordenação, 50 por página, contagem, exportação do recorte visível), `ChartCard` e os estados `EmptyState`/`LoadingState`/`ErrorState`/`NoPermissionState`. Nada nessa pasta busca ou calcula dados.
+Ações do template (`AcaoModulo` em `PaginaModulo.acoes`, `DataTable.acoesLinha`/`acoesLote`) declaram `modulo` + `acao`; sem permissão, editar/excluir somem e aprovar aparece com cadeado; o clique é conferido de novo na hora e destrutivas sempre confirmam.

@@ -5,6 +5,8 @@ import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { EstadoDados } from "./Estados";
+import { BotaoAcao, useAcoesPermitidas, type AcaoModulo } from "./Acoes";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type Coluna<T> = {
   id: string; titulo: string;
@@ -18,14 +20,22 @@ export type Coluna<T> = {
 /** Tabela padrão: alinhamento (texto à esquerda, número à direita), ordenação por clique, paginação de 50,
  *  contagem total, exportação do recorte visível (linhas filtradas na ordem atual) e estados padrão.
  *  Não busca nem filtra dados: recebe a lista pronta da tela. */
-export function DataTable<T>({ linhas, colunas, chave, ordemInicial, porPagina = 50, exportar, carregando, error, onRetry, semPermissao, textoVazio, dicaVazio, rodape, className }: {
+export function DataTable<T>({ linhas, colunas, chave, ordemInicial, porPagina = 50, exportar, carregando, error, onRetry, semPermissao, textoVazio, dicaVazio, rodape, className, acoesLinha, acoesLote }: {
   linhas: readonly T[]; colunas: Coluna<T>[]; chave: (l: T) => string;
   /** Sem `ordemInicial` a ordem recebida da tela é mantida. */
   ordemInicial?: { coluna: string; direcao: "asc" | "desc" };
   porPagina?: number; exportar?: { arquivo: string; titulo: string };
   carregando?: boolean; error?: unknown; onRetry?: () => void; semPermissao?: boolean;
   textoVazio?: string; dicaVazio?: string; rodape?: ReactNode; className?: string;
+  /** Ações por linha (aparecem só as que o perfil permite). */
+  acoesLinha?: (l: T) => AcaoModulo[];
+  /** Ações em lote sobre as linhas marcadas; a seleção só aparece se o perfil puder executar alguma. */
+  acoesLote?: (selecionadas: T[]) => AcaoModulo[];
 }) {
+  const { permitido, modo } = useAcoesPermitidas();
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const loteVisivel = !!acoesLote && acoesLote([]).some((a) => permitido(a) || modo(a) === "bloquear");
+  const selecionadas = loteVisivel ? linhas.filter((l) => sel.has(chave(l))) : [];
   const [ordem, setOrdem] = useState(ordemInicial ?? null);
   const ordenadas = useMemo(() => {
     const col = ordem && colunas.find((c) => c.id === ordem.coluna);
@@ -47,20 +57,30 @@ export function DataTable<T>({ linhas, colunas, chave, ordemInicial, porPagina =
     <div className={cn("space-y-2", className)}>
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span aria-live="polite">{carregando || error ? "" : `${linhas.length.toLocaleString("pt-BR")} registro${linhas.length === 1 ? "" : "s"}`}</span>
+        {selecionadas.length > 0 && acoesLote && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-foreground">{selecionadas.length} selecionada{selecionadas.length > 1 ? "s" : ""}</span>
+            {acoesLote(selecionadas).map((a) => <BotaoAcao key={a.id} acao={{ ...a, onClick: async () => { await a.onClick(); setSel(new Set()); } }} />)}
+          </div>
+        )}
         {exp && <ExportMenu filename={exportar.arquivo} title={exportar.titulo} columns={exp.columns} rows={exp.rows} />}
       </div>
       <EstadoDados semPermissao={semPermissao} error={error} carregando={carregando} vazio={!linhas.length} onRetry={onRetry} textoVazio={textoVazio} dicaVazio={dicaVazio}>
         <Table>
-          <TableHeader><TableRow>{colunas.map((c) => {
+          <TableHeader><TableRow>{loteVisivel && <TableHead className="w-8"><Checkbox aria-label="Selecionar página" checked={pag.itens.length > 0 && pag.itens.every((l) => sel.has(chave(l)))} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); pag.itens.forEach((l) => (v ? n.add(chave(l)) : n.delete(chave(l)))); return n; })} /></TableHead>}{colunas.map((c) => {
             const ativa = ordem?.coluna === c.id; const Icone = !ativa ? ArrowUpDown : ordem.direcao === "asc" ? ArrowUp : ArrowDown;
             return (
               <TableHead key={c.id} className={cn(c.numero && "text-right", c.className)} aria-sort={ativa ? (ordem.direcao === "asc" ? "ascending" : "descending") : undefined}>
                 {c.valor ? <button type="button" onClick={() => alternar(c.id)} className={cn("inline-flex items-center gap-1 hover:text-foreground", c.numero && "flex-row-reverse")}>{c.titulo}<Icone className={cn("h-3 w-3", !ativa && "opacity-40")} aria-hidden /></button> : c.titulo}
               </TableHead>
             );
-          })}</TableRow></TableHeader>
+          })}{acoesLinha && <TableHead className="text-right">Ações</TableHead>}</TableRow></TableHeader>
           <TableBody>{pag.itens.map((l) => (
-            <TableRow key={chave(l)}>{colunas.map((c) => <TableCell key={c.id} className={cn(c.numero && "text-right font-mono tabular-nums", c.className)}>{c.celula(l)}</TableCell>)}</TableRow>
+            <TableRow key={chave(l)} data-state={sel.has(chave(l)) ? "selected" : undefined}>
+              {loteVisivel && <TableCell><Checkbox aria-label="Selecionar linha" checked={sel.has(chave(l))} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(chave(l)); else n.delete(chave(l)); return n; })} /></TableCell>}
+              {colunas.map((c) => <TableCell key={c.id} className={cn(c.numero && "text-right font-mono tabular-nums", c.className)}>{c.celula(l)}</TableCell>)}
+              {acoesLinha && <TableCell className="text-right"><div className="flex justify-end gap-1">{acoesLinha(l).map((a) => <BotaoAcao key={a.id} acao={a} />)}</div></TableCell>}
+            </TableRow>
           ))}</TableBody>
         </Table>
         <Paginacao {...pag} />
