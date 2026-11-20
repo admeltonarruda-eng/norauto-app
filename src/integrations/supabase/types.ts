@@ -10844,6 +10844,38 @@ export type Database = {
           },
         ]
       }
+      sgg_cracha_consultas: {
+        Row: {
+          colaborador_id: string
+          consultado_em: string
+          id: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          colaborador_id: string
+          consultado_em?: string
+          id?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Update: {
+          colaborador_id?: string
+          consultado_em?: string
+          id?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgg_cracha_consultas_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sgg_documentos: {
         Row: {
           arquivo_nome: string | null

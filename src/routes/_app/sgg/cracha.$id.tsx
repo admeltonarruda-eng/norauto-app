@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Carregando } from "@/components/EstadosLista";
@@ -37,6 +38,27 @@ function Page() {
       return { c, s: await carregarSituacaoColaborador({ ...c, cnh_ear: !!c.cnh_ear }, hoje) };
     },
   });
+  // Auditoria: registra uma consulta por abertura da página (quem, qual colaborador, quando).
+  const qc = useQueryClient();
+  const registrado = useRef<string | null>(null);
+  useEffect(() => {
+    if (!q.data || registrado.current === id) return;
+    registrado.current = id;
+    supabase.from("sgg_cracha_consultas").insert({ colaborador_id: id, user_agent: navigator.userAgent.slice(0, 300) })
+      .then(() => qc.invalidateQueries({ queryKey: ["cracha-hist", id] }));
+  }, [q.data, id, qc]);
+  const hist = useQuery({
+    queryKey: ["cracha-hist", id],
+    enabled: !!q.data,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("sgg_cracha_consultas").select("id,user_id,consultado_em").eq("colaborador_id", id).order("consultado_em", { ascending: false }).limit(20);
+      if (error) throw error;
+      const ids = [...new Set((data ?? []).map((x) => x.user_id))];
+      const { data: perf } = ids.length ? await supabase.from("profiles").select("id,full_name,email").in("id", ids) : { data: [] };
+      const nome = new Map((perf ?? []).map((p) => [p.id, p.full_name || p.email || "Usuário"]));
+      return (data ?? []).map((x) => ({ ...x, nome: nome.get(x.user_id) ?? "Usuário" }));
+    },
+  });
   if (q.error) return <QueryErrorCard error={q.error} onRetry={() => q.refetch()} />;
   if (q.isLoading) return <Carregando />;
   if (!q.data) return <Card className="p-6 text-sm text-muted-foreground">Colaborador não encontrado ou sem permissão para consultar.</Card>;
@@ -69,6 +91,15 @@ function Page() {
       <Card className="p-4">
         <h2 className="mb-1 font-semibold">Autorizações e documentos</h2>
         {s.autoriz.length ? <ul className="divide-y divide-border">{s.autoriz.map(([a, b]) => linha(a, b))}</ul> : <p className="text-sm text-muted-foreground">Nenhuma autorização registrada.</p>}
+      </Card>
+      <Card className="p-4">
+        <h2 className="mb-1 font-semibold">Histórico de consultas do crachá</h2>
+        {hist.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : hist.data?.length ? (
+          <ul className="divide-y divide-border">{hist.data.map((h) => (
+            <li key={h.id} className="flex justify-between gap-3 py-2 text-sm"><span className="min-w-0 truncate">{h.nome}</span><span className="text-muted-foreground">{new Date(h.consultado_em).toLocaleString("pt-BR")}</span></li>
+          ))}</ul>
+        ) : <p className="text-sm text-muted-foreground">Nenhuma consulta registrada.</p>}
+        <p className="mt-1 text-2xs text-muted-foreground">Últimas 20 consultas · cada leitura do QR fica registrada para auditoria.</p>
       </Card>
       <Link to="/sgg/aso" className="text-sm text-primary hover:underline">Abrir controle de ASO</Link>
     </div>

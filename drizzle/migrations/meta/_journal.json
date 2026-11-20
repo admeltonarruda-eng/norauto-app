@@ -764,6 +764,13 @@
       "when": 1795188340230,
       "tag": "0108_sgg_aso_cracha",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1795189105020,
+      "tag": "0109_sgg_cracha_consultas",
+      "breakpoints": true
     }
   ]
 }
