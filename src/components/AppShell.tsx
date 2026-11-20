@@ -1,6 +1,7 @@
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AreaSegura } from "@/components/AreaSegura";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown } from "lucide-react";
@@ -385,10 +386,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background">
         <a href="#conteudo" className="pular-conteudo">Pular para o conteúdo</a>
-        <AppSidebar />
+        <AreaSegura area="menu"><AppSidebar /></AreaSegura>
         <SidebarInset className="flex min-w-0 flex-1 flex-col">
-          <TopBar />
-          <div id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden outline-none"><GuardaModulo>{children}</GuardaModulo></div>
+          <AreaSegura area="barra-superior"><TopBar /></AreaSegura>
+          <div id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden outline-none"><AreaConteudo><GuardaModulo>{children}</GuardaModulo></AreaConteudo></div>
         </SidebarInset>
         <CommandPalette />
       </div>
@@ -414,4 +415,9 @@ function MarcadorAprovar() {
     return () => { obs.disconnect(); window.clearTimeout(t); };
   }, []);
   return null;
+}
+
+function AreaConteudo({ children }: { children: React.ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return <AreaSegura area={moduloDoCaminho(pathname) ?? pathname} chave={pathname}>{children}</AreaSegura>;
 }

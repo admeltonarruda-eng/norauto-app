@@ -358,6 +358,39 @@ export type Database = {
         }
         Relationships: []
       }
+      app_erros: {
+        Row: {
+          area: string | null
+          caminho: string | null
+          created_at: string
+          detalhe: string | null
+          id: string
+          mensagem: string | null
+          navegador: string | null
+          user_id: string | null
+        }
+        Insert: {
+          area?: string | null
+          caminho?: string | null
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          mensagem?: string | null
+          navegador?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          area?: string | null
+          caminho?: string | null
+          created_at?: string
+          detalhe?: string | null
+          id?: string
+          mensagem?: string | null
+          navegador?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       automation_locks: {
         Row: {
           intervalo_min: number | null

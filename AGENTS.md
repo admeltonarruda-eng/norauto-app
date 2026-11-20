@@ -36,3 +36,5 @@
 - Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
 - Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.
 - Visual identity rules live in `design.md`; tokens only in `src/styles.css`, inner pages use `PaginaInterna` — one look for every screen.
+
+- Erros das telas: cada área (menu, barra superior, conteúdo) tem seu próprio limite de erro (`AreaSegura`) e todo erro é registrado via `registrarErro` em `app_erros` (só admin lê) — uma área quebrada não derruba o sistema.

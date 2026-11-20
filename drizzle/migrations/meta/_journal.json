@@ -694,6 +694,13 @@
       "when": 1795177110471,
       "tag": "0098_perfil_tema",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795178411665,
+      "tag": "0099_app_erros",
+      "breakpoints": true
     }
   ]
 }
