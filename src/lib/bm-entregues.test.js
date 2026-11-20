@@ -1,0 +1,26 @@
+import { describe, it, expect } from "vitest";
+import { bmsEntreguesPorMes, competenciaIso } from "./bm-entregues";
+const meds = [
+  { id: "a", contract_id: "c1", competencia: "DEZ/2026", status: "aprovado" },
+  { id: "b", contract_id: "c1", competencia: "DEZ/2026", status: "aprovado" },
+  { id: "c", contract_id: "c2", competencia: "JAN/2027", status: "aprovado" },
+  { id: "d", contract_id: "c1", competencia: "JAN/2027", status: "aprovacao_gestor" },
+];
+const envios = [
+  { measurement_id: "a", status: "enviado", enviado_em: "2027-01-02" },
+  { measurement_id: "b", status: "aguardando_email", enviado_em: null },
+  { measurement_id: "d", status: "enviado", enviado_em: "2027-02-02" },
+];
+describe("BMs entregues", () => {
+  it("converte competência", () => { expect(competenciaIso("DEZ/2026")).toBe("2026-12"); expect(competenciaIso("x")).toBeNull(); });
+  it("entregue = aprovado + envio enviado", () => {
+    expect(bmsEntreguesPorMes(meds, envios)).toEqual([
+      { mes: "2026-12", aprovados: 2, entregues: 1, pendentes: 1 },
+      { mes: "2027-01", aprovados: 1, entregues: 0, pendentes: 1 },
+    ]);
+  });
+  it("filtra contrato e período", () => {
+    expect(bmsEntreguesPorMes(meds, envios, { contrato: "c2" }).map((l) => l.mes)).toEqual(["2027-01"]);
+    expect(bmsEntreguesPorMes(meds, envios, { de: "2027-01", ate: "2027-01" }).length).toBe(1);
+  });
+});
