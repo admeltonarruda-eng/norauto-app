@@ -29,7 +29,7 @@
 - A fill-up exists once: `frota_abastecimentos_unico` (placa_norm + data + km + litros + valor) and `frota_faturas_posto_unica` (emitente + period + total) block duplicates at the database; the spreadsheet sync, invoice import and driver RPC pre-check the same identity (`chaveUnica` in browser-safe `abastecimento-planilha`) and skip instead of failing — no source can double-count fuel.
 - Service desk rules: `src/components/chamados/AGENTS.md`.
 - Long on-screen lists paginate in the browser with `usePaginacao`/`Paginacao` (50 per page) over the data already fetched, instead of `slice(0, N)` truncation — no hidden rows and no change to fetches.
-- Responsive rules (touch targets, fluid type, single-column forms/dialogs on phones, nowrap table cells) live globally in `src/styles.css` base layer, not per screen — every page inherits them without touching data or logic.
+- Responsive rules live globally in the `src/styles.css` base layer, not per screen — every page inherits them.
 - Loading/empty: `EstadosLista`; errors: `QueryErrorCard` — one feedback pattern.
 - Native `<select>` uses `ui/native-select`; toasts use the shared sonner `Toaster` — one look.
 - Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.
@@ -38,4 +38,4 @@
 - Visual identity: `design.md`; tokens only in `src/styles.css`; inner pages use `PaginaInterna`. Keep `README.md` current.
 
 - Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — a broken area never breaks the app.
-- Improvement tickets (`/melhorias`): rules in `src/lib/AGENTS.md`.
+- Improvement tickets: see `src/lib/AGENTS.md`.
