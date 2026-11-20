@@ -384,10 +384,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background">
+        <a href="#conteudo" className="pular-conteudo">Pular para o conteúdo</a>
         <AppSidebar />
         <SidebarInset className="flex min-w-0 flex-1 flex-col">
           <TopBar />
-          <main className="flex-1 overflow-x-hidden"><GuardaModulo>{children}</GuardaModulo></main>
+          <div id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden outline-none"><GuardaModulo>{children}</GuardaModulo></div>
         </SidebarInset>
         <CommandPalette />
       </div>

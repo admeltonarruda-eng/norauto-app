@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 import { ConfirmarHost } from "@/components/Confirmar";
 import { ValidacaoAoVivo } from "@/components/ValidacaoAoVivo";
 import { ValorAoVivo } from "@/components/ValorAoVivo";
+import { AcessibilidadeAuto } from "@/components/AcessibilidadeAuto";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -81,7 +82,7 @@ function Inner() {
     });
     return () => subscription.unsubscribe();
   }, [router, qc]);
-  return (<><GlobalLoadingBar /><Outlet /><Toaster /><ConfirmarHost /><ValidacaoAoVivo /><ValorAoVivo /></>);
+  return (<><GlobalLoadingBar /><Outlet /><Toaster /><ConfirmarHost /><ValidacaoAoVivo /><ValorAoVivo /><AcessibilidadeAuto /></>);
 }
 
 function RootComponent() {

@@ -480,3 +480,7 @@ p.valor-formatado { margin-top: 0.25rem; font-size: 0.75rem; color: var(--muted-
 [data-sem-excluir] button:has(> svg.lucide-trash-2), [data-sem-excluir] button:has(> svg.lucide-trash) { display: none !important; }
 /* Sem "aprovar": botões de aprovar/executar ficam visíveis, porém apagados; o clique mostra o aviso (GuardaModulo). */
 [data-sem-aprovar] .acao-aprovar-bloqueada { opacity: 0.5; cursor: not-allowed; }
+
+/* Acessibilidade: link "Pular para o conteúdo" aparece só ao navegar por teclado. */
+.pular-conteudo { position: absolute; left: 0.5rem; top: -3rem; z-index: 100; padding: 0.5rem 1rem; border-radius: var(--radius-md); background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+.pular-conteudo:focus { top: 0.5rem; }
