@@ -31,6 +31,7 @@ import { Bot, Building2, Landmark, BadgeDollarSign, CalendarClock, CalendarRange
 import { NAV, itemAtivo } from "@/components/navegacao";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
+import { NoraFlutuante } from "@/components/nora/NoraFlutuante";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { AlternarTema } from "@/components/AlternarTema";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
@@ -400,6 +401,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden outline-none"><AreaConteudo><GuardaModulo>{children}</GuardaModulo></AreaConteudo></div>
         </SidebarInset>
         <CommandPalette />
+        <AreaSegura area="nora-flutuante"><NoraFlutuante /></AreaSegura>
       </div>
     </SidebarProvider>
   );
