@@ -54,7 +54,7 @@ function Page() {
   });
 
   return (
-    <PaginaInterna titulo="Usuários e permissões" descricao="Gerencie perfis de acesso (acesso restrito a admins)" icone={ShieldCheck} acoes={<Button variant="outline" asChild><Link to="/erros-sistema">Erros registrados</Link></Button>}>
+    <PaginaInterna titulo="Usuários e permissões" descricao="Gerencie perfis de acesso (acesso restrito a admins)" icone={ShieldCheck} acoes={<div className="flex gap-2"><Button variant="outline" asChild><Link to="/erros-sistema">Erros registrados</Link></Button><Button variant="outline" asChild><Link to="/admin/robo-avaliador">Robô Avaliador</Link></Button></div>}>
       {usersError && <QueryErrorCard error={usersError} onRetry={() => refetch()} />}
       <Tabs defaultValue="usuarios">
         <TabsList>

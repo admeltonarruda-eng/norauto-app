@@ -48,6 +48,7 @@ import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as CTokenRouteImport } from './routes/c.$token'
 import { Route as VerificarCodigoRouteImport } from './routes/verificar.$codigo'
+import { Route as AppAdminRoboAvaliadorRouteImport } from './routes/_app/admin_.robo-avaliador'
 import { Route as AppChamadosIndexRouteImport } from './routes/_app/chamados/index'
 import { Route as AppChamadosIdRouteImport } from './routes/_app/chamados/$id'
 import { Route as AppChamadosConfigRouteImport } from './routes/_app/chamados/config'
@@ -341,6 +342,11 @@ const VerificarCodigoRoute = VerificarCodigoRouteImport.update({
   id: '/verificar/$codigo',
   path: '/verificar/$codigo',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminRoboAvaliadorRoute = AppAdminRoboAvaliadorRouteImport.update({
+  id: '/admin_/robo-avaliador',
+  path: '/admin/robo-avaliador',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppChamadosIndexRoute = AppChamadosIndexRouteImport.update({
   id: '/',
@@ -897,6 +903,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
+  '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
   '/chamados/$id': typeof AppChamadosIdRoute
   '/chamados/config': typeof AppChamadosConfigRoute
   '/chamados/fila': typeof AppChamadosFilaRoute
@@ -1027,6 +1034,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
+  '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
   '/chamados/$id': typeof AppChamadosIdRoute
   '/chamados/config': typeof AppChamadosConfigRoute
   '/chamados/fila': typeof AppChamadosFilaRoute
@@ -1168,6 +1176,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
+  '/_app/admin_/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
   '/_app/chamados/$id': typeof AppChamadosIdRoute
   '/_app/chamados/config': typeof AppChamadosConfigRoute
   '/_app/chamados/fila': typeof AppChamadosFilaRoute
@@ -1309,6 +1318,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/c/$token'
     | '/verificar/$codigo'
+    | '/admin/robo-avaliador'
     | '/chamados/$id'
     | '/chamados/config'
     | '/chamados/fila'
@@ -1439,6 +1449,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/c/$token'
     | '/verificar/$codigo'
+    | '/admin/robo-avaliador'
     | '/chamados/$id'
     | '/chamados/config'
     | '/chamados/fila'
@@ -1579,6 +1590,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/c/$token'
     | '/verificar/$codigo'
+    | '/_app/admin_/robo-avaliador'
     | '/_app/chamados/$id'
     | '/_app/chamados/config'
     | '/_app/chamados/fila'
@@ -1980,6 +1992,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/verificar/$codigo'
       preLoaderRoute: typeof VerificarCodigoRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/admin_/robo-avaliador': {
+      id: '/_app/admin_/robo-avaliador'
+      path: '/admin/robo-avaliador'
+      fullPath: '/admin/robo-avaliador'
+      preLoaderRoute: typeof AppAdminRoboAvaliadorRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/chamados/': {
       id: '/_app/chamados/'
@@ -2932,6 +2951,7 @@ interface AppRouteChildren {
   AppRelatoriosRoute: typeof AppRelatoriosRoute
   AppSggRoute: typeof AppSggRouteWithChildren
   AppSlaRoute: typeof AppSlaRoute
+  AppAdminRoboAvaliadorRoute: typeof AppAdminRoboAvaliadorRoute
   AppContratosIdRoute: typeof AppContratosIdRoute
   AppContratosFaturamentoMensalRoute: typeof AppContratosFaturamentoMensalRoute
   AppContratosPainelRoute: typeof AppContratosPainelRoute
@@ -2982,6 +3002,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRelatoriosRoute: AppRelatoriosRoute,
   AppSggRoute: AppSggRouteWithChildren,
   AppSlaRoute: AppSlaRoute,
+  AppAdminRoboAvaliadorRoute: AppAdminRoboAvaliadorRoute,
   AppContratosIdRoute: AppContratosIdRoute,
   AppContratosFaturamentoMensalRoute: AppContratosFaturamentoMensalRoute,
   AppContratosPainelRoute: AppContratosPainelRoute,

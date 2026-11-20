@@ -10338,6 +10338,137 @@ export type Database = {
           },
         ]
       }
+      robo_feature_health_daily: {
+        Row: {
+          criado_em: string
+          dia: string
+          eventos: number
+          feature_id: string
+          health_score: number | null
+          id: number
+          latencia_p50: number | null
+          latencia_p95: number | null
+          latencia_p99: number | null
+          taxa_abandono: number | null
+          taxa_erro: number | null
+          usuarios_unicos: number | null
+        }
+        Insert: {
+          criado_em?: string
+          dia: string
+          eventos?: number
+          feature_id: string
+          health_score?: number | null
+          id?: number
+          latencia_p50?: number | null
+          latencia_p95?: number | null
+          latencia_p99?: number | null
+          taxa_abandono?: number | null
+          taxa_erro?: number | null
+          usuarios_unicos?: number | null
+        }
+        Update: {
+          criado_em?: string
+          dia?: string
+          eventos?: number
+          feature_id?: string
+          health_score?: number | null
+          id?: number
+          latencia_p50?: number | null
+          latencia_p95?: number | null
+          latencia_p99?: number | null
+          taxa_abandono?: number | null
+          taxa_erro?: number | null
+          usuarios_unicos?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "robo_feature_health_daily_feature_id_fkey"
+            columns: ["feature_id"]
+            isOneToOne: false
+            referencedRelation: "robo_feature_registry"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      robo_feature_registry: {
+        Row: {
+          ativo: boolean
+          chave: string
+          criado_em: string
+          criticidade: number
+          dono: string | null
+          endpoints: string[]
+          id: string
+          modulo: string
+          nome: string
+          rota: string | null
+          tabelas_relacionadas: string[]
+          tipo: string
+          ultima_auditoria: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          chave: string
+          criado_em?: string
+          criticidade?: number
+          dono?: string | null
+          endpoints?: string[]
+          id?: string
+          modulo: string
+          nome: string
+          rota?: string | null
+          tabelas_relacionadas?: string[]
+          tipo?: string
+          ultima_auditoria?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          chave?: string
+          criado_em?: string
+          criticidade?: number
+          dono?: string | null
+          endpoints?: string[]
+          id?: string
+          modulo?: string
+          nome?: string
+          rota?: string | null
+          tabelas_relacionadas?: string[]
+          tipo?: string
+          ultima_auditoria?: string | null
+        }
+        Relationships: []
+      }
+      robo_feature_registry_log: {
+        Row: {
+          alterado_em: string
+          alterado_por: string | null
+          antes: Json | null
+          depois: Json | null
+          feature_id: string | null
+          id: number
+          operacao: string
+        }
+        Insert: {
+          alterado_em?: string
+          alterado_por?: string | null
+          antes?: Json | null
+          depois?: Json | null
+          feature_id?: string | null
+          id?: number
+          operacao: string
+        }
+        Update: {
+          alterado_em?: string
+          alterado_por?: string | null
+          antes?: Json | null
+          depois?: Json | null
+          feature_id?: string | null
+          id?: number
+          operacao?: string
+        }
+        Relationships: []
+      }
       robo_nomes_config: {
         Row: {
           ativo: boolean
@@ -10370,6 +10501,53 @@ export type Database = {
           usar_placa?: boolean
         }
         Relationships: []
+      }
+      robo_telemetry_events: {
+        Row: {
+          acao: string
+          codigo_erro: string | null
+          contexto: Json
+          criado_em: string
+          duracao_ms: number | null
+          feature_id: string
+          id: number
+          sessao_id: string | null
+          sucesso: boolean
+          usuario_hash: string | null
+        }
+        Insert: {
+          acao: string
+          codigo_erro?: string | null
+          contexto?: Json
+          criado_em?: string
+          duracao_ms?: number | null
+          feature_id: string
+          id?: number
+          sessao_id?: string | null
+          sucesso?: boolean
+          usuario_hash?: string | null
+        }
+        Update: {
+          acao?: string
+          codigo_erro?: string | null
+          contexto?: Json
+          criado_em?: string
+          duracao_ms?: number | null
+          feature_id?: string
+          id?: number
+          sessao_id?: string | null
+          sucesso?: boolean
+          usuario_hash?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "robo_telemetry_events_feature_id_fkey"
+            columns: ["feature_id"]
+            isOneToOne: false
+            referencedRelation: "robo_feature_registry"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sgg_acao_evidencias: {
         Row: {
@@ -12359,6 +12537,8 @@ export type Database = {
       }
       recalc_budget_total: { Args: { _budget: string }; Returns: undefined }
       recalc_measurement_totals: { Args: { _m: string }; Returns: undefined }
+      robo_calcular_saude: { Args: { _dia?: string }; Returns: number }
+      robo_registrar_eventos: { Args: { _eventos: Json }; Returns: number }
       set_user_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
