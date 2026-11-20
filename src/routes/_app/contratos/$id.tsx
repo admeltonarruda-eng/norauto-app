@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useServerFn } from "@tanstack/react-start";
 import { provisionMeasurements } from "@/lib/provisioning.functions";
 import { changeMeasurementStatus, askReason } from "@/lib/measurement-flow";
@@ -338,7 +339,7 @@ function Page() {
   });
 
 
-  if (!contract) return <div className="p-4 sm:p-6 lg:p-8">Carregando…</div>;
+  if (!contract) return <Carregando pagina />;
 
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">

@@ -1,6 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { Carregando } from "@/components/EstadosLista";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
 
 export const getRouter = () => {
   const queryClient = new QueryClient({
@@ -27,6 +29,9 @@ export const getRouter = () => {
     // percebida como instantânea sem custo no bundle inicial.
     defaultPreload: "intent",
     defaultPreloadDelay: 50,
+    // Feedback padrão: esqueleto enquanto carrega e erro com "Tentar de novo" (recarrega os dados da tela).
+    defaultPendingComponent: () => <Carregando pagina />,
+    defaultErrorComponent: ({ error }) => <div className="p-4 sm:p-6"><QueryErrorCard error={error} onRetry={() => router.invalidate()} /></div>,
   });
 
   return router;

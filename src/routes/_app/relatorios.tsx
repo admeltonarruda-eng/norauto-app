@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Lightbulb, Link2, Printer } from "lucide-react";
@@ -128,7 +129,7 @@ function Page() {
         <TabsContent value="resumo" className="space-y-4">
           <Card className="p-4">
             <h3 className="mb-3 flex items-center gap-2 font-semibold"><Lightbulb className="h-4 w-4 text-accent-foreground" /> Sugestões de melhoria e redução de custo</h3>
-            {sugestoes.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma pendência encontrada na frota.</p>}
+            {sugestoes.length === 0 && <EstadoVazio texto="Nenhuma pendência encontrada na frota." />}
             <div className="space-y-2">
               {sugestoes.map((s) => (
                 <div key={s.id} className="flex gap-3 rounded border p-3 print:break-inside-avoid">
@@ -249,7 +250,7 @@ function Resumo({ titulo, grupos, total }: { titulo: string; grupos: [string, un
             </div>
           </div>
         ))}
-        {grupos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum veículo.</p>}
+        {grupos.length === 0 && <EstadoVazio texto="Nenhum veículo." />}
       </div>
     </Card>
   );

@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Fuel, QrCode, Wrench } from "lucide-react";
@@ -62,7 +63,7 @@ function AreaMotorista() {
       </Card>
       <Card className="space-y-2 p-4">
         <div className="text-sm font-semibold">Minhas solicitações de manutenção</div>
-        {!sols.data?.length ? <p className="text-sm text-muted-foreground">Nenhuma ainda.</p> : sols.data.map((s) => {
+        {!sols.data?.length ? <EstadoVazio texto="Nenhuma ainda." /> : sols.data.map((s) => {
           const et = s.etapa as unknown as { nome: string; tipo: string } | null;
           return (
             <div key={s.id} className="flex items-start justify-between gap-2 border-t pt-2 text-sm first:border-0 first:pt-0">
@@ -75,7 +76,7 @@ function AreaMotorista() {
       </Card>
       <Card className="space-y-2 p-4">
         <div className="text-sm font-semibold">Meus últimos abastecimentos</div>
-        {!abast.data?.length ? <p className="text-sm text-muted-foreground">Nenhum ainda.</p> : abast.data.map((a) => (
+        {!abast.data?.length ? <EstadoVazio texto="Nenhum ainda." /> : abast.data.map((a) => (
           <div key={a.id} className="flex justify-between border-t pt-2 text-sm first:border-0 first:pt-0">
             <span>{dataBR(a.data)} · {a.placa}</span>
             <span className="font-medium">{Number(a.litros).toLocaleString("pt-BR")} L · R$ {Number(a.valor_total).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</span>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CarregandoInline } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -341,7 +342,7 @@ function LinhaLote(props: {
       <TableCell className="min-w-[170px]">
         {l.contractId && l.estado !== "erro" && (
           <Select value={r.medicao?.id ?? ""} onValueChange={props.onMedicao} disabled={travado || meds.isLoading}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder={meds.isLoading ? "Carregando…" : "Escolha o mês"} /></SelectTrigger>
+            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder={meds.isLoading ? <CarregandoInline /> : "Escolha o mês"} /></SelectTrigger>
             <SelectContent>
               {(meds.data ?? []).map((m) => (
                 <SelectItem key={m.id} value={m.id} className="text-xs">{m.competencia ?? m.periodo_fim} · {m.status.replace(/_/g, " ")}</SelectItem>

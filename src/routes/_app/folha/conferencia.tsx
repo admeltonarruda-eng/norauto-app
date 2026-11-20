@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Lightbulb, Loader2, RefreshCw } from "lucide-react";
@@ -91,7 +92,7 @@ function Conferencia() {
   }
 
   if (f.erro) return <QueryErrorCard error={f.erro} onRetry={() => f.comp.refetch()} />;
-  if (f.carregando) return <Card className="p-6 text-sm text-muted-foreground">Carregando…</Card>;
+  if (f.carregando) return <Carregando cartao />;
   if (!f.atuais.length) return <Card className="p-6 text-sm">Nenhuma folha de {fmtMes(f.mes)} importada.</Card>;
   return (
     <div className="space-y-4">

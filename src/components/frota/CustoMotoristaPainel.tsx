@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Carregando } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,7 +40,7 @@ export function CustoMotoristaPainel() {
           <SelectContent>{["30", "60", "90", "180"].map((d) => <SelectItem key={d} value={d}>Últimos {d} dias</SelectItem>)}</SelectContent>
         </Select>
       </div>
-      {isPending || !r ? <p className="text-sm text-muted-foreground">Carregando…</p> : (
+      {isPending || !r ? <Carregando /> : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {[

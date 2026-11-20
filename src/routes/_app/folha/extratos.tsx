@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FileDown, Loader2 } from "lucide-react";
@@ -27,7 +28,7 @@ function Extratos() {
   const [gerando, setGerando] = useState<string | null>(null);
   const d = f.dados.data;
   if (f.erro) return <QueryErrorCard error={f.erro} onRetry={() => f.comp.refetch()} />;
-  if (f.carregando) return <Card className="p-6 text-sm text-muted-foreground">Carregando…</Card>;
+  if (f.carregando) return <Carregando cartao />;
   if (!d || !f.atuais.length) return <Card className="p-6 text-sm">Nenhuma folha de {fmtMes(f.mes)} importada.</Card>;
   const custo = custoPorTomador({ funcionarios: d.funcionarios, lancamentos: d.lancamentos, classes: f.classes, rateios: d.rateios });
   async function gerar(t: Tomador, tipo: "analitico" | "sintetico") {

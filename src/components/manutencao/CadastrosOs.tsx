@@ -1,5 +1,6 @@
 // Cadastros reaproveitáveis da O.S.: incluir, excluir e sugerir nomes/contatos nas próximas O.S.
 import { useState } from "react";
+import { CarregandoInline } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Contact, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -149,7 +150,7 @@ function ListaCadastro({ tipo }: { tipo: TipoCadastroOs }) {
               : <Button size="sm" variant="ghost" className="h-8" onClick={() => ativar(c, true)} aria-label={`Restaurar ${c.nome}`}><RotateCcw className="mr-1 h-4 w-4" />Restaurar</Button>}
           </div>
         ))}
-        {!lista.length && <p className="p-3 text-sm text-muted-foreground">{q.isLoading ? "Carregando…" : excluidos ? "Nenhum nome excluído." : "Nenhum cadastro ainda."}</p>}
+        {!lista.length && <p className="p-3 text-sm text-muted-foreground">{q.isLoading ? <CarregandoInline /> : excluidos ? "Nenhum nome excluído." : "Nenhum cadastro ainda."}</p>}
       </div>
     </div>
   );

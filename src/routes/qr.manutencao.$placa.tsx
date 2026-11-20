@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, CheckCircle2, Loader2 } from "lucide-react";
@@ -56,7 +57,7 @@ function SolicitarManutencao() {
     },
   });
 
-  if (veic.isLoading) return <MotoristaShell titulo="Solicitar manutenção"><p className="text-sm text-muted-foreground">Carregando…</p></MotoristaShell>;
+  if (veic.isLoading) return <MotoristaShell titulo="Solicitar manutenção"><Carregando /></MotoristaShell>;
   if (!v) return <MotoristaShell titulo="Solicitar manutenção"><VeiculoNaoEncontrado placa={placa} /></MotoristaShell>;
 
   const tirarFoto = async (file?: File) => {

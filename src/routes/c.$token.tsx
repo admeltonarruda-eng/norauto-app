@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, ClipboardList, Loader2, Search, ShieldCheck, UserRound } from "lucide-react";
@@ -220,15 +221,15 @@ function Painel({ token, ctx, sessao, onSair, onFeito }: { token: string; ctx: C
       {nova ? <FormSolicitacao token={token} ctx={ctx} sessao={sessao} onVoltar={() => setNova(false)} onFeito={onFeito} />
         : <Button className="w-full" onClick={() => setNova(true)}>Nova solicitação para {ctx.placa}</Button>}
       <Card className="space-y-2 p-4"><b>Veículo reserva</b>
-        {!d.reservas.length && <p className="text-sm text-muted-foreground">Nenhuma reserva em andamento.</p>}
+        {!d.reservas.length && <EstadoVazio texto="Nenhuma reserva em andamento." />}
         {d.reservas.map((r, i) => <div key={i} className="border-t pt-2 text-sm"><div className="flex justify-between"><span>O.S. {r.os} · {r.placa}</span><Badge variant={r.atrasada ? "destructive" : "secondary"}>{r.status}</Badge></div>
           <div className="text-xs text-muted-foreground">{r.entregue ? `Entregue em ${dt(r.entregue)}` : `Prevista para ${dt(r.prevista)}`}{r.atrasoHoras ? ` · atrasada há ${r.atrasoHoras} h` : ""}</div>
           {r.atrasada && r.motivo && <div className="text-xs">Motivo registrado: {r.motivo}</div>}</div>)}</Card>
       <Card className="space-y-1 p-4"><b>O.S. em aberto</b>
-        {!d.ordens.length && <p className="text-sm text-muted-foreground">Nenhuma.</p>}
+        {!d.ordens.length && <EstadoVazio texto="Nenhuma." />}
         {d.ordens.map((o) => <div key={o.numero} className="flex justify-between border-t pt-1 text-sm"><span>O.S. {o.numero} · {o.placa} · {o.tipo}</span><span className="text-xs">{o.orcamentosPendentes ? `${o.orcamentosPendentes} orçamento(s) em análise` : o.status === "em_execucao" ? "Em execução" : "Aberta"}</span></div>)}</Card>
       <Card className="space-y-1 p-4"><b>Solicitações (90 dias)</b>
-        {!d.solicitacoes.length && <p className="text-sm text-muted-foreground">Nenhuma.</p>}
+        {!d.solicitacoes.length && <EstadoVazio texto="Nenhuma." />}
         {d.solicitacoes.map((s) => <div key={s.protocolo} className="flex justify-between border-t pt-1 text-sm"><span className="font-mono text-xs">{s.protocolo}</span><span>{s.placa} · {s.tipo}</span><span className="text-xs">{s.concluida ? "Concluída" : s.etapa}</span></div>)}</Card>
       <Card className="space-y-1 p-4"><b>Veículos do contrato ({d.veiculos.length})</b>
         <div className="max-h-48 overflow-y-auto text-sm">{d.veiculos.map((v) => <div key={v.placa} className={v.doQr ? "font-semibold" : ""}>{v.placa}{v.tag ? ` · TAG ${v.tag}` : ""} · {v.modelo ?? ""}</div>)}</div></Card>

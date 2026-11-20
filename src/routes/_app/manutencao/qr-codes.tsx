@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { URL_PUBLICA } from "@/lib/url-publica";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -146,7 +147,7 @@ function Page() {
         <Button className="ml-auto" onClick={() => window.print()} disabled={!total}><Printer className="mr-1 h-4 w-4" />Imprimir etiquetas</Button>
         <p className="w-full text-xs text-muted-foreground">Placas separadas pelo cliente do contrato do veículo; na impressão cada cliente começa em página nova. Cada etiqueta é estreita, com os 2 QR codes um embaixo do outro: abastecimento (o motorista lança com 3 fotos) e manutenção (o pedido cai na Esteira). O motorista entra com o próprio usuário, criado em Matriz e filiais › Logins com o perfil Motorista.</p>
       </Card>
-      {veiculos.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p>
+      {veiculos.isLoading ? <Carregando />
         : !lista.length ? <Card className="p-6 text-sm text-muted-foreground">Nenhum veículo cadastrado ainda. Os QR codes aparecem aqui assim que a frota for cadastrada ou importada em "Veículos e hodômetro".</Card>
         : visiveis.map((g, i) => (
           <section key={g.chave} className="space-y-2" style={i > 0 ? { breakBefore: "page" } : undefined}>

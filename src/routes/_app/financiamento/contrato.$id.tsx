@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ArrowLeft, Download, Pencil } from "lucide-react";
@@ -94,7 +95,7 @@ function FichaContrato() {
           <Card className="p-4"><h3 className="mb-2 text-sm font-semibold">Alertas</h3><AlertasLista alertas={c.alertas} /></Card>
           <Card className="p-4">
             <div className="mb-2 flex items-center justify-between"><h3 className="text-sm font-semibold">Divergências em aberto</h3><Link to="/financiamento/conciliacao" className="text-sm text-primary hover:underline">Abrir mesa de conciliação</Link></div>
-            {divs.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma.</p> : divs.map((d) => <p key={d.id} className="border-b py-1 text-sm"><span className="font-medium">{DIVERGENCIA_LABEL[d.tipo as TipoDivergencia] ?? d.tipo}</span> — {d.motivo}</p>)}
+            {divs.length === 0 ? <EstadoVazio texto="Nenhuma." /> : divs.map((d) => <p key={d.id} className="border-b py-1 text-sm"><span className="font-medium">{DIVERGENCIA_LABEL[d.tipo as TipoDivergencia] ?? d.tipo}</span> — {d.motivo}</p>)}
           </Card>
         </TabsContent>
         <TabsContent value="historico"><LinhaDoTempo contratoId={c.id} /></TabsContent>

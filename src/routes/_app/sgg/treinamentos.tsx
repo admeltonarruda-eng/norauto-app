@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useState } from "react";
 import { FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ function TreinamentosPage() {
         </TabsList>
         <Button variant="outline" size="sm" className="ml-auto" onClick={() => setImportar(true)}><FileSpreadsheet className="mr-1 h-4 w-4" />Importar controle</Button>
       </div>
-      {d.carregando ? <p className="text-sm text-muted-foreground">Carregando…</p> : (
+      {d.carregando ? <Carregando /> : (
         <>
           <TabsContent value="painel"><Painel d={d} onAbrir={abrir} /></TabsContent>
           <TabsContent value="colaboradores"><PorColaborador d={d} sel={sel} setSel={setSel} /></TabsContent>

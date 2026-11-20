@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { Carregando } from "@/components/EstadosLista";
 import { urlSegura } from "@/lib/url-segura";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowDown, ArrowUp, Camera, CheckSquare, Plus, Settings2, X } from "lucide-react";
@@ -265,7 +266,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
     <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>{s ? `nº ${s.numero} — ${s.placa} · ${s.categoria}` : "Solicitação"}</DialogTitle></DialogHeader>
-        {!s ? <p className="text-sm text-muted-foreground">Carregando…</p> : (
+        {!s ? <Carregando /> : (
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Badge>{etapaAtual?.nome ?? "—"}</Badge>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
@@ -186,7 +187,7 @@ function Page() {
     }
   }
 
-  if (!budget) return <div className="p-6 text-sm text-muted-foreground">Carregando…</div>;
+  if (!budget) return <Carregando cartao />;
 
   return (
     <div className="space-y-4 p-4 sm:p-6 lg:p-8">

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -30,7 +31,7 @@ function Page() {
   const [tipo, setTipo] = useState<string | null>(null);
   const [aberto, setAberto] = useState(false);
   if (docs.error) return <QueryErrorCard error={docs.error} onRetry={() => docs.refetch()} />;
-  if (carregando) return <Card className="p-6 text-sm text-muted-foreground">Carregando…</Card>;
+  if (carregando) return <Carregando cartao />;
   if (!filiais.length) return <Card className="p-6 text-sm text-muted-foreground">Você ainda não tem filial liberada. Peça ao administrador da matriz.</Card>;
 
   const hoje = hojeIso();
@@ -63,7 +64,7 @@ function Page() {
           </div>
           <Button onClick={() => abrir(null)}><Plus className="mr-1 h-4 w-4" />Registrar documento</Button>
         </div>
-        {docs.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : <RequisitosLista itens={atual.itens} onAdicionar={abrir} historico={atual.lista} />}
+        {docs.isLoading ? <Carregando /> : <RequisitosLista itens={atual.itens} onAdicionar={abrir} historico={atual.lista} />}
         <DocumentoDialog open={aberto} onOpenChange={setAberto} escopo="empresa" tipoInicial={tipo} filialId={atual.f.id} titulo={`Documento — ${atual.f.nome}`} />
       </Card>
     </div>

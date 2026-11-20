@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { AlertTriangle, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -80,7 +81,7 @@ function Page() {
       <Card className="p-4 space-y-3">
         <Input placeholder="Buscar placa, TAG, modelo ou cliente" value={busca} onChange={(e) => setBusca(e.target.value)} className="max-w-sm" />
         {linhas.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum veículo cadastrado. Cadastre a frota na aba "Veículos e hodômetro" para ver os vencimentos.</p>
+          <EstadoVazio texto="Nenhum veículo cadastrado. Cadastre a frota na aba &quot;Veículos e hodômetro&quot; para ver os vencimentos." />
         ) : (
           <Table>
             <TableHeader><TableRow>

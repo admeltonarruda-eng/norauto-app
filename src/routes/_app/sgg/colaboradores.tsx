@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Download, FileSpreadsheet, Pencil, Plus, Search } from "lucide-react";
@@ -138,7 +139,7 @@ function Cadastro() {
         <Button onClick={() => setEditar("novo")}><Plus className="mr-1 h-4 w-4" />Novo</Button>
       </div>
 
-      {colabs.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : linhas.length === 0 ? (
+      {colabs.isLoading ? <Carregando /> : linhas.length === 0 ? (
         <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           Nenhum colaborador cadastrado. Use <b>Importar planilha</b> para trazer a equipe com datas de ASO, CNH e treinamentos.
         </div>

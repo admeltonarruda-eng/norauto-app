@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -60,7 +61,7 @@ function Abastecer() {
   const [feito, setFeito] = useState(false);
 
   const v = veic.data;
-  if (veic.isLoading) return <MotoristaShell titulo="Lançar abastecimento"><p className="text-sm text-muted-foreground">Carregando…</p></MotoristaShell>;
+  if (veic.isLoading) return <MotoristaShell titulo="Lançar abastecimento"><Carregando /></MotoristaShell>;
   if (!v) return <MotoristaShell titulo="Lançar abastecimento"><VeiculoNaoEncontrado placa={placa} /></MotoristaShell>;
 
   const tirarFoto = async (tipo: TipoFoto, file?: File) => {

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -211,7 +212,7 @@ function Page() {
       )}
 
       <Card className="p-6">
-        <Suspense fallback={<div className="text-sm text-muted-foreground">Carregando…</div>}>
+        <Suspense fallback={<Carregando />}>
           {step === 0 && (
             <div className="space-y-5">
               <div className="max-w-xl space-y-2">
@@ -227,7 +228,7 @@ function Page() {
                 <div className="grid gap-6 lg:grid-cols-2">
                   <div className="space-y-3 rounded-md border p-4">
                     <div className="text-sm font-semibold">Continuar uma medição existente</div>
-                    {measurements.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma medição neste contrato.</p> : (
+                    {measurements.length === 0 ? <EstadoVazio texto="Nenhuma medição neste contrato." /> : (
                       <Select value={measurementId} onValueChange={setMeasurementId}>
                         <SelectTrigger><SelectValue placeholder="Selecione a competência" /></SelectTrigger>
                         <SelectContent>
@@ -279,7 +280,7 @@ function Page() {
                 <p className="text-sm text-muted-foreground">Distribuição do valor da medição por centro de custo.</p>
                 <Button variant="outline" asChild><Link to="/medicoes/$id" params={{ id: measurementId }}><ExternalLink className="mr-2 h-4 w-4" />Editar rateio na medição</Link></Button>
               </div>
-              {ccTotals.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum rateio lançado ainda.</p> : (
+              {ccTotals.length === 0 ? <EstadoVazio texto="Nenhum rateio lançado ainda." /> : (
                 <div className="overflow-x-auto rounded-md border">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-xs uppercase tracking-wider text-muted-foreground"><tr><th className="p-2 text-left">CC</th><th className="p-2 text-left">Descrição</th><th className="p-2 text-right">Valor</th></tr></thead>

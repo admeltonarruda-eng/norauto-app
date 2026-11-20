@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -64,7 +65,7 @@ function Page() {
   });
 
   if (q.error) return <QueryErrorCard error={q.error} onRetry={() => q.refetch()} />;
-  if (q.isLoading) return <Card className="p-6 text-sm text-muted-foreground">Carregando…</Card>;
+  if (q.isLoading) return <Carregando cartao />;
   if (!q.data?.a) return <Card className="p-6 text-sm">Auditoria não encontrada. <Link to="/sgg/auditorias" className="text-primary hover:underline">Voltar</Link></Card>;
   const { a, resp, acoes } = q.data;
   const fechada = a.status === "concluida";

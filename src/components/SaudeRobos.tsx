@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Carregando } from "@/components/EstadosLista";
 import { Link } from "@tanstack/react-router";
 import { Bot } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +26,7 @@ export function useSaudeRobos() {
 /** Tabela completa (tela de automações). */
 export function SaudeRobosTabela() {
   const { data, isPending, error } = useSaudeRobos();
-  if (isPending) return <p className="text-sm text-muted-foreground">Carregando…</p>;
+  if (isPending) return <Carregando />;
   if (error) return <p className="text-sm text-destructive">Sem acesso à saúde dos robôs (admin, gestor ou gerente geral).</p>;
   return (
     <div className="space-y-2">

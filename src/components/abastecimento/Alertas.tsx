@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Carregando, CarregandoInline, EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -43,7 +44,7 @@ export function StatusBadge({ s }: { s: string }) {
 }
 
 export function ListaAlertas({ alertas, onAbrir }: { alertas: AlertaRow[]; onAbrir: (id: string) => void }) {
-  if (!alertas.length) return <p className="text-sm text-muted-foreground">Nenhum alerta.</p>;
+  if (!alertas.length) return <EstadoVazio texto="Nenhum alerta." />;
   return (
     <Table>
       <TableHeader><TableRow><TableHead>Status</TableHead><TableHead>Tipo</TableHead><TableHead>Placa</TableHead><TableHead>Data</TableHead><TableHead>Motivo</TableHead><TableHead>Cupom</TableHead><TableHead /></TableRow></TableHeader>
@@ -96,7 +97,7 @@ export function PainelAlertas() {
         </Select>
       </div>
       <Card className="overflow-x-auto p-3">
-        {q.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : <ListaAlertas alertas={q.data ?? []} onAbrir={setAberto} />}
+        {q.isLoading ? <Carregando /> : <ListaAlertas alertas={q.data ?? []} onAbrir={setAberto} />}
         <p className="mt-2 text-xs text-muted-foreground">Os alertas nascem na verificação da aba Lançamentos. Concluir, descartar ou reabrir exige justificativa; tudo fica no histórico.</p>
       </Card>
       <AlertaDialog id={aberto} onClose={() => setAberto(null)} />
@@ -167,7 +168,7 @@ export function AlertaDialog({ id, onClose }: { id: string | null; onClose: () =
     <Dialog open={!!id} onOpenChange={(o) => { if (!o) fechar(); }}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader><DialogTitle>Alerta de abastecimento {r ? `— ${r.placa} em ${dataBR(r.data)}` : ""}</DialogTitle></DialogHeader>
-        {!a ? <p className="text-sm text-muted-foreground">{det.isLoading ? "Carregando…" : "Alerta não encontrado."}</p> : (
+        {!a ? <p className="text-sm text-muted-foreground">{det.isLoading ? <CarregandoInline /> : "Alerta não encontrado."}</p> : (
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge s={a.status} />

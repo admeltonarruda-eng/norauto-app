@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Carregando } from "@/components/EstadosLista";
 import { ReportLogosHeader } from "@/components/ClientLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -41,7 +42,7 @@ export function BmPdfDemonstrativo({ measurementId }: { measurementId: string })
     },
   });
 
-  if (isLoading) return <div className="animate-pulse p-6 text-center text-sm text-muted-foreground">Carregando…</div>;
+  if (isLoading) return <Carregando />;
   if (!data) {
     return (
       <div className="p-6 text-center text-sm text-muted-foreground">

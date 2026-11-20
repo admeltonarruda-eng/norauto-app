@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Carregando } from "@/components/EstadosLista";
 import { History } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -36,7 +37,7 @@ export function MeasurementStatusHistory({ measurementId }: { measurementId: str
         <h2 className="font-display text-sm font-semibold">Histórico de status</h2>
       </div>
       {isLoading ? (
-        <p className="text-xs text-muted-foreground">Carregando…</p>
+        <Carregando linhas={2} />
       ) : data.length === 0 ? (
         <p className="text-xs text-muted-foreground">Nenhuma mudança registrada ainda. As próximas mudanças aparecem aqui com autor e motivo.</p>
       ) : (

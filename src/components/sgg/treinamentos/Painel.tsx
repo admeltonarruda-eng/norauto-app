@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { Copy, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
@@ -101,7 +102,7 @@ export function Painel({ d, onAbrir }: { d: D; onAbrir: (colabId: string) => voi
 
         <Card className="p-4">
           <h3 className="mb-3 font-semibold">Vencem nos próximos 90 dias</h3>
-          {proximos.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum vencimento nos próximos 90 dias.</p> : (
+          {proximos.length === 0 ? <EstadoVazio texto="Nenhum vencimento nos próximos 90 dias." /> : (
             <ul className="divide-y rounded border text-sm">
               {proximos.slice(0, 40).map(({ c, a }) => (
                 <li key={`${c.id}-${a.treinamento.id}`} className="flex cursor-pointer flex-wrap items-center gap-2 p-2 hover:bg-muted/50" onClick={() => onAbrir(c.id)}>

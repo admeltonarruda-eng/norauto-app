@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -500,7 +501,7 @@ function Page() {
           <Card className="p-4">
             <h2 className="mb-1 font-display text-lg font-semibold">Ordens de serviço abertas com o contrato</h2>
             <p className="mb-3 text-xs text-muted-foreground">O.S. de {mesExtenso(meses[0])} a {mesExtenso(meses[11])} cujo veículo estava neste contrato no dia da abertura. Entram no PDF e no Excel.</p>
-            {osQ.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !ordens.length ? <p className="text-sm text-muted-foreground">Nenhuma O.S. aberta com este contrato no período.</p> : (
+            {osQ.isLoading ? <Carregando /> : !ordens.length ? <EstadoVazio texto="Nenhuma O.S. aberta com este contrato no período." /> : (
               <div className="max-h-96 overflow-auto">
                 <Table>
                   <TableHeader><TableRow><TableHead>O.S.</TableHead><TableHead>Abertura</TableHead><TableHead>Placa</TableHead><TableHead>Tipo</TableHead><TableHead>Serviço</TableHead><TableHead>Agendada</TableHead><TableHead>Fornecedor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>

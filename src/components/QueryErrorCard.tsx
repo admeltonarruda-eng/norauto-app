@@ -1,12 +1,13 @@
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { mensagemAmigavel } from "@/lib/erro-amigavel";
 
 function friendly(error: unknown): string {
   const msg = error instanceof Error ? error.message : String(error ?? "");
   if (/permission denied|row-level security|42501/i.test(msg)) return "Você não tem permissão para ver estes dados. Peça ao administrador para revisar o seu perfil.";
   if (/Failed to fetch|NetworkError|network/i.test(msg)) return "Sem conexão com o servidor. Verifique a internet e tente de novo.";
-  return msg || "Erro inesperado ao carregar.";
+  return msg ? mensagemAmigavel(msg) : "Erro inesperado ao carregar.";
 }
 
 /** Erro visível com botão de tentar de novo, em vez de tela vazia. */

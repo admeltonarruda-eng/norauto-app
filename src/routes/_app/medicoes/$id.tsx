@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
@@ -237,7 +238,7 @@ function Page() {
   });
 
   if (mError) return <div className="p-4 sm:p-6 lg:p-8"><QueryErrorCard error={mError} onRetry={() => refetchM()} /></div>;
-  if (!m) return <div className="p-4 sm:p-6 lg:p-8">Carregando…</div>;
+  if (!m) return <Carregando pagina />;
   const step = NEXT[m.status];
   const canAdvance = step && isAnyRole(step.roles as any);
 

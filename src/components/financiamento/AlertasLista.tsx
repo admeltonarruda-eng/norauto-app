@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -37,7 +38,7 @@ export function AlertasLista({ alertas, limite }: { alertas: Alerta[]; limite?: 
   const vis = limite ? lista.slice(0, limite) : lista;
   return (
     <div className="space-y-2">
-      {vis.length === 0 && <p className="text-sm text-muted-foreground">Nenhum alerta em aberto.</p>}
+      {vis.length === 0 && <EstadoVazio texto="Nenhum alerta em aberto." />}
       {vis.map((a) => {
         const t = trat.data?.get(a.chave);
         return (

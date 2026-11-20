@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CarregandoInline } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -113,7 +114,7 @@ function Page() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {envios.isLoading && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground">Carregando…</TableCell></TableRow>}
+                {envios.isLoading && <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground"><CarregandoInline /></TableCell></TableRow>}
                 {!envios.isLoading && enviosFiltrados.length === 0 && (
                   <TableRow><TableCell colSpan={6} className="text-center text-sm text-muted-foreground">Nenhum envio de BM{alvo ? ` para ${alvo}` : ""}.</TableCell></TableRow>
                 )}
@@ -167,7 +168,7 @@ function Page() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {eventos.isLoading && <TableRow><TableCell colSpan={4} className="text-center text-sm text-muted-foreground">Carregando…</TableCell></TableRow>}
+                {eventos.isLoading && <TableRow><TableCell colSpan={4} className="text-center text-sm text-muted-foreground"><CarregandoInline /></TableCell></TableRow>}
                 {!eventos.isLoading && (eventos.data?.eventos.length ?? 0) === 0 && !eventos.data?.erro && (
                   <TableRow><TableCell colSpan={4} className="text-center text-sm text-muted-foreground">Nenhum e-mail registrado pelo provedor neste período.</TableCell></TableRow>
                 )}

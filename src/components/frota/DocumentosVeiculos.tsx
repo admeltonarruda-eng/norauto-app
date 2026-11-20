@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CarregandoInline } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileCheck2, FileText, Paperclip, Pencil, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -156,7 +157,7 @@ export function DocumentosVeiculos({ veiculos }: { veiculos: VeiculoDoc[] }) {
               <TableHead>Validade</TableHead><TableHead>Situação</TableHead><TableHead></TableHead>
             </TableRow></TableHeader>
             <TableBody>
-              {(tipos.isLoading || docs.isLoading) && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Carregando…</TableCell></TableRow>}
+              {(tipos.isLoading || docs.isLoading) && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground"><CarregandoInline /></TableCell></TableRow>}
               {lista.slice(0, 400).map((l) => (
                 <TableRow key={`${l.veiculo.id}-${l.tipo.id}`}>
                   <TableCell><button className="font-semibold text-primary underline-offset-2 hover:underline" onClick={() => setVerVeiculo(l.veiculo)}>{l.veiculo.placa}</button>

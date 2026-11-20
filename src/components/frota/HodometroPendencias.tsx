@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CarregandoInline } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gauge } from "lucide-react";
 import { toast } from "sonner";
@@ -102,7 +103,7 @@ export function HodometroPendencias() {
             <TableBody>{sus.map((a) => { const v = a.veiculo_id ? veic.get(a.veiculo_id) : undefined; return (
               <TableRow key={a.id}><TableCell className="font-semibold">{a.placa}</TableCell><TableCell>{fd(a.data)}</TableCell><TableCell className="text-right">{n(a.km)}</TableCell><TableCell className="text-right">{n(v?.km_atual)}</TableCell><TableCell className="text-xs">{a.origem}</TableCell>
                 <TableCell className="text-right">{pode && a.veiculo_id && a.km != null && <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => abrir({ tipo: "confirmar", id: a.id, placa: a.placa, km: a.km!, kmAtual: v?.km_atual ?? 0 })}>Confirmar km</Button>}</TableCell></TableRow>); })}</TableBody></Table>
-        ) : <p className="text-xs text-muted-foreground">{dados.isLoading ? "Carregando…" : "Nenhum."}</p>}
+        ) : <p className="text-xs text-muted-foreground">{dados.isLoading ? <CarregandoInline /> : "Nenhum."}</p>}
       </div>
 
       <div>
@@ -112,7 +113,7 @@ export function HodometroPendencias() {
             <TableBody>{sal.map((s) => { const v = veic.get(s.veiculo_id); return (
               <TableRow key={s.id}><TableCell className="font-semibold">{v?.placa ?? "—"}</TableCell><TableCell>{fd(s.created_at)}</TableCell><TableCell className="text-right">{n(s.km_tentado)}</TableCell><TableCell className="text-right">{n(s.km_mantido)}</TableCell><TableCell className="text-xs">{s.origem}</TableCell>
                 <TableCell className="text-right">{pode && <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => abrir({ tipo: "salto", id: s.id, placa: v?.placa ?? "", km: s.km_tentado, kmAtual: v?.km_atual ?? 0 })}>Decidir</Button>}</TableCell></TableRow>); })}</TableBody></Table>
-        ) : <p className="text-xs text-muted-foreground">{dados.isLoading ? "Carregando…" : "Nenhum."}</p>}
+        ) : <p className="text-xs text-muted-foreground">{dados.isLoading ? <CarregandoInline /> : "Nenhum."}</p>}
       </div>
 
       <Dialog open={!!acao} onOpenChange={(o) => !o && setAcao(null)}>

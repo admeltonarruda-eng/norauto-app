@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -45,7 +46,7 @@ function Page() {
       <Card className="p-4 sm:p-6">
         <h2 className="mb-1 font-semibold">Pendências entre módulos</h2>
         <p className="mb-3 text-xs text-muted-foreground">Conferidas todo dia às 06:30. Nada é corrigido sozinho: a pendência some quando o dado é acertado no módulo de origem.</p>
-        {isPending ? <p className="text-sm text-muted-foreground">Carregando…</p> : grupos.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma pendência aberta.</p> :
+        {isPending ? <Carregando /> : grupos.length === 0 ? <EstadoVazio texto="Nenhuma pendência aberta." /> :
           grupos.map(([tipo, itens]) => (
             <details key={tipo} className="border-b border-border py-2">
               <summary className="cursor-pointer text-sm font-medium">{TIPOS[tipo] ?? tipo} · {itens.length}</summary>

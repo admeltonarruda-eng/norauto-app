@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fuel, Plus } from "lucide-react";
@@ -278,7 +279,7 @@ function Lancamentos({ itens, postos }: { itens: { id: string; data: string; pla
           {res.iaErro && <p className="text-sm text-destructive">{res.iaErro}</p>}
           {res.resumo && <p className="text-sm">{res.resumo}</p>}
           {res.salvarErro && <p className="text-sm text-destructive">{res.salvarErro}</p>}
-          {!achados.length ? <p className="text-sm text-muted-foreground">Nenhuma duplicidade ou inconsistência encontrada.</p>
+          {!achados.length ? <EstadoVazio texto="Nenhuma duplicidade ou inconsistência encontrada." />
             : <ListaAlertas alertas={alertasQ.data ?? []} onAbrir={setAberto} />}
           <p className="text-xs text-muted-foreground">A análise só aponta; nenhum lançamento é alterado. Os alertas ficam na aba Alertas para acompanhamento até a resolução.</p>
         </Card>

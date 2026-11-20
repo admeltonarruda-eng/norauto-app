@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CarregandoInline } from "@/components/EstadosLista";
 import { Database, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -97,7 +98,7 @@ function Dialogo({ acaoId, cliente, onClose, onAnexado }: { acaoId: string; clie
           <div className="grid gap-1.5">
             <Label>Cliente (tomador)</Label>
             <Select value={tomador} onValueChange={setEscolha} disabled={carregando}>
-              <SelectTrigger><SelectValue placeholder={carregando ? "Carregando…" : "Escolha o cliente"} /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={carregando ? <CarregandoInline /> : "Escolha o cliente"} /></SelectTrigger>
               <SelectContent>{tomadores.map(([t, n]) => <SelectItem key={t} value={t}>{t} ({n})</SelectItem>)}</SelectContent>
             </Select>
             {sugerido && !escolha && <p className="text-xs text-muted-foreground">Sugerido pelo contrato da ação.</p>}

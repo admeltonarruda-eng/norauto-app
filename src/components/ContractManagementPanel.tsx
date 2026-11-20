@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, CalendarPlus, FilePlus2, Loader2, Percent, Trash2, UserCog, Wallet } from "lucide-react";
@@ -335,7 +336,7 @@ function AditivosCard({ contractId, canEdit, aditivos, onDone }: { contractId: s
           </Dialog>
         )}
       </div>
-      {aditivos.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum aditivo registrado.</p> : (
+      {aditivos.length === 0 ? <EstadoVazio texto="Nenhum aditivo registrado." /> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase text-muted-foreground"><tr><th className="py-2">Aditivo</th><th>Tipo</th><th>Assinatura</th><th>Novo vencimento</th><th className="text-right">Valor</th><th /></tr></thead>
@@ -401,7 +402,7 @@ function ReajustesCard({ contract, canEdit, reajustes, mensalRef, onDone }: { co
           )}
         </div>
       </div>
-      {reajustes.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum reajuste aplicado pelo sistema.</p> : (
+      {reajustes.length === 0 ? <EstadoVazio texto="Nenhum reajuste aplicado pelo sistema." /> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase text-muted-foreground"><tr><th className="py-2">Vigência</th><th>Índice</th><th className="text-right">%</th><th className="text-right">Mensal antes</th><th className="text-right">Mensal depois</th></tr></thead>

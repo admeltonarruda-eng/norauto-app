@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Carregando } from "@/components/EstadosLista";
 import { round3 } from "@/lib/round";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -62,7 +63,7 @@ export function MeasurementValidationPanel({ measurementId }: { measurementId: s
     return { itensBruto, itensGlosa, allocsTotal, ridesTotal, despesasTotal, brutoTotal: round3(itensBruto + despesasTotal) };
   }, [items, allocs, rides, expenses]);
 
-  if (!m) return <Card className="p-6">Carregando…</Card>;
+  if (!m) return <Carregando cartao />;
 
   const mBruto = Number(m.valor_bruto ?? 0);
   const mGlosa = Number(m.valor_glosa ?? 0);

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Pencil, Plus, Search } from "lucide-react";
@@ -83,7 +84,7 @@ function Page() {
         </div>
         <Button onClick={() => setEditar("novo")}><Plus className="mr-1 h-4 w-4" />Novo veículo</Button>
       </div>
-      {veics.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : linhas.length === 0 ? (
+      {veics.isLoading ? <Carregando /> : linhas.length === 0 ? (
         <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nenhum veículo cadastrado. Clique em <b>Novo veículo</b>.</div>
       ) : (
         <div className="overflow-x-auto">

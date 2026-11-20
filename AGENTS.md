@@ -30,3 +30,4 @@
 - Service desk rules: `src/components/chamados/AGENTS.md`.
 - Long on-screen lists paginate in the browser with `usePaginacao`/`Paginacao` (50 per page) over the data already fetched, instead of `slice(0, N)` truncation — no hidden rows and no change to fetches.
 - Responsive rules (touch targets, fluid type, single-column forms/dialogs on phones, nowrap table cells) live globally in `src/styles.css` base layer, not per screen — every page inherits them without touching data or logic.
+- Loading/empty states use `Carregando`/`CarregandoInline`/`EstadoVazio` from `EstadosLista` and errors use `QueryErrorCard`; the router sets the same as default pending/error components — one visual feedback pattern, no logic change.

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Carregando } from "@/components/EstadosLista";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -1094,7 +1095,7 @@ export function BmMpsaSummary({
       )}
 
       {loading ? (
-        <div className="animate-pulse p-6 text-center text-sm text-muted-foreground">Carregando…</div>
+        <Carregando />
       ) : grouped.length === 0 ? (
         <BmPdfDemonstrativo measurementId={measurementId} />
       ) : (

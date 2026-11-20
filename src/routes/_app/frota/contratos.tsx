@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useEffect, useMemo, useState } from "react";
 import { Copy, Download, Eye, FileSignature, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -244,7 +245,7 @@ function Page() {
                     ))}
                   </TableBody>
                 </Table>
-              ) : <p className="text-sm text-muted-foreground">Nenhum anexo emitido para este contrato.</p>}
+              ) : <EstadoVazio texto="Nenhum anexo emitido para este contrato." />}
             </Card>
           </div>
         ) : <Card className="p-6 text-sm text-muted-foreground">Selecione um contrato.</Card>}

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Copy, FileUp, Loader2, Plus, Trash2 } from "lucide-react";
@@ -89,7 +90,7 @@ function Page() {
           <h2 className="font-semibold">Checklists</h2>
           <Button size="sm" onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Novo</Button>
         </div>
-        {(modelos.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">Nenhum checklist. Crie um para cada cliente — você pode partir do checklist base Norauto.</p>}
+        {(modelos.data ?? []).length === 0 && <EstadoVazio texto="Nenhum checklist. Crie um para cada cliente — você pode partir do checklist base Norauto." />}
         <ul className="space-y-1">
           {(modelos.data ?? []).map((m) => (
             <li key={m.id}>

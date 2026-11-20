@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, Download, Eye, FileSignature, ShieldCheck } from "lucide-react";
@@ -89,7 +90,7 @@ function Page() {
   }, [its, mapaModelos]);
 
   if (contratos.error) return <QueryErrorCard error={contratos.error} onRetry={() => contratos.refetch()} />;
-  if (contratos.isLoading || itens.isLoading || modelos.isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;
+  if (contratos.isLoading || itens.isLoading || modelos.isLoading) return <Carregando />;
   if (!contrato) {
     return (
       <Card className="p-6 text-sm text-muted-foreground">
@@ -216,7 +217,7 @@ function Page() {
               </TableBody>
             </Table>
           </div>
-        ) : <p className="text-sm text-muted-foreground">Nenhum anexo oficial emitido ainda.</p>}
+        ) : <EstadoVazio texto="Nenhum anexo oficial emitido ainda." />}
       </Card>
 
       {emitir && <EmitirOficialDialog contrato={contrato} modelo={emitir} onClose={() => setEmitir(null)} versao={proximaVersao(docsContrato.filter((d) => (d as { modelo_id?: string }).modelo_id === emitir.id).map((d) => d.versao))} />}

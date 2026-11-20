@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -157,7 +158,7 @@ function Page() {
         <><Table>{cabecalho}<TableBody>{pagLista.itens.map(linha)}{!lista.length && vazio}</TableBody></Table><Paginacao {...pagLista} /></>
       ) : (
         <div className="space-y-4">
-          {!grupos.length && <p className="text-sm text-muted-foreground">Nenhuma O.S. aqui. Abra pelo painel da frota.</p>}
+          {!grupos.length && <EstadoVazio texto="Nenhuma O.S. aqui. Abra pelo painel da frota." />}
           {grupos.map((g) => (
             <section key={g.contractId ?? "sem"} className="overflow-hidden rounded-lg border">
               <header className="flex flex-wrap items-center gap-3 border-b bg-muted/40 px-3 py-2">
@@ -493,7 +494,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
               )}
             </div>
           ))}
-          {!lista.length && <p className="text-sm text-muted-foreground">Nenhum item listado ainda.</p>}
+          {!lista.length && <EstadoVazio texto="Nenhum item listado ainda." />}
           {!fechada && redundantes.length > 0 && (
             <div className="rounded-md border border-warning/50 bg-warning/10 p-2 text-xs print:hidden">
               <p className="mb-1 flex items-center gap-1 font-semibold"><AlertTriangle className="h-4 w-4 text-warning" />Itens que parecem descrever o mesmo serviço:</p>

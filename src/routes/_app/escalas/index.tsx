@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { FileSpreadsheet, Pencil, Plus, Power, PowerOff, Search, ShieldCheck, Trash2, Wand2, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -124,7 +125,7 @@ function Page() {
             <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setSel(new Set())}><X className="mr-1 h-3.5 w-3.5" />Limpar seleção</Button>
           </div>
         )}
-        {escalas.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !vis.length ? (
+        {escalas.isLoading ? <Carregando /> : !vis.length ? (
           <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             Nenhuma escala ainda. Importe a planilha que vocês já usam ou clique em <b>Montar escala legal</b>.
           </div>

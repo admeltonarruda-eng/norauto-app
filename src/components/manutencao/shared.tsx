@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { urlSegura } from "@/lib/url-segura";
 import { CadastroOsDatalist, GerenciarCadastroBotao, useAprenderCadastros, useCadastrosOs } from "@/components/manutencao/CadastrosOs";
 import { contatoDoCadastro } from "@/lib/os-cadastros";
@@ -443,7 +444,7 @@ export function HistoricoManutencaoDialog({ veiculo, onClose }: { veiculo: Veicu
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader><DialogTitle>Histórico de manutenção — {rotuloVeiculo(veiculo.placa, veiculo.tag_cliente)}</DialogTitle>
           <DialogDescription>Cada O.S. aberta entra aqui automaticamente, com o contrato do veículo na abertura, a data de agendamento e o fornecedor.</DialogDescription></DialogHeader>
-        {ordens.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !lista.length ? <p className="text-sm text-muted-foreground">Nenhuma O.S. para este veículo.</p> : (
+        {ordens.isLoading ? <Carregando /> : !lista.length ? <EstadoVazio texto="Nenhuma O.S. para este veículo." /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground">

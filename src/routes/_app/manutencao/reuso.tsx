@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CarregandoInline } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
@@ -105,7 +106,7 @@ function Page() {
                   <TableCell className="max-w-xs text-xs">{r.fornecedores.map((f) => <div key={f.nome}><span className="font-medium">{f.nome}:</span> {f.regra}</div>)}</TableCell>
                 </TableRow>
               ))}
-              {!resumo.length && <TableRow><TableCell colSpan={5} className="text-sm text-muted-foreground">{decisoes.isLoading ? "Carregando…" : "Nenhum reaproveitamento no período."}</TableCell></TableRow>}
+              {!resumo.length && <TableRow><TableCell colSpan={5} className="text-sm text-muted-foreground">{decisoes.isLoading ? <CarregandoInline /> : "Nenhum reaproveitamento no período."}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
@@ -130,7 +131,7 @@ function Page() {
                   <TableCell className="text-xs">{d.usuario_nome ?? "sistema"}</TableCell>
                 </TableRow>
               ))}
-              {!decs.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">{decisoes.isLoading ? "Carregando…" : "Nenhuma decisão no período."}</TableCell></TableRow>}
+              {!decs.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">{decisoes.isLoading ? <CarregandoInline /> : "Nenhuma decisão no período."}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
@@ -153,7 +154,7 @@ function Page() {
                   <TableCell className="text-xs">{a.usuario_nome ?? "—"}</TableCell>
                 </TableRow>
               ))}
-              {!aprs.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">{aprovacoes.isLoading ? "Carregando…" : "Nenhuma aprovação no período."}</TableCell></TableRow>}
+              {!aprs.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">{aprovacoes.isLoading ? <CarregandoInline /> : "Nenhuma aprovação no período."}</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FileUp, Plus } from "lucide-react";
@@ -55,7 +56,7 @@ function Page() {
           <Button onClick={() => setNova(true)}><Plus className="mr-1 h-4 w-4" />Nova auditoria</Button>
         </div>
       </div>
-      {aud.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : (aud.data ?? []).length === 0 ? (
+      {aud.isLoading ? <Carregando /> : (aud.data ?? []).length === 0 ? (
         <div className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nenhuma auditoria registrada. Crie o checklist do cliente em <Link to="/sgg/checklists" className="text-primary hover:underline">Checklists por cliente</Link> e depois clique em <b>Nova auditoria</b>, ou use <b>Importar auditoria (PDF)</b> para lançar o relatório do cliente.</div>
       ) : (
         <div className="overflow-x-auto">

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Info, Plus, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -101,7 +102,7 @@ export function NivelBadge({ nivel, n }: { nivel: Nivel | null; n?: number }) {
 }
 
 export function AlertasLista({ alertas }: { alertas: Alerta[] }) {
-  if (!alertas.length) return <p className="text-sm text-muted-foreground">Nenhum ponto de atenção na checagem legal.</p>;
+  if (!alertas.length) return <EstadoVazio texto="Nenhum ponto de atenção na checagem legal." />;
   const ordem: Record<Nivel, number> = { critico: 0, atencao: 1, info: 2 };
   return (
     <ul className="space-y-2">

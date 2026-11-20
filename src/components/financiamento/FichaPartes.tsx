@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, Plus, Upload } from "lucide-react";
@@ -108,7 +109,7 @@ export function Garantias({ contratoId }: { contratoId: string }) {
     <Card className="p-4">
       <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold">Garantias, avalistas e coobrigados</h3>
         {pode("financiamento", "editar") && <Button size="sm" variant="outline" onClick={() => setNova({ tipo: "aval", nome: "", documento: "", descricao: "" })}><Plus className="mr-1 h-4 w-4" />Adicionar</Button>}</div>
-      {(q.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">Nenhuma garantia registrada.</p>}
+      {(q.data ?? []).length === 0 && <EstadoVazio texto="Nenhuma garantia registrada." />}
       <div className="space-y-2">
         {(q.data ?? []).map((g) => (
           <div key={g.id} className="rounded-md border p-2 text-sm"><Badge variant="outline">{GARANTIA_LABEL[g.tipo] ?? g.tipo}</Badge> <span className="font-medium">{g.nome ?? ""}</span> <span className="text-muted-foreground">{g.documento ?? ""}</span>{g.descricao && <p className="mt-1 text-muted-foreground">{g.descricao}</p>}</div>
@@ -168,7 +169,7 @@ export function Documentos({ contratoId }: { contratoId: string }) {
           </div>
         )}
       </div>
-      {(q.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">Nenhum documento.</p>}
+      {(q.data ?? []).length === 0 && <EstadoVazio texto="Nenhum documento." />}
       <div className="space-y-1">
         {(q.data ?? []).map((d) => (
           <div key={d.id} className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm">

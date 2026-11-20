@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CarregandoInline } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -44,7 +45,7 @@ function Detalhe() {
   const [texto, setTexto] = useState(""), [interna, setInterna] = useState(false), [motivo, setMotivo] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const c = (chamados.data ?? []).find((x) => x.id === id);
-  if (!c) return <Card className="p-4 text-sm text-muted-foreground">{chamados.isLoading ? "Carregando…" : "Chamado não encontrado ou sem acesso."}</Card>;
+  if (!c) return <Card className="p-4 text-sm text-muted-foreground">{chamados.isLoading ? <CarregandoInline /> : "Chamado não encontrado ou sem acesso."}</Card>;
   const atende = isAnyRole(["admin", "gerente_geral"]) || (membros.data ?? []).some((m) => m.setor_id === c.setor_id && m.user_id === user?.id);
   const dono = c.solicitante_id === user?.id;
   const acoes = proximosStatus(c, { atende, dono });

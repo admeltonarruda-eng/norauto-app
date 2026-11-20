@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -259,7 +260,7 @@ function KanbanPage() {
 
 
       {isLoading ? (
-        <Card className="p-12 text-center text-sm text-muted-foreground">Carregando…</Card>
+        <Carregando cartao />
       ) : (
         <div className="flex gap-6 overflow-x-auto pb-8 scrollbar-hide">
           {COLUMNS.map((col, idx) => {

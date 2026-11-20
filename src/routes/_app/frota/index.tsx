@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { CheckCircle2, ClipboardPaste, Copy, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -107,7 +108,7 @@ function Page() {
           <h2 className="font-semibold">Modelos ({lista.length})</h2>
           {podeEditar && <Button size="sm" onClick={() => setEditModelo("novo")}><Plus className="mr-1 h-4 w-4" />Novo</Button>}
         </div>
-        {modelos.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : (
+        {modelos.isLoading ? <Carregando /> : (
           <ul className="space-y-1.5">
             {lista.map((m) => {
               const ps = porModelo.get(m.id) ?? [];

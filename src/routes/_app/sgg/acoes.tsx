@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ClipboardCheck, FileUp, Plus } from "lucide-react";
@@ -106,7 +107,7 @@ function Page() {
           })}
         </div>
       )}
-      {acoes.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : lista.length === 0 ? (
+      {acoes.isLoading ? <Carregando /> : lista.length === 0 ? (
         <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Nenhuma ação neste filtro. As não conformidades das auditorias concluídas aparecem aqui automaticamente, ou clique em <b>Importar relação</b> para gerar o plano a partir de uma foto, PDF ou Excel.</p>
       ) : (
         <ul className="space-y-2">

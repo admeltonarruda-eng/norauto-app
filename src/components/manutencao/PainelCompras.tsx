@@ -1,5 +1,6 @@
 // Aba "Descontos e frete" do Painel de manutenção: descontos e fretes aprovados nas ordens de compra das O.S.
 import { useMemo } from "react";
+import { EstadoVazio } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BadgePercent, FileSpreadsheet, Receipt, ShoppingCart, Truck } from "lucide-react";
@@ -117,7 +118,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          ) : <p className="text-sm text-muted-foreground">Nenhuma ordem de compra emitida no período.</p>}
+          ) : <EstadoVazio texto="Nenhuma ordem de compra emitida no período." />}
         </Card>
         <Card className="p-4">
           <h2 className="mb-3 font-display text-lg font-semibold">Por fornecedor</h2>

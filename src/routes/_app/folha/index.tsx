@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Download, Loader2 } from "lucide-react";
@@ -73,7 +74,7 @@ function PainelFolha() {
   };
   const cAnt = custoDe(f.anteriores.map((c) => c.id)); const cAno = custoDe(f.anoAnterior.map((c) => c.id));
   if (f.erro) return <QueryErrorCard error={f.erro} onRetry={() => f.comp.refetch()} />;
-  if (f.carregando) return <Card className="p-6 text-sm text-muted-foreground">Carregando…</Card>;
+  if (f.carregando) return <Carregando cartao />;
   if (!f.atuais.length) return (
     <Card className="space-y-2 p-6 text-sm">
       <p className="font-semibold">Nenhuma folha de {fmtMes(f.mes)} para {f.empresas.join(" e ")}.</p>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo } from "react";
@@ -156,7 +157,7 @@ function Page() {
 
       <Card className="p-0">
         <div className="flex items-center gap-2 border-b p-4"><CalendarClock className="h-4 w-4 text-primary" /><h2 className="text-lg">Próximos fechamentos</h2></div>
-        {data.isLoading ? <div className="p-6 text-sm text-muted-foreground">Carregando…</div> : linhas.length === 0 ? (
+        {data.isLoading ? <Carregando cartao /> : linhas.length === 0 ? (
           <div className="p-6 text-sm text-muted-foreground">Nenhum fechamento nos próximos 30 dias.</div>
         ) : (
           <div className="overflow-x-auto">

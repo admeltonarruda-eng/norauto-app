@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Carregando } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { Sparkles, AlertTriangle, CircleHelp, Lightbulb, Printer, ShieldAlert, ShieldCheck } from "lucide-react";
 import { ReportLogosHeader } from "@/components/ClientLogo";
@@ -137,7 +138,7 @@ function Page() {
         </div>
       </Card>
 
-      {escalas.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !vis.length ? (
+      {escalas.isLoading ? <Carregando /> : !vis.length ? (
         <Card className="p-8 text-center text-sm text-muted-foreground">Nenhuma escala ativa nesta seleção.</Card>
       ) : grupos.map(([cid, ls]) => (
         <Card key={cid} className="p-4 print:break-inside-avoid-page">
