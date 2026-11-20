@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeftRight, FileCheck2, Plus, Search, Truck } from "lucide-react";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import { buscaTemPlaca } from "@/lib/placa";
 import { buscaTemTag } from "@/lib/tag-cliente";
 
 export const Route = createFileRoute("/_app/gestao-frota")({
+  validateSearch: (s: Record<string, unknown>): { placa?: string } => (typeof s["placa"] === "string" && s["placa"] ? { placa: s["placa"] } : {}),
   component: Page,
   head: () => ({
     meta: [
@@ -52,7 +53,9 @@ function Page() {
   const hoje = hojeISO();
   const d30 = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
   const abast = useAbastecimentos(d30);
-  const [aba, setAba] = useState("painel");
+  const { placa: placaBusca } = Route.useSearch();
+  const [aba, setAba] = useState(placaBusca ? "cadastro" : "painel");
+  useEffect(() => { if (placaBusca) setAba("cadastro"); }, [placaBusca]);
 
   const nomeFilial = useMemo(() => new Map((filiais.data ?? []).map((f) => [f.id, f.nome])), [filiais.data]);
   const contrato = useMemo(() => new Map((contratos.data ?? []).map((c) => [c.id, c])), [contratos.data]);
@@ -129,7 +132,7 @@ function Page() {
         </TabsContent>
 
         <TabsContent value="cadastro">
-          <Cadastro veiculos={todos} nomeFilial={nomeFilial} ctrNome={ctrNome} />
+          <Cadastro key={placaBusca ?? ""} veiculos={todos} nomeFilial={nomeFilial} ctrNome={ctrNome} placaInicial={placaBusca} />
         </TabsContent>
 
         <TabsContent value="documentos">
@@ -166,9 +169,9 @@ function Kpi({ l, v, s, alerta }: { l: string; v: string; s?: string; alerta?: b
   );
 }
 
-function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[]; nomeFilial: Map<string, string>; ctrNome: (id: string | null) => string }) {
-  const [busca, setBusca] = useState("");
-  const [classe, setClasse] = useState("ativos");
+function Cadastro({ veiculos, nomeFilial, ctrNome, placaInicial }: { veiculos: VeiculoFrota[]; nomeFilial: Map<string, string>; ctrNome: (id: string | null) => string; placaInicial?: string | undefined }) {
+  const [busca, setBusca] = useState(placaInicial ?? "");
+  const [classe, setClasse] = useState(placaInicial ? "todos" : "ativos");
   const [editar, setEditar] = useState<VeiculoRow | "novo" | null>(null);
   const [transferir, setTransferir] = useState<VeiculoRow | null>(null);
   const [docs, setDocs] = useState<VeiculoFrota | null>(null);
@@ -183,6 +186,13 @@ function Cadastro({ veiculos, nomeFilial, ctrNome }: { veiculos: VeiculoFrota[];
     if (!data) return;
     acao === "editar" ? setEditar(data as VeiculoRow) : setTransferir(data as VeiculoRow);
   };
+  // Vindo da busca global (?placa=): abre a ficha do veículo uma vez.
+  const abriuBusca = useRef(false);
+  useEffect(() => {
+    if (!placaInicial || abriuBusca.current) return;
+    const v = veiculos.find((x) => x.placa === placaInicial);
+    if (v) { abriuBusca.current = true; void abrir(v, "editar"); }
+  }, [placaInicial, veiculos]);
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">

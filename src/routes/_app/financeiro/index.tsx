@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -31,6 +31,21 @@ function PainelFinanceiro() {
   const f = useFinanceiro();
   const { lancs, saldoInicial, hoje, classificar, empresa } = f;
   const lim = useLimitesAlerta();
+  const [comparar, setComparar] = useState<"" | "entradas" | "saidas" | "resultado">("");
+  // Comparação por empresa: mesma regra do consolidado (movimentos entre empresas ficam de fora).
+  const comp = useMemo(() => {
+    const cods = [...new Set(lancs.map((l) => l.empresa))].sort();
+    const por = new Map<string, Record<string, number>>();
+    for (const l of lancs) {
+      if (entreEmpresas(l)) continue;
+      const linha = por.get(l.competencia) ?? {};
+      const k = (c: string) => `${l.empresa}|${c}`;
+      if (l.tipo === "entrada") { linha[k("entradas")] = (linha[k("entradas")] ?? 0) + l.valor; linha[k("resultado")] = (linha[k("resultado")] ?? 0) + l.valor; }
+      else if (l.tipo === "saida") { linha[k("saidas")] = (linha[k("saidas")] ?? 0) + l.valor; linha[k("resultado")] = (linha[k("resultado")] ?? 0) - l.valor; }
+      por.set(l.competencia, linha);
+    }
+    return { cods, linhas: [...por.keys()].sort().map((c) => ({ comp: c, ...por.get(c)! })) };
+  }, [lancs]);
   const r = useMemo(() => {
     const consolidado = empresa === "TODAS";
     const meses = resumoMensal(lancs, saldoInicial, hoje, consolidado);
@@ -107,9 +122,32 @@ function PainelFinanceiro() {
 
         <div className="grid gap-4 lg:grid-cols-2">
           <Card className="p-3">
-            <p className="mb-2 text-sm font-semibold">Entradas × saídas por mês</p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">{comparar ? `${{ entradas: "Entradas", saidas: "Saídas", resultado: "Resultado" }[comparar]} por empresa e mês` : "Entradas × saídas por mês"}</p>
+              {comp.cods.length > 1 && (
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Comparar empresas">
+                  {([["", "Total"], ["entradas", "Entradas"], ["saidas", "Saídas"], ["resultado", "Resultado"]] as const).map(([k, l]) => (
+                    <button key={k} type="button" aria-pressed={comparar === k} onClick={() => setComparar(k)}
+                      className={`rounded-full border px-2 py-0.5 text-xs ${comparar === k ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                      {k ? `${l} por empresa` : l}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">
+                {comparar && comp.cods.length > 1 ? (
+                  <BarChart data={comp.linhas.map((x) => ({ ...x, mes: mesBr(x.comp) }))}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                    <XAxis dataKey="mes" tick={{ fontSize: 10 }} />
+                    <YAxis tickFormatter={(v) => brlK(v)} tick={{ fontSize: 10 }} width={80} />
+                    <Tooltip formatter={(v: number) => brl(v)} />
+                    <Legend />
+                    {comparar === "resultado" && <ReferenceLine y={0} stroke="var(--destructive)" strokeDasharray="4 4" />}
+                    {comp.cods.map((c, i) => <Bar key={c} dataKey={`${c}|${comparar}`} name={c} fill={["var(--primary)", "var(--warning)", "var(--info)", "var(--success)", "var(--attention)"][i % 5]} />)}
+                  </BarChart>
+                ) : (
                 <BarChart data={r.meses.map((m) => ({ mes: mesBr(m.competencia), Entradas: m.entradas, Saídas: m.saidas }))}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                   <XAxis dataKey="mes" tick={{ fontSize: 10 }} />
@@ -119,6 +157,7 @@ function PainelFinanceiro() {
                   <Bar dataKey="Entradas" fill="var(--success)" />
                   <Bar dataKey="Saídas" fill="var(--destructive)" />
                 </BarChart>
+                )}
               </ResponsiveContainer>
             </div>
           </Card>

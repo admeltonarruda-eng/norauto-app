@@ -27,6 +27,7 @@ import {
   Users,
   FileSearch,
   Building2,
+  Truck,
 } from "lucide-react";
 
 
@@ -85,6 +86,21 @@ export function CommandPalette() {
     },
   });
 
+  const { data: veiculos = [] } = useQuery({
+    queryKey: ["cmdk-veiculos", term],
+    enabled: open && term.length >= 2,
+    queryFn: async () => {
+      const t = term.replace(/[^0-9A-Za-z ]/g, "").toUpperCase();
+      if (t.length < 2) return [];
+      const { data } = await supabase
+        .from("manut_veiculos")
+        .select("id,placa,modelo,ativo")
+        .or(`placa.ilike.%${t.replace(/ /g, "")}%,modelo.ilike.%${t}%`)
+        .limit(8);
+      return data ?? [];
+    },
+  });
+
   const go = (to: string) => {
     setOpen(false);
     setQ("");
@@ -102,7 +118,7 @@ export function CommandPalette() {
   return (
     <CommandDialog open={open} onOpenChange={setOpen} filter={filtroBusca}>
       <CommandInput
-        placeholder="Buscar página, contrato ou medição… (Ctrl+K)"
+        placeholder="Buscar página, veículo, contrato ou medição… (Ctrl+K)"
         value={q}
         onValueChange={setQ}
       />
@@ -127,6 +143,26 @@ export function CommandPalette() {
             </CommandGroup>
           );
         })}
+
+        {veiculos.length > 0 && (
+          <>
+            <CommandSeparator />
+            <CommandGroup heading="Veículos">
+              {veiculos.map((v: any) => (
+                <CommandItem
+                  key={v.id}
+                  value={`veiculo placa ${v.placa} ${v.modelo ?? ""}`}
+                  onSelect={() => { setOpen(false); setQ(""); navigate({ to: "/gestao-frota", search: { placa: v.placa } }); }}
+                >
+                  <Truck className="mr-2 h-4 w-4" />
+                  <span className="font-medium">{v.placa}</span>
+                  {v.modelo && <span className="ml-2 truncate text-xs text-muted-foreground">{v.modelo}</span>}
+                  {!v.ativo && <span className="ml-auto text-[10px] text-muted-foreground">inativo</span>}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </>
+        )}
 
         {contracts.length > 0 && (
           <>
