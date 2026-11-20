@@ -66,7 +66,7 @@ type Meas = {
 };
 
 const brl = (n: number) =>
-  (n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  (n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function KanbanPage() {
   const qc = useQueryClient();

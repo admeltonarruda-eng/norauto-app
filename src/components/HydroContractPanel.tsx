@@ -37,9 +37,10 @@ const PIE_COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color
 
 const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
 const fmtCompact = (n: number) => {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)} Mi`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(0)} Mil`;
-  return n.toFixed(0);
+  const num = (v: number, d: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  if (n >= 1_000_000) return `R$ ${num(n / 1_000_000, 2)} Mi`;
+  if (n >= 1_000) return `R$ ${num(n / 1_000, 0)} Mil`;
+  return `R$ ${num(n, 0)}`;
 };
 // Quantidades podem vir fracionárias (horas, km). Para contagem agregada de "itens",
 // arredondamos para inteiro antes de aplicar separador de milhar pt-BR — caso
