@@ -666,6 +666,13 @@
       "when": 1795171099915,
       "tag": "0094_convites_exigem_email_confirmado",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795172368390,
+      "tag": "0095_indices_desempenho_painel",
+      "breakpoints": true
     }
   ]
 }
