@@ -179,13 +179,13 @@ function Page() {
               </div>
             </Card>
             <Card className="p-4">
-              <h2 className="mb-3 font-display text-lg font-semibold">Custo por km e litros por km</h2>
+              <h2 className="mb-3 font-display text-lg font-semibold">Quanto a frota gasta por km, em R$ e em litros?</h2>
               <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={serie.map((m) => ({ mes: rotuloMes(m.mes), "R$/km": m.custoMedioKm ? Number(m.custoMedioKm.toFixed(2)) : null, "L/km": m.litrosKm ? Number(m.litrosKm.toFixed(3)) : null }))}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="mes" fontSize={11} />
-                    <YAxis yAxisId="r" fontSize={11} /><YAxis yAxisId="l" orientation="right" fontSize={11} />
+                    <YAxis yAxisId="r" fontSize={11} domain={[0, "auto"]} label={{ value: "R$/km", angle: -90, position: "insideLeft", fontSize: 10 }} /><YAxis yAxisId="l" orientation="right" fontSize={11} domain={[0, "auto"]} label={{ value: "L/km", angle: 90, position: "insideRight", fontSize: 10 }} />
                     <Tooltip /><Legend />
                     <Line yAxisId="r" type="monotone" dataKey="R$/km" stroke="var(--primary)" strokeWidth={2} connectNulls />
                     <Line yAxisId="l" type="monotone" dataKey="L/km" stroke="var(--success)" strokeWidth={2} connectNulls />

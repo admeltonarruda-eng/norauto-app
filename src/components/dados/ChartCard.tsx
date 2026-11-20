@@ -5,15 +5,15 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-/** Container único de gráfico: título, subtítulo, legenda, área, rodapé com fonte e botão expandir. */
-export function ChartCard({ titulo, subtitulo, legenda, fonte, acoes, altura = 280, expandir = true, className, children }: {
-  titulo: ReactNode; subtitulo?: ReactNode; legenda?: ReactNode; fonte?: ReactNode; acoes?: ReactNode;
+/** Container único de gráfico (contrato em `lib/graficos-contrato`: título = pergunta, unidade, legenda só com 2+ séries, fonte): título, subtítulo, legenda, área, rodapé com fonte e botão expandir. */
+export function ChartCard({ titulo, subtitulo, unidade, periodo, legenda, fonte, acoes, altura = 280, expandir = true, className, children }: {
+  titulo: ReactNode; subtitulo?: ReactNode; /** Unidade visível (R$, %, km…) — exigida pelo contrato de gráficos. */ unidade?: string; periodo?: string; legenda?: ReactNode; fonte?: ReactNode; acoes?: ReactNode;
   altura?: number; expandir?: boolean; className?: string; children: ReactNode;
 }) {
   const cab = (
     <div className="min-w-0">
       <h3 className="text-sm font-semibold text-foreground">{titulo}</h3>
-      {subtitulo && <p className="text-xs text-muted-foreground">{subtitulo}</p>}
+      {(subtitulo || unidade || periodo) && <p className="text-xs text-muted-foreground">{[subtitulo, unidade && `Unidade: ${unidade}`, periodo].filter(Boolean).reduce<ReactNode[]>((a, x, i) => (i ? [...a, " · ", x] : [x]), [])}</p>}
     </div>
   );
   return (

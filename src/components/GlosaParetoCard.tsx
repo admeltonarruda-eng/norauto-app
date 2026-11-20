@@ -142,6 +142,7 @@ export function GlosaParetoCard({ dim = "linha" as Dim }: { dim?: Dim }) {
                 yAxisId="left"
                 tick={{ fontSize: 10 }}
                 tickFormatter={(v) => `${Math.round(v / 1000)}k`}
+                label={{ value: "R$ (mil)", angle: -90, position: "insideLeft", fontSize: 10 }}
               />
               <YAxis
                 yAxisId="right"
@@ -149,6 +150,7 @@ export function GlosaParetoCard({ dim = "linha" as Dim }: { dim?: Dim }) {
                 domain={[0, 100]}
                 tick={{ fontSize: 10 }}
                 tickFormatter={(v) => `${v}%`}
+                label={{ value: "% acumulado", angle: 90, position: "insideRight", fontSize: 10 }}
               />
               <Tooltip
                 formatter={(v: number, name: string) =>

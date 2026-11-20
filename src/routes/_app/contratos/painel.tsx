@@ -9,7 +9,8 @@ import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { AlertTriangle, CalendarClock, CheckCircle2, FileWarning, Percent, FilePlus2, Infinity as InfinityIcon, XCircle } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ComposicaoGrafico } from "@/components/dados/ComposicaoGrafico";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { divergencias } from "@/lib/data-quality";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { resumoCarteira, hojeUtc, type ContratoAnalise, type PrazoSituacao, type Severidade } from "@/lib/contract-health";
@@ -166,16 +167,10 @@ function Page() {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Card className="p-4">
-              <h2 className="font-display text-base font-semibold">Situação de prazo</h2>
+              <h2 className="font-display text-base font-semibold">Quantos contratos estão em cada situação de prazo?</h2>
+              <p className="text-xs text-muted-foreground">Unidade: contratos · Fonte: cadastro de contratos</p>
               <div className="h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={2} isAnimationActive={false}>
-                      {pieData.map((d) => <Cell key={d.key} fill={PRAZO_INFO[d.key].color} />)}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
+                <ComposicaoGrafico dados={pieData.map((d) => ({ name: d.name, value: d.value, color: PRAZO_INFO[d.key].color }))} unidade="contratos" pizza={{ innerRadius: 50, outerRadius: 80 }} />
               </div>
               <ul className="space-y-1 text-xs">
                 {pieData.map((d) => (

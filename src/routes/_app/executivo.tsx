@@ -4,7 +4,8 @@ import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery } from "@tanstack/react-query";
 import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ComposicaoGrafico } from "@/components/dados/ComposicaoGrafico";
+import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Briefcase, CalendarClock, Percent, Receipt, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -258,17 +259,10 @@ function Page() {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <Card className="p-4">
-              <h2 className="font-display text-base font-semibold">Por empresa Norauto</h2>
-              <p className="text-xs text-muted-foreground">Faturamento mensal previsto</p>
+              <h2 className="font-display text-base font-semibold">Quanto cada empresa Norauto fatura por mês?</h2>
+              <p className="text-xs text-muted-foreground">Faturamento mensal previsto · Unidade: R$/mês · Fonte: frentes de faturamento</p>
               <div className="h-48">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={view.porEmpresa} dataKey="value" nameKey="name" innerRadius={45} outerRadius={72} paddingAngle={2} isAnimationActive={false}>
-                      {view.porEmpresa.map((e) => <Cell key={e.key} fill={EMP_COLOR[e.key] ?? "var(--muted-foreground)"} />)}
-                    </Pie>
-                    <Tooltip formatter={(v: number) => brl(v)} />
-                  </PieChart>
-                </ResponsiveContainer>
+                <ComposicaoGrafico dados={view.porEmpresa.map((e) => ({ name: e.name, value: e.value, color: EMP_COLOR[e.key] ?? "var(--muted-foreground)" }))} formatar={brlCompact} unidade="R$/mês" pizza={{ innerRadius: 45, outerRadius: 72 }} />
               </div>
               <ul className="space-y-1 text-xs">
                 {view.porEmpresa.map((e) => (
@@ -279,7 +273,7 @@ function Page() {
             <Card className="p-4 lg:col-span-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-base font-semibold">Concentração por cliente</h2>
+                  <h2 className="font-display text-base font-semibold">Quanto a receita depende dos maiores clientes?</h2>
                   <p className="text-xs text-muted-foreground">10 maiores clientes e participação acumulada</p>
                 </div>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${view.top5 > 0.6 ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>5 maiores = {(view.top5 * 100).toFixed(0)}% da receita</span>
@@ -289,8 +283,8 @@ function Page() {
                   <ComposedChart data={view.pareto} margin={{ bottom: 40 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="cliente" tick={{ fontSize: 9 }} angle={-30} textAnchor="end" interval={0} />
-                    <YAxis yAxisId="v" tickFormatter={(v) => brlCompact(v)} tick={{ fontSize: 10 }} width={70} />
-                    <YAxis yAxisId="p" orientation="right" domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 10 }} width={36} />
+                    <YAxis yAxisId="v" tickFormatter={(v) => brlCompact(v)} tick={{ fontSize: 10 }} width={70} label={{ value: "R$/mês", angle: -90, position: "insideLeft", fontSize: 10 }} />
+                    <YAxis yAxisId="p" orientation="right" domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 10 }} width={36} label={{ value: "% acumulado", angle: 90, position: "insideRight", fontSize: 10 }} />
                     <Tooltip formatter={(v: number, n: string) => (n === "Acumulado" ? `${v}%` : brl(v))} labelFormatter={(_l, p) => p?.[0]?.payload?.nome ?? ""} />
                     <Bar yAxisId="v" dataKey="valor" name="Mensal previsto" fill="var(--primary)" radius={[4, 4, 0, 0]} />
                     <Line yAxisId="p" dataKey="acumulado" name="Acumulado" stroke="var(--warning)" strokeWidth={2} />

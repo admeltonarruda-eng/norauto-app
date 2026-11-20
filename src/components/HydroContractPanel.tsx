@@ -10,6 +10,8 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, LineChart, Line, LabelList,
 } from "recharts";
+import { ComposicaoGrafico } from "@/components/dados/ComposicaoGrafico";
+import { podePizza } from "@/lib/graficos-contrato";
 import { Wallet, TrendingUp, Activity, AlertTriangle, Calendar, CalendarClock, FileSpreadsheet, Building2, Filter } from "lucide-react";
 import { compareQqp } from "@/lib/compare-qqp";
 import { ChartScroller } from "@/components/ChartScroller";
@@ -471,21 +473,14 @@ export function HydroContractPanel({
       </div>
 
       {/* ===== Análise Consolidada (Donut) ===== */}
-      <ChartCard title="Análise Consolidada de Despesas por Linha QQP" subtitle={`${donutData.length} linha(s) · ${fmtQtd(donutQtdTotal)} itens · ${fmt(donutTotal)}`}>
+      <ChartCard title="Em quais linhas do QQP a despesa se concentra?" subtitle={`${donutData.length} linha(s) · ${fmtQtd(donutQtdTotal)} itens · ${fmt(donutTotal)}`}>
         {donutData.length === 0 ? (
           <EmptyChart label="Sem execução registrada" />
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-[320px_1fr] xl:grid-cols-[400px_1fr] 2xl:grid-cols-[460px_1fr]">
             <div className="relative h-80 xl:h-96 2xl:h-[28rem]">
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie data={donutData} dataKey="value" nameKey="name" innerRadius="46%" outerRadius="78%" paddingAngle={2}>
-                    {donutData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                  </Pie>
-                  <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ fontSize: 14, borderColor: HYDRO.sandDark }} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <ComposicaoGrafico dados={donutData.map((d, i) => ({ name: d.name, value: d.value, color: PIE_COLORS[i % PIE_COLORS.length] }))} formatar={fmt} unidade="R$" pizza={{ innerRadius: "46%", outerRadius: "78%" }} />
+              <div className={podePizza(donutData.map((d) => d.value)) ? "pointer-events-none absolute inset-0 flex flex-col items-center justify-center" : "hidden"}>
                 <div className="font-display text-3xl font-bold leading-none xl:text-4xl 2xl:text-5xl" style={{ color: HYDRO.red }}>{fmtCompact(donutTotal)}</div>
                 <div className="mt-1.5 text-xs uppercase tracking-wider xl:text-sm" style={{ color: HYDRO.mute }}>Total Executado</div>
                 <div className="mt-1 text-xs font-semibold xl:text-sm" style={{ color: HYDRO.graphite }}>{fmtQtd(donutQtdTotal)} itens</div>
