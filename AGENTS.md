@@ -37,4 +37,4 @@
 - Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.
 - Visual identity rules live in `design.md`; tokens only in `src/styles.css`, inner pages use `PaginaInterna` — one look for every screen.
 
-- Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — one broken area never takes down the app.
+- Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — a broken area never breaks the app.
