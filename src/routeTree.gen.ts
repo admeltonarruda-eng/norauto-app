@@ -143,6 +143,7 @@ import { Route as ApiPublicJobsConsistenciaDiariaRouteImport } from './routes/ap
 import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/api/public/jobs/fluxo-caixa-planilha'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
 import { Route as ApiPublicJobsMondaySyncRouteImport } from './routes/api/public/jobs/monday-sync'
+import { Route as ApiPublicJobsRoboAvaliadorRouteImport } from './routes/api/public/jobs/robo-avaliador'
 import { Route as ApiPublicJobsVigiaRobosRouteImport } from './routes/api/public/jobs/vigia-robos'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
@@ -834,6 +835,12 @@ const ApiPublicJobsMondaySyncRoute = ApiPublicJobsMondaySyncRouteImport.update({
   path: '/api/public/jobs/monday-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsRoboAvaliadorRoute =
+  ApiPublicJobsRoboAvaliadorRouteImport.update({
+    id: '/api/public/jobs/robo-avaliador',
+    path: '/api/public/jobs/robo-avaliador',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsVigiaRobosRoute = ApiPublicJobsVigiaRobosRouteImport.update({
   id: '/api/public/jobs/vigia-robos',
   path: '/api/public/jobs/vigia-robos',
@@ -998,6 +1005,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
+  '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -1129,6 +1137,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
+  '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -1271,6 +1280,7 @@ export interface FileRoutesById {
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
+  '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
@@ -1413,6 +1423,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
+    | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/vigia-robos'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -1544,6 +1555,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
+    | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/vigia-robos'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -1685,6 +1697,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
+    | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/vigia-robos'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
@@ -1711,6 +1724,7 @@ export interface RootRouteChildren {
   ApiPublicJobsFluxoCaixaPlanilhaRoute: typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   ApiPublicJobsMondaySyncRoute: typeof ApiPublicJobsMondaySyncRoute
+  ApiPublicJobsRoboAvaliadorRoute: typeof ApiPublicJobsRoboAvaliadorRoute
   ApiPublicJobsVigiaRobosRoute: typeof ApiPublicJobsVigiaRobosRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
@@ -2658,6 +2672,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsMondaySyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/robo-avaliador': {
+      id: '/api/public/jobs/robo-avaliador'
+      path: '/api/public/jobs/robo-avaliador'
+      fullPath: '/api/public/jobs/robo-avaliador'
+      preLoaderRoute: typeof ApiPublicJobsRoboAvaliadorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/vigia-robos': {
       id: '/api/public/jobs/vigia-robos'
       path: '/api/public/jobs/vigia-robos'
@@ -3044,6 +3065,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsFluxoCaixaPlanilhaRoute: ApiPublicJobsFluxoCaixaPlanilhaRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
   ApiPublicJobsMondaySyncRoute: ApiPublicJobsMondaySyncRoute,
+  ApiPublicJobsRoboAvaliadorRoute: ApiPublicJobsRoboAvaliadorRoute,
   ApiPublicJobsVigiaRobosRoute: ApiPublicJobsVigiaRobosRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,

@@ -18,6 +18,8 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { NAV } from "@/components/navegacao";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Integridade } from "@/components/robo/Integridade";
 import { featuresDasRotas, type TipoFeature } from "@/lib/robo/registro";
 import { corSaude, pontoCego } from "@/lib/robo/saude";
 
@@ -97,6 +99,9 @@ function Page() {
   return (
     <PaginaInterna titulo="Robô Avaliador" descricao="Cobertura e saúde: o robô só observa o uso das telas, sem alterar nada." icone={Bot}
       acoes={<Button variant="outline" onClick={sincronizar} disabled={ocupado}><RefreshCw className="mr-1 h-4 w-4" />Sincronizar telas</Button>}>
+      <Tabs defaultValue="saude">
+      <TabsList className="mb-4"><TabsTrigger value="saude">Cobertura e Saúde</TabsTrigger><TabsTrigger value="integridade">Integridade</TabsTrigger></TabsList>
+      <TabsContent value="saude">
       <Card className="mb-4 flex flex-wrap items-end gap-3 p-3">
         <div><Label>Módulo</Label><NativeSelect value={modulo} onChange={(e) => setModulo(e.target.value)}><option value="todos">Todos</option>{modulos.map((m) => <option key={m} value={m}>{m}</option>)}</NativeSelect></div>
         <div><Label>Criticidade</Label><NativeSelect value={crit} onChange={(e) => setCrit(e.target.value)}><option value="todas">Todas</option>{[1, 2, 3, 4, 5].map((c) => <option key={c} value={c}>{c}</option>)}</NativeSelect></div>
@@ -127,6 +132,9 @@ function Page() {
           <Paginacao {...pag} />
         </Card>
       )}
+      </TabsContent>
+      <TabsContent value="integridade"><Integridade /></TabsContent>
+      </Tabs>
       <Dialog open={!!editar} onOpenChange={(o) => !o && setEditar(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Editar registro · {editar?.nome}</DialogTitle></DialogHeader>

@@ -10338,6 +10338,81 @@ export type Database = {
           },
         ]
       }
+      robo_db_signals: {
+        Row: {
+          amostra: number | null
+          baseline: number | null
+          criado_em: string
+          desvio: number | null
+          evidencia: Json
+          feature_id: string | null
+          id: number
+          metrica: string | null
+          primeira_ocorrencia: string
+          regra_id: string | null
+          resolvido_em: string | null
+          severidade: number
+          status: string
+          tabela: string
+          tipo_sinal: string
+          ultima_ocorrencia: string
+          valor: number | null
+        }
+        Insert: {
+          amostra?: number | null
+          baseline?: number | null
+          criado_em?: string
+          desvio?: number | null
+          evidencia?: Json
+          feature_id?: string | null
+          id?: number
+          metrica?: string | null
+          primeira_ocorrencia?: string
+          regra_id?: string | null
+          resolvido_em?: string | null
+          severidade?: number
+          status?: string
+          tabela: string
+          tipo_sinal: string
+          ultima_ocorrencia?: string
+          valor?: number | null
+        }
+        Update: {
+          amostra?: number | null
+          baseline?: number | null
+          criado_em?: string
+          desvio?: number | null
+          evidencia?: Json
+          feature_id?: string | null
+          id?: number
+          metrica?: string | null
+          primeira_ocorrencia?: string
+          regra_id?: string | null
+          resolvido_em?: string | null
+          severidade?: number
+          status?: string
+          tabela?: string
+          tipo_sinal?: string
+          ultima_ocorrencia?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "robo_db_signals_feature_id_fkey"
+            columns: ["feature_id"]
+            isOneToOne: false
+            referencedRelation: "robo_feature_registry"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "robo_db_signals_regra_id_fkey"
+            columns: ["regra_id"]
+            isOneToOne: false
+            referencedRelation: "robo_integrity_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       robo_feature_health_daily: {
         Row: {
           criado_em: string
@@ -10466,6 +10541,57 @@ export type Database = {
           feature_id?: string | null
           id?: number
           operacao?: string
+        }
+        Relationships: []
+      }
+      robo_integrity_rules: {
+        Row: {
+          ativa: boolean
+          criado_em: string
+          id: string
+          limiar: number | null
+          limite_amostra: number
+          nome: string
+          parametros: Json
+          severidade: number
+          sql_logico: string | null
+          tabela: string
+          tipo_sinal: string
+          ultima_duracao_ms: number | null
+          ultima_execucao: string | null
+          ultimo_erro: string | null
+        }
+        Insert: {
+          ativa?: boolean
+          criado_em?: string
+          id?: string
+          limiar?: number | null
+          limite_amostra?: number
+          nome: string
+          parametros?: Json
+          severidade?: number
+          sql_logico?: string | null
+          tabela: string
+          tipo_sinal: string
+          ultima_duracao_ms?: number | null
+          ultima_execucao?: string | null
+          ultimo_erro?: string | null
+        }
+        Update: {
+          ativa?: boolean
+          criado_em?: string
+          id?: string
+          limiar?: number | null
+          limite_amostra?: number
+          nome?: string
+          parametros?: Json
+          severidade?: number
+          sql_logico?: string | null
+          tabela?: string
+          tipo_sinal?: string
+          ultima_duracao_ms?: number | null
+          ultima_execucao?: string | null
+          ultimo_erro?: string | null
         }
         Relationships: []
       }
@@ -12538,6 +12664,10 @@ export type Database = {
       recalc_budget_total: { Args: { _budget: string }; Returns: undefined }
       recalc_measurement_totals: { Args: { _m: string }; Returns: undefined }
       robo_calcular_saude: { Args: { _dia?: string }; Returns: number }
+      robo_cruzar_telemetria: { Args: never; Returns: number }
+      robo_executar_regra: { Args: { _id: string }; Returns: Json }
+      robo_feature_da_tabela: { Args: { _t: string }; Returns: string }
+      robo_mascarar: { Args: { _v: string }; Returns: string }
       robo_registrar_eventos: { Args: { _eventos: Json }; Returns: number }
       set_user_role: {
         Args: {
