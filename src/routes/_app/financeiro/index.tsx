@@ -75,9 +75,9 @@ function PainelFinanceiro() {
           <Kpi titulo="Saldo hoje (calculado)" valor={brl(r.proj.saldoHoje)} tom={r.proj.saldoHoje < 0 ? "ruim" : undefined} sub={`Saldo inicial do ano ${brl(saldoInicial)}`} />
           <Kpi titulo={`Entradas ${r.mes ? mesBr(r.mes.competencia) : ""}`} valor={brl(r.mes?.entradas ?? 0)} sub={`${brl(r.mes?.entradasRealizadas ?? 0)} recebido · ${brl(r.mes?.entradasPrevistas ?? 0)} a receber`} />
           <Kpi titulo={`Saídas ${r.mes ? mesBr(r.mes.competencia) : ""}`} valor={brl(r.mes?.saidas ?? 0)} sub={`${brl(r.mes?.saidasRealizadas ?? 0)} pago · ${brl(r.mes?.saidasPrevistas ?? 0)} a pagar`} />
-          <Kpi titulo="Saldo previsto no fim do mês" valor={brl(r.fimMes)} tom={r.fimMes < 0 ? "ruim" : "bom"} sub={`Resultado do mês ${brl(r.mes?.resultado ?? 0)}`} />
-          <Kpi titulo="Menor saldo nos próximos 30 dias" valor={brl(r.proj.menorSaldo)} tom={r.proj.menorSaldo < 0 ? "ruim" : "bom"} sub={`em ${dataBr(r.proj.dataMenor)} · ${r.proj.diasNegativos} dia(s) negativo(s)`} />
-          <Kpi titulo="Necessidade de caixa (30 dias)" valor={r.proj.necessidadeCaixa ? brl(r.proj.necessidadeCaixa) : "Nenhuma"} tom={r.proj.necessidadeCaixa ? "ruim" : "bom"} sub="Quanto falta para o saldo não ficar negativo" />
+          <Kpi titulo="Saldo previsto no fim do mês" valor={brl(r.fimMes)} tom={r.fimMes < 0 ? "ruim" : undefined} sub={`Resultado do mês ${brl(r.mes?.resultado ?? 0)}`} />
+          <Kpi titulo="Menor saldo nos próximos 30 dias" valor={brl(r.proj.menorSaldo)} tom={r.proj.menorSaldo < 0 ? "ruim" : undefined} sub={`em ${dataBr(r.proj.dataMenor)} · ${r.proj.diasNegativos} dia(s) negativo(s)`} />
+          <Kpi titulo="Necessidade de caixa (30 dias)" valor={r.proj.necessidadeCaixa ? brl(r.proj.necessidadeCaixa) : "Nenhuma"} tom={r.proj.necessidadeCaixa ? "ruim" : undefined} sub="Quanto falta para o saldo não ficar negativo" />
           <Kpi titulo="A receber em 30 dias" valor={brl(r.proj.entradas)} sub="Previsões lançadas na planilha" />
           <Kpi titulo="A pagar em 30 dias" valor={brl(r.proj.saidas)} sub={r.entreEmpresas ? `Consolidado sem ${brlK(r.entreEmpresas)} entre NRT e LOG` : "Compromissos lançados na planilha"} />
         </div>
