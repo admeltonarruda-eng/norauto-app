@@ -813,6 +813,13 @@
       "when": 1795192637804,
       "tag": "0115_robo_saude_alertas_enviados",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1795196722531,
+      "tag": "0116_migration",
+      "breakpoints": true
     }
   ]
 }

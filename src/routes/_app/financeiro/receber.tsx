@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
-import { confirmar } from "@/components/Confirmar";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Eye, FileDown } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -115,11 +115,35 @@ function ContasReceber() {
     const afetados = [nAberto && `Sem recebimento encontrado (${nAberto} nota(s))`, nVenc && `Vencidas sem recebimento (${nVenc} nota(s))`].filter(Boolean);
     return `${nTotal} nota(s) estão sem valor faturado e entram como R$ 0,00. Indicadores que podem estar subavaliados (hoje e/ou em ${dataBr(r.D)}): ${afetados.length ? afetados.join("; ") : "nenhum em aberto hoje, mas a comparação de " + dataBr(r.D) + " pode ser afetada"}. "Notas emitidas acompanhadas" é contagem e não é afetado. Exportar mesmo assim?`;
   };
+  // Notas sem valor e os indicadores (hoje / data de corte) que cada uma pode afetar.
+  const notasSemValor = () => {
+    const D = r.D;
+    const rec = (x: (typeof r.linhas)[number]) => (x.c.pago_em && String(x.c.pago_em).slice(0, 10) <= D) || (x.rec && x.rec.data <= D);
+    return r.linhas.filter((x) => x.c.valor_faturado == null).map((x) => {
+      const abertaAnt = String(x.c.nf_emitida_em).slice(0, 10) <= D && !rec(x);
+      const afeta = [
+        !x.pago && "Sem recebimento (hoje)", abertaAnt && `Sem recebimento (${dataBr(D)})`,
+        !x.pago && x.c.vencimento && x.c.vencimento < f.hoje && "Vencidas (hoje)", abertaAnt && x.c.vencimento && x.c.vencimento < D && `Vencidas (${dataBr(D)})`,
+      ].filter(Boolean) as string[];
+      return { nota: x.num ?? x.c.documento_numero ?? "—", cliente: x.ct?.contratada ?? "—", contrato: x.ct?.numero_contrato ?? "—", vencimento: x.c.vencimento, afeta };
+    });
+  };
+  const [confirmando, setConfirmando] = useState<ReturnType<typeof notasSemValor> | null>(null);
+  const [verNotas, setVerNotas] = useState(false);
   const exportarComparacoes = async () => {
-    const aviso = avisoSemValor();
-    if (aviso && !(await confirmar(aviso))) return;
+    const sv = notasSemValor();
+    if (sv.length) { setVerNotas(false); setConfirmando(sv); return; }
     void exportarDados(opcoesComparacoes());
   };
+  const confirmarExportacao = async () => {
+    const sv = confirmando ?? [];
+    const indicadores = [...new Set(sv.flatMap((n) => n.afeta))];
+    const { error } = await supabase.from("fin_export_confirmacoes").insert({ relatorio: "Comparações Contas a receber (PDF)", empresa: f.empresa, notas_sem_valor: sv.length, indicadores, notas: sv as never });
+    if (error) { toast.error("Não foi possível registrar a confirmação; a exportação não foi feita."); return; }
+    setConfirmando(null);
+    void exportarDados(opcoesComparacoes());
+  };
+
   const [previa, setPrevia] = useState<string | null>(null);
   const abrirPrevia = async () => { const { blob } = await gerarPdfDados(opcoesComparacoes()); setPrevia(URL.createObjectURL(blob)); };
   const fecharPrevia = () => { if (previa) URL.revokeObjectURL(previa); setPrevia(null); };
@@ -137,6 +161,25 @@ function ContasReceber() {
             <Button size="sm" variant="outline" onClick={() => void abrirPrevia()}><Eye className="mr-1 h-4 w-4" />Prévia do PDF</Button>
             <Button size="sm" variant="outline" onClick={() => void exportarComparacoes()}><FileDown className="mr-1 h-4 w-4" />Exportar comparações (PDF)</Button>
           </div></div>
+          <Dialog open={!!confirmando} onOpenChange={(o) => { if (!o) setConfirmando(null); }}>
+            <DialogContent className="sm:max-w-4xl">
+              <DialogHeader><DialogTitle>Notas sem valor faturado</DialogTitle></DialogHeader>
+              <p className="text-sm">{avisoSemValor()?.replace(" Exportar mesmo assim?", "")}</p>
+              <Button variant="link" className="h-auto justify-start p-0" aria-expanded={verNotas} onClick={() => setVerNotas((v) => !v)}>{verNotas ? "Ocultar" : "Ver"} as {confirmando?.length} nota(s) sem valor</Button>
+              {verNotas && (
+                <div className="max-h-[45vh] overflow-auto rounded-md border">
+                  <Table>
+                    <TableHeader><TableRow><TableHead>Nota</TableHead><TableHead>Cliente · contrato</TableHead><TableHead>Vencimento</TableHead><TableHead className="min-w-48">Pode afetar</TableHead></TableRow></TableHeader>
+                    <TableBody>{confirmando?.map((n, i) => (
+                      <TableRow key={i}><TableCell>{n.nota}</TableCell><TableCell>{n.cliente} · {n.contrato}</TableCell><TableCell>{n.vencimento ? dataBr(n.vencimento) : "—"}</TableCell>
+                        <TableCell>{n.afeta.length ? n.afeta.join("; ") : "Nenhum indicador em reais (já recebida)"}</TableCell></TableRow>))}</TableBody>
+                  </Table>
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">Ao confirmar, seu nome, a data e a hora ficam registrados junto com a lista dessas notas.</p>
+              <DialogFooter><Button variant="outline" onClick={() => setConfirmando(null)}>Cancelar</Button><Button onClick={() => void confirmarExportacao()}>Confirmar e exportar</Button></DialogFooter>
+            </DialogContent>
+          </Dialog>
           <Dialog open={!!previa} onOpenChange={(o) => { if (!o) fecharPrevia(); }}>
             <DialogContent className="max-w-5xl">
               <DialogHeader><DialogTitle>Prévia · Comparações de Contas a receber</DialogTitle></DialogHeader>

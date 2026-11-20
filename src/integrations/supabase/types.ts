@@ -3727,6 +3727,39 @@ export type Database = {
         }
         Relationships: []
       }
+      fin_export_confirmacoes: {
+        Row: {
+          confirmado_em: string
+          empresa: string | null
+          id: string
+          indicadores: string[]
+          notas: Json
+          notas_sem_valor: number
+          relatorio: string
+          user_id: string
+        }
+        Insert: {
+          confirmado_em?: string
+          empresa?: string | null
+          id?: string
+          indicadores?: string[]
+          notas?: Json
+          notas_sem_valor?: number
+          relatorio: string
+          user_id?: string
+        }
+        Update: {
+          confirmado_em?: string
+          empresa?: string | null
+          id?: string
+          indicadores?: string[]
+          notas?: Json
+          notas_sem_valor?: number
+          relatorio?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       fin_finalidade_mapa: {
         Row: {
           atualizado_em: string
