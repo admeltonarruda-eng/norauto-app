@@ -10,13 +10,15 @@ import { Estado, Kpi, valorCls } from "@/components/financeiro/ui";
 import { ReclassificarDialog, nomeConta } from "@/components/financeiro/Reclassificar";
 import { assinado, realizado, type Lanc } from "@/lib/fluxo-caixa";
 import { normTexto } from "@/lib/fluxo-caixa-planilha";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { usePermissoes } from "@/hooks/use-permissoes";
 
 export const Route = createFileRoute("/_app/financeiro/diario")({
-  validateSearch: (s: Record<string, unknown>): { mes?: string; filtro?: Filtro; ate?: string } => {
-    const out: { mes?: string; filtro?: Filtro; ate?: string } = {};
+  validateSearch: (s: Record<string, unknown>): { mes?: string; filtro?: Filtro; ate?: string; de?: string } => {
+    const out: { mes?: string; filtro?: Filtro; ate?: string; de?: string } = {};
     if (typeof s["mes"] === "string" && /^\d{4}-\d{2}-01$/.test(s["mes"])) out.mes = s["mes"];
     if (typeof s["filtro"] === "string" && ["todos", "entrada", "saida", "previsto", "sem_conta", "sugerida"].includes(s["filtro"])) out.filtro = s["filtro"] as Filtro;
+    if (typeof s["de"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s["de"])) out.de = s["de"];
     if (typeof s["ate"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s["ate"])) out.ate = s["ate"];
     return out;
   },
@@ -43,6 +45,7 @@ function FluxoDiario() {
   const sp = Route.useSearch();
   const [mes, setMes] = useState<string>(sp.mes ?? "");
   const ate = sp.ate;
+  const de = sp.de;
   const comp = mes || (meses.includes(atual) ? atual : meses[meses.length - 1] ?? "");
   const [filtro, setFiltro] = useState<Filtro>(sp.filtro ?? "todos");
   const [busca, setBusca] = useState("");
@@ -54,8 +57,10 @@ function FluxoDiario() {
     const linhas: { l: Lanc; saldo: number }[] = [];
     let saldoAntes = f.saldoInicial;
     for (const l of ordenados) {
-      if (l.competencia < comp) { saldo += assinado(l); saldoAntes = saldo; continue; }
-      if (l.competencia > comp) continue;
+      const antes = de ? l.data < de : l.competencia < comp;
+      const depois = de ? (ate ? l.data > ate : false) : l.competencia > comp;
+      if (antes) { saldo += assinado(l); saldoAntes = saldo; continue; }
+      if (depois) continue;
       saldo += assinado(l);
       linhas.push({ l, saldo });
     }
@@ -73,33 +78,34 @@ function FluxoDiario() {
     const ent = linhas.filter((x) => x.l.tipo === "entrada").reduce((a, x) => a + x.l.valor, 0);
     const sai = linhas.filter((x) => x.l.tipo === "saida").reduce((a, x) => a + x.l.valor, 0);
     return { vis, saldoAntes, ent, sai, fim: linhas.length ? linhas[linhas.length - 1].saldo : saldoAntes, total: linhas.length };
-  }, [f.lancs, f.saldoInicial, f.classificar, f.hoje, comp, filtro, busca, ate]);
+  }, [f.lancs, f.saldoInicial, f.classificar, f.hoje, comp, filtro, busca, ate, de]);
 
+  const pg = usePaginacao(r.vis);
   const FILTROS: [Filtro, string][] = [["todos", "Todos"], ["entrada", "Entradas"], ["saida", "Saídas"], ["previsto", "Só previstos"], ["sem_conta", "Sem conta"], ["sugerida", "A confirmar"]];
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <NativeSelect aria-label="Mês" value={comp} onChange={(e) => setMes(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
+          <NativeSelect aria-label="Mês" disabled={!!de} value={comp} onChange={(e) => setMes(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
             {meses.map((m) => <option key={m} value={m}>{mesBr(m)}</option>)}
           </NativeSelect>
           <div className="inline-flex flex-wrap gap-1">
-            {ate && <Link to="/financeiro/diario" search={{ mes: comp, filtro }} className="rounded-md border border-primary bg-primary/10 px-2.5 py-1 text-xs text-primary">Até {dataBr(ate)} ✕</Link>}
+            {(ate || de) && <Link to="/financeiro/diario" search={{ mes: comp, filtro }} aria-label="Voltar à visão por mês" className="rounded-md border border-primary bg-primary/10 px-2.5 py-1 text-xs text-primary">{de ? `De ${dataBr(de)} ` : ""}{ate ? `até ${dataBr(ate)}` : ""} ✕</Link>}
             {FILTROS.map(([k, l]) => <button aria-pressed={filtro === k} key={k} onClick={() => setFiltro(k)} className={`rounded-md border px-2.5 py-1 text-xs ${filtro === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>)}
           </div>
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente, fornecedor ou finalidade" className="h-9 max-w-xs" />
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Kpi titulo="Saldo no início do mês" valor={brl(r.saldoAntes)} tom={r.saldoAntes < 0 ? "ruim" : undefined} />
-          <Kpi titulo="Entradas do mês" valor={brl(r.ent)} />
-          <Kpi titulo="Saídas do mês" valor={brl(r.sai)} />
-          <Kpi titulo="Saldo no fim do mês" valor={brl(r.fim)} tom={r.fim < 0 ? "ruim" : "bom"} sub={`${r.total} lançamentos`} />
+          <Kpi titulo={de ? "Saldo antes do período" : "Saldo no início do mês"} valor={brl(r.saldoAntes)} tom={r.saldoAntes < 0 ? "ruim" : undefined} />
+          <Kpi titulo={de ? "Entradas do período" : "Entradas do mês"} valor={brl(r.ent)} />
+          <Kpi titulo={de ? "Saídas do período" : "Saídas do mês"} valor={brl(r.sai)} />
+          <Kpi titulo={de ? "Saldo no fim do período" : "Saldo no fim do mês"} valor={brl(r.fim)} tom={r.fim < 0 ? "ruim" : "bom"} sub={`${r.total} lançamentos`} />
         </div>
         <Card className="overflow-x-auto">
           <Table>
             <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Cliente / fornecedor</TableHead><TableHead>Conta</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead><TableHead className="text-right">Saldo</TableHead></TableRow></TableHeader>
             <TableBody>
-              {r.vis.slice(0, 800).map(({ l, saldo }) => {
+              {pg.itens.map(({ l, saldo }) => {
                 const c = f.classificar(l);
                 const prev = !realizado(l, f.hoje);
                 return (
@@ -115,7 +121,7 @@ function FluxoDiario() {
               })}
             </TableBody>
           </Table>
-          {r.vis.length > 800 && <p className="p-2 text-xs text-muted-foreground">Mostrando 800 de {r.vis.length}; use os filtros.</p>}
+          <Paginacao {...pg} />
           {!r.vis.length && <p className="p-4 text-sm text-muted-foreground">Nenhum lançamento com esse filtro.</p>}
         </Card>
         <p className="text-xs text-muted-foreground">* data digitada com ano/mês diferente do bloco da planilha — o sistema usa o mês do bloco. Conta em cinza = sugestão automática; clique para confirmar ou trocar.</p>
