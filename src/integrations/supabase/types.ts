@@ -3737,6 +3737,8 @@ export type Database = {
           notas_sem_valor: number
           relatorio: string
           user_id: string
+          usuario_email: string | null
+          usuario_nome: string | null
         }
         Insert: {
           confirmado_em?: string
@@ -3747,6 +3749,8 @@ export type Database = {
           notas_sem_valor?: number
           relatorio: string
           user_id?: string
+          usuario_email?: string | null
+          usuario_nome?: string | null
         }
         Update: {
           confirmado_em?: string
@@ -3757,6 +3761,8 @@ export type Database = {
           notas_sem_valor?: number
           relatorio?: string
           user_id?: string
+          usuario_email?: string | null
+          usuario_nome?: string | null
         }
         Relationships: []
       }

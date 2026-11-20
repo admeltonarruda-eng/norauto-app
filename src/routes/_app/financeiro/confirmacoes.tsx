@@ -43,7 +43,7 @@ function Confirmacoes() {
       const ids = [...new Set((data ?? []).map((r) => r.user_id))];
       const p = ids.length ? await supabase.from("profiles").select("id,full_name,email").in("id", ids) : { data: [] as { id: string; full_name: string | null; email: string | null }[] };
       const nomes = new Map((p.data ?? []).map((x) => [x.id, x.full_name || x.email || x.id]));
-      return (data ?? []).map((r) => ({ ...r, usuario: nomes.get(r.user_id) ?? r.user_id, lista: (r.notas as unknown as Nota[]) ?? [] }));
+      return (data ?? []).map((r) => ({ ...r, usuario: r.usuario_nome || nomes.get(r.user_id) || r.usuario_email || "Conta removida (sem nome guardado)", email: r.usuario_email ?? "—", lista: (r.notas as unknown as Nota[]) ?? [] }));
     },
   });
   const linhas = useMemo(() => (q.data ?? []).filter((r) => {
@@ -58,7 +58,7 @@ function Confirmacoes() {
     assunto: "Confirmações exportação notas sem valor", modulo: "Financeiro", formato: "csv",
     periodo: de || ate ? `${dBr(de || null)} a ${dBr(ate || null)}` : null, filtros: busca ? [`Busca: ${busca}`] : [],
     linhas, colunas: [
-      { titulo: "Usuário", chave: "usuario" }, { titulo: "Data e hora", chave: "confirmado_em", tipo: "datahora" },
+      { titulo: "Usuário", chave: "usuario" }, { titulo: "E-mail", chave: "email" }, { titulo: "Data e hora", chave: "confirmado_em", tipo: "datahora" },
       { titulo: "Empresa", valor: (r) => (r.empresa === "TODAS" ? "Consolidado" : r.empresa ?? "—") }, { titulo: "Relatório", chave: "relatorio" },
       { titulo: "Notas sem valor", chave: "notas_sem_valor", tipo: "numero" }, { titulo: "Indicadores afetados", valor: (r) => r.indicadores.join("; ") },
       { titulo: "Notas afetadas", valor: (r) => notasTxt(r.lista) },
@@ -82,7 +82,7 @@ function Confirmacoes() {
             <TableBody>
               {pg.itens.map((r) => (<Fragment key={r.id}>
                 <TableRow key={r.id}>
-                  <TableCell>{dh(r.confirmado_em)}</TableCell><TableCell>{r.usuario}</TableCell><TableCell>{r.empresa === "TODAS" ? "Consolidado" : r.empresa ?? "—"}</TableCell>
+                  <TableCell>{dh(r.confirmado_em)}</TableCell><TableCell>{r.usuario}<div className="text-xs text-muted-foreground">{r.email}</div></TableCell><TableCell>{r.empresa === "TODAS" ? "Consolidado" : r.empresa ?? "—"}</TableCell>
                   <TableCell>{r.relatorio}</TableCell><TableCell className="text-right tabular-nums">{r.notas_sem_valor}</TableCell><TableCell className="text-xs">{r.indicadores.join("; ") || "—"}</TableCell>
                   <TableCell><Button size="sm" variant="ghost" aria-expanded={aberto === r.id} onClick={() => setAberto(aberto === r.id ? null : r.id)}>{aberto === r.id ? "Ocultar notas" : "Ver notas"}</Button></TableCell>
                 </TableRow>
