@@ -126,7 +126,7 @@ function Conciliacao() {
             <div className="flex justify-between text-muted-foreground"><span>Sem banco na descrição</span><span className="tabular-nums">{brl(r.semBanco)}</span></div>
             <p className="text-muted-foreground">A conciliação usa o total da empresa. Para conciliar banco a banco, a descrição precisa terminar com o banco (ex.: "-ITAÚ").</p>
             {pode("financeiro", "excluir") && extratos.length > 0 && (
-              <details className="pt-2"><summary className="cursor-pointer">Apagar extrato informado</summary>
+              <details className="pt-2"><summary className="cursor-pointer">Excluir extrato informado</summary>
                 <ul className="mt-1 space-y-1">{extratos.slice(0, 30).map((e) => <li key={e.id} className="flex items-center justify-between gap-2"><span>{dataBr(e.data)} · {e.empresa} · {e.banco} · {brl(Number(e.saldo_extrato))}</span><button aria-label="Apagar" onClick={() => apagar(e.id)}><Trash2 className="h-3.5 w-3.5 text-destructive" /></button></li>)}</ul>
               </details>
             )}

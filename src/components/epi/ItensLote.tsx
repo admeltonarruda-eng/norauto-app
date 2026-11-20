@@ -163,7 +163,7 @@ export function CadastroLote({ itens, onClose }: { itens: ItemLib[]; onClose: ()
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Fechar</Button>
-          <Button disabled={!validas.length || gravando || cas.isLoading || !!feito} onClick={gravar}>{gravando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Gravar {validas.length} item(ns)</Button>
+          <Button disabled={!validas.length || gravando || cas.isLoading || !!feito} onClick={gravar}>{gravando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Salvar {validas.length} item(ns)</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

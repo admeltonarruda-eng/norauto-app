@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Status } from "@/components/dados/StatusPill";
+import { rotulosDe } from "@/lib/status-taxonomia";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -31,7 +33,7 @@ export const Route = createFileRoute("/_app/melhorias")({
   ] }),
 });
 
-const STATUS: Record<string, string> = { rascunho: "Rascunho", em_analise: "Em análise", aguardando_aprovacao: "Aguardando aprovação", em_execucao: "Em execução", concluido: "Concluído", recusado: "Recusado", cancelado: "Cancelado" };
+const STATUS: Record<string, string> = rotulosDe("melhoria");
 const PROXIMOS: Record<string, string[]> = { rascunho: ["em_analise", "cancelado"], em_analise: ["aguardando_aprovacao", "recusado", "cancelado"], aguardando_aprovacao: ["em_execucao", "em_analise", "recusado"], em_execucao: ["concluido", "em_analise"], concluido: [], recusado: [], cancelado: [] };
 
 function Page() {
@@ -69,7 +71,7 @@ function Page() {
             {lista.data.map((t) => (
               <button key={t.id} type="button" onClick={() => setSel(t.id)} aria-current={sel === t.id ? "true" : undefined}
                 className={`block w-full px-3 py-2 text-left text-sm ${sel === t.id ? "bg-primary-subtle" : "hover:bg-muted"}`}>
-                <div className="flex items-center justify-between gap-2"><span className="font-medium">{t.protocolo}</span><Badge variant="outline">{STATUS[t.status] ?? t.status}</Badge></div>
+                <div className="flex items-center justify-between gap-2"><span className="font-medium">{t.protocolo}</span><Status dominio="melhoria" valor={t.status} /></div>
                 <div className="line-clamp-1">{t.titulo}</div>
                 <div className="text-2xs text-muted-foreground">{t.area} · {t.tipo}{t.risco ? ` · risco ${t.risco}` : ""}{t.auto_aplicavel ? " · automático" : ""}</div>
               </button>

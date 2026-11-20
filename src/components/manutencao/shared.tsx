@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Status } from "@/components/dados/StatusPill";
+import { ESTADOS } from "@/lib/status-taxonomia";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { mascaraTelefone } from "@/lib/mascaras";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
@@ -137,9 +139,9 @@ export const SITUACAO_CLS: Record<SituacaoPlano, string> = {
   concluido: "bg-muted text-muted-foreground",
 };
 export function SituacaoBadge({ s }: { s: SituacaoPlano }) {
-  return <Badge className={cn("border-transparent", SITUACAO_CLS[s])}>{SITUACAO_LABEL[s]}</Badge>;
+  return <Status dominio="plano_manutencao" valor={s} />;
 }
-export const STATUS_OS: Record<string, string> = { aberta: "Aberta", em_execucao: "Em execução", concluida: "Concluída", cancelada: "Cancelada" };
+export const STATUS_OS: Record<string, string> = { aberta: ESTADOS.aberto.rotulo, em_execucao: ESTADOS.em_andamento.rotulo, concluida: ESTADOS.concluido.rotulo, cancelada: ESTADOS.cancelado.rotulo };
 export const TIPO_OS: Record<string, string> = { preventiva: "Preventiva", corretiva: "Corretiva" };
 export type TipoOs = "preventiva" | "corretiva";
 

@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { AlertTriangle, CheckCircle2, Circle, Clock, Info, PauseCircle, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { traduzirStatus } from "@/lib/status-taxonomia";
 
 /** Lista fechada de tons: cada tom tem sempre a mesma cor e o mesmo ícone. */
 export type TomStatus = "sucesso" | "atencao" | "perigo" | "info" | "neutro" | "pausa" | "andamento";
@@ -25,4 +26,13 @@ export function StatusPill<S extends string>({ status, mapa, className, semIcone
       {!semIcone && <Icone className="h-3 w-3 shrink-0" aria-hidden />}{d.rotulo}
     </span>
   );
+}
+
+/** Selo oficial: traduz o valor técnico pela taxonomia única (mesmo estado = mesmo rótulo, cor e ícone). */
+export function Status({ dominio, valor, rotulo, className, semIcone }: {
+  dominio: string; valor: string | null | undefined; rotulo?: string; className?: string; semIcone?: boolean;
+}) {
+  const e = traduzirStatus(dominio, valor);
+  const chave = valor ?? "";
+  return <span title={e.descricao} className="inline-flex"><StatusPill status={chave} mapa={{ [chave]: { rotulo: rotulo ?? e.rotulo, tom: e.tom } }} className={className} semIcone={semIcone} /></span>;
 }

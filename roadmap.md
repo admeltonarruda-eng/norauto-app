@@ -175,4 +175,4 @@
 - [ ] Indicadores logo abaixo dos filtros (12 páginas)
 - [ ] Máximo 5 indicadores, demais em "Ver mais" (20 páginas)
 - [ ] Detalhe em painel lateral em vez de janela (16 páginas)
-- [ ] Unificar status e nomenclatura (fases 1–3, mapa de migração)
+- [x] Unificar status e nomenclatura (divergências corrigidas; demais listas migram por domínio)

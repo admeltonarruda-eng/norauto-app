@@ -161,7 +161,7 @@ function FichaColaborador({ d, id, onClose }: { d: D; id: string | null; onClose
                       </span>
                       {p.presenca === "ausente" && <Badge variant="outline">Falta</Badge>}
                       {p.certificado_path && <Button size="icon" variant="ghost" aria-label="Abrir certificado" onClick={() => abrir(p.certificado_path!)}><Paperclip className="h-4 w-4" /></Button>}
-                      <Button size="icon" variant="ghost" aria-label="Apagar lançamento" onClick={() => excluir(p)}><Trash2 className="h-4 w-4" /></Button>
+                      <Button size="icon" variant="ghost" aria-label="Excluir lançamento" onClick={() => excluir(p)}><Trash2 className="h-4 w-4" /></Button>
                     </li>
                   );
                 })}

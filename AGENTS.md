@@ -39,3 +39,4 @@
 
 - Screen errors: per-area `AreaSegura` boundaries, logged via `registrarErro` to admin-only `app_erros` — a broken area never breaks the app.
 - Improvement tickets: see `src/lib/AGENTS.md`.
+- Status labels/colours/icons come from browser-safe `status-taxonomia` (`ESTADOS` closed list + per-domain `MAPA` from stored value) rendered by `<Status dominio valor>`; stored values never change and unknown historical values show their readable name — one look per state across modules.

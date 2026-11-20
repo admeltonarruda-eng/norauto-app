@@ -64,7 +64,7 @@ export const Route = createFileRoute("/_app/manutencao/os")({
 
 type ItemOs = { id: string; plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string; feito: boolean; observacao: string | null; resultado: string | null; medicao: string | null };
 
-const STATUS_FILTRO: Record<string, string> = { abertas: "Em andamento", concluida: "Concluídas", cancelada: "Canceladas", todas: "Todas" };
+const STATUS_FILTRO: Record<string, string> = { abertas: "Abertas", concluida: "Concluídas", cancelada: "Canceladas", todas: "Todas" };
 const TIPO_FILTRO: Record<string, string> = { todos: "Preventivas e corretivas", preventiva: "Preventivas", corretiva: "Corretivas" };
 
 function Page() {
@@ -145,7 +145,7 @@ function Page() {
           <Button key={k} size="sm" variant={tipo === k ? "secondary" : "ghost"} onClick={() => setTipo(k)}>{l}</Button>
         ))}
         <span className="mx-1 h-6 border-l" />
-        {[["abertas", "Em aberto"], ["concluida", "Concluídas"], ["cancelada", "Canceladas"], ["todas", "Todas"]].map(([k, l]) => (
+        {[["abertas", "Abertas"], ["concluida", "Concluídas"], ["cancelada", "Canceladas"], ["todas", "Todas"]].map(([k, l]) => (
           <Button key={k} size="sm" variant={status === k ? "default" : "outline"} onClick={() => setStatus(k)}>{l}</Button>
         ))}
         <Input className="h-8 w-48" placeholder="Filtrar pela placa ou TAG" value={placa} onChange={(e) => setPlaca(e.target.value)} />

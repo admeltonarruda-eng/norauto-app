@@ -453,7 +453,7 @@ function AjusteDialog({ veiculoId, placa, alvo, onClose, onSalvo }: { veiculoId:
           </div>
         )}
         <div><Label>Motivo</Label><Textarea rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: veículo em uso severo (obra), conforme manual" /></div>
-        <DialogFooter><Button onClick={salvar}>Gravar ajuste</Button></DialogFooter>
+        <DialogFooter><Button onClick={salvar}>Salvar ajuste</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

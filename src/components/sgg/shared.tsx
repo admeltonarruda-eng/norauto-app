@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Status } from "@/components/dados/StatusPill";
+import { ESTADOS } from "@/lib/status-taxonomia";
 import { confirmar } from "@/components/Confirmar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Plus, Paperclip, Trash2 } from "lucide-react";
@@ -28,16 +30,16 @@ export type SggDoc = {
 export const fmtData = (iso: string | null | undefined) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR") : "—");
 
 export const SITUACAO: Record<SituacaoDoc, { label: string; cls: string }> = {
-  ok: { label: "Em dia", cls: "bg-success text-success-foreground" },
-  a_vencer: { label: "Vence em 30 dias", cls: "bg-warning text-warning-foreground" },
+  ok: { label: ESTADOS.em_dia.rotulo, cls: "bg-success text-success-foreground" },
+  a_vencer: { label: ESTADOS.a_vencer.rotulo, cls: "bg-warning text-warning-foreground" },
   vencido: { label: "Vencido", cls: "bg-destructive text-destructive-foreground" },
   faltando: { label: "Faltando", cls: "bg-destructive/15 text-destructive border border-destructive/30" },
   sem_validade: { label: "Sem validade", cls: "bg-muted text-muted-foreground" },
 };
 
 export function SituacaoBadge({ s, opcional }: { s: SituacaoDoc; opcional?: boolean }) {
-  if (opcional && s === "faltando") return <Badge variant="outline" className="text-muted-foreground">Não enviado</Badge>;
-  return <Badge className={cn("whitespace-nowrap", SITUACAO[s].cls)}>{SITUACAO[s].label}</Badge>;
+  if (opcional && s === "faltando") return <Status dominio="documento" valor="sem_validade" rotulo="Não enviado" />;
+  return <Status dominio="documento" valor={s} />;
 }
 
 export function PctBadge({ pct }: { pct: number }) {

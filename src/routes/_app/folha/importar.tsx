@@ -93,7 +93,7 @@ function ImportarFolha() {
           <input ref={inFolha} type="file" accept="application/pdf" multiple hidden onChange={(e) => { escolherFolhas(e.target.files); e.target.value = ""; }} />
           <div className="flex gap-2">
             <Button size="sm" disabled={sem} onClick={() => inFolha.current?.click()}><Upload className="mr-1 h-4 w-4" />Importar folha</Button>
-            {folhas.some((x) => x.status === "pronta") && <Button size="sm" variant="outline" onClick={gravarTodas}>Gravar todas conferidas</Button>}
+            {folhas.some((x) => x.status === "pronta") && <Button size="sm" variant="outline" onClick={gravarTodas}>Salvar todas conferidas</Button>}
           </div>
           {folhas.map((l, i) => (
             <div key={i} className="rounded-md border p-2 text-xs">
@@ -109,7 +109,7 @@ function ImportarFolha() {
               {l.conf && !l.conf.ok && <ul className="mt-1 list-disc pl-4 text-destructive">{l.conf.linhas.filter((x) => !x.ok).map((x) => <li key={x.codigo}>{x.nome}: lido {fmtBRL(x.liquido)} / PDF {fmtBRL(x.esperadoLiquido)}</li>)}</ul>}
               {l.erro && <p className="mt-1 text-destructive">{l.erro}</p>}
               {l.msg && <p className="mt-1 text-success">{l.msg}</p>}
-              {(l.status === "pronta" || l.status === "gravando") && <Button size="sm" className="mt-2 h-7" disabled={l.status === "gravando"} onClick={() => gravar(i)}>{l.status === "gravando" && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}Gravar esta folha</Button>}
+              {(l.status === "pronta" || l.status === "gravando") && <Button size="sm" className="mt-2 h-7" disabled={l.status === "gravando"} onClick={() => gravar(i)}>{l.status === "gravando" && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}Salvar esta folha</Button>}
             </div>
           ))}
         </Card>

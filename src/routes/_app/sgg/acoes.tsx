@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { rotulosDe } from "@/lib/status-taxonomia";
 import { Carregando } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/_app/sgg/acoes")({
   }),
 });
 
-const STATUS: Record<string, string> = { aberta: "Aberta", em_andamento: "Em andamento", concluida: "Concluída" };
+const STATUS: Record<string, string> = rotulosDe("acao_sgg");
 
 function Page() {
   const hoje = hojeIso();

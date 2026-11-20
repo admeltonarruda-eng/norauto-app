@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { rotulosDe } from "@/lib/status-taxonomia";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { RefreshCw } from "lucide-react";
@@ -12,7 +13,7 @@ import { sincronizarPlanilhaAgora } from "@/lib/abastecimento-sharepoint.functio
 import { SemVeiculoDialog } from "@/components/abastecimento/SemVeiculo";
 
 const quando = (d: string | null) => (d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
-const ROTULO: Record<string, string> = { ok: "Concluída", erro: "Erro", rodando: "Em andamento", ignorado: "Ignorada" };
+const ROTULO: Record<string, string> = rotulosDe("sincronizacao");
 
 /** Vínculo automático com a aba BASE_ABASTECIMENTO da planilha do SharePoint (somente leitura). */
 export function PlanilhaSync() {

@@ -298,7 +298,7 @@ export function planosParaOs(planos: Plano[], prev: Previsao[]): string[] {
 }
 
 export const SITUACAO_LABEL: Record<SituacaoPlano, string> = {
-  vencido: "Vencido", proximo: "Próximo", em_dia: "Em dia", concluido: "Concluído",
+  vencido: "Vencido", proximo: "A vencer", em_dia: "Em dia", concluido: "Concluído",
 };
 
 export const CONDICAO_LABEL: Record<Condicao, string> = {

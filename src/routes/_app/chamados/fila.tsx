@@ -43,7 +43,7 @@ function Fila() {
     <Card className="space-y-3 p-4">
       <FilterBar
         busca={{ value: busca, onChange: setBusca, placeholder: "Buscar nº, título, solicitante" }}
-        status={{ value: ver, onChange: (v) => setVer(v as typeof ver), rotulo: "Mostrar", opcoes: [{ value: "abertos", label: "Em aberto" }, { value: "meus", label: "Abertos por mim" }, { value: "todos", label: "Todos" }] }}
+        status={{ value: ver, onChange: (v) => setVer(v as typeof ver), rotulo: "Mostrar", opcoes: [{ value: "abertos", label: "Abertos" }, { value: "meus", label: "Abertos por mim" }, { value: "todos", label: "Todos" }] }}
         responsavel={{ value: setor, onChange: setSetor, rotulo: "Setor", opcoes: [{ value: "todos", label: "Todos os setores" }, ...(setores.data ?? []).map((x) => ({ value: x.id, label: x.nome }))] }}
         ativos={ativos} onLimpar={() => { setVer("abertos"); setSetor("todos"); setBusca(""); }}
       />

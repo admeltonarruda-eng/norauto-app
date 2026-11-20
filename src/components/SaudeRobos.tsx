@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import { Status } from "@/components/dados/StatusPill";
+import { rotulosDe } from "@/lib/status-taxonomia";
 import { Carregando } from "@/components/EstadosLista";
 import { Link } from "@tanstack/react-router";
 import { Bot } from "lucide-react";
@@ -7,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ROBOS, avaliarRobo, precisaAtencao, type LockRow, type SaudeStatus } from "@/lib/saude-robos";
 
-const ROTULO: Record<SaudeStatus, string> = { ok: "Em dia", parcial: "Parcial", erro: "Erro", atrasado: "Atrasado", rodando: "Rodando", nunca: "Nunca rodou" };
+const ROTULO = rotulosDe("robo") as Record<SaudeStatus, string>;
 const VAR: Record<SaudeStatus, "default" | "secondary" | "destructive" | "outline"> = { ok: "secondary", parcial: "outline", erro: "destructive", atrasado: "destructive", rodando: "default", nunca: "outline" };
 const dt = (s: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 
@@ -37,7 +39,7 @@ export function SaudeRobosTabela() {
             <p className="text-xs text-muted-foreground">Última execução {dt(s.ultimaExecucao)} · último sucesso {dt(s.ultimoSucesso)}</p>
             {s.status !== "ok" && <p className="text-xs text-muted-foreground">{s.motivo}</p>}
           </div>
-          <Badge variant={VAR[s.status]}>{ROTULO[s.status]}</Badge>
+          <Status dominio="robo" valor={s.status} />
         </div>
       ))}
     </div>

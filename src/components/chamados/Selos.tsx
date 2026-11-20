@@ -6,7 +6,7 @@ const TOM_PRIORIDADE: Record<Prioridade, TomStatus> = { P1: "perigo", P2: "atenc
 const MAPA_PRIORIDADE = Object.fromEntries(Object.entries(PRIORIDADE_LABEL).map(([k, v]) => [k, { rotulo: v, tom: TOM_PRIORIDADE[k as Prioridade] }])) as Record<Prioridade, { rotulo: string; tom: TomStatus }>;
 const TOM_STATUS: Record<StatusChamado, TomStatus> = {
   aberto: "info", em_triagem: "andamento", aguardando_aprovacao: "pausa", em_atendimento: "andamento", aguardando_solicitante: "pausa",
-  aguardando_terceiro: "pausa", resolvido: "sucesso", encerrado: "neutro", reaberto: "atencao", cancelado: "neutro",
+  aguardando_terceiro: "pausa", resolvido: "sucesso", encerrado: "neutro", reaberto: "atencao", cancelado: "pausa",
 };
 const MAPA_STATUS = Object.fromEntries(Object.entries(STATUS_LABEL).map(([k, v]) => [k, { rotulo: v, tom: TOM_STATUS[k as StatusChamado] }])) as Record<StatusChamado, { rotulo: string; tom: TomStatus }>;
 const TOM_SLA: Record<SituacaoSla, TomStatus> = { no_prazo: "neutro", alerta_75: "atencao", alerta_90: "atencao", estourado: "perigo", cumprido: "sucesso", violado: "perigo", pausado: "pausa" };

@@ -314,7 +314,7 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
                     <TableCell className="whitespace-nowrap text-right">
                       {!e.devolvido_em && !e.anulada_em && <Button size="icon" variant="ghost" className="h-7 w-7" title="Registrar devolução" onClick={() => setDevolver(e)}><Undo2 className="h-4 w-4" /></Button>}
                       {e.origem === "ficha_papel" && !e.anulada_em && <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Anular (correção)" onClick={() => anular(e)}><XCircle className="h-4 w-4" /></Button>}
-                      {sa !== "assinada" && sa !== "papel" && <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Apagar entrega" onClick={() => apagar(e)}><Trash2 className="h-4 w-4" /></Button>}
+                      {sa !== "assinada" && sa !== "papel" && <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Excluir entrega" onClick={() => apagar(e)}><Trash2 className="h-4 w-4" /></Button>}
                     </TableCell>
                   </TableRow>
                 );

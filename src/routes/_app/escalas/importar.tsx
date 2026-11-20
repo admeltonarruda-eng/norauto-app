@@ -149,7 +149,7 @@ function Page() {
           <Card className="flex flex-wrap items-center gap-3 p-4">
             <p className="text-sm"><b>{arquivo}</b> · {linhas.length} linha(s) lida(s){mesRef && <> · grade de {pad(mesRef.mes)}/{mesRef.ano}</>}</p>
             <div className="flex items-center gap-2 text-sm">Valer a partir de <Input type="date" className="w-40" value={inicio} onChange={(e) => setInicio(e.target.value)} /></div>
-            <Button className="ml-auto" disabled={gravando || !marcadas.length} onClick={gravar}>{gravando ? "Gravando…" : `Gravar ${marcadas.length} escala(s)`}</Button>
+            <Button className="ml-auto" disabled={gravando || !marcadas.length} onClick={gravar}>{gravando ? "Salvando…" : `Salvar ${marcadas.length} escala(s)`}</Button>
           </Card>
           {grupos.map(([g, ls]) => (
             <Card key={g} className="p-4">

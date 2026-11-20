@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { Status } from "@/components/dados/StatusPill";
 import { cn } from "@/lib/utils";
 import { STATUS_LABEL, type StatusTreino } from "@/lib/treinamentos";
 
@@ -11,8 +12,8 @@ const CLS: Record<StatusTreino, string> = {
 };
 
 export function StatusTreinoBadge({ s, exigido = true }: { s: StatusTreino; exigido?: boolean }) {
-  if (!exigido) return <Badge variant="outline" className="whitespace-nowrap text-muted-foreground">Não exigido · {STATUS_LABEL[s]}</Badge>;
-  return <Badge className={cn("whitespace-nowrap", CLS[s])}>{STATUS_LABEL[s]}</Badge>;
+  if (!exigido) return <Status dominio="treinamento" valor="sem_validade" rotulo={`Não exigido · ${STATUS_LABEL[s]}`} />;
+  return <Status dominio="treinamento" valor={s} rotulo={STATUS_LABEL[s]} />;
 }
 
 export function diasTexto(dias: number | null) {

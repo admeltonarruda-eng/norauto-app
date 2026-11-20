@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Status } from "@/components/dados/StatusPill";
+import { rotulosDe } from "@/lib/status-taxonomia";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { RotateCw } from "lucide-react";
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/_app/financiamento/importar")({
 });
 
 const STATUS_TOM: Record<string, string> = { lido: "border-warning/40 bg-warning/15 text-warning-foreground", confirmado: "border-success/40 bg-success/10 text-success", erro: "border-destructive/40 bg-destructive/10 text-destructive", descartado: "border-border text-muted-foreground" };
-const STATUS_LABEL: Record<string, string> = { lido: "Aguardando revisão", confirmado: "Confirmado", erro: "Erro", descartado: "Descartado" };
+const STATUS_LABEL: Record<string, string> = rotulosDe("importacao");
 
 function CentralImportacao() {
   const { importacoes } = useCarteira();
@@ -88,7 +90,7 @@ function CentralImportacao() {
                     <TableCell>{i.tipo === "contrato" ? "Contrato" : i.tipo === "extrato" ? "Extrato" : "—"}</TableCell>
                     <TableCell>{i.empresa ?? <span className="text-destructive">definir</span>}</TableCell>
                     <TableCell>{i.credor_id ? nomeCredor(i.credor_id) : i.credor_lido ?? "—"}{i.contrato_id ? <> · <Link to="/financiamento/contrato/$id" params={{ id: i.contrato_id }} className="text-primary hover:underline">{i.contrato_numero}</Link></> : i.contrato_numero ? ` · ${i.contrato_numero}` : ""}</TableCell>
-                    <TableCell><Badge variant="outline" className={`whitespace-nowrap ${STATUS_TOM[i.status]}`}>{STATUS_LABEL[i.status] ?? i.status}</Badge>{i.erro && <div className="text-xs text-destructive">{i.erro}</div>}</TableCell>
+                    <TableCell><Status dominio="importacao" valor={i.status} />{i.erro && <div className="text-xs text-destructive">{i.erro}</div>}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {lido && <div>{lido.parcelas ?? 0} parcela(s) · confiança {Object.entries(lido.confianca ?? {}).map(([k, n]) => `${k} ${n}`).join(", ")}</div>}
                       {confirmado && <div>Confirmado {dataBr(confirmado.em)} · {confirmado.correcoes ?? 0} correção(ões)</div>}
