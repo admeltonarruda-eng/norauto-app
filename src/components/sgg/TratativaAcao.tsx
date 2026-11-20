@@ -1,4 +1,6 @@
 import { confirmar } from "@/components/Confirmar";
+import { rotulosDe } from "@/lib/status-taxonomia";
+import { Status } from "@/components/dados/StatusPill";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, FileText, Image as ImageIcon, Loader2, Paperclip, RotateCcw, Trash2 } from "lucide-react";
@@ -17,7 +19,7 @@ import { PRIORIDADE_LABEL, type Prioridade } from "@/lib/sgg-plano";
 import { diasAte } from "@/lib/sgg-requisitos";
 import { hojeIso } from "@/lib/billing-status";
 
-const STATUS: Record<string, string> = { aberta: "Aberta", em_andamento: "Em andamento", concluida: "Concluída" };
+const STATUS: Record<string, string> = rotulosDe("acao_sgg");
 const nomeSeguro = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").slice(-100);
 const MAX = 100 * 1024 * 1024;
 
@@ -134,7 +136,7 @@ export function TratativaAcao({ acaoId, onClose }: { acaoId: string; onClose: ()
             <div className="rounded-md border border-border p-3">
               <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                 {a.prioridade && <Badge variant="outline">{PRIORIDADE_LABEL[a.prioridade as Prioridade]}</Badge>}
-                <Badge variant={fechada ? "default" : "secondary"}>{STATUS[a.status] ?? a.status}</Badge>
+                <Status dominio="acao_sgg" valor={a.status} />
                 <span>{a.descricao}</span>
               </div>
               <div className="mt-1 text-xs text-muted-foreground">

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Status } from "@/components/dados/StatusPill";
 import { CalendarClock, ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -45,7 +46,7 @@ export function ProximaPreventivaOs({ linhas, proxima, numeroOs }: { linhas: Lin
                 <td className="pr-2">{l.intervalo}</td>
                 <td className="pr-2">{fmtKm(l.proximoKm)}</td>
                 <td className="pr-2">{fmtData(l.proximaData)}</td>
-                <td><Badge className={cn("border-transparent text-3xs", CLS[l.situacao])}>{SITUACAO_LABEL[l.situacao]}</Badge></td>
+                <td><Status dominio="plano_manutencao" valor={l.situacao} /></td>
               </tr>))}</tbody>
           </table>
         </div>
