@@ -27,8 +27,8 @@
 - SECURITY DEFINER functions: no anon EXECUTE; trigger/robot-only ones service role only — keeps internals unreachable.
 - A fill-up exists once: `frota_abastecimentos_unico` (placa_norm + data + km + litros + valor) and `frota_faturas_posto_unica` (emitente + period + total) block duplicates at the database; the spreadsheet sync, invoice import and driver RPC pre-check the same identity (`chaveUnica` in browser-safe `abastecimento-planilha`) and skip instead of failing — no source can double-count fuel.
 - Service desk rules: `src/components/chamados/AGENTS.md`.
-- Long on-screen lists paginate in the browser with `usePaginacao`/`Paginacao` (50 per page) over the data already fetched, instead of `slice(0, N)` truncation — no hidden rows and no change to fetches.
-- Responsive rules live globally in the `src/styles.css` base layer, not per screen — every page inherits them.
+- Long lists paginate in-browser via `usePaginacao`/`Paginacao` (50/page), never `slice(0, N)`.
+- Responsive rules: global in `src/styles.css` base layer.
 - Loading/empty `EstadosLista`, errors `QueryErrorCard`, `<select>` via `ui/native-select`, sonner `Toaster` — one look.
 - Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.
 - Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
@@ -41,4 +41,4 @@
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look.
 
 - KPIs: `KpiCard` compares (browser-safe `comparacao`) or meta, else "Sem base" — never invented.
-- Contracts permissions: existing role/filial RLS AND `tem_permissao(...,'contratos', ver|editar|excluir|aprovar)` (profile/user overrides only restrict, never widen); applying a readjustment needs `aprovar`; every insert/update/delete on contracts, amendments, readjustments and billing_fronts is logged by trigger in read-only `contract_audit_log` (changed fields before/after, user name/e-mail snapshot) — one auditable rule for every contract screen.
+- Contracts: RLS = role/filial AND `tem_permissao(..,'contratos',acao)` (only restricts); readjustment needs `aprovar`; triggers log every change to read-only `contract_audit_log` — auditable.
