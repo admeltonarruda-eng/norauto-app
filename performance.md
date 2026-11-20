@@ -54,3 +54,4 @@ Tabelas pequenas (contratos 43, ciclos 137, frentes 62, medições 60, escalas 3
 - `measurements` já usa a forma rápida (`contract_id IN (SELECT my_contract_ids())`).
 
 **Proposta (aguarda aprovação):** trocar a forma das regras de leitura de ciclos, frentes e escalas para `contract_id IN (SELECT my_contract_ids())`, calculada uma vez por consulta. Quem vê o quê continua exatamente igual. Ganho estimado: 5–20× nessas leituras.
+- ✅ Aplicado (20/11) em `billing_cycles` e `billing_fronts` (leitura e filtro de edição); regra de gravação inalterada. `escalas` ficou de fora: a regra dela é diferente da de `my_contract_ids` e trocar mudaria o acesso.

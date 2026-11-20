@@ -1,0 +1,4 @@
+ALTER POLICY bc_select ON public.billing_cycles USING (contract_id IN (SELECT public.my_contract_ids()));
+ALTER POLICY bc_write ON public.billing_cycles USING (contract_id IN (SELECT public.my_contract_ids()) AND ((SELECT public.has_role(auth.uid(),'admin'::app_role)) OR (SELECT public.has_role(auth.uid(),'gestor'::app_role)) OR (SELECT public.has_role(auth.uid(),'analista'::app_role)) OR (SELECT public.has_role(auth.uid(),'fiscal'::app_role))));
+ALTER POLICY bf_select ON public.billing_fronts USING (contract_id IN (SELECT public.my_contract_ids()));
+ALTER POLICY bf_write ON public.billing_fronts USING (((SELECT public.has_role(auth.uid(),'admin'::app_role)) OR (SELECT public.has_role(auth.uid(),'gestor'::app_role)) OR (SELECT public.has_role(auth.uid(),'analista'::app_role))) AND contract_id IN (SELECT public.my_contract_ids()));

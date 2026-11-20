@@ -673,6 +673,13 @@
       "when": 1795172368390,
       "tag": "0095_indices_desempenho_painel",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795172799429,
+      "tag": "0096_rls_contrato_uma_vez_por_consulta",
+      "breakpoints": true
     }
   ]
 }
