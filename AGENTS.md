@@ -42,4 +42,4 @@
 
 - KPIs: `KpiCard` compares (browser-safe `comparacao`) or meta, else "Sem base" — never invented.
 - Contracts: RLS = role/filial AND `tem_permissao(..,'contratos',acao)` (only restricts); readjustment needs `aprovar`; triggers log every change to read-only `contract_audit_log` — auditable.
-- Nora (AI attendant, `/assistente`, `api/chat.ts`) only uses predefined tools; read tools query as the user (RLS), write tools only insert a `nora_acoes` proposal, and changes run solely through the `nora_decidir_acao` RPC triggered by the on-screen Confirmar button, which rechecks permission/filial and stores antes/depois — chat text can never execute an action.
+- Nora rules: `src/components/nora/AGENTS.md`.
