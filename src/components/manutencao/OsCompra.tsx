@@ -581,6 +581,7 @@ function OrdemCompra({ os, itens, orcs, fechada, onChange }: { os: OsRef; itens:
     if (error) toast.error(error.message); else onChange();
   };
   const remover = async (id: string) => {
+    if (!(await confirmar("Excluir esta linha da ordem de compra?"))) return;
     const { error } = await supabase.from("manut_os_compra_itens").delete().eq("id", id);
     if (error) toast.error(error.message); else onChange();
   };

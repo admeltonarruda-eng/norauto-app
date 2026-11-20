@@ -347,3 +347,11 @@
   [role="button"] { cursor: pointer; }
   button[aria-pressed="true"], [role="button"][aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--primary); }
 }
+
+/* Ações destrutivas (ícone de lixeira) sempre em vermelho */
+@layer base {
+  button:has(> svg.lucide-trash-2), button:has(> svg.lucide-trash) { color: var(--destructive); }
+  button:has(> svg.lucide-trash-2):hover:not(:disabled), button:has(> svg.lucide-trash):hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+  }
+}

@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/Confirmar";
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, FileText, Image as ImageIcon, Loader2, Paperclip, RotateCcw, Trash2 } from "lucide-react";
@@ -89,6 +90,7 @@ export function TratativaAcao({ acaoId, onClose }: { acaoId: string; onClose: ()
   }
 
   async function removerEvidencia(id: string, path: string) {
+    if (!(await confirmar("Remover esta evidência?"))) return;
     const { error } = await supabase.from("sgg_acao_evidencias").delete().eq("id", id);
     if (error) return toast.error(error.message);
     await supabase.storage.from("sgg-documentos").remove([path]);

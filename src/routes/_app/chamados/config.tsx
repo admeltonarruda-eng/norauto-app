@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/Confirmar";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -92,7 +93,7 @@ function Config() {
           <p className="font-medium">Equipe de atendimento</p>
           {(membros.data ?? []).filter((m) => m.setor_id === setor.id).map((m) => (
             <div key={m.id} className="flex items-center justify-between text-sm"><span>{perfis.data?.get(m.user_id) ?? m.user_id} · {m.papel === "supervisor" ? "Supervisor" : "Atendente"}</span>
-              <Button size="icon" variant="ghost" onClick={() => ok(supabase.from("chamado_membros").delete().eq("id", m.id))}><Trash2 className="h-4 w-4" /></Button></div>
+              <Button size="icon" variant="ghost" aria-label="Remover membro" onClick={async () => { if (await confirmar("Remover este membro do setor?")) ok(supabase.from("chamado_membros").delete().eq("id", m.id)); }}><Trash2 className="h-4 w-4" /></Button></div>
           ))}
           <div className="flex flex-wrap gap-2">
             <Select value={novoMembro} onValueChange={setNovoMembro}><SelectTrigger className="w-64"><SelectValue placeholder="Escolha a pessoa" /></SelectTrigger>

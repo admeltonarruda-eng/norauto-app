@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/Confirmar";
 import { createFileRoute } from "@tanstack/react-router";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,6 +73,7 @@ function Page() {
     if (error) toast.error(error.message); else { qc.invalidateQueries({ queryKey: ["sgg-itens", sel] }); qc.invalidateQueries({ queryKey: ["sgg-modelos"] }); }
   }
   async function delItem(id: string) {
+    if (!(await confirmar("Excluir este item do checklist?"))) return;
     const { error } = await supabase.from("sgg_checklist_itens").delete().eq("id", id);
     if (error) toast.error(error.message); else { qc.invalidateQueries({ queryKey: ["sgg-itens", sel] }); qc.invalidateQueries({ queryKey: ["sgg-modelos"] }); }
   }

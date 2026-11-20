@@ -195,6 +195,7 @@ function FichaTurma({ d, turma, onEditar, onFechar }: { d: D; turma: Turma; onEd
     if (error) toast.error(error.message); else { toast.success("Turma excluída."); invalidar(); onFechar(); }
   }
   async function tirar(id: string) {
+    if (!(await confirmar("Tirar esta pessoa da turma?"))) return;
     const { error } = await supabase.from("sgg_treinamento_participacoes").delete().eq("id", id);
     if (error) toast.error(error.message); else invalidar();
   }
