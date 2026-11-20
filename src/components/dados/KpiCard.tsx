@@ -5,11 +5,15 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { AUSENTE } from "@/lib/format";
 
-/** Card de indicador. `valor` já vem formatado pela tela (o card não calcula nada).
+/** Card de indicador (regra: valor + comparação com período anterior ou meta + variação com cor + rodapé período/fonte;
+ *  sem histórico/meta nos dados mostra "Sem base de comparação", nunca uma referência inventada).
+ *  Card de indicador. `valor` já vem formatado pela tela (o card não calcula nada).
  *  `variacao`: número já calculado (ex.: +4,2) com rótulo; `melhorQuando` define a cor semântica. */
-export function KpiCard({ titulo, valor, unidade, variacao, sparkline, periodo, fonte, href, hrefSearch, tom, dica, extra, className }: {
+export function KpiCard({ titulo, valor, unidade, variacao, meta, sparkline, periodo, fonte, href, hrefSearch, tom, dica, extra, className }: {
   titulo: ReactNode; valor: ReactNode; unidade?: ReactNode;
   variacao?: { valor: number | null | undefined; rotulo: ReactNode; texto?: ReactNode; melhorQuando?: "maior" | "menor" | "neutro" };
+  /** Meta real vinda dos dados (nunca inventada). */
+  meta?: { valor: number; texto: ReactNode; atingida: boolean };
   sparkline?: readonly number[]; periodo?: ReactNode; fonte?: ReactNode;
   href?: string; hrefSearch?: Record<string, unknown>;
   /** Tom do valor principal quando a tela já decidiu um estado (ex.: alerta). */
@@ -29,12 +33,18 @@ export function KpiCard({ titulo, valor, unidade, variacao, sparkline, periodo, 
         <span className={cn("font-mono text-2xl font-semibold tabular-nums", corValor)}>{valor ?? AUSENTE}</span>
         {unidade && <span className="text-xs text-muted-foreground">{unidade}</span>}
       </div>
-      {variacao && (
+      {variacao && temV && (
         <div className={cn("inline-flex items-center gap-1 text-xs font-medium", corV)}>
           <Seta className="h-3.5 w-3.5" aria-hidden />
           <span>{temV ? (variacao.texto ?? `${v > 0 ? "+" : ""}${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}`) : AUSENTE}</span>
           <span className="text-muted-foreground">{variacao.rotulo}</span>
         </div>
+      )}
+      {meta && (
+        <div className={cn("text-xs font-medium", meta.atingida ? "text-success" : "text-destructive")}>Meta {meta.texto} · {meta.atingida ? "atingida" : "não atingida"}</div>
+      )}
+      {!temV && !meta && (
+        <div className="text-xs text-muted-foreground" title="Não há período anterior nem meta registrada nos dados para comparar este número.">Sem base de comparação</div>
       )}
       {sparkline && sparkline.length > 1 && <Sparkline pontos={sparkline} />}
       {dica && <div className="text-xs text-muted-foreground">{dica}</div>}

@@ -1,3 +1,5 @@
+import { janelaAnterior } from "@/lib/comparacao";
+import { KpiCard } from "@/components/dados/KpiCard";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -49,6 +51,19 @@ function Page() {
     ...(contrato ? { contrato } : {}), ...(de ? { de } : {}), ...(ate ? { ate } : {}),
   }) : [], [q.data, contrato, de, ate]);
   const tot = linhas.reduce((s, l) => ({ a: s.a + l.aprovados, e: s.e + l.entregues }), { a: 0, e: 0 });
+  // Período anterior de mesma duração, só quando há período escolhido (consulta já carregada; valor atual inalterado).
+  const anterior = useMemo(() => {
+    if (!q.data || !de) return null;
+    const fim = ate || linhas.map((l) => l.mes).sort().at(-1); if (!fim) return null;
+    const j = janelaAnterior(de, fim); if (!j) return null; const pDe = j.de, pAte = j.ate;
+    const ls = bmsEntreguesPorMes(q.data.meds as any, q.data.envios as any, { ...(contrato ? { contrato } : {}), de: pDe, ate: pAte });
+    const t = ls.reduce((s, l) => ({ a: s.a + l.aprovados, e: s.e + l.entregues }), { a: 0, e: 0 });
+    return t.a || t.e ? { ...t, rotulo: `vs ${pDe.split("-").reverse().join("/")} a ${pAte.split("-").reverse().join("/")}` } : null;
+  }, [q.data, contrato, de, ate, linhas]);
+  const taxa = tot.a ? Math.round((tot.e / tot.a) * 100) : null;
+  const taxaAnt = anterior?.a ? Math.round((anterior.e / anterior.a) * 100) : null;
+  const periodoTxt = de || ate ? `${de ? de.split("-").reverse().join("/") : "início"} a ${ate ? ate.split("-").reverse().join("/") : "hoje"}` : "Todo o histórico";
+  const fonteTxt = "Medições aprovadas e envios de e-mail";
 
   return (
     <PaginaInterna titulo="BMs entregues ao cliente" icone={PackageCheck}
@@ -66,9 +81,12 @@ function Page() {
       {q.isLoading ? <Carregando /> : !linhas.length ? <EstadoVazio texto="Nenhum BM aprovado no período escolhido." /> : (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Card className="p-4"><div className="text-xs text-muted-foreground">Aprovados</div><div className="text-2xl font-semibold">{tot.a}</div></Card>
-            <Card className="p-4"><div className="text-xs text-muted-foreground">Entregues ao cliente</div><div className="text-2xl font-semibold text-success">{tot.e}</div></Card>
-            <Card className="p-4"><div className="text-xs text-muted-foreground">Taxa de entrega</div><div className="text-2xl font-semibold">{tot.a ? Math.round((tot.e / tot.a) * 100) : 0}%</div></Card>
+            <KpiCard titulo="Aprovados" valor={tot.a.toLocaleString("pt-BR")} unidade="BMs" periodo={periodoTxt} fonte={fonteTxt}
+              variacao={anterior ? { valor: tot.a - anterior.a, rotulo: anterior.rotulo, melhorQuando: "maior" } : undefined} />
+            <KpiCard titulo="Entregues ao cliente" valor={tot.e.toLocaleString("pt-BR")} unidade="BMs" periodo={periodoTxt} fonte={fonteTxt}
+              variacao={anterior ? { valor: tot.e - anterior.e, rotulo: anterior.rotulo, melhorQuando: "maior" } : undefined} />
+            <KpiCard titulo="Taxa de entrega" valor={taxa == null ? "—" : `${taxa}%`} periodo={periodoTxt} fonte={fonteTxt}
+              variacao={taxa != null && taxaAnt != null ? { valor: taxa - taxaAnt, texto: `${taxa - taxaAnt > 0 ? "+" : ""}${taxa - taxaAnt} p.p.`, rotulo: anterior!.rotulo, melhorQuando: "maior" } : undefined} />
           </div>
           <Card className="p-0">
             <Table>

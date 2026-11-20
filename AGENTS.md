@@ -41,3 +41,4 @@
 - Names: clients `ClienteNome`/`client-logo`; staff `ColaboradorNome`/`nomeRh` (display, PDF, Excel; RH name).
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look per state.
 
+- Indicators: KpiCard always shows comparison (previous window via browser-safe `comparacao`) or a real meta, else "Sem base de comparação" — never an invented reference.
