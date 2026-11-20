@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS kpis_principais jsonb NOT NULL DEFAULT '{}'::jsonb;

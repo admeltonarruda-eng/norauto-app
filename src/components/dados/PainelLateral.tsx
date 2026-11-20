@@ -4,6 +4,24 @@ import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+
+type MapaKpis = Record<string, string[]>;
+let cacheConta: { uid: string; p: Promise<MapaKpis> } | null = null;
+function lerConta(uid: string): Promise<MapaKpis> {
+  if (cacheConta?.uid !== uid) {
+    cacheConta = { uid, p: Promise.resolve(supabase.from("profiles").select("kpis_principais").eq("id", uid).maybeSingle())
+      .then(({ data }) => ((data?.kpis_principais ?? {}) as MapaKpis)).catch(() => ({})) };
+  }
+  return cacheConta.p;
+}
+/** Grava a escolha de um painel na conta, preservando as dos outros painéis. */
+async function gravarConta(uid: string, painel: string, v: string[] | null) {
+  const atual = { ...(await lerConta(uid)) };
+  if (v) atual[painel] = v; else delete atual[painel];
+  cacheConta = { uid, p: Promise.resolve(atual) };
+  await supabase.from("profiles").update({ kpis_principais: atual }).eq("id", uid);
+}
 
 /** Substitui `DialogContent` dentro do mesmo `<Dialog>`: mesmo conteúdo, aberto como painel lateral à direita.
  *  Larguras/alturas de janela (max-w-*, max-h-*) são descartadas; o painel rola sozinho. Só visual. */
@@ -45,8 +63,23 @@ export function FaixaKpis({ children, max = 5, className, id }: { children: Reac
   React.useEffect(() => {
     if (!chave) return;
     try { const v = JSON.parse(localStorage.getItem(chave) ?? "null"); if (Array.isArray(v)) setEscolhidos(v); } catch { /* ignora */ }
+    let vivo = true;
+    void lerConta(user!.id).then((m) => {
+      if (!vivo || !id) return;
+      const v = m[id];
+      if (Array.isArray(v)) { setEscolhidos(v); localStorage.setItem(chave, JSON.stringify(v)); }
+      else { // escolha antiga só deste navegador: leva para a conta
+        try { const loc = JSON.parse(localStorage.getItem(chave) ?? "null"); if (Array.isArray(loc)) void gravarConta(user!.id, id, loc); } catch { /* ignora */ }
+      }
+    });
+    return () => { vivo = false; };
   }, [chave]);
-  const salvar = (v: string[] | null) => { setEscolhidos(v); if (chave) v ? localStorage.setItem(chave, JSON.stringify(v)) : localStorage.removeItem(chave); };
+  const salvar = (v: string[] | null) => {
+    setEscolhidos(v);
+    if (!chave || !id || !user) return;
+    if (v) localStorage.setItem(chave, JSON.stringify(v)); else localStorage.removeItem(chave);
+    void gravarConta(user.id, id, v);
+  };
   const validos = (escolhidos ?? []).filter((n) => nomes.includes(n)).slice(0, max);
   const principaisIdx = validos.length ? validos.map((n) => nomes.indexOf(n)) : itens.slice(0, max).map((_, i) => i);
   const principais = principaisIdx.map((i) => itens[i]);

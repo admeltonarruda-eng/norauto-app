@@ -743,6 +743,13 @@
       "when": 1795182423861,
       "tag": "0105_ticket_anexos_antes_depois",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1795185511597,
+      "tag": "0106_profiles_kpis_principais",
+      "breakpoints": true
     }
   ]
 }

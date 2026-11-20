@@ -10129,6 +10129,7 @@ export type Database = {
           filial_ativa: string | null
           full_name: string
           id: string
+          kpis_principais: Json
           matricula: string | null
           organization_id: string | null
           phone: string | null
@@ -10142,6 +10143,7 @@ export type Database = {
           filial_ativa?: string | null
           full_name: string
           id: string
+          kpis_principais?: Json
           matricula?: string | null
           organization_id?: string | null
           phone?: string | null
@@ -10155,6 +10157,7 @@ export type Database = {
           filial_ativa?: string | null
           full_name?: string
           id?: string
+          kpis_principais?: Json
           matricula?: string | null
           organization_id?: string | null
           phone?: string | null
