@@ -167,3 +167,11 @@
 - [ ] Medições e Contratos — KpiCard (contratos/$id, executivo, faturamento, receita, por-filial)
 - [ ] Frota/manutenção — painel-manutencao, pneus, PainelCompras, PainelDesempenho
 - [ ] Folha/Orçamento, SGG/EPI/Escalas, Administração
+
+## Template único de página (PaginaModulo)
+- [x] Mapa das 114 páginas (tipo + ordem dos blocos)
+- [x] Template oficial + ações por perfil
+- [x] Cabeçalho oficial em todas as páginas de módulo
+- [ ] Indicadores logo abaixo dos filtros (12 páginas)
+- [ ] Máximo 5 indicadores, demais em "Ver mais" (20 páginas)
+- [ ] Detalhe em painel lateral em vez de janela (16 páginas)
