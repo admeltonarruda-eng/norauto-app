@@ -1,3 +1,4 @@
+import { Status } from "@/components/dados/StatusPill";
 import { brlValor } from "@/lib/format";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -129,7 +130,7 @@ export const pct = (v: number | null | undefined, d = 2) => (v == null ? "—" :
 export const dataBr = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
 export function StatusBadge({ status }: { status: StatusContrato }) {
-  return <Badge variant="outline" className={`whitespace-nowrap ${STATUS_CONTRATO_TOM[status]}`}>{STATUS_CONTRATO_LABEL[status]}</Badge>;
+  return <Status dominio="financiamento" valor={status} />;
 }
 export const PARCELA_TOM: Record<StatusParcela, string> = {
   a_vencer: "border-border text-muted-foreground", paga: "border-success/40 bg-success/10 text-success", vencida: "border-destructive/40 bg-destructive/10 text-destructive",

@@ -1,3 +1,4 @@
+import { Status } from "@/components/dados/StatusPill";
 import { useEffect, useMemo, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
 import { Link } from "@tanstack/react-router";
@@ -306,10 +307,10 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
                     <TableCell className="whitespace-nowrap">{MOTIVO_LABEL[e.motivo as Motivo] ?? e.motivo}</TableCell>
                     <TableCell className="whitespace-nowrap">
                       {fmtData(e.troca_prevista)}
-                      {emUsoIds.has(e.id) && st !== "ok" && st !== "sem_prazo" && <Badge className={`ml-1 ${TROCA_CLS[st]}`}>{st === "vencida" ? "vencida" : "trocar"}</Badge>}
+                      {emUsoIds.has(e.id) && st !== "ok" && st !== "sem_prazo" && <Status dominio="troca_epi" valor={st === "vencida" ? "vencida" : "trocar"} className="ml-1" />}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={sa === "assinada" ? "default" : "outline"} className={sa === "assinada" ? "bg-success text-success-foreground" : sa === "papel" ? "border-success/40 text-success" : sa === "pendente" ? "border-destructive/40 text-destructive" : ""}>{SITUACAO_ASSINATURA_LABEL[sa]}</Badge>
+                      <Status dominio="assinatura_epi" valor={sa} rotulo={SITUACAO_ASSINATURA_LABEL[sa]} />
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right">
                       {!e.devolvido_em && !e.anulada_em && <Button size="icon" variant="ghost" className="h-7 w-7" title="Registrar devolução" onClick={() => setDevolver(e)}><Undo2 className="h-4 w-4" /></Button>}

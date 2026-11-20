@@ -1,3 +1,4 @@
+import { rotulosDe } from "@/lib/status-taxonomia";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Fluxo de aprovação. A regra real é validada no banco (advance_measurement_status); aqui só orienta a tela. */
@@ -12,15 +13,7 @@ export const NEXT_STEP: Record<string, { next: FlowStatus; label: string; roles:
   aprovacao_gestor: { next: "aprovado", label: "Aprovar medição", roles: ["gestor", "admin"] },
 };
 
-export const STATUS_LABEL: Record<string, string> = {
-  rascunho: "Rascunho",
-  enviado_fornecedor: "Enviado pelo fornecedor",
-  em_validacao_fiscal: "Em validação fiscal",
-  em_rateio_analista: "Em rateio",
-  aprovacao_gestor: "Aprovação do gestor",
-  aprovado: "Aprovado",
-  rejeitado: "Rejeitado",
-};
+export const STATUS_LABEL: Record<string, string> = rotulosDe("medicao");
 
 /** Mudança para trás (reabrir) ou rejeição exigem motivo. */
 export function needsReason(from: string, to: string) {

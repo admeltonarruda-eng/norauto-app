@@ -1,3 +1,4 @@
+import { traduzirStatus } from "@/lib/status-taxonomia";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { Carregando } from "@/components/EstadosLista";
@@ -277,7 +278,7 @@ function KanbanPage() {
                 <div className="flex flex-col gap-2 px-2">
                   <div className="flex items-center justify-between">
                     <span className="text-2xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
-                      {col.label}
+                      {traduzirStatus("medicao", col.status).rotulo}
                     </span>
                     <Badge variant="secondary" className="rounded-full bg-background/50 px-2.5 py-0.5 text-3xs font-bold shadow-sm">
                       {items.length}

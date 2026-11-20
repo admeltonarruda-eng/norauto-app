@@ -1,3 +1,4 @@
+import { Status } from "@/components/dados/StatusPill";
 import { useMemo, useState } from "react";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useNavigate } from "@tanstack/react-router";
@@ -297,7 +298,7 @@ export function RevisaoImportacao({ imp, onFechar }: { imp: ImportacaoRow; onFec
                       <TableCell>{p.numero}</TableCell><TableCell>{dataBr(p.vencimento)}</TableCell>
                       <TableCell className="text-right tabular-nums">{brl(p.principal)}</TableCell><TableCell className="text-right tabular-nums">{brl(p.juros)}</TableCell><TableCell className="text-right tabular-nums">{brl(p.total)}</TableCell>
                       <TableCell className="text-right tabular-nums">{p.valor_liquidado ? brl(p.valor_liquidado) : "—"}</TableCell>
-                      <TableCell>{p.valor_liquidado ? <Badge variant="outline" className={CONCILIACAO_TOM[p.conciliacao]} title={p.motivo ?? undefined}>{CONCILIACAO_LABEL[p.conciliacao]}</Badge> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
+                      <TableCell>{p.valor_liquidado ? <span title={p.motivo ?? undefined}><Status dominio="conciliacao" valor={p.conciliacao} /></span> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

@@ -1,3 +1,4 @@
+import { Status } from "@/components/dados/StatusPill";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { CabecalhoModulo } from "@/components/dados";
@@ -872,16 +873,7 @@ function KpiCard({ icon: Icon, label, value, hint, progress, accent = "neutral",
 
 
 export function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    rascunho: "bg-muted text-muted-foreground",
-    enviado_fornecedor: "bg-info/10 text-info",
-    em_validacao_fiscal: "bg-warning/20 text-warning-foreground",
-    em_rateio_analista: "bg-info-subtle text-info",
-    aprovacao_gestor: "bg-gold/20 text-gold",
-    aprovado: "bg-success/15 text-success",
-    rejeitado: "bg-destructive/15 text-destructive",
-  };
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${map[status] ?? "bg-muted"}`}>{status.replace(/_/g, " ")}</span>;
+  return <Status dominio="medicao" valor={status} />;
 }
 
 const num = (n: number, d = 2) => n.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });

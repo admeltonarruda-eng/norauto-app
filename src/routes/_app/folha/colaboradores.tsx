@@ -1,3 +1,4 @@
+import { Status } from "@/components/dados/StatusPill";
 import { createFileRoute } from "@tanstack/react-router";
 import { Carregando } from "@/components/EstadosLista";
 import { useState } from "react";
@@ -72,7 +73,7 @@ function Colaboradores() {
                 {(f.tom.data ?? []).filter((t) => t.empresa === empDe(x.competencia_id) && t.ativo).map((t) => <SelectItem key={t.id} value={t.id}>{t.nome}</SelectItem>)}
               </SelectContent></Select>) : f.tomPor.get(x.tomador_id ?? "")?.nome ?? "Sem tomador"}</TableCell>
             <TableCell className="text-right">{fmtBRL(x.liquido)}</TableCell><TableCell className="text-right">{pago ? fmtBRL(pago) : "—"}</TableCell>
-            <TableCell><Badge variant={st === "validado" ? "secondary" : st === "divergente" || st === "sem" ? "destructive" : "outline"}>{st === "sem" ? "Sem comprovante" : ST[st] ?? st}</Badge></TableCell>
+            <TableCell><Status dominio="comprovante" valor={st} rotulo={st === "sem" ? "Sem comprovante" : undefined} /></TableCell>
           </TableRow>
         ))}</TableBody>
       </Table></div>

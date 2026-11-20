@@ -1,3 +1,4 @@
+import { Status } from "@/components/dados/StatusPill";
 import { useMemo, useState } from "react";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
@@ -176,9 +177,9 @@ function Cronograma({ c, hoje, conciliacao, fontes }: { c: ContratoVM; hoje: str
                   <TableCell className="text-right tabular-nums">{brl(p.principal)}</TableCell><TableCell className="text-right tabular-nums">{brl(p.jurosAgente)}</TableCell><TableCell className="text-right tabular-nums">{brl(p.jurosRepasse)}</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{brl(p.total)}</TableCell>
                   <TableCell className="text-right tabular-nums">{brl(p.saldoApos ?? saldoAntes(p.numero) - p.principal)}</TableCell>
-                  <TableCell>{aConfirmar ? <Badge variant="outline" className="whitespace-nowrap border-warning/40 bg-warning/15 text-warning-foreground" title={c.saldoBancoEm ? `Venceu depois do último extrato (${dataBr(c.saldoBancoEm)})` : "Sem extrato do banco: pagamento ainda não confirmado"}>A confirmar</Badge> : <Badge variant="outline" className={`whitespace-nowrap ${PARCELA_TOM[s]}`}>{STATUS_PARCELA_LABEL[s]}</Badge>}</TableCell>
+                  <TableCell>{aConfirmar ? <span title={c.saldoBancoEm ? `Venceu depois do último extrato (${dataBr(c.saldoBancoEm)})` : "Sem extrato do banco: pagamento ainda não confirmado"}><Status dominio="parcela" valor="a_confirmar" rotulo="A confirmar" /></span> : <Status dominio="parcela" valor={s} />}</TableCell>
                   <TableCell className="text-xs">{p.valorPago ? <>{brl(p.valorPago)}<div className="text-muted-foreground">{dataBr(p.dataPagamento)}</div></> : "—"}</TableCell>
-                  <TableCell>{p.valorPago ? <Badge variant="outline" className={`whitespace-nowrap ${CONCILIACAO_TOM[conc]}`}>{CONCILIACAO_LABEL[conc]}</Badge> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
+                  <TableCell>{p.valorPago ? <Status dominio="conciliacao" valor={conc} /> : <span className="text-xs text-muted-foreground">—</span>}</TableCell>
                 </TableRow>
               );
             })}

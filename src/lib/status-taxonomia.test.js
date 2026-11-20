@@ -24,3 +24,9 @@ describe("taxonomia de status", () => {
     for (const e of Object.values(ESTADOS)) { if (tom[e.rotulo]) expect(tom[e.rotulo]).toBe(e.tom); tom[e.rotulo] = e.tom; }
   });
 });
+
+test("medição rejeitada aparece como Reprovado, igual às demais aprovações", () => {
+  expect(traduzirStatus("medicao", "rejeitado").rotulo).toBe("Reprovado");
+  expect(traduzirStatus("medicao", "aprovacao_gestor").rotulo).toBe("Aguardando aprovação");
+  expect(traduzirStatus("parcela", "vencida").tom).toBe(traduzirStatus("documento", "vencido").tom);
+});

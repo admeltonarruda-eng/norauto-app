@@ -1,3 +1,4 @@
+import { Status } from "@/components/dados/StatusPill";
 import { useMemo, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
 import { CarregandoInline } from "@/components/EstadosLista";
@@ -37,7 +38,7 @@ const SIT_CLS: Record<SituacaoDocVeiculo, string> = {
 };
 export function SituacaoDocBadge({ s, dias }: { s: SituacaoDocVeiculo; dias?: number | null }) {
   const extra = dias == null ? "" : dias < 0 ? ` há ${-dias} d` : s === "a_vencer" ? ` em ${dias} d` : "";
-  return <Badge className={cn("whitespace-nowrap", SIT_CLS[s])}>{SITUACAO_DOC_LABEL[s]}{extra}</Badge>;
+  return <Status dominio="documento" valor={s} rotulo={`${SITUACAO_DOC_LABEL[s]}${extra}`} />;
 }
 
 export function useDocTipos() {
