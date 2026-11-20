@@ -6,3 +6,4 @@ export { FilterBar } from "./FilterBar";
 export { EmptyState, LoadingState, ErrorState, NoPermissionState, EstadoDados } from "./Estados";
 export { PageHeader } from "./PageHeader";
 export { ChartCard } from "./ChartCard";
+export { PaginaModulo, PainelDetalhe } from "./PaginaModulo";
