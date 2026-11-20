@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { brl, fmtData, normEmpresa } from "@/lib/panel-filters";
 import { parseEmails } from "@/lib/auto-measurement";
@@ -57,6 +58,7 @@ export function ContractBillingFronts({ contractId, contractCnpj }: { contractId
   const { isAnyRole } = useAuth();
   const canEdit = isAnyRole(["admin", "gestor", "analista"]);
   const [edit, setEdit] = useState<Front | null>(null);
+  const [busca, setBusca] = useState(""); const [sit, setSit] = useState(""); const [resp, setResp] = useState("");
   const { data = [], error, refetch } = useQuery({
     queryKey: ["billing-fronts", contractId],
     queryFn: async () => {
@@ -66,6 +68,17 @@ export function ContractBillingFronts({ contractId, contractCnpj }: { contractId
     },
   });
 
+  const vis = data.filter((f) => (!sit || (sit === "ativa" ? f.ativo : sit === "inativa" ? !f.ativo : !!f.envio_automatico)) && (!resp || f.responsavel === resp)
+    && (!busca || `${f.nome} ${f.codigo_sistema ?? ""} ${f.cnpj ?? ""}`.toLowerCase().includes(busca.toLowerCase())));
+  const colunas: Coluna<(typeof data)[number]>[] = [
+    { id: "nome", titulo: "Frente", valor: (f) => String(f.nome), celula: (f) => <span className={f.ativo ? "" : "opacity-50"}><div className="font-medium">{f.nome}</div><div className="text-xs text-muted-foreground">{f.codigo_sistema ?? "—"} · {f.cnpj ?? "sem CNPJ"}</div>{f.envio_automatico && <div className="text-xs font-medium text-primary">Envio automático ligado</div>}</span> },
+    { id: "empresa", titulo: "Empresa", valor: (f) => normEmpresa(f.empresa_norauto), celula: (f) => <span className="text-xs">{normEmpresa(f.empresa_norauto)}</span> },
+    { id: "mensal", titulo: "Mensal", numero: true, valor: (f) => (f.valor_mensal_medio ?? f.valor_contratual) as number | null, celula: (f) => ((f.valor_mensal_medio ?? f.valor_contratual) != null ? brl(f.valor_mensal_medio ?? f.valor_contratual) : "—") },
+    { id: "periodo", titulo: "Período", valor: (f) => f.periodo_corte ?? "", celula: (f) => <span className="whitespace-nowrap text-xs">{f.periodo_corte ?? "—"}</span> },
+    { id: "nf", titulo: "NF / vencimento", valor: (f) => f.dia_emissao_nf ?? null, celula: (f) => <span className="whitespace-nowrap text-xs">{f.dia_emissao_nf ? `dia ${f.dia_emissao_nf}` : `${f.dias_nf_apos_bmm}d após BMM`} · {f.prazo_vencimento_dias}d</span> },
+    { id: "reajuste", titulo: "Reajuste", valor: (f) => f.proximo_reajuste ?? "", celula: (f) => <span className="whitespace-nowrap text-xs">{f.proximo_reajuste ? fmtData(f.proximo_reajuste) : "—"}{f.indice_reajuste ? ` · ${f.indice_reajuste}` : ""}</span> },
+    { id: "responsavel", titulo: "Responsável", valor: (f) => f.responsavel ?? "", celula: (f) => <span className="text-xs">{f.responsavel ?? "—"}</span> },
+  ];
   return (
     <Card className="p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -83,25 +96,14 @@ export function ContractBillingFronts({ contractId, contractCnpj }: { contractId
         <p className="text-sm text-muted-foreground">Sem frentes cadastradas. Cadastre o período de corte, a data da NF e o prazo de vencimento para controlar o faturamento mensal.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr>{["Frente", "Empresa", "Mensal", "Período", "NF / vencimento", "Reajuste", "Responsável", ""].map((h) => <th key={h} className="px-2 py-1.5 text-left font-medium">{h}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y">
-              {data.map((f) => (
-                <tr key={f.id} className={f.ativo ? "" : "opacity-50"}>
-                  <td className="px-2 py-2"><div className="font-medium">{f.nome}</div><div className="text-xs text-muted-foreground">{f.codigo_sistema ?? "—"} · {f.cnpj ?? "sem CNPJ"}</div>{f.envio_automatico && <div className="text-xs font-medium text-primary">Envio automático ligado</div>}</td>
-                  <td className="px-2 py-2 text-xs">{normEmpresa(f.empresa_norauto)}</td>
-                  <td className="whitespace-nowrap px-2 py-2 text-xs">{(f.valor_mensal_medio ?? f.valor_contratual) != null ? brl(f.valor_mensal_medio ?? f.valor_contratual) : "—"}</td>
-                  <td className="whitespace-nowrap px-2 py-2 text-xs">{f.periodo_corte ?? "—"}</td>
-                  <td className="whitespace-nowrap px-2 py-2 text-xs">{f.dia_emissao_nf ? `dia ${f.dia_emissao_nf}` : `${f.dias_nf_apos_bmm}d após BMM`} · {f.prazo_vencimento_dias}d</td>
-                  <td className="whitespace-nowrap px-2 py-2 text-xs">{f.proximo_reajuste ? fmtData(f.proximo_reajuste) : "—"}{f.indice_reajuste ? ` · ${f.indice_reajuste}` : ""}</td>
-                  <td className="px-2 py-2 text-xs">{f.responsavel ?? "—"}</td>
-                  <td className="px-2 py-2 text-right">{canEdit && <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Editar ${f.nome}`} onClick={() => setEdit(f)}><Pencil className="h-3.5 w-3.5" /></Button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <FilterBar busca={{ value: busca, onChange: setBusca, placeholder: "Buscar frente, código ou CNPJ" }}
+            status={{ value: sit, onChange: setSit, rotulo: "Situação", opcoes: [{ value: "", label: "Todas as frentes" }, { value: "ativa", label: "Ativas" }, { value: "inativa", label: "Inativas" }, { value: "auto", label: "Envio automático" }] }}
+            responsavel={{ value: resp, onChange: setResp, opcoes: [...new Set(data.map((f) => f.responsavel).filter((x): x is string => !!x))].sort().map((r) => ({ value: r, label: r })) }}
+            ativos={[busca, sit, resp].filter(Boolean).length} onLimpar={() => { setBusca(""); setSit(""); setResp(""); }} />
+          <DataTable className="mt-2" linhas={vis} colunas={colunas} chave={(f) => f.id} exportar={{ arquivo: "contratos_frentes_faturamento", titulo: "Frentes de faturamento" }}
+            visoes={{ id: "contratos.frentes", estado: { busca, sit, resp }, aplicar: (e) => { setBusca((e.busca as string) ?? ""); setSit((e.sit as string) ?? ""); setResp((e.resp as string) ?? ""); } }}
+            acoesLinha={(f) => (canEdit ? [{ id: "editar", rotulo: "Editar", icone: Pencil, onClick: () => setEdit(f) }] : [])}
+            tituloDetalhe={(f) => String(f.nome)} textoVazio="Nenhuma frente com esse filtro." />
         </div>
       )}
       {edit && <FrontDialog front={edit} onClose={() => setEdit(null)} />}

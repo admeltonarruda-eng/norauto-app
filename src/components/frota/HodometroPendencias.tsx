@@ -10,13 +10,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { useAuth } from "@/hooks/use-auth";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import { buscaTemPlaca } from "@/lib/placa";
 
 const n = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR"));
 const fd = (d: string) => new Date(d.length === 10 ? d + "T12:00:00" : d).toLocaleDateString("pt-BR");
+
+const VAZIO = { busca: "", de: "", ate: "", origem: "" };
 
 type Acao =
   | { tipo: "confirmar"; id: string; placa: string; km: number; kmAtual: number }
@@ -33,6 +35,7 @@ export function HodometroPendencias() {
   const [kmNovo, setKmNovo] = useState("");
   const [placa, setPlaca] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [fs, setFs] = useState(VAZIO); const [fj, setFj] = useState(VAZIO);
 
   const dados = useQuery({
     queryKey: ["hodometro-pendencias"],
@@ -73,6 +76,24 @@ export function HodometroPendencias() {
 
   const sus = dados.data?.suspeitos ?? [];
   const sal = dados.data?.saltos ?? [];
+  const ok = (f: typeof VAZIO, placaX: string, data: string, origem: string | null) =>
+    (!f.busca || buscaTemPlaca(placaX, f.busca)) && (!f.de || data.slice(0, 10) >= f.de) && (!f.ate || data.slice(0, 10) <= f.ate) && (!f.origem || origem === f.origem);
+  const susVis = sus.filter((a) => ok(fs, a.placa, a.data, a.origem));
+  const salVis = sal.filter((x) => ok(fj, veic.get(x.veiculo_id)?.placa ?? "", x.created_at, x.origem));
+  const colSus: Coluna<(typeof sus)[number]>[] = [
+    { id: "placa", titulo: "Placa", valor: (a) => a.placa, celula: (a) => <span className="font-semibold">{a.placa}</span> },
+    { id: "data", titulo: "Data", valor: (a) => a.data, celula: (a) => fd(a.data) },
+    { id: "km", titulo: "km lançado", numero: true, valor: (a) => a.km, celula: (a) => n(a.km) },
+    { id: "kmv", titulo: "km do veículo", numero: true, valor: (a) => (a.veiculo_id ? veic.get(a.veiculo_id)?.km_atual : null), celula: (a) => n(a.veiculo_id ? veic.get(a.veiculo_id)?.km_atual : null) },
+    { id: "origem", titulo: "Origem", valor: (a) => a.origem, celula: (a) => <span className="text-xs">{a.origem}</span> },
+  ];
+  const colSal: Coluna<(typeof sal)[number]>[] = [
+    { id: "placa", titulo: "Placa", valor: (x) => veic.get(x.veiculo_id)?.placa ?? "", celula: (x) => <span className="font-semibold">{veic.get(x.veiculo_id)?.placa ?? "—"}</span> },
+    { id: "data", titulo: "Data", valor: (x) => x.created_at, celula: (x) => fd(x.created_at) },
+    { id: "kmt", titulo: "km tentado", numero: true, valor: (x) => x.km_tentado, celula: (x) => n(x.km_tentado) },
+    { id: "kmm", titulo: "km mantido", numero: true, valor: (x) => x.km_mantido, celula: (x) => n(x.km_mantido) },
+    { id: "origem", titulo: "Origem", valor: (x) => x.origem, celula: (x) => <span className="text-xs">{x.origem}</span> },
+  ];
   return (
     <Card className="space-y-3 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -98,22 +119,28 @@ export function HodometroPendencias() {
 
       <div>
         <div className="mb-1 text-xs font-semibold">Lançamentos com km suspeito ({sus.length})</div>
-        {sus.length ? (
-          <Table><TableHeader><TableRow><TableHead>Placa</TableHead><TableHead>Data</TableHead><TableHead className="text-right">km lançado</TableHead><TableHead className="text-right">km do veículo</TableHead><TableHead>Origem</TableHead><TableHead /></TableRow></TableHeader>
-            <TableBody>{sus.map((a) => { const v = a.veiculo_id ? veic.get(a.veiculo_id) : undefined; return (
-              <TableRow key={a.id}><TableCell className="font-semibold">{a.placa}</TableCell><TableCell>{fd(a.data)}</TableCell><TableCell className="text-right">{n(a.km)}</TableCell><TableCell className="text-right">{n(v?.km_atual)}</TableCell><TableCell className="text-xs">{a.origem}</TableCell>
-                <TableCell className="text-right">{pode && a.veiculo_id && a.km != null && <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => abrir({ tipo: "confirmar", id: a.id, placa: a.placa, km: a.km!, kmAtual: v?.km_atual ?? 0 })}>Confirmar km</Button>}</TableCell></TableRow>); })}</TableBody></Table>
-        ) : <p className="text-xs text-muted-foreground">{dados.isLoading ? <CarregandoInline /> : "Nenhum."}</p>}
+        <FilterBar busca={{ value: fs.busca, onChange: (busca) => setFs((f) => ({ ...f, busca })), placeholder: "Buscar placa" }}
+          periodo={{ de: fs.de, ate: fs.ate, onChange: (de, ate) => setFs((f) => ({ ...f, de, ate })) }}
+          status={{ value: fs.origem, onChange: (origem) => setFs((f) => ({ ...f, origem })), rotulo: "Origem", opcoes: [...new Set(sus.map((a) => a.origem ?? ""))].filter(Boolean).map((o) => ({ value: o, label: o })) }}
+          ativos={[fs.busca, fs.de || fs.ate, fs.origem].filter(Boolean).length} onLimpar={() => setFs(VAZIO)} />
+        <DataTable className="mt-2" linhas={susVis} colunas={colSus} chave={(a) => a.id} carregando={dados.isLoading}
+          exportar={{ arquivo: "frota_km_suspeito", titulo: "Lançamentos com km suspeito" }}
+          visoes={{ id: "frota.hodometro.suspeitos", estado: fs, aplicar: (e) => setFs({ ...VAZIO, ...(e as typeof VAZIO) }) }}
+          acoesLinha={(a) => { const v = a.veiculo_id ? veic.get(a.veiculo_id) : undefined; return pode && a.veiculo_id && a.km != null ? [{ id: "confirmar", rotulo: "Confirmar km", onClick: () => abrir({ tipo: "confirmar", id: a.id, placa: a.placa, km: a.km!, kmAtual: v?.km_atual ?? 0 }) }] : []; }}
+          textoVazio="Nenhum." />
       </div>
 
       <div>
         <div className="mb-1 text-xs font-semibold">Saltos ignorados (O.S., transferência, relatório de locação) ({sal.length})</div>
-        {sal.length ? (
-          <Table><TableHeader><TableRow><TableHead>Placa</TableHead><TableHead>Data</TableHead><TableHead className="text-right">km tentado</TableHead><TableHead className="text-right">km mantido</TableHead><TableHead>Origem</TableHead><TableHead /></TableRow></TableHeader>
-            <TableBody>{sal.map((s) => { const v = veic.get(s.veiculo_id); return (
-              <TableRow key={s.id}><TableCell className="font-semibold">{v?.placa ?? "—"}</TableCell><TableCell>{fd(s.created_at)}</TableCell><TableCell className="text-right">{n(s.km_tentado)}</TableCell><TableCell className="text-right">{n(s.km_mantido)}</TableCell><TableCell className="text-xs">{s.origem}</TableCell>
-                <TableCell className="text-right">{pode && <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => abrir({ tipo: "salto", id: s.id, placa: v?.placa ?? "", km: s.km_tentado, kmAtual: v?.km_atual ?? 0 })}>Decidir</Button>}</TableCell></TableRow>); })}</TableBody></Table>
-        ) : <p className="text-xs text-muted-foreground">{dados.isLoading ? <CarregandoInline /> : "Nenhum."}</p>}
+        <FilterBar busca={{ value: fj.busca, onChange: (busca) => setFj((f) => ({ ...f, busca })), placeholder: "Buscar placa" }}
+          periodo={{ de: fj.de, ate: fj.ate, onChange: (de, ate) => setFj((f) => ({ ...f, de, ate })) }}
+          status={{ value: fj.origem, onChange: (origem) => setFj((f) => ({ ...f, origem })), rotulo: "Origem", opcoes: [...new Set(sal.map((x) => x.origem ?? ""))].filter(Boolean).map((o) => ({ value: o, label: o })) }}
+          ativos={[fj.busca, fj.de || fj.ate, fj.origem].filter(Boolean).length} onLimpar={() => setFj(VAZIO)} />
+        <DataTable className="mt-2" linhas={salVis} colunas={colSal} chave={(x) => x.id} carregando={dados.isLoading}
+          exportar={{ arquivo: "frota_saltos_km_ignorados", titulo: "Saltos de km ignorados" }}
+          visoes={{ id: "frota.hodometro.saltos", estado: fj, aplicar: (e) => setFj({ ...VAZIO, ...(e as typeof VAZIO) }) }}
+          acoesLinha={(x) => { const v = veic.get(x.veiculo_id); return pode ? [{ id: "decidir", rotulo: "Decidir", onClick: () => abrir({ tipo: "salto", id: x.id, placa: v?.placa ?? "", km: x.km_tentado, kmAtual: v?.km_atual ?? 0 }) }] : []; }}
+          textoVazio="Nenhum." />
       </div>
 
       <Dialog open={!!acao} onOpenChange={(o) => !o && setAcao(null)}>

@@ -1,6 +1,7 @@
+import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { mascaraCnpj } from "@/lib/mascaras";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ClientLogo } from "@/components/ClientLogo";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -84,6 +85,22 @@ function Page() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  type C = (typeof filtered)[number];
+  const colunas: Coluna<C>[] = [
+    { id: "cliente", titulo: "Cliente", valor: (c) => c.contratada, celula: (c) => <Link to="/contratos/$id" params={{ id: c.id }} className="flex items-center gap-2 font-medium hover:underline"><ClientLogo cnpj={c.cnpj} nome={c.contratada} className="h-6 max-w-[64px]" />{c.contratada}</Link> },
+    { id: "numero", titulo: "Contrato", valor: (c) => c.numero_contrato, celula: (c) => <span className="text-xs">{c.numero_contrato}</span> },
+    { id: "status", titulo: "Situação", valor: (c) => c.status, celula: (c) => <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${c.status === "vencido" ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}>{c.status === "vencido" ? "vencido" : c.status}</span> },
+    { id: "uf", titulo: "Estado", valor: (c) => c.uf ?? "", celula: (c) => (c.uf ? UF_NOME[c.uf] ?? c.uf : "—") },
+    { id: "inicio", titulo: "Início", valor: (c) => c.data_inicio, celula: (c) => fmt(c.data_inicio) },
+    { id: "termino", titulo: "Término", valor: (c) => (c.prazo_indeterminado ? "9999-12-31" : c.data_vencimento), celula: (c) => (c.prazo_indeterminado ? "Prazo indeterminado" : fmt(c.data_vencimento)) },
+    { id: "reajuste", titulo: "Reajuste", valor: (c) => c.proximo_reajuste ?? c.mes_reajuste ?? "", celula: (c) => (c.proximo_reajuste ? fmt(c.proximo_reajuste) : c.mes_reajuste ? c.mes_reajuste.toLowerCase() : "—") },
+    { id: "cnpj", titulo: "CNPJ", detalhe: true, valor: (c) => c.cnpj ?? "", celula: (c) => c.cnpj ?? "—" },
+    { id: "objeto", titulo: "Serviço / objeto", detalhe: true, valor: (c) => c.objeto ?? "", celula: (c) => c.objeto ?? "—" },
+    { id: "empresa", titulo: "Empresa Norauto", detalhe: true, valor: (c) => c.empresa_norauto ?? "", celula: (c) => <>{c.empresa_norauto ?? "—"}{c.termos_aditivos ? ` · ${c.termos_aditivos}º termo aditivo` : ""}</> },
+    { id: "vigencia", titulo: "Vigência (meses)", numero: true, detalhe: true, valor: (c) => c.vigencia_meses ?? null, celula: (c) => c.vigencia_meses ?? "—" },
+    { id: "sitreaj", titulo: "Situação do reajuste", detalhe: true, valor: (c) => c.situacao_reajuste ?? "", celula: (c) => c.situacao_reajuste ?? "—" },
+  ];
+  const navigate = useNavigate();
   const ufs = Array.from(new Set(contracts.map((c) => c.uf).filter(Boolean))) as string[];
 
   return (
@@ -113,21 +130,10 @@ function Page() {
         )}
       </>}>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Buscar empresa, nº do contrato ou CNPJ" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        </div>
-        <NativeSelect className="h-9 rounded-md border bg-background px-3 text-sm" value={uf} onChange={(e) => setUf(e.target.value)} aria-label="Estado">
-          <option value="todos">Todos os estados</option>
-          {ufs.map((u) => <option key={u} value={u}>{UF_NOME[u] ?? u}</option>)}
-        </NativeSelect>
-        <NativeSelect className="h-9 rounded-md border bg-background px-3 text-sm" value={situacao} onChange={(e) => setSituacao(e.target.value)} aria-label="Situação">
-          <option value="todos">Todas as situações</option>
-          <option value="ativo">Vigentes</option>
-          <option value="vencido">Vencidos</option>
-        </NativeSelect>
-      </div>
+      <FilterBar busca={{ value: busca, onChange: setBusca, placeholder: "Buscar empresa, nº do contrato ou CNPJ" }}
+        status={{ value: situacao, onChange: setSituacao, rotulo: "Situação", opcoes: [{ value: "todos", label: "Todas as situações" }, { value: "ativo", label: "Vigentes" }, { value: "vencido", label: "Vencidos" }] }}
+        responsavel={{ value: uf, onChange: setUf, rotulo: "Estado", opcoes: [{ value: "todos", label: "Todos os estados" }, ...ufs.map((u) => ({ value: u, label: UF_NOME[u] ?? u }))] }}
+        ativos={(busca ? 1 : 0) + (uf !== "todos" ? 1 : 0) + (situacao !== "todos" ? 1 : 0)} onLimpar={() => { setBusca(""); setUf("todos"); setSituacao("todos"); }} />
 
       {filtered.length > 0 && (() => {
         const today = new Date();
@@ -153,37 +159,11 @@ function Page() {
         );
       })()}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((c) => {
-          const vencido = c.status === "vencido";
-          return (
-            <Link key={c.id} to="/contratos/$id" params={{ id: c.id }}>
-              <Card className="h-full cursor-pointer p-5 transition-shadow hover:shadow-md">
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-md bg-secondary text-primary"><FileText className="h-4 w-4" /></div>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${vencido ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}>{vencido ? "vencido" : c.status}</span>
-                  {c.uf && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{UF_NOME[c.uf] ?? c.uf}</span>}
-                  {c.situacao_reajuste && <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">{c.situacao_reajuste}</span>}
-                  <ClientLogo cnpj={c.cnpj} nome={c.contratada} className="ml-auto h-8 max-w-[96px]" />
-                </div>
-                <h3 className="font-display text-lg font-semibold leading-tight">{c.contratada}</h3>
-                <p className="mt-1 text-xs text-muted-foreground">Contrato {c.numero_contrato}{c.cnpj ? ` · CNPJ ${c.cnpj}` : ""}</p>
-                <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{c.objeto}</p>
-                {c.empresa_norauto && <p className="mt-1 text-xs text-muted-foreground">{c.empresa_norauto}{c.termos_aditivos ? ` · ${c.termos_aditivos}º termo aditivo` : ""}</p>}
-                <div className="mt-4 grid grid-cols-2 gap-1 border-t pt-3 text-xs text-muted-foreground">
-                  <span>Início: {fmt(c.data_inicio)}</span>
-                  <span className="text-right">{c.prazo_indeterminado ? "Prazo indeterminado" : `Término: ${fmt(c.data_vencimento)}`}</span>
-                  <span>{c.vigencia_meses ? `Vigência: ${c.vigencia_meses} meses` : ""}</span>
-                  <span className="text-right">{c.proximo_reajuste ? `Reajuste: ${fmt(c.proximo_reajuste)}` : c.mes_reajuste ? `Reajuste: ${c.mes_reajuste.toLowerCase()}` : ""}</span>
-                </div>
-              </Card>
-            </Link>
-          );
-        })}
-        {filtered.length === 0 && (
-          <Card className="col-span-full p-12 text-center text-muted-foreground">Nenhum contrato encontrado.</Card>
-        )}
-      </div>
+      <DataTable linhas={filtered} colunas={colunas} chave={(c) => c.id} ordemInicial={{ coluna: "termino", direcao: "asc" }}
+        exportar={{ arquivo: "contratos_lista", titulo: "Contratos" }} tituloDetalhe={(c) => `${c.contratada} · ${c.numero_contrato}`}
+        visoes={{ id: "contratos.lista", estado: { busca, uf, situacao }, aplicar: (e) => { setBusca((e.busca as string) ?? ""); setUf((e.uf as string) ?? "todos"); setSituacao((e.situacao as string) ?? "todos"); } }}
+        acoesLinha={(c) => [{ id: "abrir", rotulo: "Abrir", onClick: () => void navigate({ to: "/contratos/$id", params: { id: c.id } }) }]}
+        textoVazio="Nenhum contrato encontrado." />
     </PaginaInterna>
   );
 }
