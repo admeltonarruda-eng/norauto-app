@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CabecalhoModulo } from "@/components/dados";
-import { Plus, Trash2, MessageSquare } from "lucide-react";
+import { Plus, Trash2, MessageSquare, GraduationCap } from "lucide-react";
 import { confirmar } from "@/components/Confirmar";
 import { toast } from "sonner";
 import { NoraAvatar } from "./NoraAvatar";
@@ -57,6 +57,7 @@ export function NoraLayout({ ativa, children }: { ativa?: string; children: Reac
         <Card className="flex max-h-48 flex-col md:max-h-none md:w-64 md:shrink-0">
           <div className="border-b p-2">
             <Button className="w-full" onClick={() => nova.mutate()} disabled={nova.isPending}><Plus className="mr-1 h-4 w-4" /> Nova conversa</Button>
+            <Button asChild variant="ghost" size="sm" className="mt-1 w-full"><Link to="/assistente/aprendizado"><GraduationCap className="mr-1 h-4 w-4" /> Aprendizado</Link></Button>
           </div>
           <nav aria-label="Conversas" className="flex-1 overflow-y-auto p-1">
             {lista.data?.length === 0 && <p className="p-3 text-xs text-muted-foreground">Nenhuma conversa ainda.</p>}

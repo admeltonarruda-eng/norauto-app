@@ -205,10 +205,28 @@ export const Route = createFileRoute("/api/chat")({
           }),
         };
 
+        // Aprendizado: instruções do admin, orientações revisadas e preferências do próprio usuário (tudo via RLS).
+        const corta = (t: unknown, n: number) => String(t ?? "").slice(0, n);
+        const [instr, orient, pref] = await Promise.all([
+          ler("nora_instrucoes?ativo=eq.true&select=titulo,texto&order=created_at.asc&limit=30").catch(() => []),
+          ler("nora_avaliacoes?orientacao_ativa=eq.true&select=orientacao&order=revisado_em.desc&limit=30").catch(() => []),
+          ler("nora_preferencias?select=filial,placas,formato,outras&limit=1").catch(() => []),
+        ]);
+        let contexto = "";
+        const li = lista(instr as any);
+        if (li.length) contexto += `\n\nInstruções da operação (definidas pelo administrador; seguem as regras obrigatórias acima):\n${li.map((x) => `- ${corta(x.titulo, 80)}: ${corta(x.texto, 600)}`).join("\n")}`;
+        const lo = lista(orient as any).filter((x) => x.orientacao);
+        if (lo.length) contexto += `\n\nOrientações aprendidas com avaliações revisadas:\n${lo.map((x) => `- ${corta(x.orientacao, 400)}`).join("\n")}`;
+        const p0 = lista(pref as any)[0];
+        if (p0) {
+          const itens = [p0.filial && `filial preferida: ${corta(p0.filial, 80)}`, p0.placas && `placas que acompanha: ${corta(p0.placas, 200)}`, p0.formato && `formato de resposta: ${corta(p0.formato, 200)}`, p0.outras && `outras: ${corta(p0.outras, 300)}`].filter(Boolean);
+          if (itens.length) contexto += `\n\nPreferências deste usuário (use como padrão quando ele não especificar; não amplia permissões):\n- ${itens.join("\n- ")}`;
+        }
+
         const gateway = createLovableAiGatewayProvider(key);
         const result = streamText({
           model: gateway("google/gemini-3-flash-preview"),
-          system: `${SISTEMA}\nHoje é ${new Date().toISOString().slice(0, 10)}.`,
+          system: `${SISTEMA}\nHoje é ${new Date().toISOString().slice(0, 10)}.${contexto}`,
           messages: await convertToModelMessages(messages as UIMessage[]),
           tools,
           stopWhen: stepCountIs(12),

@@ -10009,6 +10009,54 @@ export type Database = {
         }
         Relationships: []
       }
+      nora_avaliacoes: {
+        Row: {
+          comentario: string | null
+          conversa_id: string | null
+          created_at: string
+          id: string
+          msg_id: string
+          nota: number
+          orientacao: string | null
+          orientacao_ativa: boolean
+          pergunta: string | null
+          resposta: string | null
+          revisado_em: string | null
+          revisado_por: string | null
+          user_id: string
+        }
+        Insert: {
+          comentario?: string | null
+          conversa_id?: string | null
+          created_at?: string
+          id?: string
+          msg_id: string
+          nota: number
+          orientacao?: string | null
+          orientacao_ativa?: boolean
+          pergunta?: string | null
+          resposta?: string | null
+          revisado_em?: string | null
+          revisado_por?: string | null
+          user_id?: string
+        }
+        Update: {
+          comentario?: string | null
+          conversa_id?: string | null
+          created_at?: string
+          id?: string
+          msg_id?: string
+          nota?: number
+          orientacao?: string | null
+          orientacao_ativa?: boolean
+          pergunta?: string | null
+          resposta?: string | null
+          revisado_em?: string | null
+          revisado_por?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       nora_conversas: {
         Row: {
           created_at: string
@@ -10030,6 +10078,36 @@ export type Database = {
           titulo?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      nora_instrucoes: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          criado_por: string | null
+          id: string
+          texto: string
+          titulo: string
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          texto: string
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          texto?: string
+          titulo?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -10070,6 +10148,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nora_preferencias: {
+        Row: {
+          filial: string | null
+          formato: string | null
+          outras: string | null
+          placas: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          filial?: string | null
+          formato?: string | null
+          outras?: string | null
+          placas?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          filial?: string | null
+          formato?: string | null
+          outras?: string | null
+          placas?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       organization_invites: {
         Row: {

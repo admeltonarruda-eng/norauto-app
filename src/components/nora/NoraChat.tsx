@@ -7,7 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, RefreshCw, Send, Wrench, User as UserIcon } from "lucide-react";
+import { AlertTriangle, RefreshCw, Send, Wrench, User as UserIcon, ThumbsUp, ThumbsDown } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AcaoCard } from "./AcaoCard";
 import { NoraAvatar } from "./NoraAvatar";
 
@@ -73,6 +75,28 @@ export function NoraChat({ conversaId, iniciais, token }: { conversaId: string; 
     })();
   }, [status, messages, conversaId, qc]);
 
+  // Perguntas frequentes do próprio usuário viram sugestões iniciais.
+  const frequentes = useQuery({
+    queryKey: ["nora_frequentes"],
+    enabled: messages.length === 0,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from("nora_mensagens").select("parts").eq("role", "user").order("created_at", { ascending: false }).limit(300);
+      const cont = new Map<string, { t: string; n: number }>();
+      for (const r of data ?? []) {
+        const t = ((r.parts as any[]) ?? []).map((p) => (p?.type === "text" ? p.text : "")).join(" ").trim();
+        if (t.length < 6 || t.length > 160) continue;
+        const k = t.toLowerCase().replace(/\s+/g, " ");
+        const c = cont.get(k) ?? { t, n: 0 };
+        c.n++;
+        cont.set(k, c);
+      }
+      return [...cont.values()].filter((c) => c.n >= 2).sort((a, b) => b.n - a.n).slice(0, 4).map((c) => c.t);
+    },
+  });
+  const sugestoes = [...(frequentes.data ?? []), ...SUGESTOES.filter((s) => !(frequentes.data ?? []).some((f) => f.toLowerCase() === s.toLowerCase()))].slice(0, 4);
+  const textoDe = (m?: UIMessage) => (m?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join(" ").trim();
+
   const enviar = (t?: string) => {
     const texto = (t ?? input).trim();
     if (!texto || busy) return;
@@ -89,7 +113,7 @@ export function NoraChat({ conversaId, iniciais, token }: { conversaId: string; 
             <NoraAvatar className="mx-auto h-12 w-12" />
             <p className="text-sm text-muted-foreground">Oi, eu sou a Nora. Consulto a operação e preparo ações para você confirmar.</p>
             <div className="flex flex-col gap-2">
-              {SUGESTOES.map((s) => (
+              {sugestoes.map((s) => (
                 <button key={s} type="button" onClick={() => enviar(s)} className="min-h-11 rounded-md border border-border bg-muted/30 px-3 py-2 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {s}
                 </button>
@@ -97,7 +121,14 @@ export function NoraChat({ conversaId, iniciais, token }: { conversaId: string; 
             </div>
           </div>
         )}
-        {messages.map((m) => <Mensagem key={m.id} m={m} />)}
+        {messages.map((m, i) => (
+          <div key={m.id}>
+            <Mensagem m={m} />
+            {m.role === "assistant" && !(busy && i === messages.length - 1) && textoDe(m) && (
+              <Avaliar conversaId={conversaId} msgId={m.id} pergunta={textoDe(messages.slice(0, i).reverse().find((x) => x.role === "user"))} resposta={textoDe(m)} />
+            )}
+          </div>
+        ))}
         {status === "submitted" && (
           <div className="flex items-center gap-3" role="status">
             <NoraAvatar className="h-8 w-8 shrink-0" />
@@ -145,6 +176,42 @@ export function NoraChat({ conversaId, iniciais, token }: { conversaId: string; 
           {busy ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </form>
+    </div>
+  );
+}
+
+/** 👍/👎 por resposta; as negativas vão para revisão do administrador. */
+function Avaliar({ conversaId, msgId, pergunta, resposta }: { conversaId: string; msgId: string; pergunta: string; resposta: string }) {
+  const [nota, setNota] = useState<1 | -1 | null>(null);
+  const [comentando, setComentando] = useState(false);
+  const [comentario, setComentario] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    supabase.from("nora_avaliacoes").select("nota").eq("msg_id", msgId).maybeSingle().then(({ data }) => { if (vivo && data) setNota(data.nota as 1 | -1); });
+    return () => { vivo = false; };
+  }, [msgId]);
+  const gravar = async (n: 1 | -1, c?: string) => {
+    setSalvando(true);
+    const { error } = await supabase.from("nora_avaliacoes").insert({ conversa_id: conversaId, msg_id: msgId, nota: n, comentario: c || null, pergunta: pergunta.slice(0, 2000), resposta: resposta.slice(0, 4000) });
+    setSalvando(false);
+    if (error) return toast.error("Não consegui salvar sua avaliação.");
+    setNota(n); setComentando(false);
+    toast.success(n === 1 ? "Obrigado! A Nora vai manter esse jeito." : "Obrigado! Um administrador vai revisar esta resposta.");
+  };
+  if (nota) return <p className="ml-11 mt-1 text-3xs text-muted-foreground">{nota === 1 ? "Você achou útil" : "Enviado para revisão"}</p>;
+  return (
+    <div className="ml-11 mt-1 space-y-2">
+      <div className="flex items-center gap-1">
+        <button type="button" disabled={salvando} onClick={() => gravar(1)} className="flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Resposta útil"><ThumbsUp className="h-3.5 w-3.5" /></button>
+        <button type="button" disabled={salvando} onClick={() => setComentando((v) => !v)} className="flex h-8 w-8 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Resposta não ajudou"><ThumbsDown className="h-3.5 w-3.5" /></button>
+      </div>
+      {comentando && (
+        <div className="flex max-w-md flex-col gap-2">
+          <Textarea value={comentario} onChange={(e) => setComentario(e.target.value)} rows={2} placeholder="O que faltou ou estava errado? (opcional)" aria-label="Comentário da avaliação" className="text-xs" maxLength={1000} />
+          <Button type="button" size="sm" variant="outline" className="w-fit" disabled={salvando} onClick={() => gravar(-1, comentario.trim())}>Enviar avaliação</Button>
+        </div>
+      )}
     </div>
   );
 }
