@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
+import { CabecalhoModulo } from "@/components/dados";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -199,10 +200,7 @@ function Page() {
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <PageTabs tabs={PAINEIS_TABS} />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">Painel por filial</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Total de cada unidade comparado com o plano da receita · {periodo}</p>
-        </div>
+        <CabecalhoModulo titulo="Painel por filial" descricao={<>Total de cada unidade comparado com o plano da receita · {periodo}</>} />
         <NativeSelect
           className="h-9 rounded-md border bg-background px-3 text-sm"
           aria-label="Ano"

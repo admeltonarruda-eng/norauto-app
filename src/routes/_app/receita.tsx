@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { CabecalhoModulo } from "@/components/dados";
 import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, Briefcase, CalendarClock, Hourglass, Receipt, Wallet } from "lucide-react";
@@ -182,10 +183,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <PageTabs tabs={PAINEIS_TABS} />
-      <div className="min-w-0">
-        <h1 className="font-display text-2xl font-semibold sm:text-3xl">Receita por contrato</h1>
-        <p className="text-xs text-muted-foreground sm:text-sm">Valor contratual, faturamento acumulado e o que falta faturar até o fim do prazo</p>
-      </div>
+      <CabecalhoModulo titulo="Receita por contrato" descricao={<>Valor contratual, faturamento acumulado e o que falta faturar até o fim do prazo</>} />
 
       {d && (
         <PanelFilterBar

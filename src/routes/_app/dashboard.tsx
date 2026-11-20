@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CabecalhoModulo } from "@/components/dados";
 import { useEffect } from "react";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -290,10 +291,7 @@ function Page() {
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <PageTabs tabs={PAINEIS_TABS} />
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Dashboard</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Visão geral de todos os módulos, medições e contratos</p>
-        </div>
+        <CabecalhoModulo titulo="Dashboard" descricao={<>Visão geral de todos os módulos, medições e contratos</>} />
         <div className="col-span-2 flex flex-col gap-1 sm:col-span-1 sm:flex-row sm:items-center sm:gap-2">
           <label className="text-3xs font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">Contrato</label>
           <Select value={contractFilter} onValueChange={setContractFilter}>

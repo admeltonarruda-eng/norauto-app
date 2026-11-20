@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { confirmar } from "@/components/Confirmar";
+import { CabecalhoModulo } from "@/components/dados";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -73,10 +74,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">Regras de Medição</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Perfis reutilizáveis aplicáveis a contratos. Cada contrato pode sobrescrever regras pontualmente.</p>
-        </div>
+        <CabecalhoModulo titulo="Regras de Medição" descricao={<>Perfis reutilizáveis aplicáveis a contratos. Cada contrato pode sobrescrever regras pontualmente.</>} />
         {canEdit && (
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
             <DialogTrigger asChild><Button><Plus className="mr-2 h-4 w-4" />Novo Perfil</Button></DialogTrigger>

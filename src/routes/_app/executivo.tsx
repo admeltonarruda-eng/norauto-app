@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Briefcase, CalendarClock, Percent, Receipt, TrendingDown, TrendingUp, Wallet } from "lucide-react";
@@ -178,10 +179,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <PageTabs tabs={PAINEIS_TABS} />
-      <div className="min-w-0">
-        <h1 className="font-display text-2xl font-semibold sm:text-3xl">Painel executivo</h1>
-        <p className="text-xs text-muted-foreground sm:text-sm">Do contratado ao recebido: carteira, resultados, concentração e reajustes</p>
-      </div>
+      <CabecalhoModulo titulo="Painel executivo" descricao={<>Do contratado ao recebido: carteira, resultados, concentração e reajustes</>} />
 
       {d && (
         <PanelFilterBar

@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { CalendarClock } from "lucide-react";
+import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { useAuth } from "@/hooks/use-auth";
 import { PODE_SGG, SemPermissao } from "@/components/sgg/shared";
@@ -35,13 +36,7 @@ function Layout() {
   if (!rolesLoading && !isAnyRole([...PODE_SGG])) return <SemPermissao />;
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 print:hidden">
-        <CalendarClock className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-xl font-bold">Escalas de motoristas</h1>
-          <p className="text-sm text-muted-foreground">Escalas por contrato com folgas, horários e checagem do acordo coletivo e da lei do motorista (CLT e CTB).</p>
-        </div>
-      </div>
+      <div className="print:hidden"><CabecalhoModulo icone={CalendarClock} titulo="Escalas de motoristas" descricao={<>Escalas por contrato com folgas, horários e checagem do acordo coletivo e da lei do motorista (CLT e CTB).</>} /></div>
       <div className="print:hidden"><PageTabs tabs={TABS} /></div>
       <Outlet />
     </div>

@@ -8,3 +8,4 @@ export { PageHeader } from "./PageHeader";
 export { ChartCard } from "./ChartCard";
 export { PaginaModulo, PainelDetalhe } from "./PaginaModulo";
 export { BotaoAcao, GrupoAcoes, useAcoesPermitidas, type AcaoModulo } from "./Acoes";
+export { CabecalhoModulo } from "./CabecalhoModulo";

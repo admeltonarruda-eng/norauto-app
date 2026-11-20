@@ -1,5 +1,6 @@
 import { clicavel } from "@/lib/clicavel";
 import { createFileRoute } from "@tanstack/react-router";
+import { CabecalhoModulo } from "@/components/dados";
 import { confirmar } from "@/components/Confirmar";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -364,13 +365,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <CircleDot className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-xl font-bold">Gestão de pneus</h1>
-            <p className="text-sm text-muted-foreground">Cada pneu pelo número de fogo: posição, sulco, recapagens e custo por km.</p>
-          </div>
-        </div>
+        <CabecalhoModulo icone={CircleDot} titulo="Gestão de pneus" descricao={<>Cada pneu pelo número de fogo: posição, sulco, recapagens e custo por km.</>} />
         <Button onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Cadastrar pneu</Button>
       </div>
 

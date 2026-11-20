@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
+import { CabecalhoModulo } from "@/components/dados";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -116,10 +117,7 @@ function Page() {
 
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
-      <div>
-        <h1 className="font-display text-2xl font-semibold sm:text-3xl">Painel de manutenção e custos</h1>
-        <p className="text-xs text-muted-foreground sm:text-sm">Desempenho (tempo parado, tempo em cada etapa, disponibilidade, MTTR, MTBF), custos (O.S. por mês, custo por km, litros por km, custo por veículo) e descontos e fretes aprovados nas compras.</p>
-      </div>
+      <CabecalhoModulo titulo="Painel de manutenção e custos" descricao={<>Desempenho (tempo parado, tempo em cada etapa, disponibilidade, MTTR, MTBF), custos (O.S. por mês, custo por km, litros por km, custo por veículo) e descontos e fretes aprovados nas compras.</>} />
 
       <Card className="grid gap-3 p-4 sm:grid-cols-3">
         <div className="space-y-1"><Label htmlFor="pm-ini">De</Label><Input id="pm-ini" type="month" value={ini} max={fim} onChange={(e) => setIni(e.target.value || ini)} /></div>

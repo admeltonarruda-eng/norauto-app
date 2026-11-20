@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { ShieldCheck } from "lucide-react";
+import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { useAuth } from "@/hooks/use-auth";
 import { PODE_SGG, SemPermissao } from "@/components/sgg/shared";
@@ -34,13 +35,7 @@ function SggLayout() {
   if (!rolesLoading && !isAnyRole([...PODE_SGG])) return <SemPermissao />;
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <ShieldCheck className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-xl font-bold">SGG — Segurança, Saúde e Auditorias</h1>
-          <p className="text-sm text-muted-foreground">Documentos legais, saúde ocupacional, frota e auditorias exigidas pelos clientes.</p>
-        </div>
-      </div>
+      <CabecalhoModulo icone={ShieldCheck} titulo="SGG — Segurança, Saúde e Auditorias" descricao={<>Documentos legais, saúde ocupacional, frota e auditorias exigidas pelos clientes.</>} />
       <PageTabs tabs={SGG_TABS} />
       <Outlet />
     </div>

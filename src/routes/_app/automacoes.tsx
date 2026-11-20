@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
+import { CabecalhoModulo } from "@/components/dados";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -38,6 +39,7 @@ function Page() {
   const grupos = Object.entries(pend.reduce<Record<string, Pend[]>>((g, p) => ({ ...g, [p.tipo]: [...(g[p.tipo] ?? []), p] }), {}));
   return (
     <div className="space-y-4">
+      <CabecalhoModulo titulo="Automações" descricao="Saúde dos robôs e pendências entre módulos." />
       <Card className="p-4 sm:p-6">
         <h2 className="mb-1 font-semibold">Robôs</h2>
         <p className="mb-3 text-xs text-muted-foreground">Um robô fica "Atrasado" quando não conclui com sucesso há mais de duas vezes o seu intervalo. O vigia confere de hora em hora.</p>

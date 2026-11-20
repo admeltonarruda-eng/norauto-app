@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Download, FileText, Plus, Receipt, Wallet } from "lucide-react";
@@ -214,10 +215,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">Faturamento</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">BMM, notas fiscais, vencimentos e recebimentos por frente · {compLabel(comp)}</p>
-        </div>
+        <CabecalhoModulo titulo="Faturamento" descricao={<>BMM, notas fiscais, vencimentos e recebimentos por frente · {compLabel(comp)}</>} />
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={exportar} disabled={!rows.length}><Download className="mr-2 h-4 w-4" />Exportar Excel</Button>
           {canGenerate && <Button size="sm" onClick={() => gerar.mutate()} disabled={gerar.isPending}><Plus className="mr-2 h-4 w-4" />Gerar mês {compLabel(comp)}</Button>}

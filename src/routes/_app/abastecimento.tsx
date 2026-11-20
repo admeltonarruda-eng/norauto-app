@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { mascaraCnpj } from "@/lib/mascaras";
+import { CabecalhoModulo } from "@/components/dados";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -124,13 +125,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Fuel className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-xl font-bold">Gestão de abastecimento</h1>
-            <p className="text-sm text-muted-foreground">Posto interno com abertura e fechamento diário, postos externos com contrato e medição mensal.</p>
-          </div>
-        </div>
+        <CabecalhoModulo icone={Fuel} titulo="Gestão de abastecimento" descricao={<>Posto interno com abertura e fechamento diário, postos externos com contrato e medição mensal.</>} />
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-md border p-0.5" role="group" aria-label="Período da análise">
             <Button size="sm" variant={escopo === "tudo" ? "default" : "ghost"} className="h-8" onClick={() => setEscopo("tudo")}>Todos os lançamentos</Button>

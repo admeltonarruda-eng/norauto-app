@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Wrench } from "lucide-react";
+import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { useAuth } from "@/hooks/use-auth";
 import { SemPermissao } from "@/components/sgg/shared";
@@ -30,13 +31,7 @@ function Layout() {
   if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Wrench className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-xl font-bold">Frota e vida útil de peças</h1>
-          <p className="text-sm text-muted-foreground">Prazos de troca das peças por modelo, frota de cada contrato e anexo técnico formal para o cliente.</p>
-        </div>
-      </div>
+      <CabecalhoModulo icone={Wrench} titulo="Frota e vida útil de peças" descricao={<>Prazos de troca das peças por modelo, frota de cada contrato e anexo técnico formal para o cliente.</>} />
       <PageTabs tabs={TABS} />
       <Outlet />
     </div>

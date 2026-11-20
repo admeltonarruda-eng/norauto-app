@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Printer, SearchCheck } from "lucide-react";
@@ -141,16 +142,8 @@ function InconsistenciasPage() {
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-start gap-2">
-          <SearchCheck className="mt-1 h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-xl font-bold">Relatório de inconsistências</h1>
-            <p className="max-w-3xl text-sm text-muted-foreground">
-              Cada lançamento é comparado com o padrão do próprio histórico (consumo de cada veículo, sequência do hodômetro, preço de cada posto, capacidade habitual).
-              O que sai do padrão aparece aqui desmontado: o que foi lançado, qual é o padrão e o que fazer. Quanto mais lançamentos, mais preciso fica o padrão.
-            </p>
-          </div>
-        </div>
+        <CabecalhoModulo icone={SearchCheck} titulo="Relatório de inconsistências" descricao={<>Cada lançamento é comparado com o padrão do próprio histórico (consumo de cada veículo, sequência do hodômetro, preço de cada posto, capacidade habitual).
+              O que sai do padrão aparece aqui desmontado: o que foi lançado, qual é o padrão e o que fazer. Quanto mais lançamentos, mais preciso fica o padrão.</>} />
         <div className="flex gap-2 print:hidden">
           <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Imprimir</Button>
           <Button size="sm" onClick={exportar} disabled={!incs.length}><Download className="mr-1 h-4 w-4" />Exportar Excel</Button>

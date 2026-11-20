@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { BadgeDollarSign } from "lucide-react";
+import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { EmpresaProvider } from "@/components/financeiro/dados";
 import { SeletorEmpresa } from "@/components/financeiro/SeletorEmpresa";
@@ -32,13 +33,7 @@ function FinanciamentoLayout() {
     <EmpresaProvider>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <BadgeDollarSign className="h-6 w-6 text-primary" />
-            <div>
-              <h1 className="text-xl font-bold">Financiamento da frota</h1>
-              <p className="text-sm text-muted-foreground">Contratos e extratos dos bancos conferidos com o cronograma — saldo, juros, CET e divergências sempre à vista.</p>
-            </div>
-          </div>
+          <CabecalhoModulo icone={BadgeDollarSign} titulo="Financiamento da frota" descricao={<>Contratos e extratos dos bancos conferidos com o cronograma — saldo, juros, CET e divergências sempre à vista.</>} />
           <SeletorEmpresa />
         </div>
         <PageTabs tabs={TABS} />

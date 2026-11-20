@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { CabecalhoModulo } from "@/components/dados";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeftRight, FileCheck2, Plus, Search, Truck } from "lucide-react";
@@ -75,13 +76,7 @@ function Page() {
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <div className="flex items-center gap-2">
-        <Truck className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-xl font-bold">Gestão da frota</h1>
-          <p className="text-sm text-muted-foreground">Cadastro, alocação nos clientes, transferências entre filiais e rentabilidade por veículo.</p>
-        </div>
-      </div>
+      <CabecalhoModulo icone={Truck} titulo="Gestão da frota" descricao={<>Cadastro, alocação nos clientes, transferências entre filiais e rentabilidade por veículo.</>} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi l="Frota ativa" v={num(ativos.length)} />

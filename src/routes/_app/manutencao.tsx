@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Cog } from "lucide-react";
+import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { useAuth } from "@/hooks/use-auth";
 import { SemPermissao } from "@/components/sgg/shared";
@@ -37,13 +38,7 @@ function Layout() {
   if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 print:hidden">
-        <Cog className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-xl font-bold">Manutenção da frota</h1>
-          <p className="text-sm text-muted-foreground">Preventivas por km e prazo (com lavagem a cada 30 dias), corretivas, agenda automática e ordens de serviço com checklist.</p>
-        </div>
-      </div>
+      <div className="print:hidden"><CabecalhoModulo icone={Cog} titulo="Manutenção da frota" descricao={<>Preventivas por km e prazo (com lavagem a cada 30 dias), corretivas, agenda automática e ordens de serviço com checklist.</>} /></div>
       <PageTabs tabs={TABS} className="print:hidden" />
       <Outlet />
     </div>

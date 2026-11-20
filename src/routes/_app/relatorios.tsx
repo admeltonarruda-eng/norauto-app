@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EstadoVazio } from "@/components/EstadosLista";
+import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Lightbulb, Link2, Printer } from "lucide-react";
@@ -103,9 +104,9 @@ function Page() {
     <div className="space-y-4 p-4 sm:p-6">
       <div className="print:hidden"><PageTabs tabs={PAINEIS_TABS} /></div>
       <ReportLogosHeader titulo={titulos[aba]} subtitulo={`Emitido em ${new Date().toLocaleDateString("pt-BR")}`} />
-      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <p className="text-sm text-muted-foreground">Veículo locado ou com contrato está alocado no cliente. Imprima ou baixe cada relatório.</p>
-        <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" /> Imprimir</Button>
+      <div className="print:hidden">
+        <CabecalhoModulo titulo="Relatórios da frota" descricao="Veículo locado ou com contrato está alocado no cliente. Imprima ou baixe cada relatório."
+          acoes={<Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" /> Imprimir</Button>} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">

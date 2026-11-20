@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -66,10 +67,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="truncate font-display text-2xl font-semibold sm:text-3xl">SLA · Avaliação de Desempenho</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Cada contrato usa seu próprio modelo de avaliação (definido em Regras de Medição).</p>
-        </div>
+        <CabecalhoModulo titulo="SLA · Avaliação de Desempenho" descricao={<>Cada contrato usa seu próprio modelo de avaliação (definido em Regras de Medição).</>} />
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button><Plus className="mr-2 h-4 w-4" />Nova Avaliação</Button></DialogTrigger>
           <DialogContent className="max-w-4xl max-h-dialog overflow-y-auto">

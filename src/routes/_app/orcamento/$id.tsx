@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Carregando } from "@/components/EstadosLista";
+import { CabecalhoModulo } from "@/components/dados";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
@@ -196,10 +197,7 @@ function Page() {
           <Link to="/orcamento" className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary">
             <ArrowLeft className="h-3 w-3" /> Voltar para orçamentos
           </Link>
-          <h1 className="mt-1 truncate text-xl font-bold tracking-tight sm:text-2xl">{budget.name}</h1>
-          <p className="truncate text-xs text-muted-foreground sm:text-sm">
-            {budget.contracts?.numero_contrato} · {budget.contracts?.contratada} · Ano {budget.year}
-          </p>
+          <div className="mt-2"><CabecalhoModulo titulo={budget.name} descricao={<>{budget.contracts?.numero_contrato} · {budget.contracts?.contratada} · Ano {budget.year}</>} /></div>
         </div>
         <div className="flex shrink-0 gap-2">
           <Button variant="outline" onClick={handleRecompute}>

@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Users } from "lucide-react";
+import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { EmpresaProvider } from "@/components/financeiro/dados";
 import { SeletorEmpresa } from "@/components/financeiro/SeletorEmpresa";
@@ -41,13 +42,7 @@ function FolhaLayout() {
       <FolhaProvider>
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Users className="h-6 w-6 text-primary" />
-              <div>
-                <h1 className="text-xl font-bold">Folha por tomador</h1>
-                <p className="text-sm text-muted-foreground">Folha da competência separada por tomador, comprovantes vinculados e fechamento com conferência.</p>
-              </div>
-            </div>
+            <CabecalhoModulo icone={Users} titulo="Folha por tomador" descricao={<>Folha da competência separada por tomador, comprovantes vinculados e fechamento com conferência.</>} />
             <div className="flex items-center gap-2"><SeletorMes /><SeletorEmpresa /></div>
           </div>
           <PageTabs tabs={TABS} />

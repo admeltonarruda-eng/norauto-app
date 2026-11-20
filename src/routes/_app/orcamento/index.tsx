@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { CabecalhoModulo } from "@/components/dados";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -85,15 +86,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
-            <TrendingUp className="h-5 w-5 shrink-0 text-primary sm:h-6 sm:w-6" />
-            <span className="truncate">Orçamento (BP)</span>
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-            Importação anual, acompanhamento mensal Orçado × Realizado e projeção IA do próximo ano.
-          </p>
-        </div>
+        <CabecalhoModulo icone={TrendingUp} titulo="Orçamento (BP)" descricao="Importação anual, acompanhamento mensal Orçado × Realizado e projeção IA do próximo ano." />
         {canImport && (
           <Button onClick={() => setImportOpen(true)} className="shrink-0">
             <Plus className="mr-1 h-4 w-4" /> <span className="hidden sm:inline">Importar BP (.xlsx)</span><span className="sm:hidden">Importar</span>

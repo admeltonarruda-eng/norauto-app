@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useAlertasEpi } from "@/components/epi/alertas";
+import { CabecalhoModulo } from "@/components/dados";
 import { AlertTriangle, HardHat } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,13 +40,7 @@ function EpiLayout() {
   if (!rolesLoading && !isAnyRole([...PODE_SGG])) return <SemPermissao />;
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <HardHat className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-xl font-bold">EPI e uniformes</h1>
-          <p className="text-sm text-muted-foreground">Entrega física registrada aqui, assinatura do colaborador pelo celular, prazos de troca e estoque por filial.</p>
-        </div>
-      </div>
+      <CabecalhoModulo icone={HardHat} titulo="EPI e uniformes" descricao={<>Entrega física registrada aqui, assinatura do colaborador pelo celular, prazos de troca e estoque por filial.</>} />
       <FilialSemColaboradores />
       <AvisoCaVencendo />
       <PageTabs tabs={TABS} />

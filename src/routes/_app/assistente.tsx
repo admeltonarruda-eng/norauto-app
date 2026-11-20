@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useChat } from "@ai-sdk/react";
+import { CabecalhoModulo } from "@/components/dados";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -79,12 +80,7 @@ function ChatWindow({ transport }: { transport: DefaultChatTransport<UIMessage> 
         <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Sparkles className="h-5 w-5" />
         </div>
-        <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold sm:text-2xl">Assistente IA</h1>
-          <p className="text-xs text-muted-foreground">
-            Pergunte sobre contratos, medições, vencimentos e totais. Os dados respeitam suas permissões.
-          </p>
-        </div>
+        <CabecalhoModulo titulo="Assistente IA" descricao={<>Pergunte sobre contratos, medições, vencimentos e totais. Os dados respeitam suas permissões.</>} />
       </header>
 
       <Card className="flex flex-1 min-h-0 flex-col overflow-hidden">

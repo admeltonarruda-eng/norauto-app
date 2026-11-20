@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Landmark } from "lucide-react";
+import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { EmpresaProvider } from "@/components/financeiro/dados";
 import { SeletorEmpresa } from "@/components/financeiro/SeletorEmpresa";
@@ -35,13 +36,7 @@ function FinanceiroLayout() {
     <EmpresaProvider>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Landmark className="h-6 w-6 text-primary" />
-            <div>
-              <h1 className="text-xl font-bold">Fluxo de caixa</h1>
-              <p className="text-sm text-muted-foreground">O financeiro continua lançando na planilha; aqui o caixa é conferido, classificado e projetado.</p>
-            </div>
-          </div>
+          <CabecalhoModulo icone={Landmark} titulo="Fluxo de caixa" descricao={<>O financeiro continua lançando na planilha; aqui o caixa é conferido, classificado e projetado.</>} />
           <SeletorEmpresa />
         </div>
         <SyncPlanilhas />

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
+import { CabecalhoModulo } from "@/components/dados";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -115,10 +116,7 @@ function Page() {
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8 print:p-0">
       <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
-        <div>
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">Custos de manutenção por contrato</h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">Peças, mão de obra e frete das ordens de compra emitidas nas O.S. (orçamentos aprovados), por contrato e período. O.S. canceladas não contam.</p>
-        </div>
+        <CabecalhoModulo titulo="Custos de manutenção por contrato" descricao={<>Peças, mão de obra e frete das ordens de compra emitidas nas O.S. (orçamentos aprovados), por contrato e período. O.S. canceladas não contam.</>} />
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={!!exportando || carregando} onClick={() => exportar("pdf")}>
             {exportando === "pdf" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <FileDown className="mr-1.5 h-4 w-4" />}PDF</Button>

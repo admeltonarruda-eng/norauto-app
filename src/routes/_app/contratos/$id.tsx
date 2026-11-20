@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
+import { CabecalhoModulo } from "@/components/dados";
 import { Carregando } from "@/components/EstadosLista";
 import { useServerFn } from "@tanstack/react-start";
 import { provisionMeasurements } from "@/lib/provisioning.functions";
@@ -356,6 +357,8 @@ function Page() {
           </div>
         )}
       </div>
+
+      <CabecalhoModulo titulo={contract.contratada ?? contract.numero_contrato} descricao={contract.numero_contrato ? <>Contrato {contract.numero_contrato}</> : undefined} />
 
       <Suspense fallback={null}><HydroContractPanel contract={contract} qqp={qqp} ccs={ccs} measurements={measurements} execAgg={execAgg} /></Suspense>
 
