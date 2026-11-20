@@ -170,7 +170,7 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
                 const r = porColab.get(c.id);
                 return (
                   <li key={c.id}>
-                    <button type="button" onClick={() => setSel(c.id)} className={`w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${sel === c.id ? "bg-primary/10" : ""}`}>
+                    <button aria-pressed={sel === c.id} type="button" onClick={() => setSel(c.id)} className={`w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted ${sel === c.id ? "bg-primary/10" : ""}`}>
                       <span className="block truncate font-medium">{c.nome}</span>
                       <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                         {c.funcao ?? "—"}

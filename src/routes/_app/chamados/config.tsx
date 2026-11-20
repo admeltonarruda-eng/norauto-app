@@ -54,7 +54,7 @@ function Config() {
       <Card className="space-y-2 p-3">
         <p className="text-sm font-medium">Setores</p>
         {(setores.data ?? []).map((s) => (
-          <button key={s.id} onClick={() => setSetorId(s.id)} className={`flex w-full items-center justify-between rounded px-2 py-1 text-left text-sm ${s.id === setor.id ? "bg-muted font-medium" : ""}`}>
+          <button aria-pressed={s.id === setor.id} key={s.id} onClick={() => setSetorId(s.id)} className={`flex w-full items-center justify-between rounded px-2 py-1 text-left text-sm ${s.id === setor.id ? "bg-muted font-medium" : ""}`}>
             {s.nome}{!(sla.data ?? []).some((x) => x.setor_id === s.id) && <span className="text-xs text-destructive">pendente</span>}{!s.ativo && <span className="text-xs text-muted-foreground">inativo</span>}
           </button>
         ))}

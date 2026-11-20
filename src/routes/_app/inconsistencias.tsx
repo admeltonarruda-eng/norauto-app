@@ -161,7 +161,7 @@ function InconsistenciasPage() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {conf.map((c) => (
-          <button key={c.modulo} type="button" onClick={() => { setModulo(modulo === c.modulo ? "todos" : c.modulo); setTipo(null); }}
+          <button aria-pressed={modulo === c.modulo} key={c.modulo} type="button" onClick={() => { setModulo(modulo === c.modulo ? "todos" : c.modulo); setTipo(null); }}
             className={`rounded-lg border p-3 text-left transition-colors hover:bg-muted ${modulo === c.modulo ? "border-primary ring-1 ring-primary" : ""}`}>
             <div className="text-xs text-muted-foreground">{c.modulo}</div>
             <div className={`text-2xl font-bold ${c.pct < 95 ? "text-destructive" : ""}`}>{carregando ? "…" : `${c.pct.toLocaleString("pt-BR")}%`}</div>
@@ -176,7 +176,7 @@ function InconsistenciasPage() {
         <Card className="space-y-1 p-3">
           <div className="mb-1 text-sm font-semibold">Por tipo {modulo !== "todos" && <span className="font-normal text-muted-foreground">· {modulo}</span>}</div>
           {tipos.map(([t, x]) => (
-            <button key={t} type="button" onClick={() => setTipo(tipo === t ? null : t)} className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs hover:bg-muted ${tipo === t ? "bg-muted font-semibold" : ""}`}>
+            <button aria-pressed={tipo === t} key={t} type="button" onClick={() => setTipo(tipo === t ? null : t)} className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs hover:bg-muted ${tipo === t ? "bg-muted font-semibold" : ""}`}>
               <span className="flex items-center gap-1.5"><span className={`h-2 w-2 shrink-0 rounded-full ${x.sev === "alta" ? "bg-destructive" : x.sev === "media" ? "bg-primary" : "bg-muted-foreground/40"}`} />{t}</span>
               <span className="font-semibold">{x.n}</span>
             </button>

@@ -108,7 +108,7 @@ function SolicitarManutencao() {
         <h1 className="text-xl font-bold">1. O que está acontecendo?</h1>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {CATEGORIAS.map((c) => (
-            <button key={c} type="button" onClick={() => setCategoria(c)} className={`h-12 rounded-md border text-sm font-medium ${categoria === c ? "border-primary bg-primary text-primary-foreground" : "bg-background"}`}>{c}</button>
+            <button aria-pressed={categoria === c} key={c} type="button" onClick={() => setCategoria(c)} className={`h-12 rounded-md border text-sm font-medium ${categoria === c ? "border-primary bg-primary text-primary-foreground" : "bg-background"}`}>{c}</button>
           ))}
         </div>
       </div>

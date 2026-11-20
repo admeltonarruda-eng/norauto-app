@@ -80,7 +80,7 @@ export function PainelAlertas() {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {STATUS_ALERTA.map((s) => (
-          <button key={s.key} onClick={() => setFiltro(s.key)} className={`rounded-md border p-2 text-left ${filtro === s.key ? "border-primary" : ""}`}>
+          <button aria-pressed={filtro === s.key} key={s.key} onClick={() => setFiltro(s.key)} className={`rounded-md border p-2 text-left ${filtro === s.key ? "border-primary" : ""}`}>
             <div className="text-xs text-muted-foreground">{s.label}</div><div className="text-lg font-bold text-primary">{cont(s.key)}</div>
           </button>
         ))}

@@ -119,7 +119,7 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
           {agenda === null ? <p className="mt-1 text-sm text-muted-foreground"><Loader2 className="mr-1 inline h-4 w-4 animate-spin" />Buscando a agenda do veículo…</p>
             : agenda.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">Não há preventiva programada para este veículo. Escolha a data desejada e a equipe confirma o plano.</p>
             : <div className="mt-1 space-y-1">{agenda.map((a) => (
-                <button key={a.id} type="button" onClick={() => { setPrevSel(a.id); if (a.data && a.data >= hojeStr) setDataDesejada(a.data); }} className={`w-full rounded-md border p-2 text-left text-sm ${prevSel === a.id ? "border-primary bg-primary/10" : ""}`}>
+                <button aria-pressed={prevSel === a.id} key={a.id} type="button" onClick={() => { setPrevSel(a.id); if (a.data && a.data >= hojeStr) setDataDesejada(a.data); }} className={`w-full rounded-md border p-2 text-left text-sm ${prevSel === a.id ? "border-primary bg-primary/10" : ""}`}>
                   <div className="font-medium">{a.plano}</div>
                   <div className="text-xs text-muted-foreground">Previsto: {[a.data && a.data.split("-").reverse().join("/"), a.km && `${a.km.toLocaleString("pt-BR")} km`].filter(Boolean).join(" ou ") || "—"}</div>
                   {a.itens.length > 0 && <div className="text-xs text-muted-foreground">{a.itens.join(" · ")}</div>}

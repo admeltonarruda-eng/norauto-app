@@ -112,7 +112,7 @@ function Page() {
         {ORDEM.map((s) => {
           const { rotulo, Icone } = SITUACAO[s];
           return (
-            <button key={s} type="button" onClick={() => setFiltro(filtro === s ? "todas" : s)} className={`rounded-lg border p-4 text-left transition-colors hover:bg-muted/50 ${filtro === s ? "border-primary" : "border-border"}`}>
+            <button aria-pressed={filtro === s} key={s} type="button" onClick={() => setFiltro(filtro === s ? "todas" : s)} className={`rounded-lg border p-4 text-left transition-colors hover:bg-muted/50 ${filtro === s ? "border-primary" : "border-border"}`}>
               <p className="flex items-center gap-1 text-xs text-muted-foreground"><Icone className="h-3.5 w-3.5" />{rotulo}</p>
               <p className="text-2xl font-bold">{contagem[s]}</p>
             </button>

@@ -52,7 +52,7 @@ function Simulador() {
       </Card>
       <div className="grid gap-3 md:grid-cols-3">
         {sims.map((s) => (
-          <button key={s.modo} onClick={() => setVer(s.modo)} className={`rounded-lg border p-4 text-left ${ver === s.modo ? "border-primary ring-1 ring-primary" : ""}`}>
+          <button aria-pressed={ver === s.modo} key={s.modo} onClick={() => setVer(s.modo)} className={`rounded-lg border p-4 text-left ${ver === s.modo ? "border-primary ring-1 ring-primary" : ""}`}>
             <p className="text-sm font-semibold">{MODO_LABEL[s.modo]}</p>
             <p className="mt-2 text-2xl font-bold text-success tabular-nums">{brl(s.economia)}</p>
             <p className="text-xs text-muted-foreground">de juros evitados</p>

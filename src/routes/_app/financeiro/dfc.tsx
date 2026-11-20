@@ -48,7 +48,7 @@ function Dfc() {
           </label>
           <div className="inline-flex gap-1">
             {([["tudo", "Realizado + previsto"], ["realizado", "Só realizado"], ["previsto", "Só previsto"]] as const).map(([k, l]) => (
-              <button key={k} onClick={() => setVisao(k)} className={`rounded-md border px-2.5 py-1 text-xs ${visao === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>
+              <button aria-pressed={visao === k} key={k} onClick={() => setVisao(k)} className={`rounded-md border px-2.5 py-1 text-xs ${visao === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>
             ))}
           </div>
           {f.empresa === "TODAS" && <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={semEntre} onChange={(e) => setSemEntre(e.target.checked)} /> Tirar movimentos entre NRT e LOG</label>}

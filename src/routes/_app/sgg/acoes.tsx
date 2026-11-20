@@ -98,7 +98,7 @@ function Page() {
           {porResp.map((r) => {
             const atrasado = r.proximo && diasAte(r.proximo, hoje) < 0;
             return (
-              <button key={r.responsavel} type="button" onClick={() => setResp(resp === r.responsavel ? "todos" : r.responsavel)}
+              <button aria-pressed={resp === r.responsavel} key={r.responsavel} type="button" onClick={() => setResp(resp === r.responsavel ? "todos" : r.responsavel)}
                 className={`rounded-md border px-3 py-1.5 text-left text-xs hover:bg-muted/50 ${resp === r.responsavel ? "border-primary" : "border-border"}`}>
                 <span className="font-medium">{r.responsavel}</span> · {r.itens} pendente(s)
                 {r.proximo && <span className={atrasado ? "ml-1 text-destructive" : "ml-1 text-muted-foreground"}>· próximo venc. {fmtData(r.proximo)}</span>}

@@ -49,7 +49,7 @@ function Page() {
       {porFilial.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {porFilial.map(({ f, c }) => (
-            <button key={f.id} onClick={() => setSel(f.id)}
+            <button aria-pressed={atual.f.id === f.id} key={f.id} onClick={() => setSel(f.id)}
               className={cn("flex items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors", atual.f.id === f.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/50")}>
               {f.nome} <PctBadge pct={c.pct} />
             </button>

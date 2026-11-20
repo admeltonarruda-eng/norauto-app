@@ -74,7 +74,7 @@ function FluxoDiario() {
             {meses.map((m) => <option key={m} value={m}>{mesBr(m)}</option>)}
           </NativeSelect>
           <div className="inline-flex flex-wrap gap-1">
-            {FILTROS.map(([k, l]) => <button key={k} onClick={() => setFiltro(k)} className={`rounded-md border px-2.5 py-1 text-xs ${filtro === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>)}
+            {FILTROS.map(([k, l]) => <button aria-pressed={filtro === k} key={k} onClick={() => setFiltro(k)} className={`rounded-md border px-2.5 py-1 text-xs ${filtro === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>)}
           </div>
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente, fornecedor ou finalidade" className="h-9 max-w-xs" />
         </div>

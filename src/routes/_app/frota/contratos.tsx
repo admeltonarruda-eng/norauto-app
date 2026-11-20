@@ -429,8 +429,8 @@ function VidaUtilContrato({ contractId, modeloIds, mapaModelos, padrao, proprias
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="inline-flex rounded-md border p-0.5 text-xs">
-                    <button disabled={!podeEditar} onClick={() => custom && usarPadrao(id)} className={cn("rounded px-2 py-1", !custom ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>Padrão do modelo</button>
-                    <button disabled={!podeEditar} onClick={() => !custom && personalizar(id)} className={cn("rounded px-2 py-1", custom ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>Conforme contrato</button>
+                    <button aria-pressed={!custom} disabled={!podeEditar} onClick={() => custom && usarPadrao(id)} className={cn("rounded px-2 py-1", !custom ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>Padrão do modelo</button>
+                    <button aria-pressed={custom} disabled={!podeEditar} onClick={() => !custom && personalizar(id)} className={cn("rounded px-2 py-1", custom ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>Conforme contrato</button>
                   </div>
                   <Button variant="ghost" size="sm" onClick={() => setAbertos((a) => ({ ...a, [id]: !aberto }))}><Eye className="mr-1 h-4 w-4" />{aberto ? "Ocultar" : "Ver tabela"}</Button>
                 </div>

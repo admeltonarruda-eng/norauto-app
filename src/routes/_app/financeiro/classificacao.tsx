@@ -99,7 +99,7 @@ function Classificacao() {
         </Card>
         <div className="flex flex-wrap items-center gap-2">
           {([["confirmar", "A confirmar"], ["confirmadas", "Confirmadas"], ["todas", "Todas"]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setFiltro(k)} className={`rounded-md border px-2.5 py-1 text-xs ${filtro === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>
+            <button aria-pressed={filtro === k} key={k} onClick={() => setFiltro(k)} className={`rounded-md border px-2.5 py-1 text-xs ${filtro === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground"}`}>{l}</button>
           ))}
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar finalidade" className="h-9 max-w-xs" />
           {editar && filtro === "confirmar" && vis.some((i) => i.conta || edit[`${i.fin}|${i.tipo}`]) && (
