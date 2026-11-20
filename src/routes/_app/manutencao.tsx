@@ -17,6 +17,7 @@ const TABS: PageTab[] = [
   { to: "/manutencao/reuso", label: "Reuso e aprovações" },
   { to: "/manutencao/reservas", label: "Veículo reserva" },
   { to: "/manutencao/qr-codes", label: "QR codes" },
+  { to: "/manutencao/robos", label: "Robôs e automações" },
 ];
 
 export const Route = createFileRoute("/_app/manutencao")({
