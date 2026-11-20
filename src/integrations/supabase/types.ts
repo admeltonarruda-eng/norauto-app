@@ -11369,6 +11369,238 @@ export type Database = {
           },
         ]
       }
+      ticket_attachments: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          legenda: string | null
+          mime: string | null
+          storage_path: string
+          ticket_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legenda?: string | null
+          mime?: string | null
+          storage_path: string
+          ticket_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          legenda?: string | null
+          mime?: string | null
+          storage_path?: string
+          ticket_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_changes: {
+        Row: {
+          aplicado_por: string | null
+          aprovado_por: string | null
+          arquivos_alterados: string[] | null
+          branch: string | null
+          commit_sha: string | null
+          created_at: string
+          diff_resumo: string | null
+          id: string
+          rollback_disponivel: boolean
+          ticket_id: string
+        }
+        Insert: {
+          aplicado_por?: string | null
+          aprovado_por?: string | null
+          arquivos_alterados?: string[] | null
+          branch?: string | null
+          commit_sha?: string | null
+          created_at?: string
+          diff_resumo?: string | null
+          id?: string
+          rollback_disponivel?: boolean
+          ticket_id: string
+        }
+        Update: {
+          aplicado_por?: string | null
+          aprovado_por?: string | null
+          arquivos_alterados?: string[] | null
+          branch?: string | null
+          commit_sha?: string | null
+          created_at?: string
+          diff_resumo?: string | null
+          id?: string
+          rollback_disponivel?: boolean
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_changes_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_conversations: {
+        Row: {
+          anexos: Json | null
+          autor_id: string
+          conteudo: string
+          created_at: string
+          id: string
+          papel: string
+          ticket_id: string | null
+        }
+        Insert: {
+          anexos?: Json | null
+          autor_id?: string
+          conteudo: string
+          created_at?: string
+          id?: string
+          papel: string
+          ticket_id?: string | null
+        }
+        Update: {
+          anexos?: Json | null
+          autor_id?: string
+          conteudo?: string
+          created_at?: string
+          id?: string
+          papel?: string
+          ticket_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_conversations_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ticket_events: {
+        Row: {
+          acao: string
+          ator_id: string | null
+          ator_tipo: string
+          created_at: string
+          detalhe: Json | null
+          id: number
+          ticket_id: string
+        }
+        Insert: {
+          acao: string
+          ator_id?: string | null
+          ator_tipo: string
+          created_at?: string
+          detalhe?: Json | null
+          id?: never
+          ticket_id: string
+        }
+        Update: {
+          acao?: string
+          ator_id?: string | null
+          ator_tipo?: string
+          created_at?: string
+          detalhe?: Json | null
+          id?: never
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_events_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tickets: {
+        Row: {
+          aprovado_em: string | null
+          aprovado_por: string | null
+          area: string
+          autor_id: string
+          confianca_risco: number | null
+          created_at: string
+          descricao: string | null
+          execucao_tipo: string | null
+          id: string
+          justificativa_risco: string | null
+          parent_ticket_id: string | null
+          protocolo: string
+          risco: string | null
+          sla_prazo: string | null
+          status: string
+          tipo: string
+          titulo: string
+          updated_at: string
+        }
+        Insert: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          area: string
+          autor_id?: string
+          confianca_risco?: number | null
+          created_at?: string
+          descricao?: string | null
+          execucao_tipo?: string | null
+          id?: string
+          justificativa_risco?: string | null
+          parent_ticket_id?: string | null
+          protocolo?: string
+          risco?: string | null
+          sla_prazo?: string | null
+          status?: string
+          tipo: string
+          titulo: string
+          updated_at?: string
+        }
+        Update: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          area?: string
+          autor_id?: string
+          confianca_risco?: number | null
+          created_at?: string
+          descricao?: string | null
+          execucao_tipo?: string | null
+          id?: string
+          justificativa_risco?: string | null
+          parent_ticket_id?: string | null
+          protocolo?: string
+          risco?: string | null
+          sla_prazo?: string | null
+          status?: string
+          tipo?: string
+          titulo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tickets_parent_ticket_id_fkey"
+            columns: ["parent_ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -11973,6 +12205,7 @@ export type Database = {
         Args: { _acao: string; _modulo: string; _uid: string }
         Returns: boolean
       }
+      ticket_acesso: { Args: { _ticket: string }; Returns: boolean }
       transferir_veiculo: {
         Args: {
           _destino: string
