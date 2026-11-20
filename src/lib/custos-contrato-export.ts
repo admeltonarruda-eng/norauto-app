@@ -79,6 +79,7 @@ export async function gerarPdfCustos(d: DadosCustos): Promise<Blob> {
       didDrawPage: () => { topo(); rodape(); },
     });
   });
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "Custos de manutenção por contrato" });
   return doc.output("blob");
 }
 
@@ -146,6 +147,7 @@ export async function gerarExcelCustos(d: DadosCustos): Promise<Blob> {
     moeda(ws, [8, 9, 10, 11, 12]);
     ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5 + g.linhas.length, column: cab.length } };
   }
+  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Custos de manutenção por contrato" }, rc.textosDoWorkbook(wb)); }
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }

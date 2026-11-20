@@ -58,6 +58,7 @@ export async function gerarPdfFatMensal(d: DadosFatMensal): Promise<Blob> {
   });
   const total = doc.getNumberOfPages();
   for (let i = 1; i <= total; i++) { doc.setPage(i); doc.setFontSize(7); doc.setTextColor(120); doc.text(`Norauto Gestão · gerado em ${new Date().toLocaleString("pt-BR")} · página ${i} de ${total}`, M, H - 14); }
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "Faturamento mensal" });
   return doc.output("blob");
 }
 
@@ -98,6 +99,7 @@ export async function gerarExcelFatMensal(d: DadosFatMensal): Promise<Blob> {
     [5, 6, 7, 8, 9, 11].forEach((c) => (r.getCell(c).numFmt = "#,##0.00")); r.getCell(12).numFmt = "0.00%";
   }
   dt.autoFilter = { from: { row: 1, column: 1 }, to: { row: y - 1, column: 12 } };
+  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Faturamento mensal" }, rc.textosDoWorkbook(wb)); }
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }

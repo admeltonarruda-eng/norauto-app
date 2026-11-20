@@ -243,6 +243,7 @@ export async function gerarRelatorioAuditoriaPdf(r: RelatorioAuditoria): Promise
     doc.text(`${r.auditoria.cliente ?? ""} · auditoria de ${fd(r.auditoria.data)}`, M, H - 18);
     doc.text(`Página ${p} de ${total}${anexos.length ? " + anexos" : ""}`, W - M, H - 18, { align: "right" });
   }
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "Relatório de auditoria SGG" });
   const blob = doc.output("blob");
   if (!anexos.length) return { blob, falhas };
   const out = await anexarPdfs(blob, anexos, { titulo: "Anexos — evidências em PDF", subtitulo: `${anexos.length} documento(s) enviados como evidência das ações.`, descricoes });

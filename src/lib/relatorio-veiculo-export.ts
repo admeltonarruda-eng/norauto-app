@@ -38,6 +38,7 @@ export async function gerarPdfRelatorioVeiculos(d: DadosRelatorioVeiculos): Prom
     didDrawPage: () => { topo(); doc.setFontSize(7); doc.setTextColor(120); doc.text(`Norauto Gestão · gerado em ${new Date().toLocaleString("pt-BR")} · página ${doc.getNumberOfPages()}`, 28, doc.internal.pageSize.getHeight() - 16); },
   });
   if (t.kmAConferir) { doc.setFontSize(7); doc.setTextColor(150, 0, 0); doc.text(`* Hodômetro a conferir em ${t.kmAConferir} veículo(s): leituras fora da sequência foram descartadas.`, 28, Math.min((doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12, doc.internal.pageSize.getHeight() - 26)); }
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "Relatório do veículo" });
   return doc.output("blob");
 }
 
@@ -64,6 +65,7 @@ export async function gerarExcelRelatorioVeiculos(d: DadosRelatorioVeiculos): Pr
     if (l.situacao !== "confere" && l.situacao !== "sem_fatura") for (let c = 1; c <= cab.length; c++) r.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDE2E2" } };
   });
   ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + d.linhas.length, column: cab.length } };
+  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Relatório do veículo" }, rc.textosDoWorkbook(wb)); }
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }

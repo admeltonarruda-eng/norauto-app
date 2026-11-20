@@ -109,6 +109,7 @@ export function DocumentosVeiculos({ veiculos }: { veiculos: VeiculoDoc[] }) {
     }
     [11, 14, 44, 16, 22, 11, 11, 13, 7, 11, 28].forEach((w, i) => (ws.getColumn(i + 1).width = w));
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: lista.length + 1, column: 11 } };
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Documentos dos veículos" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a"); a.href = url; a.download = `documentos-veiculos-${hoje}.xlsx`; a.click(); URL.revokeObjectURL(url);

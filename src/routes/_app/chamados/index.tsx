@@ -1,3 +1,4 @@
+import { envolverCsv } from "@/lib/relatorio-contexto";
 import { createFileRoute } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMemo } from "react";
@@ -30,7 +31,7 @@ function Painel() {
       ...(chamados.data ?? []).map((c) => [c.numero, nomeS.get(c.setor_id), nomeV.get(c.servico_id), c.titulo, PRIORIDADE_LABEL[c.prioridade], STATUS_LABEL[c.status], c.solicitante_nome, c.created_at, c.prazo_resposta, c.respondido_em, c.prazo_solucao, c.resolvido_em, c.reaberturas])];
     const csv = linhas.map((l) => l.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + envolverCsv(csv, "Chamados")], { type: "text/csv;charset=utf-8" }));
     a.download = "chamados.csv"; a.click();
   };
   const kpis: [string, string, string][] = [

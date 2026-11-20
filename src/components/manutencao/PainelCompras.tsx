@@ -80,6 +80,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
       ws.getRow(1).font = { bold: true };
       ws.columns.forEach((c) => { if (/Peças|Desconto$|Frete$|Total|médio|\(R\$\)/.test(String(c.header))) c.numFmt = '"R$" #,##0.00'; });
     }
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Compras de manutenção" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a"); a.href = url; a.download = `descontos-frete-manutencao-${inicio.slice(0, 7)}-a-${termino.slice(0, 7)}.xlsx`; a.click();

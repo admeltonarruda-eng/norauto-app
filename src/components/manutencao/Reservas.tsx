@@ -431,6 +431,7 @@ export function RelatorioGlosa() {
     const cols = Object.keys(dados[0] ?? { Vazio: "" });
     ws.columns = cols.map((c) => ({ header: c, key: c, width: Math.max(12, c.length + 2) }));
     dados.forEach((d) => ws.addRow(d)); ws.getRow(1).font = { bold: true };
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Reservas de veículos" }, rc.textosDoWorkbook(wb)); }
     const blob = new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `glosa-reserva-${periodo}${consolidado ? "-consolidado" : "-provisorio"}.xlsx`; a.click();
   };

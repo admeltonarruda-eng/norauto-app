@@ -105,6 +105,7 @@ function PainelFolha() {
     const w2 = wb.addWorksheet("Colaboradores");
     w2.addRow(["Empresa", "Matrícula", "Nome", "Cargo", "Tomador", "Rendimentos", "Descontos", "Líquido", "FGTS", "Comprovante"]);
     for (const x of funcs) { const c = comps.filter((k) => funcsDoComprovante(k).includes(x.id)); w2.addRow([f.atuais.find((k) => k.id === x.competencia_id)?.empresa, x.matricula, x.nome, x.cargo, f.tomPor.get(x.tomador_id ?? "")?.nome ?? "Sem tomador", x.rendimentos, x.descontos, x.liquido, x.fgts, c.map((k) => k.status).join(", ") || "sem"]); }
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Folha por tomador" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf])); a.download = `Folha por tomador ${f.empresas.join("-")} ${f.mes}.xlsx`; a.click();
   }

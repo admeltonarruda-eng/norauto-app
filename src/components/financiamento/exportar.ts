@@ -17,6 +17,7 @@ export async function baixarPlanilha(arquivo: string, abas: Aba[]) {
     });
     ws.views = [{ state: "frozen", ySplit: 1 }];
   }
+  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Financiamento da frota" }, rc.textosDoWorkbook(wb)); }
   const buf = await wb.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   const el = document.createElement("a");

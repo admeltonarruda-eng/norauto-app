@@ -100,6 +100,7 @@ export function ImportarTreinamentos({ d, onClose }: { d: D; onClose: () => void
     for (const { l, motivo } of analise.fora) ws.addRow([l.linha, l.nome, l.matricula ?? "", l.treinamento, fmtData(l.data), l.presenca, motivo]);
     ws.getRow(1).font = { bold: true };
     ws.columns.forEach((c) => { c.width = 22; });
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Treinamentos não importados" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));

@@ -44,6 +44,7 @@ export async function exportToExcel(filename: string, columns: ExportColumn[], r
     columns.forEach((c) => (o[c.key] = r[c.key] ?? ""));
     ws.addRow(o);
   });
+  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: filename }, rc.textosDoWorkbook(wb)); }
   const buf = await wb.xlsx.writeBuffer();
   const blob = new Blob([buf], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -85,6 +86,7 @@ export async function exportToPDF(
       columns.map((c, i) => [i, { halign: c.align ?? "left" }]),
     ),
   });
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: title }, columns.map((c) => c.header));
   doc.save(`${filename}.pdf`);
 }
 
@@ -433,6 +435,7 @@ export async function exportRateioMpsaPDF(input: RateioPdfInput) {
     );
   }
 
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "Rateio MPSA" });
   doc.save(`${input.filename}.pdf`);
 }
 

@@ -311,6 +311,7 @@ function ImportDialog({ onClose, existentes }: { onClose: () => void; existentes
     ws.addRow(["João da Silva", "123.456.789-01", "Motorista", "306.2025", "15/01/2025", "01234567890", "D", "Sim", "10/05/2029", "15/03/2026", "Apto", "20/01/2025", "05/02/2024", "10/02/2026", "15/01/2026", "", "15/01/2025"]);
     ws.getRow(1).font = { bold: true };
     ws.columns.forEach((c) => { c.width = 18; });
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Colaboradores SGG" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));

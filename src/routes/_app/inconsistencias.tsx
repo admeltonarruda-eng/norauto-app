@@ -134,6 +134,7 @@ function InconsistenciasPage() {
       [11, 36, 11, 11, 10, 60, 60, 50].forEach((w, i) => (ws.getColumn(i + 1).width = w));
       ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: xs.length + 1, column: 8 } };
     }
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Inconsistências" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a"); a.href = url; a.download = `inconsistencias-${hoje()}.xlsx`; a.click(); URL.revokeObjectURL(url);

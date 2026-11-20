@@ -125,6 +125,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
     rk.columns = [{ header: "Placa", width: 11 }, { header: "Paradas", width: 10 }, { header: "Horas paradas", width: 14 }, { header: "Abertas agora", width: 14 }, { header: "Disponibilidade", width: 15 }];
     for (const r of ranking) rk.addRow([r.placa, r.paradas, Number(r.horasParado.toFixed(1)), r.abertas, pct(r.disponibilidade)]);
     for (const ws of wb.worksheets) ws.getRow(1).font = { bold: true };
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Desempenho da esteira de manutenção" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a"); a.href = url; a.download = `kpis-manutencao-${inicio.slice(0, 7)}-a-${termino.slice(0, 7)}.xlsx`; a.click();

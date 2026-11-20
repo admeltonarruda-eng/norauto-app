@@ -246,5 +246,6 @@ export async function gerarRelatorioTomadorPdf(p: RelatorioTomadorInput): Promis
     doc.text(`Controle de EPI e Uniformes por tomador · Norauto · emitido em ${fd(p.hoje)}`, M, H - 20);
     doc.text(`Página ${i} de ${total}`, W - M, H - 20, { align: "right" });
   }
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "EPI por tomador" });
   return doc.output("blob");
 }

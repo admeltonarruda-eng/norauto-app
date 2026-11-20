@@ -83,6 +83,7 @@ export async function gerarExtratoTomador(p: {
   }
   const total = doc.getNumberOfPages();
   for (let i = 1; i <= total; i++) { doc.setPage(i); doc.setFontSize(7); doc.setTextColor(120); doc.text(`Folha por tomador · ${p.empresa} · ${fmtMes(p.mes)} · ${p.tomador.nome}`, M, H - 20); doc.text(`Página ${i} de ${total}`, W - M, H - 20, { align: "right" }); }
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "Extrato da folha por tomador" });
   const base = new Uint8Array(doc.output("arraybuffer"));
   if (!p.comComprovantes) return base;
 

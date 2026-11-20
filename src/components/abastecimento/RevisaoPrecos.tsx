@@ -166,6 +166,7 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
     }
     [12, 11, 22, 12, 9, 11, 10, 30, 60, 40, 12, 18, 18].forEach((w, i) => (ws.getColumn(i + 1).width = w));
     [12, 11, 11, 11, 11, 11, 12, 12, 60, 12, 26, 18].forEach((w, i) => (ws2.getColumn(i + 1).width = w));
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Revisão de preços de combustível" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const el = document.createElement("a"); el.href = url; el.download = `revisao-precos-abastecimento-${new Date().toISOString().slice(0, 10)}.xlsx`; el.click(); URL.revokeObjectURL(url);

@@ -441,6 +441,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
     });
   });
 
+  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Medição completa" }, rc.textosDoWorkbook(wb)); }
   const buf = await wb.xlsx.writeBuffer();
   const filename = `BM-${numeroContrato || "contrato"}-${comp || "medicao"}.xlsx`;
   const blob = new Blob([buf], {

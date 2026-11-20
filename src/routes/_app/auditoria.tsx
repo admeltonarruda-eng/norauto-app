@@ -1,3 +1,4 @@
+import { envolverCsv } from "@/lib/relatorio-contexto";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,7 +49,7 @@ function downloadCsv(filename: string, rows: Record<string, any>[]) {
     return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const csv = [headers.join(";"), ...rows.map((r) => headers.map((h) => esc(r[h])).join(";"))].join("\n");
-  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\ufeff" + envolverCsv(csv, "Auditoria")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

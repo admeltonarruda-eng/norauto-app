@@ -337,6 +337,7 @@ export function ContractAuditTimeline({ contractId, contractLabel }: { contractI
     });
 
     const safeLabel = (contractLabel ?? contractId).replace(/[^a-z0-9-_]+/gi, "_").slice(0, 60);
+    (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "Linha do tempo do contrato" });
     doc.save(`timeline-${safeLabel}-${new Date().toISOString().slice(0, 10)}.pdf`);
     toast.success("PDF gerado");
   }

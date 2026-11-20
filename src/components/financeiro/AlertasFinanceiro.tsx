@@ -1,3 +1,4 @@
+import { envolverCsv } from "@/lib/relatorio-contexto";
 import { Fragment, useState } from "react";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -90,7 +91,7 @@ function baixarCsv(nome: string, lancs: Lanc[]) {
     for (const l of g.itens) linhas.push([mesBr(g.competencia), dataBr(l.data), l.empresa, l.tipo === "entrada" ? "Entrada" : "Saída", l.descricao, l.finalidade, l.tipo === "entrada" ? num(l.valor) : "", l.tipo === "saida" ? num(l.valor) : ""]);
     linhas.push([`Total ${mesBr(g.competencia)}`, "", "", "", "", "", num(g.entradas), num(g.saidas)]);
   }
-  const blob = new Blob(["\ufeff" + paraCsv(linhas)], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\ufeff" + envolverCsv(paraCsv(linhas), "Lançamentos do alerta financeiro")], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();

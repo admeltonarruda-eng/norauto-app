@@ -1,3 +1,4 @@
+import { envolverCsv } from "@/lib/relatorio-contexto";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Carregando } from "@/components/EstadosLista";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -746,7 +747,7 @@ export function BmMpsaSummary({
       `Aprov. Gestor;${assinaturas.gestor?.nome ?? "—"};${assinaturas.gestor?.quando ?? ""}`,
     ].join("\n");
     const csv = "\ufeff" + header + "\n" + body + "\n" + footer;
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\ufeff" + envolverCsv(csv.slice(1), "Resumo BM MPSA")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

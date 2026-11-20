@@ -143,6 +143,7 @@ export async function gerarPdfRepactuacao(d: DadosRepactuacao): Promise<Blob> {
 
   const total = doc.getNumberOfPages();
   for (let i = 1; i <= total; i++) { doc.setPage(i); doc.setFontSize(7); doc.setTextColor(120); doc.text(`Norauto Gestão · gerado em ${new Date().toLocaleString("pt-BR")} · página ${i} de ${total}`, M, H - 16); }
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "Repactuação de combustível" });
   return doc.output("blob");
 }
 
@@ -238,6 +239,7 @@ export async function gerarExcelRepactuacao(d: DadosRepactuacao): Promise<Blob> 
   }
   lista("Lançamentos", d.incluidos);
   if (d.excluidos.length) lista("Fora do contrato", d.excluidos);
+  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Repactuação de combustível" }, rc.textosDoWorkbook(wb)); }
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }

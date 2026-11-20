@@ -167,6 +167,7 @@ export async function gerarPdfDivergencias(d: DadosRelatorioDivergencias, opts: 
     doc.text(`Página: ${pg}/${total}`, W - M, H - 12, { align: "right" });
     doc.setTextColor(20);
   }
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "Divergências do posto" });
   return doc.output("blob");
 }
 
@@ -233,6 +234,7 @@ export async function gerarExcelDivergencias(d: DadosRelatorioDivergencias): Pro
     ni.getRow(1).font = { ...fonte, bold: true };
     for (const x of d.analise.soInterno) { const r = ni.addRow([new Date(x.data + "T12:00:00Z"), x.placa, ORIGEM_LABEL[x.origem] ?? x.origem, x.litros, x.valor_total, nomeRh(x.motorista, ""), x.posto]); r.font = fonte; r.getCell(1).numFmt = "dd/mm/yyyy"; r.getCell(5).numFmt = "#,##0.00"; }
   }
+  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Divergências do posto" }, rc.textosDoWorkbook(wb)); }
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }

@@ -1,3 +1,4 @@
+import { definirGeradorRelatorio } from "@/lib/relatorio-contexto";
 import { CarregarCadastroRh } from "@/components/ColaboradorNome";
 import { RoboTelemetria } from "@/components/robo/Telemetria";
 import { RoboNomes } from "@/components/sgg/VincularNomes";
@@ -110,6 +111,7 @@ function getPageTitle(pathname: string): string {
 
 function AppSidebar() {
   const { user, roles, signOut, isAnyRole } = useAuth();
+  useEffect(() => { definirGeradorRelatorio(((user?.user_metadata as { full_name?: string } | undefined)?.full_name) || user?.email || null); }, [user]);
   const { state } = useSidebar();
   const { pode, ready: permReady } = usePermissoes();
   const collapsed = state === "collapsed";

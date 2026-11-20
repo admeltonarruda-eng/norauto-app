@@ -42,6 +42,7 @@ export async function gerarPdfOsPorContrato(d: DadosOsContrato): Promise<Blob> {
   if (!d.grupos.length) {
     logos.desenharFaixaLogos(doc, await logos.prepararFaixaLogos(null), { top: 14, margin: 28, altura: 30 });
     doc.setFontSize(11); doc.text("Nenhuma O.S. para os filtros escolhidos.", 28, 90); rodape();
+    (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "O.S. por contrato" });
     return doc.output("blob");
   }
   d.grupos.forEach((g, i) => {
@@ -79,6 +80,7 @@ export async function gerarPdfOsPorContrato(d: DadosOsContrato): Promise<Blob> {
   rodape();
   doc.setFont("helvetica", "normal"); doc.setFontSize(7); doc.setTextColor(120);
   doc.text("Linhas em amarelo: O.S. aberta há mais de 15 dias.", 28, H - 28);
+  (await import("@/lib/relatorio-contexto")).aplicarContratoPdf(doc, { titulo: "O.S. por contrato" });
   return doc.output("blob");
 }
 
@@ -147,6 +149,7 @@ export async function gerarExcelOsPorContrato(d: DadosOsContrato): Promise<Blob>
     });
     ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: 5 + g.ordens.length, column: cab.length } };
   }
+  { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "O.S. por contrato" }, rc.textosDoWorkbook(wb)); }
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }

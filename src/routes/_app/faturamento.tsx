@@ -207,6 +207,7 @@ function Page() {
     }));
     ws.getRow(1).font = { bold: true };
     ws.getColumn("valor").numFmt = '"R$" #,##0.00';
+    { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Faturamento" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a"); a.href = url; a.download = `faturamento-${comp}.xlsx`; a.click(); URL.revokeObjectURL(url);
