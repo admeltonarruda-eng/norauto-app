@@ -33,22 +33,44 @@ export const PainelLateralContent = React.forwardRef<HTMLDivElement, React.Compo
 );
 PainelLateralContent.displayName = "PainelLateralContent";
 
-/** Primeiro texto encontrado na árvore do elemento (ex.: o rótulo do cartão). */
-function textoDe(n: React.ReactNode, prof = 0): string {
-  if (prof > 8 || n == null || typeof n === "boolean") return "";
-  if (typeof n === "string" || typeof n === "number") return String(n).trim();
-  if (Array.isArray(n)) { for (const c of n) { const t = textoDe(c, prof + 1); if (t) return t; } return ""; }
-  if (React.isValidElement(n)) {
-    const p = n.props as Record<string, unknown>;
-    for (const k of ["titulo", "label", "title", "nome", "rotulo", "aria-label"]) { const t = textoDe(p[k] as React.ReactNode, prof + 1); if (t) return t; }
-    return textoDe(p["children"] as React.ReactNode, prof + 1);
+const PROPS_ROTULO = ["titulo", "label", "title", "nome", "rotulo", "aria-label"] as const;
+/** Valores (R$, %, números, datas, "—") não são rótulos. */
+const pareceValor = (t: string) => /^[\s—–\-+R$%.,:/0-9()kKmMxX]*$/.test(t) || /^R\$\s?[\d.,]/.test(t);
+
+type Cand = { t: string; peso: number; ordem: number };
+/** Percorre o cartão coletando textos; ignora ícones (svg), leitores de tela, legendas e valores. */
+function coletar(n: React.ReactNode, out: Cand[], peso = 0, prof = 0) {
+  if (prof > 10 || n == null || typeof n === "boolean") return;
+  if (typeof n === "string" || typeof n === "number") {
+    const t = String(n).replace(/\s+/g, " ").trim();
+    if (t.length >= 2 && !pareceValor(t)) out.push({ t, peso, ordem: out.length });
+    return;
   }
-  return "";
+  if (Array.isArray(n)) { n.forEach((c) => coletar(c, out, peso, prof + 1)); return; }
+  if (!React.isValidElement(n)) return;
+  const p = n.props as Record<string, unknown>;
+  if (typeof n.type === "string" && ["svg", "img", "small", "sup", "sub"].includes(n.type)) return;
+  if (typeof n.type !== "string" && /icon|lucide/i.test(String((n.type as { displayName?: string }).displayName ?? ""))) return;
+  if (p["aria-hidden"] === true || p["aria-hidden"] === "true") return;
+  const cls = typeof p["className"] === "string" ? (p["className"] as string) : "";
+  if (/\bsr-only\b/.test(cls)) return;
+  let w = peso;
+  if (/muted-foreground|uppercase|tracking-/.test(cls)) w += 2; // estilo típico de rótulo
+  if (/text-(\[10px\]|2xs)|italic/.test(cls)) w -= 3;              // legenda / nota de rodapé
+  if (/font-(bold|semibold)|text-(lg|xl|2xl|3xl)/.test(cls)) w -= 1; // valor em destaque
+  for (const k of PROPS_ROTULO) {
+    const v = p[k];
+    if (v != null && typeof v !== "function") coletar(v as React.ReactNode, out, w + 10, prof + 1);
+  }
+  coletar(p["children"] as React.ReactNode, out, w, prof + 1);
 }
 
-/** Nome legível do indicador: props de título ou o primeiro texto do cartão. */
-function nomeDe(el: React.ReactNode, n: number): string {
-  return textoDe(el).slice(0, 60) || `Indicador ${n + 1}`;
+/** Rótulo real do indicador: prop de título do cartão, senão o texto com estilo de rótulo. */
+export function nomeDe(el: React.ReactNode, n: number): string {
+  const c: Cand[] = [];
+  coletar(el, c);
+  c.sort((x, y) => y.peso - x.peso || x.ordem - y.ordem);
+  return c[0]?.t.slice(0, 60) || `Indicador ${n + 1}`;
 }
 
 /** Faixa de indicadores: 5 principais visíveis, demais em "Ver mais indicadores" (nenhum é removido).
