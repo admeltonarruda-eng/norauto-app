@@ -3,6 +3,9 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { FileDown } from "lucide-react";
+import { exportarDados } from "@/lib/exportar-dados";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { brl, dataBr, useFinanceiro } from "@/components/financeiro/dados";
@@ -62,15 +65,35 @@ function ContasReceber() {
     return { ant, D, linhas, abertas, vencidas, totalAberto: abertas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0), totalVencido: vencidas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0) };
   }, [nfs.data, f.todos, f.hoje, f.empresa]);
 
+  const exportarComparacoes = () => {
+    const per = { atual: `Hoje (${dataBr(f.hoje)})`, ant: `Fim do mês anterior (${dataBr(r.D)})` };
+    const linha = (indicador: string, atual: number, anterior: number | null | undefined, moeda: boolean, regra: string) => ({
+      indicador, periodoAtual: per.atual, atual: moeda ? brl(atual) : atual.toLocaleString("pt-BR"), periodoAnterior: per.ant,
+      anterior: anterior == null ? "Sem base de comparação" : moeda ? brl(anterior) : anterior.toLocaleString("pt-BR"),
+      diferenca: anterior == null ? "—" : moeda ? brl(atual - anterior) : (atual - anterior).toLocaleString("pt-BR"), regra,
+    });
+    const linhas = [
+      linha("Notas emitidas acompanhadas", r.linhas.length, r.ant?.n, false, "Anterior = notas com NF emitida até a data de corte. Sem lançamentos da planilha até essa data, não há base."),
+      linha("Sem recebimento encontrado", r.totalAberto, r.ant?.aberto, true, "Anterior = notas emitidas até a data de corte sem pagamento registrado nem entrada na planilha até essa data."),
+      linha("Vencidas sem recebimento", r.totalVencido, r.ant?.vencido, true, "Anterior = das notas sem recebimento na data de corte, as que já tinham vencimento antes dela."),
+    ];
+    void exportarDados({ assunto: "Comparações Contas a receber", titulo: "Comparações dos indicadores · Contas a receber", modulo: "Financeiro", formato: "pdf",
+      periodo: `${dataBr(r.D)} × ${dataBr(f.hoje)}`, filtros: [`Empresa: ${f.empresa === "TODAS" ? "Consolidado" : f.empresa}`], linhas,
+      colunas: [{ titulo: "Indicador", chave: "indicador" }, { titulo: "Período atual", chave: "periodoAtual" }, { titulo: "Valor atual", chave: "atual", alinhamento: "right" },
+        { titulo: "Período anterior", chave: "periodoAnterior" }, { titulo: "Valor anterior", chave: "anterior", alinhamento: "right" },
+        { titulo: "Diferença", chave: "diferenca", alinhamento: "right" }, { titulo: "Regra", chave: "regra" }] });
+  };
+
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-4">
         <AgendaPlanilha tipo="entrada" />
         <Card className="space-y-3 p-3">
-          <div>
+          <div className="flex flex-wrap items-start justify-between gap-2"><div>
             <p className="text-sm font-semibold">Notas emitidas no faturamento × recebimento no caixa</p>
             <p className="text-xs text-muted-foreground">Uma nota conta como recebida quando a planilha tem uma entrada citando o número dela (ex.: "NF 3520") ou quando o pagamento foi registrado no Faturamento.</p>
           </div>
+          <Button size="sm" variant="outline" onClick={exportarComparacoes}><FileDown className="mr-1 h-4 w-4" />Exportar comparações (PDF)</Button></div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Kpi titulo="Notas emitidas acompanhadas" valor={r.linhas.length} periodo={`até ${dataBr(f.hoje)}`} fonte="Faturamento × fluxo de caixa" comparacao={{ atual: r.linhas.length, anterior: r.ant?.n ?? null, rotulo: `vs ${dataBr(r.D)}`, formato: (n) => n.toLocaleString("pt-BR"), melhorQuando: "neutro", periodoAtual: `Hoje (${dataBr(f.hoje)})`, periodoAnterior: `Fim do mês anterior (${dataBr(r.D)})`, regra: "Anterior = notas com NF emitida até a data de corte. Sem lançamentos da planilha até essa data, não há base." }} />
             <Kpi titulo="Sem recebimento encontrado" valor={brl(r.totalAberto)} periodo={`até ${dataBr(f.hoje)}`} fonte="Faturamento × fluxo de caixa" comparacao={{ atual: r.totalAberto, anterior: r.ant?.aberto ?? null, rotulo: `vs ${dataBr(r.D)}`, formato: brl, melhorQuando: "menor", periodoAtual: `Hoje (${dataBr(f.hoje)})`, periodoAnterior: `Fim do mês anterior (${dataBr(r.D)})`, regra: "Anterior = notas emitidas até a data de corte sem pagamento registrado nem entrada na planilha até essa data." }} sub={`${r.abertas.length} nota(s)`} tom={r.abertas.length ? "atencao" : "bom"} />
