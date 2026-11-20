@@ -39,7 +39,7 @@ Somente leitura. Nenhum arquivo do app foi alterado; este é o único arquivo cr
 ## 3. Melhorias priorizadas
 
 ### Risco baixo (sem mudar comportamento)
-1. Trocar as 41 cores fixas por tokens (alerta, sucesso, perigo).
+1. ~~Trocar as cores fixas por tokens~~ — feito (tokens attention e info).
 2. Remover código morto e as tabelas/telas legadas que ninguém usa (após confirmar zero leituras).
 3. Rodar a varredura profunda de segurança e atualizar a checagem de dependências.
 4. Padronizar a exibição de erros com `QueryErrorCard` onde ainda há `catch` que só mostra um aviso.

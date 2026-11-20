@@ -869,7 +869,7 @@ function KpiCard({ icon: Icon, label, value, hint, progress, accent = "neutral",
 export function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
     rascunho: "bg-muted text-muted-foreground",
-    enviado_fornecedor: "bg-blue-100 text-blue-800",
+    enviado_fornecedor: "bg-info/10 text-info",
     em_validacao_fiscal: "bg-warning/20 text-warning-foreground",
     em_rateio_analista: "bg-purple-100 text-purple-800",
     aprovacao_gestor: "bg-gold/20 text-gold",

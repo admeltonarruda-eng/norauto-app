@@ -147,7 +147,7 @@ function Page() {
                     <Badge
                       className={
                         b.status === "active"
-                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                          ? "bg-success/15 text-success border-success/30"
                           : b.status === "draft"
                           ? "bg-muted text-muted-foreground"
                           : "bg-accent/20 text-accent-foreground border-accent/40"

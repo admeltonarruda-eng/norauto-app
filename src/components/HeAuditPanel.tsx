@@ -213,13 +213,13 @@ export function HeAuditPanel({ contractId }: { contractId: string }) {
                         <TableCell className="whitespace-nowrap text-right">{fmt(c.valorPago)}</TableCell>
                         <TableCell className="whitespace-nowrap text-right">{fmt(c.valorCorreto)}</TableCell>
                         <TableCell className="whitespace-nowrap text-right text-destructive">{fmt(c.aMais)}</TableCell>
-                        <TableCell className="whitespace-nowrap text-right text-blue-600">{fmt(c.aMenos)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-right text-info">{fmt(c.aMenos)}</TableCell>
                         <TableCell
                           className={`whitespace-nowrap text-right font-semibold ${
                             Math.abs(c.liquido) < 0.005
-                              ? "text-emerald-600"
+                              ? "text-success"
                               : c.liquido > 0
-                                ? "text-blue-600"
+                                ? "text-info"
                                 : "text-destructive"
                           }`}
                         >
@@ -239,7 +239,7 @@ export function HeAuditPanel({ contractId }: { contractId: string }) {
 
 
           {data.issues.length === 0 && data.despesasSemCc.length === 0 ? (
-            <p className="flex items-center gap-2 text-sm text-emerald-600">
+            <p className="flex items-center gap-2 text-sm text-success">
               <CheckCircle2 className="h-4 w-4" />
               Todas as medições estão em conformidade com as regras de HE e todas as despesas têm centro de custo.
             </p>
@@ -294,9 +294,9 @@ export function HeAuditPanel({ contractId }: { contractId: string }) {
                           <TableCell
                             className={`whitespace-nowrap text-right font-medium ${
                               Math.abs(i.diff) < 0.005
-                                ? "text-emerald-600"
+                                ? "text-success"
                                 : i.diff < 0
-                                  ? "text-blue-600"
+                                  ? "text-info"
                                   : "text-destructive"
                             }`}
                           >
@@ -334,7 +334,7 @@ function Metric({ label, value, tone }: { label: string; value: string; tone?: "
       <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
       <p
         className={`text-xl font-bold ${
-          tone === "bad" ? "text-destructive" : tone === "good" ? "text-emerald-600" : ""
+          tone === "bad" ? "text-destructive" : tone === "good" ? "text-success" : ""
         }`}
       >
         {value}

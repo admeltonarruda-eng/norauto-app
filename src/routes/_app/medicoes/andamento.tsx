@@ -221,7 +221,7 @@ function AndamentoPage() {
         <Kpi
           label="Maior atraso"
           value={kpis.maiorAtraso > 0 ? `${kpis.maiorAtraso}d` : "—"}
-          accent={kpis.maiorAtraso > 0 ? "text-amber-600 dark:text-amber-400" : undefined}
+          accent={kpis.maiorAtraso > 0 ? "text-attention" : undefined}
         />
       </div>
 

@@ -170,7 +170,7 @@ function Anexo({
         </p>
       )}
       {parsed.avisos.map((a) => (
-        <p key={a} className="text-[11px] text-amber-700">
+        <p key={a} className="text-[11px] text-attention">
           {a}
         </p>
       ))}
@@ -413,7 +413,7 @@ export function HeRevalidacao({ contractId, cobertura }: { contractId?: string; 
                         : l.situacao === "pagar"
                           ? "bg-destructive/5"
                           : l.situacao === "recuperar"
-                            ? "bg-blue-500/5"
+                            ? "bg-info/5"
                             : ""
                     }
                   >
@@ -466,7 +466,7 @@ export function HeRevalidacao({ contractId, cobertura }: { contractId?: string; 
 }
 
 const delta = (v: number | null) =>
-  v == null || Math.abs(v) < 0.005 ? "" : v > 0 ? "text-destructive" : "text-blue-600";
+  v == null || Math.abs(v) < 0.005 ? "" : v > 0 ? "text-destructive" : "text-info";
 
 function Kpi({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" | "blue" }) {
   return (
@@ -474,7 +474,7 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone?: "goo
       <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
       <p
         className={`text-base font-bold tabular-nums ${
-          tone === "bad" ? "text-destructive" : tone === "blue" ? "text-blue-600" : tone === "good" ? "text-emerald-600" : ""
+          tone === "bad" ? "text-destructive" : tone === "blue" ? "text-info" : tone === "good" ? "text-success" : ""
         }`}
       >
         {value}

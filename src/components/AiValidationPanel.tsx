@@ -27,7 +27,7 @@ const KIND_LABEL: Record<string, string> = {
 
 const SEV_COLOR: Record<Flag["severity"], string> = {
   info: "bg-muted text-muted-foreground border-border",
-  warning: "bg-amber-500/15 text-amber-700 border-amber-500/40 dark:text-amber-300",
+  warning: "bg-attention/15 text-attention border-attention/40",
   critical: "bg-destructive/15 text-destructive border-destructive/40",
 };
 

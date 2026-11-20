@@ -29,6 +29,8 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-attention: var(--attention);
+  --color-info: var(--info);
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
   --color-border: var(--border);
@@ -72,6 +74,8 @@
   --success-foreground: oklch(0.99 0.002 0);
   --warning: oklch(0.85 0.12 90);
   --warning-foreground: oklch(0.25 0.05 260);
+  --attention: oklch(0.55 0.14 65);
+  --info: oklch(0.55 0.17 255);
   --border: oklch(0.92 0.005 245);
   --input: oklch(0.94 0.005 245);
   --ring: oklch(0.32 0.14 276);
@@ -88,6 +92,8 @@
 }
 
 .dark {
+  --attention: oklch(0.80 0.14 75);
+  --info: oklch(0.72 0.14 250);
   --background: oklch(0.14 0.02 265);
   --foreground: oklch(0.94 0.01 245);
   --card: oklch(0.18 0.02 265);

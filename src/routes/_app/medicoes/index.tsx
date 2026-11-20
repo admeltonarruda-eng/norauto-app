@@ -43,11 +43,11 @@ type Status =
 
 const COLUMNS: { status: Status; label: string; hint: string; tone: string }[] = [
   { status: "rascunho", label: "Rascunho", hint: "Em preparação", tone: "bg-muted/50 border-muted-foreground/20" },
-  { status: "enviado_fornecedor", label: "Enviada Fornecedor", hint: "Aguardando análise", tone: "bg-blue-500/5 border-blue-500/30" },
-  { status: "em_validacao_fiscal", label: "Validação Fiscal", hint: "Em análise técnica", tone: "bg-amber-500/5 border-amber-500/30" },
+  { status: "enviado_fornecedor", label: "Enviada Fornecedor", hint: "Aguardando análise", tone: "bg-info/5 border-info/30" },
+  { status: "em_validacao_fiscal", label: "Validação Fiscal", hint: "Em análise técnica", tone: "bg-attention/5 border-attention/30" },
   { status: "em_rateio_analista", label: "Rateio Analista", hint: "Apropriação contábil", tone: "bg-purple-500/5 border-purple-500/30" },
-  { status: "aprovacao_gestor", label: "Aprovação Gestor", hint: "Aguardando assinatura", tone: "bg-orange-500/5 border-orange-500/30" },
-  { status: "aprovado", label: "Aprovada", hint: "Fechada para faturamento", tone: "bg-emerald-500/5 border-emerald-500/30" },
+  { status: "aprovacao_gestor", label: "Aprovação Gestor", hint: "Aguardando assinatura", tone: "bg-attention/5 border-attention/30" },
+  { status: "aprovado", label: "Aprovada", hint: "Fechada para faturamento", tone: "bg-success/5 border-success/30" },
   { status: "rejeitado", label: "Rejeitada", hint: "Devolvida", tone: "bg-destructive/5 border-destructive/30" },
 ];
 

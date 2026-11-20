@@ -1066,7 +1066,7 @@ export function BmAraujoImportDialog({
           </span>
           <span><strong className="text-foreground">{qqpVigente.length}</strong> linha(s) considerada(s)</span>
           {qqp.length !== qqpVigente.length ? (
-            <span className="text-amber-700">({qqp.length - qqpVigente.length} fora de vigência ignorada(s))</span>
+            <span className="text-attention">({qqp.length - qqpVigente.length} fora de vigência ignorada(s))</span>
           ) : null}
         </div>
 
@@ -1155,17 +1155,17 @@ export function BmAraujoImportDialog({
                 <div>
                   Linhas: <strong>{preview.items.length}</strong>
                 </div>
-                <div className="text-emerald-700">
+                <div className="text-success">
                   Válidas: <strong>{okCount}</strong>
                 </div>
                 {errCount > 0 ? (
-                  <div className="text-amber-700">
+                  <div className="text-attention">
                     <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
                     Com aviso: <strong>{errCount}</strong>
                   </div>
                 ) : null}
                 {preview.kind === "he" && heErrors.length > 0 ? (
-                  <div className="flex items-center gap-2 text-rose-700">
+                  <div className="flex items-center gap-2 text-destructive">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     <span>
                       Erros de cálculo/QQP: <strong>{heErrors.length}</strong>
@@ -1224,7 +1224,7 @@ export function BmAraujoImportDialog({
                   </TableHeader>
                   <TableBody>
                     {preview.items.slice(0, 200).map((it, i) => {
-                      const rowCls = it.ok ? "" : "bg-amber-50/40";
+                      const rowCls = it.ok ? "" : "bg-attention/40";
                       if (preview.kind === "efetivo") {
                         const r = it as any;
                         return (
@@ -1240,7 +1240,7 @@ export function BmAraujoImportDialog({
                       }
                       if (preview.kind === "he") {
                         const r = it as any;
-                        const rowExtra = r.error ? "bg-rose-50/60" : rowCls;
+                        const rowExtra = r.error ? "bg-destructive/60" : rowCls;
                         const just = justifications[i] ?? "";
                         return (
                           <TableRow key={i} className={rowExtra}>
@@ -1250,7 +1250,7 @@ export function BmAraujoImportDialog({
                             <TableCell className="font-mono text-xs">{r.cc}</TableCell>
                             <TableCell className="text-right">{r.qtd.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}</TableCell>
                             <TableCell className="text-right">{r.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</TableCell>
-                            <TableCell className="text-xs">{r.error ? <span className="text-rose-700">{r.error}</span> : r.ok ? "OK" : r.warn}</TableCell>
+                            <TableCell className="text-xs">{r.error ? <span className="text-destructive">{r.error}</span> : r.ok ? "OK" : r.warn}</TableCell>
                             <TableCell className="text-xs">
                               {r.error ? (
                                 <Textarea
@@ -1290,7 +1290,7 @@ export function BmAraujoImportDialog({
                               <span className="text-muted-foreground">{r.justif || "—"}</span>
                             )}
                           </TableCell>
-                          <TableCell className="text-xs">{r.ok ? "OK" : <span className="text-rose-700">{r.warn}</span>}</TableCell>
+                          <TableCell className="text-xs">{r.ok ? "OK" : <span className="text-destructive">{r.warn}</span>}</TableCell>
                         </TableRow>
                       );
                     })}
@@ -1299,7 +1299,7 @@ export function BmAraujoImportDialog({
               </div>
 
               {preview.kind === "he" && heErrorsUnjustified.length > 0 ? (
-                <div className="flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50/60 px-3 py-2 text-xs text-rose-800">
+                <div className="flex items-center gap-2 rounded-md border border-destructive/10 bg-destructive/60 px-3 py-2 text-xs text-destructive">
                   <MessageSquareWarning className="h-4 w-4" />
                   <span>
                     <strong>{heErrorsUnjustified.length}</strong> linha(s) com erro sem justificativa. Preencha a coluna
@@ -1309,7 +1309,7 @@ export function BmAraujoImportDialog({
               ) : null}
 
               {preview.kind === "notinhas" && notinhasErrorsUnjustified.length > 0 ? (
-                <div className="flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50/60 px-3 py-2 text-xs text-rose-800">
+                <div className="flex items-center gap-2 rounded-md border border-destructive/10 bg-destructive/60 px-3 py-2 text-xs text-destructive">
                   <MessageSquareWarning className="h-4 w-4" />
                   <span>
                     <strong>{notinhasErrorsUnjustified.length}</strong> notinha(s) com erro sem justificativa. Preencha

@@ -422,7 +422,7 @@ export function BudgetImportDialog({ open, onOpenChange, contracts }: Props) {
           <div className="space-y-2 mt-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Aba: {meta.sheet}
+                <CheckCircle2 className="h-3.5 w-3.5 text-success" /> Aba: {meta.sheet}
               </Badge>
               <Badge variant="outline">{parsed.length} linhas</Badge>
               <Badge variant="outline">
@@ -472,7 +472,7 @@ export function BudgetImportDialog({ open, onOpenChange, contracts }: Props) {
         )}
 
         {!parsed.length && fileName && !busy && (
-          <div className="flex items-start gap-2 text-sm text-amber-700 bg-amber-50 dark:bg-amber-950/30 dark:text-amber-300 p-3 rounded-md">
+          <div className="flex items-start gap-2 text-sm text-attention bg-attention/10 p-3 rounded-md">
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
             <div className="min-w-0 break-words">
               <div className="font-medium">Não foi possível extrair dados de {fileName}.</div>

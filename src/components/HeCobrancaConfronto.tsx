@@ -107,7 +107,7 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone?: "goo
       <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
       <p
         className={`text-base font-bold tabular-nums ${
-          tone === "bad" ? "text-destructive" : tone === "blue" ? "text-blue-600" : tone === "good" ? "text-emerald-600" : ""
+          tone === "bad" ? "text-destructive" : tone === "blue" ? "text-info" : tone === "good" ? "text-success" : ""
         }`}
       >
         {value}
@@ -353,7 +353,7 @@ export function HeCobrancaConfronto({
           />
         </div>
         {pendencias.length === 0 ? (
-          <p className="text-xs text-emerald-600">Nenhuma pendência: cobrança, medição e QQP conciliadas.</p>
+          <p className="text-xs text-success">Nenhuma pendência: cobrança, medição e QQP conciliadas.</p>
         ) : (
           <ol className="space-y-1 text-xs">
             {pendencias.map((r) => (
@@ -362,7 +362,7 @@ export function HeCobrancaConfronto({
                 <span className="font-medium">{r.competencia}</span>
                 <span className="text-muted-foreground">{r.acao}</span>
                 {Math.abs(r.pendente) > 0.005 && (
-                  <span className={r.pendente > 0 ? "font-medium text-blue-600" : "font-medium text-destructive"}>
+                  <span className={r.pendente > 0 ? "font-medium text-info" : "font-medium text-destructive"}>
                     {fmt(r.pendente)}
                   </span>
                 )}
@@ -414,9 +414,9 @@ export function HeCobrancaConfronto({
                     r.difCobrada == null
                       ? ""
                       : Math.abs(r.difCobrada) < 0.005
-                        ? "text-emerald-600"
+                        ? "text-success"
                         : r.difCobrada > 0
-                          ? "text-blue-600"
+                          ? "text-info"
                           : "text-destructive"
                   }`}
                 >
@@ -424,7 +424,7 @@ export function HeCobrancaConfronto({
                 </TableCell>
                 <TableCell
                   className={`whitespace-nowrap text-right ${
-                    r.gapBase == null ? "" : Math.abs(r.gapBase) < 0.5 ? "text-emerald-600" : "text-destructive"
+                    r.gapBase == null ? "" : Math.abs(r.gapBase) < 0.5 ? "text-success" : "text-destructive"
                   }`}
                 >
                   {r.gapBase == null ? "—" : fmt(r.gapBase)}

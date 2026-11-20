@@ -973,7 +973,7 @@ export function BmMpsaSummary({
           {" × "}
           Valor Rateio <strong className="text-foreground font-mono">{fmtMoney(totalQqp)}</strong>
           {" → Δ "}
-          <strong className={`font-mono ${Math.abs(deltaValorTotal) > TOL_ARRED ? "text-destructive" : (Math.abs(deltaValorTotal) > TOL_VAL ? "text-amber-600" : "text-success")}`}>
+          <strong className={`font-mono ${Math.abs(deltaValorTotal) > TOL_ARRED ? "text-destructive" : (Math.abs(deltaValorTotal) > TOL_VAL ? "text-attention" : "text-success")}`}>
             {deltaValorTotal > 0 ? "+" : ""}{fmtMoney(deltaValorTotal)}
           </strong>
         </span>

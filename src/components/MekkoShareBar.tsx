@@ -87,7 +87,7 @@ export function MekkoShareBar({
             <div
               key={`${s.label}-${i}`}
               title={`${s.label} — ${formatMoney(s.value)} (${formatPercent(pct)})`}
-              className="flex items-center justify-center overflow-hidden border-r border-background/40 px-2 text-[11px] font-semibold text-white last:border-r-0"
+              className="flex items-center justify-center overflow-hidden border-r border-background/40 px-2 text-[11px] font-semibold text-primary-foreground last:border-r-0"
               style={{ width: `${pct}%`, background: color }}
             >
               {showLabel && (

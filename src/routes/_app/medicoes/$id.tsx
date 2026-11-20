@@ -282,7 +282,7 @@ function Page() {
         {[
           { label: "Bruto", value: m.valor_bruto, color: "text-foreground", sub: expenses.length > 0 ? `Inclui despesas: ${fmt(expenses.reduce((s, x) => s + Number(x.valor ?? 0), 0))}` : null, delay: "stagger-1" },
           { label: "Glosa", value: m.valor_glosa, color: "text-destructive", delay: "stagger-2" },
-          { label: "Glosa SLA", value: m.valor_glosa_sla, color: "text-amber-600 dark:text-amber-500", delay: "stagger-3" },
+          { label: "Glosa SLA", value: m.valor_glosa_sla, color: "text-attention", delay: "stagger-3" },
           { label: "Líquido", value: m.valor_liquido, color: "text-primary", highlight: true, delay: "stagger-4" }
         ].map((kpi, idx) => (
           <Card 
@@ -762,7 +762,7 @@ function FornRow({ q, it, ccs, onSave, forceOpen }: { q: any; it: any; ccs: any[
         <TableCell className="text-right text-xs text-muted-foreground">{ccs.length || "—"}</TableCell>
         <TableCell className="text-right">
           {it?.validado ? (
-            <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700">✓ Validado</span>
+            <span className="inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">✓ Validado</span>
           ) : (
             <span className="text-[11px] text-muted-foreground">—</span>
           )}

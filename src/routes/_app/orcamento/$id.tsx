@@ -47,8 +47,8 @@ function fmtBRL(n: number) {
 function semaforoBg(pct: number | null): string {
   if (pct == null) return "";
   const abs = Math.abs(pct);
-  if (abs <= 5) return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
-  if (abs <= 15) return "bg-amber-500/15 text-amber-800 dark:text-amber-300";
+  if (abs <= 5) return "bg-success/10 text-success";
+  if (abs <= 15) return "bg-attention/15 text-attention";
   return "bg-destructive/15 text-destructive";
 }
 
@@ -218,7 +218,7 @@ function Page() {
         </Card>
         <Card className="p-4">
           <div className="text-xs uppercase tracking-wider text-muted-foreground">Desvio</div>
-          <div className={`text-2xl font-bold mt-1 ${kpis.desvio > 0 ? "text-destructive" : "text-emerald-600"}`}>
+          <div className={`text-2xl font-bold mt-1 ${kpis.desvio > 0 ? "text-destructive" : "text-success"}`}>
             {fmtBRL(kpis.desvio)}
           </div>
         </Card>
