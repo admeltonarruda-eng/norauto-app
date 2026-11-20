@@ -3486,6 +3486,27 @@ export type Database = {
           },
         ]
       }
+      fin_alerta_limites: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          indicador: string
+          limite: number
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          indicador: string
+          limite?: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          indicador?: string
+          limite?: number
+        }
+        Relationships: []
+      }
       fin_classificacao_historico: {
         Row: {
           alvo: string

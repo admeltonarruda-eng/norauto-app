@@ -1,0 +1,39 @@
+import type { Lanc } from "./fluxo-caixa";
+
+export type IndicadorAlerta = "saldo_hoje" | "saldo_fim_mes" | "menor_saldo_30d" | "necessidade_caixa_30d";
+export type Limites = Record<IndicadorAlerta, number>;
+
+/** Sem configuração, os limites são os de sempre: saldo abaixo de R$ 0,00 e qualquer necessidade de caixa. */
+export const LIMITES_PADRAO: Limites = { saldo_hoje: 0, saldo_fim_mes: 0, menor_saldo_30d: 0, necessidade_caixa_30d: 0 };
+
+export const ROTULO_INDICADOR: Record<IndicadorAlerta, string> = {
+  saldo_hoje: "Saldo hoje",
+  saldo_fim_mes: "Saldo previsto no fim do mês",
+  menor_saldo_30d: "Menor saldo nos próximos 30 dias",
+  necessidade_caixa_30d: "Necessidade de caixa (30 dias)",
+};
+
+export function limitesDe(linhas: { indicador: string; limite: number | string }[] | null | undefined): Limites {
+  const out = { ...LIMITES_PADRAO };
+  for (const l of linhas ?? []) if (l.indicador in out && Number.isFinite(Number(l.limite))) out[l.indicador as IndicadorAlerta] = Number(l.limite);
+  return out;
+}
+
+/** Saldos ficam vermelhos abaixo do limite; necessidade de caixa fica vermelha acima do limite. */
+export function emAlerta(ind: IndicadorAlerta, valor: number, limites: Limites): boolean {
+  const lim = limites[ind];
+  return ind === "necessidade_caixa_30d" ? valor > lim : valor < lim;
+}
+
+/** Saídas que explicam o alerta, da maior para a menor. */
+export function lancamentosDoAlerta(ind: IndicadorAlerta, lancs: Lanc[], hoje: string, dataMenor: string | null, ignorar: (l: Lanc) => boolean = () => false): Lanc[] {
+  const comp = `${hoje.slice(0, 7)}-01`;
+  const filtro = (l: Lanc) => {
+    if (l.tipo !== "saida" || ignorar(l)) return false;
+    if (ind === "saldo_hoje") return l.competencia === comp && l.data <= hoje;
+    if (ind === "saldo_fim_mes") return l.competencia === comp;
+    const ate = dataMenor ?? hoje;
+    return ate > hoje ? l.data > hoje && l.data <= ate : l.competencia === comp && l.data <= hoje;
+  };
+  return lancs.filter(filtro).sort((a, b) => b.valor - a.valor);
+}
