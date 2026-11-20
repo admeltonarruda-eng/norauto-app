@@ -109,8 +109,40 @@ function PainelFolha() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf])); a.download = `Folha por tomador ${f.empresas.join("-")} ${f.mes}.xlsx`; a.click();
   }
 
+  const antComp = new Set(f.anteriores.map((c) => c.id));
+  const fAnt = (ant.data?.funcionarios ?? []).filter((x) => antComp.has(x.competencia_id));
+  const cpAnt = (ant.data?.comprovantes ?? []).filter((x) => antComp.has(x.competencia_id));
+  const ocAnt = (ant.data?.ocorrencias ?? []).filter((x) => antComp.has(x.competencia_id) && x.status === "aberta");
+  const ocAtu = (d?.ocorrencias ?? []).filter((x) => x.status === "aberta");
+  const temAnt = f.anteriores.length > 0;
+  const comparativo: { rotulo: string; atual: number; anterior: number | null; moeda?: boolean; menorMelhor?: boolean }[] = [
+    { rotulo: "Colaboradores", atual: funcs.length, anterior: temAnt ? fAnt.length : null },
+    { rotulo: "Líquido da folha", atual: funcs.reduce((s, x) => s + Number(x.liquido), 0), anterior: temAnt ? fAnt.reduce((s, x) => s + Number(x.liquido), 0) : null, moeda: true },
+    { rotulo: "Pagamentos (comprovantes)", atual: comps.reduce((s, x) => s + Number(x.valor), 0), anterior: temAnt ? cpAnt.reduce((s, x) => s + Number(x.valor), 0) : null, moeda: true },
+    { rotulo: "Pendências abertas", atual: ocAtu.length, anterior: temAnt ? ocAnt.length : null, menorMelhor: true },
+  ];
+
   return (
     <div className="space-y-4">
+      <Card className="p-4">
+        <p className="text-sm font-semibold">{fmtMes(f.mes)} comparado com {fmtMes(f.mesAnt)}</p>
+        {!temAnt && <p className="text-xs text-muted-foreground">Sem folha importada em {fmtMes(f.mesAnt)} para comparar.</p>}
+        <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{comparativo.map((x) => {
+          const dif = x.anterior === null ? null : x.atual - x.anterior;
+          const pct = x.anterior ? variacaoPct(x.atual, x.anterior) : null;
+          const ruim = dif !== null && dif !== 0 && (x.menorMelhor ? dif > 0 : false);
+          const bom = dif !== null && dif !== 0 && x.menorMelhor && dif < 0;
+          const fmt = (v: number) => (x.moeda ? fmtBRL(v) : v.toLocaleString("pt-BR"));
+          return (
+            <div key={x.rotulo} className="rounded-md border p-3">
+              <p className="text-xs text-muted-foreground">{x.rotulo}</p>
+              <p className="text-lg font-semibold tabular-nums">{fmt(x.atual)}</p>
+              <p className="text-xs tabular-nums text-muted-foreground">mês anterior: {x.anterior === null ? "—" : fmt(x.anterior)}</p>
+              {dif !== null && <p className={`text-xs font-medium tabular-nums ${ruim ? "text-destructive" : bom ? "text-success" : ""}`}>{dif === 0 ? "sem variação" : `${dif > 0 ? "+" : "−"}${fmt(Math.abs(dif))}${pct !== null ? ` (${pct > 0 ? "+" : ""}${String(pct).replace(".", ",")}%)` : ""}`}</p>}
+            </div>
+          );
+        })}</div>
+      </Card>
       <div className="grid gap-3 md:grid-cols-2">{f.atuais.map((c) => (
         <Cockpit key={c.id} c={c} podeEditar={f.podeEditar} podeAprovar={f.podeAprovar}
           pendCriticas={(d?.ocorrencias ?? []).filter((o) => o.competencia_id === c.id && o.gravidade === "critica" && o.status === "aberta").length}

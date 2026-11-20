@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useFolhaMes } from "./shared";
 import { fmtMes, useMesFolha } from "./dados";
+import { VincularPagamentos } from "./VincularPagamentos";
+import { Button } from "@/components/ui/button";
 
 const AJUDA: Record<string, { titulo: string; texto: string }> = {
   "/folha": { titulo: "Painel", texto: "Resumo da competência: etapa do fechamento, custo e headcount por tomador e situação dos comprovantes. Use os botões da etapa para avançar o fechamento." },
@@ -24,6 +26,7 @@ export function RoteiroFolha() {
   const { mes } = useMesFolha();
   const { pathname } = useLocation();
   const [aberto, setAberto] = useState(false);
+  const [vincular, setVincular] = useState(false);
   const d = f.dados.data;
   const imps = d?.importacoes ?? [];
   const comps = d?.comprovantes ?? [];
@@ -70,6 +73,13 @@ export function RoteiroFolha() {
           );
         })}
       </ol>
+      {semComp > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/50 bg-warning/10 p-2 text-sm">
+          <span>{semComp} pagamento(s) sem colaborador vinculado.</span>
+          <Button size="sm" onClick={() => setVincular(true)}>Identificar e vincular</Button>
+        </div>
+      )}
+      <VincularPagamentos open={vincular} onOpenChange={setVincular} />
       {ajuda && (
         <div>
           <button type="button" aria-expanded={aberto} onClick={() => setAberto((v) => !v)} className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">

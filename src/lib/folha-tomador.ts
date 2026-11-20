@@ -237,6 +237,25 @@ export function conciliar<F extends { id: string; nome: string; liquido: number 
   return pares;
 }
 
+/**
+ * Sugestões para vincular manualmente um comprovante sem colaborador: nomes em comum (começo do nome, palavras) e valor.
+ * Status ao vincular segue a mesma regra do casamento automático: valor igual ao líquido = validado, senão divergente.
+ */
+export function sugerirFuncionarios<F extends { id: string; nome: string; liquido: number }>(c: { favorecido: string; valor: number }, funcs: F[], max = 5) {
+  const tk = (x: string) => sem(x).split(" ").filter((t) => t.length > 2);
+  const b = tk(c.favorecido);
+  return funcs.map((f) => {
+    const a = tk(f.nome);
+    const comuns = b.filter((t) => a.includes(t)).length;
+    const valorIgual = Math.abs(f.liquido - c.valor) < 0.01;
+    const n = Math.min(sem(f.nome).length, sem(c.favorecido).length, 30);
+    const inicio = n >= 8 && sem(f.nome).slice(0, n) === sem(c.favorecido).slice(0, n);
+    const pontos = (inicio ? 5 : 0) + comuns * 2 + (a[0] && a[0] === b[0] ? 2 : 0) + (valorIgual ? 4 : 0);
+    const motivo = [inicio ? "nome igual" : comuns ? `${comuns} palavra(s) do nome` : "", valorIgual ? "valor igual ao líquido" : ""].filter(Boolean).join(" · ");
+    return { f, pontos, valorIgual, motivo, status: (valorIgual ? "validado" : "divergente") as "validado" | "divergente" };
+  }).filter((x) => x.pontos > 0).sort((x, y) => y.pontos - x.pontos).slice(0, max);
+}
+
 /** Linhas da folha pagas por um comprovante (principal + extras da mesma pessoa). */
 export const funcsDoComprovante = (c: { funcionario_id: string | null; funcionarios_extra?: string[] | null }) =>
   c.funcionario_id ? [c.funcionario_id, ...(c.funcionarios_extra ?? []).filter((x) => x !== c.funcionario_id)] : [];

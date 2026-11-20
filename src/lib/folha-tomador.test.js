@@ -84,3 +84,16 @@ describe("Custo por tomador", () => {
   });
   it("nome padrão tomador_competência_tipo", () => expect(nomeDocumento("Alcoa World", "2026-10-01", "extrato analítico")).toBe("ALCOA-WORLD_2026-10_EXTRATO-ANALITICO.pdf"));
 });
+
+import { sugerirFuncionarios } from "./folha-tomador";
+describe("vincular comprovante manualmente", () => {
+  const funcs = [{ id: "a", nome: "JOAO CARLOS DA SILVA", liquido: 1500 }, { id: "b", nome: "MARIA SOUZA", liquido: 1500 }, { id: "c", nome: "JOAO PEREIRA", liquido: 900 }];
+  it("nome e valor iguais vêm primeiro e ficam validados", () => {
+    const s = sugerirFuncionarios({ favorecido: "JOAO CARLOS DA SILVA", valor: 1500 }, funcs);
+    expect(s[0].f.id).toBe("a"); expect(s[0].status).toBe("validado");
+  });
+  it("valor diferente fica divergente", () => {
+    const s = sugerirFuncionarios({ favorecido: "JOAO PEREIRA", valor: 1000 }, funcs);
+    expect(s[0].f.id).toBe("c"); expect(s[0].status).toBe("divergente");
+  });
+});
