@@ -1,3 +1,4 @@
+import { clicavel } from "@/lib/clicavel";
 import { createFileRoute } from "@tanstack/react-router";
 import { confirmar } from "@/components/Confirmar";
 import { useMemo, useState } from "react";
@@ -272,7 +273,7 @@ function Listas() {
       <div className="flex flex-wrap gap-2">
         {itens.map((i) => (
           <Badge key={i.id} variant={i.ativo ? "secondary" : "outline"} className="gap-1">
-            <span className="cursor-pointer" onClick={() => renomear(i.id, i.valor)} title="Clique para corrigir o nome">{i.valor}{!i.ativo && " (inativo)"}</span>
+            <span className="cursor-pointer" {...clicavel(() => renomear(i.id, i.valor))} title="Clique para corrigir o nome">{i.valor}{!i.ativo && " (inativo)"}</span>
             <button type="button" className="ml-1 text-xs underline" onClick={() => alternar(i.id, i.ativo)}>{i.ativo ? "desativar" : "reativar"}</button>
           </Badge>
         ))}

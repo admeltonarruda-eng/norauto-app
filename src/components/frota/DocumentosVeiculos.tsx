@@ -322,7 +322,7 @@ function RegistrarDocDialog({ open, onOpenChange, veiculos, tipos, veiculoId, ti
             <Label>Prazo de validade</Label>
             <div className="flex flex-wrap items-center gap-1.5">
               {PRAZOS_VALIDADE_MESES.map((n) => (
-                <button key={n} type="button" onClick={() => { setOutro(""); aplicaPrazo(String(n)); }}
+                <button key={n} type="button" aria-pressed={prazo === String(n)} onClick={() => { setOutro(""); aplicaPrazo(String(n)); }}
                   className={cn("rounded-full border px-2.5 py-1 text-xs", prazo === String(n) ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>{n} meses</button>
               ))}
               <span className="flex items-center gap-1">
@@ -331,9 +331,9 @@ function RegistrarDocDialog({ open, onOpenChange, veiculos, tipos, veiculoId, ti
                   onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 3); setOutro(v); if (v && +v >= 1 && +v <= 120) aplicaPrazo(v); }} />
                 <span className="text-xs text-muted-foreground">meses</span>
               </span>
-              <button type="button" onClick={() => setPrazo("data")}
+              <button type="button" aria-pressed={prazo === "data"} onClick={() => setPrazo("data")}
                 className={cn("rounded-full border px-2.5 py-1 text-xs", prazo === "data" ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>Data exata</button>
-              <button type="button" onClick={() => { setOutro(""); aplicaPrazo("sem"); }}
+              <button type="button" aria-pressed={prazo === "sem"} onClick={() => { setOutro(""); aplicaPrazo("sem"); }}
                 className={cn("rounded-full border px-2.5 py-1 text-xs", prazo === "sem" ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary/50")}>Sem validade</button>
             </div>
             <p className="text-xs text-muted-foreground">

@@ -1,3 +1,4 @@
+import { clicavel } from "@/lib/clicavel";
 import { useMemo, useState } from "react";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { Copy, MessageCircle } from "lucide-react";
@@ -105,7 +106,7 @@ export function Painel({ d, onAbrir }: { d: D; onAbrir: (colabId: string) => voi
           {proximos.length === 0 ? <EstadoVazio texto="Nenhum vencimento nos próximos 90 dias." /> : (
             <ul className="divide-y rounded border text-sm">
               {proximos.slice(0, 40).map(({ c, a }) => (
-                <li key={`${c.id}-${a.treinamento.id}`} className="flex cursor-pointer flex-wrap items-center gap-2 p-2 hover:bg-muted/50" onClick={() => onAbrir(c.id)}>
+                <li key={`${c.id}-${a.treinamento.id}`} className="flex cursor-pointer flex-wrap items-center gap-2 p-2 hover:bg-muted/50" {...clicavel(() => onAbrir(c.id))}>
                   <span className="min-w-0 flex-1"><span className="font-medium">{c.nome}</span><span className="block text-xs text-muted-foreground">{a.treinamento.nome} · vence {fmtData(a.vencimento)} · {diasTexto(a.dias)}</span></span>
                   <StatusTreinoBadge s={a.status} />
                 </li>
@@ -120,7 +121,7 @@ export function Painel({ d, onAbrir }: { d: D; onAbrir: (colabId: string) => voi
           <h3 className="font-semibold">Mesmo treinamento em datas próximas</h3>
           <p className="mb-2 text-xs text-muted-foreground">Pode ser curso de mais de um dia ou lançamento repetido. Confira e apague o que estiver duplicado.</p>
           <ul className="space-y-1 text-sm">
-            {repet.map((r) => <li key={`${r.a.id}-${r.b.id}`} className="cursor-pointer hover:underline" onClick={() => onAbrir(r.a.colaborador_id)}>{nomeColab.get(r.a.colaborador_id)} · {nomeTreino.get(r.a.treinamento_id)} · {fmtData(r.a.data_conclusao)} e {fmtData(r.b.data_conclusao)} ({r.dias} dias)</li>)}
+            {repet.map((r) => <li key={`${r.a.id}-${r.b.id}`} className="cursor-pointer hover:underline" {...clicavel(() => onAbrir(r.a.colaborador_id))}>{nomeColab.get(r.a.colaborador_id)} · {nomeTreino.get(r.a.treinamento_id)} · {fmtData(r.a.data_conclusao)} e {fmtData(r.b.data_conclusao)} ({r.dias} dias)</li>)}
           </ul>
         </Card>
       )}

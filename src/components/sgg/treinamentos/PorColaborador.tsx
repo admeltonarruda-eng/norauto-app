@@ -1,3 +1,4 @@
+import { clicavel } from "@/lib/clicavel";
 import { useMemo, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
 import { Ban, Paperclip, Plus, Search, Trash2, Undo2 } from "lucide-react";
@@ -48,7 +49,7 @@ export function PorColaborador({ d, sel, setSel }: { d: D; sel: string | null; s
         {visiveis.map(({ c, conf, avaliacoes }) => {
           const pend = avaliacoes.filter(pendente);
           return (
-            <li key={c.id} className="cursor-pointer space-y-1 p-2.5 text-sm" onClick={() => setSel(c.id)}>
+            <li key={c.id} className="cursor-pointer space-y-1 p-2.5 text-sm" {...clicavel(() => setSel(c.id))}>
               <div className="flex items-start justify-between gap-2">
                 <span className="min-w-0 font-medium">{c.nome}</span>
                 {conf.exigencias ? <PctBadge pct={conf.pct} /> : <span className="shrink-0 text-xs text-muted-foreground">sem exigência</span>}
@@ -67,7 +68,7 @@ export function PorColaborador({ d, sel, setSel }: { d: D; sel: string | null; s
             {visiveis.map(({ c, conf, avaliacoes }) => {
               const pend = avaliacoes.filter(pendente);
               return (
-                <TableRow key={c.id} className="cursor-pointer" onClick={() => setSel(c.id)}>
+                <TableRow key={c.id} className="cursor-pointer" {...clicavel(() => setSel(c.id))}>
                   <TableCell className="font-medium">{c.nome}{c.matricula && <span className="block text-xs font-normal text-muted-foreground">Matrícula {c.matricula}</span>}</TableCell>
                   <TableCell className="text-sm">{c.funcao ?? "—"}</TableCell>
                   <TableCell className="text-sm">{c.responsavel ?? "—"}</TableCell>

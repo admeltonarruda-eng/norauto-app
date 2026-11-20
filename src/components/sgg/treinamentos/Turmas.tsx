@@ -1,3 +1,4 @@
+import { clicavel } from "@/lib/clicavel";
 import { useMemo, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
 import { CalendarPlus, Pencil, Trash2, Users } from "lucide-react";
@@ -65,7 +66,7 @@ export function Turmas({ d }: { d: D }) {
             const atrasada = t.status === "planejada" && t.data_inicio < d.hoje;
             const n = qtd.get(t.id);
             return (
-              <li key={t.id} className="cursor-pointer space-y-1 p-2.5 text-sm" onClick={() => setSel(t.id)}>
+              <li key={t.id} className="cursor-pointer space-y-1 p-2.5 text-sm" {...clicavel(() => setSel(t.id))}>
                 <div className="flex items-start justify-between gap-2">
                   <span className="min-w-0 font-medium">{nomeTreino.get(t.treinamento_id)?.nome}{t.codigo && ` — ${t.codigo}`}</span>
                   <Badge className={`shrink-0 ${STATUS_TURMA[t.status].cls}`}>{STATUS_TURMA[t.status].label}</Badge>
@@ -84,7 +85,7 @@ export function Turmas({ d }: { d: D }) {
                 const atrasada = t.status === "planejada" && t.data_inicio < d.hoje;
                 const n = qtd.get(t.id);
                 return (
-                  <TableRow key={t.id} className="cursor-pointer" onClick={() => setSel(t.id)}>
+                  <TableRow key={t.id} className="cursor-pointer" {...clicavel(() => setSel(t.id))}>
                     <TableCell className="whitespace-nowrap">{fmtData(t.data_inicio)}{t.data_fim && t.data_fim !== t.data_inicio && ` a ${fmtData(t.data_fim)}`}{t.horario && <span className="block text-xs text-muted-foreground">{t.horario}</span>}</TableCell>
                     <TableCell className="font-medium">{nomeTreino.get(t.treinamento_id)?.nome}<span className="block text-xs font-normal text-muted-foreground">{nomeTreino.get(t.treinamento_id)?.norma ?? ""}</span></TableCell>
                     <TableCell>{t.codigo ?? "—"}</TableCell>

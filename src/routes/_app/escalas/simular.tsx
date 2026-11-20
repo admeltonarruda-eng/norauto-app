@@ -1,3 +1,4 @@
+import { clicavel } from "@/lib/clicavel";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Plus, Printer, RotateCcw, Sparkles, Trash2, UserPlus } from "lucide-react";
@@ -166,7 +167,7 @@ function Page() {
         {/* Celular: uma linha por opção, sem rolar para o lado */}
         <div className="space-y-2 sm:hidden">
           {resultados.map((r) => (
-            <button key={r.opcao.id} type="button" onClick={() => setEscolhida(r.opcao.id)}
+            <button key={r.opcao.id} type="button" {...clicavel(() => setEscolhida(r.opcao.id))} aria-pressed={atual?.opcao.id === r.opcao.id}
               className={`w-full rounded-md border p-2 text-left text-sm ${atual?.opcao.id === r.opcao.id ? "border-primary bg-primary/5" : ""}`}>
               <span className="font-medium">{r.opcao.titulo}</span>{melhor?.opcao.id === r.opcao.id && <Badge className="ml-1 text-[10px]">Melhor</Badge>}
               <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -191,7 +192,7 @@ function Page() {
             </thead>
             <tbody>
               {resultados.map((r) => (
-                <tr key={r.opcao.id} className={`cursor-pointer border-b hover:bg-muted/50 ${atual?.opcao.id === r.opcao.id ? "bg-primary/5" : ""}`} onClick={() => setEscolhida(r.opcao.id)}>
+                <tr key={r.opcao.id} className={`cursor-pointer border-b hover:bg-muted/50 ${atual?.opcao.id === r.opcao.id ? "bg-primary/5" : ""}`} {...clicavel(() => setEscolhida(r.opcao.id))} aria-pressed={atual?.opcao.id === r.opcao.id}>
                   <td className="py-1.5 pr-2">
                     <span className="font-medium">{r.opcao.titulo}</span>
                     {melhor?.opcao.id === r.opcao.id && <Badge className="ml-1 text-[10px]">Melhor</Badge>}
