@@ -10,16 +10,27 @@ import { useAuth } from "@/hooks/use-auth";
 export const PainelLateralContent = React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<typeof SheetContent>>(
   ({ className, ...props }, ref) => {
     const cls = (className ?? "").split(/\s+/).filter((c) => !/^(sm:|md:|lg:)?max-[wh]-/.test(c) && c !== "overflow-y-auto").join(" ");
-    return <SheetContent ref={ref} side="right" className={cn("w-full overflow-y-auto sm:max-w-2xl", cls)} {...props} />;
+    return <SheetContent ref={ref} side="right" className={cn("flex h-dvh w-full max-w-full flex-col gap-3 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-2xl sm:p-6 [&>button:first-of-type]:z-10 [&>button:first-of-type]:right-2 [&>button:first-of-type]:top-2 [&>div:nth-child(2)]:pr-10 [&>button:first-of-type]:h-11 [&>button:first-of-type]:w-11 [&>button:first-of-type]:grid [&>button:first-of-type]:place-items-center [&_table]:min-w-max [&_.overflow-x-auto]:max-w-full", cls)} {...props} />;
   },
 );
 PainelLateralContent.displayName = "PainelLateralContent";
 
-/** Lê um nome legível do indicador a partir das props mais comuns dos cartões. */
+/** Primeiro texto encontrado na árvore do elemento (ex.: o rótulo do cartão). */
+function textoDe(n: React.ReactNode, prof = 0): string {
+  if (prof > 8 || n == null || typeof n === "boolean") return "";
+  if (typeof n === "string" || typeof n === "number") return String(n).trim();
+  if (Array.isArray(n)) { for (const c of n) { const t = textoDe(c, prof + 1); if (t) return t; } return ""; }
+  if (React.isValidElement(n)) {
+    const p = n.props as Record<string, unknown>;
+    for (const k of ["titulo", "label", "title", "nome", "rotulo", "aria-label"]) { const t = textoDe(p[k] as React.ReactNode, prof + 1); if (t) return t; }
+    return textoDe(p["children"] as React.ReactNode, prof + 1);
+  }
+  return "";
+}
+
+/** Nome legível do indicador: props de título ou o primeiro texto do cartão. */
 function nomeDe(el: React.ReactNode, n: number): string {
-  const p = React.isValidElement(el) ? (el.props as Record<string, unknown>) : {};
-  for (const k of ["titulo", "label", "title", "nome", "rotulo"]) if (typeof p[k] === "string") return p[k] as string;
-  return `Indicador ${n + 1}`;
+  return textoDe(el).slice(0, 60) || `Indicador ${n + 1}`;
 }
 
 /** Faixa de indicadores: 5 principais visíveis, demais em "Ver mais indicadores" (nenhum é removido).
