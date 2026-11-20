@@ -34,3 +34,4 @@
 - Native `<select>` always goes through `ui/native-select` (same props as `<select>`) and toasts only through the shared sonner `Toaster` defaults — one look for fields and notifications.
 - Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.
 - Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
+- Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.

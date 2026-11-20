@@ -355,3 +355,8 @@
     background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
   }
 }
+
+/* Página ativa no menu lateral: barra à esquerda além do fundo */
+@layer base {
+  [data-sidebar="menu-button"][data-active="true"] { box-shadow: inset 3px 0 0 var(--sidebar-primary); font-weight: 600; }
+}

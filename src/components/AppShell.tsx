@@ -1,5 +1,8 @@
 import logoNorauto from "@/assets/logo_norauto.png.asset.json";
+import { useState } from "react";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronDown } from "lucide-react";
 import { LifeBuoy,
   LayoutDashboard,
   FileText,
@@ -19,6 +22,7 @@ import { LifeBuoy,
   Receipt,
 } from "lucide-react";
 import { Bot, Building2, Landmark, BadgeDollarSign, CalendarClock, CalendarRange, FolderUp, HardHat, MailCheck, Shirt, Wrench, Cog, BarChart3, CircleDot, Fuel, SearchCheck } from "lucide-react";
+import { NAV, itemAtivo } from "@/components/navegacao";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -50,103 +54,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-interface NavItem {
-  to: string;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  roles?: AppRole[];
-  /** Outras telas (abas) que também acendem este item. */
-  also?: string[];
-}
 
-interface NavGroup {
-  label: string;
-  items: NavItem[];
-}
-
-const NAV: NavGroup[] = [
-  {
-    label: "Visão geral",
-    items: [
-      { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita", "/por-filial"] },
-      { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
-    ],
-  },
-  {
-    label: "Medições",
-    items: [
-      { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
-      { to: "/medicoes/importar-lote", label: "Importar BMs em lote", icon: FolderUp, roles: ["admin", "gestor", "fiscal"] },
-      { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
-      { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
-      { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
-      { to: "/medicoes/emails", label: "E-mails enviados", icon: MailCheck, roles: ["admin", "gestor", "gerente_geral"] },
-    ],
-  },
-  {
-    label: "Contratos e faturamento",
-    items: [
-      { to: "/contratos", label: "Contratos", icon: FileText },
-      { to: "/contratos/repactuacao", label: "Repactuação de combustível", icon: Fuel },
-      { to: "/contratos/faturamento-mensal", label: "Faturamento por contrato", icon: CalendarRange },
-      { to: "/faturamento", label: "Faturamento", icon: Receipt },
-      { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
-      { to: "/relatorios", label: "Relatórios executivos", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-    ],
-  },
-  {
-    label: "Financeiro",
-    items: [
-      { to: "/financeiro", label: "Fluxo de caixa", icon: Landmark },
-      { to: "/financiamento", label: "Financiamento", icon: BadgeDollarSign },
-    ],
-  },
-  {
-    label: "RH",
-    items: [
-      { to: "/folha", label: "Folha por tomador", icon: Users },
-    ],
-  },
-  {
-    label: "Controle de manutenção",
-    items: [
-      { to: "/painel-manutencao", label: "Painel de manutenção", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/custos-manutencao", label: "Custos por contrato", icon: Receipt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/gestao-frota", label: "Gestão da frota", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/manutencao", label: "Manutenção da frota", icon: Cog, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/frota", label: "Frota e vida útil de peças", icon: Wrench, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/pneus", label: "Gestão de pneus", icon: CircleDot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/abastecimento", label: "Abastecimento", icon: Fuel, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-    ],
-  },
-  {
-    label: "Controle",
-    items: [
-      { to: "/sla", label: "SLA / Avaliação", icon: Award },
-      { to: "/inconsistencias", label: "Inconsistências", icon: SearchCheck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/automacoes", label: "Saúde das automações", icon: SearchCheck, roles: ["admin", "gestor", "gerente_geral"] },
-      { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
-      { to: "/sgg", label: "SGG — Segurança e auditorias", icon: HardHat, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/epi", label: "EPI e uniformes", icon: Shirt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/escalas", label: "Escalas de motoristas", icon: CalendarClock, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-      { to: "/assistente", label: "Assistente IA", icon: Brain },
-    ],
-  },
-  {
-    label: "Central de chamados",
-    items: [
-      { to: "/chamados", label: "Chamados", icon: LifeBuoy, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
-    ],
-  },
-  {
-    label: "Administração",
-    items: [
-      { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
-      { to: "/filiais", label: "Matriz e filiais", icon: Building2, roles: ["admin"] },
-      { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
-    ],
-  },
-];
 
 const TITLES: Record<string, string> = {
   "/dashboard": "Painéis · Visão geral",
@@ -201,13 +109,10 @@ function AppSidebar() {
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // Acende só o item mais específico (ex.: "Nova medição guiada" não acende "Acompanhamento").
-  const allPaths = NAV.flatMap((g) => g.items.flatMap((i) => [i.to, ...(i.also ?? [])]));
-  const matches = (p: string) => pathname === p || pathname.startsWith(p + "/");
-  const best = allPaths.filter(matches).sort((a, b) => b.length - a.length)[0];
-  const isActive = (to: string) => {
-    const item = NAV.flatMap((g) => g.items).find((i) => i.to === to);
-    return !!best && (to === best || !!item?.also?.includes(best));
-  };
+  const ativo = itemAtivo(pathname);
+  const isActive = (to: string) => ativo?.item.to === to;
+  const [abertos, setAbertos] = useState<Record<string, boolean>>({});
+  const grupoAberto = (g: string) => abertos[g] ?? (ativo ? ativo.grupo.label === g : true);
 
   return (
     <Sidebar collapsible="icon">
@@ -234,10 +139,15 @@ function AppSidebar() {
           });
           if (visible.length === 0) return null;
           return (
-            <SidebarGroup key={group.label}>
-              <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/50">
-                {group.label}
+            <Collapsible key={group.label} open={collapsed || grupoAberto(group.label)} onOpenChange={(v) => setAbertos((m) => ({ ...m, [group.label]: v }))} asChild>
+            <SidebarGroup>
+              <SidebarGroupLabel asChild className="text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+                <CollapsibleTrigger className="flex w-full items-center justify-between hover:text-sidebar-foreground">
+                  <span className={ativo?.grupo.label === group.label ? "text-sidebar-foreground" : ""}>{group.label}</span>
+                  <ChevronDown className="h-3.5 w-3.5 transition-transform [[data-state=closed]_&]:-rotate-90" />
+                </CollapsibleTrigger>
               </SidebarGroupLabel>
+              <CollapsibleContent>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {visible.map((it) => {
@@ -246,7 +156,7 @@ function AppSidebar() {
                     return (
                       <SidebarMenuItem key={it.to}>
                         <SidebarMenuButton asChild isActive={active} tooltip={it.label}>
-                          <Link to={it.to}>
+                          <Link to={it.to} aria-current={active ? "page" : undefined}>
                             <Icon className="h-4 w-4" />
                             <span>{it.label}</span>
                           </Link>
@@ -256,7 +166,9 @@ function AppSidebar() {
                   })}
                 </SidebarMenu>
               </SidebarGroupContent>
+              </CollapsibleContent>
             </SidebarGroup>
+            </Collapsible>
           );
         })}
       </SidebarContent>
@@ -318,6 +230,14 @@ const CRUMB_LABELS: Record<string, string> = {
   sla: "SLA",
   regras: "Regras",
   admin: "Usuários",
+  diario: "Fluxo diário", dfc: "DFC mensal", pagar: "Contas a pagar", receber: "Contas a receber", endividamento: "Endividamento",
+  conciliacao: "Conciliação", classificacao: "Classificação", configuracoes: "Configurações", importar: "Importar", simulador: "Simulador",
+  colaboradores: "Colaboradores", conferencia: "Conferência", extratos: "Extratos", tomadores: "Tomadores", rubricas: "Rubricas",
+  agenda: "Agenda", esteira: "Esteira", manuais: "Manuais", os: "Ordens de serviço", planos: "Planos", "qr-codes": "QR codes", reservas: "Reservas", reuso: "Reuso de orçamento", veiculos: "Veículos",
+  acoes: "Plano de ação", auditorias: "Auditorias", checklists: "Checklists", documentos: "Documentos", treinamentos: "Treinamentos",
+  custos: "Custos", estoque: "Estoque", fichas: "Fichas", historico: "Histórico", itens: "Itens", liberacao: "Liberação", uniformes: "Uniformes",
+  acordo: "Acordo coletivo", anual: "Anual", diaria: "Diária", dimensionar: "Dimensionar", mensal: "Mensal", montar: "Montar", simular: "Simular",
+  config: "Configuração", fila: "Fila", novo: "Novo", emissao: "Emissão oficial", "faturamento-mensal": "Faturamento por contrato",
 };
 
 const QUICK_NAV: { to: string; label: string }[] = [
@@ -326,16 +246,18 @@ const QUICK_NAV: { to: string; label: string }[] = [
 ];
 
 function buildCrumbs(pathname: string) {
-  const segs = pathname.split("/").filter(Boolean);
-  const crumbs: { label: string; to: string }[] = [];
-  let acc = "";
-  segs.forEach((seg, i) => {
+  // Norauto / Setor / Tela / (telas internas)
+  const ativo = itemAtivo(pathname);
+  const crumbs: { label: string; to: string | null }[] = [];
+  if (!ativo) return crumbs;
+  crumbs.push({ label: ativo.grupo.label, to: null });
+  crumbs.push({ label: ativo.item.label, to: ativo.item.to });
+  const resto = pathname.slice(ativo.caminho.length).split("/").filter(Boolean);
+  let acc = ativo.caminho;
+  resto.forEach((seg) => {
     acc += "/" + seg;
-    const prev = segs[i - 1];
-    const label =
-      CRUMB_LABELS[seg] ??
-      (prev && CRUMB_LABELS[prev] ? "Detalhe" : seg);
-    crumbs.push({ label, to: acc });
+    const rotulo = CRUMB_LABELS[seg] ?? (/^[0-9a-f-]{16,}$/i.test(seg) || /^\d+$/.test(seg) ? "Detalhe" : seg.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()));
+    crumbs.push({ label: rotulo, to: acc });
   });
   return crumbs;
 }
@@ -356,10 +278,12 @@ function TopBar() {
             Norauto
           </Link>
           {crumbs.map((c, i) => (
-            <span key={c.to} className="flex items-center gap-1">
+            <span key={`${i}-${c.label}`} className="flex items-center gap-1">
               <span className="text-muted-foreground/50">/</span>
               {i === crumbs.length - 1 ? (
-                <span className="text-foreground/80">{c.label}</span>
+                <span aria-current="page" className="font-medium text-foreground/80">{c.label}</span>
+              ) : !c.to ? (
+                <span>{c.label}</span>
               ) : (
                 <Link to={c.to} className="hover:text-foreground">
                   {c.label}

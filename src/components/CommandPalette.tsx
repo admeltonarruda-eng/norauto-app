@@ -10,6 +10,9 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { NAV, type NavItem } from "@/components/navegacao";
+import { usePermissoes } from "@/hooks/use-permissoes";
+import { moduloDoCaminho } from "@/lib/permissoes";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
 import {
@@ -26,28 +29,16 @@ import {
   Building2,
 } from "lucide-react";
 
-type NavCmd = {
-  to: string;
-  label: string;
-  hint?: string;
-  icon: React.ComponentType<{ className?: string }>;
-  roles?: AppRole[];
-};
 
-const NAV_CMDS: NavCmd[] = [
-  { to: "/dashboard", label: "Painéis · Medições", icon: LayoutDashboard },
-  { to: "/executivo", label: "Painéis · Visão executiva", icon: LayoutDashboard },
-  { to: "/receita", label: "Painéis · Receita por contrato", icon: LayoutDashboard },
-  { to: "/por-filial", label: "Painéis · Por filial", icon: LayoutDashboard },
-  { to: "/medicoes", label: "Acompanhamento · Kanban", icon: KanbanSquare },
-  { to: "/medicoes/andamento", label: "Acompanhamento · Em andamento", icon: KanbanSquare },
-  { to: "/contratos", label: "Contratos", icon: FileText },
-  { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
-  { to: "/sla", label: "SLA / Avaliação", icon: Award },
-  { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
-  { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
-  { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
-];
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Busca por palavras inteiras do texto (sem acento): "pneus" não acha "Repactuação". */
+function filtroBusca(value: string, search: string, keywords?: string[]) {
+  const alvo = semAcento(`${value} ${(keywords ?? []).join(" ")}`);
+  const termos = semAcento(search).split(/\s+/).filter(Boolean);
+  if (!termos.length) return 1;
+  if (!termos.every((t) => alvo.includes(t))) return 0;
+  return alvo.includes(` ${termos[0]}`) || alvo.startsWith(termos[0]!) ? 1 : 0.5;
+}
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -100,33 +91,42 @@ export function CommandPalette() {
     navigate({ to });
   };
 
-  const visibleNav = NAV_CMDS.filter((n) => !n.roles || isAnyRole(n.roles));
+  const { pode, ready: permReady } = usePermissoes();
+  // Mesma regra do menu lateral: só mostra páginas que o perfil pode abrir.
+  const podeVer = (i: NavItem) => {
+    const m = moduloDoCaminho(i.to);
+    if (m && permReady) return pode(m, "ver");
+    return !i.roles || isAnyRole(i.roles);
+  };
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
+    <CommandDialog open={open} onOpenChange={setOpen} filter={filtroBusca}>
       <CommandInput
-        placeholder="Buscar contrato, medição ou navegar… (⌘K)"
+        placeholder="Buscar página, contrato ou medição… (Ctrl+K)"
         value={q}
         onValueChange={setQ}
       />
       <CommandList>
         <CommandEmpty>Nada encontrado.</CommandEmpty>
 
-        <CommandGroup heading="Navegação">
-          {visibleNav.map((n) => {
-            const Icon = n.icon;
-            return (
-              <CommandItem
-                key={n.to}
-                value={`nav ${n.label}`}
-                onSelect={() => go(n.to)}
-              >
-                <Icon className="mr-2 h-4 w-4" />
-                {n.label}
-              </CommandItem>
-            );
-          })}
-        </CommandGroup>
+        {NAV.map((g) => {
+          const itens = g.items.filter(podeVer);
+          if (!itens.length) return null;
+          return (
+            <CommandGroup key={g.label} heading={g.label}>
+              {itens.map((n) => {
+                const Icon = n.icon;
+                return (
+                  <CommandItem key={n.to} value={`pagina ${g.label} ${n.label}`} onSelect={() => go(n.to)}>
+                    <Icon className="mr-2 h-4 w-4" />
+                    {n.label}
+                    <span className="ml-auto text-[10px] text-muted-foreground">{g.label}</span>
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          );
+        })}
 
         {contracts.length > 0 && (
           <>

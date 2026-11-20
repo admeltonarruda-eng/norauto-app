@@ -1,0 +1,111 @@
+import type { ComponentType } from "react";
+import { Award, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
+import type { AppRole } from "@/hooks/use-auth";
+
+/** Menu por setor: só apresentação — os endereços das telas não mudam. */
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  roles?: AppRole[];
+  /** Outras telas (abas) que também acendem este item. */
+  also?: string[];
+}
+
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+export const NAV: NavGroup[] = [
+  {
+    label: "Visão geral",
+    items: [
+      { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita", "/por-filial"] },
+      { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
+      { to: "/assistente", label: "Assistente IA", icon: Brain },
+    ],
+  },
+  {
+    label: "Contratos e faturamento",
+    items: [
+      { to: "/contratos", label: "Contratos", icon: FileText },
+      { to: "/contratos/repactuacao", label: "Repactuação de combustível", icon: Fuel },
+      { to: "/contratos/faturamento-mensal", label: "Faturamento por contrato", icon: CalendarRange },
+      { to: "/faturamento", label: "Faturamento", icon: Receipt },
+      { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
+      { to: "/relatorios", label: "Relatórios executivos", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+    ],
+  },
+  {
+    label: "Medições",
+    items: [
+      { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
+      { to: "/medicoes/importar-lote", label: "Importar BMs em lote", icon: FolderUp, roles: ["admin", "gestor", "fiscal"] },
+      { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
+      { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
+      { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
+      { to: "/medicoes/emails", label: "E-mails enviados", icon: MailCheck, roles: ["admin", "gestor", "gerente_geral"] },
+    ],
+  },
+  {
+    label: "Financeiro",
+    items: [
+      { to: "/financeiro", label: "Fluxo de caixa", icon: Landmark },
+      { to: "/financiamento", label: "Financiamento", icon: BadgeDollarSign },
+    ],
+  },
+  {
+    label: "Frota e manutenção",
+    items: [
+      { to: "/painel-manutencao", label: "Painel de manutenção", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/custos-manutencao", label: "Custos por contrato", icon: Receipt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/gestao-frota", label: "Gestão da frota", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/manutencao", label: "Manutenção da frota", icon: Cog, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/frota", label: "Frota e vida útil de peças", icon: Wrench, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/pneus", label: "Gestão de pneus", icon: CircleDot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/abastecimento", label: "Abastecimento", icon: Fuel, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+    ],
+  },
+  {
+    label: "Pessoas e segurança",
+    items: [
+      { to: "/folha", label: "Folha por tomador", icon: Users },
+      { to: "/escalas", label: "Escalas de motoristas", icon: CalendarClock, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/epi", label: "EPI e uniformes", icon: Shirt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/sgg", label: "SGG — Segurança e auditorias", icon: HardHat, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+    ],
+  },
+  {
+    label: "Qualidade e controle",
+    items: [
+      { to: "/sla", label: "SLA / Avaliação", icon: Award },
+      { to: "/inconsistencias", label: "Inconsistências", icon: SearchCheck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
+      { to: "/automacoes", label: "Saúde das automações", icon: SearchCheck, roles: ["admin", "gestor", "gerente_geral"] },
+    ],
+  },
+  {
+    label: "Atendimento",
+    items: [
+      { to: "/chamados", label: "Chamados", icon: LifeBuoy, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+    ],
+  },
+  {
+    label: "Administração",
+    items: [
+      { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
+      { to: "/filiais", label: "Matriz e filiais", icon: Building2, roles: ["admin"] },
+      { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
+    ],
+  },
+];
+
+/** Item do menu mais específico para o endereço atual (e o setor dele). */
+export function itemAtivo(pathname: string): { grupo: NavGroup; item: NavItem; caminho: string } | null {
+  let melhor: { grupo: NavGroup; item: NavItem; caminho: string } | null = null;
+  for (const grupo of NAV) for (const item of grupo.items) for (const p of [item.to, ...(item.also ?? [])]) {
+    if ((pathname === p || pathname.startsWith(p + "/")) && (!melhor || p.length > melhor.caminho.length)) melhor = { grupo, item, caminho: p };
+  }
+  return melhor;
+}
