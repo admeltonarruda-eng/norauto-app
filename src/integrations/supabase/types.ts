@@ -12981,6 +12981,7 @@ export type Database = {
         Args: { _modelo: string; _planos: string[] }
         Returns: string
       }
+      manut_robos_limpar_teste: { Args: { _prefixo: string }; Returns: number }
       minha_visao_filial: { Args: never; Returns: Json }
       motorista_lancar_abastecimento: {
         Args: {
