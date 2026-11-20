@@ -86,7 +86,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-display: "Nunito", system-ui, sans-serif;
+  --font-display: "Nunito Sans", system-ui, sans-serif;
   --font-sans: "Nunito Sans", system-ui, sans-serif;
   --radius: 0.75rem;
 }
@@ -458,3 +458,10 @@
 }
 [data-num] { text-align: right !important; font-variant-numeric: tabular-nums; }
 th[data-num] { text-align: right !important; }
+
+/* Identidade: estados ativos sempre na cor de marca */
+@layer base {
+  [role="tab"][data-state="active"] { color: var(--primary); box-shadow: inset 0 -2px 0 var(--primary); }
+  :focus-visible { outline-color: var(--ring); }
+  a:not([class]) { color: var(--primary); }
+}
