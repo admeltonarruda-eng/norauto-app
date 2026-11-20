@@ -17,6 +17,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { gerarSpecChamado } from "@/lib/tickets.functions";
+import { PrintsAlteracao } from "@/components/melhorias/PrintsAlteracao";
 
 export const Route = createFileRoute("/_app/melhorias")({
   component: Page,
@@ -164,6 +165,7 @@ function Detalhe({ t, ti }: { t: any; ti: boolean }) {
           <div>Commit anterior <code>{c.commit_anterior}</code>{c.pr_url && <> · <a className="text-primary underline" href={c.pr_url} target="_blank" rel="noreferrer">PR</a></>} · flag {c.flag_chave}
             {c.revert_solicitado_em && <span className="ml-1 text-attention">· reversão pedida</span>}</div>
           {ti && !c.revert_solicitado_em && <Button size="sm" variant="outline" onClick={() => reverter(c.id)}><Undo2 className="mr-1 h-4 w-4" />Reverter esta alteração</Button>}
+          <PrintsAlteracao ticketId={t.id} changeId={c.id} podeEnviar={ti} />
         </div>
       ))}
       <div>

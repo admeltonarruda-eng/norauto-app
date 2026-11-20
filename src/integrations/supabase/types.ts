@@ -11406,33 +11406,49 @@ export type Database = {
       }
       ticket_attachments: {
         Row: {
+          change_id: string | null
           created_at: string
           created_by: string | null
           id: string
           legenda: string | null
           mime: string | null
+          momento: string | null
           storage_path: string
           ticket_id: string | null
+          url_origem: string | null
         }
         Insert: {
+          change_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           legenda?: string | null
           mime?: string | null
+          momento?: string | null
           storage_path: string
           ticket_id?: string | null
+          url_origem?: string | null
         }
         Update: {
+          change_id?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
           legenda?: string | null
           mime?: string | null
+          momento?: string | null
           storage_path?: string
           ticket_id?: string | null
+          url_origem?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "ticket_attachments_change_id_fkey"
+            columns: ["change_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_changes"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ticket_attachments_ticket_id_fkey"
             columns: ["ticket_id"]
