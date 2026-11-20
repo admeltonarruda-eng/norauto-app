@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { brlValor, formatMoney, formatPercent, formatNumber } from "./format";
-const n = (s: string) => s.replace(/\u00a0/g, " ");
+const n = (s) => s.replace(/\u00a0/g, " ");
 describe("padrão de exibição", () => {
   it("R$ mantém centavos com até 3 casas", () => {
     expect(n(brlValor(12345))).toBe("R$ 12.345,00");
