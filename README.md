@@ -32,7 +32,7 @@ Telas internas ficam sob o layout `_app` (menu, barra superior, guarda de módul
 | Folha por tomador | `/folha`, `/folha/{importar,conferencia,colaboradores,extratos,tomadores,rubricas}` |
 | Escalas | `/escalas`, `/escalas/{montar,mensal,anual,diaria,dimensionar,simular,acordo,importar}` |
 | Chamados | `/chamados`, `/chamados/novo`, `/chamados/fila`, `/chamados/$id`, `/chamados/config` |
-| Administração | `/admin` (usuários e permissões), `/filiais`, `/automacoes`, `/auditoria`, `/assistente`, `/erros-sistema` (só admin) |
+| Administração | `/admin` (usuários e permissões), `/filiais`, `/automacoes`, `/auditoria`, `/assistente`, `/guia` (guia do sistema + registro de treinamento), `/erros-sistema` (só admin) |
 | Públicas / por link | `/login`, `/definir-senha`, `/motorista`, `/qr/abastecer/$placa`, `/qr/manutencao/$placa`, `/c/$token` (área do cliente), `/assinar/os/$token`, `/assinar/epi/$token`, `/verificar/$codigo` |
 | API | `/api/chat` (assistente, exige login); `/api/public/jobs/*` (robôs agendados); `/api/public/n8n/*` (consultas do n8n, com segredo) |
 
@@ -47,6 +47,7 @@ Telas internas ficam sob o layout `_app` (menu, barra superior, guarda de módul
 - **Manutenção:** planos por modelo/veículo, O.S. com orçamentos, ordens de compra, fotos e assinaturas por link, esteira de solicitações por etapas.
 - **RH/SGG:** colaboradores, treinamentos, documentos, checklists, auditorias e planos de ação; EPI (itens, CA, fichas, estoque, assinaturas); folha por tomador (comprovantes, ocorrências); escalas e modelos.
 - **Chamados:** chamados, filas, SLA e interações.
+- **Treinamento:** guias concluídos por colaborador (quem, qual guia, versão, quando).
 - **Sistema:** travas de robôs, registro das sincronizações, registro técnico de erros das telas (só admin lê).
 
 Toda tabela tem RLS; funções privilegiadas não são executáveis por anônimos.

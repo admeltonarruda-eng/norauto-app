@@ -6781,6 +6781,30 @@ export type Database = {
           },
         ]
       }
+      guia_treinamentos: {
+        Row: {
+          concluido_em: string
+          guia: string
+          id: string
+          user_id: string
+          versao: number
+        }
+        Insert: {
+          concluido_em?: string
+          guia: string
+          id?: string
+          user_id?: string
+          versao?: number
+        }
+        Update: {
+          concluido_em?: string
+          guia?: string
+          id?: string
+          user_id?: string
+          versao?: number
+        }
+        Relationships: []
+      }
       inconsistencia_tratativas: {
         Row: {
           chave: string

@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Award, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
+import { Award, BookOpen, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
 import type { AppRole } from "@/hooks/use-auth";
 
 /** Menu por setor: só apresentação — os endereços das telas não mudam. */
@@ -24,6 +24,7 @@ export const NAV: NavGroup[] = [
       { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita", "/por-filial"] },
       { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
       { to: "/assistente", label: "Assistente IA", icon: Brain },
+      { to: "/guia", label: "Guia do sistema", icon: BookOpen },
     ],
   },
   {

@@ -701,6 +701,13 @@
       "when": 1795178411665,
       "tag": "0099_app_erros",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1795179753055,
+      "tag": "0100_guia_treinamentos",
+      "breakpoints": true
     }
   ]
 }

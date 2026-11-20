@@ -33,6 +33,7 @@ import { Route as AppFinanciamentoRouteImport } from './routes/_app/financiament
 import { Route as AppFolhaRouteImport } from './routes/_app/folha'
 import { Route as AppFrotaRouteImport } from './routes/_app/frota'
 import { Route as AppGestaoFrotaRouteImport } from './routes/_app/gestao-frota'
+import { Route as AppGuiaRouteImport } from './routes/_app/guia'
 import { Route as AppInconsistenciasRouteImport } from './routes/_app/inconsistencias'
 import { Route as AppManutencaoRouteImport } from './routes/_app/manutencao'
 import { Route as AppPainelManutencaoRouteImport } from './routes/_app/painel-manutencao'
@@ -260,6 +261,11 @@ const AppFrotaRoute = AppFrotaRouteImport.update({
 const AppGestaoFrotaRoute = AppGestaoFrotaRouteImport.update({
   id: '/gestao-frota',
   path: '/gestao-frota',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGuiaRoute = AppGuiaRouteImport.update({
+  id: '/guia',
+  path: '/guia',
   getParentRoute: () => AppRoute,
 } as any)
 const AppInconsistenciasRoute = AppInconsistenciasRouteImport.update({
@@ -852,6 +858,7 @@ export interface FileRoutesByFullPath {
   '/folha': typeof AppFolhaRouteWithChildren
   '/frota': typeof AppFrotaRouteWithChildren
   '/gestao-frota': typeof AppGestaoFrotaRoute
+  '/guia': typeof AppGuiaRoute
   '/inconsistencias': typeof AppInconsistenciasRoute
   '/manutencao': typeof AppManutencaoRouteWithChildren
   '/painel-manutencao': typeof AppPainelManutencaoRoute
@@ -979,6 +986,7 @@ export interface FileRoutesByTo {
   '/faturamento': typeof AppFaturamentoRoute
   '/filiais': typeof AppFiliaisRoute
   '/gestao-frota': typeof AppGestaoFrotaRoute
+  '/guia': typeof AppGuiaRoute
   '/inconsistencias': typeof AppInconsistenciasRoute
   '/painel-manutencao': typeof AppPainelManutencaoRoute
   '/pneus': typeof AppPneusRoute
@@ -1113,6 +1121,7 @@ export interface FileRoutesById {
   '/_app/folha': typeof AppFolhaRouteWithChildren
   '/_app/frota': typeof AppFrotaRouteWithChildren
   '/_app/gestao-frota': typeof AppGestaoFrotaRoute
+  '/_app/guia': typeof AppGuiaRoute
   '/_app/inconsistencias': typeof AppInconsistenciasRoute
   '/_app/manutencao': typeof AppManutencaoRouteWithChildren
   '/_app/painel-manutencao': typeof AppPainelManutencaoRoute
@@ -1249,6 +1258,7 @@ export interface FileRouteTypes {
     | '/folha'
     | '/frota'
     | '/gestao-frota'
+    | '/guia'
     | '/inconsistencias'
     | '/manutencao'
     | '/painel-manutencao'
@@ -1376,6 +1386,7 @@ export interface FileRouteTypes {
     | '/faturamento'
     | '/filiais'
     | '/gestao-frota'
+    | '/guia'
     | '/inconsistencias'
     | '/painel-manutencao'
     | '/pneus'
@@ -1509,6 +1520,7 @@ export interface FileRouteTypes {
     | '/_app/folha'
     | '/_app/frota'
     | '/_app/gestao-frota'
+    | '/_app/guia'
     | '/_app/inconsistencias'
     | '/_app/manutencao'
     | '/_app/painel-manutencao'
@@ -1814,6 +1826,13 @@ declare module '@tanstack/react-router' {
       path: '/gestao-frota'
       fullPath: '/gestao-frota'
       preLoaderRoute: typeof AppGestaoFrotaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/guia': {
+      id: '/_app/guia'
+      path: '/guia'
+      fullPath: '/guia'
+      preLoaderRoute: typeof AppGuiaRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/inconsistencias': {
@@ -2821,6 +2840,7 @@ interface AppRouteChildren {
   AppFolhaRoute: typeof AppFolhaRouteWithChildren
   AppFrotaRoute: typeof AppFrotaRouteWithChildren
   AppGestaoFrotaRoute: typeof AppGestaoFrotaRoute
+  AppGuiaRoute: typeof AppGuiaRoute
   AppInconsistenciasRoute: typeof AppInconsistenciasRoute
   AppManutencaoRoute: typeof AppManutencaoRouteWithChildren
   AppPainelManutencaoRoute: typeof AppPainelManutencaoRoute
@@ -2868,6 +2888,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFolhaRoute: AppFolhaRouteWithChildren,
   AppFrotaRoute: AppFrotaRouteWithChildren,
   AppGestaoFrotaRoute: AppGestaoFrotaRoute,
+  AppGuiaRoute: AppGuiaRoute,
   AppInconsistenciasRoute: AppInconsistenciasRoute,
   AppManutencaoRoute: AppManutencaoRouteWithChildren,
   AppPainelManutencaoRoute: AppPainelManutencaoRoute,
