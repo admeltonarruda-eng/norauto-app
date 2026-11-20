@@ -107,7 +107,7 @@ function Page() {
       <Card className="p-3">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="font-semibold">Modelos ({lista.length})</h2>
-          {podeEditar && <Button size="sm" onClick={() => setEditModelo("novo")}><Plus className="mr-1 h-4 w-4" />Novo</Button>}
+          {podeEditar && <Button size="sm" variant="outline" onClick={() => setEditModelo("novo")}><Plus className="mr-1 h-4 w-4" />Novo</Button>}
         </div>
         {modelos.isLoading ? <Carregando /> : (
           <ul className="space-y-1.5">
@@ -183,7 +183,7 @@ function Page() {
               {podeEditar && (
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" onClick={() => setColar(true)}><ClipboardPaste className="mr-1 h-4 w-4" />Colar lista</Button>
-                  <Button size="sm" onClick={() => setEditPeca("nova")}><Plus className="mr-1 h-4 w-4" />Peça</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setEditPeca("nova")}><Plus className="mr-1 h-4 w-4" />Peça</Button>
                 </div>
               )}
             </div>
