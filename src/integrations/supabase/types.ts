@@ -10151,6 +10151,9 @@ export type Database = {
       }
       nora_preferencias: {
         Row: {
+          aprovada: boolean
+          aprovada_em: string | null
+          aprovada_por: string | null
           filial: string | null
           formato: string | null
           outras: string | null
@@ -10159,6 +10162,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          aprovada?: boolean
+          aprovada_em?: string | null
+          aprovada_por?: string | null
           filial?: string | null
           formato?: string | null
           outras?: string | null
@@ -10167,6 +10173,9 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          aprovada?: boolean
+          aprovada_em?: string | null
+          aprovada_por?: string | null
           filial?: string | null
           formato?: string | null
           outras?: string | null

@@ -206,11 +206,12 @@ export const Route = createFileRoute("/api/chat")({
         };
 
         // Aprendizado: instruções do admin, orientações revisadas e preferências do próprio usuário (tudo via RLS).
+        const meuId = String(((await quem.clone().json()) as { id?: string }).id ?? "");
         const corta = (t: unknown, n: number) => String(t ?? "").slice(0, n);
         const [instr, orient, pref] = await Promise.all([
           ler("nora_instrucoes?ativo=eq.true&select=titulo,texto&order=created_at.asc&limit=30").catch(() => []),
           ler("nora_avaliacoes?orientacao_ativa=eq.true&select=orientacao&order=revisado_em.desc&limit=30").catch(() => []),
-          ler("nora_preferencias?select=filial,placas,formato,outras&limit=1").catch(() => []),
+          ler(`nora_preferencias?aprovada=eq.true&user_id=eq.${enc(meuId)}&select=filial,placas,formato,outras&limit=1`).catch(() => []),
         ]);
         let contexto = "";
         const li = lista(instr as any);
