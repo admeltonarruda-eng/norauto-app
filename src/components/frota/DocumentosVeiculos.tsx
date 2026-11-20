@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { CarregandoInline } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileCheck2, FileText, Paperclip, Pencil, Plus, Search, Settings2, Trash2 } from "lucide-react";
@@ -252,7 +253,7 @@ function RegistrarDocDialog({ open, onOpenChange, veiculos, tipos, veiculoId, ti
     if (!tipoSel) return toast.error("Escolha o tipo de documento.");
     if (validade && emissao && validade < emissao) return toast.error("A validade não pode ser antes da emissão.");
     if (prazo !== "sem" && !validade) return toast.error(mesesPrazo && !emissao ? "Informe a data de emissão para calcular a validade." : "Informe a validade do documento ou marque \"Sem validade\".");
-    if (!editar && !arquivo && !confirm("Salvar sem anexo? O documento fica marcado como \"sem anexo\" até ser enviado.")) return;
+    if (!editar && !arquivo && !(await confirmar("Salvar sem anexo? O documento fica marcado como \"sem anexo\" até ser enviado."))) return;
     setSalvando(true);
     try {
       let arquivo_path = editar?.arquivo_path ?? null;
@@ -375,7 +376,7 @@ export function DocumentosDoVeiculoDialog({ veiculo, onClose, onRegistrar }: {
     })
     : [];
   async function excluir(d: DocVeiculo) {
-    if (!confirm(`Excluir o registro "${nome.get(d.tipo_id) ?? "documento"}" e o anexo?`)) return;
+    if (!(await confirmar(`Excluir o registro "${nome.get(d.tipo_id) ?? "documento"}" e o anexo?`))) return;
     const { error } = await supabase.from("frota_veiculo_documentos").delete().eq("id", d.id);
     if (error) return toast.error(error.message);
     if (d.arquivo_path) await supabase.storage.from(BUCKET).remove([d.arquivo_path]);

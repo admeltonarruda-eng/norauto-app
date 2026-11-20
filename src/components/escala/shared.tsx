@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Info, Plus, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
@@ -280,7 +281,7 @@ export function EscalaDialog({ escala, contratoInicial, onClose }: { escala: Esc
     onClose();
   }
   async function excluir() {
-    if (!escala || !confirm(`Excluir a escala de ${escala.motorista}?`)) return;
+    if (!escala || !(await confirmar(`Excluir a escala de ${escala.motorista}?`))) return;
     const { error } = await supabase.from("escalas").delete().eq("id", escala.id);
     if (error) return toast.error(error.message);
     toast.success("Escala excluída.");

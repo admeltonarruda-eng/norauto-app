@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { Ban, Paperclip, Plus, Search, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -98,7 +99,7 @@ function FichaColaborador({ d, id, onClose }: { d: D; id: string | null; onClose
   const dispensasDele = d.dispensas.filter((x) => x.colaborador_id === id);
 
   async function excluir(p: Participacao) {
-    if (!confirm(`Apagar o lançamento de ${treinoPor.get(p.treinamento_id)?.nome} em ${fmtData(p.data_conclusao)}?`)) return;
+    if (!(await confirmar(`Apagar o lançamento de ${treinoPor.get(p.treinamento_id)?.nome} em ${fmtData(p.data_conclusao)}?`))) return;
     if (p.certificado_path) await supabase.storage.from("sgg-documentos").remove([p.certificado_path]);
     const { error } = await supabase.from("sgg_treinamento_participacoes").delete().eq("id", p.id);
     if (error) toast.error(error.message); else { toast.success("Lançamento apagado."); invalidar(); }

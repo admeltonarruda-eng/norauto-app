@@ -1,6 +1,7 @@
 // Orçamentos (3 ou mais), ordem de compra com orçamentos completos ou parciais de um ou mais fornecedores,
 // histórico da cotação e fotos de antes/depois da O.S.
 import { useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
+import { confirmar } from "@/components/Confirmar";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -176,7 +177,7 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
 
   const excluirOrc = async (o: OrcamentoRow) => {
     if (o.escolhido) return toast.error("Este orçamento está aprovado na ordem de compra. Retire a aprovação em \"Montar ordem de compra\" antes de excluir.");
-    if (!confirm(`Excluir o orçamento de ${o.fornecedor}? A exclusão fica registrada no histórico da cotação.`)) return;
+    if (!(await confirmar(`Excluir o orçamento de ${o.fornecedor}? A exclusão fica registrada no histórico da cotação.`))) return;
     const { error } = await supabase.from("manut_os_orcamentos").delete().eq("id", o.id);
     if (error) return toast.error(error.message);
     if (o.arquivo_path?.startsWith(`${os.id}/`)) await supabase.storage.from(BUCKET_OS).remove([o.arquivo_path]);
@@ -419,7 +420,7 @@ function MontarOcDialog({ os, orcs, inicial, onClose }: { os: OsRef; orcs: Orcam
     const incompletos = Object.keys(selecao).length ? orcs.filter((o) => orcamentoIncompleto(o).length) : [];
     if (incompletos.length) return toast.error("Mapa de cotação incompleto — complete antes de aprovar.", { description: incompletos.map((o) => `${o.fornecedor}: ${orcamentoIncompleto(o).join(", ")}`).join(" · "), duration: 10000 });
     const lista = Object.entries(selecao).map(([orcamento_id, itens]) => ({ orcamento_id, itens }));
-    if (!lista.length && !confirm("Retirar a aprovação de todos os orçamentos? As linhas copiadas deles saem da ordem de compra (fica registrado no histórico).")) return;
+    if (!lista.length && !(await confirmar("Retirar a aprovação de todos os orçamentos? As linhas copiadas deles saem da ordem de compra (fica registrado no histórico)."))) return;
     setSalvando(true);
     const { data, error } = await supabase.rpc("manut_os_aprovar_orcamentos", { _os: os.id, _selecao: lista as never, _justificativa: just });
     if (!error && lista.length) void aprender(r.fornecedores.map((f) => ({ tipo: "fornecedor" as const, nome: f.orc.fornecedor, contato: f.orc.telefone })));
@@ -720,7 +721,7 @@ function FotosAntesDepois({ os, itens, fotos, fechada, onChange }: { os: OsRef; 
     finally { setEnviando(false); if (ref.current) ref.current.value = ""; }
   };
   const remover = async (f: FotoRow) => {
-    if (!confirm("Excluir esta foto?")) return;
+    if (!(await confirmar("Excluir esta foto?"))) return;
     const { error } = await supabase.from("manut_os_fotos").delete().eq("id", f.id);
     if (error) return toast.error(error.message);
     if (f.arquivo_path.startsWith(`${os.id}/`)) await supabase.storage.from(BUCKET_OS).remove([f.arquivo_path]);

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { confirmar } from "@/components/Confirmar";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleDot, Plus, Search } from "lucide-react";
@@ -158,7 +159,7 @@ function CodigosFilial() {
   };
   const excluir = async (id: string, nome: string) => {
     if ((usoPneus.data?.get(id) ?? 0) > 0) return toast.error("Filial com pneus cadastrados não pode ser excluída.");
-    if (!window.confirm(`Excluir ${nome} da numeração de pneus?`)) return;
+    if (!(await confirmar(`Excluir ${nome} da numeração de pneus?`))) return;
     const { error } = await supabase.from("filiais").update({ pneu_codigo: null, pneu_seq: 0 }).eq("id", id);
     if (error) return toast.error("Só o administrador exclui filiais.");
     toast.success("Filial excluída da numeração."); qc.invalidateQueries({ queryKey: ["filiais-pneu-codigo"] });

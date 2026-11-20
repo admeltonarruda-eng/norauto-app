@@ -32,3 +32,4 @@
 - Responsive rules (touch targets, fluid type, single-column forms/dialogs on phones, nowrap table cells) live globally in `src/styles.css` base layer, not per screen — every page inherits them without touching data or logic.
 - Loading/empty states use `Carregando`/`CarregandoInline`/`EstadoVazio` from `EstadosLista` and errors use `QueryErrorCard`; the router sets the same as default pending/error components — one visual feedback pattern, no logic change.
 - Native `<select>` always goes through `ui/native-select` (same props as `<select>`) and toasts only through the shared sonner `Toaster` defaults — one look for fields and notifications.
+- Confirmations use `confirmar()` from `components/Confirmar` (promise over one `ConfirmarHost` AlertDialog in __root), never `window.confirm` — same message and true/false result, one look.

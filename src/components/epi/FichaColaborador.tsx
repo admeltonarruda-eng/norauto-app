@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, BarChart3, ArrowLeft, Copy, ExternalLink, FileDown, FileUp, Loader2, MessageCircle, Printer, Plus, Search, Send, Trash2, Undo2, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -96,7 +97,7 @@ export function Fichas({ categoria, colabInicial }: { categoria: Categoria; cola
   const gerarFichasTomador = async (cli: string = tomador) => {
     const alvo = (colabs.data ?? []).filter((c) => c.ativo && tomadorDe(c) === cli);
     if (!alvo.length) return toast.error("Nenhum colaborador ativo neste cliente.");
-    if (!window.confirm(`Gerar num único PDF para imprimir o relatório de gestão e indicadores do cliente seguido do dossiê completo (EPI, uniformes e fichas antigas) dos ${alvo.length} colaborador(es) ativos de ${cli}? Pode levar alguns minutos.`)) return;
+    if (!(await confirmar(`Gerar num único PDF para imprimir o relatório de gestão e indicadores do cliente seguido do dossiê completo (EPI, uniformes e fichas antigas) dos ${alvo.length} colaborador(es) ativos de ${cli}? Pode levar alguns minutos.`))) return;
     try {
       setGerando("0/" + alvo.length);
       const { gerarRelatorioTomadorPdf } = await import("@/lib/epi-relatorio-tomador");
@@ -232,7 +233,7 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
     invalidar();
   };
   const apagar = async (e: EntregaRow) => {
-    if (!window.confirm(`Apagar a entrega de ${e.item_nome} em ${fmtData(e.entregue_em)}? ${e.origem === "ficha_papel" ? "Ela veio da ficha antiga e não mexe no estoque." : "A quantidade volta para o estoque."}`)) return;
+    if (!(await confirmar(`Apagar a entrega de ${e.item_nome} em ${fmtData(e.entregue_em)}? ${e.origem === "ficha_papel" ? "Ela veio da ficha antiga e não mexe no estoque." : "A quantidade volta para o estoque."}`))) return;
     const { error } = await supabase.from("epi_entregas").delete().eq("id", e.id);
     if (error) return toast.error(error.message);
     toast.success("Entrega apagada e estoque devolvido.");
@@ -427,7 +428,7 @@ function PainelAssinatura({ colab, pendentes, assinaturas }: { colab: ColabEpi; 
     invalidar();
   };
   const cancelar = async () => {
-    if (!ativa || !window.confirm("Cancelar este link? Ele deixa de funcionar.")) return;
+    if (!ativa || !(await confirmar("Cancelar este link? Ele deixa de funcionar."))) return;
     const { error } = await supabase.from("epi_assinaturas").update({ revogado_em: new Date().toISOString() }).eq("id", ativa.id);
     if (error) return toast.error(error.message);
     toast.success("Link cancelado.");

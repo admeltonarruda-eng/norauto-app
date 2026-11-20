@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { useGlobalBusy, beginGlobalBusy, endGlobalBusy } from "@/lib/global-busy";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -980,7 +981,7 @@ export function BmAraujoImportDialog({
 
   const handleCancelPrevious = async () => {
     const label = TEMPLATES[kind].label;
-    if (!confirm(`Cancelar a importação anterior de "${label}"? Os registros inseridos por esta planilha serão removidos.`)) return;
+    if (!(await confirmar(`Cancelar a importação anterior de "${label}"? Os registros inseridos por esta planilha serão removidos.`))) return;
     setBusy(true);
     beginGlobalBusy();
     try {

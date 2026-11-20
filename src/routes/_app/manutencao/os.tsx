@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { confirmar } from "@/components/Confirmar";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useEffect, useMemo, useState } from "react";
@@ -419,7 +420,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     qc.invalidateQueries({ queryKey: ["manut-os-itens", os.id] });
   };
   const excluirItem = async (i: ItemOs) => {
-    if (!window.confirm(`Excluir o item ${i.codigo ?? ""} da O.S. ${os.numero}?\n\n${textoNorauto(i.descricao)}`)) return;
+    if (!(await confirmar(`Excluir o item ${i.codigo ?? ""} da O.S. ${os.numero}?\n\n${textoNorauto(i.descricao)}`))) return;
     const { error } = await supabase.from("manut_os_itens").delete().eq("id", i.id);
     if (error) return toast.error(error.message);
     toast.success("Item excluído da O.S.");

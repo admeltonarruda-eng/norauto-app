@@ -1,5 +1,6 @@
 // Pedidos de assinatura da O.S. por link. Preventiva: líder da oficina/fornecedor, assistente de manutenção e gestor Norauto; demais: mecânico executor e responsável Norauto.
 import { useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Copy, ExternalLink, Link2, Loader2, Mail, MessageCircle, RotateCcw, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -73,7 +74,7 @@ function PapelCard({ empilhar, papel, os, placa, sugestao, cancelada, atual }: {
   const gerar = async () => {
     const n = (nome ?? sugestao).trim();
     if (n.length < 2) return toast.error("Informe o nome de quem vai assinar.");
-    if (atual?.assinado_em && !window.confirm(`Já existe assinatura de ${atual.assinado_nome}. Gerar um novo link cancela essa assinatura. Continuar?`)) return;
+    if (atual?.assinado_em && !(await confirmar(`Já existe assinatura de ${atual.assinado_nome}. Gerar um novo link cancela essa assinatura. Continuar?`))) return;
     setGerando(true);
     const { error } = await supabase.rpc("manut_os_link_assinatura", { _os_id: os.id, _papel: papel, _nome: n, _contato: contato.trim() || undefined, _dias: PRAZO_LINK_DIAS });
     setGerando(false);
@@ -84,7 +85,7 @@ function PapelCard({ empilhar, papel, os, placa, sugestao, cancelada, atual }: {
     atualizar();
   };
   const cancelar = async () => {
-    if (!atual || !window.confirm(atual.assinado_em ? "Cancelar a assinatura registrada? Será preciso assinar de novo." : "Cancelar este link? Ele deixa de funcionar.")) return;
+    if (!atual || !(await confirmar(atual.assinado_em ? "Cancelar a assinatura registrada? Será preciso assinar de novo." : "Cancelar este link? Ele deixa de funcionar."))) return;
     const { error } = await supabase.from("manut_os_assinaturas").update({ revogado_em: new Date().toISOString() }).eq("id", atual.id);
     if (error) return toast.error(error.message);
     toast.success(atual.assinado_em ? "Assinatura cancelada." : "Link cancelado.");

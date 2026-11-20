@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { confirmar } from "@/components/Confirmar";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,7 +110,7 @@ function Page() {
                   <div className="flex gap-1">
                     <Button size="sm" variant="outline" onClick={() => setEditing(p)}>Editar</Button>
                     {!p.is_default && (
-                      <Button size="icon" variant="ghost" onClick={() => { if (confirm("Remover perfil?")) remove.mutate(p.id); }}>
+                      <Button size="icon" variant="ghost" onClick={async () => { if ((await confirmar("Remover perfil?"))) remove.mutate(p.id); }}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     )}

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { ConfirmarHost } from "@/components/Confirmar";
 import {
   Outlet,
   createRootRouteWithContext,
@@ -77,7 +78,7 @@ function Inner() {
     });
     return () => subscription.unsubscribe();
   }, [router, qc]);
-  return (<><GlobalLoadingBar /><Outlet /><Toaster /></>);
+  return (<><GlobalLoadingBar /><Outlet /><Toaster /><ConfirmarHost /></>);
 }
 
 function RootComponent() {

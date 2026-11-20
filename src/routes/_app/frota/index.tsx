@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { confirmar } from "@/components/Confirmar";
 import { Carregando } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { CheckCircle2, ClipboardPaste, Copy, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
@@ -66,7 +67,7 @@ function Page() {
   }
 
   async function excluirPeca(p: PecaRow) {
-    if (!confirm(`Retirar "${p.peca}" da tabela?`)) return;
+    if (!(await confirmar(`Retirar "${p.peca}" da tabela?`))) return;
     const { error } = await supabase.from("frota_vida_util").delete().eq("id", p.id);
     if (error) return toast.error(error.message);
     inval();
@@ -94,7 +95,7 @@ function Page() {
   async function excluirModelo() {
     if (!atual) return;
     if (usos.length) return toast.error("Este modelo está na frota de um contrato. Retire-o do contrato antes.");
-    if (!confirm(`Excluir o modelo ${nomeModelo(atual)} e a tabela de peças?`)) return;
+    if (!(await confirmar(`Excluir o modelo ${nomeModelo(atual)} e a tabela de peças?`))) return;
     const { error } = await supabase.from("frota_modelos").delete().eq("id", atual.id);
     if (error) return toast.error(error.message);
     setSel(null);

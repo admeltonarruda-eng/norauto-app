@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useGlobalBusy, beginGlobalBusy, endGlobalBusy } from "@/lib/global-busy";
 import { useServerFn } from "@tanstack/react-start";
@@ -1281,9 +1282,9 @@ export function BmFornImportDialog({
   }, [matched]);
 
   const clearImported = async () => {
-    if (!window.confirm(
+    if (!(await confirmar(
       "Isto vai apagar TODOS os itens, rateios e corridas importados desta medição. Deseja continuar?"
-    )) return;
+    ))) return;
     setBusy(true);
     try {
       await supabase.from("allocations").delete().eq("measurement_id", measurementId);

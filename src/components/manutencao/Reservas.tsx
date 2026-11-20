@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AlertTriangle, CarFront, Download, Plus, RefreshCw } from "lucide-react";
@@ -444,7 +445,7 @@ export function RelatorioGlosa() {
         <Badge variant={consolidado ? "default" : "secondary"}>{consolidado ? "Consolidado" : "Provisório (uso interno)"}</Badge>
         <div className="ml-auto flex gap-2">
           <Button size="sm" variant="outline" disabled={ocupado} onClick={() => gravar(false)}><RefreshCw className="mr-1 h-4 w-4" />Recalcular provisório</Button>
-          {podeConsolidar && <Button size="sm" disabled={ocupado} onClick={() => { if (confirm(`Consolidar ${periodo}? Reservas sem entrega fecham em ${dt(corteDoPeriodo(periodo))} e os valores ficam congelados.`)) gravar(true); }}>Consolidar período</Button>}
+          {podeConsolidar && <Button size="sm" disabled={ocupado} onClick={async () => { if ((await confirmar(`Consolidar ${periodo}? Reservas sem entrega fecham em ${dt(corteDoPeriodo(periodo))} e os valores ficam congelados.`))) gravar(true); }}>Consolidar período</Button>}
           <Button size="sm" variant="outline" disabled={!linhas.length} onClick={exportar}><Download className="mr-1 h-4 w-4" />Excel</Button>
         </div>
       </div>

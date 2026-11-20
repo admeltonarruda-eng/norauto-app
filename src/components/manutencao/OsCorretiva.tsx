@@ -1,6 +1,7 @@
 // O.S. corretiva: sinistro e documentos mínimos, checklist do veículo na entrada e na saída e relatório técnico de avarias.
 // Regras em @/lib/os-corretiva; o banco confere as mesmas pendências ao concluir.
 import { useEffect, useRef, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Loader2, ShieldAlert, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -128,7 +129,7 @@ export function SinistroDocumentos({ os, fechada, docs }: { os: { id: string } &
     finally { setEnviando(false); if (ref.current) ref.current.value = ""; }
   };
   const remover = async (d: DocumentoRow) => {
-    if (!confirm(`Excluir ${rotuloDocumento(d.tipo)} (${d.arquivo_nome ?? "arquivo"})?`)) return;
+    if (!(await confirmar(`Excluir ${rotuloDocumento(d.tipo)} (${d.arquivo_nome ?? "arquivo"})?`))) return;
     const { error } = await supabase.from("manut_os_documentos").delete().eq("id", d.id);
     if (error) return toast.error(error.message);
     await supabase.storage.from(BUCKET_OS).remove([d.arquivo_path]);

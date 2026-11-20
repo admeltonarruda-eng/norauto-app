@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -348,7 +349,7 @@ function AditivosCard({ contractId, canEdit, aditivos, onDone }: { contractId: s
                   <td>{fmtData(a.data_assinatura)}</td>
                   <td>{a.novo_vencimento ? fmtData(a.novo_vencimento) : "—"}</td>
                   <td className={cn("text-right", Number(a.valor_acrescimo) < 0 && "text-destructive")}>{Number(a.valor_acrescimo) ? brl(Number(a.valor_acrescimo), 2) : "—"}</td>
-                  <td className="text-right">{canEdit && <Button size="icon" variant="ghost" aria-label="Remover aditivo" disabled={del.isPending} onClick={() => { if (confirm(`Remover ${a.numero}?`)) del.mutate(a.id); }}><Trash2 className="h-4 w-4" /></Button>}</td>
+                  <td className="text-right">{canEdit && <Button size="icon" variant="ghost" aria-label="Remover aditivo" disabled={del.isPending} onClick={async () => { if ((await confirmar(`Remover ${a.numero}?`))) del.mutate(a.id); }}><Trash2 className="h-4 w-4" /></Button>}</td>
                 </tr>
               ))}
             </tbody>

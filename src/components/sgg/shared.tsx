@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Plus, Paperclip, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -215,7 +216,7 @@ export function RequisitosLista({ itens, onAdicionar, historico }: {
   const qc = useQueryClient();
   const hoje = hojeIso();
   async function excluir(d: SggDoc) {
-    if (!confirm(`Excluir o registro "${labelTipo(d.tipo)}"?`)) return;
+    if (!(await confirmar(`Excluir o registro "${labelTipo(d.tipo)}"?`))) return;
     if (d.arquivo_path) await supabase.storage.from("sgg-documentos").remove([d.arquivo_path]);
     const { error } = await supabase.from("sgg_documentos").delete().eq("id", d.id);
     if (error) toast.error(error.message); else { toast.success("Registro excluído."); qc.invalidateQueries({ queryKey: ["sgg-docs"] }); }

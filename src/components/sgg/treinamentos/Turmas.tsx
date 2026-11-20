@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
 import { CalendarPlus, Pencil, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -188,7 +189,7 @@ function FichaTurma({ d, turma, onEditar, onFechar }: { d: D; turma: Turma; onEd
   const nome = new Map(d.colabs.map((c) => [c.id, c.nome]));
   async function excluirTurma() {
     if (participantes.length) { toast.error("Apague os participantes antes de excluir a turma, ou marque como cancelada."); return; }
-    if (!confirm("Excluir esta turma?")) return;
+    if (!(await confirmar("Excluir esta turma?"))) return;
     const { error } = await supabase.from("sgg_treinamento_turmas").delete().eq("id", turma.id);
     if (error) toast.error(error.message); else { toast.success("Turma excluída."); invalidar(); onFechar(); }
   }

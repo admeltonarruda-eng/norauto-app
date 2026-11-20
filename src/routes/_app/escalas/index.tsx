@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { confirmar } from "@/components/Confirmar";
 import { Carregando } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { FileSpreadsheet, Pencil, Plus, Power, PowerOff, Search, ShieldCheck, Trash2, Wand2, X } from "lucide-react";
@@ -85,7 +86,7 @@ function Page() {
     qc.invalidateQueries({ queryKey: ["escalas"] });
   }
   async function excluirLote() {
-    if (!confirm(`Excluir ${sel.size} escala(s)? Os ajustes de dias delas também saem.`)) return;
+    if (!(await confirmar(`Excluir ${sel.size} escala(s)? Os ajustes de dias delas também saem.`))) return;
     const { error } = await supabase.from("escalas").delete().in("id", [...sel]);
     if (error) return toast.error(error.message);
     toast.success(`${sel.size} escala(s) excluídas.`);

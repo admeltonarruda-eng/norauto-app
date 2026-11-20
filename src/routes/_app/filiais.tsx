@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { confirmar } from "@/components/Confirmar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Building2, Pencil, Plus, Search, Trash2 } from "lucide-react";
@@ -85,7 +86,7 @@ function AbaFiliais() {
     if (f.is_matriz) { toast.error("A matriz não pode ser excluída. Marque outra filial como matriz antes."); return; }
     const uso = (contagem.data?.contratos[f.id] ?? 0) + (contagem.data?.acessos[f.id] ?? 0) + (contagem.data?.colab[f.id] ?? 0);
     if (uso > 0) { toast.error("Esta filial tem contratos, usuários ou colaboradores ligados. Edite e desmarque \"Ativa\" para desativá-la."); return; }
-    if (!window.confirm(`Excluir a filial "${f.nome}"? Esta ação não pode ser desfeita.`)) return;
+    if (!(await confirmar(`Excluir a filial "${f.nome}"? Esta ação não pode ser desfeita.`))) return;
     const { error } = await supabase.from("filiais").delete().eq("id", f.id);
     if (error) { toast.error(error.code === "23503" ? "Esta filial tem registros ligados (frota, pneus, documentos…). Desative-a em vez de excluir." : error.message); return; }
     toast.success("Filial excluída.");

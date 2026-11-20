@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { confirmar } from "@/components/Confirmar";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useEffect, useMemo, useState } from "react";
 import { Copy, Download, Eye, FileSignature, Pencil, Plus, Search, Trash2 } from "lucide-react";
@@ -95,7 +96,7 @@ function Page() {
   if (contratos.error) return <QueryErrorCard error={contratos.error} onRetry={() => contratos.refetch()} />;
 
   async function excluirItem(i: ItemRow) {
-    if (!confirm(`Retirar o item ${i.item} da frota do contrato?`)) return;
+    if (!(await confirmar(`Retirar o item ${i.item} da frota do contrato?`))) return;
     const { error } = await supabase.from("contrato_frota").delete().eq("id", i.id);
     if (error) return toast.error(error.message);
     inval();
@@ -361,7 +362,7 @@ function VidaUtilContrato({ contractId, modeloIds, mapaModelos, padrao, proprias
   const [abertos, setAbertos] = useState<Record<string, boolean>>({});
 
   async function usarPadrao(modeloId: string) {
-    if (!confirm("Voltar ao padrão do modelo? As alterações feitas para este contrato serão descartadas.")) return;
+    if (!(await confirmar("Voltar ao padrão do modelo? As alterações feitas para este contrato serão descartadas."))) return;
     const { error } = await supabase.from("contrato_frota_vida_util").delete().eq("contract_id", contractId).eq("modelo_id", modeloId);
     if (error) return toast.error(error.message);
     toast.success("Contrato usando o padrão do modelo.");
@@ -388,7 +389,7 @@ function VidaUtilContrato({ contractId, modeloIds, mapaModelos, padrao, proprias
     inval();
   }
   async function remover(p: PecaContratoRow) {
-    if (!confirm(`Retirar "${p.peca}" da tabela deste contrato?`)) return;
+    if (!(await confirmar(`Retirar "${p.peca}" da tabela deste contrato?`))) return;
     const { error } = await supabase.from("contrato_frota_vida_util").delete().eq("id", p.id);
     if (error) return toast.error(error.message);
     inval();
