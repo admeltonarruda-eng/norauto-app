@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { chavePendente, listarPendentes, removerPendente, salvarPendente } from "@/lib/folha-pendentes";
 import { toast } from "sonner";
 import { RotateCcw, CheckCircle2, FileText, Loader2, Receipt, Upload, XCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -72,6 +73,36 @@ function ImportarFolha() {
 
   const atualizar = (id: number, p: Partial<Item>) => setItens((a) => a.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const esc = escolhida === "AUTO" ? null : escolhida;
+
+  // Retomar: arquivos não gravados ficam guardados neste navegador e voltam ao reabrir a tela.
+  const usuario = user?.id;
+  const restaurado = useRef(false);
+  useEffect(() => {
+    if (!usuario || restaurado.current) return;
+    restaurado.current = true;
+    listarPendentes(usuario).then(async (ps) => {
+      if (!ps.length) return;
+      seq.current = Math.max(seq.current, ...ps.map((p) => p.id));
+      const volta: Item[] = ps.map((p) => ({ id: p.id, file: p.file, status: p.status === "erro" ? "erro" : "lendo", erro: p.erro, corr: p.corr, manual: p.manual }));
+      setItens((a) => [...a, ...volta]);
+      toast.info(`${ps.length} arquivo(s) não gravado(s) retomado(s) da última sessão.`);
+      for (const it of volta.filter((x) => x.status === "lendo")) await ler(it);
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usuario]);
+  const vistos = useRef(new Set<number>());
+  useEffect(() => {
+    if (!usuario || !restaurado.current) return;
+    const atuais = new Set<number>();
+    for (const it of itens) {
+      if (it.status === "gravada") continue;
+      atuais.add(it.id);
+      if (it.status === "lendo" || it.status === "gravando") { if (vistos.current.has(it.id)) continue; }
+      salvarPendente({ chave: chavePendente(usuario, it.id), usuario, id: it.id, file: it.file, status: it.status === "erro" ? "erro" : "pronta", erro: it.erro, corr: it.corr, manual: it.manual, salvoEm: Date.now() });
+    }
+    for (const id of vistos.current) if (!atuais.has(id)) removerPendente(chavePendente(usuario, id));
+    vistos.current = atuais;
+  }, [itens, usuario]);
 
   async function receber(files: FileList | File[] | null) {
     const lista = [...(files ?? [])].filter((x) => /\.pdf$/i.test(x.name) || x.type === "application/pdf");
