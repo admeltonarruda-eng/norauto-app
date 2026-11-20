@@ -1,3 +1,5 @@
+import { usePermissoes } from "@/hooks/use-permissoes";
+import { HistoricoContrato } from "@/components/contratos/HistoricoContrato";
 import { Status } from "@/components/dados/StatusPill";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -107,7 +109,8 @@ function competenciaToPeriod(comp: string): { periodo_inicio: string; periodo_fi
 function Page() {
   const { id } = Route.useParams();
   const { isAnyRole } = useAuth();
-  const canEdit = isAnyRole(["admin", "gestor"]);
+  const { pode } = usePermissoes();
+  const canEdit = isAnyRole(["admin", "gestor"]) && pode("contratos", "editar");
   const qc = useQueryClient();
   const [openQqp, setOpenQqp] = useState(false);
   const [openCc, setOpenCc] = useState(false);
@@ -376,6 +379,7 @@ function Page() {
           <TabsTrigger value="med">Medições ({measurements.length})</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
           <TabsTrigger value="regras">Regras</TabsTrigger>
+          <TabsTrigger value="historico">Histórico</TabsTrigger>
         </TabsList>
         <TabsContent value="gestao">
           <ContractManagementPanel contract={contract} />
@@ -702,6 +706,9 @@ function Page() {
         </TabsContent>
         <TabsContent value="regras">
           <ContractRulesTab contractId={id} />
+        </TabsContent>
+        <TabsContent value="historico">
+          <HistoricoContrato contractId={id} />
         </TabsContent>
       </Tabs>
     </div>

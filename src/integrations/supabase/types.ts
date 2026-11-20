@@ -1936,6 +1936,45 @@ export type Database = {
           },
         ]
       }
+      contract_audit_log: {
+        Row: {
+          acao: string
+          campos: Json
+          contract_id: string
+          created_at: string
+          id: string
+          registro_id: string | null
+          tabela: string
+          user_email: string | null
+          user_id: string | null
+          user_nome: string | null
+        }
+        Insert: {
+          acao: string
+          campos?: Json
+          contract_id: string
+          created_at?: string
+          id?: string
+          registro_id?: string | null
+          tabela: string
+          user_email?: string | null
+          user_id?: string | null
+          user_nome?: string | null
+        }
+        Update: {
+          acao?: string
+          campos?: Json
+          contract_id?: string
+          created_at?: string
+          id?: string
+          registro_id?: string | null
+          tabela?: string
+          user_email?: string | null
+          user_id?: string | null
+          user_nome?: string | null
+        }
+        Relationships: []
+      }
       contract_filiais: {
         Row: {
           contract_id: string

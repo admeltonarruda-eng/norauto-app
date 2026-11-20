@@ -1,3 +1,4 @@
+import { usePermissoes } from "@/hooks/use-permissoes";
 import { useMemo, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
 import { EstadoVazio } from "@/components/EstadosLista";
@@ -52,7 +53,10 @@ const pct = (v: number | null) => (v == null ? "—" : `${(v * 100).toFixed(1).r
 export function ContractManagementPanel({ contract }: { contract: Contract }) {
   const id = contract.id;
   const { isAnyRole } = useAuth();
-  const canEdit = isAnyRole(["admin", "gestor"]);
+  const { pode } = usePermissoes();
+  const canEdit = isAnyRole(["admin", "gestor"]) && pode("contratos", "editar");
+  const canDelete = isAnyRole(["admin", "gestor"]) && pode("contratos", "excluir");
+  const canApprove = isAnyRole(["admin", "gestor"]) && pode("contratos", "aprovar");
   const qc = useQueryClient();
   const hoje = hojeIso();
 
@@ -104,8 +108,8 @@ export function ContractManagementPanel({ contract }: { contract: Contract }) {
         <ProvisionCard contractId={id} canEdit={canEdit} mensalRef={calc?.mensalRef ?? 0} fim={fimDoPrazo(contract)} onDone={invalidate} />
         <ResponsaveisCard contract={contract} canEdit={canEdit} onDone={invalidate} />
       </div>
-      <AditivosCard contractId={id} canEdit={canEdit} aditivos={q.data?.aditivos ?? []} onDone={invalidate} />
-      <ReajustesCard contract={contract} canEdit={canEdit} reajustes={q.data?.reajustes ?? []} mensalRef={calc?.mensalRef ?? 0} onDone={invalidate} />
+      <AditivosCard contractId={id} canEdit={canEdit} canDelete={canDelete} aditivos={q.data?.aditivos ?? []} onDone={invalidate} />
+      <ReajustesCard contract={contract} canEdit={canApprove} reajustes={q.data?.reajustes ?? []} mensalRef={calc?.mensalRef ?? 0} onDone={invalidate} />
     </div>
   );
 }
@@ -272,7 +276,7 @@ function ResponsaveisCard({ contract, canEdit, onDone }: { contract: Contract; c
   );
 }
 
-function AditivosCard({ contractId, canEdit, aditivos, onDone }: { contractId: string; canEdit: boolean; aditivos: any[]; onDone: () => void }) {
+function AditivosCard({ contractId, canEdit, canDelete, aditivos, onDone }: { contractId: string; canEdit: boolean; canDelete: boolean; aditivos: any[]; onDone: () => void }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [tipo, setTipo] = useState("prazo_valor");
@@ -349,7 +353,7 @@ function AditivosCard({ contractId, canEdit, aditivos, onDone }: { contractId: s
                   <td>{fmtData(a.data_assinatura)}</td>
                   <td>{a.novo_vencimento ? fmtData(a.novo_vencimento) : "—"}</td>
                   <td className={cn("text-right", Number(a.valor_acrescimo) < 0 && "text-destructive")}>{Number(a.valor_acrescimo) ? brl(Number(a.valor_acrescimo), 2) : "—"}</td>
-                  <td className="text-right">{canEdit && <Button size="icon" variant="ghost" aria-label="Remover aditivo" disabled={del.isPending} onClick={async () => { if ((await confirmar(`Remover ${a.numero}?`))) del.mutate(a.id); }}><Trash2 className="h-4 w-4" /></Button>}</td>
+                  <td className="text-right">{canDelete && <Button size="icon" variant="ghost" aria-label="Remover aditivo" disabled={del.isPending} onClick={async () => { if ((await confirmar(`Remover ${a.numero}?`))) del.mutate(a.id); }}><Trash2 className="h-4 w-4" /></Button>}</td>
                 </tr>
               ))}
             </tbody>

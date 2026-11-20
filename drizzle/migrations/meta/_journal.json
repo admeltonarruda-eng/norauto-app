@@ -834,6 +834,13 @@
       "when": 1795197370970,
       "tag": "0118_tabela_visoes",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1795203489694,
+      "tag": "0119_contratos_permissoes_auditoria",
+      "breakpoints": true
     }
   ]
 }

@@ -41,3 +41,4 @@
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look.
 
 - KPIs: `KpiCard` compares (browser-safe `comparacao`) or meta, else "Sem base" — never invented.
+- Contracts permissions: existing role/filial RLS AND `tem_permissao(...,'contratos', ver|editar|excluir|aprovar)` (profile/user overrides only restrict, never widen); applying a readjustment needs `aprovar`; every insert/update/delete on contracts, amendments, readjustments and billing_fronts is logged by trigger in read-only `contract_audit_log` (changed fields before/after, user name/e-mail snapshot) — one auditable rule for every contract screen.

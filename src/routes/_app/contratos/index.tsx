@@ -1,3 +1,4 @@
+import { usePermissoes } from "@/hooks/use-permissoes";
 import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { mascaraCnpj } from "@/lib/mascaras";
@@ -36,7 +37,8 @@ const fmt = (d?: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateSt
 
 function Page() {
   const { isAnyRole } = useAuth();
-  const canCreate = isAnyRole(["admin", "gestor"]);
+  const { pode } = usePermissoes();
+  const canCreate = isAnyRole(["admin", "gestor"]) && pode("contratos", "editar");
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [busca, setBusca] = useState("");
