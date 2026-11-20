@@ -82,13 +82,17 @@ export type Sugestao = Candidato & { confianca: number; automatica: boolean; con
  * Melhor colaborador para o nome. Automática só com nota ≥ 1 (palavras iguais, ou parecidas com o veículo confirmando), sem outro candidato a menos de 0,15
  * e quando o usuário não desfez esse mesmo par antes.
  */
-export function sugerir(uso: Uso, colabs: ColabRef[], ctx: Contexto = new Map(), desfeitos: Set<string> = new Set()): Sugestao | null {
+/** Regras editáveis do robô de nomes (padrão = regra original). */
+export type RegrasRobo = { notaMinima: number; folgaMinima: number; usarPlaca: boolean };
+export const REGRAS_PADRAO: RegrasRobo = { notaMinima: 1, folgaMinima: 0.15, usarPlaca: true };
+
+export function sugerir(uso: Uso, colabs: ColabRef[], ctx: Contexto = new Map(), desfeitos: Set<string> = new Set(), regras: RegrasRobo = REGRAS_PADRAO): Sugestao | null {
   const k = normNome(uso.nome);
-  const lista = candidatos(uso, colabs, ctx).filter((c) => !desfeitos.has(`${k}|${c.id}`));
+  const lista = candidatos(uso, colabs, regras.usarPlaca ? ctx : new Map()).filter((c) => !desfeitos.has(`${k}|${c.id}`));
   if (!lista.length) return null;
   const [m, s] = lista;
   const folga = s ? m.score - s.score : 1;
   // Nota máxima ≈ 1,3 (nome igual + veículo confirma); concorrente próximo derruba a confiança.
   const confianca = Math.min(0.99, Math.max(0, m.score / 1.3 - (folga < 0.15 ? 0.2 : 0)));
-  return { ...m, confianca: Math.round(confianca * 100) / 100, automatica: m.score >= 1 && folga >= 0.15, concorrentes: lista.length - 1 };
+  return { ...m, confianca: Math.round(confianca * 100) / 100, automatica: m.score >= regras.notaMinima && folga >= regras.folgaMinima, concorrentes: lista.length - 1 };
 }

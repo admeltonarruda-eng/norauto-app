@@ -10311,6 +10311,39 @@ export type Database = {
           },
         ]
       }
+      robo_nomes_config: {
+        Row: {
+          ativo: boolean
+          folga_minima: number
+          id: number
+          intervalo_min: number
+          nota_minima: number
+          updated_at: string
+          updated_by: string | null
+          usar_placa: boolean
+        }
+        Insert: {
+          ativo?: boolean
+          folga_minima?: number
+          id?: number
+          intervalo_min?: number
+          nota_minima?: number
+          updated_at?: string
+          updated_by?: string | null
+          usar_placa?: boolean
+        }
+        Update: {
+          ativo?: boolean
+          folga_minima?: number
+          id?: number
+          intervalo_min?: number
+          nota_minima?: number
+          updated_at?: string
+          updated_by?: string | null
+          usar_placa?: boolean
+        }
+        Relationships: []
+      }
       sgg_acao_evidencias: {
         Row: {
           acao_id: string
@@ -10730,6 +10763,7 @@ export type Database = {
           id: string
           matricula: string | null
           nome: string
+          nome_curto: string | null
           observacoes: string | null
           responsavel: string | null
           sexo: string | null
@@ -10755,6 +10789,7 @@ export type Database = {
           id?: string
           matricula?: string | null
           nome: string
+          nome_curto?: string | null
           observacoes?: string | null
           responsavel?: string | null
           sexo?: string | null
@@ -10780,6 +10815,7 @@ export type Database = {
           id?: string
           matricula?: string | null
           nome?: string
+          nome_curto?: string | null
           observacoes?: string | null
           responsavel?: string | null
           sexo?: string | null
@@ -12231,6 +12267,7 @@ export type Database = {
       my_measurement_ids: { Args: never; Returns: string[] }
       my_org_id: { Args: never; Returns: string }
       my_org_ids: { Args: never; Returns: string[] }
+      nome_curto: { Args: { _nome: string }; Returns: string }
       nome_norm: { Args: { _s: string }; Returns: string }
       placa_norm: { Args: { _p: string }; Returns: string }
       qqp_exec_agg: {

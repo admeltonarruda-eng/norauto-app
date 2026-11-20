@@ -11,7 +11,7 @@ export function useCadastroRh() {
     staleTime: 10 * 60 * 1000,
     queryFn: async () => {
       const [c, a] = await Promise.all([
-        supabase.from("sgg_colaboradores").select("id, nome, ativo"),
+        supabase.from("sgg_colaboradores").select("id, nome, ativo, nome_curto"),
         supabase.from("colaborador_apelidos").select("nome_norm, colaborador_id").eq("status", "ativo"),
       ]);
       if (c.error) throw c.error;

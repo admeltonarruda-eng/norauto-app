@@ -750,6 +750,13 @@
       "when": 1795185511597,
       "tag": "0106_profiles_kpis_principais",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1795187771453,
+      "tag": "0107_robo_nomes_config",
+      "breakpoints": true
     }
   ]
 }

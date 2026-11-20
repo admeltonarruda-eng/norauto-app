@@ -24,7 +24,7 @@ import { avaliar, conformidade, ehPendencia } from "@/lib/sgg-requisitos";
 import { casarTomador, empresaDaAba, lerColaboradores, MODELO_COLUNAS, norm, type ColabImport, type Linha, type Celula } from "@/lib/sgg-import";
 import { hojeIso } from "@/lib/billing-status";
 import { AtividadesColaborador } from "@/components/sgg/AtividadesColaborador";
-import { VincularNomes } from "@/components/sgg/VincularNomes";
+import { RegrasRoboNomes, VincularNomes } from "@/components/sgg/VincularNomes";
 import { useFilial } from "@/hooks/use-filial";
 import type { TablesInsert } from "@/integrations/supabase/types";
 
@@ -63,7 +63,7 @@ function Page() {
         <TabsTrigger value="vinculos">Ligar nomes aos colaboradores</TabsTrigger>
       </TabsList>
       <TabsContent value="cadastro"><Cadastro /></TabsContent>
-      <TabsContent value="vinculos"><VincularNomes /></TabsContent>
+      <TabsContent value="vinculos" className="space-y-4"><RegrasRoboNomes /><VincularNomes /></TabsContent>
     </Tabs>
   );
 }

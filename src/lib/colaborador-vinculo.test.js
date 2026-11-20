@@ -64,3 +64,9 @@ describe("confiança mostrada", () => {
     expect(soNome).toBeLessThan(0.9);
   });
 });
+
+test("robô editável: nota mínima mais alta manda nome parecido para aprovação", () => {
+  const rh = [{ id: "1", nome: "Joao Rodrigo do Nascimento", ativo: true }];
+  expect(sugerir({ nome: "Joao Nascimento", placas: [] }, rh)?.automatica).toBe(true);
+  expect(sugerir({ nome: "Joao Nascimento", placas: [] }, rh, new Map(), new Set(), { notaMinima: 1.2, folgaMinima: 0.15, usarPlaca: true })?.automatica).toBe(false);
+});
