@@ -3,6 +3,7 @@ import { SheetContent } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -112,6 +113,12 @@ export function FaixaKpis({ children, max = 5, className, id }: { children: Reac
     if (marcados.includes(n)) salvar(marcados.filter((x) => x !== n));
     else if (marcados.length < max) salvar([...marcados, n]);
   };
+  const mover = (i: number, d: number) => {
+    const v = [...marcados]; const j = i + d;
+    if (j < 0 || j >= v.length) return;
+    [v[i], v[j]] = [v[j] as string, v[i] as string];
+    salvar(v);
+  };
   return (
     <section aria-label="Indicadores" className="space-y-2">
       <div className={grid}>{principais}</div>
@@ -127,15 +134,26 @@ export function FaixaKpis({ children, max = 5, className, id }: { children: Reac
           <Popover>
             <PopoverTrigger className="text-xs text-muted-foreground hover:text-foreground hover:underline">Escolher principais</PopoverTrigger>
             <PopoverContent align="start" className="w-72 space-y-2">
-              <p className="text-xs text-muted-foreground">Marque até {max} indicadores para ficarem sempre visíveis ({marcados.length}/{max}).</p>
-              <ul className="max-h-64 space-y-1 overflow-y-auto">
-                {nomes.map((n) => {
-                  const on = marcados.includes(n);
+              <p className="text-xs text-muted-foreground">Marque até {max} indicadores e use as setas para definir a ordem ({marcados.length}/{max}).</p>
+              <ul className="max-h-72 space-y-1 overflow-y-auto" aria-label="Indicadores">
+                {[...marcados, ...nomes.filter((n) => !marcados.includes(n))].map((n) => {
+                  const pos = marcados.indexOf(n);
+                  const on = pos >= 0;
                   return (
-                    <li key={n}>
-                      <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
-                        <Checkbox checked={on} disabled={!on && marcados.length >= max} onCheckedChange={() => alternar(n)} />{n}
+                    <li key={n} className="flex items-center gap-1">
+                      <label className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
+                        <Checkbox checked={on} disabled={!on && marcados.length >= max} onCheckedChange={() => alternar(n)} />
+                        {on && <span className="w-4 shrink-0 text-xs tabular-nums text-muted-foreground">{pos + 1}º</span>}
+                        <span className="truncate">{n}</span>
                       </label>
+                      {on && (
+                        <>
+                          <button type="button" aria-label={`Subir ${n}`} disabled={pos === 0} onClick={() => mover(pos, -1)}
+                            className="grid h-9 w-9 shrink-0 place-items-center rounded hover:bg-muted disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button>
+                          <button type="button" aria-label={`Descer ${n}`} disabled={pos === marcados.length - 1} onClick={() => mover(pos, 1)}
+                            className="grid h-9 w-9 shrink-0 place-items-center rounded hover:bg-muted disabled:opacity-30"><ChevronDown className="h-4 w-4" /></button>
+                        </>
+                      )}
                     </li>
                   );
                 })}
