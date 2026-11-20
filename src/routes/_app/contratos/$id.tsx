@@ -1,5 +1,4 @@
 import { usePermissoes } from "@/hooks/use-permissoes";
-import { HistoricoContrato } from "@/components/contratos/HistoricoContrato";
 import { Status } from "@/components/dados/StatusPill";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -24,11 +23,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowLeft, Plus, Calendar, CalendarPlus, CalendarClock, FileSpreadsheet, Building2, Wallet, TrendingUp, AlertTriangle, Activity, Trash2, Pencil, Lock, Unlock } from "lucide-react";
 import { toast } from "sonner";
-import { QqpImportDialog } from "@/components/QqpImportDialog";
 import { compareQqp } from "@/lib/compare-qqp";
 import { summarizeMeasurementDeductions } from "@/lib/measurement-deductions";
-import { CcImportDialog } from "@/components/CcImportDialog";
-import { ContractRulesTab } from "@/components/ContractRulesTab";
+const HistoricoContrato = lazy(() => import("@/components/contratos/HistoricoContrato").then((m) => ({ default: m.HistoricoContrato })));
+const QqpImportDialog = lazy(() => import("@/components/QqpImportDialog").then((m) => ({ default: m.QqpImportDialog })));
+const CcImportDialog = lazy(() => import("@/components/CcImportDialog").then((m) => ({ default: m.CcImportDialog })));
+const ContractRulesTab = lazy(() => import("@/components/ContractRulesTab").then((m) => ({ default: m.ContractRulesTab })));
 const HydroContractPanel = lazy(() => import("@/components/HydroContractPanel").then((m) => ({ default: m.HydroContractPanel })));
 import { ContractRaciFlowCard } from "@/components/ContractRaciFlowCard";
 import { Download, Fuel } from "lucide-react";
@@ -413,7 +413,7 @@ function Page() {
                     </form>
                   </DialogContent>
                 </Dialog>
-                <QqpImportDialog contractId={id} />
+                <Suspense fallback={null}><QqpImportDialog contractId={id} /></Suspense>
               </div>
             )}
             <QqpConsolidatedTable
@@ -445,7 +445,7 @@ function Page() {
                     </form>
                   </DialogContent>
                 </Dialog>
-                <CcImportDialog contractId={id} />
+                <Suspense fallback={null}><CcImportDialog contractId={id} /></Suspense>
               </div>
             )}
             <Table>
@@ -705,10 +705,10 @@ function Page() {
           </Suspense>
         </TabsContent>
         <TabsContent value="regras">
-          <ContractRulesTab contractId={id} />
+          <Suspense fallback={<Card className="p-6 text-sm text-muted-foreground">Carregando…</Card>}><ContractRulesTab contractId={id} /></Suspense>
         </TabsContent>
         <TabsContent value="historico">
-          <HistoricoContrato contractId={id} />
+          <Suspense fallback={<Card className="p-6 text-sm text-muted-foreground">Carregando…</Card>}><HistoricoContrato contractId={id} /></Suspense>
         </TabsContent>
       </Tabs>
     </div>
