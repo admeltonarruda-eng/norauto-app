@@ -11,7 +11,7 @@ Fontes: estatísticas reais do banco (consultas mais lentas desde o último rein
 | 2 | Consultas lentas mesmo em tabelas pequenas → custo está nas regras de acesso por filial, avaliadas linha a linha | `billing_cycles`, `measurements`, `billing_fronts`, `contracts`, `escalas` | **Alto** — contagens simples (`competencia = X`) levam 1,0–1,5 s | Alto (banco/RLS) |
 | 3 | Faltam índices para filtros usados sempre | `billing_cycles(competencia, pago_em)`, `billing_cycles(competencia, nf_emitida_em)`, `measurements(status, updated_at)`, `contracts(status)`, `escalas(ativo)` | Médio — ganho de 2–5× nas contagens do painel | Baixo (só índice) |
 | 4 | Leituras sem limite / “tabela inteira” | 64 arquivos com `select("*")` ou sem colunas; sino lê `qqp_items` e `measurements` até 10.000 linhas | Médio — tráfego e memória no celular | Médio |
-| 5 | Muitas chamadas sequenciais (`await` um após outro) dentro da mesma tela | `pneus.tsx` (22), `contratos/$id.tsx` (16), `sla.tsx`, `abastecimento.tsx` (10), `sgg/checklists.tsx`, `sgg/auditorias_.$id.tsx`, `filiais.tsx` (9) | Médio — cada `await` em série soma ~0,3–0,8 s; agrupar em paralelo pode cortar o carregamento pela metade | Baixo/Médio |
+| 5 | ~~Muitas chamadas sequenciais~~ **Revisado: não procede** — as leituras já são feitas ao mesmo tempo (uma busca independente por bloco); os `await` contados são gravações que dependem uma da outra. Mantido só como registro: (`await` um após outro) dentro da mesma tela | `pneus.tsx` (22), `contratos/$id.tsx` (16), `sla.tsx`, `abastecimento.tsx` (10), `sgg/checklists.tsx`, `sgg/auditorias_.$id.tsx`, `filiais.tsx` (9) | Médio — cada `await` em série soma ~0,3–0,8 s; agrupar em paralelo pode cortar o carregamento pela metade | Baixo/Médio |
 | 6 | Telas/janelas muito grandes num único arquivo (re-renderizam tudo a cada digitação) | `BmFornImportDialog` (2.261 linhas), `BmAraujoImportDialog` (1.370), `contratos/$id` (1.293), `BmMpsaSummary` (1.289), `MedicaoCompletaImportDialog` (988), `medicoes/$id` (790), `OsCompra` (784), `abastecimento` (709), `pneus` (707) | Médio — lentidão perceptível em celular ao digitar/filtrar; download inicial maior dessas páginas | Baixo (UI), feito por partes |
 | 7 | Dados buscados após a tela abrir (`useEffect`) em vez do carregamento da rota | `c.$token.tsx`, `manutencao/os.tsx`, `escalas/simular.tsx`, `contratos/repactuacao.tsx`, `assistente.tsx` | Baixo/Médio — tela pisca vazia antes dos dados | Baixo |
 | 8 | Saúde dos robôs consulta a cada 60 s | `src/components/SaudeRobos.tsx` | Baixo — só onde o painel aparece | Baixo |
@@ -38,8 +38,8 @@ CREATE INDEX ON escalas (ativo);
 Confirmar com EXPLAIN antes de criar.
 
 ## Ordem sugerida (uma por vez, com verificação)
-1. Índices do item 3 (baixo risco).
-2. Paralelizar chamadas do item 5, começando por `pneus.tsx`.
+1. ✅ Índices do item 3 — feito em 20/11.
+2. ~~Paralelizar item 5~~ — revisado, nada a fazer.
 3. Sino de avisos (item 1) — requer sua aprovação.
 4. Regras de acesso (item 2) — requer sua aprovação.
 5. Dividir telas grandes (item 6) aos poucos.
