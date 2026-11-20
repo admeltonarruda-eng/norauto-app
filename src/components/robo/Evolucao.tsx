@@ -88,7 +88,7 @@ export function Evolucao() {
       <Card className="p-4">
         <h2 className="mb-1 text-sm font-semibold">Alertas: recalculados × enviados</h2>
         <p className="mb-3 text-xs text-muted-foreground">{calc?.alertas.length ?? 0} recalculados · {calc?.enviadosCount ?? 0} também enviados · {(calc?.alertas.length ?? 0) - (calc?.enviadosCount ?? 0)} sem envio registrado · {calc?.soEnviados.length ?? 0} enviados que o recálculo não confirma</p>
-        {!calc?.alertas.length ? <EstadoVazio texto="Nenhum alerta no período" dica="Alertas surgem com saúde abaixo de 70 ou queda significativa." /> : (
+        {!calc?.alertas.length ? <EstadoVazio texto="Nenhum alerta recalculado no período" dica="Alertas surgem com saúde abaixo de 70 ou queda significativa." /> : (
           <>
             <Table>
               <TableHeader><TableRow><TableHead>Dia</TableHead><TableHead>Funcionalidade</TableHead><TableHead>Motivo</TableHead><TableHead className="text-right">Nota</TableHead><TableHead className="text-right">Média 7 dias</TableHead><TableHead>Envio</TableHead></TableRow></TableHeader>
@@ -106,14 +106,14 @@ export function Evolucao() {
               </TableBody>
             </Table>
             <Paginacao {...pag} />
+          </>
+        )}
             {!!calc?.soEnviados.length && (
               <div className="mt-4">
                 <h3 className="mb-2 text-xs font-semibold">Enviados sem correspondência no recálculo</h3>
                 <ul className="space-y-1 text-xs">{calc.soEnviados.map((x) => <li key={x.feature_id + x.dia + x.motivo}>{fmtDia(x.dia)} · {q.data?.nomes.get(x.feature_id) ?? "Funcionalidade"} · {x.motivo === "vermelha" ? "Saúde vermelha" : "Queda significativa"} · enviado {new Date(x.enviado_em).toLocaleString("pt-BR")}</li>)}</ul>
               </div>
             )}
-          </>
-        )}
       </Card>
     </div>
   );
