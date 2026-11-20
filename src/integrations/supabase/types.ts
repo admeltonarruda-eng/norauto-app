@@ -12261,6 +12261,8 @@ export type Database = {
         | "fornecedor"
         | "gerente_geral"
         | "motorista"
+        | "ti"
+        | "agente"
       measurement_status:
         | "rascunho"
         | "enviado_fornecedor"
@@ -12405,6 +12407,8 @@ export const Constants = {
         "fornecedor",
         "gerente_geral",
         "motorista",
+        "ti",
+        "agente",
       ],
       measurement_status: [
         "rascunho",

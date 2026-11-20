@@ -715,6 +715,20 @@
       "when": 1795181129307,
       "tag": "0101_tickets_melhorias",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795181241075,
+      "tag": "0102_perfis_ti_agente",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1795181261151,
+      "tag": "0103_tickets_ti_ve_tudo",
+      "breakpoints": true
     }
   ]
 }
