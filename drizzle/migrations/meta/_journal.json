@@ -1163,6 +1163,13 @@
       "when": 1795274152165,
       "tag": "0165_contrato_documento_decisoes",
       "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1795276119098,
+      "tag": "0166_migration",
+      "breakpoints": true
     }
   ]
 }

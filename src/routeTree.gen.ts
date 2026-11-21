@@ -45,6 +45,7 @@ import { Route as AppPorFilialRouteImport } from './routes/_app/por-filial'
 import { Route as AppReceitaRouteImport } from './routes/_app/receita'
 import { Route as AppRegrasRouteImport } from './routes/_app/regras'
 import { Route as AppRelatoriosRouteImport } from './routes/_app/relatorios'
+import { Route as AppRhAcademyRouteImport } from './routes/_app/rh-academy'
 import { Route as AppSggRouteImport } from './routes/_app/sgg'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -144,6 +145,19 @@ import { Route as AppMedicoesPainelLotesRouteImport } from './routes/_app/medico
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
+import { Route as AppRhAcademyIndexRouteImport } from './routes/_app/rh-academy/index'
+import { Route as AppRhAcademyAvaliacoesRouteImport } from './routes/_app/rh-academy/avaliacoes'
+import { Route as AppRhAcademyCargosRouteImport } from './routes/_app/rh-academy/cargos'
+import { Route as AppRhAcademyDesempenhoRouteImport } from './routes/_app/rh-academy/desempenho'
+import { Route as AppRhAcademyDesligamentosRouteImport } from './routes/_app/rh-academy/desligamentos'
+import { Route as AppRhAcademyEntrevistasRouteImport } from './routes/_app/rh-academy/entrevistas'
+import { Route as AppRhAcademyMetasRouteImport } from './routes/_app/rh-academy/metas'
+import { Route as AppRhAcademyNineBoxRouteImport } from './routes/_app/rh-academy/nine-box'
+import { Route as AppRhAcademyNr1RouteImport } from './routes/_app/rh-academy/nr1'
+import { Route as AppRhAcademyPdiRouteImport } from './routes/_app/rh-academy/pdi'
+import { Route as AppRhAcademyPesquisasRouteImport } from './routes/_app/rh-academy/pesquisas'
+import { Route as AppRhAcademyRecrutamentoRouteImport } from './routes/_app/rh-academy/recrutamento'
+import { Route as AppRhAcademySelecaoRouteImport } from './routes/_app/rh-academy/selecao'
 import { Route as AppSggIndexRouteImport } from './routes/_app/sgg/index'
 import { Route as AppSggAcoesRouteImport } from './routes/_app/sgg/acoes'
 import { Route as AppSggAsoRouteImport } from './routes/_app/sgg/aso'
@@ -356,6 +370,11 @@ const AppRegrasRoute = AppRegrasRouteImport.update({
 const AppRelatoriosRoute = AppRelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRhAcademyRoute = AppRhAcademyRouteImport.update({
+  id: '/rh-academy',
+  path: '/rh-academy',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSggRoute = AppSggRouteImport.update({
@@ -869,6 +888,73 @@ const AppOrcamentoIdRoute = AppOrcamentoIdRouteImport.update({
   path: '/orcamento/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRhAcademyIndexRoute = AppRhAcademyIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyAvaliacoesRoute = AppRhAcademyAvaliacoesRouteImport.update({
+  id: '/avaliacoes',
+  path: '/avaliacoes',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyCargosRoute = AppRhAcademyCargosRouteImport.update({
+  id: '/cargos',
+  path: '/cargos',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyDesempenhoRoute = AppRhAcademyDesempenhoRouteImport.update({
+  id: '/desempenho',
+  path: '/desempenho',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyDesligamentosRoute =
+  AppRhAcademyDesligamentosRouteImport.update({
+    id: '/desligamentos',
+    path: '/desligamentos',
+    getParentRoute: () => AppRhAcademyRoute,
+  } as any)
+const AppRhAcademyEntrevistasRoute = AppRhAcademyEntrevistasRouteImport.update({
+  id: '/entrevistas',
+  path: '/entrevistas',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyMetasRoute = AppRhAcademyMetasRouteImport.update({
+  id: '/metas',
+  path: '/metas',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyNineBoxRoute = AppRhAcademyNineBoxRouteImport.update({
+  id: '/nine-box',
+  path: '/nine-box',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyNr1Route = AppRhAcademyNr1RouteImport.update({
+  id: '/nr1',
+  path: '/nr1',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyPdiRoute = AppRhAcademyPdiRouteImport.update({
+  id: '/pdi',
+  path: '/pdi',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyPesquisasRoute = AppRhAcademyPesquisasRouteImport.update({
+  id: '/pesquisas',
+  path: '/pesquisas',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
+const AppRhAcademyRecrutamentoRoute =
+  AppRhAcademyRecrutamentoRouteImport.update({
+    id: '/recrutamento',
+    path: '/recrutamento',
+    getParentRoute: () => AppRhAcademyRoute,
+  } as any)
+const AppRhAcademySelecaoRoute = AppRhAcademySelecaoRouteImport.update({
+  id: '/selecao',
+  path: '/selecao',
+  getParentRoute: () => AppRhAcademyRoute,
+} as any)
 const AppSggIndexRoute = AppSggIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1085,6 +1171,7 @@ export interface FileRoutesByFullPath {
   '/receita': typeof AppReceitaRoute
   '/regras': typeof AppRegrasRoute
   '/relatorios': typeof AppRelatoriosRoute
+  '/rh-academy': typeof AppRhAcademyRouteWithChildren
   '/sgg': typeof AppSggRouteWithChildren
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
@@ -1173,6 +1260,18 @@ export interface FileRoutesByFullPath {
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
+  '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
+  '/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
+  '/rh-academy/desligamentos': typeof AppRhAcademyDesligamentosRoute
+  '/rh-academy/entrevistas': typeof AppRhAcademyEntrevistasRoute
+  '/rh-academy/metas': typeof AppRhAcademyMetasRoute
+  '/rh-academy/nine-box': typeof AppRhAcademyNineBoxRoute
+  '/rh-academy/nr1': typeof AppRhAcademyNr1Route
+  '/rh-academy/pdi': typeof AppRhAcademyPdiRoute
+  '/rh-academy/pesquisas': typeof AppRhAcademyPesquisasRoute
+  '/rh-academy/recrutamento': typeof AppRhAcademyRecrutamentoRoute
+  '/rh-academy/selecao': typeof AppRhAcademySelecaoRoute
   '/sgg/acoes': typeof AppSggAcoesRoute
   '/sgg/aso': typeof AppSggAsoRoute
   '/sgg/auditorias': typeof AppSggAuditoriasRoute
@@ -1198,6 +1297,7 @@ export interface FileRoutesByFullPath {
   '/manutencao/': typeof AppManutencaoIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
+  '/rh-academy/': typeof AppRhAcademyIndexRoute
   '/sgg/': typeof AppSggIndexRoute
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
@@ -1333,6 +1433,18 @@ export interface FileRoutesByTo {
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
+  '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
+  '/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
+  '/rh-academy/desligamentos': typeof AppRhAcademyDesligamentosRoute
+  '/rh-academy/entrevistas': typeof AppRhAcademyEntrevistasRoute
+  '/rh-academy/metas': typeof AppRhAcademyMetasRoute
+  '/rh-academy/nine-box': typeof AppRhAcademyNineBoxRoute
+  '/rh-academy/nr1': typeof AppRhAcademyNr1Route
+  '/rh-academy/pdi': typeof AppRhAcademyPdiRoute
+  '/rh-academy/pesquisas': typeof AppRhAcademyPesquisasRoute
+  '/rh-academy/recrutamento': typeof AppRhAcademyRecrutamentoRoute
+  '/rh-academy/selecao': typeof AppRhAcademySelecaoRoute
   '/sgg/acoes': typeof AppSggAcoesRoute
   '/sgg/aso': typeof AppSggAsoRoute
   '/sgg/auditorias': typeof AppSggAuditoriasRoute
@@ -1358,6 +1470,7 @@ export interface FileRoutesByTo {
   '/manutencao': typeof AppManutencaoIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
+  '/rh-academy': typeof AppRhAcademyIndexRoute
   '/sgg': typeof AppSggIndexRoute
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
@@ -1416,6 +1529,7 @@ export interface FileRoutesById {
   '/_app/receita': typeof AppReceitaRoute
   '/_app/regras': typeof AppRegrasRoute
   '/_app/relatorios': typeof AppRelatoriosRoute
+  '/_app/rh-academy': typeof AppRhAcademyRouteWithChildren
   '/_app/sgg': typeof AppSggRouteWithChildren
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
@@ -1504,6 +1618,18 @@ export interface FileRoutesById {
   '/_app/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/_app/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
+  '/_app/rh-academy/cargos': typeof AppRhAcademyCargosRoute
+  '/_app/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
+  '/_app/rh-academy/desligamentos': typeof AppRhAcademyDesligamentosRoute
+  '/_app/rh-academy/entrevistas': typeof AppRhAcademyEntrevistasRoute
+  '/_app/rh-academy/metas': typeof AppRhAcademyMetasRoute
+  '/_app/rh-academy/nine-box': typeof AppRhAcademyNineBoxRoute
+  '/_app/rh-academy/nr1': typeof AppRhAcademyNr1Route
+  '/_app/rh-academy/pdi': typeof AppRhAcademyPdiRoute
+  '/_app/rh-academy/pesquisas': typeof AppRhAcademyPesquisasRoute
+  '/_app/rh-academy/recrutamento': typeof AppRhAcademyRecrutamentoRoute
+  '/_app/rh-academy/selecao': typeof AppRhAcademySelecaoRoute
   '/_app/sgg/acoes': typeof AppSggAcoesRoute
   '/_app/sgg/aso': typeof AppSggAsoRoute
   '/_app/sgg/auditorias': typeof AppSggAuditoriasRoute
@@ -1529,6 +1655,7 @@ export interface FileRoutesById {
   '/_app/manutencao/': typeof AppManutencaoIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
+  '/_app/rh-academy/': typeof AppRhAcademyIndexRoute
   '/_app/sgg/': typeof AppSggIndexRoute
   '/_app/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
   '/_app/sgg/auditorias_/$id': typeof AppSggAuditoriasIdRoute
@@ -1587,6 +1714,7 @@ export interface FileRouteTypes {
     | '/receita'
     | '/regras'
     | '/relatorios'
+    | '/rh-academy'
     | '/sgg'
     | '/sla'
     | '/api/chat'
@@ -1675,6 +1803,18 @@ export interface FileRouteTypes {
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
     | '/orcamento/$id'
+    | '/rh-academy/avaliacoes'
+    | '/rh-academy/cargos'
+    | '/rh-academy/desempenho'
+    | '/rh-academy/desligamentos'
+    | '/rh-academy/entrevistas'
+    | '/rh-academy/metas'
+    | '/rh-academy/nine-box'
+    | '/rh-academy/nr1'
+    | '/rh-academy/pdi'
+    | '/rh-academy/pesquisas'
+    | '/rh-academy/recrutamento'
+    | '/rh-academy/selecao'
     | '/sgg/acoes'
     | '/sgg/aso'
     | '/sgg/auditorias'
@@ -1700,6 +1840,7 @@ export interface FileRouteTypes {
     | '/manutencao/'
     | '/medicoes/'
     | '/orcamento/'
+    | '/rh-academy/'
     | '/sgg/'
     | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
@@ -1835,6 +1976,18 @@ export interface FileRouteTypes {
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
     | '/orcamento/$id'
+    | '/rh-academy/avaliacoes'
+    | '/rh-academy/cargos'
+    | '/rh-academy/desempenho'
+    | '/rh-academy/desligamentos'
+    | '/rh-academy/entrevistas'
+    | '/rh-academy/metas'
+    | '/rh-academy/nine-box'
+    | '/rh-academy/nr1'
+    | '/rh-academy/pdi'
+    | '/rh-academy/pesquisas'
+    | '/rh-academy/recrutamento'
+    | '/rh-academy/selecao'
     | '/sgg/acoes'
     | '/sgg/aso'
     | '/sgg/auditorias'
@@ -1860,6 +2013,7 @@ export interface FileRouteTypes {
     | '/manutencao'
     | '/medicoes'
     | '/orcamento'
+    | '/rh-academy'
     | '/sgg'
     | '/financiamento/contrato/$id'
     | '/sgg/auditorias/$id'
@@ -1917,6 +2071,7 @@ export interface FileRouteTypes {
     | '/_app/receita'
     | '/_app/regras'
     | '/_app/relatorios'
+    | '/_app/rh-academy'
     | '/_app/sgg'
     | '/_app/sla'
     | '/api/chat'
@@ -2005,6 +2160,18 @@ export interface FileRouteTypes {
     | '/_app/medicoes/painel-lotes'
     | '/_app/medicoes/processo'
     | '/_app/orcamento/$id'
+    | '/_app/rh-academy/avaliacoes'
+    | '/_app/rh-academy/cargos'
+    | '/_app/rh-academy/desempenho'
+    | '/_app/rh-academy/desligamentos'
+    | '/_app/rh-academy/entrevistas'
+    | '/_app/rh-academy/metas'
+    | '/_app/rh-academy/nine-box'
+    | '/_app/rh-academy/nr1'
+    | '/_app/rh-academy/pdi'
+    | '/_app/rh-academy/pesquisas'
+    | '/_app/rh-academy/recrutamento'
+    | '/_app/rh-academy/selecao'
     | '/_app/sgg/acoes'
     | '/_app/sgg/aso'
     | '/_app/sgg/auditorias'
@@ -2030,6 +2197,7 @@ export interface FileRouteTypes {
     | '/_app/manutencao/'
     | '/_app/medicoes/'
     | '/_app/orcamento/'
+    | '/_app/rh-academy/'
     | '/_app/sgg/'
     | '/_app/financiamento/contrato/$id'
     | '/_app/sgg/auditorias_/$id'
@@ -2338,6 +2506,13 @@ declare module '@tanstack/react-router' {
       path: '/relatorios'
       fullPath: '/relatorios'
       preLoaderRoute: typeof AppRelatoriosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rh-academy': {
+      id: '/_app/rh-academy'
+      path: '/rh-academy'
+      fullPath: '/rh-academy'
+      preLoaderRoute: typeof AppRhAcademyRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sgg': {
@@ -3033,6 +3208,97 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrcamentoIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/rh-academy/': {
+      id: '/_app/rh-academy/'
+      path: '/'
+      fullPath: '/rh-academy/'
+      preLoaderRoute: typeof AppRhAcademyIndexRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/avaliacoes': {
+      id: '/_app/rh-academy/avaliacoes'
+      path: '/avaliacoes'
+      fullPath: '/rh-academy/avaliacoes'
+      preLoaderRoute: typeof AppRhAcademyAvaliacoesRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/cargos': {
+      id: '/_app/rh-academy/cargos'
+      path: '/cargos'
+      fullPath: '/rh-academy/cargos'
+      preLoaderRoute: typeof AppRhAcademyCargosRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/desempenho': {
+      id: '/_app/rh-academy/desempenho'
+      path: '/desempenho'
+      fullPath: '/rh-academy/desempenho'
+      preLoaderRoute: typeof AppRhAcademyDesempenhoRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/desligamentos': {
+      id: '/_app/rh-academy/desligamentos'
+      path: '/desligamentos'
+      fullPath: '/rh-academy/desligamentos'
+      preLoaderRoute: typeof AppRhAcademyDesligamentosRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/entrevistas': {
+      id: '/_app/rh-academy/entrevistas'
+      path: '/entrevistas'
+      fullPath: '/rh-academy/entrevistas'
+      preLoaderRoute: typeof AppRhAcademyEntrevistasRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/metas': {
+      id: '/_app/rh-academy/metas'
+      path: '/metas'
+      fullPath: '/rh-academy/metas'
+      preLoaderRoute: typeof AppRhAcademyMetasRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/nine-box': {
+      id: '/_app/rh-academy/nine-box'
+      path: '/nine-box'
+      fullPath: '/rh-academy/nine-box'
+      preLoaderRoute: typeof AppRhAcademyNineBoxRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/nr1': {
+      id: '/_app/rh-academy/nr1'
+      path: '/nr1'
+      fullPath: '/rh-academy/nr1'
+      preLoaderRoute: typeof AppRhAcademyNr1RouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/pdi': {
+      id: '/_app/rh-academy/pdi'
+      path: '/pdi'
+      fullPath: '/rh-academy/pdi'
+      preLoaderRoute: typeof AppRhAcademyPdiRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/pesquisas': {
+      id: '/_app/rh-academy/pesquisas'
+      path: '/pesquisas'
+      fullPath: '/rh-academy/pesquisas'
+      preLoaderRoute: typeof AppRhAcademyPesquisasRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/recrutamento': {
+      id: '/_app/rh-academy/recrutamento'
+      path: '/recrutamento'
+      fullPath: '/rh-academy/recrutamento'
+      preLoaderRoute: typeof AppRhAcademyRecrutamentoRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
+    '/_app/rh-academy/selecao': {
+      id: '/_app/rh-academy/selecao'
+      path: '/selecao'
+      fullPath: '/rh-academy/selecao'
+      preLoaderRoute: typeof AppRhAcademySelecaoRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
     '/_app/sgg/': {
       id: '/_app/sgg/'
       path: '/'
@@ -3479,6 +3745,42 @@ const AppManutencaoRouteWithChildren = AppManutencaoRoute._addFileChildren(
   AppManutencaoRouteChildren,
 )
 
+interface AppRhAcademyRouteChildren {
+  AppRhAcademyAvaliacoesRoute: typeof AppRhAcademyAvaliacoesRoute
+  AppRhAcademyCargosRoute: typeof AppRhAcademyCargosRoute
+  AppRhAcademyDesempenhoRoute: typeof AppRhAcademyDesempenhoRoute
+  AppRhAcademyDesligamentosRoute: typeof AppRhAcademyDesligamentosRoute
+  AppRhAcademyEntrevistasRoute: typeof AppRhAcademyEntrevistasRoute
+  AppRhAcademyMetasRoute: typeof AppRhAcademyMetasRoute
+  AppRhAcademyNineBoxRoute: typeof AppRhAcademyNineBoxRoute
+  AppRhAcademyNr1Route: typeof AppRhAcademyNr1Route
+  AppRhAcademyPdiRoute: typeof AppRhAcademyPdiRoute
+  AppRhAcademyPesquisasRoute: typeof AppRhAcademyPesquisasRoute
+  AppRhAcademyRecrutamentoRoute: typeof AppRhAcademyRecrutamentoRoute
+  AppRhAcademySelecaoRoute: typeof AppRhAcademySelecaoRoute
+  AppRhAcademyIndexRoute: typeof AppRhAcademyIndexRoute
+}
+
+const AppRhAcademyRouteChildren: AppRhAcademyRouteChildren = {
+  AppRhAcademyAvaliacoesRoute: AppRhAcademyAvaliacoesRoute,
+  AppRhAcademyCargosRoute: AppRhAcademyCargosRoute,
+  AppRhAcademyDesempenhoRoute: AppRhAcademyDesempenhoRoute,
+  AppRhAcademyDesligamentosRoute: AppRhAcademyDesligamentosRoute,
+  AppRhAcademyEntrevistasRoute: AppRhAcademyEntrevistasRoute,
+  AppRhAcademyMetasRoute: AppRhAcademyMetasRoute,
+  AppRhAcademyNineBoxRoute: AppRhAcademyNineBoxRoute,
+  AppRhAcademyNr1Route: AppRhAcademyNr1Route,
+  AppRhAcademyPdiRoute: AppRhAcademyPdiRoute,
+  AppRhAcademyPesquisasRoute: AppRhAcademyPesquisasRoute,
+  AppRhAcademyRecrutamentoRoute: AppRhAcademyRecrutamentoRoute,
+  AppRhAcademySelecaoRoute: AppRhAcademySelecaoRoute,
+  AppRhAcademyIndexRoute: AppRhAcademyIndexRoute,
+}
+
+const AppRhAcademyRouteWithChildren = AppRhAcademyRoute._addFileChildren(
+  AppRhAcademyRouteChildren,
+)
+
 interface AppSggRouteChildren {
   AppSggAcoesRoute: typeof AppSggAcoesRoute
   AppSggAsoRoute: typeof AppSggAsoRoute
@@ -3540,6 +3842,7 @@ interface AppRouteChildren {
   AppReceitaRoute: typeof AppReceitaRoute
   AppRegrasRoute: typeof AppRegrasRoute
   AppRelatoriosRoute: typeof AppRelatoriosRoute
+  AppRhAcademyRoute: typeof AppRhAcademyRouteWithChildren
   AppSggRoute: typeof AppSggRouteWithChildren
   AppSlaRoute: typeof AppSlaRoute
   AppAdminRoboAvaliadorRoute: typeof AppAdminRoboAvaliadorRoute
@@ -3601,6 +3904,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppReceitaRoute: AppReceitaRoute,
   AppRegrasRoute: AppRegrasRoute,
   AppRelatoriosRoute: AppRelatoriosRoute,
+  AppRhAcademyRoute: AppRhAcademyRouteWithChildren,
   AppSggRoute: AppSggRouteWithChildren,
   AppSlaRoute: AppSlaRoute,
   AppAdminRoboAvaliadorRoute: AppAdminRoboAvaliadorRoute,
