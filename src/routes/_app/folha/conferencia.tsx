@@ -18,6 +18,7 @@ import { conciliarCompetencia } from "@/components/folha/importar";
 import { CoberturaConferencia } from "@/components/folha/CoberturaConferencia";
 import { resumirCoberturaFolha, estadoLeituraCobertura } from "@/lib/folha-cobertura";
 import { useFilial } from "@/hooks/use-filial";
+import { FiltrosCobertura } from "@/components/folha/FiltrosCobertura";
 
 export const Route = createFileRoute("/_app/folha/conferencia")({
   component: Conferencia,
@@ -97,11 +98,13 @@ function Conferencia() {
   }
 
   const leitura = estadoLeituraCobertura({ erroAtual: f.erro, erroAnterior: ant.error, carregandoAtual: f.carregando || f.dados.isFetching || f.tom.isFetching || f.rub.isFetching || f.comp.isFetching, carregandoAnterior: ant.isFetching, temAnterior: f.anteriores.length > 0 });
-  if (leitura.estado === "erro") return <QueryErrorCard error={leitura.erro} onRetry={() => { void f.comp.refetch(); void f.dados.refetch(); void f.tom.refetch(); void f.rub.refetch(); if (f.anteriores.length) void ant.refetch(); }} />;
-  if (leitura.estado === "carregando") return <Carregando cartao />;
-  if (!f.atuais.length) return <Card className="p-6 text-sm">Nenhuma folha de {fmtMes(f.mes)} importada.</Card>;
+  const filtros = <FiltrosCobertura competencias={f.comp.data ?? []} empresas={f.empresas} filial={filial} />;
+  if (leitura.estado === "erro") return <div className="space-y-4">{filtros}<QueryErrorCard error={leitura.erro} onRetry={() => { void f.comp.refetch(); void f.dados.refetch(); void f.tom.refetch(); void f.rub.refetch(); if (f.anteriores.length) void ant.refetch(); }} /></div>;
+  if (leitura.estado === "carregando" || filial.carregando) return <div className="space-y-4">{filtros}<Carregando cartao /></div>;
+  if (!f.atuais.length) return <div className="space-y-4">{filtros}<Card className="p-6 text-sm">Nenhuma folha de {fmtMes(f.mes)} importada.</Card></div>;
   return (
     <div className="space-y-4">
+      {filtros}
       {porComp.map(({ c, pend, sug, ocorr, cobertura }) => {
         const est = new Map(ocorr.map((o) => [o.chave, o]));
         const crit = pend.filter((p) => p.gravidade === "critica");

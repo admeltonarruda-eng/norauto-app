@@ -1,4 +1,5 @@
 # Controladoria
+- Interest/fixed-charge coverage lives in browser-safe `cobertura-financeira`, requiring explicit EBIT, interest and rental bases in the same snapshot/company/months/scenario; missing, duplicate or incompatible bases stay null — never infer accounting earnings from cash balances or debt payments.
 - Keep imports as immutable workbook snapshots plus original bytes, scoped by module permission and contract filial; never write imported figures into operational finance, contracts, payroll or maintenance tables — preserves provenance and prevents double counting.
 - Read cached workbook values without recalculating formulas or following external links; errors and missing values stay null and source coordinates remain available — uncertain data never becomes zero or a certified accounting result.
 - Read uploaded workbooks again on the server and deduplicate by SHA-256 + contract + module; every retry returns the existing immutable import — client previews cannot forge stored figures or duplicate imports.

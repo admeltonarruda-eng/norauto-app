@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { brl, brlK, mesBr, useFinanceiro } from "@/components/financeiro/dados";
 import { Estado, valorCls } from "@/components/financeiro/ui";
 import { dfc, entreEmpresas, realizado, resumoMensal } from "@/lib/fluxo-caixa";
+import { CaixaAtividades } from "@/components/financeiro/CaixaAtividades";
 
 export const Route = createFileRoute("/_app/financeiro/dfc")({
   component: Dfc,
@@ -40,6 +41,7 @@ function Dfc() {
   return (
     <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
       <div className="space-y-3">
+        <CaixaAtividades financeiro={f} />
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="flex items-center gap-1">Detalhe
             <NativeSelect value={nivel} onChange={(e) => setNivel(Number(e.target.value))} className="h-8 rounded-md border border-input bg-background px-2 text-sm">

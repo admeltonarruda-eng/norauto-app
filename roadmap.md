@@ -1,5 +1,11 @@
 # Roadmap
 
+## Consultas financeiras e cobertura — incremento atual
+- [x] Filtros de competência disponível e filial autorizada na cobertura da folha, pelo seletor compartilhado; competência vazia/retorno e Belém (5 linhas) conferidos em 384/1440px.
+- [x] Visão de caixa operacional, investimentos, captações e amortizações na DFC por empresa/período, com origem e cálculo; 21 testes iniciais e consulta real de outubro (605 linhas NRT). Dívida sem principal separado não é tratada como amortização.
+- [x] Cobertura de juros/encargos na Controladoria, com motor testado, bases compatíveis e ausência explícita; DRE/Custo mensal originais em celular/computador exibem “Sem base”, sem inventar EBIT/juros/aluguéis; snapshots e permissões preservados.
+- [x] Verificação final: 74 testes passaram; filtros de NRT/LOG/Consolidado, período/previsto, competência indisponível/retorno, filial Belém e LOG/outubro na Controladoria conferidos; 384/1440px sem deslocamento da página ou erros. Papel administrativo temporário removido; 127 linhas da folha, 3 importações e 7.494 lançamentos existentes não foram alterados pelo incremento.
+
 ## Backoffice Financeiro — Modo Furacão
 - [x] Incremento 3: fluxo fictício independente com diagnóstico, choque, mitigação e encerramento; resultados pelo motor existente e histórico temporário, sem dados reais. 28 testes passaram; quatro etapas/histórico/reinício e descarte ao trocar a fonte conferidos com conta autenticada; 320/384/1920 sem deslocamento horizontal, zero erros de execução e nenhuma gravação financeira (RPC de consulta da filial existente preservada).
 - [x] Destino definido pelo administrador: integrar ao Financeiro atual, com demonstração claramente separada; não substituir telas nem misturar dados fictícios com registros reais.
