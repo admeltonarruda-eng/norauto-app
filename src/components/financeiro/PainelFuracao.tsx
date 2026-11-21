@@ -17,6 +17,7 @@ import { ChartScroller } from "@/components/ChartScroller";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { FluxoFicticio } from "./FluxoFicticio";
 import { brl, brlK, dataBr } from "./dados";
 import { EstadoFuracao, RessalvasFuracao, useBaseFuracao } from "./FuracaoContexto";
 import { concentracaoFuracao, PREMISSAS_NEUTRAS, simularFuracao } from "@/lib/financeiro-furacao";
@@ -53,6 +54,7 @@ export function PainelFuracao() {
         </Button>
       </div>
       <EstadoFuracao dados={dados}>
+        {base.fonte === "demo" && <FluxoFicticio />}
         <section className="border-b pb-4">
           <div
             className={`flex items-center gap-2 text-sm font-semibold ${sinal.cor}`}
