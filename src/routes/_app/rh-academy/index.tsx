@@ -18,12 +18,15 @@ export const Route = createFileRoute("/_app/rh-academy/")({
   }),
 });
 
-function Kpi({ titulo, valor, to }: { titulo: string; valor: string; to: string }) {
+const TOM = { default: "text-foreground", good: "text-success", warn: "text-warning-foreground", bad: "text-destructive" } as const;
+
+function Kpi({ titulo, valor, to, dica, tom = "default" }: { titulo: string; valor: string; to: string; dica?: string; tom?: keyof typeof TOM }) {
   return (
     <Link to={to} className="block">
-      <Card className="p-4 transition-colors hover:bg-muted/50">
-        <p className="text-xs text-muted-foreground">{titulo}</p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">{valor}</p>
+      <Card className="h-full p-4 transition-colors hover:bg-muted/50">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{titulo}</p>
+        <p className={`mt-2 text-2xl font-semibold tabular-nums ${TOM[tom]}`}>{valor}</p>
+        {dica && <p className="mt-1 text-xs text-muted-foreground">{dica}</p>}
       </Card>
     </Link>
   );
@@ -51,14 +54,14 @@ function PainelRh() {
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <Kpi titulo="Vagas abertas" valor={fmt((vagas.data ?? []).filter((v) => v.status === "aberta" || v.status === "em seleção").length)} to="/rh-academy/recrutamento" />
-      <Kpi titulo="Candidatos em processo" valor={fmt((cand.data ?? []).filter((c) => !["reprovado", "contratado"].includes(c.status)).length)} to="/rh-academy/selecao" />
-      <Kpi titulo="Avaliações pendentes" valor={fmt((aval.data ?? []).filter((a) => a.status !== "concluída").length)} to="/rh-academy/avaliacoes" />
-      <Kpi titulo={`Turnover ${ano}`} valor={fmt(to, "%")} to="/rh-academy/desligamentos" />
-      <Kpi titulo="Atingimento de metas" valor={fmt(ating, "%")} to="/rh-academy/metas" />
-      <Kpi titulo="PDIs em andamento" valor={fmt((pdi.data ?? []).filter((p) => p.status === "em andamento" || p.status === "planejada").length)} to="/rh-academy/pdi" />
-      <Kpi titulo="Riscos NR-1 abertos" valor={fmt((nr1.data ?? []).filter((r) => r.status !== "encerrado" && r.status !== "controlado").length)} to="/rh-academy/nr1" />
-      <Kpi titulo="Colaboradores ativos" valor={fmt(ativos)} to="/rh-academy/nine-box" />
+      <Kpi titulo="Vagas abertas" valor={fmt((vagas.data ?? []).filter((v) => v.status === "aberta" || v.status === "em seleção").length)} to="/rh-academy/recrutamento" dica="Abertas ou em seleção" />
+      <Kpi titulo="Candidatos em processo" valor={fmt((cand.data ?? []).filter((c) => !["reprovado", "contratado"].includes(c.status)).length)} to="/rh-academy/selecao" dica="Fora reprovados e contratados" />
+      <Kpi titulo="Avaliações pendentes" valor={fmt((aval.data ?? []).filter((a) => a.status !== "concluída").length)} to="/rh-academy/avaliacoes" dica="Ainda não concluídas" tom={(aval.data ?? []).some((a) => a.status !== "concluída") ? "warn" : "default"} />
+      <Kpi titulo={`Turnover ${ano}`} valor={fmt(to, "%")} to="/rh-academy/desligamentos" dica="Desligados no ano ÷ ativos" />
+      <Kpi titulo="Atingimento de metas" valor={fmt(ating, "%")} to="/rh-academy/metas" dica="Média ponderada pelo peso" tom={ating == null ? "default" : ating >= 100 ? "good" : "warn"} />
+      <Kpi titulo="PDIs em andamento" valor={fmt((pdi.data ?? []).filter((p) => p.status === "em andamento" || p.status === "planejada").length)} to="/rh-academy/pdi" dica="Planejados ou em andamento" />
+      <Kpi titulo="Riscos NR-1 abertos" valor={fmt((nr1.data ?? []).filter((r) => r.status !== "encerrado" && r.status !== "controlado").length)} to="/rh-academy/nr1" dica="Não controlados nem encerrados" tom={(nr1.data ?? []).some((r) => r.status !== "encerrado" && r.status !== "controlado") ? "bad" : "good"} />
+      <Kpi titulo="Colaboradores ativos" valor={fmt(ativos)} to="/rh-academy/nine-box" dica="Cadastro do SGG" />
     </div>
   );
 }
