@@ -1,24 +1,24 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { GraduationCap } from "lucide-react";
+import { LayoutDashboard, ShieldAlert, Briefcase, UserPlus, DollarSign, ClipboardList, CalendarClock, Star, TrendingUp, UserMinus, LayoutGrid, Target, GraduationCap } from "lucide-react";
 import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { useAuth } from "@/hooks/use-auth";
 import { PODE_SGG, SemPermissao } from "@/components/sgg/shared";
 
 const TABS: PageTab[] = [
-  { to: "/rh-academy", label: "Painel" },
-  { to: "/rh-academy/nr1", label: "NR-1" },
-  { to: "/rh-academy/recrutamento", label: "Recrutamento" },
-  { to: "/rh-academy/selecao", label: "Seleção" },
-  { to: "/rh-academy/cargos", label: "Cargos e salários" },
-  { to: "/rh-academy/pesquisas", label: "Pesquisas" },
-  { to: "/rh-academy/entrevistas", label: "Entrevistas" },
-  { to: "/rh-academy/avaliacoes", label: "Avaliações" },
-  { to: "/rh-academy/desempenho", label: "Desempenho" },
-  { to: "/rh-academy/desligamentos", label: "Desligamentos" },
-  { to: "/rh-academy/nine-box", label: "9BOX" },
-  { to: "/rh-academy/metas", label: "Metas" },
-  { to: "/rh-academy/pdi", label: "PDI" },
+  { to: "/rh-academy", label: "Painel", icon: LayoutDashboard },
+  { to: "/rh-academy/nr1", label: "NR-1", icon: ShieldAlert },
+  { to: "/rh-academy/recrutamento", label: "Recrutamento", icon: Briefcase },
+  { to: "/rh-academy/selecao", label: "Seleção", icon: UserPlus },
+  { to: "/rh-academy/cargos", label: "Cargos e salários", icon: DollarSign },
+  { to: "/rh-academy/pesquisas", label: "Pesquisas", icon: ClipboardList },
+  { to: "/rh-academy/entrevistas", label: "Entrevistas", icon: CalendarClock },
+  { to: "/rh-academy/avaliacoes", label: "Avaliações", icon: Star },
+  { to: "/rh-academy/desempenho", label: "Desempenho", icon: TrendingUp },
+  { to: "/rh-academy/desligamentos", label: "Desligamentos", icon: UserMinus },
+  { to: "/rh-academy/nine-box", label: "9BOX", icon: LayoutGrid },
+  { to: "/rh-academy/metas", label: "Metas", icon: Target },
+  { to: "/rh-academy/pdi", label: "PDI", icon: GraduationCap },
 ];
 
 export const Route = createFileRoute("/_app/rh-academy")({

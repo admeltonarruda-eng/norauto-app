@@ -1,7 +1,8 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import type { ComponentType } from "react";
 import { cn } from "@/lib/utils";
 
-export type PageTab = { to: string; label: string };
+export type PageTab = { to: string; label: string; icon?: ComponentType<{ className?: string }> };
 
 /** Abas que unem telas irmãs (ex.: Painel executivo + Dashboard) em uma única entrada do menu. */
 export const PAINEIS_TABS: PageTab[] = [
@@ -32,10 +33,11 @@ export function PageTabs({ tabs, className }: { tabs: PageTab[]; className?: str
             to={t.to}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
               active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
             )}
           >
+            {t.icon && <t.icon className="h-4 w-4" aria-hidden />}
             {t.label}
           </Link>
         );
