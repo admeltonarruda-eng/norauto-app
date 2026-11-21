@@ -7,14 +7,14 @@ export const CFG: Record<string, ConfigCrud> = {
   nr1: { tabela: "rh_nr1", nome: "NR-1 (riscos psicossociais / GRO)", tituloLabel: "Perigo identificado", status: ["aberto", "em tratamento", "controlado", "encerrado"], dataLabel: "Prazo", campos: [
     { key: "setor", label: "Setor / função", lista: true },
     { key: "categoria", label: "Categoria", tipo: "select", opcoes: ["Psicossocial", "Ergonômico", "Físico", "Químico", "Biológico", "Acidente"], lista: true },
-    { key: "nivel", label: "Nível de risco", tipo: "select", opcoes: NIVEL, lista: true },
+    { key: "nivel", label: "Nível de risco", obrigatorio: true, tipo: "select", opcoes: NIVEL, lista: true },
     { key: "responsavel", label: "Responsável", lista: true },
     { key: "probabilidade", label: "Probabilidade (1–5)", tipo: "select", opcoes: NOTA, lista: true },
     { key: "severidade", label: "Severidade (1–5)", tipo: "select", opcoes: NOTA, lista: true },
     { key: "medida", label: "Medida de controle", tipo: "area" },
   ] },
   recrutamento: { tabela: "rh_vagas", nome: "Recrutamento (vagas)", tituloLabel: "Cargo da vaga", status: ["aberta", "em seleção", "preenchida", "cancelada"], dataLabel: "Abertura", campos: [
-    { key: "quantidade", label: "Quantidade", tipo: "numero", lista: true },
+    { key: "quantidade", label: "Quantidade", tipo: "numero", min: 1, lista: true },
     { key: "tomador", label: "Contrato / tomador", lista: true },
     { key: "motivo", label: "Motivo", tipo: "select", opcoes: ["Aumento de quadro", "Substituição", "Novo contrato"], lista: true },
     { key: "solicitante", label: "Solicitante" },
@@ -29,10 +29,10 @@ export const CFG: Record<string, ConfigCrud> = {
   ] },
   selecao: { tabela: "rh_candidatos", nome: "Seleção (candidatos)", tituloLabel: "Nome do candidato", status: ["triagem", "entrevista", "teste", "aprovado", "reprovado", "contratado"], dataLabel: "Data de inscrição", campos: [
     { key: "vaga", label: "Vaga", lista: true },
-    { key: "email", label: "E-mail" },
+    { key: "email", label: "E-mail", tipo: "email" },
     { key: "telefone", label: "Telefone", lista: true },
     { key: "origem", label: "Origem", tipo: "select", opcoes: ["Indicação", "Site", "LinkedIn", "Agência", "Outro"] },
-    { key: "nota", label: "Nota (0–10)", tipo: "numero", lista: true },
+    { key: "nota", label: "Nota (0–10)", tipo: "numero", min: 0, max: 10, lista: true },
     { key: "observacoes", label: "Observações", tipo: "area" },
   ] },
   cargos: { tabela: "rh_cargos", nome: "Cargos e salários", tituloLabel: "Cargo", status: ["ativo", "inativo"], campos: [
@@ -50,8 +50,8 @@ export const CFG: Record<string, ConfigCrud> = {
     { key: "respostas", label: "Respostas", tipo: "numero", lista: true },
     { key: "inicio", label: "Início", tipo: "data" },
     { key: "convidados", label: "Convidados", tipo: "numero" },
-    { key: "resultado", label: "Resultado (%)", tipo: "numero", lista: true },
-    { key: "nps", label: "NPS", tipo: "numero", lista: true },
+    { key: "resultado", label: "Resultado (%)", tipo: "numero", min: 0, max: 100, lista: true },
+    { key: "nps", label: "NPS", tipo: "numero", min: -100, max: 100, lista: true },
     { key: "perguntas", label: "Perguntas", tipo: "area" },
   ] },
   entrevistas: { tabela: "rh_entrevistas", nome: "Entrevistas", tituloLabel: "Entrevistado", status: ["agendada", "realizada", "não compareceu", "cancelada"], dataLabel: "Data", campos: [
@@ -59,7 +59,7 @@ export const CFG: Record<string, ConfigCrud> = {
     { key: "entrevistador", label: "Entrevistador", lista: true },
     { key: "hora", label: "Hora", lista: true },
     { key: "vaga", label: "Vaga" },
-    { key: "nota", label: "Nota (0–10)", tipo: "numero", lista: true },
+    { key: "nota", label: "Nota (0–10)", tipo: "numero", min: 0, max: 10, lista: true },
     { key: "parecer", label: "Parecer", tipo: "area" },
   ] },
   avaliacoes: { tabela: "rh_avaliacoes", nome: "Avaliações", tituloLabel: "Ciclo (ex.: 2026-S2)", colaborador: true, status: ["pendente", "em andamento", "concluída"], dataLabel: "Data", campos: [
@@ -82,7 +82,7 @@ export const CFG: Record<string, ConfigCrud> = {
   ] },
   metas: { tabela: "rh_metas", nome: "Metas", tituloLabel: "Meta", colaborador: true, status: ["ativa", "atingida", "não atingida", "cancelada"], dataLabel: "Prazo", campos: [
     { key: "indicador", label: "Indicador", lista: true },
-    { key: "alvo", label: "Alvo", tipo: "numero", lista: true },
+    { key: "alvo", label: "Alvo", tipo: "numero", obrigatorio: true, lista: true },
     { key: "realizado", label: "Realizado", tipo: "numero", lista: true },
     { key: "peso", label: "Peso", tipo: "numero" },
     { key: "menor_melhor", label: "Menor é melhor?", tipo: "select", opcoes: ["Sim", "Não"] },
@@ -94,7 +94,7 @@ export const CFG: Record<string, ConfigCrud> = {
     { key: "responsavel", label: "Responsável", lista: true },
     { key: "gap", label: "Gap identificado" },
     { key: "mentor", label: "Mentor" },
-    { key: "progresso", label: "Progresso (%)", tipo: "numero", lista: true },
+    { key: "progresso", label: "Progresso (%)", tipo: "numero", min: 0, max: 100, lista: true },
     { key: "resultado", label: "Resultado esperado", tipo: "area" },
   ] },
 };

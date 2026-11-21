@@ -20,7 +20,10 @@ import { tabela, useColaboradoresRh, useRegistrosRh, type RegistroRh, type Tabel
 
 export type CampoRh = {
   key: string; label: string;
-  tipo?: "texto" | "numero" | "data" | "select" | "area";
+  tipo?: "texto" | "numero" | "data" | "mes" | "email" | "select" | "area";
+  obrigatorio?: boolean;
+  min?: number;
+  max?: number;
   opcoes?: string[];
   /** Mostrar na tabela. */
   lista?: boolean;
@@ -81,10 +84,12 @@ export function CrudRh({ cfg }: { cfg: ConfigCrud }) {
     const dados: Record<string, unknown> = {};
     for (const c of cfg.campos) {
       const v = form.dados[c.key] ?? "";
-      if (v === "") continue;
+      if (v === "") { if (c.obrigatorio) { toast.error(`Preencha "${c.label}".`); return; } continue; }
+      if (c.tipo === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { toast.error(`"${c.label}" não é um e-mail válido.`); return; }
       if (c.tipo === "numero") {
         const n = Number(v.replace(",", "."));
         if (!Number.isFinite(n)) { toast.error(`"${c.label}" precisa ser um número.`); return; }
+        if ((c.min != null && n < c.min) || (c.max != null && n > c.max)) { toast.error(`"${c.label}" deve ficar entre ${c.min ?? "—"} e ${c.max ?? "—"}.`); return; }
         dados[c.key] = n;
       } else dados[c.key] = v;
     }
@@ -208,14 +213,14 @@ export function CrudRh({ cfg }: { cfg: ConfigCrud }) {
                 const v = form.dados[c.key] ?? "";
                 return (
                   <div key={c.key} className={c.tipo === "area" ? "space-y-1 sm:col-span-2" : "space-y-1"}>
-                    <Label htmlFor={id}>{c.label}</Label>
+                    <Label htmlFor={id}>{c.label}{c.obrigatorio && <span className="text-destructive"> *</span>}</Label>
                     {c.tipo === "area" ? <Textarea id={id} value={v} onChange={(e) => setDado(c.key, e.target.value)} />
                       : c.tipo === "select" ? (
                         <NativeSelect id={id} className="w-full" value={v} onChange={(e) => setDado(c.key, e.target.value)}>
                           <option value="">—</option>
                           {(c.opcoes ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
                         </NativeSelect>
-                      ) : <Input id={id} type={c.tipo === "data" ? "date" : "text"} inputMode={c.tipo === "numero" ? "decimal" : undefined} value={v} onChange={(e) => setDado(c.key, e.target.value)} />}
+                      ) : <Input id={id} type={c.tipo === "data" ? "date" : c.tipo === "mes" ? "month" : c.tipo === "email" ? "email" : "text"} inputMode={c.tipo === "numero" ? "decimal" : undefined} value={v} onChange={(e) => setDado(c.key, e.target.value)} />}
                   </div>
                 );
               })}
