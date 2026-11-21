@@ -23,3 +23,4 @@
 - `folha/conferencia.tsx:63-70`: `ignoreDuplicates` preserva ocorrências antigas sem atualizar esperado/apurado; definir versionamento de evidências antes de mudar a regra de registro.
 - `components/folha/shared.tsx:15-17`: permissão de editar do módulo pode mostrar ações consolidadas que a proteção de filial recusa; ajustar visibilidade sem ampliar RLS em incremento próprio.
 - `components/folha/importar.ts:38-44,63-85`: gravações separadas e consultas de identidade/matrícula sem o paginador podem limitar comprovação de completude da origem; revisar transação/paginação sem mudar identidade ou deduplicação.
+- `src/lib/bm-padrao.test.js` não carrega no vitest (arquivo antigo em .js) — avaliar remoção.
