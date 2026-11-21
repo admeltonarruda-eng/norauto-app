@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { brlValor } from "@/lib/format";
-import { competenciaAwa, conferirBmAwa, conferirMesAwa, valorMesAwa, type AwaDoc } from "@/lib/awa-bm";
+import { deduzirSufixosAwa, competenciaAwa, conferirBmAwa, conferirMesAwa, valorMesAwa, type AwaDoc } from "@/lib/awa-bm";
 import { aplicarAwaNaMedicao } from "@/lib/awa-bm.functions";
 import { EDITAVEIS_LOTE, type ContratoLote } from "@/lib/bm-lote";
 
@@ -64,8 +64,8 @@ function GrupoAwa({ grupo, contratos, onRemover, loteId, shas, leituraConcluida 
     if (error) throw error; return data;
   } });
   const frentes = useQuery({ enabled: !!contrato, queryKey: ["awa-frentes", contrato?.id], queryFn: async () => (await supabase.from("billing_fronts").select("id,nome").eq("contract_id", contrato!.id)).data ?? [] });
-  const docs = grupo.itens.map((i) => i.doc);
-  const achados = [...docs.filter((d) => d.tipo === "bm").flatMap((b) => conferirBmAwa(b, contrato?.numero_contrato).map((a) => ({ ...a, mensagem: `${b.numero}: ${a.mensagem}` }))), ...conferirMesAwa(docs)];
+  const docs = deduzirSufixosAwa(grupo.itens.map((i) => i.doc));
+  const achados = [...docs.filter((d) => d.tipo === "bm").flatMap((b) => conferirBmAwa(b, contrato?.numero_contrato).map((a) => ({ ...a, mensagem: `${b.numero ?? "Boletim"}: ${a.mensagem}` }))), ...conferirMesAwa(docs)];
   const temBm = docs.some((d) => d.tipo === "bm");
   const editavel = med.data && EDITAVEIS_LOTE.includes(med.data.status);
   const critica = achados.some((a) => a.severidade === "critica");

@@ -17,7 +17,7 @@ export const aplicarAwaNaMedicao = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ measurementId: z.string().uuid(), arquivos: z.array(z.string().max(255)).max(30), docs: z.array(doc).min(1).max(30) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { conferirBmAwa, conferirMesAwa, competenciaAwa, valorMesAwa } = await import("@/lib/awa-bm");
+    const { deduzirSufixosAwa, conferirBmAwa, conferirMesAwa, competenciaAwa, valorMesAwa } = await import("@/lib/awa-bm");
     const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", userId);
     const rs = new Set((roles ?? []).map((r) => r.role as string));
     if (!["admin", "gestor", "fiscal"].some((r) => rs.has(r))) throw new Error("Seu perfil não pode lançar valores na medição.");
@@ -31,12 +31,13 @@ export const aplicarAwaNaMedicao = createServerFn({ method: "POST" })
     ]);
     if ((items.count ?? 0) + (allocs.count ?? 0) + (rides.count ?? 0) > 0) throw new Error("Esta medição já tem itens, rateio ou corridas lançados; o valor vem desses lançamentos.");
     const { data: contrato } = await supabase.from("contracts").select("numero_contrato").eq("id", med.contract_id).maybeSingle();
-    const bms = data.docs.filter((d) => d.tipo === "bm");
+    const todos = deduzirSufixosAwa(data.docs as never) as typeof data.docs;
+    const bms = todos.filter((d) => d.tipo === "bm");
     if (!bms.length) throw new Error("Nenhum boletim AWA para lançar.");
     for (const b of bms) if (competenciaAwa(b)?.toUpperCase() !== (med.competencia ?? "").toUpperCase()) throw new Error(`${b.numero} é de ${competenciaAwa(b)}, não de ${med.competencia}.`);
     const sufixos = bms.map((b) => b.sufixo);
     if (new Set(sufixos).size !== sufixos.length) throw new Error("Há dois boletins com a mesma letra (A/B) no mesmo mês.");
-    const achados = [...bms.flatMap((b) => conferirBmAwa(b as never, contrato?.numero_contrato).map((a) => ({ ...a, mensagem: `${b.numero}: ${a.mensagem}` }))), ...conferirMesAwa(data.docs as never)];
+    const achados = [...bms.flatMap((b) => conferirBmAwa(b as never, contrato?.numero_contrato).map((a) => ({ ...a, mensagem: `${b.numero}: ${a.mensagem}` }))), ...conferirMesAwa(todos as never)];
     const criticas = achados.filter((a) => a.severidade === "critica");
     if (criticas.length) throw new Error(criticas.map((c) => c.mensagem).join(" "));
     const valor = valorMesAwa(data.docs as never);

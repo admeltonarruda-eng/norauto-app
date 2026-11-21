@@ -83,18 +83,41 @@ export function conferirBmAwa(bm: AwaDoc, ocContrato?: string | null): Achado[] 
   return out;
 }
 
+/** Completa número/letra do boletim pelo nome do arquivo quando o texto não traz (ex.: "BM09B_2026", "BM09_2026A"). */
+export function completarBmPeloNome(doc: AwaDoc, nomeArquivo: string): AwaDoc {
+  if (doc.tipo !== "bm" || (doc.numero && doc.sufixo)) return doc;
+  const m = /BM\s*0?(\d{1,2})\s*([AB])?[\s_\-]*(?:\/|_|-)?\s*(\d{4})\s*_?([AB])?(?![a-z])/i.exec(nomeArquivo);
+  if (!m) return doc;
+  const sufixo = doc.sufixo ?? ((m[2] ?? m[4])?.toUpperCase() as "A" | "B" | undefined) ?? null;
+  const numero = doc.numero ?? `BM${m[1]!.padStart(2, "0")}/${m[3]}${sufixo ? ` ${sufixo}` : ""}`;
+  return { ...doc, numero, sufixo };
+}
+
+/** Sem letra no boletim, deduz pela combinação de critérios: valor igual a uma NFS-e (B) ou a uma fatura de locação (A), só quando um único lado bate. */
+export function deduzirSufixosAwa(docs: AwaDoc[]): AwaDoc[] {
+  return docs.map((d) => {
+    if (d.tipo !== "bm" || d.sufixo || d.valor == null) return d;
+    const nf = docs.some((x) => x.tipo === "nf" && x.valor != null && quase(x.valor, d.valor!));
+    const fa = docs.some((x) => x.tipo === "fatura" && x.valor != null && quase(x.valor, d.valor!));
+    if (nf === fa) return d;
+    const sufixo: "A" | "B" = nf ? "B" : "A";
+    return { ...d, sufixo, numero: d.numero ? `${d.numero.replace(/\s+[AB]$/i, "")} ${sufixo}` : null };
+  });
+}
+
 /** Cruza o mês: cada BM tem release e fatura/NF com o mesmo valor (A = fatura de locação, B = NFS-e); declaração na OC certa. */
-export function conferirMesAwa(docs: AwaDoc[]): Achado[] {
+export function conferirMesAwa(docsLidos: AwaDoc[]): Achado[] {
+  const docs = deduzirSufixosAwa(docsLidos);
   const out: Achado[] = [];
   const bms = docs.filter((d) => d.tipo === "bm");
   const releases = docs.filter((d) => d.tipo === "release");
   for (const bm of bms) {
     if (bm.valor == null) continue;
     const rel = releases.find((r) => r.valor != null && quase(r.valor, bm.valor!));
-    if (!rel) out.push({ severidade: "alerta", mensagem: `${bm.numero}: nenhuma release com o valor do BM (${bm.valor.toFixed(2)}).` });
+    if (!rel) out.push({ severidade: "alerta", mensagem: `${bm.numero ?? "Boletim"}: nenhuma release com o valor do BM (${bm.valor.toFixed(2)}).` });
     const fiscal = docs.find((d) => (d.tipo === (bm.sufixo === "B" ? "nf" : "fatura")) && d.valor != null && quase(d.valor, bm.valor!));
-    if (!fiscal) out.push({ severidade: "alerta", mensagem: `${bm.numero}: sem ${bm.sufixo === "B" ? "NFS-e" : "fatura de locação"} com o valor do BM.` });
-    else if (rel && fiscal.release && fiscal.release !== rel.release) out.push({ severidade: "alerta", mensagem: `${bm.numero}: ${fiscal.tipo === "nf" ? "NFS-e" : "fatura"} cita a release ${fiscal.release}, mas o valor bate com a ${rel.release}.` });
+    if (!fiscal) out.push({ severidade: "alerta", mensagem: `${bm.numero ?? "Boletim"}: sem ${bm.sufixo === "B" ? "NFS-e" : "fatura de locação"} com o valor do BM.` });
+    else if (rel && fiscal.release && fiscal.release !== rel.release) out.push({ severidade: "alerta", mensagem: `${bm.numero ?? "Boletim"}: ${fiscal.tipo === "nf" ? "NFS-e" : "fatura"} cita a release ${fiscal.release}, mas o valor bate com a ${rel.release}.` });
   }
   const a = bms.find((b) => b.sufixo === "A"), b = bms.find((x) => x.sufixo === "B");
   if (a?.atual != null && b?.anterior != null && !quase(a.atual, b.anterior)) out.push({ severidade: "alerta", mensagem: "O acumulado anterior do BM B não é o acumulado do BM A." });

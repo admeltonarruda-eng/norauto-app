@@ -19,7 +19,7 @@ import { applyBmmPdfToMeasurement } from "@/lib/measurement-automation.functions
 import { conferirBmm, groupPdfLines, parseNorautoBmm, valorDoBmm, type BmmFinding, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
 import { acharContrato, acharMedicao, bmJaLancado, falhasPendentes, type EventoFalha, competenciaDoBmm, situacaoLinha, type ContratoLote, type MedicaoLote } from "@/lib/bm-lote";
 import { brl } from "@/lib/panel-filters";
-import { lerDocumentoAwa, textoDasLinhas, type AwaDoc } from "@/lib/awa-bm";
+import { completarBmPeloNome, lerDocumentoAwa, textoDasLinhas, type AwaDoc } from "@/lib/awa-bm";
 import { AwaLote } from "@/components/medicoes/AwaLote";
 import { HistoricoLote } from "@/components/medicoes/HistoricoLote";
 import { BmmHistoricoLote } from "@/components/medicoes/BmmHistoricoLote";
@@ -138,7 +138,8 @@ function Page() {
       const linhasPdf = groupPdfLines(items);
       const bmm = parseNorautoBmm(linhasPdf);
       if (!bmm) {
-        const awa = lerDocumentoAwa(textoDasLinhas(linhasPdf));
+        const lido = lerDocumentoAwa(textoDasLinhas(linhasPdf));
+        const awa = lido ? completarBmPeloNome(lido, l.file.name) : null;
         if (awa) {
           patch(l.key, { estado: "lido", awa });
           ev({ ...l, awa }, { acao: "identificado", competencia: null, valor: awa.valor, detalhe: `Modelo Alcoa (AWA) · ${awa.tipo}${awa.numero ? ` ${awa.numero}` : ""}${awa.oc ? ` · OC ${awa.oc}` : ""}` });

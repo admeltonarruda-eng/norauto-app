@@ -25,3 +25,12 @@ describe("conferências", () => {
   it("faltando a NF acusa", () => expect(conferirMesAwa([A, B, R39, R40, FA]).some((x) => /NFS-e/.test(x.mensagem))).toBe(true));
   it("competência e valor do mês", () => { expect(competenciaAwa(A)).toBe("OUT/2026"); expect(valorMesAwa([A, B, R39])).toBe(719804.34); });
 });
+
+import { completarBmPeloNome, deduzirSufixosAwa } from "./awa-bm";
+describe("vários critérios para a letra do boletim", () => {
+  const sem = { tipo: "bm", oc: "2151316", release: null, numero: null, sufixo: null, periodoInicio: "2026-09-01", periodoFim: "2026-09-30", data: null, valor: 58193.24 };
+  it("nome BM09B_2026 dá BM09/2026 B", () => expect(completarBmPeloNome(sem, "02-BM09B_2026_Norauto.pdf")).toMatchObject({ numero: "BM09/2026 B", sufixo: "B" }));
+  it("nome BM09_2026A dá A", () => expect(completarBmPeloNome(sem, "02-BM09_2026A_Norauto.pdf").sufixo).toBe("A"));
+  it("valor igual só à NFS-e deduz B", () => expect(deduzirSufixosAwa([sem, { ...sem, tipo: "nf", valor: 58193.24 }])[0].sufixo).toBe("B"));
+  it("valor igual a NF e fatura não decide", () => expect(deduzirSufixosAwa([sem, { ...sem, tipo: "nf" }, { ...sem, tipo: "fatura" }])[0].sufixo).toBe(null));
+});
