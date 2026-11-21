@@ -1,5 +1,8 @@
 # Roadmap
 
+## RH integrado
+- [ ] Aguardar aprovação do plano para o primeiro incremento: mapa de integração, lacunas e proposta de permissões em `rh-integracao.md`, sem mudanças funcionais.
+
 ## Controladoria
 - [x] CSV das notificações com todos os resultados autorizados dos filtros, antes da paginação; 13 testes de notificações e 3 do exportador passaram. Downloads pela tela conferidos em 384px/computador com exemplos isolados: recorte de 1 aviso e completo de 60, 10 colunas, filtros/horários/aspas preservados, vazio desabilitado e sem erros. Consulta real sem avisos; não foi possível conferir exportação com registros reais. Nenhuma escrita no histórico/leitura; acesso temporário removido.
 - [x] Filtros combinados de período (Brasília), responsável e evento nas notificações, com limpeza/contagem/paginação; 9 testes passaram. Consulta autenticada real retornou zero avisos sem erro; tela conferida com 60 exemplos isolados (incluindo resultado além dos primeiros 50), sem escrita no histórico, em computador e celular de 384px; acesso temporário removido. Fluxo com avisos reais permanece sem verificação por ausência de registros.
