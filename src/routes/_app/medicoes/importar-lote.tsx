@@ -25,6 +25,22 @@ import { HistoricoLote } from "@/components/medicoes/HistoricoLote";
 import { ConferenciaPlanilhaLote } from "@/components/medicoes/ConferenciaPlanilhaLote";
 import { contarDivergencias, registrarEventoLote, sha256Arquivo, type EventoLote } from "@/lib/bm-lote-historico";
 
+/** Traduz erros do banco/servidor em motivo claro para o usuário. */
+function motivoFalhaBmm(e: unknown, etapa: "leitura" | "criar_medicao" | "lancamento"): { motivo: string; codigo: string } {
+  const raw = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : String(e ?? "");
+  const t = raw.toLowerCase();
+  if (/row-level security|permission denied|42501|não autorizado|unauthorized/.test(t)) return { codigo: "sem_permissao", motivo: "Sem permissão: seu perfil ou filial não tem acesso de escrita a este contrato." };
+  if (/duplicate key|23505|already exists|já existe/.test(t)) return { codigo: "duplicado", motivo: etapa === "criar_medicao" ? "Já existe uma medição deste mês no contrato. Atualize a página e escolha-a na lista." : "Este boletim já foi lançado nesta medição." };
+  if (/status|aprovad|enviad|bloquead/.test(t)) return { codigo: "status_medicao", motivo: `A medição não aceita alterações no status atual (só rascunho ou reaberta). Detalhe: ${raw}` };
+  if (/failed to fetch|network|timeout/.test(t)) return { codigo: "conexao", motivo: "Falha de conexão. Verifique a internet e tente novamente." };
+  if (/null value|23502|not-null/.test(t)) return { codigo: "campo_obrigatorio", motivo: `Falta um dado obrigatório no boletim (período, competência ou valor). Detalhe: ${raw}` };
+  return { codigo: "outro", motivo: raw || (etapa === "leitura" ? "Não foi possível ler o PDF." : "Falha ao salvar.") };
+}
+
+function trackFalha(etapa: string, codigo: string) {
+  window.__lovableEvents?.track?.("project.bm_importacao_falhou", { modelo: "bmm", etapa, codigo });
+}
+
 export const Route = createFileRoute("/_app/medicoes/importar-lote")({
   component: Page,
   head: () => ({
@@ -115,8 +131,10 @@ function Page() {
       ev(l, { acao: "identificado", contract_id: m.contrato?.id ?? null, competencia: competenciaDoBmm(bmm), valor: valorDoBmm(bmm), detalhe: `BMM Norauto ${bmm.bmNumero || ""} · ${m.motivo}` });
       window.__lovableEvents?.track?.("project.bm_documento_identificado", { modelo: "bmm", tipo: "bm", contrato_identificado: !!m.contrato });
     } catch (e) {
-      ev(l, { acao: "falhou", detalhe: e instanceof Error ? e.message : "Não foi possível ler o PDF." });
-      patch(l.key, { estado: "erro", erro: e instanceof Error ? e.message : "Não foi possível ler o PDF." });
+      const f = motivoFalhaBmm(e, "leitura");
+      ev(l, { acao: "falhou", detalhe: f.motivo });
+      patch(l.key, { estado: "erro", erro: f.motivo });
+      trackFalha("leitura", f.codigo);
     }
   }, [patch, ev]);
 
@@ -172,6 +190,13 @@ function Page() {
   }), [linhas, resol]);
 
   const lancarProntos = async () => {
+    if (!prontos.length) {
+      const bloqueados = linhas.filter((l) => l.tipo === "pdf" && !l.awa && l.estado !== "lancado");
+      const motivos = bloqueados.map((l) => `${l.file.name}: ${l.erro || resol[l.key]?.motivo || (!l.contractId ? "contrato não identificado" : "escolha o mês da medição")}`);
+      toast.error(motivos.length ? `Nenhum boletim pronto. ${motivos.slice(0, 3).join(" · ")}` : "Nenhum boletim BMM na lista para lançar.");
+      trackFalha("lancamento", "nada_pronto");
+      return;
+    }
     setLancando(true);
     let ok = 0;
     for (const l of prontos) {
@@ -186,8 +211,10 @@ function Page() {
         window.__lovableEvents?.track?.("project.bm_medicao_lancada", { modelo: "bmm", documentos: 1 });
         void qc.invalidateQueries({ queryKey: ["bm-pdf-demonstrativo", r.medicao.id] });
       } catch (e) {
-        patch(l.key, { estado: "lido", erro: e instanceof Error ? e.message : "Falha ao lançar." });
-        ev(l, { acao: "falhou", contract_id: l.contractId, measurement_id: r.medicao.id, competencia: r.medicao.competencia, detalhe: e instanceof Error ? e.message : "Falha ao lançar." });
+        const f = motivoFalhaBmm(e, "lancamento");
+        patch(l.key, { estado: "lido", erro: f.motivo });
+        ev(l, { acao: "falhou", contract_id: l.contractId, measurement_id: r.medicao.id, competencia: r.medicao.competencia, detalhe: f.motivo });
+        trackFalha("lancamento", f.codigo);
       }
     }
     setLancando(false);
@@ -250,7 +277,7 @@ function Page() {
               <Button variant="outline" disabled={lancando} onClick={() => { setLinhas((ls) => ls.filter((l) => l.estado !== "lancado")); }}>
                 Limpar lançados
               </Button>
-              <Button disabled={lancando || prontos.length === 0} onClick={lancarProntos}>
+              <Button disabled={lancando || linhas.length === 0} onClick={lancarProntos}>
                 {lancando ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-4 w-4" />}
                 Lançar {prontos.length} pronto(s)
               </Button>
@@ -453,8 +480,14 @@ function LinhaLote(props: {
                   observacoes: `Criada na importação em lote a partir do BMM ${l.bmm!.bmNumero ?? ""} (período do boletim).`, created_by: u.user?.id ?? null,
                 } as never).select("id").single();
                 setCriando(false);
-                if (error || !nova) { toast.error("Não foi possível criar a medição. Verifique seu perfil e acesso ao contrato."); return; }
+                if (error || !nova) {
+                  const f = motivoFalhaBmm(error ?? new Error("O banco não devolveu a medição criada."), "criar_medicao");
+                  toast.error(`Não foi possível criar a medição ${l.competencia}: ${f.motivo}`);
+                  trackFalha("criar_medicao", f.codigo);
+                  return;
+                }
                 toast.success(`Medição ${l.competencia} criada.`);
+                window.__lovableEvents?.track?.("project.bm_medicao_criada", { modelo: "bmm", origem: "importacao_lote" });
                 await meds.refetch();
                 props.onMedicao((nova as { id: string }).id);
               }}>{criando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}Criar medição {l.competencia}</Button>

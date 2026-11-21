@@ -80,6 +80,34 @@
         }
       }
     },
+    "project.bm_importacao_falhou": {
+      "event_schema_version": 1,
+      "description": "Uma etapa da importação de BMM (leitura, criação da medição ou lançamento) falhou.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modelo",
+          "etapa",
+          "codigo"
+        ],
+        "properties": {
+          "modelo": {
+            "type": "string"
+          },
+          "etapa": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "project.bm_lote_enviado": {
       "event_schema_version": 1,
       "description": "Arquivos adicionados à importação de BMs em lote.",
@@ -126,6 +154,30 @@
           },
           "documentos": {
             "type": "number"
+          }
+        }
+      }
+    },
+    "project.bm_medicao_criada": {
+      "event_schema_version": 1,
+      "description": "Uma medição do mês foi criada a partir da importação em lote de BMM.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modelo",
+          "origem"
+        ],
+        "properties": {
+          "modelo": {
+            "type": "string"
+          },
+          "origem": {
+            "type": "string"
           }
         }
       }
