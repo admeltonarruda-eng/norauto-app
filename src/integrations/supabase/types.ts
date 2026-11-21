@@ -2062,6 +2062,7 @@ export type Database = {
           area_cliente_qr: boolean
           branch_id: string | null
           cliente_emails: string[]
+          cliente_emails_autorizadores: string[]
           cliente_telefones: string[]
           cnpj: string | null
           cod_sap: string
@@ -2113,6 +2114,7 @@ export type Database = {
           area_cliente_qr?: boolean
           branch_id?: string | null
           cliente_emails?: string[]
+          cliente_emails_autorizadores?: string[]
           cliente_telefones?: string[]
           cnpj?: string | null
           cod_sap: string
@@ -2164,6 +2166,7 @@ export type Database = {
           area_cliente_qr?: boolean
           branch_id?: string | null
           cliente_emails?: string[]
+          cliente_emails_autorizadores?: string[]
           cliente_telefones?: string[]
           cnpj?: string | null
           cod_sap?: string
@@ -7934,6 +7937,97 @@ export type Database = {
           },
         ]
       }
+      manut_os_autorizacoes_cliente: {
+        Row: {
+          contract_id: string | null
+          created_at: string
+          decisao: string
+          email: string
+          id: string
+          ip: string | null
+          motivo: string | null
+          os_id: string
+          sessao_id: string | null
+          valor_exibido: number | null
+        }
+        Insert: {
+          contract_id?: string | null
+          created_at?: string
+          decisao: string
+          email: string
+          id?: string
+          ip?: string | null
+          motivo?: string | null
+          os_id: string
+          sessao_id?: string | null
+          valor_exibido?: number | null
+        }
+        Update: {
+          contract_id?: string | null
+          created_at?: string
+          decisao?: string
+          email?: string
+          id?: string
+          ip?: string | null
+          motivo?: string | null
+          os_id?: string
+          sessao_id?: string | null
+          valor_exibido?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_autorizacoes_cliente_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_os_avaliacoes_cliente: {
+        Row: {
+          comentario: string | null
+          contract_id: string | null
+          created_at: string
+          email: string | null
+          id: string
+          ip: string | null
+          nota: number
+          os_id: string
+          sessao_id: string | null
+        }
+        Insert: {
+          comentario?: string | null
+          contract_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip?: string | null
+          nota: number
+          os_id: string
+          sessao_id?: string | null
+        }
+        Update: {
+          comentario?: string | null
+          contract_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip?: string | null
+          nota?: number
+          os_id?: string
+          sessao_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_avaliacoes_cliente_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: true
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os_cadastros: {
         Row: {
           ativo: boolean
@@ -8662,6 +8756,50 @@ export type Database = {
           {
             foreignKeyName: "manut_os_orcamentos_reuso_origem_os_fkey"
             columns: ["reuso_origem_os"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_os_pedidos_copia: {
+        Row: {
+          atendido_em: string | null
+          atendido_por: string | null
+          contract_id: string | null
+          created_at: string
+          email: string | null
+          id: string
+          ip: string | null
+          os_id: string
+          sessao_id: string | null
+        }
+        Insert: {
+          atendido_em?: string | null
+          atendido_por?: string | null
+          contract_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip?: string | null
+          os_id: string
+          sessao_id?: string | null
+        }
+        Update: {
+          atendido_em?: string | null
+          atendido_por?: string | null
+          contract_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          ip?: string | null
+          os_id?: string
+          sessao_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_pedidos_copia_os_id_fkey"
+            columns: ["os_id"]
             isOneToOne: false
             referencedRelation: "manut_os"
             referencedColumns: ["id"]

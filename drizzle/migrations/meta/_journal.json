@@ -988,6 +988,20 @@
       "when": 1795257213449,
       "tag": "0140_bind_access_checks_and_ticket_sla",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1795258071766,
+      "tag": "0141_nora_area_cliente",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1795258222665,
+      "tag": "0142_deprecate_cliente_emails_autorizadores",
+      "breakpoints": true
     }
   ]
 }

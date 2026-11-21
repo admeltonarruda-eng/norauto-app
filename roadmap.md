@@ -226,3 +226,6 @@
 - [ ] Máximo 5 indicadores, demais em "Ver mais" (20 páginas)
 - [ ] Detalhe em painel lateral em vez de janela (16 páginas)
 - [x] Unificar status e nomenclatura (divergências corrigidas; demais listas migram por domínio)
+
+- [x] Nora na área do cliente (QR): dúvidas, histórico, agendamento, cópia de O.S., avaliação e autorização com valor por item (qualquer e-mail verificado).
+- [ ] Tela interna para a equipe ver/atender pedidos de cópia, avaliações e autorizações do cliente.

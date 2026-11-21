@@ -1,0 +1,1 @@
+COMMENT ON COLUMN public.contracts.cliente_emails_autorizadores IS 'DEPRECATED: qualquer e-mail verificado do contrato autoriza O.S./avarias pela área do QR';
