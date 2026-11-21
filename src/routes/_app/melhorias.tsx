@@ -1,3 +1,4 @@
+import { pedirMotivo } from "@/components/Confirmar";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { NovoChamado, PRIORIDADES, TIPOS } from "@/components/melhorias/NovoChamado";
 import { AnexosChamado, ConversaChamado } from "@/components/melhorias/ConversaChamado";
@@ -127,7 +128,8 @@ function Detalhe({ t, ti, souAutor }: { t: any; ti: boolean; souAutor: boolean }
   const recarregar = () => { qc.invalidateQueries({ queryKey: ["tickets"] }); qc.invalidateQueries({ queryKey: ["ticket-extra", t.id] }); };
   async function status(novo: string) {
     const precisaMotivo = ["recusado", "cancelado"].includes(novo) || (novo === "em_analise" && t.status !== "rascunho");
-    const motivo = precisaMotivo ? window.prompt("Motivo:") ?? "" : null;
+    const titulo = novo === "recusado" ? "Recusar chamado" : novo === "cancelado" ? "Cancelar chamado" : "Devolver chamado para análise";
+    const motivo = precisaMotivo ? await pedirMotivo(`${titulo}\n\nInforme o motivo; ele fica registrado no histórico do chamado.`) : null;
     if (precisaMotivo && !motivo?.trim()) return;
     const { error } = await supabase.rpc("ticket_mudar_status", { _ticket: t.id, _novo: novo, _motivo: motivo ?? undefined });
     if (error) toast.error(error.message); else {
@@ -160,8 +162,8 @@ function Detalhe({ t, ti, souAutor }: { t: any; ti: boolean; souAutor: boolean }
     if (error) toast.error(error.message); else { toast.success("Merge aprovado."); recarregar(); }
   }
   async function reverter(id: string) {
-    const motivo = window.prompt("Motivo da reversão:") ?? "";
-    if (!motivo.trim()) return;
+    const motivo = await pedirMotivo("Pedir reversão\n\nInforme o motivo da reversão.");
+    if (!motivo) return;
     const { error } = await supabase.rpc("ticket_pedir_revert", { _change: id, _motivo: motivo });
     if (error) toast.error(error.message); else { toast.success("Reversão pedida e flag desligada."); recarregar(); }
   }
