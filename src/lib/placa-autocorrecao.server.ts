@@ -77,8 +77,16 @@ export async function autoCorrigirPlacas(db: Db, usuario: string | null = null):
     if (e2) throw new Error(`Falha ao vincular lançamentos de ${origem}: ${e2.message}`);
     // Hodômetro do veículo só sobe.
     const kmMax = Math.max(0, ...ocs.map((o) => o.km ?? 0));
-    if (kmMax > v.km_atual) await db.rpc("subir_km_veiculo", { _veiculo: v.id, _km: Math.round(kmMax), _origem: "correcao_placa" });
-    res.corrigidas.push({ origem, correta: v.placa, confianca: conf, lancamentos: upd?.length ?? 0, evidencias: d.melhor.evidencias });
+    const evidencias = [...d.melhor.evidencias];
+    if (kmMax > v.km_atual) {
+      const { error: e3 } = await db.rpc("subir_km_veiculo", { _veiculo: v.id, _km: Math.round(kmMax), _origem: "correcao_placa" });
+      // A placa já foi corrigida; o km recusado não desfaz a correção, mas fica visível para conferência.
+      if (e3) {
+        console.error(`[placa-autocorrecao] km de ${v.placa} não atualizado: ${e3.message}`);
+        evidencias.push(`Km ${Math.round(kmMax)} não foi aplicado ao veículo: ${e3.message}`);
+      }
+    }
+    res.corrigidas.push({ origem, correta: v.placa, confianca: conf, lancamentos: upd?.length ?? 0, evidencias });
   }
   return res;
 }
