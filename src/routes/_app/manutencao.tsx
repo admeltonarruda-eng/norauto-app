@@ -14,6 +14,7 @@ const TABS: PageTab[] = [
   { to: "/manutencao/veiculos", label: "Veículos e hodômetro" },
   { to: "/manutencao/km-os", label: "Km por O.S." },
   { to: "/manutencao/consumo", label: "Consumo por veículo" },
+  { to: "/manutencao/avisos-clientes", label: "Avisos a clientes" },
   { to: "/manutencao/planos", label: "Planos de manutenção" },
   { to: "/manutencao/manuais", label: "Manuais e plano por veículo" },
   { to: "/manutencao/reuso", label: "Reuso e aprovações" },

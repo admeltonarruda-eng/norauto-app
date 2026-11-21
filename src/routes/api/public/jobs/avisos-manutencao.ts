@@ -34,28 +34,41 @@ export const Route = createFileRoute("/api/public/jobs/avisos-manutencao")({
             const { data } = await d.from("manut_cliente_placas").select("veiculo_id,contract_id,email_normalizado").in("veiculo_id", ids.slice(i, i + 200));
             for (const x of data ?? []) { const v = veics.get(x.veiculo_id); if (v && v.contract_id === x.contract_id) inscritos.set(x.veiculo_id, [...(inscritos.get(x.veiculo_id) ?? []), x.email_normalizado]); }
           }
+          // Destinos de cada dono: o próprio e-mail (salvo se desligado) + e-mails extras já confirmados.
+          const { data: extras } = cids.length ? await d.from("manut_cliente_avisos_emails").select("contract_id,dono_email,email,ativo,confirmado_em").in("contract_id", cids) : { data: [] };
+          const destinos = (cid: string, dono: string) => {
+            const rs = (extras ?? []).filter((x) => x.contract_id === cid && x.dono_email === dono);
+            const proprioOff = rs.some((x) => x.email === dono && !x.ativo);
+            return [...(proprioOff ? [] : [dono]), ...rs.filter((x) => x.email !== dono && x.ativo && x.confirmado_em).map((x) => x.email)];
+          };
           for (const a of ags ?? []) {
             const v = veics.get(a.veiculo_id); const c = v?.contract_id ? contratos.get(v.contract_id) : null;
-            const emails = c?.area_cliente_qr && v ? [...new Set(inscritos.get(v.id) ?? [])] : [];
+            const pares = c?.area_cliente_qr && v ? [...new Set(inscritos.get(v.id) ?? [])].flatMap((dono) => destinos(v.contract_id!, dono).map((email) => ({ dono, email }))) : [];
+            const vistos = new Set<string>();
+            const envios = pares.filter((x) => (vistos.has(x.email) ? false : (vistos.add(x.email), true)));
+            const emails = envios.map((x) => x.email);
             if (!v || !emails.length) { pulados++; continue; }
             const p = previsaoDeAgendamento({ codigo: (a.planos ?? [])[0] ?? "", nome: "", proximoKm: a.proximo_km, proximaData: a.proxima_data }, v.km_atual ?? 0, hoje);
             const sit = v.km_atual == null && a.proxima_data == null ? null : deveAvisar(p.situacao, a.aviso_cliente_situacao);
             if (!sit) continue;
             const { data: tk } = await d.from("manut_qr_tokens").select("token").eq("veiculo_id", v.id).eq("ativo", true).limit(1).maybeSingle();
             let algumaFalha = false;
-            for (const email of emails) try {
+            const registro = (email: string, dono: string, status: string, erro: string | null) => d.from("manut_cliente_avisos_enviados").insert({
+              contract_id: v.contract_id!, email_normalizado: email, dono_email: dono, veiculo_id: v.id, placa: v.placa, agendamento_id: a.id,
+              plano: (a.planos ?? []).join(", ") || "Preventiva", situacao: sit, km_previsto: a.proximo_km, data_prevista: a.proxima_data, status, erro });
+            for (const { email, dono } of envios) try {
               const r = await sendTemplateEmail("manutencao-aviso", email, {
                 templateData: { placa: v.placa, plano: (a.planos ?? []).join(", ") || "Preventiva", situacao: sit,
                   kmPrevisto: a.proximo_km?.toLocaleString("pt-BR"), dataPrevista: a.proxima_data?.split("-").reverse().join("/"), kmAtual: v.km_atual?.toLocaleString("pt-BR"),
                   link: tk?.token ? `${URL_PUBLICA}/c/${tk.token}` : undefined },
                 idempotencyKey: `manutencao-aviso-${a.id}-${sit}-${email}`,
               });
-              if (r.sent) {
-                enviados++;
-                await d.from("manut_cliente_avisos_enviados").insert({ contract_id: v.contract_id!, email_normalizado: email, veiculo_id: v.id, placa: v.placa, agendamento_id: a.id,
-                  plano: (a.planos ?? []).join(", ") || "Preventiva", situacao: sit, km_previsto: a.proximo_km, data_prevista: a.proxima_data });
-              } else pulados++; // suprimido (descadastrado) não é erro
-            } catch (e) { falhas++; algumaFalha = true; console.error("avisos-manutencao send failed", a.id, e); }
+              if (r.sent) { enviados++; await registro(email, dono, "enviado", null); }
+              else { pulados++; await registro(email, dono, "suprimido", "Destinatário pediu para não receber e-mails"); } // não é erro
+            } catch (e) {
+              falhas++; algumaFalha = true; console.error("avisos-manutencao send failed", a.id, e);
+              await registro(email, dono, "falha", (e instanceof Error ? e.message : String(e)).slice(0, 300));
+            }
             // Só marca como avisado quando todos os destinatários foram tentados sem erro (a chave evita repetir quem já recebeu).
             if (!algumaFalha) await d.from("manut_preventivas_agendadas").update({ aviso_cliente_situacao: sit, aviso_cliente_em: new Date().toISOString() }).eq("id", a.id);
           }

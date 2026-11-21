@@ -7265,44 +7265,92 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_cliente_avisos_emails: {
+        Row: {
+          ativo: boolean
+          codigo_expira_em: string | null
+          codigo_hash: string | null
+          confirmado_em: string | null
+          contract_id: string
+          created_at: string
+          dono_email: string
+          email: string
+          id: string
+          tentativas: number
+        }
+        Insert: {
+          ativo?: boolean
+          codigo_expira_em?: string | null
+          codigo_hash?: string | null
+          confirmado_em?: string | null
+          contract_id: string
+          created_at?: string
+          dono_email: string
+          email: string
+          id?: string
+          tentativas?: number
+        }
+        Update: {
+          ativo?: boolean
+          codigo_expira_em?: string | null
+          codigo_hash?: string | null
+          confirmado_em?: string | null
+          contract_id?: string
+          created_at?: string
+          dono_email?: string
+          email?: string
+          id?: string
+          tentativas?: number
+        }
+        Relationships: []
+      }
       manut_cliente_avisos_enviados: {
         Row: {
           agendamento_id: string | null
           contract_id: string
           data_prevista: string | null
+          dono_email: string | null
           email_normalizado: string
           enviado_em: string
+          erro: string | null
           id: string
           km_previsto: number | null
           placa: string
           plano: string | null
           situacao: string
+          status: string
           veiculo_id: string
         }
         Insert: {
           agendamento_id?: string | null
           contract_id: string
           data_prevista?: string | null
+          dono_email?: string | null
           email_normalizado: string
           enviado_em?: string
+          erro?: string | null
           id?: string
           km_previsto?: number | null
           placa: string
           plano?: string | null
           situacao: string
+          status?: string
           veiculo_id: string
         }
         Update: {
           agendamento_id?: string | null
           contract_id?: string
           data_prevista?: string | null
+          dono_email?: string | null
           email_normalizado?: string
           enviado_em?: string
+          erro?: string | null
           id?: string
           km_previsto?: number | null
           placa?: string
           plano?: string | null
           situacao?: string
+          status?: string
           veiculo_id?: string
         }
         Relationships: []

@@ -10,6 +10,7 @@ import { NoraAvatar } from "@/components/nora/NoraAvatar";
 import { pedirMotivo, confirmar } from "@/components/Confirmar";
 import { brlValor } from "@/lib/format";
 import { PlacasAviso } from "./PlacasAviso";
+import { EmailsAviso } from "./EmailsAviso";
 import { NativeSelect } from "@/components/ui/native-select";
 import { agendaClienteQr, autorizarOsQr, avaliarOsQr, historicoClienteQr, noraClienteQr, pedirCopiaOsQr, type AcaoNora } from "@/lib/area-cliente.functions";
 
@@ -95,6 +96,7 @@ export function NoraCliente({ token, sessao, onAgendar, onExpirou }: { token: st
       </Card>
 
       <PlacasAviso token={token} sessao={sessao} />
+      <EmailsAviso token={token} sessao={sessao} />
 
       <Card className="space-y-2 p-4">
         <b>Manutenções programadas{ag ? ` · ${ag.placa}` : ""}</b>

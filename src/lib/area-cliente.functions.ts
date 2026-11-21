@@ -606,8 +606,8 @@ export const avisosEnviadosQr = createServerFn({ method: "POST" })
     const email = c?.sess.email_normalizado;
     if (!c || !email) return { ok: false as const };
     const [{ data: hist, error }, { data: sel }] = await Promise.all([
-      c.d.from("manut_cliente_avisos_enviados").select("id,placa,plano,situacao,km_previsto,data_prevista,enviado_em")
-        .eq("contract_id", c.sess.contract_id).eq("email_normalizado", email).order("enviado_em", { ascending: false }).limit(200),
+      c.d.from("manut_cliente_avisos_enviados").select("id,placa,plano,situacao,km_previsto,data_prevista,enviado_em,email_normalizado")
+        .eq("contract_id", c.sess.contract_id).eq("status", "enviado").or(`email_normalizado.eq.${email},dono_email.eq.${email}`).order("enviado_em", { ascending: false }).limit(200),
       c.d.from("manut_cliente_placas").select("veiculo_id").eq("contract_id", c.sess.contract_id).eq("email_normalizado", email),
     ]);
     if (error) throw new Error("Não foi possível carregar o histórico de avisos.");
@@ -615,4 +615,75 @@ export const avisosEnviadosQr = createServerFn({ method: "POST" })
     const { data: frota } = await c.d.from("manut_veiculos").select("id,placa").in("id", ids).eq("contract_id", c.sess.contract_id).eq("ativo", true).order("placa");
     const agendas = await Promise.all((frota ?? []).map(async (v) => ({ placa: v.placa, ...(await agendaDoVeiculo(c.d, v.id)) })));
     return { ok: true as const, avisos: hist ?? [], agendas };
+  });
+
+// ---------- E-mails de destino dos avisos (o próprio + extras confirmados por código) ----------
+const MAX_EMAILS_AVISO = 5;
+export const emailsAvisoQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string }) => ({ token: String(i?.token ?? ""), sessao: String(i?.sessao ?? "") }))
+  .handler(async ({ data }) => {
+    const c = await clienteVerificado(data.token, data.sessao);
+    const dono = c?.sess.email_normalizado;
+    if (!c || !dono) return { ok: false as const };
+    const { data: rs } = await c.d.from("manut_cliente_avisos_emails").select("id,email,ativo,confirmado_em").eq("contract_id", c.sess.contract_id).eq("dono_email", dono).order("created_at");
+    const proprioOff = (rs ?? []).some((x) => x.email === dono && !x.ativo);
+    return { ok: true as const, proprio: { email: dono, ativo: !proprioOff },
+      extras: (rs ?? []).filter((x) => x.email !== dono && x.ativo).map((x) => ({ id: x.id, email: x.email, confirmado: !!x.confirmado_em })) };
+  });
+
+export const adicionarEmailAvisoQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string; email: string }) => z.object({ token: z.string(), sessao: z.string(), email: z.string().trim().email().max(120) }).parse(i))
+  .handler(async ({ data }) => {
+    const c = await clienteVerificado(data.token, data.sessao);
+    const dono = c?.sess.email_normalizado;
+    const erro = (m: string) => ({ ok: false as const, mensagem: m });
+    if (!c || !dono) return erro("Confirme seu e-mail primeiro.");
+    const ip = await ipDaRequisicao();
+    if (await excedeuVolume(c.d, ip)) return erro("Muitas tentativas. Tente mais tarde.");
+    const email = normalizarEmail(data.email);
+    if (email === dono) return erro("Este já é o seu e-mail.");
+    const { data: rs } = await c.d.from("manut_cliente_avisos_emails").select("id,email,ativo").eq("contract_id", c.sess.contract_id).eq("dono_email", dono);
+    if ((rs ?? []).filter((x) => x.ativo && x.email !== dono && x.email !== email).length >= MAX_EMAILS_AVISO) return erro(`Limite de ${MAX_EMAILS_AVISO} e-mails extras.`);
+    const id = (rs ?? []).find((x) => x.email === email)?.id ?? crypto.randomUUID();
+    const codigo = gerarCodigoQr();
+    const { error } = await c.d.from("manut_cliente_avisos_emails").upsert({ id, contract_id: c.sess.contract_id, dono_email: dono, email, ativo: true, confirmado_em: null,
+      tentativas: 0, codigo_hash: await hashCodigoQr(id, codigo), codigo_expira_em: new Date(Date.now() + 10 * 60_000).toISOString() }, { onConflict: "id" });
+    if (error) return erro("Não foi possível salvar agora.");
+    await registrar(c.d, "email_aviso", true, c.ctx.tk.id, ip);
+    try {
+      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+      const r = await sendTemplateEmail("cliente-verificacao", email, { templateData: { codigo }, idempotencyKey: `aviso-email-${id}-${Date.now()}` });
+      if (!r.sent) return erro("Este e-mail pediu para não receber mensagens.");
+    } catch { return erro("Não foi possível enviar o código. Tente de novo."); }
+    return { ok: true as const, id };
+  });
+
+export const confirmarEmailAvisoQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string; id: string; codigo: string }) => z.object({ token: z.string(), sessao: z.string(), id: z.string().uuid(), codigo: z.string().regex(/^\d{8}$/) }).parse(i))
+  .handler(async ({ data }) => {
+    const c = await clienteVerificado(data.token, data.sessao);
+    const dono = c?.sess.email_normalizado;
+    const erro = { ok: false as const, mensagem: "Código inválido ou expirado. Peça outro código." };
+    if (!c || !dono) return erro;
+    const { data: r } = await c.d.from("manut_cliente_avisos_emails").select("id,codigo_hash,codigo_expira_em,tentativas,confirmado_em").eq("id", data.id).eq("contract_id", c.sess.contract_id).eq("dono_email", dono).maybeSingle();
+    if (!r || r.confirmado_em || !r.codigo_hash || !r.codigo_expira_em || Date.parse(r.codigo_expira_em) < Date.now() || r.tentativas >= 5) return erro;
+    if ((await hashCodigoQr(r.id, data.codigo)) !== r.codigo_hash) { await c.d.from("manut_cliente_avisos_emails").update({ tentativas: r.tentativas + 1 }).eq("id", r.id); return erro; }
+    const { error } = await c.d.from("manut_cliente_avisos_emails").update({ confirmado_em: new Date().toISOString(), codigo_hash: null, codigo_expira_em: null }).eq("id", r.id).is("confirmado_em", null);
+    return error ? erro : { ok: true as const };
+  });
+
+/** Liga/desliga o próprio e-mail ou remove um extra. */
+export const alterarEmailAvisoQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string; id?: string; proprioAtivo?: boolean }) => ({ token: String(i?.token ?? ""), sessao: String(i?.sessao ?? ""), id: i?.id ? String(i.id).slice(0, 40) : undefined, proprioAtivo: typeof i?.proprioAtivo === "boolean" ? i.proprioAtivo : undefined }))
+  .handler(async ({ data }) => {
+    const c = await clienteVerificado(data.token, data.sessao);
+    const dono = c?.sess.email_normalizado;
+    if (!c || !dono) return { ok: false as const };
+    if (data.proprioAtivo !== undefined) {
+      const { error } = await c.d.from("manut_cliente_avisos_emails").upsert({ contract_id: c.sess.contract_id, dono_email: dono, email: dono, ativo: data.proprioAtivo, confirmado_em: new Date().toISOString() }, { onConflict: "contract_id,dono_email,email" });
+      return { ok: !error };
+    }
+    if (!data.id) return { ok: false as const };
+    const { error } = await c.d.from("manut_cliente_avisos_emails").update({ ativo: false }).eq("id", data.id).eq("contract_id", c.sess.contract_id).eq("dono_email", dono).neq("email", dono);
+    return { ok: !error };
   });
