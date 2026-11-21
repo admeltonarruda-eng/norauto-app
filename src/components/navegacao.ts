@@ -22,7 +22,7 @@ export const NAV: NavGroup[] = [
     label: "Visão geral",
     items: [
       { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita", "/por-filial"] },
-      { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
+      { to: "/relatorios", label: "Relatórios executivos", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/assistente", label: "Nora (atendente IA)", icon: Brain },
       { to: "/guia", label: "Guia do sistema", icon: BookOpen },
     ],
@@ -31,27 +31,33 @@ export const NAV: NavGroup[] = [
     label: "Contratos e faturamento",
     items: [
       { to: "/contratos", label: "Contratos", icon: FileText },
+      { to: "/contratos/painel", label: "Painel de contratos", icon: Gauge },
+      { to: "/medicoes/itens-qqp", label: "Itens QQP", icon: ListOrdered, roles: ["admin", "gestor", "fiscal", "gerente_geral"] },
       { to: "/contratos/repactuacao", label: "Repactuação de combustível", icon: Fuel },
       { to: "/contratos/faturamento-mensal", label: "Faturamento por contrato", icon: CalendarRange },
       { to: "/faturamento", label: "Faturamento", icon: Receipt },
       { to: "/orcamento", label: "Orçamento (BP)", icon: TrendingUp },
-      { to: "/relatorios", label: "Relatórios executivos", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },
   {
     label: "Medições",
     items: [
       { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
+      { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
+      { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
+      { to: "/medicoes/nada-consta", label: "Declarações de nada consta", icon: MailCheck },
+      { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
+    ],
+  },
+  {
+    label: "Boletins de medição (BM)",
+    items: [
       { to: "/medicoes/importar-lote", label: "Importar BMs em lote", icon: FolderUp, roles: ["admin", "gestor", "fiscal"] },
       { to: "/medicoes/painel-lotes", label: "Evolução dos lotes", icon: TrendingUp, roles: ["admin", "gestor", "fiscal", "gerente_geral"] },
       { to: "/medicoes/painel-bmm", label: "Painel BMM", icon: TrendingUp, roles: ["admin", "gestor", "fiscal", "gerente_geral"] },
-      { to: "/medicoes/itens-qqp", label: "Itens QQP", icon: ListOrdered, roles: ["admin", "gestor", "fiscal", "gerente_geral"] },
       { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
-      { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
-      { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
-      { to: "/medicoes/entregues", label: "BMs entregues ao cliente", icon: MailCheck },
       { to: "/medicoes/padrao-bm", label: "Padrão de BM", icon: FileText, roles: ["admin", "gerente_geral", "gestor", "fiscal"] },
-      { to: "/medicoes/nada-consta", label: "Declarações de nada consta", icon: MailCheck },
+      { to: "/medicoes/entregues", label: "BMs entregues ao cliente", icon: MailCheck },
       { to: "/medicoes/emails", label: "E-mails enviados", icon: MailCheck, roles: ["admin", "gestor", "gerente_geral"] },
     ],
   },
@@ -80,6 +86,7 @@ export const NAV: NavGroup[] = [
       { to: "/manutencao", label: "Manutenção da frota", icon: Cog, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/frota", label: "Frota e vida útil de peças", icon: Wrench, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/pneus", label: "Gestão de pneus", icon: CircleDot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/manutencao/robos", label: "Robôs", icon: Bot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/abastecimento", label: "Abastecimento", icon: Fuel, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },
@@ -98,7 +105,6 @@ export const NAV: NavGroup[] = [
       { to: "/sla", label: "SLA / Avaliação", icon: Award },
       { to: "/inconsistencias", label: "Inconsistências", icon: SearchCheck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
-      { to: "/automacoes", label: "Saúde das automações", icon: SearchCheck, roles: ["admin", "gestor", "gerente_geral"] },
     ],
   },
   {
@@ -106,14 +112,17 @@ export const NAV: NavGroup[] = [
     items: [
       { to: "/chamados", label: "Chamados", icon: LifeBuoy, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/melhorias", label: "Chamados de melhoria", icon: Sparkles },
+      { to: "/manutencao/satisfacao", label: "Satisfação dos clientes", icon: Award, roles: ["admin", "gerente_geral", "gestor"] },
+      { to: "/manutencao/avisos-clientes", label: "Avisos aos clientes", icon: MailCheck, roles: ["admin", "gerente_geral"] },
     ],
   },
   {
     label: "Administração",
     items: [
-      { to: "/regras", label: "Regras de Medição", icon: Settings2, roles: ["admin", "gestor"] },
       { to: "/filiais", label: "Matriz e filiais", icon: Building2, roles: ["admin"] },
       { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
+      { to: "/automacoes", label: "Saúde das automações", icon: SearchCheck, roles: ["admin", "gestor", "gerente_geral"] },
+      { to: "/erros-sistema", label: "Erros do sistema", icon: ShieldCheck, roles: ["admin"] },
     ],
   },
 ];
