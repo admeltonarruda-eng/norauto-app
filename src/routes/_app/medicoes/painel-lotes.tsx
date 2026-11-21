@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { TrendingUp } from "lucide-react";
+import { Download, Loader2, TrendingUp } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { PaginaInterna } from "@/components/PaginaInterna";
@@ -10,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { DocumentoLoteDialog } from "@/components/medicoes/DocumentoLoteDialog";
+import { exportarDados, type FormatoExport } from "@/lib/exportar-dados";
 import { ChartScroller } from "@/components/ChartScroller";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
@@ -54,6 +57,27 @@ function Page() {
   const [doc, setDoc] = useState<{ nome: string; sha: string } | null>(null);
   const evs = useMemo(() => (q.data ?? []).filter((e) => (!de || e.created_at.slice(0, 10) >= de) && (!ate || e.created_at.slice(0, 10) <= ate)), [q.data, de, ate]);
   const detalhe = useMemo(() => (aberto ? divergenciasDoPeriodo(evs, aberto, por) : []), [evs, aberto, por]);
+  const [exportando, setExportando] = useState<FormatoExport | null>(null);
+  const exportar = async (formato: FormatoExport) => {
+    if (!aberto) return;
+    setExportando(formato);
+    const linhas = detalhe.flatMap((l, i) => l.divergencias.map((d) => ({
+      lote: `Lote ${detalhe.length - i}`, enviado: l.inicio, severidade: d.severidade === "critica" ? "Crítica" : "Alerta",
+      mensagem: d.mensagem, qtd: d.arquivos.length, documentos: d.arquivos.map((a) => a.nome).join(", "),
+    })));
+    try {
+      await exportarDados({
+        formato, modulo: "Medições", assunto: "Divergências da importação em lote", periodo: rotulo(aberto, por),
+        filtros: [`Agrupado por ${por === "mes" ? "mês" : "semana"}`, ...(de ? [`De ${de.split("-").reverse().join("/")}`] : []), ...(ate ? [`Até ${ate.split("-").reverse().join("/")}`] : [])],
+        linhas, colunas: [
+          { titulo: "Lote", chave: "lote" }, { titulo: "Enviado em", chave: "enviado", tipo: "datahora" }, { titulo: "Severidade", chave: "severidade" },
+          { titulo: "Divergência", chave: "mensagem" }, { titulo: "Qtd. documentos", chave: "qtd", tipo: "numero" }, { titulo: "Documentos", chave: "documentos" },
+        ],
+      });
+      window.__lovableEvents?.track?.("project.bm_divergencias_exportadas", { formato, linhas: linhas.length });
+    } catch (e) { console.error(e); toast.error("Não foi possível gerar o arquivo."); }
+    finally { setExportando(null); }
+  };
   const pontos = useMemo(() => {
     return evolucaoLotes(evs, por).map((p) => ({ ...p, rotulo: rotulo(p.periodo, por) }));
   }, [evs, por]);
@@ -107,7 +131,11 @@ function Page() {
           <Card className="space-y-3 p-4" id="divergencias-periodo">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">Divergências de {rotulo(aberto, por)}</h2>
-              <button type="button" className="text-sm underline" onClick={() => setAberto(null)}>Fechar</button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" disabled={!!exportando || !detalhe.length} onClick={() => exportar("pdf")}>{exportando === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF</Button>
+                <Button size="sm" variant="outline" disabled={!!exportando || !detalhe.length} onClick={() => exportar("csv")}>{exportando === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}CSV</Button>
+                <button type="button" className="min-h-[44px] px-2 text-sm underline sm:min-h-0" onClick={() => setAberto(null)}>Fechar</button>
+              </div>
             </div>
             {detalhe.map((l, i) => (
               <div key={l.lote_id} className="rounded-md border p-3 text-sm">

@@ -29,6 +29,30 @@
         }
       }
     },
+    "project.bm_divergencias_exportadas": {
+      "event_schema_version": 1,
+      "description": "As divergências de um período do painel de lotes foram exportadas em PDF ou CSV.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "formato",
+          "linhas"
+        ],
+        "properties": {
+          "formato": {
+            "type": "string"
+          },
+          "linhas": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "project.bm_documento_identificado": {
       "event_schema_version": 1,
       "description": "Um arquivo do lote foi reconhecido (BMM Norauto, modelo Alcoa ou planilha).",
