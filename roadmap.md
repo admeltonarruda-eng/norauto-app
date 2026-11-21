@@ -2,8 +2,9 @@
 
 ## Agent integrations — MCP
 - [x] Conferir autenticação existente e ativar OAuth gerenciado, preservando permissões e filiais.
-- [ ] Adicionar catálogo remoto somente de leitura e ferramentas locais de consulta/filtro dos robôs.
-- [ ] Conferir consentimento, retorno ao login, acesso negado, testes e catálogo; republicar para disponibilizar esta revisão.
+- [x] Catálogo remoto `list_robots` somente leitura e ferramentas locais de consulta/filtro dos robôs; manifesto extraído, 29 testes passaram, acesso MCP anônimo retorna 401.
+- [x] Consentimento/retorno ao login e estados de aprovação, recusa, falha e expiração conferidos com respostas isoladas em 384/1440px, sem overflow ou erros. OAuth e allow-list ativos; chave assimétrica já existente (nenhuma rotação).
+- [ ] Conexão OAuth real e consulta por agente: provedor recusou origem local; verificar após republicar. Google/cadastro e registro WebMCP real não verificados de ponta a ponta (navegador sem a API). Sem ampliação de permissões.
 
 ## Relatório financeiro em PDF
 - [ ] Aguarda período e empresa do administrador; nenhum recorte presumido ou PDF gerado.
