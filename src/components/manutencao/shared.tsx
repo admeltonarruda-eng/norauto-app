@@ -10,6 +10,7 @@ import { CadastroOsDatalist, GerenciarCadastroBotao, useAprenderCadastros, useCa
 import { contatoDoCadastro } from "@/lib/os-cadastros";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -201,7 +202,7 @@ export function VeiculoDialog({ veiculo, open, onOpenChange }: { veiculo: Veicul
     setSalvando(false);
     if (error) return toast.error(error.message.includes("duplicate") ? "Já existe um veículo com essa placa." : error.message);
     toast.success("Veículo salvo.");
-    qc.invalidateQueries({ queryKey: ["manut-veiculos"] });
+    invalidarVeiculos(qc);
     onOpenChange(false);
   };
   return (
@@ -322,7 +323,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     // Veículo sem TAG: a TAG digitada na O.S. passa a valer no cadastro do veículo.
     if (normTag(tag) && !normTag(veiculo.tag_cliente)) {
       const r = await supabase.from("manut_veiculos").update({ tag_cliente: normTag(tag) }).eq("id", veiculo.id);
-      if (!r.error) qc.invalidateQueries({ queryKey: ["manut-veiculos"] });
+      if (!r.error) invalidarVeiculos(qc);
     }
     const itens: { os_id: string; plano_codigo: string | null; ordem: number; codigo: string | null; descricao: string; acao: string }[] = corretiva
       ? servicos.split("\n").map((l) => l.trim()).filter(Boolean).map((l, idx) => ({

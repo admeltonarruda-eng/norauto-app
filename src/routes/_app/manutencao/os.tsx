@@ -318,7 +318,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     }).eq("id", os.id);
     if (error) return toast.error(error.message);
     // Veículo sem TAG: a TAG informada na O.S. passa a valer no cadastro do veículo.
-    if (veiculo && normTag(f.tag) && !normTag(veiculo.tag_cliente)) await supabase.from("manut_veiculos").update({ tag_cliente: normTag(f.tag) }).eq("id", veiculo.id);
+    if (veiculo && normTag(f.tag) && !normTag(veiculo.tag_cliente)) { const r = await supabase.from("manut_veiculos").update({ tag_cliente: normTag(f.tag) }).eq("id", veiculo.id); if (!r.error) invalidarVeiculos(qc); }
     void aprender([{ tipo: "mecanico", nome: f.mecanico }, { tipo: "lider", nome: f.lider }]);
     if (proximas?.length) {
       toast.success(`O.S. concluída. Próxima preventiva agendada${proxima?.itens.length ? ` com os mesmos ${proxima.itens.length} itens` : ""}.`, {

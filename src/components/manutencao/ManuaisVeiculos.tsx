@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, CheckCircle2, FileUp, History, Pencil, Plus, RotateCcw, Search, Undo2 } from "lucide-react";
 import { toast } from "sonner";
+import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -335,7 +336,7 @@ function PainelPlaca({ veiculo: v }: { veiculo: VeiculoRow }) {
     const { error } = await supabase.from("manut_veiculos").update({ manual_id: id === "auto" ? null : id }).eq("id", v.id);
     if (error) return toast.error(error.message);
     toast.success("Manual da placa atualizado.");
-    qc.invalidateQueries({ queryKey: ["manut-veiculos"] });
+    invalidarVeiculos(qc);
   };
   return (
     <div className="space-y-3">
