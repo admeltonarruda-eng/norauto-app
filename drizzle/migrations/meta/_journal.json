@@ -1191,6 +1191,13 @@
       "when": 1795286235630,
       "tag": "0169_frota_locacao_periodos",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1795287469827,
+      "tag": "0170_qqp_km_franquia",
+      "breakpoints": true
     }
   ]
 }

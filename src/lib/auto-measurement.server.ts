@@ -6,6 +6,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { hojeIso } from "./billing-status";
+import { precoQqp } from "./bmm-historico";
+import { apurarKm, kmPorPlaca, mesesEntre, type LeituraKm } from "./km-qqp";
 import { competenciaDe, decidirEnvio, decidirGeracao, itensDoRascunho, medicaoDoCiclo, ultimoAprovado, type MedLike } from "./auto-measurement";
 import { sendClosingEmail } from "./measurement-mailer.server";
 import { statusRodada } from "./saude-robos";
@@ -126,19 +128,65 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
     const dispPorCiclo = new Map((dispatches ?? []).map((d) => [d.billing_cycle_id, d]));
 
     /** Copia os itens da base (quantidades × preço vigente). Falha aqui não desfaz o rascunho: fica o valor bruto repetido. */
-    const copiarItens = async (destinoId: string, contractId: string, competencia: string, meds: MedLike[]) => {
+    /** Linhas de km rodado: substitui a quantidade copiada pelo excedente apurado (frota somada; mensal ou acumulado global). */
+    const apurarLinhasKm = async (contractId: string, destinoId: string, inicio: string, fim: string, qqp: { id: string; km_modo: string | null; km_franquia_veiculo: number | null }[]) => {
+      const linhas = qqp.filter((q) => q.km_modo && q.km_franquia_veiculo != null);
+      const out = new Map<string, { quantidade: number; detalhe: string }>();
+      if (!linhas.length) return out;
+      const [{ data: ct }, { data: veics, error: ev }] = await Promise.all([
+        db.from("contracts").select("data_inicio").eq("id", contractId).maybeSingle(),
+        db.from("manut_veiculos").select("id,placa,km_atual,km_atualizado_em").eq("contract_id", contractId).eq("ativo", true),
+      ]);
+      if (ev) { res.falhas.push(`Km do contrato: ${ev.message}`); return out; }
+      const vs = veics ?? [];
+      const ids = vs.map((v) => v.id);
+      const placaDe = new Map(vs.map((v) => [v.id, v.placa]));
+      const desde = ct?.data_inicio && ct.data_inicio < inicio ? ct.data_inicio : inicio;
+      const leituras: LeituraKm[] = vs.filter((v) => v.km_atualizado_em).map((v) => ({ placa: v.placa, data: v.km_atualizado_em!, km: v.km_atual, fonte: "relatório/cadastro" }));
+      if (ids.length) {
+        const [{ data: ab, error: ea }, { data: os, error: eo }] = await Promise.all([
+          db.from("frota_abastecimentos").select("veiculo_id,data,km").in("veiculo_id", ids).eq("km_suspeito", false).lte("data", fim).not("km", "is", null).limit(20000),
+          db.from("manut_os").select("veiculo_id,created_at,km_abertura,km_fechamento").in("veiculo_id", ids).lte("created_at", `${fim}T23:59:59`).limit(20000),
+        ]);
+        if (ea || eo) { res.falhas.push(`Km do contrato: ${(ea ?? eo)!.message}`); return out; }
+        for (const a of ab ?? []) leituras.push({ placa: placaDe.get(a.veiculo_id!) ?? "", data: a.data, km: a.km!, fonte: "abastecimento" });
+        for (const o of os ?? []) { const km = Math.max(o.km_abertura ?? 0, o.km_fechamento ?? 0); if (km) leituras.push({ placa: placaDe.get(o.veiculo_id!) ?? "", data: o.created_at.slice(0, 10), km, fonte: "O.S." }); }
+      }
+      for (const q of linhas) {
+        const global = q.km_modo === "global";
+        let jaCobrado = 0;
+        if (global) {
+          const { data: ant } = await db.from("measurement_items").select("quantidade,measurement_id,measurements!inner(contract_id,periodo_fim)").eq("qqp_item_id", q.id).neq("measurement_id", destinoId).lt("measurements.periodo_fim", inicio);
+          jaCobrado = (ant ?? []).reduce((s, r) => s + (Number(r.quantidade) || 0), 0);
+        }
+        const de = global ? desde : inicio;
+        const ap = apurarKm({ modo: global ? "global" : "mensal", franquiaVeiculo: Number(q.km_franquia_veiculo), placas: kmPorPlaca(vs.map((v) => v.placa), leituras, de, fim), meses: mesesEntre(de, fim), jaCobrado });
+        out.set(q.id, { quantidade: ap.quantidade, detalhe: ap.detalhe });
+      }
+      return out;
+    };
+
+    const copiarItens = async (destinoId: string, contractId: string, competencia: string, meds: MedLike[], inicio?: string | null, fim?: string | null) => {
       const ref = ultimoAprovado(meds);
       if (!ref) return 0;
       const [{ data: baseItens, error: e1 }, { data: qqp, error: e2 }, { count: jaTem, error: e3 }] = await Promise.all([
         db.from("measurement_items").select("qqp_item_id,quantidade").eq("measurement_id", ref.id),
-        db.from("qqp_items").select("id,linha,descricao,preco_unitario,preco_unitario_aditivo,vigencia_competencia").eq("contract_id", contractId),
+        db.from("qqp_items").select("id,linha,descricao,preco_unitario,preco_unitario_aditivo,vigencia_competencia,km_modo,km_franquia_veiculo").eq("contract_id", contractId),
         db.from("measurement_items").select("id", { count: "exact", head: true }).eq("measurement_id", destinoId),
       ]);
       if (e1 || e2 || e3) { res.falhas.push(`Itens da base (${competencia}): ${(e1 ?? e2 ?? e3)!.message}`); return 0; }
       if ((jaTem ?? 0) > 0 || !baseItens?.length) return 0;
       const itens = itensDoRascunho(baseItens, qqp ?? [], competencia);
       if (!itens.length) return 0;
-      const { error } = await db.from("measurement_items").insert(itens.map((i) => ({ ...i, measurement_id: destinoId, observacao: `Copiado de ${ref.competencia ?? competenciaDe(ref.periodo_fim)} com preço vigente` })));
+      const km = fim ? await apurarLinhasKm(contractId, destinoId, inicio ?? fim.slice(0, 8) + "01", fim, qqp ?? []) : new Map<string, { quantidade: number; detalhe: string }>();
+      for (const id of km.keys()) if (!itens.some((i) => i.qqp_item_id === id)) itens.push({ qqp_item_id: id, quantidade: 0, valor: 0 });
+      const { error } = await db.from("measurement_items").insert(itens.map((i) => {
+        const k = km.get(i.qqp_item_id);
+        if (!k) return { ...i, measurement_id: destinoId, observacao: `Copiado de ${ref.competencia ?? competenciaDe(ref.periodo_fim)} com preço vigente` };
+        const q = (qqp ?? []).find((x) => x.id === i.qqp_item_id)!;
+        const unit = precoQqp(q);
+        return { qqp_item_id: i.qqp_item_id, quantidade: k.quantidade, valor: Math.round(k.quantidade * unit * 100) / 100, measurement_id: destinoId, observacao: `Km apurado automaticamente — ${k.detalhe}` };
+      }));
       if (error) { res.falhas.push(`Itens da base (${competencia}): ${error.message}`); return 0; }
       return itens.length;
     };
@@ -162,7 +210,7 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
           observacoes: `${detalhe}. Revise e siga o fluxo de aprovação até o fechamento.`,
         }).select("id,contract_id,status,periodo_inicio,periodo_fim,valor_bruto,valor_glosa,valor_glosa_sla,valor_liquido,competencia,origem").single();
         if (error) { res.falhas.push(`${c.contracts?.numero_contrato}: ${error.message}`); continue; }
-        if (await copiarItens(nova.id, c.contract_id, nova.competencia, meds as MedLike[])) {
+        if (await copiarItens(nova.id, c.contract_id, nova.competencia, meds as MedLike[], nova.periodo_inicio, nova.periodo_fim)) {
           const { data: atual } = await db.from("measurements").select("valor_bruto,valor_liquido").eq("id", nova.id).maybeSingle();
           if (atual) Object.assign(nova, atual);
         }
@@ -178,7 +226,7 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
         if (error) { res.falhas.push(`${c.contracts?.numero_contrato}: ${error.message}`); continue; }
         const m = meds.find((x) => x.id === alvo.id);
         if (m) Object.assign(m, { valor_bruto: dec.valor, valor_liquido: dec.valor, origem: "automatico" });
-        if (m && await copiarItens(alvo.id, c.contract_id, alvo.competencia ?? competenciaDe(alvo.periodo_fim), meds as MedLike[])) {
+        if (m && await copiarItens(alvo.id, c.contract_id, alvo.competencia ?? competenciaDe(alvo.periodo_fim), meds as MedLike[], alvo.periodo_inicio, alvo.periodo_fim)) {
           const { data: atual } = await db.from("measurements").select("valor_bruto,valor_liquido").eq("id", alvo.id).maybeSingle();
           if (atual) Object.assign(m, atual);
         }

@@ -12112,6 +12112,8 @@ export type Database = {
           created_at: string
           descricao: string
           id: string
+          km_franquia_veiculo: number | null
+          km_modo: string | null
           linha: string
           preco_unitario: number
           preco_unitario_aditivo: number | null
@@ -12127,6 +12129,8 @@ export type Database = {
           created_at?: string
           descricao: string
           id?: string
+          km_franquia_veiculo?: number | null
+          km_modo?: string | null
           linha: string
           preco_unitario: number
           preco_unitario_aditivo?: number | null
@@ -12142,6 +12146,8 @@ export type Database = {
           created_at?: string
           descricao?: string
           id?: string
+          km_franquia_veiculo?: number | null
+          km_modo?: string | null
           linha?: string
           preco_unitario?: number
           preco_unitario_aditivo?: number | null

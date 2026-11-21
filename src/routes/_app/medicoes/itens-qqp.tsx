@@ -12,6 +12,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { buscarTodas } from "@/lib/buscar-todas";
 import { brl } from "@/lib/panel-filters";
+import { toast } from "sonner";
 import { compararCodigoItem, versaoDoItem } from "@/lib/qqp-versoes";
 
 export const Route = createFileRoute("/_app/medicoes/itens-qqp")({
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_app/medicoes/itens-qqp")({
   }),
 });
 
-type Item = { id: string; contract_id: string; linha: string; descricao: string; unidade: string; preco_unitario: number; quantidade_contratada: number | null; tipo: string };
+type Item = { id: string; contract_id: string; linha: string; descricao: string; unidade: string; preco_unitario: number; quantidade_contratada: number | null; tipo: string; km_modo: string | null; km_franquia_veiculo: number | null };
 type Ct = { id: string; numero_contrato: string | null; contratada: string | null };
 type Ad = { contract_id: string; numero: string; tipo: string; data_assinatura: string; descricao: string | null };
 type Uso = { qqp_item_id: string | null; valor: number | null; quantidade: number | null };
@@ -39,7 +40,7 @@ function Page() {
     queryKey: ["itens-qqp-painel"],
     queryFn: async () => {
       const [itens, cts, ads, uso] = await Promise.all([
-        buscarTodas<Item>((de, ate) => supabase.from("qqp_items").select("id,contract_id,linha,descricao,unidade,preco_unitario,quantidade_contratada,tipo").range(de, ate)),
+        buscarTodas<Item>((de, ate) => supabase.from("qqp_items").select("id,contract_id,linha,descricao,unidade,preco_unitario,quantidade_contratada,tipo,km_modo,km_franquia_veiculo").range(de, ate)),
         buscarTodas<Ct>((de, ate) => supabase.from("contracts").select("id,numero_contrato,contratada").range(de, ate)),
         buscarTodas<Ad>((de, ate) => supabase.from("contract_amendments").select("contract_id,numero,tipo,data_assinatura,descricao").order("data_assinatura").range(de, ate)),
         buscarTodas<Uso>((de, ate) => supabase.from("measurement_items").select("qqp_item_id,valor,quantidade").range(de, ate)),
@@ -116,7 +117,7 @@ function Page() {
           <Card className="overflow-x-auto"><Table><TableHeader><TableRow>
             <TableHead>Contrato</TableHead><TableHead>Item QQP</TableHead><TableHead>Versão</TableHead><TableHead>Descrição</TableHead><TableHead>Und</TableHead>
             <TableHead className="text-right">Unitário</TableHead><TableHead className="text-right">Qtd. contratada</TableHead><TableHead className="text-right">Valor previsto</TableHead>
-            <TableHead className="text-right">Medido (qtd.)</TableHead><TableHead className="text-right">Medido (R$)</TableHead><TableHead className="text-right">Saldo (qtd.)</TableHead><TableHead className="text-right">Saldo (R$)</TableHead></TableRow></TableHeader>
+            <TableHead className="text-right">Medido (qtd.)</TableHead><TableHead className="text-right">Medido (R$)</TableHead><TableHead className="text-right">Saldo (qtd.)</TableHead><TableHead className="text-right">Saldo (R$)</TableHead><TableHead>Cobrança de km</TableHead></TableRow></TableHeader>
             <TableBody>{linhas.map((l) => (
               <TableRow key={l.id} className={(l.saldoValor ?? 0) < 0 || (l.saldoQtd ?? 0) < 0 ? "bg-destructive/5" : ""}>
                 <TableCell className="whitespace-nowrap">{l.contrato?.numero_contrato ?? "—"}</TableCell>
@@ -130,8 +131,29 @@ function Page() {
                 <TableCell className="text-right">{l.usoValor != null ? brl(l.usoValor) : "—"}</TableCell>
                 <TableCell className={`text-right ${l.saldoQtd != null && l.saldoQtd < 0 ? "font-semibold text-destructive" : ""}`}>{l.saldoQtd != null ? l.saldoQtd.toLocaleString("pt-BR") : "—"}</TableCell>
                 <TableCell className={`text-right ${l.saldoValor != null && l.saldoValor < 0 ? "font-semibold text-destructive" : ""}`}>{l.saldoValor != null ? brl(l.saldoValor) : "—"}{(l.saldoValor ?? 0) < 0 || (l.saldoQtd ?? 0) < 0 ? " · acima do contratado" : ""}</TableCell>
+                <TableCell><KmCampo id={l.id} modo={l.km_modo} franquia={l.km_franquia_veiculo} onSalvo={() => q.refetch()} /></TableCell>
               </TableRow>))}</TableBody></Table></Card>)}
       </>)}
     </PaginaInterna>
+  );
+}
+
+/** Marca a linha como cobrança de km rodado (franquia por veículo/mês; frota somada). A medição automática apura o excedente. */
+function KmCampo({ id, modo, franquia, onSalvo }: { id: string; modo: string | null; franquia: number | null; onSalvo: () => void }) {
+  const [m, setM] = useState(modo ?? ""); const [f, setF] = useState(franquia != null ? String(franquia) : "");
+  const salvar = async (nm: string, nf: string) => {
+    const valor = nf.trim() ? Number(nf.replace(",", ".")) : null;
+    if (nm && (valor == null || !(valor >= 0))) return toast.error("Informe a franquia em km por veículo/mês.");
+    const { error } = await supabase.from("qqp_items").update({ km_modo: nm || null, km_franquia_veiculo: nm ? valor : null }).eq("id", id);
+    if (error) return toast.error(`Não foi possível salvar: ${error.message}`);
+    toast.success(nm ? "Linha marcada como cobrança de km." : "Cobrança de km removida da linha."); onSalvo();
+  };
+  return (
+    <div className="flex min-w-56 items-center gap-1">
+      <NativeSelect aria-label="Tipo de cobrança de km" value={m} onChange={(e) => { setM(e.target.value); if (!e.target.value || f) void salvar(e.target.value, f); }}>
+        <option value="">Não é km</option><option value="mensal">Franquia mensal</option><option value="global">Franquia global</option>
+      </NativeSelect>
+      {m && <Input aria-label="Franquia km por veículo/mês" className="w-24" inputMode="decimal" placeholder="km/veíc." value={f} onChange={(e) => setF(e.target.value)} onBlur={() => f !== (franquia != null ? String(franquia) : "") && void salvar(m, f)} />}
+    </div>
   );
 }
