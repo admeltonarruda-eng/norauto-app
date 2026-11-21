@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +13,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { CarregandoInline } from "@/components/EstadosLista";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { buscarTodas } from "@/lib/buscar-todas";
-import { relatorioConsumo, TOLERANCIA_KM_FONTES, TOLERANCIA_KML_MODELO, type OsKm } from "@/lib/consumo-os";
+import { relatorioConsumo, detalharVariacao, TOLERANCIA_KM_FONTES, TOLERANCIA_KML_MODELO, type OsKmDet } from "@/lib/consumo-os";
 import type { Abast } from "@/lib/abastecimento";
 
 export const Route = createFileRoute("/_app/manutencao/consumo")({
@@ -45,19 +45,20 @@ function Page() {
     queryFn: async () => {
       const [abast, os, veics] = await Promise.all([
         buscarTodas<Abast>((a, b) => supabase.from("frota_abastecimentos").select("veiculo_id,placa,data,litros,valor_total,km,combustivel").gte("data", de).lte("data", ate).order("data").order("id").range(a, b) as never),
-        buscarTodas<OsKm>((a, b) => supabase.from("manut_os").select("veiculo_id,km_abertura,km_fechamento").neq("status", "cancelada").gte("aberta_em", `${de}T00:00:00-03:00`).lte("aberta_em", `${ate}T23:59:59-03:00`).order("aberta_em").order("id").range(a, b) as never),
+        buscarTodas<OsKmDet>((a, b) => supabase.from("manut_os").select("veiculo_id,numero,tipo,aberta_em,km_abertura,km_fechamento").neq("status", "cancelada").gte("aberta_em", `${de}T00:00:00-03:00`).lte("aberta_em", `${ate}T23:59:59-03:00`).order("aberta_em").order("id").range(a, b) as never),
         buscarTodas<{ id: string; placa: string; modelo: string | null }>((a, b) => supabase.from("manut_veiculos").select("id,placa,modelo").order("id").range(a, b) as never),
       ]);
-      return relatorioConsumo(abast, os, new Map(veics.map((v) => [v.id, { placa: v.placa, modelo: v.modelo ?? "SEM MODELO" }])));
+      return { abast, os, linhas: relatorioConsumo(abast, os, new Map(veics.map((v) => [v.id, { placa: v.placa, modelo: v.modelo ?? "SEM MODELO" }]))) };
     },
   });
 
   const linhas = useMemo(() => {
     const b = busca.trim().toUpperCase().replace(/-/g, "");
-    return (q.data ?? []).filter((l) => (!soAlertas || l.alertas.length) && (!b || l.placa.toUpperCase().includes(b)));
+    return (q.data?.linhas ?? []).filter((l) => (!soAlertas || l.alertas.length) && (!b || l.placa.toUpperCase().includes(b)));
   }, [q.data, busca, soAlertas]);
   const pag = usePaginacao(linhas);
-  const comAlerta = (q.data ?? []).filter((l) => l.alertas.length).length;
+  const [aberto, setAberto] = useState<string | null>(null);
+  const comAlerta = (q.data?.linhas ?? []).filter((l) => l.alertas.length).length;
 
   const exportar = () => {
     const out = [["Placa", "Modelo", "Litros", "Valor (R$)", "Km abastecimentos", "Km O.S.", "Qtd O.S.", "Diferença km (%)", "Km/l", "Média do modelo (km/l)", "Alertas"]];
@@ -88,20 +89,57 @@ function Page() {
               </TableRow></TableHeader>
               <TableBody>
                 {pag.itens.map((l) => (
-                  <TableRow key={l.veiculo_id}>
+                  <Fragment key={l.veiculo_id}>
+                  <TableRow>
                     <TableCell><b>{l.placa}</b><div className="text-xs text-muted-foreground">{l.modelo}</div></TableCell>
                     <TableCell className="text-right">{num(l.litros, 2)}</TableCell><TableCell className="text-right">{num(l.kmAbast)}</TableCell>
                     <TableCell className="text-right">{num(l.kmOs)}<div className="text-xs text-muted-foreground">{l.qtdOs} O.S.</div></TableCell>
                     <TableCell className="text-right">{l.difKmPct == null ? "—" : `${num(l.difKmPct * 100, 1)}%`}</TableCell>
                     <TableCell className="text-right">{num(l.kml, 2)}</TableCell><TableCell className="text-right">{num(l.mediaModelo, 2)}</TableCell>
-                    <TableCell>{l.alertas.length ? <div className="flex flex-col gap-1">{l.alertas.map((a) => <Badge key={a} variant="destructive" className="w-fit whitespace-normal">{a}</Badge>)}</div> : <Badge variant="secondary">No padrão</Badge>}</TableCell>
+                    <TableCell>{l.alertas.length ? <div className="flex flex-col gap-1">{l.alertas.map((a) => <Badge key={a} variant="destructive" className="w-fit whitespace-normal">{a}</Badge>)}</div> : <Badge variant="secondary">No padrão</Badge>}
+                      {l.alertas.length > 0 && <Button size="sm" variant="link" className="h-auto p-0" aria-expanded={aberto === l.veiculo_id} onClick={() => setAberto(aberto === l.veiculo_id ? null : l.veiculo_id)}>{aberto === l.veiculo_id ? "Fechar análise" : "Ver análise"}</Button>}</TableCell>
                   </TableRow>
+                  {aberto === l.veiculo_id && q.data && <TableRow><TableCell colSpan={8} className="bg-muted/40"><Detalhe d={detalharVariacao(q.data.abast.filter((a) => a.veiculo_id === l.veiculo_id), q.data.os.filter((o) => o.veiculo_id === l.veiculo_id), l.mediaModelo)} /></TableCell></TableRow>}
+                  </Fragment>
                 ))}
               </TableBody>
             </Table>
             <div className="p-3"><Paginacao {...pag} /></div>
           </Card>
         )}
+    </div>
+  );
+}
+
+const dataBr = (d: string | null) => (d ? new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString("pt-BR") : "—");
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 3 });
+
+function Detalhe({ d }: { d: ReturnType<typeof detalharVariacao> }) {
+  const ab = d.abastecimentos.filter((a) => a.motivo).length, os = d.os.filter((o) => o.motivo).length;
+  return (
+    <div className="space-y-3 text-sm">
+      <p className="font-medium">{ab} abastecimento(s) e {os} O.S. explicam a variação (destacados).</p>
+      <div className="overflow-x-auto">
+        <p className="mb-1 font-semibold">Abastecimentos</p>
+        <Table><TableHeader><TableRow><TableHead>Data</TableHead><TableHead className="text-right">Km</TableHead><TableHead className="text-right">Km do trecho</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Km/l</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>Motivo</TableHead></TableRow></TableHeader>
+          <TableBody>{d.abastecimentos.map((a, i) => (
+            <TableRow key={i} className={a.motivo ? "bg-destructive/10" : undefined}>
+              <TableCell>{dataBr(a.data)}</TableCell><TableCell className="text-right">{num(a.km)}</TableCell><TableCell className="text-right">{num(a.kmTrecho)}</TableCell>
+              <TableCell className="text-right">{num(a.litros, 2)}</TableCell><TableCell className="text-right">{num(a.kml, 2)}</TableCell><TableCell className="text-right">{brl(a.valor)}</TableCell>
+              <TableCell>{a.motivo ?? "—"}</TableCell>
+            </TableRow>))}</TableBody></Table>
+      </div>
+      <div className="overflow-x-auto">
+        <p className="mb-1 font-semibold">O.S. do período</p>
+        {d.os.length === 0 ? <p className="text-muted-foreground">Nenhuma O.S. no período.</p> : (
+          <Table><TableHeader><TableRow><TableHead>O.S.</TableHead><TableHead>Tipo</TableHead><TableHead>Abertura</TableHead><TableHead className="text-right">Km abertura</TableHead><TableHead className="text-right">Km fechamento</TableHead><TableHead className="text-right">Km rodado</TableHead><TableHead>Motivo</TableHead></TableRow></TableHeader>
+            <TableBody>{d.os.map((o, i) => (
+              <TableRow key={i} className={o.motivo ? "bg-destructive/10" : undefined}>
+                <TableCell>{o.numero ?? "—"}</TableCell><TableCell className="capitalize">{o.tipo ?? "—"}</TableCell><TableCell>{dataBr(o.aberta_em)}</TableCell>
+                <TableCell className="text-right">{num(o.km_abertura)}</TableCell><TableCell className="text-right">{num(o.km_fechamento)}</TableCell><TableCell className="text-right">{num(o.rodado)}</TableCell>
+                <TableCell>{o.motivo ?? "—"}</TableCell>
+              </TableRow>))}</TableBody></Table>)}
+      </div>
     </div>
   );
 }

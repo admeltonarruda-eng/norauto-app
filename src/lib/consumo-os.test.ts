@@ -12,3 +12,19 @@ describe("consumo por veículo", () => {
   it("destaca km das O.S. divergente (>10%)", () => expect(de("B").alertas).toContain("Km das O.S. diferente do km dos abastecimentos"));
   it("sem 2 leituras nas O.S. não compara", () => expect(de("C").kmOs).toBeNull());
 });
+
+import { detalharVariacao } from "./consumo-os";
+describe("detalharVariacao", () => {
+  it("aponta trecho com km/l abaixo da média e O.S. com fechamento menor", () => {
+    const ab = [
+      { veiculo_id: "v", placa: "A", data: "2026-01-01", litros: 50, valor_total: 300, km: 1000, combustivel: "D" },
+      { veiculo_id: "v", placa: "A", data: "2026-01-05", litros: 50, valor_total: 300, km: 1500, combustivel: "D" },
+      { veiculo_id: "v", placa: "A", data: "2026-01-09", litros: 50, valor_total: 300, km: 1700, combustivel: "D" },
+    ] as never;
+    const d = detalharVariacao(ab, [{ veiculo_id: "v", km_abertura: 1600, km_fechamento: 1550, numero: 7 }], 10);
+    expect(d.abastecimentos[1]!.motivo).toBeNull();
+    expect(d.abastecimentos[2]!.kml).toBe(4);
+    expect(d.abastecimentos[2]!.motivo).toBe("Km/l do trecho abaixo da média do modelo");
+    expect(d.os[0]!.motivo).toBe("Km de fechamento menor que o de abertura");
+  });
+});
