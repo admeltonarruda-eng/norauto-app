@@ -1,3 +1,4 @@
+import { pedirMotivo } from "@/components/Confirmar";
 // Pedidos de assinatura da O.S. por link. Preventiva: líder da oficina/fornecedor, assistente de manutenção e gestor Norauto; demais: mecânico executor e responsável Norauto.
 import { useState } from "react";
 import { confirmar } from "@/components/Confirmar";
@@ -96,7 +97,7 @@ function PapelCard({ empilhar, papel, os, placa, sugestao, cancelada, atual }: {
   const msg = atual ? mensagemConvite({ nome: atual.nome, papel, numero: os.numero, placa, url, expira_em: atual.expira_em, tipo: os.tipo }) : "";
   const copiar = async () => {
     try { await navigator.clipboard.writeText(url); toast.success("Link copiado."); }
-    catch { window.prompt("Copie o link:", url); }
+    catch { void pedirMotivo("Copie o link\n\nNão foi possível copiar automaticamente; selecione e copie o link abaixo.", { rotulo: "Link", inicial: url }); }
   };
   const mostrarForm = !cancelada && (!atual || novo || sit === "expirado");
 

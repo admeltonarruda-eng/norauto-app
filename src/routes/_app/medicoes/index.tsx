@@ -1,3 +1,4 @@
+import { pedirMotivo } from "@/components/Confirmar";
 import { traduzirStatus } from "@/lib/status-taxonomia";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PaginaInterna } from "@/components/PaginaInterna";
@@ -24,7 +25,7 @@ import { GripVertical, Calendar, Building2, Search, KanbanSquare, ArrowLeft, Che
 import { RouteError, RouteNotFound } from "@/components/RouteBoundary";
 import { useServerFn } from "@tanstack/react-start";
 import { provisionMeasurements } from "@/lib/provisioning.functions";
-import { changeMeasurementStatus, needsReason, askReason } from "@/lib/measurement-flow";
+import { changeMeasurementStatus, needsReason } from "@/lib/measurement-flow";
 import { PageTabs, MEDICOES_TABS } from "@/components/PageTabs";
 
 export const Route = createFileRoute("/_app/medicoes/")({
@@ -128,7 +129,7 @@ function KanbanPage() {
     mutationFn: async ({ id, status, from }: { id: string; status: Status; from?: Status; motivo?: string | null }) => {
       let motivo: string | null = null;
       if (from && needsReason(from, status)) {
-        motivo = askReason("Motivo para voltar ou rejeitar a medição (fica no histórico):");
+        motivo = await pedirMotivo("Motivo para voltar ou rejeitar a medição (fica no histórico):");
         if (!motivo) throw new Error("Mudança cancelada: informe o motivo.");
       }
       await changeMeasurementStatus(id, status, motivo);
@@ -153,7 +154,7 @@ function KanbanPage() {
     mutationFn: async ({ ids, status }: { ids: string[]; status: Status }) => {
       const current = new Map(rows.map((r) => [r.id, r.status]));
       const precisaMotivo = ids.some((i) => needsReason(current.get(i) ?? status, status));
-      const motivo = precisaMotivo ? askReason("Motivo para voltar ou rejeitar as medições selecionadas:") : null;
+      const motivo = precisaMotivo ? await pedirMotivo("Motivo para voltar ou rejeitar as medições selecionadas:") : null;
       if (precisaMotivo && !motivo) throw new Error("Mudança cancelada: informe o motivo.");
       const falhas: string[] = [];
       let ok = 0;

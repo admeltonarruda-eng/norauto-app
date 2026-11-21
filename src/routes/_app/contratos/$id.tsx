@@ -1,3 +1,4 @@
+import { pedirMotivo } from "@/components/Confirmar";
 import { usePermissoes } from "@/hooks/use-permissoes";
 import { Status } from "@/components/dados/StatusPill";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -6,7 +7,7 @@ import { CabecalhoModulo } from "@/components/dados";
 import { Carregando } from "@/components/EstadosLista";
 import { useServerFn } from "@tanstack/react-start";
 import { provisionMeasurements } from "@/lib/provisioning.functions";
-import { changeMeasurementStatus, askReason } from "@/lib/measurement-flow";
+import { changeMeasurementStatus } from "@/lib/measurement-flow";
 import { ContractBillingFronts } from "@/components/ContractBillingFronts";
 import { ContractManagementPanel } from "@/components/ContractManagementPanel";
 
@@ -333,7 +334,7 @@ function Page() {
 
   const reopenMeasurement = useMutation({
     mutationFn: async (measurementId: string) => {
-      const motivo = askReason("Motivo para reabrir a medição (fica registrado no histórico):");
+      const motivo = await pedirMotivo("Motivo para reabrir a medição (fica registrado no histórico):");
       if (!motivo) throw new Error("Reabertura cancelada: informe o motivo.");
       await changeMeasurementStatus(measurementId, "rascunho", motivo);
     },

@@ -439,7 +439,7 @@ function PainelAssinatura({ colab, pendentes, assinaturas }: { colab: ColabEpi; 
   const url = ativa ? urlAssinaturaEpi(ativa.token) : "";
   const msg = ativa ? mensagemConviteEpi({ nome: colab.nome, url, expira_em: ativa.expira_em, itens: ativa.entregas.length }) : "";
   const copiar = async () => {
-    try { await navigator.clipboard.writeText(url); toast.success("Link copiado."); } catch { window.prompt("Copie o link:", url); }
+    try { await navigator.clipboard.writeText(url); toast.success("Link copiado."); } catch { void pedirMotivo("Copie o link\n\nNão foi possível copiar automaticamente; selecione e copie o link abaixo.", { rotulo: "Link", inicial: url }); }
   };
 
   if (!pendentes.length && !ativa) {
