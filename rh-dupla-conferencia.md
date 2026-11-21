@@ -20,6 +20,8 @@ Não copiar a marca, a página comercial, o formulário de leads ou as promessas
 
 A sugestão atual de amostragem é complementar à conferência automática de todos os registros recebidos; não prova que a conferência automática usa amostragem. Não removê-la sem decidir como revisar evidências que o sistema ainda não possui.
 
+**Limite do sigilo atual:** para usuários restritos, ocorrências persistidas, importações consolidadas e PDFs originais podem ficar invisíveis mesmo quando existem linhas autorizadas da competência. O novo painel deve distinguir cálculo local e histórico consolidado indisponível, sem ampliar acesso. Nora ainda não possui ferramenta de conferência da folha; seu reaproveitamento é uma etapa futura, não uma função pronta. Esta avaliação é de código/documentação, sem nova verificação do banco publicado.
+
 ## Melhores funções a incorporar, em ordem
 
 ### 1. Painel de cobertura e evidências — primeiro incremento
