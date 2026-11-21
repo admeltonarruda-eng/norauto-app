@@ -10994,6 +10994,91 @@ export type Database = {
           },
         ]
       }
+      measurement_km_leituras: {
+        Row: {
+          competencia: string | null
+          contract_id: string
+          created_at: string
+          fonte_maior: string | null
+          id: string
+          km_abastecimento: number | null
+          km_anterior: number | null
+          km_locacao: number | null
+          km_maior: number | null
+          km_os: number | null
+          km_rodado: number | null
+          measurement_id: string
+          modo: string
+          periodo_fim: string
+          periodo_inicio: string
+          placa: string
+          qqp_item_id: string
+          veiculo_id: string | null
+        }
+        Insert: {
+          competencia?: string | null
+          contract_id: string
+          created_at?: string
+          fonte_maior?: string | null
+          id?: string
+          km_abastecimento?: number | null
+          km_anterior?: number | null
+          km_locacao?: number | null
+          km_maior?: number | null
+          km_os?: number | null
+          km_rodado?: number | null
+          measurement_id: string
+          modo: string
+          periodo_fim: string
+          periodo_inicio: string
+          placa: string
+          qqp_item_id: string
+          veiculo_id?: string | null
+        }
+        Update: {
+          competencia?: string | null
+          contract_id?: string
+          created_at?: string
+          fonte_maior?: string | null
+          id?: string
+          km_abastecimento?: number | null
+          km_anterior?: number | null
+          km_locacao?: number | null
+          km_maior?: number | null
+          km_os?: number | null
+          km_rodado?: number | null
+          measurement_id?: string
+          modo?: string
+          periodo_fim?: string
+          periodo_inicio?: string
+          placa?: string
+          qqp_item_id?: string
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "measurement_km_leituras_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "measurement_km_leituras_qqp_item_id_fkey"
+            columns: ["qqp_item_id"]
+            isOneToOne: false
+            referencedRelation: "qqp_balances"
+            referencedColumns: ["qqp_item_id"]
+          },
+          {
+            foreignKeyName: "measurement_km_leituras_qqp_item_id_fkey"
+            columns: ["qqp_item_id"]
+            isOneToOne: false
+            referencedRelation: "qqp_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       measurement_rule_profiles: {
         Row: {
           created_at: string

@@ -142,7 +142,7 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
       const ids = vs.map((v) => v.id);
       const placaDe = new Map(vs.map((v) => [v.id, v.placa]));
       const desde = ct?.data_inicio && ct.data_inicio < inicio ? ct.data_inicio : inicio;
-      const leituras: LeituraKm[] = vs.filter((v) => v.km_atualizado_em).map((v) => ({ placa: v.placa, data: v.km_atualizado_em!, km: v.km_atual, fonte: "relatório/cadastro" }));
+      const leituras: LeituraKm[] = vs.filter((v) => v.km_atualizado_em).map((v) => ({ placa: v.placa, data: v.km_atualizado_em!, km: v.km_atual, fonte: "locação" }));
       if (ids.length) {
         const [{ data: ab, error: ea }, { data: os, error: eo }] = await Promise.all([
           db.from("frota_abastecimentos").select("veiculo_id,data,km").in("veiculo_id", ids).eq("km_suspeito", false).lte("data", fim).not("km", "is", null).limit(20000),
@@ -160,7 +160,16 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
           jaCobrado = (ant ?? []).reduce((s, r) => s + (Number(r.quantidade) || 0), 0);
         }
         const de = global ? desde : inicio;
-        const ap = apurarKm({ modo: global ? "global" : "mensal", franquiaVeiculo: Number(q.km_franquia_veiculo), placas: kmPorPlaca(vs.map((v) => v.placa), leituras, de, fim), meses: mesesEntre(de, fim), jaCobrado });
+        const placas = kmPorPlaca(vs.map((v) => v.placa), leituras, de, fim);
+        const ap = apurarKm({ modo: global ? "global" : "mensal", franquiaVeiculo: Number(q.km_franquia_veiculo), placas, meses: mesesEntre(de, fim), jaCobrado });
+        const idDe = new Map(vs.map((v) => [v.placa, v.id]));
+        const { error: el } = await db.from("measurement_km_leituras").insert(placas.map((p) => ({
+          measurement_id: destinoId, qqp_item_id: q.id, contract_id: contractId, veiculo_id: idDe.get(p.placa) ?? null, placa: p.placa,
+          competencia: competenciaDe(fim), periodo_inicio: de, periodo_fim: fim, modo: global ? "global" : "mensal",
+          km_abastecimento: p.porFonte?.["abastecimento"] ?? null, km_os: p.porFonte?.["O.S."] ?? null, km_locacao: p.porFonte?.["locação"] ?? null,
+          km_anterior: p.de, km_maior: p.ate, fonte_maior: p.fonte, km_rodado: p.km,
+        })));
+        if (el) res.falhas.push(`Leituras de km (${competenciaDe(fim)}): ${el.message}`);
         out.set(q.id, { quantidade: ap.quantidade, detalhe: ap.detalhe });
       }
       return out;

@@ -1198,6 +1198,13 @@
       "when": 1795287469827,
       "tag": "0170_qqp_km_franquia",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1795287684750,
+      "tag": "0171_medicao_km_leituras",
+      "breakpoints": true
     }
   ]
 }

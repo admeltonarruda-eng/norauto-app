@@ -4,7 +4,7 @@ const L = (placa: string, data: string, km: number, fonte = "abastecimento") => 
 describe("cobrança de km do QQP", () => {
   it("km do mês usa a maior leitura de qualquer fonte menos a maior anterior", () => {
     const r = kmPorPlaca(["A"], [L("A", "2026-10-30", 10000), L("A", "2026-11-10", 11000), L("A", "2026-11-28", 13500, "O.S.")], "2026-11-01", "2026-11-30");
-    expect(r[0]).toMatchObject({ km: 3500, fonte: "O.S." });
+    expect(r[0]).toMatchObject({ km: 3500, fonte: "O.S.", porFonte: { abastecimento: 11000, "O.S.": 13500 } });
   });
   it("placa sem leitura fica para conferência, sem inventar", () => {
     const r = kmPorPlaca(["A"], [], "2026-11-01", "2026-11-30");

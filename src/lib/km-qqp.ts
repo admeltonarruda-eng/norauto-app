@@ -3,7 +3,7 @@
  *  Franquia do contrato = franquia por veículo × nº de veículos (frota somada: sobras compensam excessos).
  *  Mensal: cobra o excedente do mês. Global: compara acumulado × franquia acumulada e cobra só o excedente novo. */
 export type LeituraKm = { placa: string; data: string; km: number; fonte: string };
-export type KmPlaca = { placa: string; km: number | null; de: number | null; ate: number | null; fonte: string | null };
+export type KmPlaca = { placa: string; km: number | null; de: number | null; ate: number | null; fonte: string | null; porFonte?: Record<string, number> };
 
 export function kmPorPlaca(placas: string[], leituras: LeituraKm[], inicio: string, fim: string): KmPlaca[] {
   return placas.map((placa) => {
@@ -11,9 +11,11 @@ export function kmPorPlaca(placas: string[], leituras: LeituraKm[], inicio: stri
     const no = lp.filter((l) => l.data >= inicio);
     if (!no.length) return { placa, km: null, de: null, ate: null, fonte: null };
     const topo = no.reduce((a, b) => (b.km > a.km ? b : a));
+    const porFonte: Record<string, number> = {};
+    for (const l of no) porFonte[l.fonte] = Math.max(porFonte[l.fonte] ?? 0, l.km);
     const antes = lp.filter((l) => l.data < inicio).map((l) => l.km);
     const de = antes.length ? Math.max(...antes) : Math.min(...no.map((l) => l.km));
-    return { placa, km: Math.max(0, topo.km - de), de, ate: topo.km, fonte: topo.fonte };
+    return { placa, km: Math.max(0, topo.km - de), de, ate: topo.km, fonte: topo.fonte, porFonte };
   });
 }
 
