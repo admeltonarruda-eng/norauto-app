@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Award, BookOpen, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
+import { Award, BookOpen, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, ListOrdered, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
 import type { AppRole } from "@/hooks/use-auth";
 
 /** Menu por setor: só apresentação — os endereços das telas não mudam. */
@@ -45,6 +45,7 @@ export const NAV: NavGroup[] = [
       { to: "/medicoes/importar-lote", label: "Importar BMs em lote", icon: FolderUp, roles: ["admin", "gestor", "fiscal"] },
       { to: "/medicoes/painel-lotes", label: "Evolução dos lotes", icon: TrendingUp, roles: ["admin", "gestor", "fiscal", "gerente_geral"] },
       { to: "/medicoes/painel-bmm", label: "Painel BMM", icon: TrendingUp, roles: ["admin", "gestor", "fiscal", "gerente_geral"] },
+      { to: "/medicoes/itens-qqp", label: "Itens QQP", icon: ListOrdered, roles: ["admin", "gestor", "fiscal", "gerente_geral"] },
       { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
       { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
       { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },

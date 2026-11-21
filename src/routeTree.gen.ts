@@ -136,6 +136,7 @@ import { Route as AppMedicoesConferenciaIaRouteImport } from './routes/_app/medi
 import { Route as AppMedicoesEmailsRouteImport } from './routes/_app/medicoes/emails'
 import { Route as AppMedicoesEntreguesRouteImport } from './routes/_app/medicoes/entregues'
 import { Route as AppMedicoesImportarLoteRouteImport } from './routes/_app/medicoes/importar-lote'
+import { Route as AppMedicoesItensQqpRouteImport } from './routes/_app/medicoes/itens-qqp'
 import { Route as AppMedicoesNadaConstaRouteImport } from './routes/_app/medicoes/nada-consta'
 import { Route as AppMedicoesPadraoBmRouteImport } from './routes/_app/medicoes/padrao-bm'
 import { Route as AppMedicoesPainelBmmRouteImport } from './routes/_app/medicoes/painel-bmm'
@@ -828,6 +829,11 @@ const AppMedicoesImportarLoteRoute = AppMedicoesImportarLoteRouteImport.update({
   path: '/medicoes/importar-lote',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMedicoesItensQqpRoute = AppMedicoesItensQqpRouteImport.update({
+  id: '/medicoes/itens-qqp',
+  path: '/medicoes/itens-qqp',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMedicoesNadaConstaRoute = AppMedicoesNadaConstaRouteImport.update({
   id: '/medicoes/nada-consta',
   path: '/medicoes/nada-consta',
@@ -1160,6 +1166,7 @@ export interface FileRoutesByFullPath {
   '/medicoes/emails': typeof AppMedicoesEmailsRoute
   '/medicoes/entregues': typeof AppMedicoesEntreguesRoute
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
+  '/medicoes/itens-qqp': typeof AppMedicoesItensQqpRoute
   '/medicoes/nada-consta': typeof AppMedicoesNadaConstaRoute
   '/medicoes/padrao-bm': typeof AppMedicoesPadraoBmRoute
   '/medicoes/painel-bmm': typeof AppMedicoesPainelBmmRoute
@@ -1319,6 +1326,7 @@ export interface FileRoutesByTo {
   '/medicoes/emails': typeof AppMedicoesEmailsRoute
   '/medicoes/entregues': typeof AppMedicoesEntreguesRoute
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
+  '/medicoes/itens-qqp': typeof AppMedicoesItensQqpRoute
   '/medicoes/nada-consta': typeof AppMedicoesNadaConstaRoute
   '/medicoes/padrao-bm': typeof AppMedicoesPadraoBmRoute
   '/medicoes/painel-bmm': typeof AppMedicoesPainelBmmRoute
@@ -1489,6 +1497,7 @@ export interface FileRoutesById {
   '/_app/medicoes/emails': typeof AppMedicoesEmailsRoute
   '/_app/medicoes/entregues': typeof AppMedicoesEntreguesRoute
   '/_app/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
+  '/_app/medicoes/itens-qqp': typeof AppMedicoesItensQqpRoute
   '/_app/medicoes/nada-consta': typeof AppMedicoesNadaConstaRoute
   '/_app/medicoes/padrao-bm': typeof AppMedicoesPadraoBmRoute
   '/_app/medicoes/painel-bmm': typeof AppMedicoesPainelBmmRoute
@@ -1659,6 +1668,7 @@ export interface FileRouteTypes {
     | '/medicoes/emails'
     | '/medicoes/entregues'
     | '/medicoes/importar-lote'
+    | '/medicoes/itens-qqp'
     | '/medicoes/nada-consta'
     | '/medicoes/padrao-bm'
     | '/medicoes/painel-bmm'
@@ -1818,6 +1828,7 @@ export interface FileRouteTypes {
     | '/medicoes/emails'
     | '/medicoes/entregues'
     | '/medicoes/importar-lote'
+    | '/medicoes/itens-qqp'
     | '/medicoes/nada-consta'
     | '/medicoes/padrao-bm'
     | '/medicoes/painel-bmm'
@@ -1987,6 +1998,7 @@ export interface FileRouteTypes {
     | '/_app/medicoes/emails'
     | '/_app/medicoes/entregues'
     | '/_app/medicoes/importar-lote'
+    | '/_app/medicoes/itens-qqp'
     | '/_app/medicoes/nada-consta'
     | '/_app/medicoes/padrao-bm'
     | '/_app/medicoes/painel-bmm'
@@ -2965,6 +2977,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMedicoesImportarLoteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/medicoes/itens-qqp': {
+      id: '/_app/medicoes/itens-qqp'
+      path: '/medicoes/itens-qqp'
+      fullPath: '/medicoes/itens-qqp'
+      preLoaderRoute: typeof AppMedicoesItensQqpRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/medicoes/nada-consta': {
       id: '/_app/medicoes/nada-consta'
       path: '/medicoes/nada-consta'
@@ -3540,6 +3559,7 @@ interface AppRouteChildren {
   AppMedicoesEmailsRoute: typeof AppMedicoesEmailsRoute
   AppMedicoesEntreguesRoute: typeof AppMedicoesEntreguesRoute
   AppMedicoesImportarLoteRoute: typeof AppMedicoesImportarLoteRoute
+  AppMedicoesItensQqpRoute: typeof AppMedicoesItensQqpRoute
   AppMedicoesNadaConstaRoute: typeof AppMedicoesNadaConstaRoute
   AppMedicoesPadraoBmRoute: typeof AppMedicoesPadraoBmRoute
   AppMedicoesPainelBmmRoute: typeof AppMedicoesPainelBmmRoute
@@ -3600,6 +3620,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMedicoesEmailsRoute: AppMedicoesEmailsRoute,
   AppMedicoesEntreguesRoute: AppMedicoesEntreguesRoute,
   AppMedicoesImportarLoteRoute: AppMedicoesImportarLoteRoute,
+  AppMedicoesItensQqpRoute: AppMedicoesItensQqpRoute,
   AppMedicoesNadaConstaRoute: AppMedicoesNadaConstaRoute,
   AppMedicoesPadraoBmRoute: AppMedicoesPadraoBmRoute,
   AppMedicoesPainelBmmRoute: AppMedicoesPainelBmmRoute,
