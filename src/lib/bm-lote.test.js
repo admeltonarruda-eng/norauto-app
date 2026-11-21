@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { acharContrato, acharMedicao, competenciaDoBmm, situacaoLinha } from "./bm-lote";
+import { acharContrato, acharMedicao, bmJaLancado, competenciaDoBmm, situacaoLinha } from "./bm-lote";
 
 const contratos = [
   { id: "chib", numero_contrato: "CTR038.2024", cod_sap: null, cnpj: "84.098.383/0010-63", contratada: "Chibatão" },
@@ -37,4 +37,12 @@ describe("importação de BMs em lote", () => {
     expect(situacaoLinha({ medicao: { ...m, status: "aprovado" }, criticas: 0 }).pronto).toBe(false);
     expect(situacaoLinha({ medicao: null, criticas: 0 }).pronto).toBe(false);
   });
+});
+
+describe("duplicidade de BM no lote", () => {
+  const lanc = [{ arquivo_sha256: "abc", measurement_id: "m1", bm_numero: "03/2026" }];
+  test("mesmo arquivo na mesma medição é duplicata", () => expect(bmJaLancado({ sha: "abc", bmNumero: null, measurementId: "m1" }, lanc)).toBe(true));
+  test("mesmo número de BM na mesma medição é duplicata", () => expect(bmJaLancado({ sha: "zzz", bmNumero: "3/2026", measurementId: "m1" }, lanc)).toBe(true));
+  test("outra medição não é duplicata", () => expect(bmJaLancado({ sha: "abc", bmNumero: "03/2026", measurementId: "m2" }, lanc)).toBe(false));
+  test("duplicata nunca fica pronta", () => expect(situacaoLinha({ medicao: { id: "m1", contract_id: "c", competencia: "OUT/2026", status: "rascunho", periodo_fim: "2026-10-15" }, criticas: 0, jaImportado: true }).pronto).toBe(false));
 });

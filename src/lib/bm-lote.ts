@@ -62,9 +62,20 @@ export function acharMedicao(contractId: string, competencia: string | null, med
 /** Situação da linha do lote antes de lançar. */
 export function situacaoLinha(args: { medicao: MedicaoLote | null; criticas: number; jaImportado?: boolean }):
   { pronto: boolean; motivo: string } {
-  const { medicao, criticas } = args;
+  const { medicao, criticas, jaImportado } = args;
   if (!medicao) return { pronto: false, motivo: "Escolha o contrato e a medição" };
+  if (jaImportado) return { pronto: false, motivo: "Este BM já foi lançado nesta medição — não será lançado de novo" };
   if (!EDITAVEIS_LOTE.includes(medicao.status)) return { pronto: false, motivo: "Medição já passou da validação do fiscal" };
   if (criticas > 0) return { pronto: false, motivo: "Divergência crítica no boletim" };
   return { pronto: true, motivo: "Pronto para lançar" };
+}
+
+/** Já lançado = mesmo arquivo (hash) ou mesmo número de BM já lançado na mesma medição. */
+export function bmJaLancado(args: { sha?: string | null; bmNumero?: string | null; measurementId: string | null },
+  lancados: { arquivo_sha256: string | null; measurement_id: string | null; detalhe?: string | null; bm_numero?: string | null }[]): boolean {
+  const { sha, bmNumero, measurementId } = args;
+  if (!measurementId) return false;
+  const norm = (x?: string | null) => (x ?? "").replace(/\D/g, "").replace(/^0+/, "");
+  return lancados.some((e) => e.measurement_id === measurementId &&
+    ((!!sha && e.arquivo_sha256 === sha) || (!!norm(bmNumero) && norm(e.bm_numero) === norm(bmNumero))));
 }

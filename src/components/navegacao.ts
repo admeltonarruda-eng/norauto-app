@@ -44,6 +44,7 @@ export const NAV: NavGroup[] = [
       { to: "/medicoes/processo", label: "Nova medição guiada", icon: ListChecks },
       { to: "/medicoes/importar-lote", label: "Importar BMs em lote", icon: FolderUp, roles: ["admin", "gestor", "fiscal"] },
       { to: "/medicoes/painel-lotes", label: "Evolução dos lotes", icon: TrendingUp, roles: ["admin", "gestor", "fiscal", "gerente_geral"] },
+      { to: "/medicoes/painel-bmm", label: "Painel BMM", icon: TrendingUp, roles: ["admin", "gestor", "fiscal", "gerente_geral"] },
       { to: "/medicoes/conferencia-ia", label: "Conferência de BM (IA)", icon: Sparkles },
       { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
       { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },

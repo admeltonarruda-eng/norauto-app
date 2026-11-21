@@ -17,12 +17,13 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 const MedicaoCompletaImportDialog = lazy(() => import("@/components/MedicaoCompletaImportDialog").then((m) => ({ default: m.MedicaoCompletaImportDialog })));
 import { applyBmmPdfToMeasurement } from "@/lib/measurement-automation.functions";
 import { conferirBmm, groupPdfLines, parseNorautoBmm, valorDoBmm, type BmmFinding, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
-import { acharContrato, acharMedicao, competenciaDoBmm, situacaoLinha, type ContratoLote, type MedicaoLote } from "@/lib/bm-lote";
+import { acharContrato, acharMedicao, bmJaLancado, competenciaDoBmm, situacaoLinha, type ContratoLote, type MedicaoLote } from "@/lib/bm-lote";
 import { brl } from "@/lib/panel-filters";
 import { lerDocumentoAwa, textoDasLinhas, type AwaDoc } from "@/lib/awa-bm";
 import { AwaLote } from "@/components/medicoes/AwaLote";
 import { HistoricoLote } from "@/components/medicoes/HistoricoLote";
 import { ConferenciaPlanilhaLote } from "@/components/medicoes/ConferenciaPlanilhaLote";
+import { PreviaBmmDialog } from "@/components/medicoes/PreviaBmmDialog";
 import { contarDivergencias, registrarEventoLote, sha256Arquivo, type EventoLote } from "@/lib/bm-lote-historico";
 
 /** Traduz erros do banco/servidor em motivo claro para o usuário. */
@@ -207,7 +208,7 @@ function Page() {
         await applyPdf({ data: { measurementId: r.medicao.id, fileName: l.file.name, bmm: l.bmm } });
         patch(l.key, { estado: "lancado", erro: undefined });
         ok++;
-        ev(l, { acao: "lancado", contract_id: l.contractId, measurement_id: r.medicao.id, competencia: r.medicao.competencia, valor: valorDoBmm(l.bmm), divergencias: r.findings.map((f) => ({ severidade: f.severidade, mensagem: f.mensagem })) });
+        ev(l, { acao: "lancado", detalhe: `BMM Norauto ${l.bmm.bmNumero || ""}`, contract_id: l.contractId, measurement_id: r.medicao.id, competencia: r.medicao.competencia, valor: valorDoBmm(l.bmm), divergencias: r.findings.map((f) => ({ severidade: f.severidade, mensagem: f.mensagem })) });
         window.__lovableEvents?.track?.("project.bm_medicao_lancada", { modelo: "bmm", documentos: 1 });
         void qc.invalidateQueries({ queryKey: ["bm-pdf-demonstrativo", r.medicao.id] });
       } catch (e) {
@@ -219,6 +220,7 @@ function Page() {
     }
     setLancando(false);
     void qc.invalidateQueries({ queryKey: ["lote-meds"] });
+    void qc.invalidateQueries({ queryKey: ["lote-lancados"] });
     if (ok) toast.success(`${ok} boletim(ns) lançado(s) nas medições.`);
     if (ok < prontos.length) toast.error(`${prontos.length - ok} boletim(ns) não foram lançados. Veja o motivo na lista.`);
   };
@@ -305,6 +307,11 @@ function Page() {
                     onResolve={onResolve}
                     onContrato={(id) => patch(l.key, { contractId: id, measurementId: null, motivoContrato: "Escolhido por você" })}
                     onMedicao={(id) => patch(l.key, { measurementId: id })}
+                    onBmm={(bmm) => {
+                      patch(l.key, { bmm, competencia: competenciaDoBmm(bmm), measurementId: null });
+                      ev({ ...l, bmm }, { acao: "conferido", contract_id: l.contractId, competencia: competenciaDoBmm(bmm), valor: valorDoBmm(bmm), detalhe: "Campos do BMM corrigidos na prévia antes de salvar" });
+                      window.__lovableEvents?.track?.("project.bm_previa_corrigida", { modelo: "bmm" });
+                    }}
                     onAbrirExcel={() => setExcelAberto(l.key)}
                     onConferirPlanilha={(ds, abas) => {
                       const r = resol[l.key];
@@ -357,6 +364,7 @@ function LinhaLote(props: {
   onResolve: (key: string, r: Resolucao) => void;
   onContrato: (id: string) => void;
   onMedicao: (id: string) => void;
+  onBmm: (bmm: NorautoBmm) => void;
   onAbrirExcel: () => void;
   onConferirPlanilha: (ds: { severidade: string; mensagem: string }[], abas: string) => void;
   onRemover: () => void;
@@ -377,6 +385,20 @@ function LinhaLote(props: {
     },
   });
 
+  const lancados = useQuery({
+    queryKey: ["lote-lancados", l.contractId],
+    enabled: !!l.contractId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("bm_lote_eventos")
+        .select("acao,arquivo_sha256,measurement_id,detalhe").eq("contract_id", l.contractId!).in("acao", ["identificado", "lancado"]);
+      if (error) throw error;
+      const rows = data ?? [];
+      const numPorSha = new Map<string, string>();
+      for (const e of rows) { const m = /BMM Norauto\s+([\d/]+)/.exec(e.detalhe ?? ""); if (m?.[1]) numPorSha.set(e.arquivo_sha256 ?? "", m[1]); }
+      return rows.filter((e) => e.acao === "lancado").map((e) => ({ ...e, bm_numero: numPorSha.get(e.arquivo_sha256 ?? "") ?? null }));
+    },
+  });
+
   const calc = useMemo<Resolucao>(() => {
     if (l.estado === "lendo" || l.estado === "erro") return { medicao: null, findings: [], pronto: false, motivo: "" };
     const lista = (meds.data ?? []) as (MedicaoLote & { periodo_inicio: string })[];
@@ -394,9 +416,10 @@ function LinhaLote(props: {
         competencia: medicao.competencia, periodoInicio: medicao.periodo_inicio, periodoFim: medicao.periodo_fim,
       })
       : [];
-    const s = situacaoLinha({ medicao, criticas: findings.filter((f) => f.severidade === "critica").length });
+    const jaImportado = l.tipo === "pdf" && l.estado !== "lancado" && bmJaLancado({ sha: l.sha ?? null, bmNumero: l.bmm?.bmNumero ?? null, measurementId: medicao?.id ?? null }, lancados.data ?? []);
+    const s = situacaoLinha({ medicao, criticas: findings.filter((f) => f.severidade === "critica").length, jaImportado });
     return { medicao, findings, pronto: l.tipo === "pdf" && s.pronto, motivo: motivo || s.motivo };
-  }, [l, meds.data, contrato]);
+  }, [l, meds.data, contrato, lancados.data]);
 
   useEffect(() => { onResolve(l.key, calc); }, [calc, l.key, onResolve]);
   const r = resolucao ?? calc;
@@ -492,6 +515,7 @@ function LinhaLote(props: {
                 props.onMedicao((nova as { id: string }).id);
               }}>{criando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}Criar medição {l.competencia}</Button>
             )}
+            {l.tipo === "pdf" && l.bmm && <PreviaBmmDialog bmm={l.bmm} disabled={travado} onSalvar={props.onBmm} />}
             {criticas.map((f, i) => <div key={`c${i}`} className="text-destructive">• {f.mensagem}</div>)}
             {alertas.map((f, i) => <div key={`a${i}`} className="text-muted-foreground">• {f.mensagem}</div>)}
             {l.erro && <div className="text-destructive">• {l.erro}</div>}
