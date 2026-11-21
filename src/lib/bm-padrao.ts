@@ -269,7 +269,7 @@ function montarBmmPdf(c: BmConteudo, hash: string, opts: { previa?: boolean; log
   doc.setFont("helvetica", "normal"); doc.setFontSize(8);
   [["CONTRATADA", c.emitente.razaoSocial], ["GESTOR DO CONTRATO", c.tomador.razaoSocial]].forEach(([t, n], k) => {
     const cx = M + w * k + w / 2;
-    doc.line(cx - 110, ys, cx + 110, ys);
+    doc.setDrawColor(0); doc.line(cx - 110, ys, cx + 110, ys);
     doc.text(t!, cx, ys + 10, { align: "center" }); doc.text(n!.toUpperCase(), cx, ys + 20, { align: "center" }); doc.text("DATA: ____/____/______", cx, ys + 32, { align: "center" });
   });
   doc.setFontSize(7); doc.setTextColor(120);
