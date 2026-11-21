@@ -21,6 +21,9 @@ import { acharContrato, acharMedicao, competenciaDoBmm, situacaoLinha, type Cont
 import { brl } from "@/lib/panel-filters";
 import { lerDocumentoAwa, textoDasLinhas, type AwaDoc } from "@/lib/awa-bm";
 import { AwaLote } from "@/components/medicoes/AwaLote";
+import { HistoricoLote } from "@/components/medicoes/HistoricoLote";
+import { ConferenciaPlanilhaLote } from "@/components/medicoes/ConferenciaPlanilhaLote";
+import { contarDivergencias, registrarEventoLote, sha256Arquivo, type EventoLote } from "@/lib/bm-lote-historico";
 
 export const Route = createFileRoute("/_app/medicoes/importar-lote")({
   component: Page,
@@ -45,6 +48,7 @@ type Linha = {
   erro?: string;
   bmm?: NorautoBmm;
   awa?: AwaDoc;
+  sha?: string;
   competencia: string | null;
   contractId: string | null;
   motivoContrato: string;
@@ -66,6 +70,13 @@ function Page() {
   const [lancando, setLancando] = useState(false);
   const [excelAberto, setExcelAberto] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [loteId] = useState(() => crypto.randomUUID());
+  const conferidos = useRef(new Set<string>());
+  const ev = useCallback((l: Linha, e: Omit<EventoLote, "lote_id" | "arquivo_nome" | "arquivo_sha256" | "tipo_documento"> & { tipo_documento?: string }) => {
+    if (!l.sha) return;
+    void registrarEventoLote({ lote_id: loteId, arquivo_nome: l.file.name, arquivo_sha256: l.sha, tipo_documento: l.awa ? `awa_${l.awa.tipo}` : l.tipo === "pdf" ? "bmm_pdf" : "planilha", ...e })
+      .then(() => qc.invalidateQueries({ queryKey: ["bm-lote-eventos"] }));
+  }, [loteId, qc]);
 
   const contratos = useQuery({
     queryKey: ["lote-contratos"],
@@ -82,6 +93,8 @@ function Page() {
 
   const lerPdf = useCallback(async (l: Linha, lista: ContratoLote[]) => {
     try {
+      const sha = await sha256Arquivo(l.file);
+      l = { ...l, sha }; patch(l.key, { sha });
       const { readPdfTextItems } = await import("@/lib/bm-file-reader");
       const items = await readPdfTextItems(l.file);
       if (items.length < 10) throw new Error("PDF sem texto legível (escaneado). Use a Conferência de BM (IA).");
@@ -89,15 +102,23 @@ function Page() {
       const bmm = parseNorautoBmm(linhasPdf);
       if (!bmm) {
         const awa = lerDocumentoAwa(textoDasLinhas(linhasPdf));
-        if (awa) { patch(l.key, { estado: "lido", awa }); return; }
+        if (awa) {
+          patch(l.key, { estado: "lido", awa });
+          ev({ ...l, awa }, { acao: "identificado", competencia: null, valor: awa.valor, detalhe: `Modelo Alcoa (AWA) · ${awa.tipo}${awa.numero ? ` ${awa.numero}` : ""}${awa.oc ? ` · OC ${awa.oc}` : ""}` });
+          window.__lovableEvents?.track?.("project.bm_documento_identificado", { modelo: "awa", tipo: awa.tipo });
+          return;
+        }
         throw new Error("O PDF não segue o modelo do BMM Norauto nem o modelo Alcoa (AWA).");
       }
       const m = acharContrato(bmm, lista);
       patch(l.key, { estado: "lido", bmm, competencia: competenciaDoBmm(bmm), contractId: m.contrato?.id ?? null, motivoContrato: m.motivo });
+      ev(l, { acao: "identificado", contract_id: m.contrato?.id ?? null, competencia: competenciaDoBmm(bmm), valor: valorDoBmm(bmm), detalhe: `BMM Norauto ${bmm.bmNumero || ""} · ${m.motivo}` });
+      window.__lovableEvents?.track?.("project.bm_documento_identificado", { modelo: "bmm", tipo: "bm", contrato_identificado: !!m.contrato });
     } catch (e) {
+      ev(l, { acao: "falhou", detalhe: e instanceof Error ? e.message : "Não foi possível ler o PDF." });
       patch(l.key, { estado: "erro", erro: e instanceof Error ? e.message : "Não foi possível ler o PDF." });
     }
-  }, [patch]);
+  }, [patch, ev]);
 
   const adicionar = (files: FileList | File[]) => {
     const lista = contratos.data ?? [];
@@ -115,11 +136,28 @@ function Page() {
       });
     }
     setLinhas((ls) => [...ls, ...novos]);
+    if (novos.length) window.__lovableEvents?.track?.("project.bm_lote_enviado", { arquivos: novos.length, pdfs: novos.filter((n) => n.tipo === "pdf").length, planilhas: novos.filter((n) => n.tipo === "excel").length });
+    for (const n of novos) if (n.tipo === "excel") void sha256Arquivo(n.file).then((sha) => {
+      patch(n.key, { sha });
+      ev({ ...n, sha }, { acao: "identificado", detalhe: "Planilha QQP / rateio" });
+      window.__lovableEvents?.track?.("project.bm_documento_identificado", { modelo: "planilha", tipo: "planilha" });
+    });
     // Lê os PDFs um de cada vez para não travar o navegador.
     void (async () => { for (const l of novos) if (l.tipo === "pdf") await lerPdf(l, lista); })();
   };
 
   const onResolve = useCallback((key: string, r: Resolucao) => setResol((s) => ({ ...s, [key]: r })), []);
+  useEffect(() => {
+    for (const l of linhas) {
+      const r = resol[l.key];
+      if (l.tipo !== "pdf" || l.awa || !l.bmm || !l.sha || !r?.medicao || conferidos.current.has(`${l.key}|${r.medicao.id}`)) continue;
+      conferidos.current.add(`${l.key}|${r.medicao.id}`);
+      const ds = r.findings.map((f) => ({ severidade: f.severidade, mensagem: f.mensagem }));
+      ev(l, { acao: "conferido", contract_id: l.contractId, measurement_id: r.medicao.id, competencia: r.medicao.competencia, valor: valorDoBmm(l.bmm), divergencias: ds, detalhe: r.motivo });
+      const c = contarDivergencias(ds);
+      if (c.criticas + c.alertas) window.__lovableEvents?.track?.("project.bm_divergencias_encontradas", { modelo: "bmm", ...c });
+    }
+  }, [linhas, resol, ev]);
   const remover = (key: string) => {
     setLinhas((ls) => ls.filter((l) => l.key !== key));
     setResol((s) => { const n = { ...s }; delete n[key]; return n; });
@@ -144,9 +182,12 @@ function Page() {
         await applyPdf({ data: { measurementId: r.medicao.id, fileName: l.file.name, bmm: l.bmm } });
         patch(l.key, { estado: "lancado", erro: undefined });
         ok++;
+        ev(l, { acao: "lancado", contract_id: l.contractId, measurement_id: r.medicao.id, competencia: r.medicao.competencia, valor: valorDoBmm(l.bmm), divergencias: r.findings.map((f) => ({ severidade: f.severidade, mensagem: f.mensagem })) });
+        window.__lovableEvents?.track?.("project.bm_medicao_lancada", { modelo: "bmm", documentos: 1 });
         void qc.invalidateQueries({ queryKey: ["bm-pdf-demonstrativo", r.medicao.id] });
       } catch (e) {
         patch(l.key, { estado: "lido", erro: e instanceof Error ? e.message : "Falha ao lançar." });
+        ev(l, { acao: "falhou", contract_id: l.contractId, measurement_id: r.medicao.id, competencia: r.medicao.competencia, detalhe: e instanceof Error ? e.message : "Falha ao lançar." });
       }
     }
     setLancando(false);
@@ -193,7 +234,8 @@ function Page() {
       </Card>
 
       <AwaLote arquivos={linhas.filter((l) => l.awa).map((l) => ({ key: l.key, file: l.file, doc: l.awa! }))} contratos={contratos.data ?? []}
-        onRemover={(keys) => setLinhas((ls) => ls.filter((l) => !keys.includes(l.key)))} />
+        onRemover={(keys) => setLinhas((ls) => ls.filter((l) => !keys.includes(l.key)))} loteId={loteId} leituraConcluida={linhas.every((l) => l.estado !== "lendo")}
+        shas={Object.fromEntries(linhas.filter((l) => l.sha).map((l) => [l.key, l.sha!]))} />
 
       {linhas.some((l) => !l.awa) && (
         <Card className="overflow-hidden">
@@ -237,6 +279,12 @@ function Page() {
                     onContrato={(id) => patch(l.key, { contractId: id, measurementId: null, motivoContrato: "Escolhido por você" })}
                     onMedicao={(id) => patch(l.key, { measurementId: id })}
                     onAbrirExcel={() => setExcelAberto(l.key)}
+                    onConferirPlanilha={(ds, abas) => {
+                      const r = resol[l.key];
+                      ev(l, { acao: "conferido", contract_id: l.contractId, measurement_id: r?.medicao?.id ?? null, competencia: r?.medicao?.competencia ?? null, divergencias: ds, detalhe: abas || null });
+                      const c = contarDivergencias(ds);
+                      if (c.criticas + c.alertas) window.__lovableEvents?.track?.("project.bm_divergencias_encontradas", { modelo: "planilha", ...c });
+                    }}
                     onRemover={() => remover(l.key)}
                     bloqueado={lancando}
                   />
@@ -257,9 +305,15 @@ function Page() {
           hideTrigger
           open
           onOpenChange={(v) => { if (!v) setExcelAberto(null); }}
-          onImported={() => { patch(linhaExcel.key, { estado: "lancado", erro: undefined }); }}
+          onImported={() => {
+            patch(linhaExcel.key, { estado: "lancado", erro: undefined });
+            ev(linhaExcel, { acao: "lancado", contract_id: linhaExcel.contractId, measurement_id: medExcel.id, competencia: medExcel.competencia, detalhe: "Planilha conferida e importada no diálogo de medição completa" });
+            window.__lovableEvents?.track?.("project.bm_medicao_lancada", { modelo: "planilha", documentos: 1 });
+          }}
         /></Suspense>
       )}
+
+      <HistoricoLote shas={[...new Set(linhas.map((l) => l.sha).filter((x): x is string => !!x))]} />
 
       <p className="text-xs text-muted-foreground">
         Cada boletim passa pelas mesmas conferências da importação individual; divergências críticas bloqueiam o lançamento.
@@ -277,6 +331,7 @@ function LinhaLote(props: {
   onContrato: (id: string) => void;
   onMedicao: (id: string) => void;
   onAbrirExcel: () => void;
+  onConferirPlanilha: (ds: { severidade: string; mensagem: string }[], abas: string) => void;
   onRemover: () => void;
   bloqueado: boolean;
 }) {
@@ -379,7 +434,9 @@ function LinhaLote(props: {
               r.medicao && r.motivo === "Pronto para lançar"
                 ? <Button size="sm" variant="outline" className="h-7 text-xs" onClick={props.onAbrirExcel}>Conferir e lançar</Button>
                 : <span className="text-muted-foreground">{r.motivo || "Escolha o contrato e a medição"}</span>
-            ) : r.pronto ? (
+            ) : null}
+            {l.tipo === "excel" && <ConferenciaPlanilhaLote file={l.file} competencia={r.medicao?.competencia ?? null} onConferido={props.onConferirPlanilha} />}
+            {l.tipo === "excel" ? null : r.pronto ? (
               <span className="font-medium text-success">Pronto para lançar</span>
             ) : (
               <span className="text-warning-foreground">{r.motivo}</span>

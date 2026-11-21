@@ -177,7 +177,7 @@ const getCompetenciaParts = (competencia?: string | null) => {
   return { monthKey, year: fullYear ?? (shortYear ? `20${shortYear}` : undefined) };
 };
 
-const chooseRateioSheet = (sheets: WorkbookSheet[], competencia?: string | null) => {
+export const chooseRateioSheet = (sheets: WorkbookSheet[], competencia?: string | null) => {
   const rateios = sheets.filter(({ name }) => /rateio/i.test(name));
   if (rateios.length === 0) return null;
   const { monthKey, year } = getCompetenciaParts(competencia);
@@ -199,7 +199,7 @@ const chooseRateioSheet = (sheets: WorkbookSheet[], competencia?: string | null)
   return ranked[0]?.name ?? null;
 };
 
-const getWorkbookSheets = async (buffer: ArrayBuffer): Promise<WorkbookSheet[]> => {
+export const getWorkbookSheets = async (buffer: ArrayBuffer): Promise<WorkbookSheet[]> => {
   const { default: JSZip } = await import("jszip");
   const zip = await JSZip.loadAsync(buffer);
   const workbookXml = await zip.file("xl/workbook.xml")?.async("text");

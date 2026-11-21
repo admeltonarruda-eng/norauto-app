@@ -1,6 +1,135 @@
 {
   "schema_version": 1,
   "events": {
+    "project.bm_divergencias_encontradas": {
+      "event_schema_version": 1,
+      "description": "A conferência de um documento ou grupo do lote encontrou divergências.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modelo",
+          "criticas",
+          "alertas"
+        ],
+        "properties": {
+          "modelo": {
+            "type": "string"
+          },
+          "criticas": {
+            "type": "number"
+          },
+          "alertas": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.bm_documento_identificado": {
+      "event_schema_version": 1,
+      "description": "Um arquivo do lote foi reconhecido (BMM Norauto, modelo Alcoa ou planilha).",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modelo",
+          "tipo"
+        ],
+        "properties": {
+          "modelo": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "contrato_identificado": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "project.bm_lote_enviado": {
+      "event_schema_version": 1,
+      "description": "Arquivos adicionados à importação de BMs em lote.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "arquivos"
+        ],
+        "properties": {
+          "arquivos": {
+            "type": "number"
+          },
+          "pdfs": {
+            "type": "number"
+          },
+          "planilhas": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.bm_medicao_arquivada": {
+      "event_schema_version": 1,
+      "description": "Documentos do lote foram arquivados no dossiê da medição.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modelo",
+          "documentos"
+        ],
+        "properties": {
+          "modelo": {
+            "type": "string"
+          },
+          "documentos": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.bm_medicao_lancada": {
+      "event_schema_version": 1,
+      "description": "O valor de um documento do lote foi lançado na medição.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modelo",
+          "documentos"
+        ],
+        "properties": {
+          "modelo": {
+            "type": "string"
+          },
+          "documentos": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "project.chamado_aberto": {
       "event_schema_version": 1,
       "description": "Um chamado de melhoria foi criado (rascunho ou já enviado à TI).",

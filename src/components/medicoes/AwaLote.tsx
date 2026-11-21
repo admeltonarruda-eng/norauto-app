@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { contarDivergencias, registrarEventoLote, type EventoLote } from "@/lib/bm-lote-historico";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -37,7 +38,8 @@ function agrupar(arqs: ArquivoAwa[]) {
   return [...grupos.values()];
 }
 
-export function AwaLote({ arquivos, contratos, onRemover }: { arquivos: ArquivoAwa[]; contratos: ContratoLote[]; onRemover: (keys: string[]) => void }) {
+type Ctx = { loteId: string; shas: Record<string, string>; leituraConcluida: boolean };
+export function AwaLote({ arquivos, contratos, onRemover, loteId, shas, leituraConcluida }: { arquivos: ArquivoAwa[]; contratos: ContratoLote[]; onRemover: (keys: string[]) => void } & Ctx) {
   const grupos = useMemo(() => agrupar(arquivos), [arquivos]);
   if (!arquivos.length) return null;
   return (
@@ -46,12 +48,12 @@ export function AwaLote({ arquivos, contratos, onRemover }: { arquivos: ArquivoA
         <h2 className="font-semibold">Documentos no modelo Alcoa (AWA)</h2>
         <p className="text-xs text-muted-foreground">Boletins A (locação) e B (mão de obra), releases, fatura de locação, NFS-e e declarações, agrupados por OC e mês e conferidos entre si.</p>
       </div>
-      {grupos.map((g) => <GrupoAwa key={`${g.oc}|${g.competencia}`} grupo={g} contratos={contratos} onRemover={onRemover} />)}
+      {grupos.map((g) => <GrupoAwa key={`${g.oc}|${g.competencia}`} grupo={g} contratos={contratos} onRemover={onRemover} loteId={loteId} shas={shas} leituraConcluida={leituraConcluida} />)}
     </Card>
   );
 }
 
-function GrupoAwa({ grupo, contratos, onRemover }: { grupo: ReturnType<typeof agrupar>[number]; contratos: ContratoLote[]; onRemover: (keys: string[]) => void }) {
+function GrupoAwa({ grupo, contratos, onRemover, loteId, shas, leituraConcluida }: { grupo: ReturnType<typeof agrupar>[number]; contratos: ContratoLote[]; onRemover: (keys: string[]) => void } & Ctx) {
   const qc = useQueryClient();
   const aplicar = useServerFn(aplicarAwaNaMedicao);
   const [ocupado, setOcupado] = useState<null | "dossie" | "lancar">(null);
@@ -67,6 +69,29 @@ function GrupoAwa({ grupo, contratos, onRemover }: { grupo: ReturnType<typeof ag
   const temBm = docs.some((d) => d.tipo === "bm");
   const editavel = med.data && EDITAVEIS_LOTE.includes(med.data.status);
   const critica = achados.some((a) => a.severidade === "critica");
+  const ev = (it: ArquivoAwa, e: Pick<EventoLote, "acao"> & Partial<EventoLote>) => {
+    const sha = shas[it.key]; if (!sha) return Promise.resolve();
+    return registrarEventoLote({ lote_id: loteId, arquivo_nome: it.file.name, arquivo_sha256: sha, tipo_documento: `awa_${it.doc.tipo}`,
+      contract_id: contrato?.id ?? null, measurement_id: med.data?.id ?? null, competencia: grupo.competencia, valor: it.doc.valor, ...e });
+  };
+  // Registra a conferência quando o grupo para de mudar (os PDFs chegam um a um); por arquivo, só de novo se o resultado mudar.
+  const conferidos = useRef(new Map<string, string>());
+  useEffect(() => {
+    if (!leituraConcluida || !med.data || !contrato || grupo.itens.some((i) => !shas[i.key])) return;
+    const ds = achados.map((a) => ({ severidade: a.severidade, mensagem: a.mensagem }));
+    const assinatura = `${med.data.id}|${ds.map((d) => d.mensagem).join("|")}`;
+    const t = setTimeout(() => {
+      const novos = grupo.itens.filter((i) => conferidos.current.get(shas[i.key]!) !== assinatura);
+      if (!novos.length) return;
+      for (const i of novos) conferidos.current.set(shas[i.key]!, assinatura);
+      void Promise.all(novos.map((i) => ev(i, { acao: "conferido", divergencias: ds, detalhe: `Conferido com ${grupo.itens.length} documento(s) de OC ${grupo.oc} · ${grupo.competencia}` })))
+        .then(() => qc.invalidateQueries({ queryKey: ["bm-lote-eventos"] }));
+      const c = contarDivergencias(ds);
+      if (c.criticas + c.alertas) window.__lovableEvents?.track?.("project.bm_divergencias_encontradas", { modelo: "awa", ...c });
+    }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [med.data, contrato, shas, grupo, leituraConcluida]);
 
   const frenteDe = (d: AwaDoc) => {
     const fs = frentes.data ?? [];
@@ -92,7 +117,9 @@ function GrupoAwa({ grupo, contratos, onRemover }: { grupo: ReturnType<typeof ag
           observacao: decl ? `ERRO NO DOCUMENTO: cita OC ${d.oc}; o correto é ${docs.find((x) => x.tipo === "bm")?.oc}.` : d.tipo === "bm" && d.atual != null ? `Acumulado ${brlValor(d.atual)}; saldo da OC ${brlValor(d.saldo ?? null)}` : null });
         if (ins.error) { await supabase.storage.from("medicao-dossie").remove([path]); if (ins.error.code === "23505") { dup++; continue; } throw ins.error; }
         ok++;
+        await ev(it, { acao: "arquivado", detalhe: `Dossiê da medição ${grupo.competencia}` });
       }
+      if (ok) window.__lovableEvents?.track?.("project.bm_medicao_arquivada", { modelo: "awa", documentos: ok });
       toast.success(`${ok} documento(s) arquivados no dossiê de ${grupo.competencia}${dup ? `; ${dup} já estavam lá` : ""}.`);
       void qc.invalidateQueries({ queryKey: ["dossie", med.data.id] });
     } catch (e) { console.error(e); toast.error("Não foi possível arquivar. Verifique sua permissão no contrato."); }
@@ -104,9 +131,17 @@ function GrupoAwa({ grupo, contratos, onRemover }: { grupo: ReturnType<typeof ag
     setOcupado("lancar");
     try {
       const r = await aplicar({ data: { measurementId: med.data.id, arquivos: grupo.itens.map((i) => i.file.name), docs } });
+      const ds = achados.map((a) => ({ severidade: a.severidade, mensagem: a.mensagem }));
+      await Promise.all(grupo.itens.map((i) => ev(i, { acao: "lancado", divergencias: ds, valor: i.doc.tipo === "bm" ? i.doc.valor : null, detalhe: `Total lançado ${brlValor(r.valor)}` })));
+      window.__lovableEvents?.track?.("project.bm_medicao_lancada", { modelo: "awa", documentos: grupo.itens.length });
+      void qc.invalidateQueries({ queryKey: ["bm-lote-eventos"] });
       toast.success(`Lançado ${brlValor(r.valor)} na medição de ${grupo.competencia}${r.alertas ? ` com ${r.alertas} alerta(s) para revisar` : ""}.`);
       void qc.invalidateQueries({ queryKey: ["lote-meds"] }); void qc.invalidateQueries({ queryKey: ["awa-med"] });
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao lançar."); }
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "Falha ao lançar.";
+      await Promise.all(grupo.itens.map((i) => ev(i, { acao: "falhou", detalhe: m })));
+      toast.error(m);
+    }
     finally { setOcupado(null); }
   };
 

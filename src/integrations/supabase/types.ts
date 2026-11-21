@@ -730,6 +730,72 @@ export type Database = {
           },
         ]
       }
+      bm_lote_eventos: {
+        Row: {
+          acao: string
+          arquivo_nome: string
+          arquivo_sha256: string
+          competencia: string | null
+          contract_id: string | null
+          created_at: string
+          detalhe: string | null
+          divergencias: Json
+          id: string
+          lote_id: string
+          measurement_id: string | null
+          tipo_documento: string
+          user_id: string
+          valor: number | null
+        }
+        Insert: {
+          acao: string
+          arquivo_nome: string
+          arquivo_sha256: string
+          competencia?: string | null
+          contract_id?: string | null
+          created_at?: string
+          detalhe?: string | null
+          divergencias?: Json
+          id?: string
+          lote_id: string
+          measurement_id?: string | null
+          tipo_documento: string
+          user_id?: string
+          valor?: number | null
+        }
+        Update: {
+          acao?: string
+          arquivo_nome?: string
+          arquivo_sha256?: string
+          competencia?: string | null
+          contract_id?: string | null
+          created_at?: string
+          detalhe?: string | null
+          divergencias?: Json
+          id?: string
+          lote_id?: string
+          measurement_id?: string | null
+          tipo_documento?: string
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bm_lote_eventos_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bm_lote_eventos_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bm_send_approvals: {
         Row: {
           contract_id: string
