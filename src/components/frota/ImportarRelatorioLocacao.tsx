@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useQuery as useQueryCrit } from "@tanstack/react-query";
+import { criteriosRelatorioLocacao, bloqueiaLoc, type ImportacaoAnterior } from "@/lib/relatorio-locacao-criterios";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileUp } from "lucide-react";
@@ -69,6 +71,11 @@ export function ImportarRelatorioLocacao() {
   const [liberar, setLiberar] = useState<Set<string>>(new Set());
   const [filtro, setFiltro] = useState("todas");
   const [busca, setBusca] = useState("");
+  const [confirmaDiv, setConfirmaDiv] = useState(false);
+  const anteriores = useQueryCrit({ queryKey: ["frota-locacao-importacoes-criterios"], queryFn: async () => {
+    const { data, error } = await supabase.from("frota_locacao_importacoes").select("data_relatorio, qtd_linhas, created_at").order("created_at", { ascending: false }).limit(6);
+    if (error) throw error; return (data ?? []) as ImportacaoAnterior[];
+  } });
 
   const contratos = useQuery({
     queryKey: ["locacao-contratos"],
@@ -92,6 +99,8 @@ export function ImportarRelatorioLocacao() {
   [linhas, veiculos, contratos.data, aliases.data, filiais.data, escolhas]);
   const grupos = useMemo(() => (plano ? gruposDeContrato(plano) : []), [plano]);
   const resumo = plano ? resumoPlano(plano) : null;
+  const achados = useMemo(() => plano && contratos.data ? criteriosRelatorioLocacao({ plano, grupos, contratos: contratos.data, arquivo, anteriores: anteriores.data ?? [], hoje: new Date().toISOString().slice(0, 10) }) : [], [plano, grupos, contratos.data, arquivo, anteriores.data]);
+  const bloqueado = bloqueiaLoc(achados) && !confirmaDiv;
   const ctr = useMemo(() => new Map((contratos.data ?? []).map((c) => [c.id, c])), [contratos.data]);
   const ctrNome = (id: string | null) => { const c = id ? ctr.get(id) : null; return c ? `${c.contratada} · ${c.numero_contrato ?? "s/ nº"}` : "—"; };
   const filNome = (id: string | null) => filiais.data?.find((f) => f.id === id)?.nome ?? "—";
@@ -102,7 +111,7 @@ export function ImportarRelatorioLocacao() {
       const [raw, vs] = await Promise.all([lerPlanilha(file), todosVeiculos()]);
       const r = lerRelatorioLocacao(raw);
       setArquivo(file.name); setVeiculos(vs); setLinhas(r.linhas); setIgnoradas(r.ignoradas);
-      setEscolhas({}); setSemTroca(new Set()); setSemNovo(new Set()); setFilialNovo({}); setTransferir(new Set()); setLiberar(new Set());
+      setEscolhas({}); setSemTroca(new Set()); setSemNovo(new Set()); setFilialNovo({}); setTransferir(new Set()); setLiberar(new Set()); setConfirmaDiv(false);
       toast.success(`${r.linhas.length} veículo(s) lidos do relatório.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -113,6 +122,7 @@ export function ImportarRelatorioLocacao() {
 
   const confirmar = async () => {
     if (!plano || !linhas) return;
+    if (bloqueado) return toast.error("Há divergências na validação cruzada: confira e marque a confirmação antes de gravar.");
     const novosSemFilial = plano.itens.filter((i) => i.acao === "novo" && !semNovo.has(i.l.placa) && !(filialNovo[i.l.placa] ?? i.filialRelatorio));
     if (novosSemFilial.length) return toast.error(`Escolha a filial dos veículos novos: ${novosSemFilial.map((i) => i.l.placa).join(", ")}.`);
     setSalvando(true);
@@ -211,9 +221,20 @@ export function ImportarRelatorioLocacao() {
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setLinhas(null)}>Cancelar</Button>
-                <Button onClick={confirmar} disabled={salvando}>{salvando ? "Gravando…" : "Confirmar importação"}</Button>
+                <Button onClick={confirmar} disabled={salvando || bloqueado}>{salvando ? "Gravando…" : "Confirmar importação"}</Button>
               </div>
             </div>
+            {achados.length > 0 && (
+              <div className={`space-y-1 rounded-md border p-3 text-sm ${bloqueiaLoc(achados) ? "border-destructive/50 bg-destructive/5" : "border-warning/50 bg-warning/5"}`} role="alert">
+                <p className="font-medium">Validação cruzada (contrato, valores, período, nome do arquivo e histórico)</p>
+                <ul className="list-disc space-y-0.5 pl-5">
+                  {achados.map((a, i) => <li key={i}><span className="font-medium">{a.nivel === "bloqueia" ? "Conferir" : "Atenção"} · {a.criterio}:</span> {a.motivo}</li>)}
+                </ul>
+                {bloqueiaLoc(achados) && (
+                  <label className="flex items-center gap-2 pt-1"><input type="checkbox" checked={confirmaDiv} onChange={(e) => setConfirmaDiv(e.target.checked)} /> Conferi as divergências e quero importar mesmo assim</label>
+                )}
+              </div>
+            )}
             <FaixaKpis id="components-frota-importarrelatoriolocacao-tsx-216">
               <Kpi l="Encontrados na frota" v={resumo.encontrados} />
               <Kpi l="Veículos novos" v={resumo.novos} />
