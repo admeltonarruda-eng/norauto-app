@@ -1,3 +1,4 @@
+import { buscarTodas } from "@/lib/buscar-todas";
 import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CabecalhoModulo, DataTable, FilterBar, type Coluna } from "@/components/dados";
@@ -296,11 +297,11 @@ function Transferencias({ nomeFilial }: { nomeFilial: Map<string, string> }) {
   const q = useQuery({
     queryKey: ["manut-transferencias", "todas"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("manut_transferencias")
+      // Histórico completo em páginas; o desempate por id deixa a ordem estável (sem repetir nem pular linhas).
+      const linhas = await buscarTodas((de, ate) => supabase.from("manut_transferencias")
         .select("id,veiculo_id,filial_origem,filial_destino,km,data_transferencia,motivo,manut_veiculos(placa)")
-        .order("created_at", { ascending: false }).limit(300);
-      if (error) throw error;
-      return data ?? [];
+        .order("created_at", { ascending: false }).order("id").range(de, ate));
+      return [...new Map(linhas.map((l) => [l.id, l])).values()];
     },
   });
   const colunasTransferencias: Coluna<NonNullable<typeof q.data>[number]>[] = [
