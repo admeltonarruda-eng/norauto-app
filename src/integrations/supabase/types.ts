@@ -6908,6 +6908,48 @@ export type Database = {
         }
         Relationships: []
       }
+      frota_locacao_km_leituras: {
+        Row: {
+          arquivo_nome: string
+          competencia: string
+          created_at: string
+          data_leitura: string
+          data_relatorio: string | null
+          filial_id: string
+          id: string
+          km: number
+          placa: string
+          registrado_por: string | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          arquivo_nome: string
+          competencia: string
+          created_at?: string
+          data_leitura: string
+          data_relatorio?: string | null
+          filial_id: string
+          id?: string
+          km: number
+          placa: string
+          registrado_por?: string | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          arquivo_nome?: string
+          competencia?: string
+          created_at?: string
+          data_leitura?: string
+          data_relatorio?: string | null
+          filial_id?: string
+          id?: string
+          km?: number
+          placa?: string
+          registrado_por?: string | null
+          veiculo_id?: string | null
+        }
+        Relationships: []
+      }
       frota_locacao_periodos: {
         Row: {
           arquivo_nome: string | null

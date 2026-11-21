@@ -152,6 +152,15 @@ export function ImportarRelatorioLocacao() {
       });
       if (error) throw error;
       const r = data as { atualizados: number; novos: number; vinculados: number; trocas: number; km: number; liberados: number; nao_gravados: string[] };
+      // Histórico do km informado no relatório (por veículo e mês), base da cobrança de km.
+      const leituras = plano.itens.filter((i) => i.acao !== "duplicada" && i.l.km != null && i.l.km > 0 && (i.l.kmEm ?? plano.dataRelatorio))
+        .map((i) => ({ placa: i.l.placa, veiculo_id: i.veiculo?.id ?? null, filial_id: i.veiculo?.filial_id ?? filialNovo[i.l.placa] ?? i.filialRelatorio,
+          data_leitura: i.l.kmEm ?? plano.dataRelatorio, competencia: (i.l.kmEm ?? plano.dataRelatorio).slice(0, 7), km: i.l.km!, arquivo_nome: arquivo, data_relatorio: plano.dataRelatorio }))
+        .filter((x): x is typeof x & { filial_id: string } => !!x.filial_id);
+      for (let k = 0; k < leituras.length; k += 500) {
+        const { error: ek } = await supabase.from("frota_locacao_km_leituras").upsert(leituras.slice(k, k + 500), { onConflict: "placa,data_leitura,km", ignoreDuplicates: true });
+        if (ek) { toast.error(`Histórico de km do relatório não gravado: ${ek.message}`); break; }
+      }
       // Transferências de filial só pela função auditada.
       const falhas: string[] = [];
       for (const i of plano.itens.filter((x) => x.filialDiverge && transferir.has(x.l.placa) && x.veiculo && x.filialRelatorio)) {

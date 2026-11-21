@@ -142,7 +142,12 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
       const ids = vs.map((v) => v.id);
       const placaDe = new Map(vs.map((v) => [v.id, v.placa]));
       const desde = ct?.data_inicio && ct.data_inicio < inicio ? ct.data_inicio : inicio;
-      const leituras: LeituraKm[] = vs.filter((v) => v.km_atualizado_em).map((v) => ({ placa: v.placa, data: v.km_atualizado_em!, km: v.km_atual, fonte: "locação" }));
+      const leituras: LeituraKm[] = [];
+      if (vs.length) {
+        const { data: loc, error: el0 } = await db.from("frota_locacao_km_leituras").select("placa,data_leitura,km").in("placa", vs.map((v) => v.placa)).lte("data_leitura", fim).limit(20000);
+        if (el0) { res.falhas.push(`Km da locação: ${el0.message}`); return out; }
+        for (const l of loc ?? []) leituras.push({ placa: l.placa, data: l.data_leitura, km: l.km, fonte: "locação" });
+      }
       if (ids.length) {
         const [{ data: ab, error: ea }, { data: os, error: eo }] = await Promise.all([
           db.from("frota_abastecimentos").select("veiculo_id,data,km").in("veiculo_id", ids).eq("km_suspeito", false).lte("data", fim).not("km", "is", null).limit(20000),

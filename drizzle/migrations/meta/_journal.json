@@ -1205,6 +1205,13 @@
       "when": 1795287684750,
       "tag": "0171_medicao_km_leituras",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1795287879164,
+      "tag": "0172_frota_locacao_km_leituras",
+      "breakpoints": true
     }
   ]
 }
