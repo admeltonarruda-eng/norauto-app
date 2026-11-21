@@ -27,7 +27,7 @@
 - SECURITY DEFINER functions: no anon EXECUTE; trigger/robot-only ones service role only — keeps internals unreachable.
 - A fill-up exists once: `frota_abastecimentos_unico` (placa_norm + data + km + litros + valor) and `frota_faturas_posto_unica` (emitente + period + total) block duplicates at the database; the spreadsheet sync, invoice import and driver RPC pre-check the same identity (`chaveUnica` in browser-safe `abastecimento-planilha`) and skip instead of failing — no source can double-count fuel.
 - Service desk rules: `src/components/chamados/AGENTS.md`.
-- Long lists paginate in-browser via `usePaginacao`/`Paginacao` (50/page), never `slice(0, N)`.
+- Long lists paginate via `usePaginacao`/`Paginacao` (50/page), never `slice(0, N)`.
 - Responsive rules: global in `src/styles.css` base layer.
 - Loading/empty `EstadosLista`, errors `QueryErrorCard`, `<select>` via `ui/native-select`, sonner `Toaster` — one look.
 - Confirm via `confirmar()` (host in __root), never `window.confirm`.
