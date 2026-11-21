@@ -52,14 +52,22 @@ export const CFG: Record<string, ConfigCrud> = {
       { label: "Faixa média", valor: brlValor(pontos.length ? pontos.reduce((a, b) => a + b, 0) / pontos.length : null), dica: "Ponto médio das vagas abertas" },
     ];
   } },
-  selecao: { tabela: "rh_candidatos", nome: "Seleção (candidatos)", tituloLabel: "Nome do candidato", status: ["triagem", "entrevista", "teste", "aprovado", "reprovado", "contratado"], dataLabel: "Data de inscrição", campos: [
-    { key: "vaga", label: "Vaga", lista: true },
+  selecao: { tabela: "rh_candidatos", nome: "Seleção (candidatos)", tituloLabel: "Nome do candidato", status: ["triagem", "teste", "entrevista RH", "entrevista técnica", "proposta", "contratado", "reprovado"], dataLabel: "Atualizado em", campos: [
+    { key: "vaga", label: "Vaga", lista: true, obrigatorio: true },
     { key: "email", label: "E-mail", tipo: "email" },
     { key: "telefone", label: "Telefone", lista: true },
-    { key: "origem", label: "Origem", tipo: "select", opcoes: ["Indicação", "Site", "LinkedIn", "Agência", "Outro"] },
-    { key: "nota", label: "Nota (0–10)", tipo: "numero", min: 0, max: 10, lista: true },
+    { key: "nota", label: "Score (0–100)", tipo: "numero", min: 0, max: 100, lista: true },
+    { key: "origem", label: "Fonte", tipo: "select", opcoes: ["LinkedIn", "Gupy", "Indicação", "Site", "Agência", "Banco de talentos"], lista: true },
     { key: "observacoes", label: "Observações", tipo: "area" },
-  ] },
+  ],
+  topo: (l) => {
+    const contratados = l.filter((c) => c.status === "contratado").length;
+    return [
+      { label: "Candidatos no funil", valor: l.filter((c) => !["contratado", "reprovado"].includes(c.status)).length },
+      { label: "Contratados", valor: contratados, tom: "good" },
+      { label: "Aproveitamento", valor: l.length ? `${Math.round((contratados / l.length) * 100)}%` : "Sem base", dica: "Contratados ÷ total de candidatos" },
+    ];
+  } },
   cargos: { tabela: "rh_cargos", nome: "Cargos e salários", tituloLabel: "Cargo", status: ["ativo", "inativo"], campos: [
     { key: "cbo", label: "Código / CBO", lista: true },
     { key: "area", label: "Área" },
