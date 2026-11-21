@@ -1,5 +1,9 @@
 # Roadmap
 
+## Análise geral — melhorias de qualidade (21/11/2026)
+- [x] Diagnóstico confirmado de estados do sino/QR e completude Financeiro/Frota/RH; 40 testes existentes passaram, entrada em 384×681 sem erros; scan existente resumido sem correções.
+- [ ] Aprovação do plano: sino → classificações financeiras → transferências → recuperação QR → leitores RH/Frota; uma melhoria por vez, sem alterações funcionais antes da aprovação.
+
 ## Agent integrations — MCP
 - [x] Conferir autenticação existente e ativar OAuth gerenciado, preservando permissões e filiais.
 - [x] Catálogo remoto `list_robots` somente leitura e ferramentas locais de consulta/filtro dos robôs; manifesto extraído, 29 testes passaram, acesso MCP anônimo retorna 401.
