@@ -37,6 +37,10 @@ export type ConfigCrud = {
   dataLabel?: string;
   colaborador?: boolean;
   campos: CampoRh[];
+  /** Campos calculados a partir dos outros (somente leitura no formulário). */
+  calcular?: (dados: Record<string, unknown>) => Record<string, unknown>;
+  /** Indicadores acima da tabela. */
+  topo?: (lista: RegistroRh[]) => { label: string; valor: number; tom?: "good" | "bad" }[];
 };
 
 type Form = { id?: string; filial_id: string; colaborador_id: string; titulo: string; status: string; data: string; dados: Record<string, string> };
@@ -93,6 +97,7 @@ export function CrudRh({ cfg }: { cfg: ConfigCrud }) {
         dados[c.key] = n;
       } else dados[c.key] = v;
     }
+    if (cfg.calcular) Object.assign(dados, cfg.calcular(dados));
     const linha = { filial_id: form.filial_id, colaborador_id: form.colaborador_id || null, titulo: form.titulo.trim(), status: form.status, data: form.data || null, dados };
     setSalvando(true);
     const { error } = form.id ? await tabela(cfg.tabela).update(linha).eq("id", form.id) : await tabela(cfg.tabela).insert(linha);
@@ -113,7 +118,21 @@ export function CrudRh({ cfg }: { cfg: ConfigCrud }) {
 
   const setDado = (k: string, v: string) => setForm((f) => (f ? { ...f, dados: { ...f.dados, [k]: v } } : f));
 
+  const indicadores = cfg.topo && q.data ? cfg.topo(q.data) : [];
+  const calculados = form && cfg.calcular ? cfg.calcular(Object.fromEntries(cfg.campos.map((c) => [c.key, c.tipo === "numero" ? (form.dados[c.key] ? Number(form.dados[c.key].replace(",", ".")) : null) : form.dados[c.key]]))) : {};
+
   return (
+    <div className="space-y-4">
+    {indicadores.length > 0 && (
+      <div className="grid gap-3 sm:grid-cols-3">
+        {indicadores.map((k) => (
+          <Card key={k.label} className="p-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{k.label}</p>
+            <p className={`mt-2 text-2xl font-semibold tabular-nums ${k.tom === "bad" && k.valor ? "text-destructive" : k.tom === "good" ? "text-success" : "text-foreground"}`}>{k.valor.toLocaleString("pt-BR")}</p>
+          </Card>
+        ))}
+      </div>
+    )}
     <Card className="space-y-4 p-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -210,7 +229,14 @@ export function CrudRh({ cfg }: { cfg: ConfigCrud }) {
               )}
               {cfg.campos.map((c) => {
                 const id = `rh-${c.key}`;
-                const v = form.dados[c.key] ?? "";
+                const calc = calculados[c.key];
+                const v = calc !== undefined ? (calc == null ? "" : String(calc)) : form.dados[c.key] ?? "";
+                if (calc !== undefined) return (
+                  <div key={c.key} className="space-y-1">
+                    <Label htmlFor={id}>{c.label} <span className="text-xs text-muted-foreground">(automático)</span></Label>
+                    <Input id={id} value={v || "—"} readOnly className="bg-muted" />
+                  </div>
+                );
                 return (
                   <div key={c.key} className={c.tipo === "area" ? "space-y-1 sm:col-span-2" : "space-y-1"}>
                     <Label htmlFor={id}>{c.label}{c.obrigatorio && <span className="text-destructive"> *</span>}</Label>
@@ -233,5 +259,6 @@ export function CrudRh({ cfg }: { cfg: ConfigCrud }) {
         </DialogContent>
       </Dialog>
     </Card>
+    </div>
   );
 }

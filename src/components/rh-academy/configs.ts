@@ -1,17 +1,26 @@
 import type { ConfigCrud } from "./CrudRh";
+import { nivelRiscoNr1 } from "@/lib/rh-academy";
 
-const NIVEL = ["Baixo", "Médio", "Alto", "Crítico"];
+const NIVEL = ["Baixo", "Moderado", "Alto", "Crítico"];
+const FATORES = ["Sobrecarga de trabalho", "Assédio", "Pressão por prazos", "Isolamento", "Falta de autonomia", "Clareza de papel", "Relações interpessoais", "Violência no trabalho"];
 const NOTA = ["1", "2", "3", "4", "5"];
 
 export const CFG: Record<string, ConfigCrud> = {
-  nr1: { tabela: "rh_nr1", nome: "NR-1 (riscos psicossociais / GRO)", tituloLabel: "Perigo identificado", status: ["aberto", "em tratamento", "controlado", "encerrado"], dataLabel: "Prazo", campos: [
-    { key: "setor", label: "Setor / função", lista: true },
-    { key: "categoria", label: "Categoria", tipo: "select", opcoes: ["Psicossocial", "Ergonômico", "Físico", "Químico", "Biológico", "Acidente"], lista: true },
-    { key: "nivel", label: "Nível de risco", obrigatorio: true, tipo: "select", opcoes: NIVEL, lista: true },
+  nr1: { tabela: "rh_nr1", nome: "NR-1 (riscos psicossociais / GRO)", tituloLabel: "Perigo identificado", status: ["identificado", "plano em ação", "mitigado", "encerrado"], dataLabel: "Prazo", campos: [
+    { key: "setor", label: "Área / função", lista: true, obrigatorio: true },
+    { key: "fator", label: "Fator de risco", tipo: "select", opcoes: FATORES, lista: true, obrigatorio: true },
+    { key: "categoria", label: "Categoria", tipo: "select", opcoes: ["Psicossocial", "Ergonômico", "Físico", "Químico", "Biológico", "Acidente"] },
+    { key: "probabilidade", label: "Probabilidade (1–5)", tipo: "numero", min: 1, max: 5, lista: true, obrigatorio: true },
+    { key: "severidade", label: "Severidade (1–5)", tipo: "numero", min: 1, max: 5, lista: true, obrigatorio: true },
+    { key: "nivel", label: "Nível de risco", tipo: "select", opcoes: NIVEL, lista: true },
     { key: "responsavel", label: "Responsável", lista: true },
-    { key: "probabilidade", label: "Probabilidade (1–5)", tipo: "select", opcoes: NOTA, lista: true },
-    { key: "severidade", label: "Severidade (1–5)", tipo: "select", opcoes: NOTA, lista: true },
-    { key: "medida", label: "Medida de controle", tipo: "area" },
+    { key: "medida", label: "Ações de mitigação", tipo: "area" },
+  ],
+  calcular: (d) => ({ nivel: nivelRiscoNr1(typeof d.probabilidade === "number" ? d.probabilidade : null, typeof d.severidade === "number" ? d.severidade : null) }),
+  topo: (l) => [
+    { label: "Riscos mapeados", valor: l.length },
+    { label: "Alto / Crítico", valor: l.filter((r) => ["Alto", "Crítico"].includes(String(r.dados.nivel ?? "")) && r.status !== "encerrado").length, tom: "bad" },
+    { label: "Mitigados", valor: l.filter((r) => r.status === "mitigado").length, tom: "good" },
   ] },
   recrutamento: { tabela: "rh_vagas", nome: "Recrutamento (vagas)", tituloLabel: "Cargo da vaga", status: ["aberta", "em seleção", "preenchida", "cancelada"], dataLabel: "Abertura", campos: [
     { key: "quantidade", label: "Quantidade", tipo: "numero", min: 1, lista: true },

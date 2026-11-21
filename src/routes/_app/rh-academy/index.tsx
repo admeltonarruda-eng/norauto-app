@@ -85,7 +85,7 @@ function PainelRh() {
       <Kpi titulo={`Turnover ${ano}`} valor={fmt(to, "%")} to="/rh-academy/desligamentos" dica="Desligados no ano ÷ ativos" />
       <Kpi titulo="Atingimento de metas" valor={fmt(ating, "%")} to="/rh-academy/metas" dica="Média ponderada pelo peso" tom={ating == null ? "default" : ating >= 100 ? "good" : "warn"} />
       <Kpi titulo="PDIs em andamento" valor={fmt((pdi.data ?? []).filter((p) => p.status === "em andamento" || p.status === "planejada").length)} to="/rh-academy/pdi" dica="Planejados ou em andamento" />
-      <Kpi titulo="Riscos NR-1 abertos" valor={fmt((nr1.data ?? []).filter((r) => r.status !== "encerrado" && r.status !== "controlado").length)} to="/rh-academy/nr1" dica="Não controlados nem encerrados" tom={(nr1.data ?? []).some((r) => r.status !== "encerrado" && r.status !== "controlado") ? "bad" : "good"} />
+      <Kpi titulo="Riscos NR-1 abertos" valor={fmt((nr1.data ?? []).filter((r) => r.status !== "encerrado" && r.status !== "mitigado").length)} to="/rh-academy/nr1" dica="Não mitigados nem encerrados" tom={(nr1.data ?? []).some((r) => r.status !== "encerrado" && r.status !== "mitigado") ? "bad" : "good"} />
       <Kpi titulo="Colaboradores ativos" valor={fmt(ativos)} to="/rh-academy/nine-box" dica="Cadastro do SGG" tom="good" />
       <Kpi titulo="Riscos NR-1 altos" valor={fmt(altos)} to="/rh-academy/nr1" dica="Nível alto ou crítico — requer plano de ação" tom={altos > 0 ? "bad" : "good"} />
       <Kpi titulo={`Custo de desligamentos ${ano}`} valor={brlValor(custo)} to="/rh-academy/desligamentos" dica={`${deslAnoLista.length} desligamento(s) no ano`} tom={custo ? "warn" : "default"} />

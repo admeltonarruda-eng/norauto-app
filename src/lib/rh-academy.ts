@@ -40,3 +40,13 @@ export function atingimentoPonderado(itens: { pct: number | null; peso?: number 
   if (!soma) return null;
   return Math.round((v.reduce((s, i) => s + (i.pct as number) * (i.peso || 1), 0) / soma) * 10) / 10;
 }
+
+/** Nível do risco NR-1 = probabilidade × severidade (1–5 cada): ≥20 Crítico, ≥12 Alto, ≥6 Moderado, senão Baixo. */
+export function nivelRiscoNr1(probabilidade: number | null | undefined, severidade: number | null | undefined): string | null {
+  if (probabilidade == null || severidade == null || !Number.isFinite(probabilidade) || !Number.isFinite(severidade)) return null;
+  const score = probabilidade * severidade;
+  if (score >= 20) return "Crítico";
+  if (score >= 12) return "Alto";
+  if (score >= 6) return "Moderado";
+  return "Baixo";
+}
