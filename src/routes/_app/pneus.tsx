@@ -1,3 +1,4 @@
+import { pedirMotivo } from "@/components/Confirmar";
 import { clicavel } from "@/lib/clicavel";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
@@ -101,7 +102,7 @@ function ListaSelect({ tipo, value, onChange, placeholder }: { tipo: TipoLista; 
   const qc = useQueryClient();
   const itens = (cat.data ?? []).filter((c) => c.tipo === tipo && c.ativo);
   const novo = async () => {
-    const v = window.prompt(`Novo item em ${TIPOS_LISTA[tipo]}:`)?.trim();
+    const v = await pedirMotivo(`Novo item em ${TIPOS_LISTA[tipo]}`, { rotulo: "Nome do item" });
     if (!v) return;
     const { error } = await supabase.from("frota_pneu_catalogo").insert({ tipo, valor: v.slice(0, 80) });
     if (error && !error.message.includes("duplicate")) return toast.error(error.message);
@@ -261,7 +262,7 @@ function Listas() {
     qc.invalidateQueries({ queryKey: ["frota-pneu-catalogo"] });
   };
   const renomear = async (id: string, atual: string) => {
-    const v = window.prompt("Corrigir nome do item:", atual)?.trim();
+    const v = await pedirMotivo("Corrigir nome do item", { rotulo: "Nome do item", inicial: atual });
     if (!v || v === atual) return;
     const { error } = await supabase.from("frota_pneu_catalogo").update({ valor: v.slice(0, 80) }).eq("id", id);
     if (error) return toast.error(error.message.includes("duplicate") ? "Item já cadastrado." : error.message);

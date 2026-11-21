@@ -1,3 +1,4 @@
+import { pedirMotivo } from "@/components/Confirmar";
 import { nomeRh } from "@/lib/nome-rh";
 import { clicavel } from "@/lib/clicavel";
 import { useMemo, useState } from "react";
@@ -107,7 +108,7 @@ function FichaColaborador({ d, id, onClose }: { d: D; id: string | null; onClose
     if (error) toast.error(error.message); else { toast.success("Lançamento apagado."); invalidar(); }
   }
   async function revogar(dispId: string) {
-    const motivo = prompt("Motivo da revogação da dispensa:");
+    const motivo = await pedirMotivo("Revogar dispensa de treinamento\n\nInforme o motivo da revogação; ele fica registrado.");
     if (!motivo) return;
     const { error } = await supabase.rpc("sgg_treinamento_revogar_dispensa", { _dispensa: dispId, _motivo: motivo });
     if (error) toast.error(error.message); else { toast.success("Dispensa revogada."); invalidar(); }

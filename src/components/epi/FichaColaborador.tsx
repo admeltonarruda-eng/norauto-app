@@ -1,3 +1,4 @@
+import { pedirMotivo } from "@/components/Confirmar";
 import { Status } from "@/components/dados/StatusPill";
 import { useEffect, useMemo, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
@@ -226,8 +227,8 @@ function Ficha({ colab, categoria }: { colab: ColabEpi; categoria: Categoria }) 
   const [importar, setImportar] = useState(false);
 
   const anular = async (e: EntregaRow) => {
-    const motivo = window.prompt(`Anular a entrega de ${e.item_nome} em ${fmtData(e.entregue_em)} (veio da ficha em papel)? Ela continua no histórico, marcada como anulada. Informe o motivo:`);
-    if (!motivo?.trim()) return;
+    const motivo = await pedirMotivo(`Anular entrega de EPI\n\nAnular a entrega de ${e.item_nome} em ${fmtData(e.entregue_em)} (veio da ficha em papel)? Ela continua no histórico, marcada como anulada.`);
+    if (!motivo) return;
     const { error } = await supabase.from("epi_entregas").update({ anulada_em: new Date().toISOString(), anulada_motivo: motivo.trim() }).eq("id", e.id);
     if (error) return toast.error(error.message);
     toast.success("Entrega anulada e registrada na auditoria. Lance a entrega correta, se for o caso.");
