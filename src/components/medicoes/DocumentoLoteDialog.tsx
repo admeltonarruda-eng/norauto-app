@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Textarea } from "@/components/ui/textarea";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -23,10 +24,13 @@ export function DocumentoLoteDialog({ doc, onClose }: { doc: { nome: string; sha
       ]);
       if (evs.error) throw evs.error;
       if (arq.error) throw arq.error;
-      const ids = [...new Set((evs.data ?? []).map((e) => e.user_id))];
+      const evIds = (evs.data ?? []).filter((e) => Array.isArray(e.divergencias) && e.divergencias.length).map((e) => e.id);
+      const tr = evIds.length ? await supabase.from("bm_lote_tratativas").select("id,created_at,user_id,evento_id,justificativa,tratativa").in("evento_id", evIds).order("created_at", { ascending: false }) : { data: [], error: null };
+      if (tr.error) throw tr.error;
+      const ids = [...new Set([...(evs.data ?? []).map((e) => e.user_id), ...(tr.data ?? []).map((t) => t.user_id)])];
       const { data: ps } = ids.length ? await supabase.from("profiles").select("id,full_name").in("id", ids) : { data: [] };
       const nome = new Map((ps ?? []).map((p) => [p.id, p.full_name]));
-      return { eventos: (evs.data ?? []).map((e) => ({ ...e, quem: nome.get(e.user_id) ?? "Usuário" })), arquivos: arq.data ?? [] };
+      return { eventos: (evs.data ?? []).map((e) => ({ ...e, quem: nome.get(e.user_id) ?? "Usuário", tratativas: (tr.data ?? []).filter((t) => t.evento_id === e.id).map((t) => ({ ...t, quem: nome.get(t.user_id) ?? "Usuário" })) })), arquivos: arq.data ?? [] };
     },
   });
   const abrir = async (path: string) => {
@@ -68,10 +72,50 @@ export function DocumentoLoteDialog({ doc, onClose }: { doc: { nome: string; sha
                 {(e.competencia || e.valor != null) && <div className="text-xs">{[e.competencia, e.valor != null ? brlValor(Number(e.valor)) : null].filter(Boolean).join(" · ")}</div>}
                 {e.detalhe && <div className="text-xs text-muted-foreground">{e.detalhe}</div>}
                 {ds.map((d, i) => <div key={i} className={`text-xs ${d.severidade === "critica" ? "text-destructive" : ""}`}>• {d.mensagem}</div>)}
+                {ds.length > 0 && <Tratativas eventoId={e.id} sha={doc!.sha} itens={e.tratativas} />}
               </li>);
           })}</ul>
         </>)}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Tratativas({ eventoId, sha, itens }: { eventoId: string; sha: string; itens: { id: string; created_at: string; quem: string; justificativa: string; tratativa: string }[] }) {
+  const qc = useQueryClient();
+  const [aberto, setAberto] = useState(false);
+  const [just, setJust] = useState("");
+  const [trat, setTrat] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const salvar = async () => {
+    if (just.trim().length < 3 || trat.trim().length < 3) { toast.error("Preencha a justificativa e a tratativa."); return; }
+    setSalvando(true);
+    const { error } = await supabase.from("bm_lote_tratativas").insert({ evento_id: eventoId, justificativa: just.trim(), tratativa: trat.trim() });
+    setSalvando(false);
+    if (error) { toast.error("Não foi possível registrar. Somente admin, gestor ou fiscal com acesso ao contrato podem registrar."); return; }
+    toast.success("Tratativa registrada.");
+    setJust(""); setTrat(""); setAberto(false);
+    qc.invalidateQueries({ queryKey: ["doc-lote", sha] });
+  };
+  return (
+    <div className="mt-2 space-y-2">
+      {itens.map((t) => (
+        <div key={t.id} className="rounded-md bg-muted p-2 text-xs">
+          <div className="text-muted-foreground">{new Date(t.created_at).toLocaleString("pt-BR")} · {t.quem}</div>
+          <div><span className="font-medium">Justificativa:</span> {t.justificativa}</div>
+          <div><span className="font-medium">Tratativa:</span> {t.tratativa}</div>
+        </div>
+      ))}
+      {aberto ? (
+        <div className="space-y-2 rounded-md border p-2">
+          <label className="block text-xs font-medium">Justificativa<Textarea value={just} onChange={(ev) => setJust(ev.target.value)} rows={2} maxLength={2000} /></label>
+          <label className="block text-xs font-medium">Tratativa<Textarea value={trat} onChange={(ev) => setTrat(ev.target.value)} rows={2} maxLength={2000} /></label>
+          <div className="flex gap-2">
+            <Button size="sm" disabled={salvando} onClick={salvar}>{salvando && <Loader2 className="h-4 w-4 animate-spin" />}Registrar</Button>
+            <Button size="sm" variant="ghost" onClick={() => setAberto(false)}>Cancelar</Button>
+          </div>
+        </div>
+      ) : <Button size="sm" variant="outline" onClick={() => setAberto(true)}>{itens.length ? "Nova tratativa" : "Registrar justificativa e tratativa"}</Button>}
+    </div>
   );
 }

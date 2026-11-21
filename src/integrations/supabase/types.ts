@@ -796,6 +796,41 @@ export type Database = {
           },
         ]
       }
+      bm_lote_tratativas: {
+        Row: {
+          created_at: string
+          evento_id: string
+          id: string
+          justificativa: string
+          tratativa: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          evento_id: string
+          id?: string
+          justificativa: string
+          tratativa: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          evento_id?: string
+          id?: string
+          justificativa?: string
+          tratativa?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bm_lote_tratativas_evento_id_fkey"
+            columns: ["evento_id"]
+            isOneToOne: false
+            referencedRelation: "bm_lote_eventos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bm_send_approvals: {
         Row: {
           contract_id: string
