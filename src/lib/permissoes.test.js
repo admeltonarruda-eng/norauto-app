@@ -25,4 +25,13 @@ describe("permissões", () => {
     expect(moduloDoCaminho("/controladoria/dre")).toBe("controladoria_dre");
     expect(podeFazer(false, [{ modulo: "financeiro", ver: true }], [], "controladoria_dre", "ver")).toBe(false);
   });
+  it("Modo Furacão, simulador e aging herdam a permissão existente do Financeiro", () => {
+    for (const caminho of ["/financeiro/modo-furacao", "/financeiro/simulador", "/financeiro/inadimplencia"]) {
+      const modulo = moduloDoCaminho(caminho);
+      expect(modulo).toBe("financeiro");
+      expect(podeFazer(false, [], [], modulo, "ver")).toBe(false);
+      expect(podeFazer(false, [{ modulo: "financeiro", ver: true, editar: false }], [], modulo, "ver")).toBe(true);
+      expect(podeFazer(false, [{ modulo: "financeiro", ver: true, editar: false }], [], modulo, "editar")).toBe(false);
+    }
+  });
 });

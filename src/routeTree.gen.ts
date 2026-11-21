@@ -88,8 +88,11 @@ import { Route as AppFinanceiroConfirmacoesRouteImport } from './routes/_app/fin
 import { Route as AppFinanceiroDfcRouteImport } from './routes/_app/financeiro/dfc'
 import { Route as AppFinanceiroDiarioRouteImport } from './routes/_app/financeiro/diario'
 import { Route as AppFinanceiroEndividamentoRouteImport } from './routes/_app/financeiro/endividamento'
+import { Route as AppFinanceiroInadimplenciaRouteImport } from './routes/_app/financeiro/inadimplencia'
+import { Route as AppFinanceiroModoFuracaoRouteImport } from './routes/_app/financeiro/modo-furacao'
 import { Route as AppFinanceiroPagarRouteImport } from './routes/_app/financeiro/pagar'
 import { Route as AppFinanceiroReceberRouteImport } from './routes/_app/financeiro/receber'
+import { Route as AppFinanceiroSimuladorRouteImport } from './routes/_app/financeiro/simulador'
 import { Route as AppFinanciamentoIndexRouteImport } from './routes/_app/financiamento/index'
 import { Route as AppFinanciamentoConciliacaoRouteImport } from './routes/_app/financiamento/conciliacao'
 import { Route as AppFinanciamentoConfiguracoesRouteImport } from './routes/_app/financiamento/configuracoes'
@@ -558,6 +561,18 @@ const AppFinanceiroEndividamentoRoute =
     path: '/endividamento',
     getParentRoute: () => AppFinanceiroRoute,
   } as any)
+const AppFinanceiroInadimplenciaRoute =
+  AppFinanceiroInadimplenciaRouteImport.update({
+    id: '/inadimplencia',
+    path: '/inadimplencia',
+    getParentRoute: () => AppFinanceiroRoute,
+  } as any)
+const AppFinanceiroModoFuracaoRoute =
+  AppFinanceiroModoFuracaoRouteImport.update({
+    id: '/modo-furacao',
+    path: '/modo-furacao',
+    getParentRoute: () => AppFinanceiroRoute,
+  } as any)
 const AppFinanceiroPagarRoute = AppFinanceiroPagarRouteImport.update({
   id: '/pagar',
   path: '/pagar',
@@ -566,6 +581,11 @@ const AppFinanceiroPagarRoute = AppFinanceiroPagarRouteImport.update({
 const AppFinanceiroReceberRoute = AppFinanceiroReceberRouteImport.update({
   id: '/receber',
   path: '/receber',
+  getParentRoute: () => AppFinanceiroRoute,
+} as any)
+const AppFinanceiroSimuladorRoute = AppFinanceiroSimuladorRouteImport.update({
+  id: '/simulador',
+  path: '/simulador',
   getParentRoute: () => AppFinanceiroRoute,
 } as any)
 const AppFinanciamentoIndexRoute = AppFinanciamentoIndexRouteImport.update({
@@ -990,8 +1010,11 @@ export interface FileRoutesByFullPath {
   '/financeiro/dfc': typeof AppFinanceiroDfcRoute
   '/financeiro/diario': typeof AppFinanceiroDiarioRoute
   '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
+  '/financeiro/inadimplencia': typeof AppFinanceiroInadimplenciaRoute
+  '/financeiro/modo-furacao': typeof AppFinanceiroModoFuracaoRoute
   '/financeiro/pagar': typeof AppFinanceiroPagarRoute
   '/financeiro/receber': typeof AppFinanceiroReceberRoute
+  '/financeiro/simulador': typeof AppFinanceiroSimuladorRoute
   '/financiamento/conciliacao': typeof AppFinanciamentoConciliacaoRoute
   '/financiamento/configuracoes': typeof AppFinanciamentoConfiguracoesRoute
   '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
@@ -1129,8 +1152,11 @@ export interface FileRoutesByTo {
   '/financeiro/dfc': typeof AppFinanceiroDfcRoute
   '/financeiro/diario': typeof AppFinanceiroDiarioRoute
   '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
+  '/financeiro/inadimplencia': typeof AppFinanceiroInadimplenciaRoute
+  '/financeiro/modo-furacao': typeof AppFinanceiroModoFuracaoRoute
   '/financeiro/pagar': typeof AppFinanceiroPagarRoute
   '/financeiro/receber': typeof AppFinanceiroReceberRoute
+  '/financeiro/simulador': typeof AppFinanceiroSimuladorRoute
   '/financiamento/conciliacao': typeof AppFinanciamentoConciliacaoRoute
   '/financiamento/configuracoes': typeof AppFinanciamentoConfiguracoesRoute
   '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
@@ -1279,8 +1305,11 @@ export interface FileRoutesById {
   '/_app/financeiro/dfc': typeof AppFinanceiroDfcRoute
   '/_app/financeiro/diario': typeof AppFinanceiroDiarioRoute
   '/_app/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
+  '/_app/financeiro/inadimplencia': typeof AppFinanceiroInadimplenciaRoute
+  '/_app/financeiro/modo-furacao': typeof AppFinanceiroModoFuracaoRoute
   '/_app/financeiro/pagar': typeof AppFinanceiroPagarRoute
   '/_app/financeiro/receber': typeof AppFinanceiroReceberRoute
+  '/_app/financeiro/simulador': typeof AppFinanceiroSimuladorRoute
   '/_app/financiamento/conciliacao': typeof AppFinanciamentoConciliacaoRoute
   '/_app/financiamento/configuracoes': typeof AppFinanciamentoConfiguracoesRoute
   '/_app/financiamento/contratos': typeof AppFinanciamentoContratosRoute
@@ -1429,8 +1458,11 @@ export interface FileRouteTypes {
     | '/financeiro/dfc'
     | '/financeiro/diario'
     | '/financeiro/endividamento'
+    | '/financeiro/inadimplencia'
+    | '/financeiro/modo-furacao'
     | '/financeiro/pagar'
     | '/financeiro/receber'
+    | '/financeiro/simulador'
     | '/financiamento/conciliacao'
     | '/financiamento/configuracoes'
     | '/financiamento/contratos'
@@ -1568,8 +1600,11 @@ export interface FileRouteTypes {
     | '/financeiro/dfc'
     | '/financeiro/diario'
     | '/financeiro/endividamento'
+    | '/financeiro/inadimplencia'
+    | '/financeiro/modo-furacao'
     | '/financeiro/pagar'
     | '/financeiro/receber'
+    | '/financeiro/simulador'
     | '/financiamento/conciliacao'
     | '/financiamento/configuracoes'
     | '/financiamento/contratos'
@@ -1717,8 +1752,11 @@ export interface FileRouteTypes {
     | '/_app/financeiro/dfc'
     | '/_app/financeiro/diario'
     | '/_app/financeiro/endividamento'
+    | '/_app/financeiro/inadimplencia'
+    | '/_app/financeiro/modo-furacao'
     | '/_app/financeiro/pagar'
     | '/_app/financeiro/receber'
+    | '/_app/financeiro/simulador'
     | '/_app/financiamento/conciliacao'
     | '/_app/financiamento/configuracoes'
     | '/_app/financiamento/contratos'
@@ -2374,6 +2412,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFinanceiroEndividamentoRouteImport
       parentRoute: typeof AppFinanceiroRoute
     }
+    '/_app/financeiro/inadimplencia': {
+      id: '/_app/financeiro/inadimplencia'
+      path: '/inadimplencia'
+      fullPath: '/financeiro/inadimplencia'
+      preLoaderRoute: typeof AppFinanceiroInadimplenciaRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/modo-furacao': {
+      id: '/_app/financeiro/modo-furacao'
+      path: '/modo-furacao'
+      fullPath: '/financeiro/modo-furacao'
+      preLoaderRoute: typeof AppFinanceiroModoFuracaoRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
     '/_app/financeiro/pagar': {
       id: '/_app/financeiro/pagar'
       path: '/pagar'
@@ -2386,6 +2438,13 @@ declare module '@tanstack/react-router' {
       path: '/receber'
       fullPath: '/financeiro/receber'
       preLoaderRoute: typeof AppFinanceiroReceberRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/simulador': {
+      id: '/_app/financeiro/simulador'
+      path: '/simulador'
+      fullPath: '/financeiro/simulador'
+      preLoaderRoute: typeof AppFinanceiroSimuladorRouteImport
       parentRoute: typeof AppFinanceiroRoute
     }
     '/_app/financiamento/': {
@@ -2933,8 +2992,11 @@ interface AppFinanceiroRouteChildren {
   AppFinanceiroDfcRoute: typeof AppFinanceiroDfcRoute
   AppFinanceiroDiarioRoute: typeof AppFinanceiroDiarioRoute
   AppFinanceiroEndividamentoRoute: typeof AppFinanceiroEndividamentoRoute
+  AppFinanceiroInadimplenciaRoute: typeof AppFinanceiroInadimplenciaRoute
+  AppFinanceiroModoFuracaoRoute: typeof AppFinanceiroModoFuracaoRoute
   AppFinanceiroPagarRoute: typeof AppFinanceiroPagarRoute
   AppFinanceiroReceberRoute: typeof AppFinanceiroReceberRoute
+  AppFinanceiroSimuladorRoute: typeof AppFinanceiroSimuladorRoute
   AppFinanceiroIndexRoute: typeof AppFinanceiroIndexRoute
 }
 
@@ -2945,8 +3007,11 @@ const AppFinanceiroRouteChildren: AppFinanceiroRouteChildren = {
   AppFinanceiroDfcRoute: AppFinanceiroDfcRoute,
   AppFinanceiroDiarioRoute: AppFinanceiroDiarioRoute,
   AppFinanceiroEndividamentoRoute: AppFinanceiroEndividamentoRoute,
+  AppFinanceiroInadimplenciaRoute: AppFinanceiroInadimplenciaRoute,
+  AppFinanceiroModoFuracaoRoute: AppFinanceiroModoFuracaoRoute,
   AppFinanceiroPagarRoute: AppFinanceiroPagarRoute,
   AppFinanceiroReceberRoute: AppFinanceiroReceberRoute,
+  AppFinanceiroSimuladorRoute: AppFinanceiroSimuladorRoute,
   AppFinanceiroIndexRoute: AppFinanceiroIndexRoute,
 }
 

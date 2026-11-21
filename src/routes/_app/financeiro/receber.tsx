@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ExperienciaFinanceiro } from "@/components/financeiro/DemonstracaoFinanceiro";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +31,10 @@ export const Route = createFileRoute("/_app/financeiro/receber")({
 });
 
 function ContasReceber() {
+  return <ExperienciaFinanceiro tela="receber"><ContasReceberReal /></ExperienciaFinanceiro>;
+}
+
+function ContasReceberReal() {
   const f = useFinanceiro();
   const nfs = useQuery({
     queryKey: ["fin-nfs-emitidas"],

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ExperienciaFinanceiro } from "@/components/financeiro/DemonstracaoFinanceiro";
 import { useFinanceiro } from "@/components/financeiro/dados";
 import { Estado } from "@/components/financeiro/ui";
 import { AgendaPlanilha } from "@/components/financeiro/Agenda";
@@ -18,6 +19,10 @@ export const Route = createFileRoute("/_app/financeiro/pagar")({
 });
 
 function ContasPagar() {
+  return <ExperienciaFinanceiro tela="pagar"><ContasPagarReal /></ExperienciaFinanceiro>;
+}
+
+function ContasPagarReal() {
   const f = useFinanceiro();
   return <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}><AgendaPlanilha tipo="saida" /></Estado>;
 }

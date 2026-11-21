@@ -1,17 +1,21 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { Landmark } from "lucide-react";
 import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { EmpresaProvider } from "@/components/financeiro/dados";
 import { SeletorEmpresa } from "@/components/financeiro/SeletorEmpresa";
 import { SyncPlanilhas } from "@/components/financeiro/SyncPlanilhas";
+import { FonteFuracaoBarra, FuracaoProvider, useFonteFuracao } from "@/components/financeiro/FuracaoContexto";
 
 const TABS: PageTab[] = [
   { to: "/financeiro", label: "Painel" },
+  { to: "/financeiro/modo-furacao", label: "Modo Furacão" },
+  { to: "/financeiro/simulador", label: "Simulador de crise" },
   { to: "/financeiro/diario", label: "Fluxo diário" },
   { to: "/financeiro/dfc", label: "DFC mensal" },
   { to: "/financeiro/pagar", label: "Contas a pagar" },
   { to: "/financeiro/receber", label: "Contas a receber" },
+  { to: "/financeiro/inadimplencia", label: "Inadimplência" },
   { to: "/financeiro/endividamento", label: "Endividamento" },
   { to: "/financeiro/conciliacao", label: "Conciliação" },
   { to: "/financeiro/classificacao", label: "Classificação" },
@@ -33,17 +37,25 @@ export const Route = createFileRoute("/_app/financeiro")({
 });
 
 function FinanceiroLayout() {
+  return <EmpresaProvider><FuracaoProvider><FinanceiroConteudo /></FuracaoProvider></EmpresaProvider>;
+}
+
+function FinanceiroConteudo() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname }).replace(/\/$/, "");
+  const { fonte } = useFonteFuracao();
+  const temDemo = ["/financeiro", "/financeiro/diario", "/financeiro/pagar", "/financeiro/receber", "/financeiro/conciliacao", "/financeiro/modo-furacao", "/financeiro/simulador", "/financeiro/inadimplencia"].includes(pathname);
+  const demonstra = temDemo && fonte === "demo";
   return (
-    <EmpresaProvider>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <CabecalhoModulo icone={Landmark} titulo="Fluxo de caixa" descricao={<>O financeiro continua lançando na planilha; aqui o caixa é conferido, classificado e projetado.</>} />
-          <SeletorEmpresa />
+          <CabecalhoModulo icone={Landmark} titulo={demonstra ? "Backoffice Financeiro · demonstração" : "Fluxo de caixa"} descricao={demonstra ? "Dados fictícios · nenhuma operação altera o Financeiro real." : <>O financeiro continua lançando na planilha; aqui o caixa é conferido, classificado e projetado.</>} />
+          {!demonstra && <SeletorEmpresa />}
         </div>
-        <SyncPlanilhas />
+        {!demonstra && <SyncPlanilhas />}
         <PageTabs tabs={TABS} />
+        {temDemo && <FonteFuracaoBarra />}
+        {!temDemo && fonte === "demo" && <p role="note" className="border-l-2 border-info bg-info-subtle p-3 text-sm">Esta aba permanece em dados reais; a demonstração não se aplica a estas informações.</p>}
         <Outlet />
       </div>
-    </EmpresaProvider>
   );
 }

@@ -1,4 +1,5 @@
 import { cobre, janelaAnteriorDias } from "@/lib/comparacao";
+import { ExperienciaFinanceiro } from "@/components/financeiro/DemonstracaoFinanceiro";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useMemo, useState } from "react";
@@ -40,6 +41,10 @@ export const Route = createFileRoute("/_app/financeiro/diario")({
 type Filtro = "todos" | "entrada" | "saida" | "previsto" | "sem_conta" | "sugerida";
 
 function FluxoDiario() {
+  return <ExperienciaFinanceiro tela="diario"><FluxoDiarioReal /></ExperienciaFinanceiro>;
+}
+
+function FluxoDiarioReal() {
   const f = useFinanceiro();
   const { pode } = usePermissoes();
   const meses = useMemo(() => [...new Set(f.lancs.map((l) => l.competencia))].sort(), [f.lancs]);

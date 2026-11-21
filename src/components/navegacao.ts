@@ -54,6 +54,7 @@ export const NAV: NavGroup[] = [
     label: "Financeiro",
     items: [
       { to: "/financeiro", label: "Fluxo de caixa", icon: Landmark },
+      { to: "/financeiro/modo-furacao", label: "Modo Furacão", icon: Gauge, also: ["/financeiro/simulador"] },
       { to: "/financiamento", label: "Financiamento", icon: BadgeDollarSign },
     ],
   },

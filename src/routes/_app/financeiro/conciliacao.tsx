@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ExperienciaFinanceiro } from "@/components/financeiro/DemonstracaoFinanceiro";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -30,6 +31,10 @@ export const Route = createFileRoute("/_app/financeiro/conciliacao")({
 });
 
 function Conciliacao() {
+  return <ExperienciaFinanceiro tela="conciliacao"><ConciliacaoReal /></ExperienciaFinanceiro>;
+}
+
+function ConciliacaoReal() {
   const f = useFinanceiro();
   const qc = useQueryClient();
   const { pode } = usePermissoes();

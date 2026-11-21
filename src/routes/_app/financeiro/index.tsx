@@ -1,4 +1,5 @@
 import { ClienteNome } from "@/components/ClientLogo";
+import { ExperienciaFinanceiro } from "@/components/financeiro/DemonstracaoFinanceiro";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMemo, useState } from "react";
@@ -30,6 +31,10 @@ export const Route = createFileRoute("/_app/financeiro/")({
 const fimDoMes = (d: string) => { const [y, m] = d.split("-").map(Number); return new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10); };
 
 function PainelFinanceiro() {
+  return <ExperienciaFinanceiro tela="painel"><PainelFinanceiroReal /></ExperienciaFinanceiro>;
+}
+
+function PainelFinanceiroReal() {
   const f = useFinanceiro();
   const { lancs, saldoInicial, hoje, classificar, empresa } = f;
   const lim = useLimitesAlerta();
