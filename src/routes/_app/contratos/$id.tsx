@@ -49,9 +49,6 @@ import {
 const ContractAuditTimeline = lazy(() =>
   import("@/components/ContractAuditTimeline").then((module) => ({ default: module.ContractAuditTimeline })),
 );
-const HeAuditPanel = lazy(() =>
-  import("@/components/HeAuditPanel").then((module) => ({ default: module.HeAuditPanel })),
-);
 const WaterfallCard = lazy(() =>
   import("@/components/WaterfallCard").then((module) => ({ default: module.WaterfallCard })),
 );
@@ -545,13 +542,6 @@ function Page() {
             <KpiCard icon={Activity} label="SLA" value={fmtDeduction(deductions.sla)} hint="Glosa de SLA registrada" accent={deductions.sla > 0 ? "warning" : "neutral"} />
             <KpiCard icon={Wallet} label="Total de glosas" value={fmtDeduction(deductions.total)} hint={`${dailyDeductionLabel} + SLA`} accent="primary" />
           </div>
-          {(String(contract?.numero_contrato ?? "").includes("4600011880") ||
-            String((contract as any)?.cod_sap ?? "").includes("4600011880") ||
-            /araujo|araújo/i.test(String(contract?.contratada ?? ""))) && (
-            <Suspense fallback={<Card className="p-6 text-sm text-muted-foreground">Carregando auditoria de horas…</Card>}>
-              <HeAuditPanel contractId={id} />
-            </Suspense>
-          )}
           <Card className="p-4">
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

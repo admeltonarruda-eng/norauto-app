@@ -25,12 +25,8 @@ import { MeasurementStatusHistory } from "@/components/MeasurementStatusHistory"
 import { BmSendApprovalCard } from "@/components/BmSendApprovalCard";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 
-const ARAUJO_CONTRACT = "4600011880";
 const BmFornImportDialog = lazy(() =>
   import("@/components/BmFornImportDialog").then((module) => ({ default: module.BmFornImportDialog })),
-);
-const BmAraujoImportDialog = lazy(() =>
-  import("@/components/BmAraujoImportDialog").then((module) => ({ default: module.BmAraujoImportDialog })),
 );
 const MeasurementValidationPanel = lazy(() =>
   import("@/components/MeasurementValidationPanel").then((module) => ({ default: module.MeasurementValidationPanel })),
@@ -376,22 +372,6 @@ function Page() {
                   </label>
                   <div className="flex gap-2">
                     <Suspense fallback={null}>
-                    {m.contracts?.numero_contrato === ARAUJO_CONTRACT ? (
-                      <BmAraujoImportDialog
-                      measurementId={id}
-                      contractId={m.contract_id}
-                      competencia={m.competencia}
-                      qqp={qqp.map((q) => ({
-                        id: q.id,
-                        linha: q.linha,
-                        descricao: q.descricao,
-                        unidade: q.unidade,
-                        preco_unitario: Number(q.preco_unitario_aditivo ?? q.preco_unitario),
-                        vigencia_competencia: q.vigencia_competencia ?? null,
-                      }))}
-                      onImported={() => {}}
-                      />
-                    ) : null}
                     <BmFornImportDialog
                     measurementId={id}
                     contractId={m.contract_id}

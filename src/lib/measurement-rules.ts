@@ -70,7 +70,7 @@ export const DEFAULT_RULES: MeasurementRules = {
 };
 
 /** Modelo Norauto — REF_12.03.013 (Lotus) — IP de 0 a 10 com fator de correção.
- *  Itens, pesos, faixas e tolerâncias conforme planilha oficial do contrato 4600011880. */
+ *  Itens, pesos, faixas e tolerâncias conforme planilha oficial do cliente. */
 export const HYDRO_MPSA_RULES: MeasurementRules = {
   ...DEFAULT_RULES,
   sla: {
