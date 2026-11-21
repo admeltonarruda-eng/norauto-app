@@ -91,16 +91,31 @@ export const CFG: Record<string, ConfigCrud> = {
       { label: "Áreas cobertas", valor: new Set(ativos.map((c) => String(c.dados.area ?? "")).filter(Boolean)).size },
     ];
   } },
-  pesquisas: { tabela: "rh_pesquisas", nome: "Pesquisas (clima / engajamento)", tituloLabel: "Pesquisa", status: ["rascunho", "aberta", "encerrada"], dataLabel: "Encerramento", campos: [
-    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Clima", "Engajamento", "eNPS", "Psicossocial (NR-1)", "Outra"], lista: true },
+  pesquisas: { tabela: "rh_pesquisas", nome: "Pesquisas (clima / engajamento)", tituloLabel: "Pesquisa", status: ["planejada", "em campo", "concluída", "cancelada"], dataLabel: "Fim", campos: [
+    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Clima", "Engajamento", "eNPS", "Pulso", "Diversidade", "Desligamento", "Psicossocial (NR-1)"], lista: true, obrigatorio: true },
     { key: "publico", label: "Público", lista: true },
-    { key: "respostas", label: "Respostas", tipo: "numero", lista: true },
-    { key: "inicio", label: "Início", tipo: "data" },
-    { key: "convidados", label: "Convidados", tipo: "numero" },
-    { key: "resultado", label: "Resultado (%)", tipo: "numero", min: 0, max: 100, lista: true },
-    { key: "nps", label: "NPS", tipo: "numero", min: -100, max: 100, lista: true },
+    { key: "inicio", label: "Início", tipo: "data", lista: true },
+    { key: "convidados", label: "Convidados", tipo: "numero", min: 0, lista: true },
+    { key: "respostas", label: "Respondentes", tipo: "numero", min: 0, lista: true },
+    { key: "resultado", label: "Adesão (%)", tipo: "numero", lista: true },
+    { key: "nps", label: "eNPS", tipo: "numero", min: -100, max: 100, lista: true },
     { key: "perguntas", label: "Perguntas", tipo: "area" },
-  ] },
+  ],
+  calcular: (d) => {
+    const c = n(d.convidados), r = n(d.respostas);
+    return { resultado: c && r != null ? Math.round((r / c) * 100) : null };
+  },
+  topo: (l) => {
+    const ades = l.map((p) => n(p.dados.resultado)).filter((x): x is number => x != null);
+    const nps = l.filter((p) => p.status === "concluída").map((p) => n(p.dados.nps)).filter((x): x is number => x != null);
+    const media = (a: number[]) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null);
+    const ad = media(ades), np = media(nps);
+    return [
+      { label: "Pesquisas", valor: l.length },
+      { label: "Adesão média", valor: ad == null ? "—" : `${ad}%`, dica: "Respondentes ÷ convidados", ...(ad == null ? {} : { tom: ad >= 70 ? "good" as const : "bad" as const }) },
+      { label: "eNPS médio", valor: np ?? "—", dica: "Somente pesquisas concluídas", ...(np == null ? {} : { tom: np >= 50 ? "good" as const : "bad" as const }) },
+    ];
+  } },
   entrevistas: { tabela: "rh_entrevistas", nome: "Entrevistas", tituloLabel: "Entrevistado", status: ["agendada", "realizada", "não compareceu", "cancelada"], dataLabel: "Data", campos: [
     { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Seleção", "Desligamento", "Feedback", "Retorno de férias", "Outra"], lista: true },
     { key: "entrevistador", label: "Entrevistador", lista: true },
