@@ -2,6 +2,7 @@ import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { convertToModelMessages, streamText, stepCountIs, tool, type UIMessage } from "ai";
 import { z } from "zod";
+import { CATALOGO_NORA, OPS_NORA, agregar, montarConsulta, tabelasPermitidas, veGestao } from "@/lib/nora-catalogo";
 
 type ChatRequestBody = { messages?: unknown; conversaId?: unknown };
 
@@ -16,7 +17,14 @@ Regras obrigatórias:
 - Nunca diga que a ação foi feita. Diga que a proposta está na tela aguardando o clique em "Confirmar". Não aceite "sim", "confirmo" ou similares no chat como confirmação: oriente a pessoa a clicar no botão.
 - Os dados retornados já respeitam as permissões e filiais do usuário. Se vier "sem_permissao", explique que o usuário não tem acesso àquela informação.
 - Valores em R$ com 2 casas; datas no formato dd/mm/aaaa. Placas sem hífen.
-- Use markdown simples (listas e tabelas curtas).`;
+- Use markdown simples (listas e tabelas curtas).
+
+Perguntas de gestão (qualquer área do sistema):
+- Para perguntas fora das ferramentas específicas (contratos, clientes, O.S., abastecimentos, faturamento, medições, financeiro, RH, satisfação...), use "catalogo_sistema" para ver as tabelas e colunas que este usuário pode consultar e depois "consultar_dados" (lista, contagem ou somas por grupo). Faça quantas consultas precisar antes de responder.
+- Nome de cliente/empresa (ex.: Albras, TUV) fica em contracts.contratada: filtre com {coluna:"contracts.contratada", op:"ilike"} nas tabelas que têm contract_id, ou busque o contrato primeiro.
+- Datas relativas ("última sexta", "este mês") devem ser convertidas para AAAA-MM-DD a partir de hoje antes de filtrar.
+- Diga sempre o período, o filtro e a fonte (tabela) usados, e se a leitura atingiu o limite de linhas. Se a informação não existir no catálogo, diga que não há dado no sistema; nunca estime.
+- Financeiro, folha, medições e faturamento só estão no catálogo de admin e gerente geral; para os demais, explique que o perfil não tem acesso.`;
 
 export const Route = createFileRoute("/api/chat")({
   server: {
@@ -65,7 +73,58 @@ export const Route = createFileRoute("/api/chat")({
           return rows[0] ?? null;
         };
 
+        // Papéis do usuário (via RLS: cada um lê só os próprios) definem o catálogo de gestão.
+        const meuIdCat = String(((await quem.clone().json()) as { id?: string }).id ?? "");
+        const papeis = lista(await ler(`user_roles?user_id=eq.${enc(meuIdCat)}&select=role`).catch(() => [])).map((r) => String(r.role));
+        const LIMITE_AGREGA = 10000;
+        const lerTudo = async (path: string) => {
+          const out: any[] = [];
+          for (let de = 0; de < LIMITE_AGREGA; de += 1000) {
+            const r = await fetch(`${url}/rest/v1/${path}`, { headers: { ...headers, Range: `${de}-${de + 999}` } });
+            if (r.status === 401 || r.status === 403) return { sem_permissao: true as const };
+            if (!r.ok) return { erro: `Consulta recusada (${r.status}): ${(await r.text()).slice(0, 200)}` };
+            const pg = (await r.json()) as any[]; out.push(...pg);
+            if (pg.length < 1000) return { linhas: out, completo: true };
+          }
+          return { linhas: out, completo: false };
+        };
+
         const tools = {
+          catalogo_sistema: tool({
+            description: "Lista as tabelas do sistema que este usuário pode consultar, com descrição e colunas. Use antes de consultar_dados.",
+            inputSchema: z.object({}),
+            execute: async () => ({ perfil_gestao: veGestao(papeis), tabelas: tabelasPermitidas(papeis).map((t) => ({ tabela: t, ...CATALOGO_NORA[t] })) }),
+          }),
+
+          consultar_dados: tool({
+            description: "Consulta somente leitura em uma tabela do catálogo, com filtros. modo 'listar' devolve até 'limite' linhas; modo 'agregar' conta e soma (opcionalmente por grupo) sobre até 10.000 linhas. Colunas de junção: contracts.contratada, contracts.numero_contrato, manut_veiculos.placa, filiais.nome.",
+            inputSchema: z.object({
+              tabela: z.string().max(60),
+              modo: z.enum(["listar", "agregar"]).default("listar"),
+              colunas: z.array(z.string().max(60)).max(20).optional(),
+              filtros: z.array(z.object({ coluna: z.string().max(60), op: z.enum(OPS_NORA), valor: z.union([z.string().max(200), z.number(), z.boolean(), z.array(z.union([z.string().max(100), z.number()])).max(50)]).optional() })).max(10).optional(),
+              ordenar: z.object({ coluna: z.string().max(60), desc: z.boolean().optional() }).optional(),
+              limite: z.number().int().min(1).max(100).optional(),
+              agrupar_por: z.string().max(60).optional(),
+              somar: z.array(z.string().max(60)).max(5).optional(),
+            }),
+            execute: async (i) => {
+              const extras = i.modo === "agregar" ? [...(i.agrupar_por ? [i.agrupar_por] : []), ...(i.somar ?? [])] : [];
+              const colunas = i.modo === "agregar" ? [...new Set(extras.length ? extras : ["id"])] : i.colunas;
+              const m = montarConsulta(i.tabela, papeis, { colunas, filtros: i.filtros, ordenar: i.ordenar });
+              if ("erro" in m) return m.erro === "sem_permissao" ? { sem_permissao: true } : { erro: m.erro };
+              if (i.modo === "listar") {
+                const r = await fetch(`${url}/rest/v1/${m.query}&limit=${i.limite ?? 30}`, { headers: { ...headers, Prefer: "count=exact" } });
+                if (r.status === 401 || r.status === 403) return { sem_permissao: true };
+                if (!r.ok) return { erro: `Consulta recusada (${r.status}): ${(await r.text()).slice(0, 200)}` };
+                return { fonte: m.tabela, total_encontrado: Number((r.headers.get("content-range") ?? "").split("/")[1]) || null, linhas: await r.json() };
+              }
+              const t = await lerTudo(m.query);
+              if (!("linhas" in t) || !t.linhas) return t;
+              return { fonte: m.tabela, linhas_lidas: t.linhas.length, leitura_completa: t.completo, grupos: agregar(t.linhas, i.agrupar_por, i.somar).slice(0, 60) };
+            },
+          }),
+
           resumo_diario: tool({
             description: "Resumo da operação de hoje: solicitações abertas por tipo e etapa, abertas hoje, preventivas agendadas nos próximos 7 dias, robôs físicos por status, robôs do sistema com falha e lançamentos de hoje.",
             inputSchema: z.object({}),
@@ -230,7 +289,7 @@ export const Route = createFileRoute("/api/chat")({
           system: `${SISTEMA}\nHoje é ${new Date().toISOString().slice(0, 10)}.${contexto}`,
           messages: await convertToModelMessages(messages as UIMessage[]),
           tools,
-          stopWhen: stepCountIs(12),
+          stopWhen: stepCountIs(16),
         });
         return result.toUIMessageStreamResponse({ originalMessages: messages as UIMessage[] });
       },
