@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DocumentosContrato } from "@/components/contratos/DocumentosContrato";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -381,7 +382,11 @@ function Page() {
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
           <TabsTrigger value="regras">Regras</TabsTrigger>
           <TabsTrigger value="historico">Histórico</TabsTrigger>
+          <TabsTrigger value="documentos">Documentos do contrato</TabsTrigger>
         </TabsList>
+        <TabsContent value="documentos">
+          <DocumentosContrato contractId={id} />
+        </TabsContent>
         <TabsContent value="gestao">
           <ContractManagementPanel contract={contract} />
         </TabsContent>

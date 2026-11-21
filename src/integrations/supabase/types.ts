@@ -2459,6 +2459,62 @@ export type Database = {
           },
         ]
       }
+      contrato_documentos: {
+        Row: {
+          aditivo_numero: number | null
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_sha256: string | null
+          contract_id: string
+          created_at: string
+          data_documento: string | null
+          enviado_por: string | null
+          id: string
+          observacao: string | null
+          tipo: string
+          titulo: string
+          versao: number
+        }
+        Insert: {
+          aditivo_numero?: number | null
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_sha256?: string | null
+          contract_id: string
+          created_at?: string
+          data_documento?: string | null
+          enviado_por?: string | null
+          id?: string
+          observacao?: string | null
+          tipo: string
+          titulo: string
+          versao?: number
+        }
+        Update: {
+          aditivo_numero?: number | null
+          arquivo_nome?: string
+          arquivo_path?: string
+          arquivo_sha256?: string | null
+          contract_id?: string
+          created_at?: string
+          data_documento?: string | null
+          enviado_por?: string | null
+          id?: string
+          observacao?: string | null
+          tipo?: string
+          titulo?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contrato_documentos_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contrato_frota: {
         Row: {
           condicao: string
