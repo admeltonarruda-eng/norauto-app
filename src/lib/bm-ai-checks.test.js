@@ -69,3 +69,27 @@ describe("conferência de BM", () => {
     expect(normalizarCompetencia("10/2026")).toBe("OUT/2026");
   });
 });
+
+describe("conferência de BM — funções novas", () => {
+  const ctx = (over = {}) => ({ ...contrato, qqp: [{ linha: "10", descricao: "Van", preco_unitario: 100, preco_unitario_aditivo: 120, vigencia_competencia: "NOV/2026", quantidade_contratada: 10, qtd_medida_anterior: 9 }], ...over });
+  const b = (over = {}) => bm({ competencia: "OUT/2026", valor_total: 100, bms_anteriores_informado: null, linhas: [{ descricao: "Van", linha_qqp: "10", quantidade: 1, unidade: "un", valor_unitario: 100, valor_total: 100 }], ...over });
+  test("antes da vigência do aditivo, só o preço original vale", () => {
+    expect(conferirBm(b(), ctx(), medicoes).issues.some((i) => i.categoria === "preco")).toBe(false);
+    expect(conferirBm(b({ linhas: [{ descricao: "Van", linha_qqp: "10", quantidade: 1, unidade: "un", valor_unitario: 120, valor_total: 120 }], valor_total: 120 }), ctx(), medicoes).issues.some((i) => i.categoria === "preco")).toBe(true);
+  });
+  test("quantidade acima do contratado é crítica", () => {
+    const r = conferirBm(b({ linhas: [{ descricao: "Van", linha_qqp: "10", quantidade: 2, unidade: "un", valor_unitario: 100, valor_total: 200 }], valor_total: 200 }), ctx(), medicoes);
+    expect(r.issues.some((i) => i.categoria === "quantidade" && i.severidade === "critica")).toBe(true);
+  });
+  test("saldo do contrato ultrapassado", () => {
+    expect(conferirBm(b(), ctx({ valor_contratado: 1000, valor_medido_anterior: 950 }), medicoes).issues.some((i) => i.titulo.includes("saldo do contrato"))).toBe(true);
+  });
+  test("CNPJ da Norauto é aceito; outro gera alerta", () => {
+    const v = { cnpjs_validos: ["83.368.837/0001-15", "54.474.245/0001-80"] };
+    expect(conferirBm(b(), ctx({ ...v, cnpjs_documento: ["83368837000115"] }), medicoes).issues.some((i) => i.titulo.includes("CNPJ"))).toBe(false);
+    expect(conferirBm(b(), ctx({ ...v, cnpjs_documento: ["11.111.111/0001-11"] }), medicoes).issues.some((i) => i.titulo.includes("CNPJ"))).toBe(true);
+  });
+  test("BM com número já lançado em outra competência", () => {
+    expect(conferirBm(b(), ctx({ bms_lancados: [{ bm: "11/2026", competencia: "SET/2026" }] }), medicoes).issues.some((i) => i.categoria === "duplicidade" && i.titulo.includes("já lançado"))).toBe(true);
+  });
+});

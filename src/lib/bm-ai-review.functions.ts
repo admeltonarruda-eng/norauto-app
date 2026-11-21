@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { conferirBm, type BmExtraido, type BmIssue, type MedicaoCtx } from "@/lib/bm-ai-checks";
+import { conferirBm, localizarMedicao, type BmExtraido, type BmIssue, type MedicaoCtx } from "@/lib/bm-ai-checks";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -96,13 +96,13 @@ export const analyzeBmWithAi = createServerFn({ method: "POST" })
 
     const { data: contract, error: cErr } = await supabase
       .from("contracts")
-      .select("id,numero_contrato,contratada,objeto,data_inicio,data_vencimento")
+      .select("id,numero_contrato,contratada,cnpj,objeto,data_inicio,data_vencimento,valor_contratual,termino_aditivo_vigente,prazo_indeterminado,vigencia_meses")
       .eq("id", data.contractId)
       .maybeSingle();
     if (cErr || !contract) throw new Error("Contrato não encontrado ou sem acesso.");
 
     const [{ data: qqp }, { data: meds }] = await Promise.all([
-      supabase.from("qqp_items").select("linha,descricao,unidade,preco_unitario,preco_unitario_aditivo,quantidade_contratada,vigencia_competencia").eq("contract_id", contract.id),
+      supabase.from("qqp_items").select("id,linha,descricao,unidade,preco_unitario,preco_unitario_aditivo,quantidade_contratada,vigencia_competencia").eq("contract_id", contract.id),
       supabase.from("measurements").select("id,competencia,periodo_inicio,periodo_fim,valor_bruto,valor_glosa,status").eq("contract_id", contract.id).order("periodo_inicio"),
     ]);
     const medIds = (meds ?? []).map((m) => m.id);
@@ -152,11 +152,36 @@ export const analyzeBmWithAi = createServerFn({ method: "POST" })
       throw new Error(friendlyAiError(error));
     }
 
+    // Contexto extra das funções novas: saldo por item/contrato, CNPJ Norauto/cliente, BMs já lançados.
+    const medAlvo = localizarMedicao(ai.bm, medicoes);
+    const outras = (meds ?? []).filter((m) => m.id !== medAlvo?.id && m.status !== "rejeitado");
+    const [itensAnt, fils, revs] = await Promise.all([
+      outras.length ? supabase.from("measurement_items").select("qqp_item_id,quantidade,valor").in("measurement_id", outras.map((m) => m.id)).limit(50000) : Promise.resolve({ data: [] as { qqp_item_id: string; quantidade: number; valor: number }[] }),
+      supabase.from("filiais").select("cnpj"),
+      supabase.from("bm_ai_reviews").select("extracted,measurement_id").eq("contract_id", contract.id).not("measurement_id", "is", null).limit(500),
+    ]);
+    const usoQqp = new Map<string, { q: number; v: number }>();
+    for (const i of itensAnt.data ?? []) { const u = usoQqp.get(i.qqp_item_id) ?? { q: 0, v: 0 }; u.q += Number(i.quantidade) || 0; u.v += Number(i.valor) || 0; usoQqp.set(i.qqp_item_id, u); }
+    const qqpTotal = (qqp ?? []).reduce((t, q) => t + (Number(q.preco_unitario) || 0) * (Number(q.quantidade_contratada) || 0), 0);
+    const { valorContratado } = await import("@/lib/contract-revenue");
+    const vc = contract.data_inicio && contract.data_vencimento ? valorContratado({ id: contract.id, data_inicio: contract.data_inicio, data_vencimento: contract.data_vencimento, termino_aditivo_vigente: contract.termino_aditivo_vigente, prazo_indeterminado: !!contract.prazo_indeterminado, vigencia_meses: contract.vigencia_meses }, qqpTotal, Number(contract.valor_contratual) || 0) : null;
+    const compPorMed = new Map((meds ?? []).map((m) => [m.id, m.competencia]));
+    const bmsLancados = (revs.data ?? []).flatMap((r) => {
+      const n = (r.extracted as { bm_numero?: string | null } | null)?.bm_numero;
+      return n && r.measurement_id && r.measurement_id !== medAlvo?.id ? [{ bm: n, competencia: compPorMed.get(r.measurement_id) ?? "" }] : [];
+    });
+    const cnpjsDoc = [...new Set((data.text ?? "").match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/g) ?? [])];
+
     const { issues: regras, medicao } = conferirBm(ai.bm, {
+      valor_contratado: vc && vc.valor > 0 ? vc.valor : null,
+      valor_medido_anterior: outras.reduce((t, m) => t + (Number(m.valor_bruto) || 0), 0),
+      cnpjs_validos: [...(fils.data ?? []).map((f) => f.cnpj ?? ""), contract.cnpj ?? ""].filter(Boolean),
+      cnpjs_documento: cnpjsDoc,
+      bms_lancados: bmsLancados,
       numero_contrato: contract.numero_contrato,
       data_inicio: contract.data_inicio,
       data_vencimento: contract.data_vencimento,
-      qqp: (qqp ?? []).map((q) => ({ linha: q.linha, descricao: q.descricao, preco_unitario: Number(q.preco_unitario), preco_unitario_aditivo: q.preco_unitario_aditivo == null ? null : Number(q.preco_unitario_aditivo) })),
+      qqp: (qqp ?? []).map((q) => ({ linha: q.linha, descricao: q.descricao, preco_unitario: Number(q.preco_unitario), preco_unitario_aditivo: q.preco_unitario_aditivo == null ? null : Number(q.preco_unitario_aditivo), vigencia_competencia: q.vigencia_competencia, quantidade_contratada: q.quantidade_contratada == null ? null : Number(q.quantidade_contratada), qtd_medida_anterior: usoQqp.get(q.id)?.q ?? 0, valor_medido_anterior: usoQqp.get(q.id)?.v ?? 0 })),
     }, medicoes);
 
     const iaIssues: BmIssue[] = (ai.apontamentos ?? []).slice(0, 10).map((a, i) => ({ ...a, id: `ia${i + 1}`, origem: "ia", resolvido: false }));

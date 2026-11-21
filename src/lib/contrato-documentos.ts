@@ -1,3 +1,4 @@
+import { competenciaToSort } from "./qqp-vigencia";
 /** Revisão/aprovação das versões de documentos do contrato (browser-safe). A decisão mais recente vale. */
 export type Decisao = { documento_id: string; status: "em_revisao" | "aprovado" | "reprovado"; vigencia_inicio: string | null; decidido_em: string; observacao?: string | null; responsavel_id?: string };
 export type DocBase = { id: string; tipo: string; aditivo_numero: number | null; versao: number; titulo: string };
@@ -21,7 +22,8 @@ export function basePrecoNaData<T extends DocBase>(docs: T[], decisoes: Decisao[
 
 /** Preço esperado da linha QQP na competência: preço do aditivo quando já vigente, senão o original. */
 export function precoEsperado(q: { preco_unitario: number; preco_unitario_aditivo: number | null; vigencia_competencia: string | null }, competencia: string): number {
-  if (q.preco_unitario_aditivo != null && q.vigencia_competencia && q.vigencia_competencia <= competencia) return Number(q.preco_unitario_aditivo);
+  const v = competenciaToSort(q.vigencia_competencia), c = competenciaToSort(competencia) ?? competencia;
+  if (q.preco_unitario_aditivo != null && v && v <= c) return Number(q.preco_unitario_aditivo);
   return Number(q.preco_unitario);
 }
 

@@ -23,6 +23,7 @@ import { lerDocumentoAwa, textoDasLinhas, type AwaDoc } from "@/lib/awa-bm";
 import { AwaLote } from "@/components/medicoes/AwaLote";
 import { HistoricoLote } from "@/components/medicoes/HistoricoLote";
 import { ConferenciaPlanilhaLote } from "@/components/medicoes/ConferenciaPlanilhaLote";
+import { retirarArquivoBmm } from "@/lib/bm-arquivo-pendente";
 import { PreviaBmmDialog } from "@/components/medicoes/PreviaBmmDialog";
 import { contarDivergencias, registrarEventoLote, sha256Arquivo, type EventoLote } from "@/lib/bm-lote-historico";
 
@@ -180,6 +181,14 @@ function Page() {
     // Lê os PDFs um de cada vez para não travar o navegador.
     void (async () => { for (const l of novos) if (l.tipo === "pdf") await lerPdf(l, lista); })();
   };
+
+  // Arquivo vindo da Conferência de BM (IA): entra no lote assim que os contratos carregam.
+  useEffect(() => {
+    if (!contratos.data) return;
+    const f = retirarArquivoBmm();
+    if (f) adicionar([f]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contratos.data]);
 
   const onResolve = useCallback((key: string, r: Resolucao) => setResol((s) => ({ ...s, [key]: r })), []);
   useEffect(() => {

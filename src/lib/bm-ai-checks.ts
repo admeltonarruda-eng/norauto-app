@@ -53,8 +53,33 @@ export type ContratoCtx = {
   numero_contrato: string;
   data_inicio: string;
   data_vencimento: string;
-  qqp: { linha: string; descricao: string; preco_unitario: number; preco_unitario_aditivo: number | null }[];
+  qqp: { linha: string; descricao: string; preco_unitario: number; preco_unitario_aditivo: number | null; vigencia_competencia?: string | null; quantidade_contratada?: number | null; qtd_medida_anterior?: number; valor_medido_anterior?: number }[];
+  /** Valor total contratado (QQP ou mensal × meses) e quanto já foi medido em outras competências. */
+  valor_contratado?: number | null;
+  valor_medido_anterior?: number;
+  /** CNPJs aceitos no documento (Norauto emitente + cliente) e os encontrados no arquivo. */
+  cnpjs_validos?: string[];
+  cnpjs_documento?: string[];
+  /** Nº de BM já lançado em outra medição do contrato. */
+  bms_lancados?: { bm: string; competencia: string }[];
 };
+
+const mesIso = (c: string | null | undefined) => {
+  const n = normalizarCompetencia(c);
+  const m = n?.match(/^([A-Z]{3})\/(\d{4})$/);
+  const idx = m ? ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"].indexOf(m[1]) : -1;
+  return m && idx >= 0 ? `${m[2]}-${String(idx + 1).padStart(2, "0")}` : null;
+};
+/** Preço vigente da linha na competência: aditivo a partir da vigência, senão o original. Sem competência, aceita os dois. */
+export function precosVigentes(q: ContratoCtx["qqp"][number], competencia: string | null): number[] {
+  const orig = q.preco_unitario > 0 ? [q.preco_unitario] : [];
+  const ad = q.preco_unitario_aditivo != null && q.preco_unitario_aditivo > 0 ? q.preco_unitario_aditivo : null;
+  if (ad == null) return orig;
+  const v = mesIso(q.vigencia_competencia), c = mesIso(competencia);
+  if (!v || !c) return [...orig, ad];
+  return v <= c ? [ad] : orig;
+}
+const soDig = (s: string) => s.replace(/\D/g, "");
 
 export type MedicaoCtx = {
   id: string;
@@ -164,9 +189,17 @@ export function conferirBm(bm: BmExtraido, contrato: ContratoCtx, medicoes: Medi
     if (l.valor_unitario != null && contrato.qqp.length) {
       const precos = contrato.qqp.flatMap((q) => [q.preco_unitario, q.preco_unitario_aditivo].filter((p): p is number => p != null && p > 0));
       const qqpLinha = l.linha_qqp ? contrato.qqp.find((q) => q.linha.trim().toUpperCase() === l.linha_qqp!.trim().toUpperCase()) : undefined;
-      const precosLinha = qqpLinha ? [qqpLinha.preco_unitario, qqpLinha.preco_unitario_aditivo].filter((p): p is number => p != null && p > 0) : precos;
+      const precosLinha = qqpLinha ? precosVigentes(qqpLinha, comp) : precos;
       if (precosLinha.length && !precosLinha.some((p) => Math.abs(r2(p) - r2(l.valor_unitario!)) <= 0.01)) {
         add({ severidade: "critica", categoria: "preco", titulo: `Preço unitário fora do contrato (${ref})`, detalhe: `O valor unitário cobrado não corresponde a nenhum preço vigente${qqpLinha ? ` da linha ${qqpLinha.linha}` : " da QQP"}.`, esperado: [...new Set(precosLinha.map(brl))].join(" ou "), encontrado: brl(l.valor_unitario), acao: "Glosar a diferença ou solicitar o aditivo/reajuste que justifica o preço.", responsavel: "fiscal" });
+      }
+    }
+    // Saldo do item QQP
+    const qL = l.linha_qqp ? contrato.qqp.find((q) => q.linha.trim().toUpperCase() === l.linha_qqp!.trim().toUpperCase()) : undefined;
+    if (qL && qL.quantidade_contratada != null && qL.quantidade_contratada > 0 && l.quantidade != null) {
+      const usado = (qL.qtd_medida_anterior ?? 0) + l.quantidade;
+      if (usado - qL.quantidade_contratada > 0.0001) {
+        add({ severidade: "critica", categoria: "quantidade", titulo: `Quantidade acima do contratado (${ref})`, detalhe: `Já medido ${qL.qtd_medida_anterior ?? 0} + este BM ${l.quantidade} ultrapassa o contratado.`, esperado: `≤ ${qL.quantidade_contratada}`, encontrado: String(r2(usado)), acao: "Glosar o excedente ou registrar aditivo de quantidade.", responsavel: "fiscal" });
       }
     }
   });
@@ -217,6 +250,32 @@ export function conferirBm(bm: BmExtraido, contrato: ContratoCtx, medicoes: Medi
   // Contrato
   if (bm.contrato_numero && contrato.numero_contrato && !bm.contrato_numero.replace(/\D/g, "").includes(contrato.numero_contrato.replace(/\D/g, ""))) {
     add({ severidade: "critica", categoria: "documento", titulo: "Número do contrato diferente", detalhe: "O BM cita outro número de contrato.", esperado: contrato.numero_contrato, encontrado: bm.contrato_numero, acao: "Confirmar se o BM foi enviado para o contrato correto.", responsavel: "fiscal" });
+  }
+
+  // Saldo total do contrato
+  if (totalBm != null && contrato.valor_contratado != null && contrato.valor_contratado > 0) {
+    const acum = r2((contrato.valor_medido_anterior ?? 0) + totalBm);
+    if (acum - contrato.valor_contratado > 0.01) {
+      add({ severidade: "critica", categoria: "valor", titulo: "BM ultrapassa o saldo do contrato", detalhe: `Já medido ${brl(contrato.valor_medido_anterior ?? 0)} + este BM ${brl(totalBm)}.`, esperado: `≤ ${brl(contrato.valor_contratado)}`, encontrado: brl(acum), acao: "Verificar aditivo de valor antes de lançar.", responsavel: "gestor" });
+    }
+  }
+
+  // CNPJ: aceita o da Norauto (emitente) e o do cliente
+  if (contrato.cnpjs_validos?.length && contrato.cnpjs_documento?.length) {
+    const validos = new Set(contrato.cnpjs_validos.map(soDig));
+    const estranhos = [...new Set(contrato.cnpjs_documento.map(soDig))].filter((c) => c.length === 14 && !validos.has(c));
+    if (estranhos.length && !contrato.cnpjs_documento.some((c) => validos.has(soDig(c)))) {
+      add({ severidade: "alerta", categoria: "documento", titulo: "CNPJ do boletim não é da Norauto nem do cliente", detalhe: "Nenhum CNPJ do documento corresponde às filiais Norauto ou ao cliente do contrato.", esperado: "CNPJ Norauto ou do cliente", encontrado: estranhos.join(", "), acao: "Confirmar se o boletim é deste contrato.", responsavel: "fiscal" });
+    }
+  }
+
+  // BM já lançado em outra competência
+  if (bm.bm_numero && contrato.bms_lancados?.length) {
+    const n = soDig(bm.bm_numero).replace(/^0+/, "");
+    const dup = contrato.bms_lancados.find((b) => soDig(b.bm).replace(/^0+/, "") === n && normalizarCompetencia(b.competencia) !== comp);
+    if (n && dup) {
+      add({ severidade: "critica", categoria: "duplicidade", titulo: `BM nº ${bm.bm_numero} já lançado`, detalhe: `Este número de BM já foi lançado na medição ${dup.competencia}.`, esperado: "Número de BM novo", encontrado: bm.bm_numero, acao: "Não lançar de novo; conferir se é reenvio do mesmo boletim.", responsavel: "fiscal" });
+    }
   }
 
   return { issues, medicao };

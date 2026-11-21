@@ -1,4 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { guardarArquivoBmm } from "@/lib/bm-arquivo-pendente";
+import { acharContrato, type ContratoLote } from "@/lib/bm-lote";
+import { registrarEventoLote, sha256Arquivo } from "@/lib/bm-lote-historico";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -58,6 +61,17 @@ const SEV = {
 const CAT: Record<string, string> = { valor: "Valor", corrida: "Corridas", periodo: "Período", preco: "Preço", quantidade: "Quantidade", duplicidade: "Duplicidade", documento: "Documento", outro: "Outro" };
 const RESP: Record<string, string> = { fiscal: "Fiscal", fornecedor: "Fornecedor", analista: "Analista", gestor: "Gestor" };
 
+const track = (n: string, p: Record<string, unknown> = {}) => window.__lovableEvents?.track?.(n, p);
+
+/** Evento do histórico do arquivo (bm_lote_eventos) ligado a esta conferência; cria se ainda não existe. */
+async function eventoDaRevisao(r: Review): Promise<string> {
+  const { data } = await supabase.from("bm_lote_eventos").select("id").eq("lote_id", r.id).order("created_at").limit(1);
+  if (data?.[0]) return data[0].id;
+  const { data: ins, error } = await supabase.from("bm_lote_eventos").insert({ lote_id: r.id, arquivo_nome: r.file_name, arquivo_sha256: r.id, tipo_documento: "bm_ia", acao: "conferido", contract_id: r.contract_id, measurement_id: r.measurement_id, competencia: r.competencia, valor: r.extracted.valor_total, divergencias: [] as never }).select("id").single();
+  if (error) throw error;
+  return ins.id;
+}
+
 function ApplyToMeasurement({ review, onDone }: { review: Review; onDone: () => void }) {
   const apply = useServerFn(applyBmToMeasurement);
   const [open, setOpen] = useState(false);
@@ -72,8 +86,15 @@ function ApplyToMeasurement({ review, onDone }: { review: Review; onDone: () => 
       if (!ini || !fim) throw new Error("Informe o período do boletim.");
       return apply({ data: { reviewId: review.id, valorBruto: vv, periodoInicio: ini, periodoFim: fim } });
     },
-    onSuccess: (r) => { toast.success(r.criada ? "Medição criada com o valor do boletim." : "Valor do boletim lançado na medição."); setOpen(false); onDone(); },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível lançar"),
+    onSuccess: (r) => {
+      void registrarEventoLote({ lote_id: review.id, arquivo_nome: review.file_name, arquivo_sha256: review.id, tipo_documento: "bm_ia", acao: "lancado", contract_id: review.contract_id, measurement_id: review.measurement_id, competencia: review.competencia, valor: Number(valor.replace(/\./g, "").replace(",", ".")) || null, detalhe: r.criada ? "Medição criada pela conferência IA" : "Valor lançado pela conferência IA" });
+      track("project.bm_ia_lancado", { criada: !!r.criada });
+      toast.success(r.criada ? "Medição criada com o valor do boletim." : "Valor do boletim lançado na medição."); setOpen(false); onDone(); },
+    onError: (e) => {
+      void registrarEventoLote({ lote_id: review.id, arquivo_nome: review.file_name, arquivo_sha256: review.id, tipo_documento: "bm_ia", acao: "falhou", contract_id: review.contract_id, competencia: review.competencia, detalhe: e instanceof Error ? e.message : "Falha ao lançar" });
+      track("project.bm_importacao_falhou", { etapa: "lancamento", modelo: "ia" });
+      toast.error(e instanceof Error ? e.message : "Não foi possível lançar");
+    },
   });
   if (!open) {
     return (
@@ -108,10 +129,49 @@ function Page() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stage, setStage] = useState<"" | "lendo" | "analisando">("");
   const [filtro, setFiltro] = useState<"pendentes" | "todas">("pendentes");
+  const [bmmDetectado, setBmmDetectado] = useState<{ numero: string | null; comp: string | null } | null>(null);
+  const [tratando, setTratando] = useState<{ issueId: string; titulo: string } | null>(null);
+  const [just, setJust] = useState("");
+  const [trat, setTrat] = useState("");
+  const navigate = useNavigate();
+
+  // Detecta o BMM Norauto (leitor exato, sem IA) e pré-seleciona o contrato pelo arquivo.
+  const escolherArquivo = async (f: File | null) => {
+    setFile(f); setBmmDetectado(null);
+    if (!f) return;
+    track("project.bm_ia_arquivo_enviado", { tipo: f.type || f.name.split(".").pop() });
+    if (!/\.pdf$/i.test(f.name)) return;
+    try {
+      const { readPdfTextItems } = await import("@/lib/bm-file-reader");
+      const { groupPdfLines, parseNorautoBmm } = await import("@/lib/norauto-bmm-pdf");
+      const { competenciaDoBmm } = await import("@/lib/bm-lote");
+      const items = await readPdfTextItems(f);
+      const linhas = groupPdfLines(items);
+      const bmm = parseNorautoBmm(linhas);
+      if (bmm) {
+        setBmmDetectado({ numero: bmm.bmNumero || null, comp: competenciaDoBmm(bmm) });
+        const m = acharContrato(bmm, contracts as ContratoLote[]);
+        if (m.contrato && !contractId) setContractId(m.contrato.id);
+        track("project.bm_ia_bmm_detectado", {});
+        return;
+      }
+      if (!contractId) {
+        const texto = linhas.map((l) => l.cells.map((c) => c.s).join(" ")).join(" ").replace(/\s+/g, "");
+        const achado = contracts.find((c) => c.numero_contrato && texto.includes(c.numero_contrato.replace(/\s+/g, "")));
+        if (achado) { setContractId(achado.id); toast.info(`Contrato ${achado.numero_contrato} identificado pelo arquivo.`); }
+      }
+    } catch { /* leitura prévia é só sugestão */ }
+  };
+  const abrirNoLeitorBmm = () => {
+    if (!file) return;
+    guardarArquivoBmm(file);
+    track("project.bm_ia_encaminhado_bmm", {});
+    void navigate({ to: "/medicoes/importar-lote" });
+  };
 
   const { data: contracts = [] } = useQuery({
     queryKey: ["bmia-contracts"],
-    queryFn: async () => (await supabase.from("contracts").select("id,numero_contrato,contratada").order("contratada")).data ?? [],
+    queryFn: async () => (await supabase.from("contracts").select("id,numero_contrato,contratada,cnpj,cod_sap").order("contratada")).data ?? [],
   });
 
   const { data: reviews = [] } = useQuery({
@@ -137,9 +197,19 @@ function Page() {
       setStage("lendo");
       const content = await readBmFile(file);
       setStage("analisando");
-      return analyze({ data: { contractId, fileName: file.name, text: content.text, images: content.images } });
+      const sha = await sha256Arquivo(file);
+      try {
+        const res = await analyze({ data: { contractId, fileName: file.name, text: content.text, images: content.images } });
+        return { ...res, sha, nome: file.name };
+      } catch (e) {
+        void registrarEventoLote({ lote_id: crypto.randomUUID(), arquivo_nome: file.name, arquivo_sha256: sha, tipo_documento: "bm_ia", acao: "falhou", contract_id: contractId, detalhe: e instanceof Error ? e.message : "Falha na conferência" });
+        track("project.bm_importacao_falhou", { etapa: "conferencia", modelo: "ia" });
+        throw e;
+      }
     },
     onSuccess: async (res) => {
+      void registrarEventoLote({ lote_id: res.id, arquivo_nome: res.nome, arquivo_sha256: res.sha, tipo_documento: "bm_ia", acao: "conferido", contract_id: contractId });
+      track("project.bm_ia_conferido", {});
       await qc.invalidateQueries({ queryKey: ["bmia-reviews", contractId] });
       setSelectedId(res.id);
       setFile(null);
@@ -152,13 +222,31 @@ function Page() {
 
   const toggle = useMutation({
     mutationFn: async ({ review, issueId }: { review: Review; issueId: string }) => {
+      if (just.trim().length < 3 || trat.trim().length < 3) throw new Error("Informe a justificativa e a tratativa.");
+      const alvo = review.issues.find((i) => i.id === issueId);
+      const eventoId = await eventoDaRevisao(review);
+      const t = await supabase.from("bm_lote_tratativas").insert({ evento_id: eventoId, justificativa: `${alvo?.resolvido ? "[Reaberto] " : ""}${alvo?.titulo ?? ""}: ${just.trim()}`, tratativa: trat.trim() });
+      if (t.error) throw t.error;
       const issues = review.issues.map((i) => (i.id === issueId ? { ...i, resolvido: !i.resolvido } : i));
       const pend = issues.some((i) => !i.resolvido && i.severidade !== "info");
       const { error } = await supabase.from("bm_ai_reviews").update({ issues: issues as never, status: pend ? "pendente" : "resolvido" }).eq("id", review.id);
       if (error) throw error;
+      track("project.bm_tratativa_registrada", { modelo: "ia" });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["bmia-reviews", contractId] }),
+    onSuccess: () => { setTratando(null); setJust(""); setTrat(""); void qc.invalidateQueries({ queryKey: ["bmia-reviews", contractId] }); void qc.invalidateQueries({ queryKey: ["bmia-trat"] }); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível atualizar"),
+  });
+
+  const { data: tratativas = [] } = useQuery({
+    queryKey: ["bmia-trat", selectedId ?? reviews[0]?.id],
+    enabled: !!(selectedId ?? reviews[0]?.id),
+    queryFn: async () => {
+      const rid = selectedId ?? reviews[0]!.id;
+      const evs = await supabase.from("bm_lote_eventos").select("id,acao,created_at,detalhe").eq("lote_id", rid);
+      const ids = (evs.data ?? []).map((e) => e.id);
+      const tr = ids.length ? await supabase.from("bm_lote_tratativas").select("id,created_at,justificativa,tratativa").in("evento_id", ids).order("created_at", { ascending: false }) : { data: [] };
+      return { eventos: evs.data ?? [], tratativas: tr.data ?? [] };
+    },
   });
 
   const issues = current?.issues ?? [];
@@ -191,7 +279,7 @@ function Page() {
               ref={fileRef}
               type="file"
               accept=".pdf,.xlsx,.xlsm,.csv,.txt,image/*"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => void escolherArquivo(e.target.files?.[0] ?? null)}
               className="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-sm file:font-medium file:text-secondary-foreground"
             />
           </div>
@@ -200,6 +288,12 @@ function Page() {
             {stage === "lendo" ? "Lendo arquivo…" : stage === "analisando" ? "Analisando com IA…" : "Enviar e conferir"}
           </Button>
         </div>
+        {bmmDetectado && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
+            <span><b>BMM Norauto identificado</b>{bmmDetectado.numero ? ` · BM ${bmmDetectado.numero}` : ""}{bmmDetectado.comp ? ` · ${bmmDetectado.comp}` : ""}. Use o leitor exato (sem IA): identifica contrato e mês, confere CNPJ, preço e duplicidade, permite corrigir na prévia e cria a medição do mês.</span>
+            <Button size="sm" onClick={abrirNoLeitorBmm}>Conferir no leitor de BMM</Button>
+          </div>
+        )}
         {!canSend && <p className="mt-3 text-xs text-muted-foreground">Somente fiscais, gestores ou administradores podem enviar boletins. Você pode consultar as conferências já feitas.</p>}
         {run.isPending && <p className="mt-3 text-xs text-muted-foreground">A análise costuma levar de 20 a 60 segundos.</p>}
       </Card>
@@ -234,6 +328,11 @@ function Page() {
               {current.measurement_id && (
                 <Link to="/medicoes/$id" params={{ id: current.measurement_id }} className="mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">
                   Abrir a medição {current.competencia} →
+                </Link>
+              )}
+              {current.measurement_id && (
+                <Link to="/medicoes/$id" params={{ id: current.measurement_id }} hash="dossie" className="ml-4 mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">
+                  Dossiê e BM no padrão →
                 </Link>
               )}
               {canApply && <ApplyToMeasurement key={current.id} review={current} onDone={() => qc.invalidateQueries({ queryKey: ["bmia-reviews", contractId] })} />}
@@ -278,10 +377,22 @@ function Page() {
                               <div><span className="text-muted-foreground">No BM: </span><b>{i.encontrado ?? "—"}</b></div>
                             </div>
                           )}
+                          {tratando?.issueId === i.id && (
+                            <form className="mt-3 grid gap-2 rounded-md border bg-background p-3" onSubmit={(e) => { e.preventDefault(); toggle.mutate({ review: current, issueId: i.id }); }}>
+                              <Label htmlFor={`j-${i.id}`} className="text-xs">Justificativa</Label>
+                              <Input id={`j-${i.id}`} value={just} onChange={(e) => setJust(e.target.value)} />
+                              <Label htmlFor={`t-${i.id}`} className="text-xs">Tratativa</Label>
+                              <Input id={`t-${i.id}`} value={trat} onChange={(e) => setTrat(e.target.value)} />
+                              <div className="flex gap-2">
+                                <Button type="submit" size="sm" disabled={toggle.isPending}>{i.resolvido ? "Reabrir" : "Marcar resolvido"}</Button>
+                                <Button type="button" size="sm" variant="ghost" onClick={() => setTratando(null)}>Cancelar</Button>
+                              </div>
+                            </form>
+                          )}
                           <div className="mt-2 text-sm"><span className="font-semibold">Ação ({RESP[i.responsavel] ?? i.responsavel}): </span>{i.acao}</div>
                         </div>
                         <label className="flex shrink-0 items-center gap-2 text-xs">
-                          <Checkbox checked={i.resolvido} disabled={!canSend || toggle.isPending} onCheckedChange={() => toggle.mutate({ review: current, issueId: i.id })} />
+                          <Checkbox checked={i.resolvido} disabled={!canSend || toggle.isPending} onCheckedChange={() => { setTratando({ issueId: i.id, titulo: i.titulo }); setJust(""); setTrat(""); }} />
                           Resolvido
                         </label>
                       </div>
@@ -290,6 +401,17 @@ function Page() {
                 })}
               </div>
             </Card>
+
+            {(tratativas as { tratativas: { id: string; created_at: string; justificativa: string; tratativa: string }[] }).tratativas?.length ? (
+              <Card className="p-5">
+                <h3 className="text-lg">Tratativas registradas</h3>
+                <ul className="mt-3 space-y-2 text-sm">
+                  {(tratativas as { tratativas: { id: string; created_at: string; justificativa: string; tratativa: string }[] }).tratativas.map((t) => (
+                    <li key={t.id} className="rounded-md border p-3"><div className="text-xs text-muted-foreground">{new Date(t.created_at).toLocaleString("pt-BR")}</div><div><b>Justificativa:</b> {t.justificativa}</div><div><b>Tratativa:</b> {t.tratativa}</div></li>
+                  ))}
+                </ul>
+              </Card>
+            ) : null}
 
             <Card className="p-5">
               <h3 className="flex items-center gap-2 text-lg"><ScrollText className="h-5 w-5" /> Itens lidos do boletim</h3>
