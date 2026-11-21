@@ -115,6 +115,7 @@ import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao
 import { Route as AppManutencaoIndexRouteImport } from './routes/_app/manutencao/index'
 import { Route as AppManutencaoAgendaRouteImport } from './routes/_app/manutencao/agenda'
 import { Route as AppManutencaoEsteiraRouteImport } from './routes/_app/manutencao/esteira'
+import { Route as AppManutencaoKmOsRouteImport } from './routes/_app/manutencao/km-os'
 import { Route as AppManutencaoManuaisRouteImport } from './routes/_app/manutencao/manuais'
 import { Route as AppManutencaoOsRouteImport } from './routes/_app/manutencao/os'
 import { Route as AppManutencaoPlanosRouteImport } from './routes/_app/manutencao/planos'
@@ -708,6 +709,11 @@ const AppManutencaoEsteiraRoute = AppManutencaoEsteiraRouteImport.update({
   path: '/esteira',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
+const AppManutencaoKmOsRoute = AppManutencaoKmOsRouteImport.update({
+  id: '/km-os',
+  path: '/km-os',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
 const AppManutencaoManuaisRoute = AppManutencaoManuaisRouteImport.update({
   id: '/manuais',
   path: '/manuais',
@@ -1058,6 +1064,7 @@ export interface FileRoutesByFullPath {
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
+  '/manutencao/km-os': typeof AppManutencaoKmOsRoute
   '/manutencao/manuais': typeof AppManutencaoManuaisRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
@@ -1204,6 +1211,7 @@ export interface FileRoutesByTo {
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
+  '/manutencao/km-os': typeof AppManutencaoKmOsRoute
   '/manutencao/manuais': typeof AppManutencaoManuaisRoute
   '/manutencao/os': typeof AppManutencaoOsRoute
   '/manutencao/planos': typeof AppManutencaoPlanosRoute
@@ -1361,6 +1369,7 @@ export interface FileRoutesById {
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/_app/manutencao/esteira': typeof AppManutencaoEsteiraRoute
+  '/_app/manutencao/km-os': typeof AppManutencaoKmOsRoute
   '/_app/manutencao/manuais': typeof AppManutencaoManuaisRoute
   '/_app/manutencao/os': typeof AppManutencaoOsRoute
   '/_app/manutencao/planos': typeof AppManutencaoPlanosRoute
@@ -1518,6 +1527,7 @@ export interface FileRouteTypes {
     | '/frota/emissao'
     | '/manutencao/agenda'
     | '/manutencao/esteira'
+    | '/manutencao/km-os'
     | '/manutencao/manuais'
     | '/manutencao/os'
     | '/manutencao/planos'
@@ -1664,6 +1674,7 @@ export interface FileRouteTypes {
     | '/frota/emissao'
     | '/manutencao/agenda'
     | '/manutencao/esteira'
+    | '/manutencao/km-os'
     | '/manutencao/manuais'
     | '/manutencao/os'
     | '/manutencao/planos'
@@ -1820,6 +1831,7 @@ export interface FileRouteTypes {
     | '/_app/frota/emissao'
     | '/_app/manutencao/agenda'
     | '/_app/manutencao/esteira'
+    | '/_app/manutencao/km-os'
     | '/_app/manutencao/manuais'
     | '/_app/manutencao/os'
     | '/_app/manutencao/planos'
@@ -2654,6 +2666,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManutencaoEsteiraRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
+    '/_app/manutencao/km-os': {
+      id: '/_app/manutencao/km-os'
+      path: '/km-os'
+      fullPath: '/manutencao/km-os'
+      preLoaderRoute: typeof AppManutencaoKmOsRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
     '/_app/manutencao/manuais': {
       id: '/_app/manutencao/manuais'
       path: '/manuais'
@@ -3166,6 +3185,7 @@ const AppFrotaRouteWithChildren = AppFrotaRoute._addFileChildren(
 interface AppManutencaoRouteChildren {
   AppManutencaoAgendaRoute: typeof AppManutencaoAgendaRoute
   AppManutencaoEsteiraRoute: typeof AppManutencaoEsteiraRoute
+  AppManutencaoKmOsRoute: typeof AppManutencaoKmOsRoute
   AppManutencaoManuaisRoute: typeof AppManutencaoManuaisRoute
   AppManutencaoOsRoute: typeof AppManutencaoOsRoute
   AppManutencaoPlanosRoute: typeof AppManutencaoPlanosRoute
@@ -3180,6 +3200,7 @@ interface AppManutencaoRouteChildren {
 const AppManutencaoRouteChildren: AppManutencaoRouteChildren = {
   AppManutencaoAgendaRoute: AppManutencaoAgendaRoute,
   AppManutencaoEsteiraRoute: AppManutencaoEsteiraRoute,
+  AppManutencaoKmOsRoute: AppManutencaoKmOsRoute,
   AppManutencaoManuaisRoute: AppManutencaoManuaisRoute,
   AppManutencaoOsRoute: AppManutencaoOsRoute,
   AppManutencaoPlanosRoute: AppManutencaoPlanosRoute,
