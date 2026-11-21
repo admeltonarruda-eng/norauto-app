@@ -53,6 +53,8 @@ export type BmmContext = {
   competencia?: string | null; // "OUT/2026"
   periodoInicio?: string | null;
   periodoFim?: string | null;
+  /** CNPJs das filiais Norauto: no BMM o CNPJ impresso é o da Norauto (emitente), não o do cliente. */
+  cnpjsNorauto?: (string | null)[] | null;
 };
 
 const LINE_TOLERANCE = 3;
@@ -313,7 +315,8 @@ export function conferirBmm(bmm: NorautoBmm, ctx: BmmContext): BmmFinding[] {
   if (bmm.numeroContrato && ctxContratos.length && !ctxContratos.includes(chaveContrato(bmm.numeroContrato))) {
     add("critica", "contrato", `O boletim é do contrato ${bmm.numeroContrato}, mas esta medição é do contrato ${ctx.numeroContrato}.`, "Abra a medição do contrato correto antes de importar.");
   }
-  if (bmm.cnpj && ctx.cnpj && digits(bmm.cnpj) !== digits(ctx.cnpj)) {
+  const ehNorauto = !!bmm.cnpj && (ctx.cnpjsNorauto ?? []).some((c) => !!c && digits(c) === digits(bmm.cnpj));
+  if (bmm.cnpj && ctx.cnpj && !ehNorauto && digits(bmm.cnpj) !== digits(ctx.cnpj)) {
     add("alerta", "cnpj", `CNPJ do boletim (${bmm.cnpj}) é diferente do CNPJ do cliente cadastrado (${ctx.cnpj}).`, "Confirme o CNPJ correto e ajuste o boletim ou o cadastro do contrato.");
   }
 

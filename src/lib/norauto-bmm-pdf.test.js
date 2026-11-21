@@ -73,3 +73,14 @@ describe("BMM Norauto em PDF", () => {
     expect(f).toContain("info:periodo");
   });
 });
+
+describe("CNPJ da Norauto no BMM", () => {
+  const bmm = parseNorautoBmm(groupPdfLines(items));
+  const ctx2 = { numeroContrato: bmm.numeroContrato, cnpj: "54.474.245/0001-80", competencia: "OUT/2026" };
+  test("CNPJ impresso de filial Norauto não gera alerta de CNPJ do cliente", () => {
+    expect(tipos(conferirBmm(bmm, { ...ctx2, cnpjsNorauto: [bmm.cnpj] }))).not.toContain("alerta:cnpj");
+  });
+  test("CNPJ que não é da Norauto nem do cliente continua gerando alerta", () => {
+    expect(tipos(conferirBmm(bmm, { ...ctx2, cnpjsNorauto: ["42.268.745/0001-00"] }))).toContain("alerta:cnpj");
+  });
+});

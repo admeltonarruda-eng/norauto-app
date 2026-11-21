@@ -143,7 +143,9 @@ export const applyBmmPdfToMeasurement = createServerFn({ method: "POST" })
       throw new Error("Esta medição já tem itens, rateio ou corridas lançados; o valor vem desses lançamentos. Use a planilha detalhada.");
     }
 
+    const { data: filiaisNorauto } = await supabase.from("filiais").select("cnpj");
     const achados = conferirBmm(data.bmm, {
+      cnpjsNorauto: (filiaisNorauto ?? []).map((f) => f.cnpj),
       numeroContrato: contrato?.numero_contrato, codSap: contrato?.cod_sap, cnpj: contrato?.cnpj,
       competencia: med.competencia, periodoInicio: med.periodo_inicio, periodoFim: med.periodo_fim,
     });

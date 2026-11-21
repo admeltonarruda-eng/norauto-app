@@ -399,6 +399,12 @@ function LinhaLote(props: {
     },
   });
 
+  const filiaisNorauto = useQuery({
+    queryKey: ["lote-cnpjs-norauto"],
+    queryFn: async () => { const { data, error } = await supabase.from("filiais").select("cnpj"); if (error) throw error; return (data ?? []).map((f) => f.cnpj); },
+    staleTime: 600_000,
+  });
+
   const calc = useMemo<Resolucao>(() => {
     if (l.estado === "lendo" || l.estado === "erro") return { medicao: null, findings: [], pronto: false, motivo: "" };
     const lista = (meds.data ?? []) as (MedicaoLote & { periodo_inicio: string })[];
@@ -412,6 +418,7 @@ function LinhaLote(props: {
     }
     const findings = l.bmm && medicao && contrato
       ? conferirBmm(l.bmm, {
+        cnpjsNorauto: filiaisNorauto.data ?? [],
         numeroContrato: contrato.numero_contrato, codSap: contrato.cod_sap, cnpj: contrato.cnpj,
         competencia: medicao.competencia, periodoInicio: medicao.periodo_inicio, periodoFim: medicao.periodo_fim,
       })
@@ -419,7 +426,7 @@ function LinhaLote(props: {
     const jaImportado = l.tipo === "pdf" && l.estado !== "lancado" && bmJaLancado({ sha: l.sha ?? null, bmNumero: l.bmm?.bmNumero ?? null, measurementId: medicao?.id ?? null }, lancados.data ?? []);
     const s = situacaoLinha({ medicao, criticas: findings.filter((f) => f.severidade === "critica").length, jaImportado });
     return { medicao, findings, pronto: l.tipo === "pdf" && s.pronto, motivo: motivo || s.motivo };
-  }, [l, meds.data, contrato, lancados.data]);
+  }, [l, meds.data, contrato, lancados.data, filiaisNorauto.data]);
 
   useEffect(() => { onResolve(l.key, calc); }, [calc, l.key, onResolve]);
   const r = resolucao ?? calc;
