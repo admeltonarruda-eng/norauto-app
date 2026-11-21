@@ -1,7 +1,8 @@
 # Roadmap
 
 ## RH integrado
-- [ ] Aguardar aprovação do plano para o primeiro incremento: mapa de integração, lacunas e proposta de permissões em `rh-integracao.md`, sem mudanças funcionais.
+- [x] Incremento 1 aprovado: `rh-integracao.md` com mapa de cadastro/folha/SGG, campos, constraints, políticas/triggers reais, lacunas e matriz proposta; consultas somente de leitura, sem mudanças funcionais.
+- [ ] Incremento 2A: ficha organizacional complementar do colaborador; aguarda aprovação específica de escopo/permissões, sem iniciar migrações ou telas.
 
 ## Controladoria
 - [x] CSV das notificações com todos os resultados autorizados dos filtros, antes da paginação; 13 testes de notificações e 3 do exportador passaram. Downloads pela tela conferidos em 384px/computador com exemplos isolados: recorte de 1 aviso e completo de 60, 10 colunas, filtros/horários/aspas preservados, vazio desabilitado e sem erros. Consulta real sem avisos; não foi possível conferir exportação com registros reais. Nenhuma escrita no histórico/leitura; acesso temporário removido.

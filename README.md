@@ -3,6 +3,7 @@
 > README técnico. **Mantido a cada mudança relevante** (nova tela, tabela, robô, variável de ambiente ou regra).
 > Regras de engenharia: `AGENTS.md` (raiz) e `src/lib/AGENTS.md`. Identidade visual: `design.md`.
 > Auditorias: `audit.md`, `security.md`, `performance.md`. Pendências: `backlog.md`.
+> Ampliação do RH: `rh-integracao.md` contém o mapa validado por código/catálogo, lacunas e proposta de acesso; incremento documental concluído, implantação funcional ainda não aprovada.
 
 ## 1. Visão geral
 
