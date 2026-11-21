@@ -43,4 +43,4 @@
 - KPIs: `KpiCard` compares (browser-safe `comparacao`) or meta, else "Sem base" — never invented.
 - Contracts: RLS = role/filial AND `tem_permissao(..,'contratos',acao)` (only restricts); readjustment needs `aprovar`; triggers log every change to read-only `contract_audit_log` — auditable.
 - Nora rules: `src/components/nora/AGENTS.md`.
-- Contract documents (minuta, signed contract, amendments, QQP sheets) live in append-only `contrato_documentos` (insert/select only; new version = new row) with files in private bucket `contrato-documentos/<contract_id>/…` under `user_can_access_contract` — the authorized history is never overwritten.
+- Contract docs: append-only `contrato_documentos` + private bucket `contrato-documentos/<contract_id>/` — history never overwritten.
