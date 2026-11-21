@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { criteriosFatura } from "@/lib/fatura-posto-criterios";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -91,7 +92,13 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
   const soSistema = useMemo(() => (ext ? soNoSistema(itens, existentes, { ...ext, posto_id: postoId || null }) : []), [ext, itens, existentes, postoId]);
   const filialFatura = posto?.filial_id ?? moda(itens.map((i) => i.filial_id).filter(Boolean) as string[]) ?? ativa?.id ?? permitidas[0]?.id ?? null;
 
-  const limpar = () => { setExt(null); setExistentes([]); setArquivo(""); setPostoId(""); setFiltro("todas"); };
+  const [confirmaCriterios, setConfirmaCriterios] = useState(false);
+  const criterios = useMemo(() => (ext ? criteriosFatura({
+    ext, arquivo, posto, hoje: new Date().toISOString().slice(0, 10),
+    historico: existentes.filter((e) => (postoId && e.posto_id === postoId) || (!!posto && e.posto === posto.nome)),
+  }) : []), [ext, arquivo, posto, existentes, postoId]);
+
+  const limpar = () => { setConfirmaCriterios(false); setExt(null); setExistentes([]); setArquivo(""); setPostoId(""); setFiltro("todas"); };
 
   const lerArquivo = async (file?: File) => {
     if (!file) return;
@@ -148,6 +155,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
 
   const confirmar = async () => {
     if (!ext) return;
+    if (criterios.length && !confirmaCriterios) return toast.error("Confirme as divergências da validação cruzada antes de importar.");
     if (!filialFatura) return toast.error("Não consegui definir a filial da fatura. Escolha o posto ou a filial no topo da tela.");
     setSalvando(true);
     try {
@@ -296,6 +304,14 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
                 )}
               </div>
 
+              <div className={`space-y-1 rounded border p-3 text-sm ${criterios.length ? "border-warning" : ""}`}>
+                <div className="font-semibold">Validação cruzada: posto/contrato, valores, período, nome do arquivo e padrão histórico</div>
+                {criterios.length === 0 ? <p className="text-xs text-muted-foreground">Todos os critérios conferem.</p> : (<>
+                  <ul className="list-disc pl-5 text-xs">{criterios.map((c, i) => <li key={i}>{c.motivo}</li>)}</ul>
+                  <label className="flex items-center gap-2 font-medium"><input type="checkbox" checked={confirmaCriterios} onChange={(e) => setConfirmaCriterios(e.target.checked)} />Conferi as divergências acima e confirmo a importação</label>
+                </>)}
+              </div>
+
               <div className="space-y-1 rounded border p-3 text-sm">
                 <label className="flex items-center gap-2"><input type="checkbox" checked={lancarNovos} onChange={(e) => setLancarNovos(e.target.checked)} disabled={!resumo.novo} />Lançar os {resumo.novo} abastecimento(s) que faltam no sistema</label>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={criarAlertas} onChange={(e) => setCriarAlertas(e.target.checked)} disabled={!resumo.divergente} />Abrir alerta para as {resumo.divergente} divergência(s) (aba Alertas)</label>
@@ -306,7 +322,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
           <DialogFooter>
             <Button variant="outline" onClick={() => { setAberto(false); limpar(); }} disabled={lendo || salvando}>Cancelar</Button>
             {ext && <Button variant="ghost" onClick={limpar} disabled={salvando}>Trocar arquivo</Button>}
-            <Button onClick={confirmar} disabled={!ext || salvando}>{salvando ? "Gravando…" : "Confirmar importação"}</Button>
+            <Button onClick={confirmar} disabled={!ext || salvando || (criterios.length > 0 && !confirmaCriterios)}>{salvando ? "Gravando…" : "Confirmar importação"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
