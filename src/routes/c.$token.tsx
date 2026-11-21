@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { emailTecnicoValido } from "@/lib/lavagem";
 import { NoraCliente } from "@/components/nora/NoraCliente";
 import { createFileRoute } from "@tanstack/react-router";
 import { mascaraTelefone } from "@/lib/mascaras";
@@ -13,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { acompanharQr, adotarSolicitacoesQr, buscarClientesQr, painelClienteQr, resolverQr, agendaPreventivaQr, solicitarQr, iniciarVerificacaoQr, confirmarVerificacaoQr } from "@/lib/area-cliente.functions";
-import { descricaoPreventiva, NATUREZAS, PERIODOS, sugestoesDescricao, TAMANHO_FOTO_MAX, TIPOS_SOLICITACAO, type Natureza } from "@/lib/area-cliente-qr";
+import { descricaoPreventiva, descricaoLavagem, NATUREZAS, PERIODOS, sugestoesDescricao, TAMANHO_FOTO_MAX, TIPOS_SOLICITACAO, type Natureza } from "@/lib/area-cliente-qr";
 
 export const Route = createFileRoute("/c/$token")({
   ssr: false,
@@ -97,6 +99,7 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
   const [descricao, setDescricao] = useState("");
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
+  const [emailTecnico, setEmailTecnico] = useState("");
   const [foto, setFoto] = useState<{ base64: string; mime: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -107,16 +110,17 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
       const p = agenda?.find((a) => a.id === prevSel) ?? null;
       const desc = natureza === "Preventiva"
         ? (dataDesejada ? descricaoPreventiva({ plano: p?.plano ?? null, previsto: p?.data ?? null, km: p?.km ?? null, dataDesejada, periodo, obs: descricao }) : "")
+        : natureza === "Lavagem" ? (dataDesejada ? descricaoLavagem({ dataDesejada, periodo, obs: descricao }) : "")
         : descricao;
-      const r = await solicitar({ data: { token, sessao, natureza: natureza ?? "Corretiva", tipo: natureza === "Corretiva" ? tipo : natureza ?? "", descricao: desc, nome, telefone, foto, forcar } });
-      if (r.ok) onFeito(r.protocolo);
+      const r = await solicitar({ data: { token, sessao, natureza: natureza ?? "Corretiva", tipo: natureza === "Corretiva" ? tipo : natureza ?? "", descricao: desc, nome, telefone, foto, forcar, emailTecnico } });
+      if (r.ok) { if (r.emailLavagem === "falhou") toast.error("Pedido registrado, mas o e-mail de autorização não foi enviado. A equipe Norauto vai contatar a área técnica."); onFeito(r.protocolo); }
       else if ("duplicada" in r && r.duplicada) setDuplicada(r.duplicada);
       else setMsg("erro" in r ? r.erro ?? "Falha." : "Falha.");
     } catch { setMsg("Sem conexão. Tente de novo."); } finally { setEnviando(false); }
   };
   return (
     <Card className="space-y-3 p-4">
-      <div><Label>Tipo de manutenção</Label><div className="mt-1 grid grid-cols-3 gap-1">{NATUREZAS.map((n) => <Button key={n} type="button" variant={natureza === n ? "default" : "outline"} onClick={() => setNatureza(n)}>{n}</Button>)}</div></div>
+      <div><Label>Tipo de manutenção</Label><div className="mt-1 grid grid-cols-2 gap-1 sm:grid-cols-4">{NATUREZAS.map((n) => <Button key={n} type="button" variant={natureza === n ? "default" : "outline"} onClick={() => setNatureza(n)}>{n}</Button>)}</div></div>
       {natureza === "Preventiva" && (<>
         <div><Label>Preventiva programada</Label>
           {agendaFalhou ? <div role="alert" className="mt-1 rounded-md border border-destructive/40 p-2 text-sm text-destructive">Não conseguimos consultar a agenda agora. Isso não significa que não haja preventiva programada.<Button type="button" variant="outline" size="sm" className="mt-2 h-auto w-full whitespace-normal" onClick={() => setAgendaFalhou(false)}>Tentar de novo</Button></div>
@@ -133,6 +137,16 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
           <div><Label>Data desejada</Label><Input type="date" min={hojeStr} value={dataDesejada} onChange={(e) => setDataDesejada(e.target.value)} /></div>
           <div><Label>Período</Label><div className="mt-1 flex flex-wrap gap-1">{PERIODOS.map((p) => <Button key={p} type="button" size="sm" variant={periodo === p ? "default" : "outline"} onClick={() => setPeriodo(p)}>{p}</Button>)}</div></div>
         </div>
+        <div><Label>Observação (opcional)</Label><Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: veículo disponível só após as 14h" /></div>
+      </>)}
+      {natureza === "Lavagem" && (<>
+        <p className="text-sm text-muted-foreground">Lavagem completa do veículo. A área técnica da sua empresa autoriza pelo link enviado por e-mail e confirma a data; o serviço é registrado com fotos de antes e depois (frente, laterais, traseira, chassi, painel e interior).</p>
+        <div className="grid grid-cols-2 gap-2">
+          <div><Label>Data desejada</Label><Input type="date" min={hojeStr} value={dataDesejada} onChange={(e) => setDataDesejada(e.target.value)} /></div>
+          <div><Label>Período</Label><div className="mt-1 flex flex-wrap gap-1">{PERIODOS.map((p) => <Button key={p} type="button" size="sm" variant={periodo === p ? "default" : "outline"} onClick={() => setPeriodo(p)}>{p}</Button>)}</div></div>
+        </div>
+        <div><Label htmlFor="email-tecnico">E-mail da área técnica que autoriza (obrigatório)</Label><Input id="email-tecnico" type="email" inputMode="email" value={emailTecnico} onChange={(e) => setEmailTecnico(e.target.value)} placeholder="manutencao@suaempresa.com.br" />
+          <p className="mt-1 text-xs text-muted-foreground">Enviaremos um link para esse e-mail autorizar ou recusar a lavagem. A O.S. só é aberta depois da autorização.</p></div>
         <div><Label>Observação (opcional)</Label><Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: veículo disponível só após as 14h" /></div>
       </>)}
       {natureza === "Corretiva" && (<>
@@ -154,7 +168,7 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
       {duplicada && <Card className="space-y-2 border-primary p-3 text-sm">Já existe uma solicitação aberta deste tipo para este veículo nas últimas 72 h: <b className="font-mono">{duplicada}</b>.
         <div className="flex gap-2"><Button size="sm" onClick={() => onFeito(duplicada)}>Acompanhar a existente</Button><Button size="sm" variant="outline" disabled={enviando} onClick={() => enviar(true)}>É outro problema, abrir nova</Button></div></Card>}
       {msg && <p className="text-sm text-destructive">{msg}</p>}
-      <Button className="w-full" disabled={enviando || !natureza || (natureza === "Corretiva" && !tipo) || (natureza === "Preventiva" && !dataDesejada) || !telefone} onClick={() => enviar(false)}>{enviando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Enviar solicitação</Button>
+      <Button className="w-full" disabled={enviando || !natureza || (natureza === "Corretiva" && !tipo) || ((natureza === "Preventiva" || natureza === "Lavagem") && !dataDesejada) || (natureza === "Lavagem" && !emailTecnicoValido(emailTecnico)) || !telefone} onClick={() => enviar(false)}>{enviando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Enviar solicitação</Button>
       {onVoltar && <Button variant="ghost" className="w-full" onClick={onVoltar}>Voltar</Button>}
     </Card>
   );

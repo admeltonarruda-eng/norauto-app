@@ -7485,6 +7485,72 @@ export type Database = {
           },
         ]
       }
+      manut_lavagem_autorizacoes: {
+        Row: {
+          created_at: string
+          data_aprovada: string | null
+          data_desejada: string | null
+          decidido_em: string | null
+          decisao: string | null
+          email: string
+          enviado_em: string | null
+          expira_em: string
+          id: string
+          ip: string | null
+          motivo: string | null
+          os_id: string | null
+          solicitacao_id: string
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          data_aprovada?: string | null
+          data_desejada?: string | null
+          decidido_em?: string | null
+          decisao?: string | null
+          email: string
+          enviado_em?: string | null
+          expira_em: string
+          id?: string
+          ip?: string | null
+          motivo?: string | null
+          os_id?: string | null
+          solicitacao_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          data_aprovada?: string | null
+          data_desejada?: string | null
+          decidido_em?: string | null
+          decisao?: string | null
+          email?: string
+          enviado_em?: string | null
+          expira_em?: string
+          id?: string
+          ip?: string | null
+          motivo?: string | null
+          os_id?: string | null
+          solicitacao_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_lavagem_autorizacoes_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_lavagem_autorizacoes_solicitacao_id_fkey"
+            columns: ["solicitacao_id"]
+            isOneToOne: false
+            referencedRelation: "manut_solicitacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_manuais: {
         Row: {
           anos: string | null
@@ -8468,6 +8534,7 @@ export type Database = {
           legenda: string | null
           momento: string
           os_id: string
+          posicao: string | null
           reuso_origem_foto: string | null
         }
         Insert: {
@@ -8479,6 +8546,7 @@ export type Database = {
           legenda?: string | null
           momento: string
           os_id: string
+          posicao?: string | null
           reuso_origem_foto?: string | null
         }
         Update: {
@@ -8490,6 +8558,7 @@ export type Database = {
           legenda?: string | null
           momento?: string
           os_id?: string
+          posicao?: string | null
           reuso_origem_foto?: string | null
         }
         Relationships: [
@@ -13579,6 +13648,25 @@ export type Database = {
       }
       manut_brl: { Args: { _v: number }; Returns: string }
       manut_interno: { Args: never; Returns: boolean }
+      manut_lavagem_aplicar: {
+        Args: {
+          _aprovar: boolean
+          _aut: string
+          _data: string
+          _ip: string
+          _motivo: string
+        }
+        Returns: string
+      }
+      manut_lavagem_decidir: {
+        Args: {
+          _aprovar: boolean
+          _data: string
+          _motivo: string
+          _solicitacao: string
+        }
+        Returns: string
+      }
       manut_mover_solicitacao: {
         Args: { _etapa: string; _id: string; _nota: string }
         Returns: undefined

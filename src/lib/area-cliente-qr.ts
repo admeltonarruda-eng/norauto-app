@@ -67,12 +67,17 @@ export const TTL_SESSAO_MIN = 30;
 export const TAMANHO_FOTO_MAX = 5 * 1024 * 1024;
 
 /** Natureza da solicitação na área do cliente. Corretiva usa os tipos acima; preventiva pede agendamento; sinistro registra o ocorrido. */
-export const NATUREZAS = ["Preventiva", "Corretiva", "Sinistro"] as const;
+export const NATUREZAS = ["Preventiva", "Corretiva", "Sinistro", "Lavagem"] as const;
 export type Natureza = (typeof NATUREZAS)[number];
 export const PERIODOS = ["Manhã", "Tarde", "Qualquer horário"] as const;
 /** Categoria gravada na solicitação (e usada na checagem de duplicidade). */
 export function categoriaSolicitacao(natureza: Natureza, tipo: string) {
   return natureza === "Corretiva" ? `Corretiva · ${tipo}` : natureza;
+}
+/** Texto que vai para a Esteira quando o cliente pede uma lavagem completa (a equipe aprova e cria a O.S.). */
+export function descricaoLavagem(p: { dataDesejada: string; periodo: string; obs: string }) {
+  const br = (d: string) => d.split("-").reverse().join("/");
+  return [`Lavagem completa · data desejada ${br(p.dataDesejada)} (${p.periodo.toLowerCase()})`, p.obs.trim() && `Obs.: ${p.obs.trim()}`].filter(Boolean).join(" · ");
 }
 /** Texto que vai para a Esteira quando o cliente pede uma preventiva. */
 export function descricaoPreventiva(p: { plano: string | null; previsto: string | null; km: number | null; dataDesejada: string; periodo: string; obs: string }) {

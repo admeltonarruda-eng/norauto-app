@@ -32,6 +32,8 @@ import { ReusoOrcamentoOs } from "@/components/manutencao/OsReuso";
 import { gerarPdfLaudoAvarias, gerarPdfOsCompleta } from "@/components/manutencao/os-pdf-completa";
 import { ChecklistVeiculo, LaudoAvarias, PendenciasCorretiva, SinistroDocumentos, useCorretivaOs } from "@/components/manutencao/OsCorretiva";
 import { pendenciasCorretiva } from "@/lib/os-corretiva";
+import { eOsLavagem, pendenciasLavagem } from "@/lib/lavagem";
+import { OsLavagemFotos } from "@/components/manutencao/OsLavagemFotos";
 import { OsAssinaturas, useAssinaturasOs } from "@/components/manutencao/OsAssinaturas";
 import { assinaturaAtual, codigoAssinatura, type PapelAssinatura } from "@/lib/os-assinatura";
 import { CAUSAS_CORRETIVA, PRIORIDADE_LABEL, agendamentoLabel, agendarProximas, fmtKm, planoDoVeiculo, proximaPreventivaDaOs, textoNorauto } from "@/lib/manutencao";
@@ -266,6 +268,8 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
   });
   // Atestado de freio, rodas e direção: toda O.S. (exceto preventiva só de lavagem); o banco confere o mesmo na conclusão.
   const exigeAt = exigeAtestado(os, planos);
+  const lavagem = eOsLavagem(os);
+  const pendLav = lavagem ? pendenciasLavagem((anexos.fotos.data ?? []) as never) : [];
   const pendAt = exigeAt ? pendenciasAtestado(atestado.data ?? null) : [];
   const corretiva = os.tipo === "corretiva";
   const pendCor = corretiva ? pendenciasCorretiva({
@@ -298,7 +302,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
     if (novo === "concluida") {
       if (!Number(f.km)) return toast.error("Informe o hodômetro no encerramento da O.S.");
       if (veiculo && Number(f.km) < (os.km_abertura ?? 0)) return toast.error("Hodômetro menor que o da abertura.");
-      const pend = [...pendCor, ...pendConf, ...pendAt];
+      const pend = [...pendCor, ...pendConf, ...pendAt, ...pendLav];
       if (pend.length) return toast.error("O.S. incompleta — não dá para concluir ainda.", { description: pend.join("; "), duration: 12000 });
     }
     // Preventiva concluída: agenda a próxima de cada plano (km e/ou prazo) já contando esta O.S.
@@ -527,6 +531,7 @@ function OsDialog({ os, veiculo, planos, ordens, onClose }: { os: OsRow | null; 
           )}
         </div>
         <ReusoOrcamentoOs os={os} modelo={veiculo?.modelo ?? null} fechada={fechada} />
+        {lavagem && <OsLavagemFotos os={os} fotos={(anexos.fotos.data ?? []) as never} fechada={fechada} />}
         <OsCompra os={os} fechada={fechada} />
         <FiscalGarantiaOs os={os} orcs={anexos.orcamentos.data ?? []} fiscal={fiscal.data ?? []} fechada={fechada} cancelada={os.status === "cancelada"} />
         {corretiva && <LaudoAvarias os={os} fechada={fechada} itens={anexos.itens.data ?? []} fotos={anexos.fotos.data ?? []} laudos={cor.laudos.data ?? []} />}

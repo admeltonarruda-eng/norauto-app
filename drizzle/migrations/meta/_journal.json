@@ -1002,6 +1002,20 @@
       "when": 1795258222665,
       "tag": "0142_deprecate_cliente_emails_autorizadores",
       "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1795258842900,
+      "tag": "0143_lavagem_cliente_aprovacao_fotos",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1795258925118,
+      "tag": "0144_lavagem_autorizacao_email_cliente",
+      "breakpoints": true
     }
   ]
 }

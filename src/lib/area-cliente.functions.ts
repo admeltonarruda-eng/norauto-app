@@ -8,6 +8,7 @@ import {
   TAMANHO_FOTO_MAX, telefoneValido,
   NATUREZAS, categoriaSolicitacao, type Natureza,
 } from "@/lib/area-cliente-qr";
+import { emailTecnicoValido, validarDecisaoLavagem, VALIDADE_LINK_LAVAGEM_DIAS } from "@/lib/lavagem";
 import { resolverConfig, ROTULO_UNIDADE, statusAtual, ROTULO_STATUS, type ConfigSla, type StatusReserva } from "@/lib/reserva-sla";
 
 const NEUTRO = "Não foi possível abrir este QR code. Fale com a equipe de manutenção Norauto pelo telefone da sua unidade.";
@@ -154,12 +155,12 @@ export const confirmarVerificacaoQr = createServerFn({ method: "POST" })
     return { ok: true as const, sessao: s.token, expiraEm: s.expira_em };
   });
 
-type SolicitarIn = { natureza?: string; token: string; sessao?: string | null; tipo: string; descricao: string; nome?: string; telefone: string; email?: string; foto?: { base64: string; mime: string } | null; forcar?: boolean };
+type SolicitarIn = { emailTecnico?: string; natureza?: string; token: string; sessao?: string | null; tipo: string; descricao: string; nome?: string; telefone: string; email?: string; foto?: { base64: string; mime: string } | null; forcar?: boolean };
 export const solicitarQr = createServerFn({ method: "POST" })
   .inputValidator((i: SolicitarIn) => ({
     token: String(i?.token ?? ""), sessao: i?.sessao ? String(i.sessao) : null, tipo: String(i?.tipo ?? "").slice(0, 40), descricao: String(i?.descricao ?? "").trim().slice(0, 1000),
     nome: String(i?.nome ?? "").trim().slice(0, 120), telefone: String(i?.telefone ?? "").slice(0, 30), email: String(i?.email ?? "").trim().slice(0, 120),
-    foto: i?.foto && typeof i.foto.base64 === "string" && i.foto.base64.length <= Math.ceil(TAMANHO_FOTO_MAX * 1.37) + 100 ? { base64: i.foto.base64, mime: String(i.foto.mime) } : null, forcar: !!i?.forcar, natureza: (NATUREZAS as readonly string[]).includes(String(i?.natureza)) ? (String(i?.natureza) as Natureza) : ("Corretiva" as Natureza),
+    foto: i?.foto && typeof i.foto.base64 === "string" && i.foto.base64.length <= Math.ceil(TAMANHO_FOTO_MAX * 1.37) + 100 ? { base64: i.foto.base64, mime: String(i.foto.mime) } : null, forcar: !!i?.forcar, emailTecnico: String(i?.emailTecnico ?? "").trim().toLowerCase().slice(0, 120), natureza: (NATUREZAS as readonly string[]).includes(String(i?.natureza)) ? (String(i?.natureza) as Natureza) : ("Corretiva" as Natureza),
   }))
   .handler(async ({ data }) => {
     const d = await db(); const ip = await ipDaRequisicao();
@@ -172,6 +173,7 @@ export const solicitarQr = createServerFn({ method: "POST" })
     if (data.descricao.length < 5) return { ok: false as const, erro: data.natureza === "Preventiva" ? "Escolha a data desejada." : "Descreva o que aconteceu (mínimo 5 letras)." };
     data.tipo = categoriaSolicitacao(data.natureza, data.tipo);
     if (!telefoneValido(data.telefone)) return { ok: false as const, erro: "Informe um telefone válido com DDD." };
+    if (data.natureza === "Lavagem" && !emailTecnicoValido(data.emailTecnico)) return { ok: false as const, erro: "Informe o e-mail da área técnica que vai autorizar a lavagem." };
 
     const { data: abertas } = await d.from("manut_solicitacoes").select("protocolo,categoria,created_at,concluida_em").eq("veiculo_id", ctx.v.id).is("concluida_em", null);
     const dup = duplicadaRecente(abertas ?? [], data.tipo);
@@ -203,7 +205,63 @@ export const solicitarQr = createServerFn({ method: "POST" })
     if (error || !nova) return { ok: false as const, erro: "Não foi possível registrar agora. Tente de novo." };
     await d.from("manut_solicitacao_historico").insert({ solicitacao_id: nova.id, acao: "criada", para_etapa: etapa.nome, nota: `Aberta pela área do cliente (${sess ? "com cadastro" : "sem cadastro"}) · protocolo ${nova.protocolo}` });
     await registrar(d, "solicitar", true, ctx.tk.id, ip);
-    return { ok: true as const, protocolo: nova.protocolo as string, semFoto: !!data.foto && !foto };
+    const emailLavagem = data.natureza === "Lavagem" ? await enviarAutorizacaoLavagem(d, { id: nova.id, protocolo: nova.protocolo as string, placa: ctx.v.placa }, data.emailTecnico, data.descricao) : null;
+    return { ok: true as const, protocolo: nova.protocolo as string, semFoto: !!data.foto && !foto, emailLavagem };
+  });
+
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const sha256 = async (t: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+
+/** Cria o link de autorização (só o hash fica no banco) e envia ao e-mail técnico. Retorna "enviado" | "falhou". */
+async function enviarAutorizacaoLavagem(d: Db, sol: { id: string; protocolo: string; placa: string }, email: string, descricao: string) {
+  const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+  const m = descricao.match(/data desejada (\d{2})\/(\d{2})\/(\d{4}) \(([^)]+)\)/);
+  const dataIso = m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+  const { data: aut, error } = await d.from("manut_lavagem_autorizacoes").insert({ solicitacao_id: sol.id, email, token_hash: await sha256(token), data_desejada: dataIso,
+    expira_em: new Date(Date.now() + VALIDADE_LINK_LAVAGEM_DIAS * 86_400_000).toISOString() }).select("id").single();
+  if (error || !aut) return "falhou" as const;
+  try {
+    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const { URL_PUBLICA } = await import("@/lib/url-publica");
+    const envio = await sendTemplateEmail("lavagem-autorizacao", email, { templateData: { placa: sol.placa, protocolo: sol.protocolo, data: m ? `${m[1]}/${m[2]}/${m[3]}` : "—", periodo: m?.[4] ?? "", link: `${URL_PUBLICA}/aprovar/lavagem/${token}` }, idempotencyKey: `lavagem-autorizacao-${aut.id}` });
+    if (!envio.sent) return "falhou" as const;
+    await d.from("manut_lavagem_autorizacoes").update({ enviado_em: new Date().toISOString() }).eq("id", aut.id);
+    await d.from("manut_solicitacao_historico").insert({ solicitacao_id: sol.id, acao: "nota", nota: `Pedido de autorização da lavagem enviado para ${email}` });
+    return "enviado" as const;
+  } catch { return "falhou" as const; }
+}
+
+async function autorizacaoPorToken(d: Db, token: string) {
+  if (!/^[a-f0-9]{64}$/.test(token)) return null;
+  const { data: a } = await d.from("manut_lavagem_autorizacoes").select("id,solicitacao_id,email,data_desejada,expira_em,decidido_em,decisao,data_aprovada").eq("token_hash", await sha256(token)).maybeSingle();
+  return a;
+}
+
+export const lerAutorizacaoLavagem = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
+  .handler(async ({ data }) => {
+    const d = await db(); const ip = await ipDaRequisicao();
+    if (await excedeuVolume(d, ip)) return { ok: false as const, mensagem: "Muitas tentativas. Aguarde alguns minutos." };
+    const a = await autorizacaoPorToken(d, data.token);
+    if (!a) { await registrar(d, "lavagem", false, null, ip); return { ok: false as const, mensagem: "Link inválido." }; }
+    const { data: s } = await d.from("manut_solicitacoes").select("protocolo,placa,descricao,created_at").eq("id", a.solicitacao_id).maybeSingle();
+    return { ok: true as const, email: a.email, placa: s?.placa ?? "", protocolo: s?.protocolo ?? "", pedido: s?.descricao ?? "", pedidoEm: s?.created_at ?? null,
+      dataDesejada: a.data_desejada, expirado: Date.parse(a.expira_em) < Date.now(), decisao: a.decisao, dataAprovada: a.data_aprovada };
+  });
+
+export const decidirAutorizacaoLavagem = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; aprovar: boolean; motivo?: string; data?: string | null }) => ({ token: String(i?.token ?? ""), aprovar: !!i?.aprovar, motivo: String(i?.motivo ?? "").trim().slice(0, 500), data: i?.data && /^\d{4}-\d{2}-\d{2}$/.test(String(i.data)) ? String(i.data) : null }))
+  .handler(async ({ data }) => {
+    const d = await db(); const ip = await ipDaRequisicao();
+    const hoje = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+    const erro = validarDecisaoLavagem(data.aprovar, data.motivo, data.data, hoje);
+    if (erro) return { ok: false as const, mensagem: erro };
+    const a = await autorizacaoPorToken(d, data.token);
+    if (!a) return { ok: false as const, mensagem: "Link inválido." };
+    const { data: os, error } = await d.rpc("manut_lavagem_aplicar", { _aut: a.id, _aprovar: data.aprovar, _motivo: data.motivo, _data: data.data ?? undefined, _ip: ip } as never);
+    await registrar(d, "lavagem", !error, null, ip);
+    if (error) return { ok: false as const, mensagem: /expirado|já/.test(error.message) ? error.message : "Não foi possível registrar agora. Tente de novo." };
+    return { ok: true as const, osCriada: !!os };
   });
 
 async function reservaPublica(d: Db, veiculoId: string, solicitacaoId: string | null, osId: string | null) {

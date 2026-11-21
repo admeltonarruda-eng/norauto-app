@@ -229,3 +229,4 @@
 
 - [x] Nora na área do cliente (QR): dúvidas, histórico, agendamento, cópia de O.S., avaliação e autorização com valor por item (qualquer e-mail verificado).
 - [ ] Tela interna para a equipe ver/atender pedidos de cópia, avaliações e autorizações do cliente.
+- [x] Lavagem pelo QR: e-mail da área técnica do cliente autoriza/recusa por link; aprovação cria O.S. LAV com 14 fotos.

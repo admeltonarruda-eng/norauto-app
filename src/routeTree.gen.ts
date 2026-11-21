@@ -143,6 +143,7 @@ import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colab
 import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
 import { Route as AppSggTreinamentosRouteImport } from './routes/_app/sgg/treinamentos'
 import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
+import { Route as AprovarLavagemTokenRouteImport } from './routes/aprovar.lavagem.$token'
 import { Route as AssinarEpiTokenRouteImport } from './routes/assinar.epi.$token'
 import { Route as AssinarOsTokenRouteImport } from './routes/assinar.os.$token'
 import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
@@ -848,6 +849,11 @@ const AppSggVeiculosRoute = AppSggVeiculosRouteImport.update({
   path: '/veiculos',
   getParentRoute: () => AppSggRoute,
 } as any)
+const AprovarLavagemTokenRoute = AprovarLavagemTokenRouteImport.update({
+  id: '/aprovar/lavagem/$token',
+  path: '/aprovar/lavagem/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssinarEpiTokenRoute = AssinarEpiTokenRouteImport.update({
   id: '/assinar/epi/$token',
   path: '/assinar/epi/$token',
@@ -1077,6 +1083,7 @@ export interface FileRoutesByFullPath {
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/treinamentos': typeof AppSggTreinamentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/aprovar/lavagem/$token': typeof AprovarLavagemTokenRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
@@ -1222,6 +1229,7 @@ export interface FileRoutesByTo {
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/treinamentos': typeof AppSggTreinamentosRoute
   '/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/aprovar/lavagem/$token': typeof AprovarLavagemTokenRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
@@ -1378,6 +1386,7 @@ export interface FileRoutesById {
   '/_app/sgg/documentos': typeof AppSggDocumentosRoute
   '/_app/sgg/treinamentos': typeof AppSggTreinamentosRoute
   '/_app/sgg/veiculos': typeof AppSggVeiculosRoute
+  '/aprovar/lavagem/$token': typeof AprovarLavagemTokenRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
@@ -1534,6 +1543,7 @@ export interface FileRouteTypes {
     | '/sgg/documentos'
     | '/sgg/treinamentos'
     | '/sgg/veiculos'
+    | '/aprovar/lavagem/$token'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
@@ -1679,6 +1689,7 @@ export interface FileRouteTypes {
     | '/sgg/documentos'
     | '/sgg/treinamentos'
     | '/sgg/veiculos'
+    | '/aprovar/lavagem/$token'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
@@ -1834,6 +1845,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/documentos'
     | '/_app/sgg/treinamentos'
     | '/_app/sgg/veiculos'
+    | '/aprovar/lavagem/$token'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
     | '/qr/abastecer/$placa'
@@ -1879,6 +1891,7 @@ export interface RootRouteChildren {
   CTokenRoute: typeof CTokenRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  AprovarLavagemTokenRoute: typeof AprovarLavagemTokenRoute
   AssinarEpiTokenRoute: typeof AssinarEpiTokenRoute
   AssinarOsTokenRoute: typeof AssinarOsTokenRoute
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
@@ -2837,6 +2850,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggVeiculosRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/aprovar/lavagem/$token': {
+      id: '/aprovar/lavagem/$token'
+      path: '/aprovar/lavagem/$token'
+      fullPath: '/aprovar/lavagem/$token'
+      preLoaderRoute: typeof AprovarLavagemTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/assinar/epi/$token': {
       id: '/assinar/epi/$token'
       path: '/assinar/epi/$token'
@@ -3333,6 +3353,7 @@ const rootRouteChildren: RootRouteChildren = {
   CTokenRoute: CTokenRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  AprovarLavagemTokenRoute: AprovarLavagemTokenRoute,
   AssinarEpiTokenRoute: AssinarEpiTokenRoute,
   AssinarOsTokenRoute: AssinarOsTokenRoute,
   QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,
