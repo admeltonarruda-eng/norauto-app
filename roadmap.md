@@ -7,7 +7,9 @@
 - [ ] Conexão OAuth real e consulta por agente: provedor recusou origem local; verificar após republicar. Google/cadastro e registro WebMCP real não verificados de ponta a ponta (navegador sem a API). Sem ampliação de permissões.
 
 ## Relatório financeiro em PDF
-- [ ] Aguarda período e empresa do administrador; nenhum recorte presumido ou PDF gerado.
+- [x] Seletores Empresa e Período acima das abas da Controladoria; Custo mensal permite NRT/LOG/ambas e DRE mantém o escopo contratual sem inventar divisão por empresa.
+- [x] 24 testes de regressão passaram; consulta real LOG/outubro e NRT/novembro, DRE/outubro e preservação ao trocar abas conferidas em 384/1440px, sem deslocamento ou erros; acesso administrativo temporário removido.
+- [ ] Relatório combinado de fluxo de caixa e cobertura: geração permanece pendente; este incremento só organiza os seletores e preserva as exportações atuais.
 
 ## Consultas financeiras e cobertura — incremento atual
 - [x] Filtros de competência disponível e filial autorizada na cobertura da folha, pelo seletor compartilhado; competência vazia/retorno e Belém (5 linhas) conferidos em 384/1440px.

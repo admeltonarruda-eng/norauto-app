@@ -45,7 +45,7 @@ export function ControladoriaPagina({modulo}:{modulo:ModuloControladoria}) {
    <label className="space-y-1 text-xs text-muted-foreground">Ano<NativeSelect aria-label="Filtrar ano" className="block" value={ano} onChange={e=>{setAno(e.target.value);setSelecao('');}}><option value="">Todos</option>{[...new Set(data.importacoes.map(i=>i.ano))].sort().map(y=><option key={y}>{y}</option>)}</NativeSelect></label>
    <label className="min-w-0 flex-1 space-y-1 text-xs text-muted-foreground">Arquivo / versão<NativeSelect aria-label="Arquivo e versão" className="block w-full max-w-lg" value={id??''} onChange={e=>setSelecao(e.target.value)}>{!imports.length&&<option value="">Nenhuma importação</option>}{imports.map(i=><option key={i.id} value={i.id}>{i.nome_arquivo} · {new Date(i.importado_em).toLocaleDateString('pt-BR')}</option>)}</NativeSelect></label>
   </div>
-  {id?<Suspense fallback={<LoadingState/>}><DetalheImportacao id={id} modulo={modulo} cliente={contratoAtual?.contratada??'Contrato'} /></Suspense>:<EmptyState texto="Nenhuma planilha importada neste recorte."/>}
+  {id?<Suspense fallback={<LoadingState/>}><DetalheImportacao key={id} id={id} modulo={modulo} cliente={contratoAtual?.contratada??'Contrato'} /></Suspense>:<EmptyState texto="Nenhuma planilha importada neste recorte."/>}
  </PaginaInterna>;
 }
 export function ControladoriaErro({error,reset}:{error:unknown;reset:()=>void}) {return <ErrorState error={error} onRetry={reset}/>;}
@@ -55,6 +55,8 @@ function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControlad
  const fonte=data as ImportacaoCompleta;
  const alertas=alertasWorkbook(fonte.workbook,modulo);
  const [tab,setTab]=useState('visao');
+ const [empresa,setEmpresa]=useState('Todas'),[mes,setMes]=useState('');
+ const meses=useMemo(()=>[...new Set((modulo==='dre'?linhasDre(fonte.workbook,fonte.mapeamento):modulo==='mensal'?linhasMensais(fonte.workbook,fonte.mapeamento,fonte.ano):[]).map(r=>r.mes))].sort(),[fonte,modulo]);
  useEffect(()=>{if(search.aba==='historico')setTab('historico');},[search.aba,search.importacao]);
  const [downloading,setDownloading]=useState(false);
  const original=async()=>{setDownloading(true);try{const r=await baixarOriginalControladoria({data:{id}});const bytes=Uint8Array.from(atob(r.arquivo_base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=r.nome_arquivo;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{toast.error('Não foi possível baixar o arquivo de origem.');}finally{setDownloading(false);}};
@@ -63,10 +65,14 @@ function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControlad
    <div className="flex min-w-0 flex-wrap items-center gap-3"><FileSpreadsheet className="h-4 w-4 shrink-0 text-primary"/><span className="break-all">{fonte.nome_arquivo}</span><span>{fonte.workbook.abas.length} abas · {fonte.workbook.abas.reduce((s,a)=>s+a.celulas.length,0)} células</span><span className="inline-flex items-center gap-1 text-attention"><AlertTriangle className="h-3.5 w-3.5"/>{alertas.length} alertas</span></div>
    <Button size="sm" variant="outline" disabled={downloading} onClick={()=>void original()}><Download className="mr-2 h-4 w-4"/>Arquivo original</Button>
   </div>
+  {modulo!=='mobilizacao'&&<div className="grid min-w-0 grid-cols-1 gap-3 border-b pb-4 sm:grid-cols-2 sm:items-end">
+   <label className="min-w-0 space-y-1 text-xs text-muted-foreground">Empresa<NativeSelect aria-label="Empresa do relatório" className="block w-full" value={empresa} disabled={modulo==='dre'} onChange={e=>setEmpresa(e.target.value)}>{modulo==='dre'?<option value="Todas">Contrato · sem divisão por empresa</option>:<><option value="Todas">NRT e LOG</option><option value="NRT">NRT</option><option value="LOG">LOG</option></>}</NativeSelect></label>
+   <FiltroMes meses={meses} mes={mes} setMes={setMes}/>
+  </div>}
   <Tabs value={tab} onValueChange={setTab}>
    <TabsList className="w-full max-w-full justify-start overflow-x-auto sm:w-auto [&_button]:shrink-0"><TabsTrigger value="visao">Visão gerencial</TabsTrigger><TabsTrigger value="dados">Dados completos</TabsTrigger><TabsTrigger value="alertas">Revisão ({alertas.length})</TabsTrigger><TabsTrigger value="historico">Rastreabilidade</TabsTrigger></TabsList>
    <TabsContent value="visao" className="mt-5 space-y-5">
-    {modulo==='dre'?<VisaoDre fonte={fonte} cliente={cliente}/>:modulo==='mensal'?<VisaoMensal fonte={fonte} cliente={cliente}/>:<VisaoMobilizacao fonte={fonte} cliente={cliente}/>}
+    {modulo==='dre'?<VisaoDre fonte={fonte} cliente={cliente} mes={mes}/>:modulo==='mensal'?<VisaoMensal fonte={fonte} cliente={cliente} empresa={empresa} mes={mes} setEmpresa={setEmpresa} setMes={setMes}/>:<VisaoMobilizacao fonte={fonte} cliente={cliente}/>}
    </TabsContent>
    <TabsContent value="dados" className="mt-5"><DadosCompletos fonte={fonte}/></TabsContent>
    <TabsContent value="alertas" className="mt-5"><RevisaoControladoria key={id} fonte={fonte} alertas={alertas} cliente={cliente}/></TabsContent>
@@ -80,9 +86,9 @@ function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControlad
   </Tabs>
  </div></ExportacoesControladoria>;
 }
-function VisaoDre({fonte,cliente}:{fonte:ImportacaoCompleta;cliente:string}) {
+function VisaoDre({fonte,cliente,mes}:{fonte:ImportacaoCompleta;cliente:string;mes:string}) {
  const all=useMemo(()=>linhasDre(fonte.workbook,fonte.mapeamento),[fonte]);
- const [cenario,setCenario]=useState<Cenario>('Realizado'),[mes,setMes]=useState('');
+ const [cenario,setCenario]=useState<Cenario>('Realizado');
  const recorte=all.filter(r=>(!mes||r.mes===mes));const rows=recorte.filter(r=>r.cenario===cenario);
  const totals=totaisDre(rows),prev=totaisDre(recorte.filter(r=>r.cenario==='Previsto'));
  const period=mes?mesLabel(mes):`jan–dez/${fonte.ano}`;
@@ -90,7 +96,7 @@ function VisaoDre({fonte,cliente}:{fonte:ImportacaoCompleta;cliente:string}) {
  const series=rows.map(r=>({mes:mesLabel(r.mes),faturamento:r.faturamento,previsto:all.find(p=>p.mes===r.mes&&p.cenario==='Previsto')?.faturamento??null,custo:r.custo,financiamento:r.financiamento,saldo:r.saldo}));
  const columns:Coluna<LinhaDre>[]=[{id:'mes',titulo:'Competência',celula:r=>mesLabel(r.mes),valor:r=>r.mes},{id:'cenario',titulo:'Cenário',celula:r=>r.cenario,valor:r=>r.cenario},...metrics.map(([titulo,key])=>({id:key,titulo,numero:true,celula:(r:LinhaDre)=>brlValor(r[key]),valor:(r:LinhaDre)=>r[key]})),{id:'capital',titulo:'Saldo com capital de giro',numero:true,detalhe:true,celula:r=>brlValor(r.capital),valor:r=>r.capital},{id:'origem',titulo:'Origem',detalhe:true,celula:r=>`${r.aba} · linha ${r.linha}`,valor:r=>`${r.aba}:${r.linha}`}];
  return <>
-  <div className="flex flex-wrap gap-3"><label className="text-xs text-muted-foreground">Cenário<NativeSelect className="ml-2" aria-label="Cenário DRE" value={cenario} onChange={e=>setCenario(e.target.value as Cenario)}>{['Realizado','Previsto','Previsto ajustado'].map(s=><option key={s}>{s}</option>)}</NativeSelect></label><FiltroMes meses={[...new Set(all.map(r=>r.mes))]} mes={mes} setMes={setMes}/></div>
+  <div className="flex flex-wrap gap-3"><label className="text-xs text-muted-foreground">Cenário<NativeSelect className="ml-2" aria-label="Cenário DRE" value={cenario} onChange={e=>setCenario(e.target.value as Cenario)}>{['Realizado','Previsto','Previsto ajustado'].map(s=><option key={s}>{s}</option>)}</NativeSelect></label></div>
   <FaixaKpis id="controladoria-dre" className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">{metrics.map(([title,key])=><KpiCard key={key} className="min-w-0 [&_.font-mono]:break-words [&_.font-mono]:text-lg" titulo={title} valor={brlValor(totals[key])} periodo={period} fonte={`${fonte.mapeamento.aba} · ${cenario}`} variacao={{valor:cenario==='Realizado'?variacao(totals[key],prev[key]):null,rotulo:'vs. previsto',texto:formatPercent(variacao(totals[key],prev[key])),melhorQuando:key==='custo'?'menor':'neutro'}} dica={key==='saldo'?'Saldo da planilha; não representa lucro contábil.':undefined}/>)}</FaixaKpis>
   <CoberturaFinanceira fonte={fonte} empresa="Todas" mes={mes} cenario={cenario} periodo={period}/>
   {rows.length?<div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
@@ -100,17 +106,17 @@ function VisaoDre({fonte,cliente}:{fonte:ImportacaoCompleta;cliente:string}) {
   <DataTable linhas={rows} chave={r=>r.id} colunas={columns} tituloDetalhe={r=>`${mesLabel(r.mes)} · ${r.cenario}`} exportar={{arquivo:'controladoria-dre',titulo:`DRE · ${cliente} · ${period} · ${cenario} · ${fonte.nome_arquivo}`}}/>
  </>;
 }
-function FiltroMes({meses,mes,setMes}:{meses:string[];mes:string;setMes:(s:string)=>void}) {return <label className="text-xs text-muted-foreground">Competência<NativeSelect className="ml-2" aria-label="Competência" value={mes} onChange={e=>setMes(e.target.value)}><option value="">Todas</option>{meses.map(m=><option key={m} value={m}>{mesLabel(m)}</option>)}</NativeSelect></label>;}
-function VisaoMensal({fonte,cliente}:{fonte:ImportacaoCompleta;cliente:string}) {
+function FiltroMes({meses,mes,setMes}:{meses:string[];mes:string;setMes:(s:string)=>void}) {return <label className="min-w-0 space-y-1 text-xs text-muted-foreground">Período<NativeSelect className="block w-full" aria-label="Período do relatório" value={mes} onChange={e=>setMes(e.target.value)}><option value="">Todas as competências</option>{meses.map(m=><option key={m} value={m}>{mesLabel(m)}</option>)}</NativeSelect></label>;}
+function VisaoMensal({fonte,cliente,empresa,mes,setEmpresa,setMes}:{fonte:ImportacaoCompleta;cliente:string;empresa:string;mes:string;setEmpresa:(s:string)=>void;setMes:(s:string)=>void}) {
  const all=useMemo(()=>linhasMensais(fonte.workbook,fonte.mapeamento,fonte.ano),[fonte]);
- const [empresa,setEmpresa]=useState('Todas'),[mes,setMes]=useState(''),[busca,setBusca]=useState('');
+ const [busca,setBusca]=useState('');
  const analytical=all.filter(r=>!r.total&&(empresa==='Todas'||r.empresa===empresa)&&(!mes||r.mes===mes));
  const rows=analytical.filter(r=>r.categoria.toLowerCase().includes(busca.toLowerCase()));
  const grupos=['Faturamento','Recebimento','Pessoal','Manutenção','Operação','Financiamento','Retenções'];
  const periodo=mes?mesLabel(mes):`jan–dez/${fonte.ano}`;
  const series=Array.from({length:12},(_,i)=>{const month=`${fonte.ano}-${String(i+1).padStart(2,'0')}`;const costs=rows.filter(r=>r.mes===month&&['Pessoal','Manutenção','Operação','Financiamento'].includes(r.grupo));return {mes:mesLabel(month),NRT:somaValores(costs.filter(r=>r.empresa==='NRT').map(r=>r.valor)),LOG:somaValores(costs.filter(r=>r.empresa==='LOG').map(r=>r.valor))};}).filter((_,i)=>!mes||mes===`${fonte.ano}-${String(i+1).padStart(2,'0')}`);
  return <>
-  <FilterBar busca={{value:busca,onChange:setBusca,placeholder:'Buscar categoria ou responsável'}} extras={<><label className="text-xs text-muted-foreground">Empresa<NativeSelect aria-label="Empresa dos custos" className="ml-2" value={empresa} onChange={e=>setEmpresa(e.target.value)}><option>Todas</option><option>NRT</option><option>LOG</option></NativeSelect></label><FiltroMes meses={[...new Set(all.map(r=>r.mes))]} mes={mes} setMes={setMes}/></>} ativos={Number(!!busca)+Number(!!mes)+Number(empresa!=='Todas')} onLimpar={()=>{setBusca('');setMes('');setEmpresa('Todas');}}/>
+  <FilterBar busca={{value:busca,onChange:setBusca,placeholder:'Buscar categoria ou responsável'}} ativos={Number(!!busca)+Number(!!mes)+Number(empresa!=='Todas')} onLimpar={()=>{setBusca('');setMes('');setEmpresa('Todas');}}/>
   <FaixaKpis id="controladoria-mensal" className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">{grupos.map(g=><KpiCard key={g} className="min-w-0 [&_.font-mono]:break-words [&_.font-mono]:text-lg" titulo={g} valor={brlValor(somaValores(rows.filter(r=>r.grupo===g).map(r=>r.valor)))} periodo={periodo} fonte={`${fonte.nome_arquivo} · ${empresa}`} dica="Linhas analíticas; subtotais não são somados novamente."/>)}</FaixaKpis>
   <CoberturaFinanceira fonte={fonte} empresa={empresa} mes={mes} cenario="Realizado" periodo={periodo}/>
   <ChartCard titulo="Quanto custa cada empresa por mês?" unidade="R$" periodo={periodo} fonte={fonte.nome_arquivo} expandir={false} altura={310}><ChartScroller count={series.length} height={280} mobileHeight={270}><ResponsiveContainer width="100%" height="100%"><BarChart data={series} margin={{top:10,right:12,left:8,bottom:16}}><CartesianGrid stroke="var(--border)" strokeDasharray="3 3"/><XAxis dataKey="mes" interval={0} angle={-45} textAnchor="end" height={55} tick={{fontSize:11}}/><YAxis tickFormatter={axisMoney} width={70}/><Tooltip formatter={tooltipMoney}/><Legend/>{empresa!=='LOG'&&<Bar isAnimationActive={false} dataKey="NRT" fill="var(--primary)" name="NRT"/>}{empresa!=='NRT'&&<Bar isAnimationActive={false} dataKey="LOG" fill="var(--color-chart-3)" name="LOG"/>}</BarChart></ResponsiveContainer></ChartScroller></ChartCard>
