@@ -2459,6 +2459,41 @@ export type Database = {
           },
         ]
       }
+      contrato_documento_acessos: {
+        Row: {
+          acao: string
+          contract_id: string
+          created_at: string
+          documento_id: string
+          id: string
+          usuario_id: string
+        }
+        Insert: {
+          acao: string
+          contract_id: string
+          created_at?: string
+          documento_id: string
+          id?: string
+          usuario_id?: string
+        }
+        Update: {
+          acao?: string
+          contract_id?: string
+          created_at?: string
+          documento_id?: string
+          id?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contrato_documento_acessos_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "contrato_documentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contrato_documentos: {
         Row: {
           aditivo_numero: number | null

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Upload } from "lucide-react";
+import { Download, Eye, History, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -47,10 +47,25 @@ export function DocumentosContrato({ contractId }: { contractId: string }) {
     onSuccess: () => { toast.success("Documento guardado."); setArq(null); setTitulo(""); setObs(""); qc.invalidateQueries({ queryKey: ["contrato-documentos", contractId] }); },
     onError: (e: Error) => toast.error(e.message.includes("row-level") ? "Sem permissão para enviar documentos deste contrato." : e.message),
   });
-  const baixar = async (d: Doc) => {
-    const { data, error } = await supabase.storage.from("contrato-documentos").createSignedUrl(d.arquivo_path, 600, { download: d.arquivo_nome });
-    if (error || !data) return toast.error("Não foi possível baixar.");
-    window.open(data.signedUrl, "_blank");
+  const [aberto, setAberto] = useState<string | null>(null);
+  const acessos = useQuery({ queryKey: ["contrato-doc-acessos", contractId], queryFn: async () => {
+    const { data, error } = await supabase.from("contrato_documento_acessos").select("documento_id,acao,usuario_id,created_at").eq("contract_id", contractId).order("created_at", { ascending: false }).limit(2000);
+    if (error) throw error;
+    const ids = [...new Set((data ?? []).map((a) => a.usuario_id))];
+    const { data: ps } = ids.length ? await supabase.from("profiles").select("id,full_name,email").in("id", ids) : { data: [] };
+    const nome = new Map((ps ?? []).map((p) => [p.id, p.full_name || p.email || "Usuário"]));
+    return (data ?? []).map((a) => ({ ...a, nome: nome.get(a.usuario_id) ?? "Usuário" }));
+  } });
+  /** Registra o acesso antes de abrir: sem registro, o arquivo não abre. */
+  const abrir = async (d: Doc, acao: "visualizou" | "baixou") => {
+    const janela = window.open("", "_blank");
+    const { data: u } = await supabase.auth.getUser();
+    const log = await supabase.from("contrato_documento_acessos").insert({ documento_id: d.id, contract_id: contractId, acao, usuario_id: u.user?.id ?? "" });
+    if (log.error) { janela?.close(); return toast.error("Não foi possível registrar o acesso; o arquivo não foi aberto."); }
+    const { data, error } = await supabase.storage.from("contrato-documentos").createSignedUrl(d.arquivo_path, 600, acao === "baixou" ? { download: d.arquivo_nome } : undefined);
+    qc.invalidateQueries({ queryKey: ["contrato-doc-acessos", contractId] });
+    if (error || !data) { janela?.close(); return toast.error("Não foi possível abrir o arquivo."); }
+    if (janela) janela.location.href = data.signedUrl; else window.location.href = data.signedUrl;
   };
   return (
     <div className="space-y-4">
@@ -67,7 +82,7 @@ export function DocumentosContrato({ contractId }: { contractId: string }) {
         ? <EstadoVazio texto="Nenhum documento guardado" dica="Envie a minuta, os aditivos e a planilha de QQP deste contrato." /> : (
         <Card className="overflow-x-auto"><Table><TableHeader><TableRow>
           <TableHead>Tipo</TableHead><TableHead>Título</TableHead><TableHead>Versão</TableHead><TableHead>Data</TableHead><TableHead>Enviado em</TableHead><TableHead>Observação</TableHead><TableHead /></TableRow></TableHeader>
-          <TableBody>{q.data.map((d) => (
+          <TableBody>{q.data.flatMap((d) => ([
             <TableRow key={d.id}>
               <TableCell>{TIPOS[d.tipo] ?? d.tipo}{d.aditivo_numero ? ` nº ${d.aditivo_numero}` : ""}</TableCell>
               <TableCell>{d.titulo}<div className="text-xs text-muted-foreground">{d.arquivo_nome}</div></TableCell>
@@ -75,8 +90,19 @@ export function DocumentosContrato({ contractId }: { contractId: string }) {
               <TableCell>{d.data_documento ? new Date(d.data_documento + "T12:00").toLocaleDateString("pt-BR") : "—"}</TableCell>
               <TableCell>{new Date(d.created_at).toLocaleString("pt-BR")}</TableCell>
               <TableCell className="max-w-xs">{d.observacao ?? "—"}</TableCell>
-              <TableCell><Button size="sm" variant="ghost" onClick={() => baixar(d)} aria-label={`Baixar ${d.titulo}`}><Download className="h-4 w-4" /></Button></TableCell>
-            </TableRow>))}</TableBody></Table></Card>)}
+              <TableCell className="whitespace-nowrap">
+                <Button size="sm" variant="ghost" onClick={() => abrir(d, "visualizou")} aria-label={`Visualizar ${d.titulo}`}><Eye className="h-4 w-4" /></Button>
+                <Button size="sm" variant="ghost" onClick={() => abrir(d, "baixou")} aria-label={`Baixar ${d.titulo}`}><Download className="h-4 w-4" /></Button>
+                <Button size="sm" variant="ghost" onClick={() => setAberto(aberto === d.id ? null : d.id)} aria-label={`Histórico de acessos de ${d.titulo}`} aria-expanded={aberto === d.id}>
+                  <History className="h-4 w-4" /><span className="ml-1 text-xs">{(acessos.data ?? []).filter((a) => a.documento_id === d.id).length}</span></Button>
+              </TableCell>
+            </TableRow>,
+            aberto === d.id && (
+              <TableRow key={`${d.id}-acessos`}><TableCell colSpan={7} className="bg-muted/40">
+                {(() => { const l = (acessos.data ?? []).filter((a) => a.documento_id === d.id); return l.length ? (
+                  <ul className="space-y-1 text-sm">{l.map((a, k) => <li key={k}><strong>{a.nome}</strong> {a.acao} em {new Date(a.created_at).toLocaleString("pt-BR")}</li>)}</ul>
+                ) : <span className="text-sm text-muted-foreground">Ninguém visualizou ou baixou este documento ainda.</span>; })()}
+              </TableCell></TableRow>)]))}</TableBody></Table></Card>)}
     </div>
   );
 }
