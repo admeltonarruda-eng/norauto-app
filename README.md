@@ -3,7 +3,7 @@
 > README técnico. **Mantido a cada mudança relevante** (nova tela, tabela, robô, variável de ambiente ou regra).
 > Regras de engenharia: `AGENTS.md` (raiz) e `src/lib/AGENTS.md`. Identidade visual: `design.md`.
 > Auditorias: `audit.md`, `security.md`, `performance.md`. Pendências: `backlog.md`.
-> Ampliação do RH: `rh-integracao.md` contém o mapa validado por código/catálogo, lacunas e proposta de acesso; incremento documental concluído, implantação funcional ainda não aprovada.
+> Ampliação do RH: `rh-integracao.md` contém o mapa inicial, lacunas e proposta de acesso; seção 12 registra a correção aprovada de sigilo da folha e documentos. A ficha complementar/portal permanece aguardando aprovação específica.
 
 ## 1. Visão geral
 
@@ -55,11 +55,15 @@ Telas internas ficam sob o layout `_app` (menu, barra superior, guarda de módul
 - **Frota:** veículos (km protegido no banco, correções auditadas), transferências entre filiais, documentos, pneus (com movimentos só de inclusão), postos internos/externos, turnos e abastecimentos (sem duplicidade), faturas de posto, pendências de consistência.
 - **Manutenção:** planos por modelo/veículo, O.S. com orçamentos, ordens de compra, fotos e assinaturas por link, esteira de solicitações por etapas.
 - **RH/SGG:** colaboradores, treinamentos, documentos, checklists, auditorias e planos de ação; EPI (itens, CA, fichas, estoque, assinaturas); folha por tomador (comprovantes, ocorrências); escalas e modelos.
+- **Sigilo da folha:** permissão existente × filial do colaborador vinculado, com leitura no filtro ativo e escrita nas filiais permitidas; linhas sem vínculo seguro ficam restritas ao acesso completo. Comprovantes com múltiplas pessoas exigem acesso a todas. `rh_folha_competencias` expõe cabeçalhos autorizados, sem observações compartilhadas para usuários restritos; somente `useCompetencias` usa essa visão. Originais, importações, auditoria/ocorrências e alterações em estruturas consolidadas exigem `rh_folha_global`, inclusive na RPC de etapas. Nenhum cálculo foi alterado.
+- **Sigilo dos arquivos RH:** documentos SGG exigem `ver/editar/excluir` e filial tanto do registro quanto do colaborador/veículo relacionado. Novos arquivos de empresa usam `empresa/<filial>/…`; endereços históricos permanecem intactos. Leitura de fotos/documentos/certificados/evidências/auditorias verifica todos os vínculos do arquivo; um vínculo visível não libera outro protegido. Upload exige dono e vínculo autorizado; órfãos não são legíveis. EPI preserva acesso por colaborador, catálogo e imutabilidade de originais. URLs assinadas anteriormente emitidas continuam válidas até sua expiração normal.
 - **Chamados:** chamados, filas, SLA e interações.
 - **Treinamento:** guias concluídos por colaborador (quem, qual guia, versão, quando).
 - **Sistema:** travas de robôs, registro das sincronizações, registro técnico de erros das telas (só admin lê).
 
 Toda tabela tem RLS; funções privilegiadas não são executáveis por anônimos.
+
+**Verificação do sigilo RH:** `tests/rh-folha-sigilo.integration.sql` (34 verificações), `tests/rh-documentos-sigilo.integration.sql` (22) e `tests/rh-matriz-filial-ativa.integration.sql` (3) usam conta descartável `agent-test+…` e revertem todas as fixtures/permissões. Executar pelo serviço de banco com o prefixo `SELECT set_config('rh.teste.usuario', '<UUID da conta descartável>', true);` seguido do arquivo, na mesma chamada. `tests/rh-arquivos-acesso.integration.test.js` verifica a API real com token fornecido em ambiente e dois PDFs temporários já cadastrados (8 testes); não é executado sem fixtures/configuração. Nunca usar contas/arquivos reais como alvo de exclusão no teste. Conferência de 21/11: 59 verificações SQL, 8 testes de API e 51 testes de regressão passaram; tela de folha de Belém e cadastro/releitura/abertura de PDF conferidos em 384px, sem erros. PDFs, referências e permissões de teste removidos.
 
 ## 4. Fluxos por setor
 

@@ -40,7 +40,7 @@ async function todas<T>(tabela: string, colunas: string, filtro?: (q: any) => an
 export const FOLHA_KEYS = ["folha-comp", "folha-tom", "folha-rub", "folha-dados"];
 export function useInvalidarFolha() { const qc = useQueryClient(); return () => Promise.all(FOLHA_KEYS.map((k) => qc.invalidateQueries({ queryKey: [k] }))); }
 
-export const useCompetencias = () => useQuery({ queryKey: ["folha-comp"], queryFn: () => todas<Competencia>("folha_competencias", "*") });
+export const useCompetencias = () => useQuery({ queryKey: ["folha-comp"], queryFn: () => todas<Competencia>("rh_folha_competencias", "*") });
 export const useTomadores = () => useQuery({ queryKey: ["folha-tom"], queryFn: () => todas<Tomador>("folha_tomadores", "*") });
 export const useRubricas = () => useQuery({ queryKey: ["folha-rub"], queryFn: () => todas<Rubrica>("folha_rubricas", "*") });
 

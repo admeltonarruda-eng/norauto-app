@@ -132,7 +132,7 @@ export function DocumentoDialog({ open, onOpenChange, escopo, colaboradorId, vei
       let arquivo_path: string | null = null;
       if (arquivo) {
         const limpo = arquivo.name.normalize("NFD").replace(/[^\w.-]+/g, "_");
-        arquivo_path = `${escopo}/${colaboradorId ?? veiculoId ?? "empresa"}/${crypto.randomUUID()}-${limpo}`;
+        arquivo_path = `${escopo}/${escopo === "empresa" ? filial : colaboradorId ?? veiculoId ?? "empresa"}/${crypto.randomUUID()}-${limpo}`;
         const up = await supabase.storage.from("sgg-documentos").upload(arquivo_path, arquivo, { contentType: arquivo.type || undefined });
         if (up.error) throw up.error;
       }

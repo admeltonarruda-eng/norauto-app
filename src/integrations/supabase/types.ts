@@ -5315,6 +5315,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "folha_comprovantes_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "rh_folha_competencias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "folha_comprovantes_funcionario_id_fkey"
             columns: ["funcionario_id"]
             isOneToOne: false
@@ -5440,6 +5447,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "folha_funcionarios_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "rh_folha_competencias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "folha_funcionarios_importacao_id_fkey"
             columns: ["importacao_id"]
             isOneToOne: false
@@ -5503,6 +5517,13 @@ export type Database = {
             referencedRelation: "folha_competencias"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "folha_importacoes_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "rh_folha_competencias"
+            referencedColumns: ["id"]
+          },
         ]
       }
       folha_lancamentos: {
@@ -5539,6 +5560,13 @@ export type Database = {
             columns: ["competencia_id"]
             isOneToOne: false
             referencedRelation: "folha_competencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folha_lancamentos_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "rh_folha_competencias"
             referencedColumns: ["id"]
           },
           {
@@ -5605,6 +5633,13 @@ export type Database = {
             columns: ["competencia_id"]
             isOneToOne: false
             referencedRelation: "folha_competencias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "folha_ocorrencias_competencia_id_fkey"
+            columns: ["competencia_id"]
+            isOneToOne: false
+            referencedRelation: "rh_folha_competencias"
             referencedColumns: ["id"]
           },
         ]
@@ -12895,6 +12930,45 @@ export type Database = {
           },
         ]
       }
+      rh_folha_competencias: {
+        Row: {
+          competencia: string | null
+          created_at: string | null
+          data_fechamento: string | null
+          empresa: string | null
+          encerrada_em: string | null
+          etapa: string | null
+          fechada_em: string | null
+          fechada_por: string | null
+          id: string | null
+          observacoes: string | null
+        }
+        Insert: {
+          competencia?: string | null
+          created_at?: string | null
+          data_fechamento?: string | null
+          empresa?: string | null
+          encerrada_em?: string | null
+          etapa?: string | null
+          fechada_em?: string | null
+          fechada_por?: string | null
+          id?: string | null
+          observacoes?: never
+        }
+        Update: {
+          competencia?: string | null
+          created_at?: string | null
+          data_fechamento?: string | null
+          empresa?: string | null
+          encerrada_em?: string | null
+          etapa?: string | null
+          fechada_em?: string | null
+          fechada_por?: string | null
+          id?: string | null
+          observacoes?: never
+        }
+        Relationships: []
+      }
       v_budget_vs_actual: {
         Row: {
           ajustes: number | null
@@ -13474,6 +13548,43 @@ export type Database = {
       }
       recalc_budget_total: { Args: { _budget: string }; Returns: undefined }
       recalc_measurement_totals: { Args: { _m: string }; Returns: undefined }
+      rh_documento_vinculo: {
+        Args: {
+          _acao: string
+          _colaborador: string
+          _escopo: string
+          _veiculo: string
+        }
+        Returns: boolean
+      }
+      rh_folha_colaborador: {
+        Args: { _acao: string; _colaborador: string }
+        Returns: boolean
+      }
+      rh_folha_competencia_visivel: {
+        Args: { _competencia: string }
+        Returns: boolean
+      }
+      rh_folha_comprovante: {
+        Args: {
+          _acao: string
+          _competencia: string
+          _extras: string[]
+          _funcionario: string
+        }
+        Returns: boolean
+      }
+      rh_folha_funcionario: {
+        Args: { _acao: string; _funcionario: string }
+        Returns: boolean
+      }
+      rh_folha_global: { Args: { _acao: string }; Returns: boolean }
+      rh_folha_tomador: {
+        Args: { _acao: string; _tomador: string }
+        Returns: boolean
+      }
+      rh_sgg_arquivo_enviar: { Args: { _path: string }; Returns: boolean }
+      rh_sgg_arquivo_ler: { Args: { _path: string }; Returns: boolean }
       robo_calcular_saude: { Args: { _dia?: string }; Returns: number }
       robo_cruzar_telemetria: { Args: never; Returns: number }
       robo_executar_regra: { Args: { _id: string }; Returns: Json }

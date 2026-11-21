@@ -2,6 +2,8 @@
 
 **Data:** 21/11/2026 (UTC). **Escopo:** incremento 1 do plano aprovado.
 
+**Atualização posterior:** as seções 1–11 preservam o levantamento inicial; a correção de sigilo posteriormente autorizada está na seção 12.
+
 Este documento é um levantamento e uma proposta, não uma implantação de RH. Nenhuma tabela, função, política, permissão, conta, cálculo, tela ou registro de negócio foi alterado. A aprovação do plano autorizou somente este mapa; os incrementos funcionais continuam sujeitos a aprovação específica.
 
 ## 1. Método e limites
@@ -202,3 +204,39 @@ A lista é previsão, não autorização de edição. **Antes de 2A:** aprovar q
 **Mudou:** apenas este mapa, referência no README, tarefa do roadmap e registro de pendências no backlog; arquivamento do plano aprovado.
 
 **Não mudou:** código de aplicação, schema, RLS/grants, roles, dados pessoais/salariais, vínculos, convites, fluxos, valores, cálculos, arquivos originais e evidências históricas. Não há implantação funcional nova nem certificação de conformidade legal concluída.
+
+## 12. Correção aprovada de sigilo — 21/11/2026
+
+Pedido posterior: corrigir as diferenças de sigilo da folha e dos documentos, preservando os perfis e o modelo de filial existentes. Não implanta a matriz futura da seção 6 nem o incremento 2A.
+
+### 12.1 Proteções aplicadas
+
+- Políticas **restritivas adicionais**, sem remover as políticas existentes: folha individual usa permissão de folha + filial do cadastro ligado por `colaborador_id`; leitura respeita filial ativa, escrita usa filiais permitidas. Nenhum vínculo é deduzido por nome, empresa, matrícula ou CNPJ textual.
+- As **13 linhas sem vínculo** entre os 127 funcionários da folha permanecem acessíveis somente com permissão e acesso completo (`ve_tudo`); nenhum registro foi vinculado ou corrigido automaticamente.
+- Comprovantes individuais exigem vínculo com a mesma competência; todas as pessoas adicionais devem ser autorizadas. Comprovantes sem vínculo ou com pessoas de outra filial não aparecem para usuário restrito.
+- Lançamentos e rateios verificam funcionário autorizado; rateios/tomadores também verificam o contrato autorizado. Catálogo de rubricas não ganhou dados salariais.
+- Competências têm uma **visão de cabeçalhos autorizados**: `rh_folha_competencias`. Usuários restritos recebem identificação/situação dos meses em que há funcionários autorizados, mas não recebem as observações consolidadas. A consulta comum em `dados.tsx` usa essa visão; a tabela original permanece protegida.
+- Importações, PDFs originais, ocorrências e snapshots de auditoria podem conter várias filiais ou páginas não representadas por um vínculo seguro: exigem **acesso completo sem filial ativa e a permissão de folha**. O mesmo vale para criar competências, importar documentos e alterar estruturas compartilhadas. A RPC `folha_mudar_etapa` recebeu somente uma verificação de escopo antes da leitura; assinatura, etapas, cálculos e validações originais permanecem iguais.
+- Documentos SGG verificam a ação `ver/editar/excluir`, a filial já presente no registro **e** o cadastro de pessoa/veículo relacionado; informar manualmente uma filial autorizada não libera uma pessoa de outra filial. Documentos de empresa não podem carregar vínculos pessoais/de veículo inconsistentes.
+- Leitura de arquivos verifica **todos** os registros que apontam ao endereço: documentos, fotos, treinamentos, evidências, auditorias e fichas EPI. Referência duplicada visível não libera conteúdo também ligado a outra filial. Arquivos sem referência não ficam disponíveis por mera posse do endereço.
+- Novos uploads exigem `owner_id` do usuário e vínculo autorizado no endereço. Documentos de empresa passam a usar `empresa/<filial>/…` em `shared.tsx`; nenhuma referência antiga foi renomeada. Auditorias provisórias ficam privadas até o cadastro do vínculo.
+- As fichas EPI mantêm o acesso por colaborador e os bloqueios de alteração/exclusão; fotos do catálogo mantêm o acesso anterior. Outros buckets/módulos não foram modificados.
+- Nenhum helper novo tem execução anônima. Helpers de autorização retornam somente booleanos para o usuário atual; não retornam salário, banco ou conteúdo protegido.
+
+### 12.2 Arquivos e verificação
+
+- Migrações aplicadas: `0135_rh_folha_sigilo_filiais.sql`, `0136_rh_documentos_sigilo_filiais.sql`, `0137_rh_documentos_vinculo_autorizado.sql`, `0138_rh_arquivo_todos_vinculos.sql`; tipos e histórico de migração regenerados pela ferramenta.
+- Aplicação: `src/components/folha/dados.tsx` (consulta dos cabeçalhos) e `src/components/sgg/shared.tsx` (filial nos novos endereços de documentos da empresa).
+- Testes: 34 verificações SQL de folha, 22 de documentos/vínculo/arquivo duplicado e 3 de matriz/filial ativa/negação expressa; todas com rollback. Incluem analista/gestor/fiscal e preservação de admin/gerente geral, além de overrides de folha em perfis sem concessão padrão.
+- API real: 8 testes passaram com analista temporário de Belém; exatamente **5 linhas salariais autorizadas**, cabeçalhos sem observações, nenhuma importação/auditoria consolidada, PDF próprio aberto, documento externo oculto, download/link externo negados, atualização/exclusão recusadas e anônimo sem acesso.
+- Tela real em celular de **384 × 681**: folha autorizada consultada; documento de empresa cadastrado pela tela, relido após recarregar e PDF baixado/aberto. Nenhum erro de execução. Não houve medição de desempenho nem nova conferência visual de todas as telas em computador.
+- 51 testes existentes de folha/importação/SGG/ASO passaram; build do preview sem erros.
+- Limpeza: dois PDFs temporários e suas referências removidos; permissões, acessos, papéis e logs de permissão relativos à conta descartável removidos. Fixtures SQL revertidas; checksum dos funcionários da folha antes/depois permaneceu igual.
+
+### 12.3 Limites preservados
+
+Não mudaram: nomes de tabelas/colunas/campos/tipos existentes, assinatura das funções, permissões padrão dos perfis, usuários reais, salários, contas bancárias, colaboradores/vínculos, originais, deduplicação, importadores, fórmulas, etapas de fechamento, prazos/resultado de ASO, escalas, EPI ou regras de outros módulos.
+
+O papel global `admin`, gerente geral e acesso matriz continuam sujeitos à regra global preexistente; não foi inventado um papel RH/TI nem removido o bypass administrativo. Acesso próprio/equipe e segregação por tipo documental exigem o vínculo formal futuro da seção 6. URLs já assinadas não são revogadas retroativamente: expiram no prazo anteriormente concedido. Não há promessa de sigilo contra quem já tinha baixado um arquivo.
+
+Roteiros e indicadores globais existentes podem interpretar listas consolidadas ocultas como vazias para um usuário restrito; esse estado **não certifica** ausência de pendências da empresa. A diferenciação visual de conferência local/global fica registrada no backlog, sem alterar cálculos nesta correção de acesso.
