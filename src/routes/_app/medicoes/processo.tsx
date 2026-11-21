@@ -4,7 +4,7 @@ import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth, type AppRole } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,7 +43,7 @@ const STATUS_LABEL: Record<string, string> = {
   rascunho: "Rascunho", enviado_fornecedor: "Enviado pelo fornecedor", em_validacao_fiscal: "Em validação fiscal",
   em_rateio_analista: "Em rateio (analista)", aprovacao_gestor: "Aprovação do gestor", aprovado: "Aprovado", rejeitado: "Rejeitado",
 };
-const NEXT: Record<string, { next: string; label: string; roles: string[]; stamp?: string }> = {
+const NEXT: Record<string, { next: string; label: string; roles: AppRole[]; stamp?: string }> = {
   rascunho: { next: "enviado_fornecedor", label: "Enviar para validação", roles: ["fornecedor", "admin", "gestor"], stamp: "enviado_em" },
   enviado_fornecedor: { next: "em_validacao_fiscal", label: "Iniciar validação fiscal", roles: ["fiscal", "admin"] },
   em_validacao_fiscal: { next: "em_rateio_analista", label: "Concluir validação fiscal", roles: ["fiscal", "admin"], stamp: "validado_fiscal_em" },
@@ -95,7 +95,7 @@ function Page() {
     queryKey: ["qqp-for", contractId],
     queryFn: async () => (await supabase.from("qqp_items").select("*").eq("contract_id", contractId)).data ?? [],
   });
-  const qqp = useMemo(() => [...qqpRaw].filter((q) => isQqpVigente(q as any, m?.competencia ?? null)).sort((a, b) => compareQqp(a.linha, b.linha)), [qqpRaw, m?.competencia]);
+  const qqp = useMemo(() => [...qqpRaw].filter((q) => isQqpVigente(q, m?.competencia ?? null)).sort((a, b) => compareQqp(a.linha, b.linha)), [qqpRaw, m?.competencia]);
   const { data: items = [] } = useQuery({
     enabled: !!measurementId,
     queryKey: ["mi", measurementId],
@@ -135,7 +135,7 @@ function Page() {
 
   const ccTotals = useMemo(() => {
     const map = new Map<string, { cc: string; desc: string; total: number }>();
-    for (const a of allocs as any[]) {
+    for (const a of allocs) {
       const k = a.cost_center_codigo;
       const cur = map.get(k) ?? { cc: k, desc: a.cost_center_descricao ?? "", total: 0 };
       cur.total = r3(cur.total + r3(a.subtotal));
@@ -151,9 +151,9 @@ function Page() {
   const diffRateio = r3(bruto - totalRateado);
 
   const gerarPdf = () => {
-    const c = (m as any)?.contracts;
+    const c = m?.contracts;
     const rows = [
-      ...(items as any[]).map((i) => ({ tipo: "Item", ref: i.qqp_items?.linha ?? "", desc: i.qqp_items?.descricao ?? "", qtd: r3(i.quantidade).toLocaleString("pt-BR"), valor: fmt(i.valor), glosa: fmt(i.valor_glosa) })),
+      ...items.map((i) => ({ tipo: "Item", ref: i.qqp_items?.linha ?? "", desc: i.qqp_items?.descricao ?? "", qtd: r3(i.quantidade).toLocaleString("pt-BR"), valor: fmt(i.valor), glosa: fmt(i.valor_glosa) })),
       ...ccTotals.map((cc) => ({ tipo: "Rateio CC", ref: cc.cc, desc: cc.desc, qtd: "", valor: fmt(cc.total), glosa: "" })),
       { tipo: "Resumo", ref: "", desc: "Valor bruto", qtd: "", valor: fmt(bruto), glosa: "" },
       { tipo: "Resumo", ref: "", desc: "Glosa (BM fornecedor)", qtd: "", valor: fmt(glosa), glosa: "" },
@@ -168,7 +168,7 @@ function Page() {
         { header: "Qtd", key: "qtd", align: "right" }, { header: "Valor", key: "valor", align: "right" }, { header: "Glosa", key: "glosa", align: "right" },
       ],
       rows,
-      { cliente: { contractId: (m as any)?.contract_id ?? null, cnpj: c?.cnpj ?? null, nome: c?.contratada ?? null } },
+      { cliente: { contractId: m?.contract_id ?? null, cnpj: c?.cnpj ?? null, nome: c?.contratada ?? null } },
     );
   };
 
@@ -255,7 +255,7 @@ function Page() {
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">Importe o boletim de medição do fornecedor. Os itens são casados com o QQP vigente do contrato.</p>
               <div className="flex flex-wrap gap-3">
-                <BmFornImportDialog measurementId={measurementId} qqp={qqp as any} onImported={refresh} numeroContrato={(m as any).contracts?.numero_contrato} contractId={contractId} triggerLabel="Importar BM do fornecedor" />
+                <BmFornImportDialog measurementId={measurementId} qqp={qqp} onImported={refresh} numeroContrato={m.contracts?.numero_contrato} contractId={contractId} triggerLabel="Importar BM do fornecedor" />
                 <MedicaoCompletaImportDialog measurementId={measurementId} contractId={contractId} competencia={m.competencia} onImported={refresh} />
               </div>
               <div className="text-sm"><b>{items.length}</b> itens lançados nesta medição.</div>
@@ -298,16 +298,16 @@ function Page() {
             <div className="space-y-5">
               <div className="text-sm">Status atual: <b>{STATUS_LABEL[m.status] ?? m.status}</b></div>
               <ol className="space-y-1 text-sm">
-                {[["enviado_em", "Enviada"], ["validado_fiscal_em", "Validação fiscal"], ["ratificado_analista_em", "Rateio ratificado"], ["aprovado_gestor_em", "Aprovação do gestor"]].map(([k, l]) => (
+                {([["enviado_em", "Enviada"], ["validado_fiscal_em", "Validação fiscal"], ["ratificado_analista_em", "Rateio ratificado"], ["aprovado_gestor_em", "Aprovação do gestor"]] as const).map(([k, l]) => (
                   <li key={k} className="flex items-center gap-2">
-                    <span className={cn("h-2 w-2 rounded-full", (m as any)[k] ? "bg-success" : "bg-muted-foreground/30")} />
-                    {l} {(m as any)[k] && <span className="text-muted-foreground">· {new Date((m as any)[k]).toLocaleString("pt-BR")}</span>}
+                    <span className={cn("h-2 w-2 rounded-full", m[k] ? "bg-success" : "bg-muted-foreground/30")} />
+                    {l} {m[k] && <span className="text-muted-foreground">· {new Date(m[k]).toLocaleString("pt-BR")}</span>}
                   </li>
                 ))}
               </ol>
               <div className="flex flex-wrap gap-3">
                 {nextStatus && (
-                  <Button onClick={() => advance.mutate()} disabled={advance.isPending || !isAnyRole(nextStatus.roles as any)} title={!isAnyRole(nextStatus.roles as any) ? "Seu perfil não pode executar esta etapa" : undefined}>
+                  <Button onClick={() => advance.mutate()} disabled={advance.isPending || !isAnyRole(nextStatus.roles)} title={!isAnyRole(nextStatus.roles) ? "Seu perfil não pode executar esta etapa" : undefined}>
                     {nextStatus.label}
                   </Button>
                 )}
