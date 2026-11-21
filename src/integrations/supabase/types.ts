@@ -2494,6 +2494,47 @@ export type Database = {
           },
         ]
       }
+      contrato_documento_decisoes: {
+        Row: {
+          contract_id: string
+          decidido_em: string
+          documento_id: string
+          id: string
+          observacao: string | null
+          responsavel_id: string
+          status: string
+          vigencia_inicio: string | null
+        }
+        Insert: {
+          contract_id: string
+          decidido_em?: string
+          documento_id: string
+          id?: string
+          observacao?: string | null
+          responsavel_id?: string
+          status: string
+          vigencia_inicio?: string | null
+        }
+        Update: {
+          contract_id?: string
+          decidido_em?: string
+          documento_id?: string
+          id?: string
+          observacao?: string | null
+          responsavel_id?: string
+          status?: string
+          vigencia_inicio?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contrato_documento_decisoes_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "contrato_documentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contrato_documentos: {
         Row: {
           aditivo_numero: number | null

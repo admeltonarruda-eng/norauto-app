@@ -11,6 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { basePrecoNaData, decisaoAtual, STATUS_DOC, type Decisao } from "@/lib/contrato-documentos";
 
 const TIPOS: Record<string, string> = { minuta: "Minuta", contrato: "Contrato assinado", aditivo: "Aditivo", qqp: "Planilha QQP", outro: "Outro" };
 type Doc = { id: string; tipo: string; aditivo_numero: number | null; versao: number; titulo: string; data_documento: string | null; observacao: string | null; arquivo_path: string; arquivo_nome: string; created_at: string; enviado_por: string | null };
@@ -56,6 +57,29 @@ export function DocumentosContrato({ contractId }: { contractId: string }) {
     const nome = new Map((ps ?? []).map((p) => [p.id, p.full_name || p.email || "Usuário"]));
     return (data ?? []).map((a) => ({ ...a, nome: nome.get(a.usuario_id) ?? "Usuário" }));
   } });
+  const decs = useQuery({ queryKey: ["contrato-doc-decisoes", contractId], queryFn: async () => {
+    const { data, error } = await supabase.from("contrato_documento_decisoes").select("documento_id,status,vigencia_inicio,decidido_em,observacao,responsavel_id").eq("contract_id", contractId).order("decidido_em", { ascending: false });
+    if (error) throw error;
+    const ids = [...new Set((data ?? []).map((a) => a.responsavel_id))];
+    const { data: ps } = ids.length ? await supabase.from("profiles").select("id,full_name,email").in("id", ids) : { data: [] };
+    const nome = new Map((ps ?? []).map((p) => [p.id, p.full_name || p.email || "Usuário"]));
+    return (data ?? []).map((d) => ({ ...d, nome: nome.get(d.responsavel_id) ?? "Usuário" })) as (Decisao & { nome: string })[];
+  } });
+  const [dStatus, setDStatus] = useState("em_revisao"); const [dObs, setDObs] = useState(""); const [dVig, setDVig] = useState("");
+  const decidir = useMutation({
+    mutationFn: async (d: Doc) => {
+      if (dStatus === "aprovado" && !dVig) throw new Error("Informe a data a partir da qual esta versão vale.");
+      if (dStatus === "reprovado" && !dObs.trim()) throw new Error("Informe o motivo da reprovação.");
+      const { data: u } = await supabase.auth.getUser();
+      const { error } = await supabase.from("contrato_documento_decisoes").insert({ documento_id: d.id, contract_id: contractId, status: dStatus,
+        observacao: dObs.trim() || null, vigencia_inicio: dStatus === "aprovado" ? dVig : null, responsavel_id: u.user?.id ?? "" });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Decisão registrada."); setDObs(""); qc.invalidateQueries({ queryKey: ["contrato-doc-decisoes", contractId] }); },
+    onError: (e: Error) => toast.error(e.message.includes("row-level") ? "Sem permissão para aprovar documentos deste contrato." : e.message),
+  });
+  const hoje = new Date().toISOString().slice(0, 10);
+  const base = basePrecoNaData(q.data ?? [], decs.data ?? [], hoje);
   /** Registra o acesso antes de abrir: sem registro, o arquivo não abre. */
   const abrir = async (d: Doc, acao: "visualizou" | "baixou") => {
     const janela = window.open("", "_blank");
@@ -78,10 +102,15 @@ export function DocumentosContrato({ contractId }: { contractId: string }) {
         <div><Label>Arquivo</Label><Input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv" onChange={(e) => setArq(e.target.files?.[0] ?? null)} /></div>
         <div className="flex items-end"><Button onClick={() => enviar.mutate()} disabled={enviar.isPending || !arq}><Upload className="mr-1 h-4 w-4" />Guardar</Button></div>
       </Card>
+      <Card className="p-4 text-sm">
+        <strong>Base de preço vigente hoje:</strong>{" "}
+        {base ? <>{base.titulo} (v{base.versao}) — aprovada, vale a partir de {new Date(base.vigencia_inicio + "T12:00").toLocaleDateString("pt-BR")}</>
+          : <span className="text-muted-foreground">nenhuma planilha QQP, contrato ou aditivo aprovado com vigência até hoje.</span>}
+      </Card>
       {q.isError ? <QueryErrorCard error={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <Carregando /> : !q.data?.length
         ? <EstadoVazio texto="Nenhum documento guardado" dica="Envie a minuta, os aditivos e a planilha de QQP deste contrato." /> : (
         <Card className="overflow-x-auto"><Table><TableHeader><TableRow>
-          <TableHead>Tipo</TableHead><TableHead>Título</TableHead><TableHead>Versão</TableHead><TableHead>Data</TableHead><TableHead>Enviado em</TableHead><TableHead>Observação</TableHead><TableHead /></TableRow></TableHeader>
+          <TableHead>Tipo</TableHead><TableHead>Título</TableHead><TableHead>Versão</TableHead><TableHead>Data</TableHead><TableHead>Enviado em</TableHead><TableHead>Observação</TableHead><TableHead>Status</TableHead><TableHead /></TableRow></TableHeader>
           <TableBody>{q.data.flatMap((d) => ([
             <TableRow key={d.id}>
               <TableCell>{TIPOS[d.tipo] ?? d.tipo}{d.aditivo_numero ? ` nº ${d.aditivo_numero}` : ""}</TableCell>
@@ -90,6 +119,9 @@ export function DocumentosContrato({ contractId }: { contractId: string }) {
               <TableCell>{d.data_documento ? new Date(d.data_documento + "T12:00").toLocaleDateString("pt-BR") : "—"}</TableCell>
               <TableCell>{new Date(d.created_at).toLocaleString("pt-BR")}</TableCell>
               <TableCell className="max-w-xs">{d.observacao ?? "—"}</TableCell>
+              <TableCell>{(() => { const a = decisaoAtual(decs.data ?? [], d.id); return (
+                <span className={a?.status === "aprovado" ? "font-medium text-primary" : a?.status === "reprovado" ? "font-medium text-destructive" : "text-muted-foreground"}>
+                  {STATUS_DOC[a?.status ?? "pendente"]}{a?.status === "aprovado" && a.vigencia_inicio ? ` · desde ${new Date(a.vigencia_inicio + "T12:00").toLocaleDateString("pt-BR")}` : ""}</span>); })()}</TableCell>
               <TableCell className="whitespace-nowrap">
                 <Button size="sm" variant="ghost" onClick={() => abrir(d, "visualizou")} aria-label={`Visualizar ${d.titulo}`}><Eye className="h-4 w-4" /></Button>
                 <Button size="sm" variant="ghost" onClick={() => abrir(d, "baixou")} aria-label={`Baixar ${d.titulo}`}><Download className="h-4 w-4" /></Button>
@@ -98,7 +130,20 @@ export function DocumentosContrato({ contractId }: { contractId: string }) {
               </TableCell>
             </TableRow>,
             aberto === d.id && (
-              <TableRow key={`${d.id}-acessos`}><TableCell colSpan={7} className="bg-muted/40">
+              <TableRow key={`${d.id}-acessos`}><TableCell colSpan={8} className="space-y-3 bg-muted/40">
+                <div className="grid gap-2 sm:grid-cols-4">
+                  <div><Label>Decisão</Label><NativeSelect value={dStatus} onChange={(e) => setDStatus(e.target.value)}>
+                    <option value="em_revisao">Em revisão</option><option value="aprovado">Aprovar</option><option value="reprovado">Reprovar</option></NativeSelect></div>
+                  {dStatus === "aprovado" && <div><Label>Vale a partir de</Label><Input type="date" value={dVig} onChange={(e) => setDVig(e.target.value)} /></div>}
+                  <div className="sm:col-span-2"><Label>Observação{dStatus === "reprovado" ? " (obrigatória)" : ""}</Label><Input value={dObs} onChange={(e) => setDObs(e.target.value)} /></div>
+                  <div className="flex items-end"><Button size="sm" onClick={() => decidir.mutate(d)} disabled={decidir.isPending}>Registrar decisão</Button></div>
+                </div>
+                <div className="text-sm"><strong>Decisões</strong>
+                  {(() => { const l = (decs.data ?? []).filter((x) => x.documento_id === d.id); return l.length ? (
+                    <ul className="mt-1 space-y-1">{l.map((x, k) => <li key={k}>{STATUS_DOC[x.status]} por <strong>{x.nome}</strong> em {new Date(x.decidido_em).toLocaleString("pt-BR")}
+                      {x.vigencia_inicio ? ` · vale a partir de ${new Date(x.vigencia_inicio + "T12:00").toLocaleDateString("pt-BR")}` : ""}{x.observacao ? ` — ${x.observacao}` : ""}</li>)}</ul>
+                  ) : <span className="ml-2 text-muted-foreground">Nenhuma decisão ainda (pendente de revisão).</span>; })()}</div>
+                <strong className="text-sm">Acessos</strong>
                 {(() => { const l = (acessos.data ?? []).filter((a) => a.documento_id === d.id); return l.length ? (
                   <ul className="space-y-1 text-sm">{l.map((a, k) => <li key={k}><strong>{a.nome}</strong> {a.acao} em {new Date(a.created_at).toLocaleString("pt-BR")}</li>)}</ul>
                 ) : <span className="text-sm text-muted-foreground">Ninguém visualizou ou baixou este documento ainda.</span>; })()}
