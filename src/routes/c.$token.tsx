@@ -114,7 +114,7 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
         : natureza === "Lavagem" ? (dataDesejada ? descricaoLavagem({ dataDesejada, periodo, obs: descricao }) : "")
         : descricao;
       const r = await solicitar({ data: { token, sessao, natureza: natureza ?? "Corretiva", tipo: natureza === "Corretiva" ? tipo : natureza ?? "", descricao: desc, nome, telefone, foto, forcar, emailTecnico, km: Number(km) } });
-      if (r.ok) { if (r.emailLavagem === "falhou") toast.error("Pedido registrado, mas o e-mail de autorização não foi enviado. A equipe Norauto vai contatar a área técnica."); onFeito(r.protocolo); }
+      if (r.ok) { if (natureza === "Preventiva") { try { window.__lovableEvents?.track?.("project.client_preventive_requested", { from_schedule: !!p, situation: p?.situacao ?? "none", verified: !!sessao }); } catch { /* analytics never blocks */ } } if (r.emailLavagem === "falhou") toast.error("Pedido registrado, mas o e-mail de autorização não foi enviado. A equipe Norauto vai contatar a área técnica."); onFeito(r.protocolo); }
       else if ("duplicada" in r && r.duplicada) setDuplicada(r.duplicada);
       else setMsg("erro" in r ? r.erro ?? "Falha." : "Falha.");
     } catch { setMsg("Sem conexão. Tente de novo."); } finally { setEnviando(false); }

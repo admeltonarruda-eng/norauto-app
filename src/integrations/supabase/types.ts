@@ -9061,6 +9061,8 @@ export type Database = {
       }
       manut_preventivas_agendadas: {
         Row: {
+          aviso_cliente_em: string | null
+          aviso_cliente_situacao: string | null
           created_at: string
           fornecedor: string | null
           fornecedor_telefone: string | null
@@ -9077,6 +9079,8 @@ export type Database = {
           veiculo_id: string
         }
         Insert: {
+          aviso_cliente_em?: string | null
+          aviso_cliente_situacao?: string | null
           created_at?: string
           fornecedor?: string | null
           fornecedor_telefone?: string | null
@@ -9093,6 +9097,8 @@ export type Database = {
           veiculo_id: string
         }
         Update: {
+          aviso_cliente_em?: string | null
+          aviso_cliente_situacao?: string | null
           created_at?: string
           fornecedor?: string | null
           fornecedor_telefone?: string | null

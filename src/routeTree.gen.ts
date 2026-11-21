@@ -114,6 +114,7 @@ import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contr
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
 import { Route as AppManutencaoIndexRouteImport } from './routes/_app/manutencao/index'
 import { Route as AppManutencaoAgendaRouteImport } from './routes/_app/manutencao/agenda'
+import { Route as AppManutencaoConsumoRouteImport } from './routes/_app/manutencao/consumo'
 import { Route as AppManutencaoEsteiraRouteImport } from './routes/_app/manutencao/esteira'
 import { Route as AppManutencaoKmOsRouteImport } from './routes/_app/manutencao/km-os'
 import { Route as AppManutencaoManuaisRouteImport } from './routes/_app/manutencao/manuais'
@@ -154,6 +155,7 @@ import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/audito
 import { Route as AppSggCrachaIdRouteImport } from './routes/_app/sgg/cracha.$id'
 import { Route as ApiPublicJobsAbastecimentoManutencaoRouteImport } from './routes/api/public/jobs/abastecimento-manutencao'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
+import { Route as ApiPublicJobsAvisosManutencaoRouteImport } from './routes/api/public/jobs/avisos-manutencao'
 import { Route as ApiPublicJobsConsistenciaDiariaRouteImport } from './routes/api/public/jobs/consistencia-diaria'
 import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/api/public/jobs/fluxo-caixa-planilha'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
@@ -704,6 +706,11 @@ const AppManutencaoAgendaRoute = AppManutencaoAgendaRouteImport.update({
   path: '/agenda',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
+const AppManutencaoConsumoRoute = AppManutencaoConsumoRouteImport.update({
+  id: '/consumo',
+  path: '/consumo',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
 const AppManutencaoEsteiraRoute = AppManutencaoEsteiraRouteImport.update({
   id: '/esteira',
   path: '/esteira',
@@ -908,6 +915,12 @@ const ApiPublicJobsAbastecimentoPlanilhaRoute =
     path: '/api/public/jobs/abastecimento-planilha',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsAvisosManutencaoRoute =
+  ApiPublicJobsAvisosManutencaoRouteImport.update({
+    id: '/api/public/jobs/avisos-manutencao',
+    path: '/api/public/jobs/avisos-manutencao',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsConsistenciaDiariaRoute =
   ApiPublicJobsConsistenciaDiariaRouteImport.update({
     id: '/api/public/jobs/consistencia-diaria',
@@ -1063,6 +1076,7 @@ export interface FileRoutesByFullPath {
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
+  '/manutencao/consumo': typeof AppManutencaoConsumoRoute
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/km-os': typeof AppManutencaoKmOsRoute
   '/manutencao/manuais': typeof AppManutencaoManuaisRoute
@@ -1112,6 +1126,7 @@ export interface FileRoutesByFullPath {
   '/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
@@ -1210,6 +1225,7 @@ export interface FileRoutesByTo {
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
+  '/manutencao/consumo': typeof AppManutencaoConsumoRoute
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/km-os': typeof AppManutencaoKmOsRoute
   '/manutencao/manuais': typeof AppManutencaoManuaisRoute
@@ -1259,6 +1275,7 @@ export interface FileRoutesByTo {
   '/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
@@ -1368,6 +1385,7 @@ export interface FileRoutesById {
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
+  '/_app/manutencao/consumo': typeof AppManutencaoConsumoRoute
   '/_app/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/_app/manutencao/km-os': typeof AppManutencaoKmOsRoute
   '/_app/manutencao/manuais': typeof AppManutencaoManuaisRoute
@@ -1417,6 +1435,7 @@ export interface FileRoutesById {
   '/_app/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
@@ -1526,6 +1545,7 @@ export interface FileRouteTypes {
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
+    | '/manutencao/consumo'
     | '/manutencao/esteira'
     | '/manutencao/km-os'
     | '/manutencao/manuais'
@@ -1575,6 +1595,7 @@ export interface FileRouteTypes {
     | '/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/avisos-manutencao'
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
@@ -1673,6 +1694,7 @@ export interface FileRouteTypes {
     | '/frota/contratos'
     | '/frota/emissao'
     | '/manutencao/agenda'
+    | '/manutencao/consumo'
     | '/manutencao/esteira'
     | '/manutencao/km-os'
     | '/manutencao/manuais'
@@ -1722,6 +1744,7 @@ export interface FileRouteTypes {
     | '/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/avisos-manutencao'
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
@@ -1830,6 +1853,7 @@ export interface FileRouteTypes {
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
     | '/_app/manutencao/agenda'
+    | '/_app/manutencao/consumo'
     | '/_app/manutencao/esteira'
     | '/_app/manutencao/km-os'
     | '/_app/manutencao/manuais'
@@ -1879,6 +1903,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/avisos-manutencao'
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/medicoes-automaticas'
@@ -1910,6 +1935,7 @@ export interface RootRouteChildren {
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
   ApiPublicJobsAbastecimentoManutencaoRoute: typeof ApiPublicJobsAbastecimentoManutencaoRoute
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  ApiPublicJobsAvisosManutencaoRoute: typeof ApiPublicJobsAvisosManutencaoRoute
   ApiPublicJobsConsistenciaDiariaRoute: typeof ApiPublicJobsConsistenciaDiariaRoute
   ApiPublicJobsFluxoCaixaPlanilhaRoute: typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
@@ -2659,6 +2685,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManutencaoAgendaRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
+    '/_app/manutencao/consumo': {
+      id: '/_app/manutencao/consumo'
+      path: '/consumo'
+      fullPath: '/manutencao/consumo'
+      preLoaderRoute: typeof AppManutencaoConsumoRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
     '/_app/manutencao/esteira': {
       id: '/_app/manutencao/esteira'
       path: '/esteira'
@@ -2939,6 +2972,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/avisos-manutencao': {
+      id: '/api/public/jobs/avisos-manutencao'
+      path: '/api/public/jobs/avisos-manutencao'
+      fullPath: '/api/public/jobs/avisos-manutencao'
+      preLoaderRoute: typeof ApiPublicJobsAvisosManutencaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/consistencia-diaria': {
       id: '/api/public/jobs/consistencia-diaria'
       path: '/api/public/jobs/consistencia-diaria'
@@ -3184,6 +3224,7 @@ const AppFrotaRouteWithChildren = AppFrotaRoute._addFileChildren(
 
 interface AppManutencaoRouteChildren {
   AppManutencaoAgendaRoute: typeof AppManutencaoAgendaRoute
+  AppManutencaoConsumoRoute: typeof AppManutencaoConsumoRoute
   AppManutencaoEsteiraRoute: typeof AppManutencaoEsteiraRoute
   AppManutencaoKmOsRoute: typeof AppManutencaoKmOsRoute
   AppManutencaoManuaisRoute: typeof AppManutencaoManuaisRoute
@@ -3199,6 +3240,7 @@ interface AppManutencaoRouteChildren {
 
 const AppManutencaoRouteChildren: AppManutencaoRouteChildren = {
   AppManutencaoAgendaRoute: AppManutencaoAgendaRoute,
+  AppManutencaoConsumoRoute: AppManutencaoConsumoRoute,
   AppManutencaoEsteiraRoute: AppManutencaoEsteiraRoute,
   AppManutencaoKmOsRoute: AppManutencaoKmOsRoute,
   AppManutencaoManuaisRoute: AppManutencaoManuaisRoute,
@@ -3383,6 +3425,7 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicJobsAbastecimentoManutencaoRoute,
   ApiPublicJobsAbastecimentoPlanilhaRoute:
     ApiPublicJobsAbastecimentoPlanilhaRoute,
+  ApiPublicJobsAvisosManutencaoRoute: ApiPublicJobsAvisosManutencaoRoute,
   ApiPublicJobsConsistenciaDiariaRoute: ApiPublicJobsConsistenciaDiariaRoute,
   ApiPublicJobsFluxoCaixaPlanilhaRoute: ApiPublicJobsFluxoCaixaPlanilhaRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,

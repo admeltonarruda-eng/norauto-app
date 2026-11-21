@@ -1023,6 +1023,13 @@
       "when": 1795259506863,
       "tag": "0145_km_abertura_fechamento_os_chamado",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1795260162384,
+      "tag": "0146_aviso_cliente_preventiva",
+      "breakpoints": true
     }
   ]
 }

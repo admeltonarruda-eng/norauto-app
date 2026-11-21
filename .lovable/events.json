@@ -129,6 +129,90 @@
         }
       }
     },
+    "project.client_maintenance_viewed": {
+      "event_schema_version": 1,
+      "description": "Verified client loaded the scheduled maintenance list of a vehicle in the QR client area.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "overdue",
+          "due_soon"
+        ],
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "overdue": {
+            "type": "number"
+          },
+          "due_soon": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.client_preventive_requested": {
+      "event_schema_version": 1,
+      "description": "Client successfully submitted a preventive maintenance request from the QR client area.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from_schedule",
+          "situation",
+          "verified"
+        ],
+        "properties": {
+          "from_schedule": {
+            "type": "boolean"
+          },
+          "situation": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "project.client_schedule_clicked": {
+      "event_schema_version": 1,
+      "description": "Client tapped \"Agendar\" in the maintenance list or a Nora suggestion.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "situation"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "maintenance_list",
+              "nora"
+            ]
+          },
+          "situation": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "project.controladoria_company_selected": {
       "event_schema_version": 1,
       "description": "Seleção manual de empresa no relatório da Controladoria.",

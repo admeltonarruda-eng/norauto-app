@@ -27,7 +27,7 @@ export function NoraCliente({ token, sessao, onAgendar, onExpirou }: { token: st
   const [veiculoId, setVeiculoId] = useState("");
   const agendaFn = useServerFn(agendaClienteQr);
   const [ag, setAg] = useState<Extract<Awaited<ReturnType<typeof agendaClienteQr>>, { ok: true }> | null>(null), [agFalhou, setAgFalhou] = useState(false);
-  const carregarAgenda = () => { setAgFalhou(false); setAg(null); agendaFn({ data: { token, sessao, veiculoId } }).then((r) => (r.ok ? setAg(r) : setAgFalhou(true))).catch(() => setAgFalhou(true)); };
+  const carregarAgenda = () => { setAgFalhou(false); setAg(null); agendaFn({ data: { token, sessao, veiculoId } }).then((r) => { if (!r.ok) return setAgFalhou(true); setAg(r); try { window.__lovableEvents?.track?.("project.client_maintenance_viewed", { total: r.itens.length, overdue: r.itens.filter((x) => x.situacao === "vencido").length, due_soon: r.itens.filter((x) => x.situacao === "proximo").length }); } catch { /* analytics never blocks */ } }).catch(() => setAgFalhou(true)); };
   useEffect(carregarAgenda, [token, sessao, veiculoId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const carregar = () => { setFalhou(false); hist({ data: { token, sessao, veiculoId } }).then((r) => (r.ok ? setH(r) : onExpirou())).catch(() => setFalhou(true)); };
@@ -45,7 +45,7 @@ export function NoraCliente({ token, sessao, onAgendar, onExpirou }: { token: st
   }
   const os = (id: string) => h?.ordens.find((o) => o.id === id);
   async function fazer(a: AcaoNora) {
-    if (a.tipo === "agendar") return onAgendar();
+    if (a.tipo === "agendar") { try { window.__lovableEvents?.track?.("project.client_schedule_clicked", { source: "nora", situation: "none" }); } catch { /* analytics never blocks */ } return onAgendar(); }
     const o = os(a.osId); if (!o) return;
     if (a.tipo === "copia") return pedirCopia(o.id);
     document.getElementById(`os-${o.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -109,7 +109,7 @@ export function NoraCliente({ token, sessao, onAgendar, onExpirou }: { token: st
                     {a.km != null && a.data && " · "}
                     {a.data && <>Por tempo: {a.data.split("-").reverse().join("/")}{a.faltamDias != null ? (a.faltamDias <= 0 ? ` (atrasada ${Math.abs(a.faltamDias)} dia(s))` : ` (faltam ${a.faltamDias} dia(s))`) : ""}</>}
                   </div>
-                  {(a.situacao === "vencido" || a.situacao === "proximo") && <Button size="sm" variant="outline" className="mt-1" onClick={onAgendar}>Agendar</Button>}
+                  {(a.situacao === "vencido" || a.situacao === "proximo") && <Button size="sm" variant="outline" className="mt-1" onClick={() => { try { window.__lovableEvents?.track?.("project.client_schedule_clicked", { source: "maintenance_list", situation: a.situacao }); } catch { /* analytics never blocks */ } onAgendar(); }}>Agendar</Button>}
                 </div>))}
           </>}
       </Card>
