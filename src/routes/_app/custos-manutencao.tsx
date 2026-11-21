@@ -171,7 +171,7 @@ function Page() {
               <Card className="p-8 text-center text-sm text-muted-foreground">Nenhuma ordem de compra emitida no período e filtros escolhidos. Os custos aparecem quando o orçamento da O.S. é aprovado e a ordem de compra é emitida.</Card>
             ) : (
               <>
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
                   <Card className="p-4">
                     <h2 className="mb-3 font-display text-lg font-semibold">Quanto a manutenção custou por mês? (R$)</h2>
                     <div className="h-64">

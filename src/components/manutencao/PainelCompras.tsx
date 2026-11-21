@@ -105,7 +105,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
         <Kpi icon={ShoppingCart} titulo="Ordens de compra" valor={brl(t.liquido)} detalhe={`${t.os} OC · peças e serviços ${brl(t.bruto)}`} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <Card className="p-4">
           <h2 className="mb-3 font-display text-lg font-semibold">Quanto se obteve de desconto e se pagou de frete por mês? (R$)</h2>
           {ind.porMes.length ? (

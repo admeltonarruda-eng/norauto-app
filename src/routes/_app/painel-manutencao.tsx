@@ -164,7 +164,7 @@ function Page() {
               <Link to="/inconsistencias" className="text-primary underline">Ver inconsistências</Link></p>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
             <Card className="p-4">
               <h2 className="mb-3 font-display text-lg font-semibold">Quantas O.S. preventivas e corretivas são abertas por mês? (O.S.)</h2>
               <div className="h-60">
