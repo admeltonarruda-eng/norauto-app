@@ -10,7 +10,7 @@ import { NoraAvatar } from "@/components/nora/NoraAvatar";
 import { pedirMotivo, confirmar } from "@/components/Confirmar";
 import { brlValor } from "@/lib/format";
 import { NativeSelect } from "@/components/ui/native-select";
-import { autorizarOsQr, avaliarOsQr, historicoClienteQr, noraClienteQr, pedirCopiaOsQr, type AcaoNora } from "@/lib/area-cliente.functions";
+import { agendaClienteQr, autorizarOsQr, avaliarOsQr, historicoClienteQr, noraClienteQr, pedirCopiaOsQr, type AcaoNora } from "@/lib/area-cliente.functions";
 
 type Hist = Extract<Awaited<ReturnType<typeof historicoClienteQr>>, { ok: true }>;
 type Msg = { papel: "cliente" | "nora"; texto: string; acoes?: AcaoNora[] };
@@ -25,6 +25,10 @@ export function NoraCliente({ token, sessao, onAgendar, onExpirou }: { token: st
   const [msgs, setMsgs] = useState<Msg[]>([]), [texto, setTexto] = useState(""), [pensando, setPensando] = useState(false), [erroNora, setErroNora] = useState<string | null>(null);
   const [notaSel, setNotaSel] = useState<Record<string, number>>({});
   const [veiculoId, setVeiculoId] = useState("");
+  const agendaFn = useServerFn(agendaClienteQr);
+  const [ag, setAg] = useState<Extract<Awaited<ReturnType<typeof agendaClienteQr>>, { ok: true }> | null>(null), [agFalhou, setAgFalhou] = useState(false);
+  const carregarAgenda = () => { setAgFalhou(false); setAg(null); agendaFn({ data: { token, sessao, veiculoId } }).then((r) => (r.ok ? setAg(r) : setAgFalhou(true))).catch(() => setAgFalhou(true)); };
+  useEffect(carregarAgenda, [token, sessao, veiculoId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const carregar = () => { setFalhou(false); hist({ data: { token, sessao, veiculoId } }).then((r) => (r.ok ? setH(r) : onExpirou())).catch(() => setFalhou(true)); };
   useEffect(carregar, [token, sessao, veiculoId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -87,6 +91,27 @@ export function NoraCliente({ token, sessao, onAgendar, onExpirou }: { token: st
           <Button type="submit" size="icon" aria-label="Enviar" disabled={pensando || !texto.trim()}><Send className="h-4 w-4" /></Button>
         </form>
         <p className="text-2xs text-muted-foreground">A Nora só explica e sugere. Agendar, pedir cópia, avaliar e autorizar acontecem apenas quando você toca no botão.</p>
+      </Card>
+
+      <Card className="space-y-2 p-4">
+        <b>Manutenções programadas{ag ? ` · ${ag.placa}` : ""}</b>
+        {agFalhou ? <div role="alert" className="text-sm text-destructive">Não foi possível consultar a agenda. Isso não significa que não haja manutenção programada. <button type="button" className="underline" onClick={carregarAgenda}>Tentar de novo</button></div>
+          : !ag ? <p className="text-sm text-muted-foreground"><Loader2 className="mr-1 inline h-4 w-4 animate-spin" />Carregando…</p>
+          : <>
+            <p className="text-xs text-muted-foreground">Km atual registrado: {ag.kmAtual != null ? `${ag.kmAtual.toLocaleString("pt-BR")} km` : "—"} · {ag.itens.filter((x) => x.situacao === "vencido").length} vencida(s), {ag.itens.filter((x) => x.situacao === "proximo").length} próxima(s) a vencer</p>
+            {ag.itens.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma manutenção programada para esta placa.</p>
+              : ag.itens.map((a) => (
+                <div key={a.id} className="rounded-md border p-2 text-sm">
+                  <div className="flex items-center justify-between gap-2"><span className="font-medium">{a.plano}</span>
+                    <Badge variant={a.situacao === "vencido" ? "destructive" : a.situacao === "proximo" ? "outline" : "secondary"}>{a.situacao === "vencido" ? "Vencida" : a.situacao === "proximo" ? "Próxima a vencer" : a.situacao === "em_dia" ? "Dentro do prazo" : "Sem base"}</Badge></div>
+                  <div className="text-xs text-muted-foreground">
+                    {a.km != null && <>Por km: {a.km.toLocaleString("pt-BR")} km{a.faltamKm != null ? (a.faltamKm <= 0 ? ` (passou ${Math.abs(a.faltamKm).toLocaleString("pt-BR")} km)` : ` (faltam ${a.faltamKm.toLocaleString("pt-BR")} km)`) : ""}</>}
+                    {a.km != null && a.data && " · "}
+                    {a.data && <>Por tempo: {a.data.split("-").reverse().join("/")}{a.faltamDias != null ? (a.faltamDias <= 0 ? ` (atrasada ${Math.abs(a.faltamDias)} dia(s))` : ` (faltam ${a.faltamDias} dia(s))`) : ""}</>}
+                  </div>
+                  {(a.situacao === "vencido" || a.situacao === "proximo") && <Button size="sm" variant="outline" className="mt-1" onClick={onAgendar}>Agendar</Button>}
+                </div>))}
+          </>}
       </Card>
 
       <Card className="space-y-2 p-4">
