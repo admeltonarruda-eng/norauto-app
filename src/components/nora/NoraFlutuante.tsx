@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UIMessage } from "ai";
@@ -13,6 +13,16 @@ import { NoraAvatar } from "./NoraAvatar";
 import { NoraChat } from "./NoraChat";
 import noraMascote from "@/assets/nora_rosto.png.asset.json";
 
+type Canto = "br" | "bl" | "tr" | "tl";
+const CHAVE_CANTO = "nora_botao_canto";
+/** Posição só vale no celular; no computador o botão fica sempre no canto inferior direito. */
+const CLASSE_CANTO: Record<Canto, string> = {
+  br: "bottom-3 right-3",
+  bl: "bottom-3 left-3",
+  tr: "top-20 right-3",
+  tl: "top-20 left-3",
+};
+
 /** Botão flutuante no canto da tela que abre a Nora (última conversa ou uma nova). Mesmo chat e regras do /assistente. */
 export function NoraFlutuante() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -20,9 +30,55 @@ export function NoraFlutuante() {
   const { roles } = useAuth();
   const [aberto, setAberto] = useState(false);
   const [conversaId, setConversaId] = useState<string | null>(null);
+  const [canto, setCanto] = useState<Canto>("br");
+  const [arraste, setArraste] = useState<{ x: number; y: number } | null>(null);
+  const [dica, setDica] = useState(false);
+  const inicio = useRef<{ x: number; y: number; moveu: boolean } | null>(null);
+  const ignorarClique = useRef(false);
+  const timerDica = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const salvo = window.localStorage.getItem(CHAVE_CANTO);
+    if (salvo === "br" || salvo === "bl" || salvo === "tr" || salvo === "tl") setCanto(salvo);
+  }, []);
+  useEffect(() => () => { if (timerDica.current) clearTimeout(timerDica.current); }, []);
 
   const somenteMotorista = roles.length > 0 && roles.every((r) => r === "motorista");
   if (!ready || !pode("assistente", "ver") || somenteMotorista || pathname.startsWith("/assistente")) return null;
+
+  const telaPequena = () => window.matchMedia("(max-width: 639px)").matches;
+  const mostrarDica = () => {
+    setDica(true);
+    if (timerDica.current) clearTimeout(timerDica.current);
+    timerDica.current = setTimeout(() => setDica(false), 2000);
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === "touch") mostrarDica();
+    if (!telaPequena()) return;
+    inicio.current = { x: e.clientX, y: e.clientY, moveu: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const i = inicio.current;
+    if (!i) return;
+    if (!i.moveu && Math.hypot(e.clientX - i.x, e.clientY - i.y) < 10) return;
+    i.moveu = true;
+    setArraste({ x: e.clientX, y: e.clientY });
+  };
+  const onPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const i = inicio.current;
+    inicio.current = null;
+    if (!i?.moveu) return;
+    ignorarClique.current = true;
+    const direita = e.clientX > window.innerWidth / 2;
+    const baixo = e.clientY > window.innerHeight / 2;
+    const novo: Canto = `${baixo ? "b" : "t"}${direita ? "r" : "l"}` as Canto;
+    setCanto(novo);
+    setArraste(null);
+    window.localStorage.setItem(CHAVE_CANTO, novo);
+  };
+  const dicaEsquerda = canto.endsWith("r");
 
   return (
     <>
@@ -30,14 +86,28 @@ export function NoraFlutuante() {
       {!aberto && (
         <button
           type="button"
-          onClick={() => setAberto(true)}
+          onClick={() => {
+            if (ignorarClique.current) { ignorarClique.current = false; return; }
+            setAberto(true);
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => { inicio.current = null; setArraste(null); }}
           aria-label="Fale com a Nora"
+          aria-describedby="nora-botao-dica"
           title="Fale com a Nora"
-          className="group fixed bottom-3 right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full border-2 border-primary bg-card opacity-90 shadow-lg transition-transform hover:scale-105 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:bottom-6 sm:right-6 sm:h-16 sm:w-16 sm:opacity-100"
+          style={arraste ? { left: arraste.x - 24, top: arraste.y - 24, right: "auto", bottom: "auto" } : undefined}
+          className={`group fixed z-40 flex h-12 w-12 touch-none items-center justify-center rounded-full border-2 border-primary bg-card opacity-90 shadow-lg transition-transform hover:scale-105 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:bottom-6 sm:right-6 sm:left-auto sm:top-auto sm:h-16 sm:w-16 sm:touch-auto sm:opacity-100 ${CLASSE_CANTO[canto]} ${arraste ? "scale-110 opacity-100" : ""}`}
         >
-          <img src={noraMascote.url} alt="" className="h-full w-full rounded-full object-cover" />
-          <span role="tooltip" className="pointer-events-none absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          <img src={noraMascote.url} alt="" className="pointer-events-none h-full w-full rounded-full object-cover" draggable={false} />
+          <span
+            id="nora-botao-dica"
+            role="tooltip"
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background shadow transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:right-full sm:left-auto sm:ml-0 sm:mr-2 ${dicaEsquerda ? "right-full mr-2" : "left-full ml-2"} ${dica ? "opacity-100" : "opacity-0"}`}
+          >
             Fale com a Nora
+            <span className="sr-only"> — no celular, arraste para mudar de canto</span>
           </span>
         </button>
       )}
