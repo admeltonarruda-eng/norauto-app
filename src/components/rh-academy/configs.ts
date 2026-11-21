@@ -1,5 +1,8 @@
 import type { ConfigCrud } from "./CrudRh";
 import { nivelRiscoNr1 } from "@/lib/rh-academy";
+import { brlValor } from "@/lib/format";
+
+const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 const NIVEL = ["Baixo", "Moderado", "Alto", "Crítico"];
 const FATORES = ["Sobrecarga de trabalho", "Assédio", "Pressão por prazos", "Isolamento", "Falta de autonomia", "Clareza de papel", "Relações interpessoais", "Violência no trabalho"];
@@ -22,20 +25,33 @@ export const CFG: Record<string, ConfigCrud> = {
     { label: "Alto / Crítico", valor: l.filter((r) => ["Alto", "Crítico"].includes(String(r.dados.nivel ?? "")) && r.status !== "encerrado").length, tom: "bad" },
     { label: "Mitigados", valor: l.filter((r) => r.status === "mitigado").length, tom: "good" },
   ] },
-  recrutamento: { tabela: "rh_vagas", nome: "Recrutamento (vagas)", tituloLabel: "Cargo da vaga", status: ["aberta", "em seleção", "preenchida", "cancelada"], dataLabel: "Abertura", campos: [
-    { key: "quantidade", label: "Quantidade", tipo: "numero", min: 1, lista: true },
+  recrutamento: { tabela: "rh_vagas", nome: "Recrutamento (vagas)", tituloLabel: "Cargo da vaga", status: ["aberta", "em seleção", "pausada", "preenchida", "cancelada"], dataLabel: "Abertura", campos: [
+    { key: "area", label: "Área", lista: true, obrigatorio: true },
+    { key: "quantidade", label: "Vagas (headcount)", tipo: "numero", min: 1, lista: true },
     { key: "tomador", label: "Contrato / tomador", lista: true },
-    { key: "motivo", label: "Motivo", tipo: "select", opcoes: ["Aumento de quadro", "Substituição", "Novo contrato"], lista: true },
-    { key: "solicitante", label: "Solicitante" },
-    { key: "salario", label: "Salário oferecido (R$)", tipo: "numero" },
-    { key: "area", label: "Área" },
-    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["CLT", "Temporário", "Estágio", "PJ"] },
+    { key: "motivo", label: "Motivo", tipo: "select", opcoes: ["Aumento de quadro", "Substituição", "Novo contrato"] },
+    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["CLT", "PJ", "Estágio", "Temporário", "Aprendiz"] },
     { key: "modalidade", label: "Modalidade", tipo: "select", opcoes: ["Presencial", "Híbrido", "Remoto"] },
-    { key: "senioridade", label: "Senioridade", tipo: "select", opcoes: ["Júnior", "Pleno", "Sênior", "Liderança"] },
-    { key: "salario_max", label: "Salário máximo (R$)", tipo: "numero" },
-    { key: "prazo", label: "Prazo", tipo: "data" },
+    { key: "senioridade", label: "Senioridade", tipo: "select", opcoes: ["Júnior", "Pleno", "Sênior", "Especialista", "Coordenação", "Gerência"], lista: true },
+    { key: "salario", label: "Salário mín. (R$)", tipo: "numero", min: 0, lista: true },
+    { key: "salario_max", label: "Salário máx. (R$)", tipo: "numero", min: 0, lista: true },
+    { key: "prazo", label: "Prazo", tipo: "data", lista: true },
+    { key: "responsavel", label: "Recrutador", lista: true },
+    { key: "solicitante", label: "Solicitante" },
     { key: "requisitos", label: "Requisitos / descrição", tipo: "area" },
-  ] },
+  ],
+  topo: (l) => {
+    const abertas = l.filter((v) => v.status === "aberta" || v.status === "em seleção");
+    const pontos = abertas.map((v) => {
+      const a = n(v.dados.salario), b = n(v.dados.salario_max);
+      return a != null && b != null ? (a + b) / 2 : a ?? b;
+    }).filter((x): x is number => x != null);
+    return [
+      { label: "Vagas abertas", valor: abertas.length, tom: "good" },
+      { label: "Posições a preencher", valor: abertas.reduce((s, v) => s + (n(v.dados.quantidade) ?? 1), 0), dica: "Soma do headcount das abertas" },
+      { label: "Faixa média", valor: brlValor(pontos.length ? pontos.reduce((a, b) => a + b, 0) / pontos.length : null), dica: "Ponto médio das vagas abertas" },
+    ];
+  } },
   selecao: { tabela: "rh_candidatos", nome: "Seleção (candidatos)", tituloLabel: "Nome do candidato", status: ["triagem", "entrevista", "teste", "aprovado", "reprovado", "contratado"], dataLabel: "Data de inscrição", campos: [
     { key: "vaga", label: "Vaga", lista: true },
     { key: "email", label: "E-mail", tipo: "email" },

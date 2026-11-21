@@ -40,7 +40,7 @@ export type ConfigCrud = {
   /** Campos calculados a partir dos outros (somente leitura no formulário). */
   calcular?: (dados: Record<string, unknown>) => Record<string, unknown>;
   /** Indicadores acima da tabela. */
-  topo?: (lista: RegistroRh[]) => { label: string; valor: number; tom?: "good" | "bad" }[];
+  topo?: (lista: RegistroRh[]) => { label: string; valor: number | string; dica?: string; tom?: "good" | "bad" }[];
 };
 
 type Form = { id?: string; filial_id: string; colaborador_id: string; titulo: string; status: string; data: string; dados: Record<string, string> };
@@ -128,7 +128,8 @@ export function CrudRh({ cfg }: { cfg: ConfigCrud }) {
         {indicadores.map((k) => (
           <Card key={k.label} className="p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{k.label}</p>
-            <p className={`mt-2 text-2xl font-semibold tabular-nums ${k.tom === "bad" && k.valor ? "text-destructive" : k.tom === "good" ? "text-success" : "text-foreground"}`}>{k.valor.toLocaleString("pt-BR")}</p>
+            <p className={`mt-2 text-2xl font-semibold tabular-nums ${k.tom === "bad" && k.valor && k.valor !== "—" ? "text-destructive" : k.tom === "good" ? "text-success" : "text-foreground"}`}>{typeof k.valor === "number" ? k.valor.toLocaleString("pt-BR") : k.valor}</p>
+            {k.dica && <p className="mt-1 text-xs text-muted-foreground">{k.dica}</p>}
           </Card>
         ))}
       </div>
