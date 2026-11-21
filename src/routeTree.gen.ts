@@ -136,6 +136,7 @@ import { Route as AppMedicoesConferenciaIaRouteImport } from './routes/_app/medi
 import { Route as AppMedicoesEmailsRouteImport } from './routes/_app/medicoes/emails'
 import { Route as AppMedicoesEntreguesRouteImport } from './routes/_app/medicoes/entregues'
 import { Route as AppMedicoesImportarLoteRouteImport } from './routes/_app/medicoes/importar-lote'
+import { Route as AppMedicoesNadaConstaRouteImport } from './routes/_app/medicoes/nada-consta'
 import { Route as AppMedicoesPainelLotesRouteImport } from './routes/_app/medicoes/painel-lotes'
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
@@ -825,6 +826,11 @@ const AppMedicoesImportarLoteRoute = AppMedicoesImportarLoteRouteImport.update({
   path: '/medicoes/importar-lote',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMedicoesNadaConstaRoute = AppMedicoesNadaConstaRouteImport.update({
+  id: '/medicoes/nada-consta',
+  path: '/medicoes/nada-consta',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMedicoesPainelLotesRoute = AppMedicoesPainelLotesRouteImport.update({
   id: '/medicoes/painel-lotes',
   path: '/medicoes/painel-lotes',
@@ -1142,6 +1148,7 @@ export interface FileRoutesByFullPath {
   '/medicoes/emails': typeof AppMedicoesEmailsRoute
   '/medicoes/entregues': typeof AppMedicoesEntreguesRoute
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
+  '/medicoes/nada-consta': typeof AppMedicoesNadaConstaRoute
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
@@ -1298,6 +1305,7 @@ export interface FileRoutesByTo {
   '/medicoes/emails': typeof AppMedicoesEmailsRoute
   '/medicoes/entregues': typeof AppMedicoesEntreguesRoute
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
+  '/medicoes/nada-consta': typeof AppMedicoesNadaConstaRoute
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
@@ -1465,6 +1473,7 @@ export interface FileRoutesById {
   '/_app/medicoes/emails': typeof AppMedicoesEmailsRoute
   '/_app/medicoes/entregues': typeof AppMedicoesEntreguesRoute
   '/_app/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
+  '/_app/medicoes/nada-consta': typeof AppMedicoesNadaConstaRoute
   '/_app/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
@@ -1632,6 +1641,7 @@ export interface FileRouteTypes {
     | '/medicoes/emails'
     | '/medicoes/entregues'
     | '/medicoes/importar-lote'
+    | '/medicoes/nada-consta'
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
     | '/orcamento/$id'
@@ -1788,6 +1798,7 @@ export interface FileRouteTypes {
     | '/medicoes/emails'
     | '/medicoes/entregues'
     | '/medicoes/importar-lote'
+    | '/medicoes/nada-consta'
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
     | '/orcamento/$id'
@@ -1954,6 +1965,7 @@ export interface FileRouteTypes {
     | '/_app/medicoes/emails'
     | '/_app/medicoes/entregues'
     | '/_app/medicoes/importar-lote'
+    | '/_app/medicoes/nada-consta'
     | '/_app/medicoes/painel-lotes'
     | '/_app/medicoes/processo'
     | '/_app/orcamento/$id'
@@ -2929,6 +2941,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMedicoesImportarLoteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/medicoes/nada-consta': {
+      id: '/_app/medicoes/nada-consta'
+      path: '/medicoes/nada-consta'
+      fullPath: '/medicoes/nada-consta'
+      preLoaderRoute: typeof AppMedicoesNadaConstaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/medicoes/painel-lotes': {
       id: '/_app/medicoes/painel-lotes'
       path: '/medicoes/painel-lotes'
@@ -3483,6 +3502,7 @@ interface AppRouteChildren {
   AppMedicoesEmailsRoute: typeof AppMedicoesEmailsRoute
   AppMedicoesEntreguesRoute: typeof AppMedicoesEntreguesRoute
   AppMedicoesImportarLoteRoute: typeof AppMedicoesImportarLoteRoute
+  AppMedicoesNadaConstaRoute: typeof AppMedicoesNadaConstaRoute
   AppMedicoesPainelLotesRoute: typeof AppMedicoesPainelLotesRoute
   AppMedicoesProcessoRoute: typeof AppMedicoesProcessoRoute
   AppOrcamentoIdRoute: typeof AppOrcamentoIdRoute
@@ -3540,6 +3560,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMedicoesEmailsRoute: AppMedicoesEmailsRoute,
   AppMedicoesEntreguesRoute: AppMedicoesEntreguesRoute,
   AppMedicoesImportarLoteRoute: AppMedicoesImportarLoteRoute,
+  AppMedicoesNadaConstaRoute: AppMedicoesNadaConstaRoute,
   AppMedicoesPainelLotesRoute: AppMedicoesPainelLotesRoute,
   AppMedicoesProcessoRoute: AppMedicoesProcessoRoute,
   AppOrcamentoIdRoute: AppOrcamentoIdRoute,

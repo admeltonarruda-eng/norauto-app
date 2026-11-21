@@ -1100,6 +1100,20 @@
       "when": 1795269728260,
       "tag": "0156_bm_lote_tratativas",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1795269865241,
+      "tag": "0157_nada_consta",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1795269927334,
+      "tag": "0158_nada_consta_emissao",
+      "breakpoints": true
     }
   ]
 }

@@ -10954,6 +10954,100 @@ export type Database = {
         }
         Relationships: []
       }
+      nada_consta_config: {
+        Row: {
+          ativo: boolean
+          cidade: string
+          contract_id: string
+          endereco_cliente: string | null
+          objeto: string
+          oc: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          ativo?: boolean
+          cidade: string
+          contract_id: string
+          endereco_cliente?: string | null
+          objeto: string
+          oc: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          cidade?: string
+          contract_id?: string
+          endereco_cliente?: string | null
+          objeto?: string
+          oc?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nada_consta_config_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: true
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nada_consta_declaracoes: {
+        Row: {
+          competencia: string
+          contract_id: string
+          created_at: string
+          dados: Json
+          data_emissao: string
+          emitido_por: string | null
+          id: string
+          motivo_reemissao: string | null
+          origem: string
+          sha256: string
+          texto: string
+          versao: number
+        }
+        Insert: {
+          competencia: string
+          contract_id: string
+          created_at?: string
+          dados: Json
+          data_emissao: string
+          emitido_por?: string | null
+          id?: string
+          motivo_reemissao?: string | null
+          origem?: string
+          sha256: string
+          texto: string
+          versao?: number
+        }
+        Update: {
+          competencia?: string
+          contract_id?: string
+          created_at?: string
+          dados?: Json
+          data_emissao?: string
+          emitido_por?: string | null
+          id?: string
+          motivo_reemissao?: string | null
+          origem?: string
+          sha256?: string
+          texto?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nada_consta_declaracoes_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nora_acoes: {
         Row: {
           antes: Json | null
@@ -14490,6 +14584,21 @@ export type Database = {
       my_measurement_ids: { Args: never; Returns: string[] }
       my_org_id: { Args: never; Returns: string }
       my_org_ids: { Args: never; Returns: string[] }
+      nada_consta_emitir: {
+        Args: { _competencia: string; _contract: string; _motivo?: string }
+        Returns: string
+      }
+      nada_consta_montar: {
+        Args: {
+          _competencia: string
+          _contract: string
+          _motivo: string
+          _origem: string
+          _user: string
+          _versao: number
+        }
+        Returns: string
+      }
       nome_curto: { Args: { _nome: string }; Returns: string }
       nome_norm: { Args: { _s: string }; Returns: string }
       nora_decidir_acao: {
