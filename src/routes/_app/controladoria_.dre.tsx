@@ -1,7 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { ControladoriaPagina, ControladoriaErro } from '@/components/controladoria/Painel';
 import { painelOptions } from '@/components/controladoria/consultas';
+import { buscaNotificacaoSchema } from '@/lib/controladoria/notificacoes';
 export const Route = createFileRoute('/_app/controladoria_/dre')({
+ validateSearch: (input) => buscaNotificacaoSchema.parse(input),
  loader: ({context}) => context.queryClient.ensureQueryData(painelOptions('dre')),
  component: Pagina,
  errorComponent: ControladoriaErro,

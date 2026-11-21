@@ -1,5 +1,5 @@
 export const acoesAuditoria: Record<string, string> = {
- importado: 'Importação', alterado: 'Alteração', excluido: 'Exclusão',
+ importado: 'Importação', alterado: 'Alteração', excluido: 'Exclusão', exportado: 'Exportação',
  pendente: 'Retorno a pendente', em_revisao: 'Revisão', aprovado: 'Validação aprovada', rejeitado: 'Validação rejeitada',
 };
 export function autorAuditoria(nome: string | null, id: string | null, recuperado: boolean) {

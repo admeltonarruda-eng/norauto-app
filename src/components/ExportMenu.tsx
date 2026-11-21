@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { ExportObserver } from '@/components/ExportObserver';
+import { toast } from 'sonner';
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -20,15 +22,26 @@ type Props = {
 /** Menu único de exportação: recorte da tela (linhas e ordem recebidas, colunas visíveis), Excel/PDF/CSV. */
 export function ExportMenu({ filename, title, columns, rows, disabled, cliente }: Props) {
   const [ocultas, setOcultas] = useState(false);
+  const observar = useContext(ExportObserver);
+  const [exportando, setExportando] = useState(false);
   const temOcultas = columns.some((c) => c.oculta);
-  const ir = (formato: FormatoExport) => exportarDados({
+  const gerar = (formato: FormatoExport) => exportarDados({
     assunto: filename, titulo: title, formato, cliente, linhas: rows, incluirOcultas: ocultas,
     colunas: columns.map((c) => ({ titulo: c.header, chave: c.key, tipo: c.tipo, oculta: c.oculta, alinhamento: c.align })),
   });
+  const ir = async (formato: FormatoExport) => {
+    if (exportando) return;
+    setExportando(true);
+    try {
+      await gerar(formato);
+      await observar?.({ formato, origem: filename, titulo: title, quantidade: rows.length });
+    } catch { toast.error('Não foi possível concluir a exportação. Tente novamente.'); }
+    finally { setExportando(false); }
+  };
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" disabled={disabled || rows.length === 0}>
+        <Button variant="outline" size="sm" disabled={disabled || exportando || rows.length === 0}>
           <Download className="mr-1 h-4 w-4" /> Exportar
         </Button>
       </DropdownMenuTrigger>

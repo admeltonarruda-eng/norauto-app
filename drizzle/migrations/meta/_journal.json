@@ -932,6 +932,13 @@
       "when": 1795228886994,
       "tag": "0132_controladoria_auditoria_estado_anterior",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1795230665839,
+      "tag": "0133_controladoria_notificacoes_criticas",
+      "breakpoints": true
     }
   ]
 }

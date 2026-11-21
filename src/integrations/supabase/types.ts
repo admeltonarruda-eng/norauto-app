@@ -2628,6 +2628,55 @@ export type Database = {
           },
         ]
       }
+      ctrl_notificacao_leituras: {
+        Row: {
+          lida_em: string
+          notificacao_id: string
+          user_id: string
+        }
+        Insert: {
+          lida_em?: string
+          notificacao_id: string
+          user_id: string
+        }
+        Update: {
+          lida_em?: string
+          notificacao_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ctrl_notificacao_leituras_notificacao_id_fkey"
+            columns: ["notificacao_id"]
+            isOneToOne: false
+            referencedRelation: "ctrl_notificacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ctrl_notificacoes: {
+        Row: {
+          auditoria_id: string
+          id: string
+        }
+        Insert: {
+          auditoria_id: string
+          id?: string
+        }
+        Update: {
+          auditoria_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ctrl_notificacoes_auditoria_id_fkey"
+            columns: ["auditoria_id"]
+            isOneToOne: true
+            referencedRelation: "ctrl_auditoria"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ctrl_revisoes: {
         Row: {
           alerta_id: string
@@ -12969,6 +13018,33 @@ export type Database = {
       ctrl_auditoria_resumo: {
         Args: { _entidade: string; _linha: Json }
         Returns: Json
+      }
+      ctrl_consultar_notificacoes: {
+        Args: { _limite?: number }
+        Returns: {
+          acao: string
+          alerta_id: string
+          autor_id: string
+          autor_nome: string
+          depois: Json
+          id: string
+          importacao_id: string
+          modulo: string
+          nome_arquivo: string
+          ocorreu_em: string
+          total: number
+        }[]
+      }
+      ctrl_registrar_exportacao: {
+        Args: {
+          _evento: string
+          _formato: string
+          _importacao: string
+          _origem: string
+          _quantidade: number
+          _titulo: string
+        }
+        Returns: undefined
       }
       ctrl_registrar_revisao: {
         Args: {

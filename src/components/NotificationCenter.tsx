@@ -17,6 +17,7 @@ import { proximosDoVencimento, ultimoAso } from "@/lib/sgg-aso";
 import { ultimaConclusao, vencimentoDe } from "@/lib/treinamentos";
 import { nomeCurto } from "@/lib/nome-colaborador";
 import { alertasSaude } from "@/lib/robo/saude";
+import { useNotificacoesControladoria, NotificacoesControladoria } from '@/components/controladoria/Notificacoes';
 
 const PENDING_STATUSES = ["enviado_fornecedor", "em_validacao_fiscal", "em_rateio_analista", "aprovacao_gestor"] as const;
 
@@ -26,6 +27,7 @@ type Item = { id: string; title: string; sub: string; to: string; params?: Recor
 export function NotificationCenter() {
   const { isAnyRole, hasRole, user } = useAuth();
   const [open, setOpen] = useState(false);
+  const ctrl = useNotificacoesControladoria(user?.id, open);
   const hoje = hojeIso();
 
   const { data, isError } = useQuery({
@@ -207,7 +209,7 @@ export function NotificationCenter() {
   });
   const gruposRobo = saude.length ? [{ key: "robo-saude", title: "Saúde das funcionalidades", icon: Activity, items: saude.slice(0, 8), total: saude.length }] : [];
   const groups = [...groupsBase, ...gruposSgg, ...gruposRobo, ...gruposGuia];
-  const total = groups.reduce((s, g) => s + g.total, 0);
+  const total = groups.reduce((s, g) => s + g.total, 0) + (ctrl.data?.[0]?.total ?? 0);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -232,7 +234,9 @@ export function NotificationCenter() {
         </div>
         <div className="max-h-[65vh] overflow-y-auto">
           {isError && <div className="px-4 py-6 text-sm text-destructive">Não foi possível carregar as pendências.</div>}
-          {!isError && total === 0 && (
+          {ctrl.isError && <div role="alert" className="px-4 py-3 text-sm text-destructive">Não foi possível carregar os avisos da Controladoria.</div>}
+          <NotificacoesControladoria avisos={ctrl.data ?? []} userId={user?.id} onNavigate={() => setOpen(false)}/>
+          {!isError && !ctrl.isError && !ctrl.isPending && total === 0 && (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-sm text-muted-foreground">
               <CheckCircle2 className="h-6 w-6 text-success" />
               Tudo em dia.

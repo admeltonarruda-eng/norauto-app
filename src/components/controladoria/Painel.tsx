@@ -1,4 +1,5 @@
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearch } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { FileSpreadsheet, Download, Landmark, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
@@ -21,15 +22,18 @@ import { painelOptions, importacaoOptions } from './consultas';
 import { ImportarControladoria } from './Importar';
 import { RevisaoControladoria } from './Revisao';
 import { AuditoriaControladoria } from './Auditoria';
+import { ExportacoesControladoria } from './Exportacoes';
 
 const paginas=[{to:'/controladoria/mobilizacao',label:'Mobilização contratual'},{to:'/controladoria/mensal',label:'Custo mensal'},{to:'/controladoria/dre',label:'DRE por contrato'}];
 const mesLabel=(s:string)=>`${MESES[Number(s.slice(5,7))-1]??s}/${s.slice(0,4)}`;
 const axisMoney=(v:number)=>Number(v).toLocaleString('pt-BR',{notation:'compact',maximumFractionDigits:1});
 const tooltipMoney=(v:unknown)=>brlValor(typeof v==='number'?v:null);
 export function ControladoriaPagina({modulo}:{modulo:ModuloControladoria}) {
+ const search=useSearch({strict:false});
  const {data}=useSuspenseQuery(painelOptions(modulo));
  const {pode}=usePermissoes();
  const [contrato,setContrato]=useState(''),[selecao,setSelecao]=useState(''),[ano,setAno]=useState('');
+ useEffect(()=>{if(search.importacao){setContrato('');setAno('');setSelecao(search.importacao);}},[search.importacao]);
  const imports=data.importacoes.filter(i=>(!contrato||i.contract_id===contrato)&&(!ano||i.ano===Number(ano)));
  const id=imports.find(i=>i.id===selecao)?.id??imports[0]?.id;
  const atual=imports.find(i=>i.id===id);
@@ -45,13 +49,15 @@ export function ControladoriaPagina({modulo}:{modulo:ModuloControladoria}) {
 }
 export function ControladoriaErro({error,reset}:{error:unknown;reset:()=>void}) {return <ErrorState error={error} onRetry={reset}/>;}
 function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControladoria;cliente:string}) {
+ const search=useSearch({strict:false});
  const {data}=useSuspenseQuery(importacaoOptions(id));
  const fonte=data as ImportacaoCompleta;
  const alertas=alertasWorkbook(fonte.workbook,modulo);
  const [tab,setTab]=useState('visao');
+ useEffect(()=>{if(search.aba==='historico')setTab('historico');},[search.aba,search.importacao]);
  const [downloading,setDownloading]=useState(false);
  const original=async()=>{setDownloading(true);try{const r=await baixarOriginalControladoria({data:{id}});const bytes=Uint8Array.from(atob(r.arquivo_base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=r.nome_arquivo;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch{toast.error('Não foi possível baixar o arquivo de origem.');}finally{setDownloading(false);}};
- return <div className="min-w-0 space-y-5">
+ return <ExportacoesControladoria id={id}><div className="min-w-0 space-y-5">
   <div className="flex flex-wrap items-center justify-between gap-3 border-y py-3 text-xs text-muted-foreground">
    <div className="flex min-w-0 flex-wrap items-center gap-3"><FileSpreadsheet className="h-4 w-4 shrink-0 text-primary"/><span className="break-all">{fonte.nome_arquivo}</span><span>{fonte.workbook.abas.length} abas · {fonte.workbook.abas.reduce((s,a)=>s+a.celulas.length,0)} células</span><span className="inline-flex items-center gap-1 text-attention"><AlertTriangle className="h-3.5 w-3.5"/>{alertas.length} alertas</span></div>
    <Button size="sm" variant="outline" disabled={downloading} onClick={()=>void original()}><Download className="mr-2 h-4 w-4"/>Arquivo original</Button>
@@ -71,7 +77,7 @@ function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControlad
     <AuditoriaControladoria key={id} id={id} cliente={cliente}/>
    </TabsContent>
   </Tabs>
- </div>;
+ </div></ExportacoesControladoria>;
 }
 function VisaoDre({fonte,cliente}:{fonte:ImportacaoCompleta;cliente:string}) {
  const all=useMemo(()=>linhasDre(fonte.workbook,fonte.mapeamento),[fonte]);

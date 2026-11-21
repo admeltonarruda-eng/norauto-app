@@ -67,5 +67,7 @@ export const baixarOriginalControladoria = createServerFn({method:'POST'}).middl
  .handler(async({data,context})=>{
   const q=await context.supabase.from('ctrl_importacoes').select('nome_arquivo,arquivo_base64').eq('id',data.id).maybeSingle();
   if(q.error || !q.data)throw new Error('Arquivo indisponível ou sem permissão.');
+  const registro=await context.supabase.rpc('ctrl_registrar_exportacao',{_importacao:data.id,_evento:crypto.randomUUID(),_formato:'original',_origem:'arquivo-original',_quantidade:1,_titulo:q.data.nome_arquivo});
+  if(registro.error)throw new Error('Não foi possível registrar a disponibilização do arquivo.');
   return q.data;
  });
