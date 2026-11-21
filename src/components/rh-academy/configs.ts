@@ -1,5 +1,5 @@
 import type { ConfigCrud } from "./CrudRh";
-import { nivelRiscoNr1 } from "@/lib/rh-academy";
+import { nivelRiscoNr1, percentualMeta } from "@/lib/rh-academy";
 import { brlValor } from "@/lib/format";
 
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -175,14 +175,27 @@ export const CFG: Record<string, ConfigCrud> = {
       { label: "Risco trabalhista alto", valor: alto, tom: alto ? "bad" : "good" },
     ];
   } },
-  metas: { tabela: "rh_metas", nome: "Metas", tituloLabel: "Meta", colaborador: true, status: ["ativa", "atingida", "não atingida", "cancelada"], dataLabel: "Prazo", campos: [
+  metas: { tabela: "rh_metas", nome: "Metas", tituloLabel: "Meta", colaborador: true, status: ["não iniciada", "ativa", "em risco", "atingida", "não atingida", "cancelada"], dataLabel: "Prazo", campos: [
+    { key: "area", label: "Área", lista: true },
     { key: "indicador", label: "Indicador", lista: true },
     { key: "alvo", label: "Alvo", tipo: "numero", obrigatorio: true, lista: true },
     { key: "realizado", label: "Realizado", tipo: "numero", lista: true },
-    { key: "peso", label: "Peso", tipo: "numero" },
+    { key: "progresso", label: "Progresso (%)", tipo: "numero", lista: true },
+    { key: "peso", label: "Peso (%)", tipo: "numero", min: 0, max: 100 },
     { key: "menor_melhor", label: "Menor é melhor?", tipo: "select", opcoes: ["Sim", "Não"] },
     { key: "inicio", label: "Início", tipo: "data" },
-  ] },
+  ],
+  calcular: (d) => ({ progresso: percentualMeta(n(d.realizado), n(d.alvo), d.menor_melhor === "Sim") }),
+  topo: (l) => {
+    const pcts = l.filter((m) => m.status !== "cancelada").map((m) => percentualMeta(n(m.dados.realizado), n(m.dados.alvo), m.dados.menor_melhor === "Sim")).filter((x): x is number => x != null);
+    const med = pcts.length ? Math.round(pcts.reduce((a, b) => a + Math.min(b, 100), 0) / pcts.length) : null;
+    const risco = l.filter((m) => m.status === "em risco").length;
+    return [
+      { label: "Progresso médio", valor: med == null ? "—" : `${med}%`, dica: "Realizado ÷ alvo, limitado a 100%", ...(med == null ? {} : { tom: med >= 80 ? "good" as const : "bad" as const }) },
+      { label: "Em andamento", valor: l.filter((m) => m.status === "ativa").length },
+      { label: "Em risco", valor: risco, tom: risco ? "bad" : "good" },
+    ];
+  } },
   pdi: { tabela: "rh_pdi", nome: "PDI (plano de desenvolvimento)", tituloLabel: "Ação de desenvolvimento", colaborador: true, status: ["planejada", "em andamento", "concluída", "cancelada"], dataLabel: "Prazo", campos: [
     { key: "competencia", label: "Competência a desenvolver", lista: true },
     { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Treinamento", "Mentoria", "Projeto", "Leitura", "Curso externo"], lista: true },
