@@ -11,6 +11,7 @@ import { usePermissoes } from "@/hooks/use-permissoes";
 import { useAuth } from "@/hooks/use-auth";
 import { NoraAvatar } from "./NoraAvatar";
 import { NoraChat } from "./NoraChat";
+import noraMascote from "@/assets/nora_rosto.png.asset.json";
 
 /** Botão flutuante no canto da tela que abre a Nora (última conversa ou uma nova). Mesmo chat e regras do /assistente. */
 export function NoraFlutuante() {
@@ -32,9 +33,9 @@ export function NoraFlutuante() {
           onClick={() => setAberto(true)}
           aria-label="Abrir a Nora"
           title="Falar com a Nora"
-          className="fixed bottom-4 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full border-2 border-primary bg-card shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-ring sm:bottom-6 sm:right-6"
+          className="fixed bottom-4 right-4 z-40 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-card shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-ring sm:bottom-6 sm:right-6"
         >
-          <NoraAvatar className="h-9 w-9" />
+          <img src={noraMascote.url} alt="" className="h-full w-full object-cover" />
         </button>
       )}
     </>
