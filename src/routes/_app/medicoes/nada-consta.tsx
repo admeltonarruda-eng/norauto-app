@@ -155,6 +155,7 @@ function Quitacao({ contrato, competencia, podeAssinar, onAssinado }: { contrato
     const { data, error } = await supabase.rpc("nada_consta_assinar_quitacao", { _contract: contrato, _competencia: competencia });
     setAssinando(false);
     if (error) { toast.error(error.message); return; }
+    if ((data as { bloqueado?: boolean })?.bloqueado) { toast.error("Assinatura bloqueada por notas pendentes. Os responsáveis foram avisados no sino."); q.refetch(); return; }
     toast.success((data as { declaracao_id?: string | null })?.declaracao_id ? "Quitação assinada e declaração gerada." : "Quitação assinada.");
     q.refetch(); onAssinado();
   };
@@ -168,7 +169,7 @@ function Quitacao({ contrato, competencia, podeAssinar, onAssinado }: { contrato
           </li>))}</ul>)}
       {pend.length > 0 && <p className="text-xs font-medium text-destructive">Emissão bloqueada: {pend.length} nota(s) pendente(s). Registre os pagamentos no faturamento.</p>}
       {q.data.assinada && <p className="text-xs text-success">Assinada por {q.data.assinada.assinante_nome ?? "usuário"} em {new Date(q.data.assinada.created_at).toLocaleString("pt-BR")} (referência {q.data.assinada.mes_referencia}).</p>}
-      {podeAssinar && <Button size="sm" variant="outline" disabled={assinando || pend.length > 0} onClick={assinar}>{assinando && <Loader2 className="h-4 w-4 animate-spin" />}{q.data.assinada ? "Assinar novamente" : "Assinar quitação"}</Button>}
+      {podeAssinar && <Button size="sm" variant="outline" disabled={assinando} onClick={assinar}>{assinando && <Loader2 className="h-4 w-4 animate-spin" />}{q.data.assinada ? "Assinar novamente" : "Assinar quitação"}</Button>}
     </div>
   );
 }

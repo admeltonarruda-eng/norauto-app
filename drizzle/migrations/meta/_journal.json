@@ -1121,6 +1121,13 @@
       "when": 1795270352407,
       "tag": "0159_nada_consta_quitacao",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1795270519442,
+      "tag": "0160_nada_consta_bloqueios",
+      "breakpoints": true
     }
   ]
 }

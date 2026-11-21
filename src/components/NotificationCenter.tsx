@@ -243,6 +243,22 @@ export function NotificationCenter() {
         sub: `Recomendação ${x.nps}/10 · média ${Number(x.media).toLocaleString("pt-BR")} — ${String(x.sugestao ?? "").slice(0, 80)}`, to: "/manutencao/satisfacao" }));
     },
   });
+  const podeNadaConsta = isAnyRole(["admin", "gerente_geral"]);
+  const ncQ = useQuery({
+    queryKey: ["notif-nada-consta", user?.id],
+    enabled: !!user && podeNadaConsta,
+    staleTime: 5 * 60_000, refetchInterval: 10 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("nada_consta_bloqueios").select("id,created_at,competencia,etapa,pendencias,contracts(contratada,numero_contrato)").is("resolvido_em", null).order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return (data ?? []).map((x): Item => {
+        const c = x.contracts as { contratada?: string; numero_contrato?: string } | null;
+        const n = Array.isArray(x.pendencias) ? x.pendencias.length : 0;
+        return { id: `nc-${x.id}`, title: `Nada consta bloqueado: ${c?.contratada ?? "Contrato"} · ${x.competencia}`,
+          sub: `${x.etapa === "quitacao" ? "Assinatura da quitação" : "Emissão da declaração"} — ${n} nota(s) do mês anterior pendente(s)`, to: "/medicoes/nada-consta" };
+      });
+    },
+  });
   const avCli = clienteQ.data ?? [];
   const itemCli = (x: AvisoCliente): Item => ({ id: x.id, title: x.title, sub: x.sub, to: "/manutencao/os" });
   const gruposCliente = [
@@ -251,8 +267,9 @@ export function NotificationCenter() {
     { key: "cli-aval", title: "Avaliações de clientes (7 dias)", icon: Activity, items: avCli.filter((x) => x.tipo === "avaliacao").slice(0, 8).map(itemCli), total: avCli.filter((x) => x.tipo === "avaliacao").length },
     { key: "cli-sat", title: "Sugestões de clientes a tratar", icon: Activity, items: (satQ.data ?? []).slice(0, 8), total: (satQ.data ?? []).length },
   ].filter((g) => g.total > 0);
+  const gruposNc = (ncQ.data ?? []).length ? [{ key: "nada-consta", title: "Nada consta bloqueado por notas pendentes", icon: FileWarning, items: (ncQ.data ?? []).slice(0, 8), total: (ncQ.data ?? []).length }] : [];
   const gruposRobo = saude.length ? [{ key: "robo-saude", title: "Saúde das funcionalidades", icon: Activity, items: saude.slice(0, 8), total: saude.length }] : [];
-  const groups = [...groupsBase, ...gruposCliente, ...gruposSgg, ...gruposRobo, ...gruposGuia];
+  const groups = [...groupsBase, ...gruposNc, ...gruposCliente, ...gruposSgg, ...gruposRobo, ...gruposGuia];
   const total = groups.reduce((s, g) => s + g.total, 0) + (ctrl.data?.[0]?.total ?? 0);
   const q = (chave: string, rotulo: string, x: { isPending: boolean; isError: boolean; fetchStatus: string }, habilitada: boolean) =>
     ({ chave, rotulo, habilitada, pendente: x.isPending && x.fetchStatus !== "idle", erro: x.isError });
@@ -264,10 +281,11 @@ export function NotificationCenter() {
     q("robo", "Saúde das funcionalidades", saudeQ, !!user && hasRole("admin")),
     q("cliente", "Avisos de clientes", clienteQ, !!user && podeOsCliente),
     q("satisfacao", "Sugestões de clientes", satQ, !!user && podeOsCliente),
+    q("nada-consta", "Bloqueios do nada consta", ncQ, !!user && podeNadaConsta),
     q("ctrl", "Avisos da Controladoria", ctrl as never, !!user && open),
   ];
   const estado = estadoSino(consultas, total);
-  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ, clienteQ, satQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
+  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ, clienteQ, satQ, ncQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

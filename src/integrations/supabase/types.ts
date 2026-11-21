@@ -10954,6 +10954,47 @@ export type Database = {
         }
         Relationships: []
       }
+      nada_consta_bloqueios: {
+        Row: {
+          competencia: string
+          contract_id: string
+          created_at: string
+          etapa: string
+          id: string
+          motivo: string
+          pendencias: Json
+          resolvido_em: string | null
+        }
+        Insert: {
+          competencia: string
+          contract_id: string
+          created_at?: string
+          etapa: string
+          id?: string
+          motivo: string
+          pendencias?: Json
+          resolvido_em?: string | null
+        }
+        Update: {
+          competencia?: string
+          contract_id?: string
+          created_at?: string
+          etapa?: string
+          id?: string
+          motivo?: string
+          pendencias?: Json
+          resolvido_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nada_consta_bloqueios_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nada_consta_config: {
         Row: {
           ativo: boolean
@@ -14663,6 +14704,15 @@ export type Database = {
       nada_consta_notas_mes_anterior: {
         Args: { _competencia: string; _contract: string }
         Returns: Json
+      }
+      nada_consta_registrar_bloqueio: {
+        Args: {
+          _competencia: string
+          _contract: string
+          _etapa: string
+          _motivo: string
+        }
+        Returns: undefined
       }
       nome_curto: { Args: { _nome: string }; Returns: string }
       nome_norm: { Args: { _s: string }; Returns: string }
