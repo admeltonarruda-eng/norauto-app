@@ -15,6 +15,9 @@ import { auditoriasFolha, sugestoesAuditor } from "@/lib/folha-auditoria";
 import { fmtBRL, fmtMes, useDadosCompetencias, useInvalidarFolha } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
 import { conciliarCompetencia } from "@/components/folha/importar";
+import { CoberturaConferencia } from "@/components/folha/CoberturaConferencia";
+import { resumirCoberturaFolha, estadoLeituraCobertura } from "@/lib/folha-cobertura";
+import { useFilial } from "@/hooks/use-filial";
 
 export const Route = createFileRoute("/_app/folha/conferencia")({
   component: Conferencia,
@@ -33,6 +36,7 @@ function Conferencia() {
   const f = useFolhaMes();
   const inv = useInvalidarFolha();
   const ant = useDadosCompetencias(f.anteriores.map((c) => c.id));
+  const filial = useFilial();
   const d = f.dados.data;
   const [ocupado, setOcupado] = useState(false);
   const [just, setJust] = useState<Record<string, string>>({});
@@ -51,7 +55,8 @@ function Conferencia() {
       ];
       const usados = new Set(funcionarios.map((x) => x.tomador_id));
       const sug = sugestoesAuditor(pend, { funcionarios: funcionarios.length, comprovantes: comprovantes.length, tomadoresSemContrato: tomadores.filter((t) => usados.has(t.id) && !t.interno && !t.contract_id).length });
-      return { c, pend, sug, ocorr: d.ocorrencias.filter((o) => o.competencia_id === c.id) };
+      const cobertura = resumirCoberturaFolha({ funcionarios, comprovantes, tomadores, anteriores, rateios: d.rateios.filter((r) => funcionarios.some((x) => x.id === r.funcionario_id)), rubricasUsadas: [...usadas], pendencias: pend });
+      return { c, pend, sug, cobertura, ocorr: d.ocorrencias.filter((o) => o.competencia_id === c.id) };
     });
   }, [d, f.atuais, f.tom.data, f.rub.data, ant.data, f.anteriores]);
 
@@ -91,17 +96,19 @@ function Conferencia() {
     inv();
   }
 
-  if (f.erro) return <QueryErrorCard error={f.erro} onRetry={() => f.comp.refetch()} />;
-  if (f.carregando) return <Carregando cartao />;
+  const leitura = estadoLeituraCobertura({ erroAtual: f.erro, erroAnterior: ant.error, carregandoAtual: f.carregando || f.dados.isFetching || f.tom.isFetching || f.rub.isFetching || f.comp.isFetching, carregandoAnterior: ant.isFetching, temAnterior: f.anteriores.length > 0 });
+  if (leitura.estado === "erro") return <QueryErrorCard error={leitura.erro} onRetry={() => { void f.comp.refetch(); void f.dados.refetch(); void f.tom.refetch(); void f.rub.refetch(); if (f.anteriores.length) void ant.refetch(); }} />;
+  if (leitura.estado === "carregando") return <Carregando cartao />;
   if (!f.atuais.length) return <Card className="p-6 text-sm">Nenhuma folha de {fmtMes(f.mes)} importada.</Card>;
   return (
     <div className="space-y-4">
-      {porComp.map(({ c, pend, sug, ocorr }) => {
+      {porComp.map(({ c, pend, sug, ocorr, cobertura }) => {
         const est = new Map(ocorr.map((o) => [o.chave, o]));
         const crit = pend.filter((p) => p.gravidade === "critica");
         const abertasCrit = crit.filter((p) => !["justificada", "resolvida"].includes(est.get(p.chave)?.status ?? "")).length;
         return (
           <div key={c.id} className="space-y-3">
+            <CoberturaConferencia resumo={cobertura} empresa={c.empresa} competencia={fmtMes(c.competencia)} mesAnterior={fmtMes(f.mesAnt)} recorte={filial.ativa ? `Filial: ${filial.ativa.nome}` : filial.permitidas.length === 1 ? `Filial autorizada: ${filial.permitidas[0]?.nome}` : "Filiais autorizadas pelo acesso atual · sem filtro de filial ativa"} />
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-semibold">{c.empresa} · {fmtMes(c.competencia)}</p>
               <Badge variant={abertasCrit ? "destructive" : "secondary"}>{abertasCrit} crítica(s) em aberto</Badge>

@@ -19,7 +19,7 @@
 - Sete páginas de conteúdo preexistentes não definem `head` próprio: Administração, Auditoria, Regras, SLA, lista de Medições e lista/detalhe de Orçamento. Nenhuma dessas páginas foi modificada neste pedido; revisar título/descrição/metadados em incremento de apresentação separado.
 
 ## Dupla conferência — riscos de tratamento fora do painel de consulta
-- `folha/conferencia.tsx:35,47,68-70,94-95`: dados do mês anterior ainda carregando/com erro viram lista vazia na avaliação; registrar pode encerrar ocorrência ausente de uma execução incompleta. O painel proposto distinguirá a disponibilidade, mas corrigir a mutação de tratamento exige aprovação específica.
+- Dupla conferência: o painel de 21/11 impede apresentar resultados/controles durante erro/carregamento histórico; a função `registrar` permanece intacta. Revisar futuramente atomicidade e validação de completude no registro servidor/banco; não considerar o guard de apresentação uma garantia transacional de histórico completo.
 - `folha/conferencia.tsx:63-70`: `ignoreDuplicates` preserva ocorrências antigas sem atualizar esperado/apurado; definir versionamento de evidências antes de mudar a regra de registro.
 - `components/folha/shared.tsx:15-17`: permissão de editar do módulo pode mostrar ações consolidadas que a proteção de filial recusa; ajustar visibilidade sem ampliar RLS em incremento próprio.
 - `components/folha/importar.ts:38-44,63-85`: gravações separadas e consultas de identidade/matrícula sem o paginador podem limitar comprovação de completude da origem; revisar transação/paginação sem mudar identidade ou deduplicação.

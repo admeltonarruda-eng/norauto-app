@@ -74,3 +74,12 @@ Snapshot de regras/versão/recorte, execução e evidências, separado do histó
 ## Resultado desta avaliação
 
 Recomendação: começar pelo **painel de cobertura e evidências** na Conferência da folha; depois comparar meses, organizar pré-fechamento e acrescentar explicação da Nora. Este documento e o plano não implantam funções novas nem alteram dados, salários, regras, permissões ou cálculos. A ficha organizacional do RH continua pendente de sua definição de edição e não faz parte deste incremento.
+
+## Primeiro incremento aprovado e implantado — 21/11/2026
+
+- Painel de cobertura/evidências em Conferência, helper `folha-cobertura` e critérios de 15 grupos de regras; contagens do recorte, bases ausentes e detalhe lateral, sem recálculo ou chamadas de escrita.
+- Leitura com erro/carregamento atual ou histórico não apresenta resultado concluído. Tratamento, reconciliação, justificativas e motores originais não foram reescritos.
+- 40 testes locais passaram, incluindo recorte vazio, 1.205 linhas, bases ausentes e preservação dos resultados originais; 3 testes de API real confirmaram as 5 linhas de Belém, cabeçalhos seguros e histórico/importações ocultos.
+- Sessão administrativa real e analista de consulta conferidas em 375px/1440px; critérios abertos, releitura após recarga, nenhuma gravação da folha. Falhas atual e histórica foram interceptadas só no navegador, sem criar mês no banco; painel substituído por erro.
+- Acesso/papel/permissão/log da conta temporária removidos: contagens zero; os 127 registros da folha permanecem. Não criados salários, documentos, competências ou ocorrências de teste.
+- Não alterados: tabelas, campos, tipos, assinaturas, regras, cálculos, deduplicação, origem importada, permissões padrão, arquivos, bloqueios de fechamento ou alçadas. IA, exportação e histórico persistente não incluídos. Comparação histórica real sem base no mês disponível; falha histórica foi conferida por interceptação, não por competência real existente.
