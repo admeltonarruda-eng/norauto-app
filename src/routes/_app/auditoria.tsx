@@ -26,7 +26,7 @@ const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 const TOL = 0.01;
 
 // Paginação para contornar limite de 1000 do PostgREST
-async function fetchAll<T>(build: (from: number, to: number) => any): Promise<T[]> {
+async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const PAGE = 1000;
   let from = 0;
   const out: T[] = [];
@@ -41,7 +41,7 @@ async function fetchAll<T>(build: (from: number, to: number) => any): Promise<T[
   return out;
 }
 
-function downloadCsv(filename: string, rows: Record<string, any>[]) {
+function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
   if (rows.length === 0) return;
   void exportarDados({ assunto: filename.replace(/\.csv$/i, ""), formato: "csv", linhas: rows, colunas: Object.keys(rows[0]!).map((k) => ({ titulo: k, chave: k })) });
 }
@@ -70,14 +70,14 @@ function Page() {
 
     queryFn: async () => {
       const [contracts, measurements, qqp, items, allocs, rides, slas, ccs] = await Promise.all([
-        fetchAll<any>((f, t) => supabase.from("contracts").select("id,numero_contrato,contratada,status").range(f, t)),
-        fetchAll<any>((f, t) => supabase.from("measurements").select("id,contract_id,competencia,periodo_inicio,periodo_fim,status,valor_bruto,valor_liquido,valor_glosa,valor_glosa_sla").range(f, t)),
-        fetchAll<any>((f, t) => supabase.from("qqp_items").select("id,contract_id,linha,descricao,quantidade_contratada,quantidade_aditivo,preco_unitario,preco_unitario_aditivo").range(f, t)),
-        fetchAll<any>((f, t) => supabase.from("measurement_items").select("measurement_id,qqp_item_id,quantidade,valor,valor_glosa").range(f, t)),
-        fetchAll<any>((f, t) => supabase.from("allocations").select("measurement_id,qqp_item_id,cost_center_codigo,subtotal").range(f, t)),
-        fetchAll<any>((f, t) => supabase.from("ride_records").select("id,measurement_id,numero_corrida,data_agenda,item_qqp,cod_centro_custo,valor_item").range(f, t)),
-        fetchAll<any>((f, t) => supabase.from("sla_evaluations").select("measurement_id,contract_id,competencia,percentual_glosa,score_total").range(f, t)),
-        fetchAll<any>((f, t) => supabase.from("cost_centers").select("codigo,descricao,ativo").range(f, t)),
+        fetchAll((f, t) => supabase.from("contracts").select("id,numero_contrato,contratada,status").range(f, t)),
+        fetchAll((f, t) => supabase.from("measurements").select("id,contract_id,competencia,periodo_inicio,periodo_fim,status,valor_bruto,valor_liquido,valor_glosa,valor_glosa_sla").range(f, t)),
+        fetchAll((f, t) => supabase.from("qqp_items").select("id,contract_id,linha,descricao,quantidade_contratada,quantidade_aditivo,preco_unitario,preco_unitario_aditivo").range(f, t)),
+        fetchAll((f, t) => supabase.from("measurement_items").select("measurement_id,qqp_item_id,quantidade,valor,valor_glosa").range(f, t)),
+        fetchAll((f, t) => supabase.from("allocations").select("measurement_id,qqp_item_id,cost_center_codigo,subtotal").range(f, t)),
+        fetchAll((f, t) => supabase.from("ride_records").select("id,measurement_id,numero_corrida,data_agenda,item_qqp,cod_centro_custo,valor_item").range(f, t)),
+        fetchAll((f, t) => supabase.from("sla_evaluations").select("measurement_id,contract_id,competencia,percentual_glosa,score_total").range(f, t)),
+        fetchAll((f, t) => supabase.from("cost_centers").select("codigo,descricao,ativo").range(f, t)),
       ]);
       return { contracts, measurements, qqp, items, allocs, rides, slas, ccs };
     },
@@ -94,11 +94,11 @@ function Page() {
 
   const result = useMemo(() => {
     if (!data) return null;
-    const contratoOf = new Map(data.contracts.map((c: any) => [c.id, c]));
-    const measOf = new Map(data.measurements.map((m: any) => [m.id, m]));
-    const ccCodes = new Set(data.ccs.map((c: any) => c.codigo));
-    const qqpByContract = new Map<string, Map<string, any>>();
-    data.qqp.forEach((q: any) => {
+    const contratoOf = new Map(data.contracts.map((c) => [c.id, c]));
+    const measOf = new Map(data.measurements.map((m) => [m.id, m]));
+    const ccCodes = new Set(data.ccs.map((c) => c.codigo));
+    const qqpByContract = new Map<string, Map<string, (typeof data.qqp)[number]>>();
+    data.qqp.forEach((q) => {
       if (!qqpByContract.has(q.contract_id)) qqpByContract.set(q.contract_id, new Map());
       qqpByContract.get(q.contract_id)!.set(String(q.linha), q);
     });
@@ -106,25 +106,26 @@ function Page() {
     // Filtro por contrato (somente seções por-medição/contrato)
     const measFiltered = contractFilter === "all"
       ? data.measurements
-      : data.measurements.filter((m: any) => m.contract_id === contractFilter);
-    const measIds = new Set(measFiltered.map((m: any) => m.id));
-    const ridesFiltered = data.rides.filter((r: any) => !r.measurement_id || measIds.has(r.measurement_id));
-    const itemsFiltered = data.items.filter((i: any) => measIds.has(i.measurement_id));
-    const allocsFiltered = data.allocs.filter((a: any) => measIds.has(a.measurement_id));
-    const slasFiltered = data.slas.filter((s: any) => measIds.has(s.measurement_id));
+      : data.measurements.filter((m) => m.contract_id === contractFilter);
+    const measIds = new Set(measFiltered.map((m) => m.id));
+    const ridesFiltered = data.rides.filter((r) => !r.measurement_id || measIds.has(r.measurement_id));
+    const itemsFiltered = data.items.filter((i) => measIds.has(i.measurement_id));
+    const allocsFiltered = data.allocs.filter((a) => measIds.has(a.measurement_id));
+    const slasFiltered = data.slas.filter((s) => measIds.has(s.measurement_id));
 
     // 1) Corridas duplicadas: mesmo nº corrida + data + item QQP no mesmo contrato
-    const ridesByContract = new Map<string, any[]>();
-    ridesFiltered.forEach((r: any) => {
+    type RideCtx = (typeof data.rides)[number] & { _contract_id: string; _competencia: string | null };
+    const ridesByContract = new Map<string, RideCtx[]>();
+    ridesFiltered.forEach((r) => {
       const m = measOf.get(r.measurement_id);
       if (!m) return;
       const key = m.contract_id;
       if (!ridesByContract.has(key)) ridesByContract.set(key, []);
       ridesByContract.get(key)!.push({ ...r, _contract_id: key, _competencia: m.competencia });
     });
-    const dupRides: any[] = [];
+    const dupRides: RideCtx[] = [];
     ridesByContract.forEach((rows) => {
-      const groups = new Map<string, any[]>();
+      const groups = new Map<string, RideCtx[]>();
       rows.forEach((r) => {
         const d = r.data_agenda ? new Date(r.data_agenda).toISOString().slice(0, 10) : "";
         const k = `${(r.numero_corrida ?? "").trim()}|${d}|${(r.item_qqp ?? "").trim()}`;
@@ -137,8 +138,8 @@ function Page() {
       });
     });
     const dupRidesReport = dupRides.map((r) => ({
-      contrato: (contratoOf.get(r._contract_id) as any)?.numero_contrato ?? "—",
-      fornecedor: (contratoOf.get(r._contract_id) as any)?.contratada ?? "—",
+      contrato: contratoOf.get(r._contract_id)?.numero_contrato ?? "—",
+      fornecedor: contratoOf.get(r._contract_id)?.contratada ?? "—",
       competencia: r._competencia,
       numero_corrida: r.numero_corrida,
       data: r.data_agenda?.slice(0, 10) ?? "",
@@ -148,9 +149,9 @@ function Page() {
 
     // 2) Períodos fora do ciclo 16→15
     const badPeriods = measFiltered
-      .filter((m: any) => periodoForaDoCiclo(m.periodo_inicio, m.periodo_fim))
-      .map((m: any) => ({
-        contrato: (contratoOf.get(m.contract_id) as any)?.numero_contrato ?? "—",
+      .filter((m) => periodoForaDoCiclo(m.periodo_inicio, m.periodo_fim))
+      .map((m) => ({
+        contrato: contratoOf.get(m.contract_id)?.numero_contrato ?? "—",
         competencia: m.competencia,
         inicio: m.periodo_inicio,
         fim: m.periodo_fim,
@@ -159,9 +160,9 @@ function Page() {
       }));
 
     // 3) Períodos sobrepostos no mesmo contrato
-    const overlapping: any[] = [];
-    const byContract = new Map<string, any[]>();
-    measFiltered.forEach((m: any) => {
+    const overlapping: { contrato: string; a_competencia: string | null; a_periodo: string; b_competencia: string | null; b_periodo: string }[] = [];
+    const byContract = new Map<string, (typeof data.measurements)[number][]>();
+    measFiltered.forEach((m) => {
       if (!byContract.has(m.contract_id)) byContract.set(m.contract_id, []);
       byContract.get(m.contract_id)!.push(m);
     });
@@ -171,7 +172,7 @@ function Page() {
         for (let j = i + 1; j < sorted.length; j++) {
           if (overlap(sorted[i].periodo_inicio, sorted[i].periodo_fim, sorted[j].periodo_inicio, sorted[j].periodo_fim)) {
             overlapping.push({
-              contrato: (contratoOf.get(cid) as any)?.numero_contrato ?? "—",
+              contrato: contratoOf.get(cid)?.numero_contrato ?? "—",
               a_competencia: sorted[i].competencia,
               a_periodo: `${sorted[i].periodo_inicio} → ${sorted[i].periodo_fim}`,
               b_competencia: sorted[j].competencia,
@@ -183,16 +184,16 @@ function Page() {
     });
 
     // 4) Sinergia: BM × itens × rateio × corridas
-    const sum = (rows: any[], key: string, val: string) => {
+    const sum = (rows: Record<string, unknown>[], key: string, val: string) => {
       const m = new Map<string, number>();
-      rows.forEach((r) => m.set(r[key], (m.get(r[key]) ?? 0) + Number(r[val] ?? 0)));
+      rows.forEach((r) => m.set(r[key] as string, (m.get(r[key] as string) ?? 0) + Number(r[val] ?? 0)));
       return m;
     };
     const itemsByM = sum(itemsFiltered, "measurement_id", "valor");
     const allocsByM = sum(allocsFiltered, "measurement_id", "subtotal");
-    const ridesByM = sum(ridesFiltered.filter((r: any) => r.measurement_id), "measurement_id", "valor_item");
+    const ridesByM = sum(ridesFiltered.filter((r) => r.measurement_id), "measurement_id", "valor_item");
     const sinergia = measFiltered
-      .map((m: any) => {
+      .map((m) => {
         const bm = Number(m.valor_bruto || 0);
         const it = itemsByM.get(m.id) ?? 0;
         const al = allocsByM.get(m.id) ?? 0;
@@ -206,7 +207,7 @@ function Page() {
       })
       .filter((x) => x.probs.length > 0)
       .map((x) => ({
-        contrato: (contratoOf.get(x.m.contract_id) as any)?.numero_contrato ?? "—",
+        contrato: contratoOf.get(x.m.contract_id)?.numero_contrato ?? "—",
         competencia: x.m.competencia,
         bm: x.bm, itens: x.it, rateio: x.al, corridas: x.rd,
         divergencia: x.probs.join(" · "),
@@ -214,15 +215,15 @@ function Page() {
       }));
 
     // 5) Item QQP não encontrado (corridas referenciando linha inexistente)
-    const itemQqpMissing: any[] = [];
-    ridesFiltered.forEach((r: any) => {
+    const itemQqpMissing: { contrato: string; competencia: string | null; numero_corrida: string | null; item_qqp: string }[] = [];
+    ridesFiltered.forEach((r) => {
       if (!r.measurement_id || !r.item_qqp) return;
       const m = measOf.get(r.measurement_id);
       if (!m) return;
       const lines = qqpByContract.get(m.contract_id);
       if (!lines || !lines.has(String(r.item_qqp))) {
         itemQqpMissing.push({
-          contrato: (contratoOf.get(m.contract_id) as any)?.numero_contrato ?? "—",
+          contrato: contratoOf.get(m.contract_id)?.numero_contrato ?? "—",
           competencia: m.competencia,
           numero_corrida: r.numero_corrida,
           item_qqp: r.item_qqp,
@@ -231,9 +232,9 @@ function Page() {
     });
 
     // 6) Centros de custo desconhecidos
-    const ccMissing: any[] = [];
+    const ccMissing: { contrato: string; competencia: string; cod_centro_custo: string }[] = [];
     const ccSeen = new Set<string>();
-    ridesFiltered.forEach((r: any) => {
+    ridesFiltered.forEach((r) => {
       if (!r.cod_centro_custo) return;
       const code = String(r.cod_centro_custo).trim();
       if (!code || ccCodes.has(code)) return;
@@ -242,7 +243,7 @@ function Page() {
       if (ccSeen.has(k)) return;
       ccSeen.add(k);
       ccMissing.push({
-        contrato: (contratoOf.get(m?.contract_id) as any)?.numero_contrato ?? "—",
+        contrato: (m ? contratoOf.get(m.contract_id)?.numero_contrato : undefined) ?? "—",
         competencia: m?.competencia ?? "—",
         cod_centro_custo: code,
       });
@@ -250,7 +251,7 @@ function Page() {
 
     // 7) Saldo contratado vs medido (por contrato)
     const valorContratado = new Map<string, number>();
-    data.qqp.forEach((q: any) => {
+    data.qqp.forEach((q) => {
       const qtd = Number(q.quantidade_contratada || 0);
       const qtdAd = Number(q.quantidade_aditivo || 0);
       const pu = Number(q.preco_unitario || 0);
@@ -258,12 +259,12 @@ function Page() {
       valorContratado.set(q.contract_id, (valorContratado.get(q.contract_id) ?? 0) + qtd * pu + qtdAd * puAd);
     });
     const medidoLiq = new Map<string, number>();
-    data.measurements.forEach((m: any) => {
+    data.measurements.forEach((m) => {
       medidoLiq.set(m.contract_id, (medidoLiq.get(m.contract_id) ?? 0) + Number(m.valor_liquido || 0));
     });
     const saldos = data.contracts
-      .filter((c: any) => contractFilter === "all" || c.id === contractFilter)
-      .map((c: any) => {
+      .filter((c) => contractFilter === "all" || c.id === contractFilter)
+      .map((c) => {
         const contratado = valorContratado.get(c.id) ?? 0;
         const medido = medidoLiq.get(c.id) ?? 0;
         return { contrato: c.numero_contrato, fornecedor: c.contratada, contratado, medido, saldo: contratado - medido, consumo_pct: contratado > 0 ? (medido / contratado) * 100 : 0 };
@@ -271,11 +272,11 @@ function Page() {
     const saldosCriticos = saldos.filter((s) => s.contratado > 0 && (s.saldo < 0 || s.consumo_pct >= 90));
 
     // 8) Medições aprovadas sem avaliação SLA
-    const slaByM = new Set(slasFiltered.map((s: any) => s.measurement_id));
+    const slaByM = new Set(slasFiltered.map((s) => s.measurement_id));
     const slaMissing = measFiltered
-      .filter((m: any) => ["aprovado", "aprovacao_gestor", "em_rateio_analista", "em_validacao_fiscal"].includes(m.status) && !slaByM.has(m.id))
-      .map((m: any) => ({
-        contrato: (contratoOf.get(m.contract_id) as any)?.numero_contrato ?? "—",
+      .filter((m) => ["aprovado", "aprovacao_gestor", "em_rateio_analista", "em_validacao_fiscal"].includes(m.status) && !slaByM.has(m.id))
+      .map((m) => ({
+        contrato: contratoOf.get(m.contract_id)?.numero_contrato ?? "—",
         competencia: m.competencia,
         status: m.status,
         id: m.id,
@@ -284,9 +285,9 @@ function Page() {
     // 9) Medições "rascunho" antigas (> 45 dias)
     const HOJE = Date.now();
     const rascunhoVelho = measFiltered
-      .filter((m: any) => m.status === "rascunho" && m.periodo_fim && HOJE - new Date(m.periodo_fim).getTime() > 45 * 86400000)
-      .map((m: any) => ({
-        contrato: (contratoOf.get(m.contract_id) as any)?.numero_contrato ?? "—",
+      .filter((m) => m.status === "rascunho" && m.periodo_fim && HOJE - new Date(m.periodo_fim).getTime() > 45 * 86400000)
+      .map((m) => ({
+        contrato: contratoOf.get(m.contract_id)?.numero_contrato ?? "—",
         competencia: m.competencia,
         periodo_fim: m.periodo_fim,
         dias_parada: Math.floor((HOJE - new Date(m.periodo_fim).getTime()) / 86400000),
@@ -294,10 +295,10 @@ function Page() {
 
     // 10) QQP com cadastro inconsistente (preço zero / qtd zero)
     const qqpBad = data.qqp
-      .filter((q: any) => contractFilter === "all" || q.contract_id === contractFilter)
-      .filter((q: any) => Number(q.preco_unitario || 0) <= 0 || Number(q.quantidade_contratada || 0) <= 0)
-      .map((q: any) => ({
-        contrato: (contratoOf.get(q.contract_id) as any)?.numero_contrato ?? "—",
+      .filter((q) => contractFilter === "all" || q.contract_id === contractFilter)
+      .filter((q) => Number(q.preco_unitario || 0) <= 0 || Number(q.quantidade_contratada || 0) <= 0)
+      .map((q) => ({
+        contrato: contratoOf.get(q.contract_id)?.numero_contrato ?? "—",
         linha: q.linha,
         descricao: q.descricao,
         preco_unitario: Number(q.preco_unitario || 0),
@@ -319,7 +320,7 @@ function Page() {
     };
   }, [data, contractFilter]);
 
-  const allContracts = (data?.contracts ?? []) as any[];
+  const allContracts = data?.contracts ?? [];
 
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
@@ -542,20 +543,20 @@ function SummaryStrip({ items }: { items: { label: string; value: number; danger
   );
 }
 
-type Col = { key: string; label: string; format?: (v: any) => string; align?: "left" | "right" };
+type Col = { key: string; label: string; format?: (v: unknown) => string; align?: "left" | "right" };
 
-function Section({
+function Section<R extends Record<string, unknown>>({
   icon: Icon, title, description, rows, columns, filename, severity, renderRow, highlightRow,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   description: string;
-  rows: any[];
+  rows: R[];
   columns: Col[];
   filename: string;
   severity?: "danger" | "warn";
-  renderRow?: (r: any) => React.ReactNode;
-  highlightRow?: (r: any) => boolean;
+  renderRow?: (r: R) => React.ReactNode;
+  highlightRow?: (r: R) => boolean;
 }) {
   const empty = rows.length === 0;
   const headerTone = empty
@@ -604,7 +605,7 @@ function Section({
                   <tr key={i} className={`border-b ${hl ? "bg-destructive/5" : ""}`}>
                     {columns.map((c) => (
                       <td key={c.key} className={`px-3 py-2 text-xs ${c.align === "right" ? "text-right font-mono" : ""}`}>
-                        {c.format ? c.format(r[c.key]) : (r[c.key] ?? "—")}
+                        {c.format ? c.format(r[c.key]) : ((r[c.key] as React.ReactNode) ?? "—")}
                       </td>
                     ))}
                     {renderRow && <td className="px-3 py-2 text-right">{renderRow(r)}</td>}
