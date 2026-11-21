@@ -154,14 +154,27 @@ export const CFG: Record<string, ConfigCrud> = {
     ];
   } },
   desligamentos: { tabela: "rh_desligamentos", nome: "Desligamentos", tituloLabel: "Motivo resumido", colaborador: true, status: ["em processo", "concluído"], dataLabel: "Data do desligamento", campos: [
-    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Pedido de demissão", "Sem justa causa", "Justa causa", "Fim de contrato", "Acordo"], lista: true },
+    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Pedido de demissão", "Sem justa causa", "Justa causa", "Fim de contrato", "Aposentadoria", "Acordo"], lista: true, obrigatorio: true },
     { key: "voluntario", label: "Voluntário?", tipo: "select", opcoes: ["Sim", "Não"], lista: true },
     { key: "recontratavel", label: "Recontratável?", tipo: "select", opcoes: ["Sim", "Não"], lista: true },
+    { key: "entrevista_feita", label: "Entrevista de saída feita?", tipo: "select", opcoes: ["Sim", "Não"], lista: true },
     { key: "ativos_devolvidos", label: "Ativos devolvidos?", tipo: "select", opcoes: ["Sim", "Não", "Parcial"] },
-    { key: "custo", label: "Custo (R$)", tipo: "numero", lista: true },
+    { key: "custo", label: "Custo (R$)", tipo: "numero", min: 0, lista: true },
     { key: "risco", label: "Risco trabalhista", tipo: "select", opcoes: ["Baixo", "Médio", "Alto"], lista: true },
     { key: "entrevista_saida", label: "Entrevista de saída", tipo: "area" },
-  ] },
+  ],
+  topo: (l) => {
+    const custos = l.map((d) => n(d.dados.custo)).filter((x): x is number => x != null);
+    const sem = l.filter((d) => d.dados.entrevista_feita === "Não").length;
+    const alto = l.filter((d) => d.dados.risco === "Alto").length;
+    const vol = l.filter((d) => d.dados.tipo === "Pedido de demissão" || d.dados.voluntario === "Sim").length;
+    return [
+      { label: "Desligamentos", valor: l.length, dica: `${vol} voluntários` },
+      { label: "Custo total", valor: brlValor(custos.length ? custos.reduce((a, b) => a + b, 0) : null), dica: "Soma dos custos informados" },
+      { label: "Sem entrevista", valor: sem, tom: sem ? "bad" : "good" },
+      { label: "Risco trabalhista alto", valor: alto, tom: alto ? "bad" : "good" },
+    ];
+  } },
   metas: { tabela: "rh_metas", nome: "Metas", tituloLabel: "Meta", colaborador: true, status: ["ativa", "atingida", "não atingida", "cancelada"], dataLabel: "Prazo", campos: [
     { key: "indicador", label: "Indicador", lista: true },
     { key: "alvo", label: "Alvo", tipo: "numero", obrigatorio: true, lista: true },
