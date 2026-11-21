@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth, type AppRole } from "@/hooks/use-auth";
+import type { Tables } from "@/integrations/supabase/types";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -117,7 +118,7 @@ async function fetchAllIn<T = any>(
   return out;
 }
 
-const NEXT: Record<string, { next: string; label: string; roles: string[] }> = {
+const NEXT: Record<string, { next: string; label: string; roles: AppRole[] }> = {
   rascunho: { next: "enviado_fornecedor", label: "Enviar para validação", roles: ["fornecedor", "admin", "gestor"] },
   enviado_fornecedor: { next: "em_validacao_fiscal", label: "Iniciar validação fiscal", roles: ["fiscal", "admin"] },
   em_validacao_fiscal: { next: "em_rateio_analista", label: "Concluir validação · Enviar p/ rateio", roles: ["fiscal", "admin"] },
@@ -165,7 +166,7 @@ function Page() {
   });
   const { data: allocs = [] } = useQuery({
     queryKey: ["alloc", id],
-    queryFn: async () => fetchAllEq("allocations", "*", "measurement_id", id),
+    queryFn: async () => fetchAllEq<Tables<"allocations">>("allocations", "*", "measurement_id", id),
   });
   const { data: passagens = [] } = useQuery({
     queryKey: ["passagens", id],
@@ -244,7 +245,7 @@ function Page() {
   if (mError) return <div className="p-4 sm:p-6 lg:p-8"><QueryErrorCard error={mError} onRetry={() => refetchM()} /></div>;
   if (!m) return <Carregando pagina />;
   const step = NEXT[m.status];
-  const canAdvance = step && isAnyRole(step.roles as any);
+  const canAdvance = step && isAnyRole(step.roles);
 
   return (
     <PaginaInterna
@@ -259,7 +260,7 @@ function Page() {
         </Link>
       }
       titulo={<>Medição <span className="text-primary">{m.competencia}</span></>}
-      descricao={<>{(m as any).contracts?.contratada} <span className="mx-2 text-border">|</span> Contrato {(m as any).contracts?.numero_contrato}</>}
+      descricao={<>{m.contracts?.contratada} <span className="mx-2 text-border">|</span> Contrato {m.contracts?.numero_contrato}</>}
       extra={<StatusBadge status={m.status} />}
       acoes={canAdvance && (
           <Button onClick={() => advance.mutate()} disabled={advance.isPending}>
@@ -311,7 +312,7 @@ function Page() {
             { value: "bm_mpsa", label: "Boletim Norauto" },
             { value: "alloc", label: `Rateio (${allocs.length})` },
             { value: "rides", label: `Corridas (${rides.length})` },
-            ...( (m as any).contracts?.numero_contrato === "4600011390" ? [{ value: "passagens", label: `Passagens (${passagens.length})` }] : [] ),
+            ...( m.contracts?.numero_contrato === "4600011390" ? [{ value: "passagens", label: `Passagens (${passagens.length})` }] : [] ),
             { value: "rel_forn", label: "Consolidado" },
             { value: "valid", label: "Validação" },
             { value: "dossie", label: "Dossiê" }
@@ -329,7 +330,7 @@ function Page() {
         <TabsContent value="dossie" className="mt-8 animate-fade-up">
           <Suspense fallback={<Card className="p-6 text-sm text-muted-foreground">Carregando dossiê…</Card>}>
             <div className="space-y-4">
-              <PrecoBaseAviso measurementId={id} contractId={m.contract_id} competencia={m.competencia} dataRef={(m as any).periodo_fim ?? `${m.competencia}-28`} />
+              <PrecoBaseAviso measurementId={id} contractId={m.contract_id} competencia={m.competencia} dataRef={m.periodo_fim ?? `${m.competencia}-28`} />
               <BmPadraoCard measurementId={id} contractId={m.contract_id} />
               <DossieMedicao measurementId={id} contractId={m.contract_id} competencia={m.competencia} />
             </div>
@@ -375,7 +376,7 @@ function Page() {
                   </label>
                   <div className="flex gap-2">
                     <Suspense fallback={null}>
-                    {(m as any).contracts?.numero_contrato === ARAUJO_CONTRACT ? (
+                    {m.contracts?.numero_contrato === ARAUJO_CONTRACT ? (
                       <BmAraujoImportDialog
                       measurementId={id}
                       contractId={m.contract_id}
@@ -394,7 +395,7 @@ function Page() {
                     <BmFornImportDialog
                     measurementId={id}
                     contractId={m.contract_id}
-                    numeroContrato={(m as any).contracts?.numero_contrato}
+                    numeroContrato={m.contracts?.numero_contrato}
                     qqp={qqp.map((q) => ({
                       id: q.id,
                       linha: q.linha,
@@ -475,7 +476,7 @@ function Page() {
             <BmMpsaSummary
               measurementId={id}
               contractId={m.contract_id}
-              contractNumber={(m as any).contracts?.numero_contrato}
+              contractNumber={m.contracts?.numero_contrato}
             />
           </Suspense>
         </TabsContent>
@@ -504,7 +505,7 @@ function Page() {
           {(() => {
             // Agrega rateio por centro de custo
             const byCc = new Map<string, { label: string; sublabel?: string; value: number }>();
-            (allocs as any[]).forEach((a) => {
+            allocs.forEach((a) => {
               const key = a.cost_center_codigo || "— sem CC —";
               const cur = byCc.get(key) ?? { label: key, sublabel: a.cost_center_descricao || undefined, value: 0 };
               cur.value += Number(a.subtotal || 0);
@@ -524,7 +525,7 @@ function Page() {
             <BmMpsaSummary
               measurementId={id}
               contractId={m.contract_id}
-              contractNumber={(m as any).contracts?.numero_contrato}
+              contractNumber={m.contracts?.numero_contrato}
             />
           </Suspense>
         </TabsContent>
@@ -542,7 +543,7 @@ function Page() {
                 <Suspense fallback={null}><BmFornImportDialog
                   measurementId={id}
                   contractId={m.contract_id}
-                  numeroContrato={(m as any).contracts?.numero_contrato}
+                  numeroContrato={m.contracts?.numero_contrato}
                   triggerLabel="Importação em Massa"
                   triggerVariant="default"
                   qqp={qqp.map((q) => ({
@@ -631,7 +632,7 @@ function Page() {
               <div className="space-y-1">
                 <h3 className="text-xl font-semibold">Consolidado Fornecedor</h3>
                 <p className="text-sm text-muted-foreground">
-                  Visão consolidada dos itens medidos no período <strong>{m.competencia}</strong> · {(m as any).contracts?.contratada}
+                  Visão consolidada dos itens medidos no período <strong>{m.competencia}</strong> · {m.contracts?.contratada}
                 </p>
               </div>
 
