@@ -1072,6 +1072,13 @@
       "when": 1795263571996,
       "tag": "0152_rh_documentos_assinatura_whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1795265155677,
+      "tag": "0153_rh_lembretes_e_historico_identificacao",
+      "breakpoints": true
     }
   ]
 }

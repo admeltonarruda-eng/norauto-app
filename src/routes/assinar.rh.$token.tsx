@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { BadgeCheck, ExternalLink, FileText, Loader2, XCircle } from "lucide-react";
@@ -42,6 +42,13 @@ function AssinarRh() {
   const [erro, setErro] = useState<string | null>(null);
   const [feito, setFeito] = useState<{ assinado_em: string; conteudo_hash: string } | null>(null);
   const r = q.data;
+  const registrado = useRef(false);
+  useEffect(() => {
+    if (!r?.encontrado || registrado.current) return;
+    registrado.current = true;
+    window.__lovableEvents?.track?.("project.rh_link_aberto", { tipo: r.tipo, situacao: r.situacao });
+    if (r.situacao === "expirado") window.__lovableEvents?.track?.("project.rh_link_vencido", { tipo: r.tipo });
+  }, [r]);
   const nomeAtual = nome ?? (r?.encontrado ? r.colaborador.nome : "");
   const aviso = (t: string) => <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"><XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" /><span>{t}</span></div>;
 
@@ -53,7 +60,10 @@ function AssinarRh() {
     if (!png) return setErro("Faça sua assinatura no quadro.");
     if (!aceite) return setErro("Marque a declaração para assinar.");
     setSalvando(true);
-    try { setFeito(await enviar({ data: { token, nome: nomeAtual.trim(), documento: cpf.trim() || undefined, assinatura: png, declaracao: true } })); }
+    try {
+      setFeito(await enviar({ data: { token, nome: nomeAtual.trim(), documento: cpf.trim() || undefined, assinatura: png, declaracao: true } }));
+      window.__lovableEvents?.track?.("project.rh_assinatura_concluida", { tipo: r.tipo });
+    }
     catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível registrar a assinatura."); }
     finally { setSalvando(false); }
   };

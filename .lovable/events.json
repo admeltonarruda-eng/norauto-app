@@ -390,6 +390,128 @@
         }
       }
     },
+    "project.rh_assinatura_concluida": {
+      "event_schema_version": 1,
+      "description": "O colaborador concluiu a assinatura de um documento do RH.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "holerite",
+              "folha",
+              "ponto"
+            ]
+          }
+        }
+      }
+    },
+    "project.rh_documento_enviado": {
+      "event_schema_version": 1,
+      "description": "O RH enviou (ou lembrou) um holerite, folha ou ponto para assinatura.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo",
+          "canal",
+          "lembrete"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "holerite",
+              "folha",
+              "ponto"
+            ]
+          },
+          "canal": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "link"
+            ]
+          },
+          "lembrete": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "project.rh_link_aberto": {
+      "event_schema_version": 1,
+      "description": "O colaborador abriu o link de assinatura de um documento do RH.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo",
+          "situacao"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "holerite",
+              "folha",
+              "ponto"
+            ]
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "assinado",
+              "expirado",
+              "cancelado"
+            ]
+          }
+        }
+      }
+    },
+    "project.rh_link_vencido": {
+      "event_schema_version": 1,
+      "description": "O colaborador abriu um link de assinatura do RH que já tinha vencido.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tipo"
+        ],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "holerite",
+              "folha",
+              "ponto"
+            ]
+          }
+        }
+      }
+    },
     "project.treinamento_concluido": {
       "event_schema_version": 1,
       "description": "O colaborador registrou a conclusão de um treinamento do guia.",

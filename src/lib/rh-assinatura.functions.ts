@@ -3,7 +3,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { conteudoAssinadoRh, mensagemWhatsapp, PRAZO_LINK_DIAS, proximoStatus, telefoneWhatsapp, TIPO_LABEL, urlAssinaturaRh, competenciaBr, type TipoDoc } from "@/lib/rh-assinatura-docs";
+import { conteudoAssinadoRh, mensagemLembrete, situacaoLembrete, mensagemWhatsapp, PRAZO_LINK_DIAS, proximoStatus, telefoneWhatsapp, TIPO_LABEL, urlAssinaturaRh, competenciaBr, type TipoDoc } from "@/lib/rh-assinatura-docs";
 import { cpfConfere } from "@/lib/epi";
 
 const TOKEN = z.string().regex(/^[a-f0-9]{64}$/);
@@ -50,15 +50,19 @@ export const statusWhatsappRh = createServerFn({ method: "POST" }).middleware([r
 
 export const enviarDocumentoRh = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), lembrete: z.boolean().optional() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: doc, error } = await context.supabase.from("rh_envio_documentos")
-      .select("id,colaborador_id,tipo,competencia,token,expira_em,enviado_em,assinado_em,revogado_em").eq("id", data.id).maybeSingle();
+      .select("id,colaborador_id,tipo,competencia,token,expira_em,enviado_em,assinado_em,revogado_em,whatsapp_status,lembretes_enviados,ultimo_lembrete_em").eq("id", data.id).maybeSingle();
     if (error || !doc) throw new Error("Documento não encontrado ou sem acesso.");
     const { data: pode } = await context.supabase.rpc("rh_folha_colaborador", { _colaborador: doc.colaborador_id, _acao: "editar" });
     if (!pode) throw new Error("Você não tem permissão para enviar documentos deste colaborador.");
     if (doc.assinado_em) throw new Error("Este documento já foi assinado.");
     if (doc.revogado_em) throw new Error("Este documento foi cancelado.");
+    // Lembrete só para quem precisa (mesma regra da tela); o reenvio comum continua livre.
+    const lembrete = Boolean(data.lembrete && doc.enviado_em);
+    if (data.lembrete && !lembrete) throw new Error("Este documento ainda não foi enviado.");
+    if (lembrete && !situacaoLembrete(doc).precisa) throw new Error("Este colaborador ainda não precisa de novo aviso.");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data: c } = await db.from("sgg_colaboradores").select("nome,telefone").eq("id", doc.colaborador_id).maybeSingle();
     if (!c) throw new Error("Colaborador não encontrado.");
@@ -71,11 +75,13 @@ export const enviarDocumentoRh = createServerFn({ method: "POST" })
     const url = urlAssinaturaRh(token);
     const tipo = doc.tipo as TipoDoc;
     const lov = process.env["LOVABLE_API_KEY"], wa = process.env["WHATSAPP_API_KEY"];
-    const base = { token, expira_em: expira, telefone: tel, enviado_em: agora.toISOString(), enviado_por: context.userId };
+    const base = lembrete
+      ? { token, expira_em: expira, telefone: tel, ultimo_lembrete_em: agora.toISOString(), lembretes_enviados: doc.lembretes_enviados + 1 }
+      : { token, expira_em: expira, telefone: tel, enviado_em: agora.toISOString(), enviado_por: context.userId };
     if (!lov || !wa) {
       const { error: e } = await db.from("rh_envio_documentos").update({ ...base, envio_canal: "link" }).eq("id", doc.id).is("assinado_em", null);
       if (e) throw new Error("Não foi possível registrar o envio.");
-      return { canal: "link" as const, wa_url: `https://wa.me/${tel}?text=${encodeURIComponent(mensagemWhatsapp(c.nome, tipo, doc.competencia, url))}` };
+      return { canal: "link" as const, lembrete, wa_url: `https://wa.me/${tel}?text=${encodeURIComponent((lembrete ? mensagemLembrete : mensagemWhatsapp)(c.nome, tipo, doc.competencia, url))}` };
     }
     const resp = await fetch(`${GATEWAY}/messages`, {
       method: "POST",
@@ -93,7 +99,7 @@ export const enviarDocumentoRh = createServerFn({ method: "POST" })
     const { error: e } = await db.from("rh_envio_documentos").update({ ...base, envio_canal: "whatsapp", whatsapp_message_id: msgId, whatsapp_status: "accepted", whatsapp_status_em: agora.toISOString(), whatsapp_erro: null }).eq("id", doc.id);
     if (e) throw new Error("Mensagem enviada, mas o registro falhou. Não reenvie; avise o administrador.");
     if (msgId) await reconciliarStatusWhatsapp(db, msgId);
-    return { canal: "whatsapp" as const };
+    return { canal: "whatsapp" as const, lembrete };
   });
 
 export const cancelarDocumentoRh = createServerFn({ method: "POST" })

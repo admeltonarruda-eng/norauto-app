@@ -37,3 +37,21 @@ describe("páginas digitalizadas", () => {
     expect(agrupar([{ pagina: 1, texto: "~~ ..", ocr: true }], C)[0].colaborador_id).toBeNull();
   });
 });
+
+import { situacaoLembrete, acaoIdentificacao, realcarContraste } from "./rh-assinatura-docs";
+const base = { enviado_em: "2026-11-01T12:00:00Z", assinado_em: null, revogado_em: null, expira_em: "2026-11-16T12:00:00Z", whatsapp_status: "delivered", lembretes_enviados: 0, ultimo_lembrete_em: null };
+describe("lembretes", () => {
+  it("3 dias sem assinar pede lembrete", () => expect(situacaoLembrete(base, new Date("2026-11-04T12:00:00Z")).precisa).toBe(true));
+  it("antes de 3 dias não pede", () => expect(situacaoLembrete(base, new Date("2026-11-03T12:00:00Z")).precisa).toBe(false));
+  it("conta do último lembrete", () => expect(situacaoLembrete({ ...base, lembretes_enviados: 1, ultimo_lembrete_em: "2026-11-05T12:00:00Z" }, new Date("2026-11-07T12:00:00Z")).precisa).toBe(false));
+  it("máximo de 3", () => expect(situacaoLembrete({ ...base, lembretes_enviados: 3, ultimo_lembrete_em: "2026-11-05T12:00:00Z" }, new Date("2026-11-12T12:00:00Z")).precisa).toBe(false));
+  it("vencido sem assinar pede reenvio", () => expect(situacaoLembrete(base, new Date("2026-11-20T12:00:00Z")).precisa).toBe(true));
+  it("assinado não pede", () => expect(situacaoLembrete({ ...base, assinado_em: "x" }, new Date("2026-11-10")).precisa).toBe(false));
+});
+describe("histórico e realce", () => {
+  it("ação", () => { expect(acaoIdentificacao("a", "a")).toBe("confirmado"); expect(acaoIdentificacao("a", "b")).toBe("corrigido"); expect(acaoIdentificacao(null, "b")).toBe("manual"); });
+  it("binariza imagem apagada em preto e branco", () => {
+    const px = new Uint8ClampedArray([120,120,120,255, 130,130,130,255, 121,121,121,255, 131,131,131,255]);
+    realcarContraste(px); expect([px[0], px[4], px[8], px[12]]).toEqual([0, 255, 0, 255]);
+  });
+});

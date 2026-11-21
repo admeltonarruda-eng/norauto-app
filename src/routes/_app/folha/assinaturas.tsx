@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { FileSignature, Loader2, Send, Upload, XCircle, Download, MessageCircle } from "lucide-react";
+import { BellRing, History, FileSignature, Loader2, Send, Upload, XCircle, Download, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { confirmar } from "@/components/Confirmar";
 import { useMesFolha } from "@/components/folha/dados";
 import { buscarTodas } from "@/lib/buscar-todas";
-import { agrupar, situacaoDoc, SITUACAO_LABEL, telefoneWhatsapp, TIPO_LABEL, competenciaBr, type ColabRef, type Grupo, type TipoDoc } from "@/lib/rh-assinatura-docs";
+import { acaoIdentificacao, agrupar, identificar, realcarContraste, situacaoLembrete, situacaoDoc, SITUACAO_LABEL, telefoneWhatsapp, TIPO_LABEL, competenciaBr, type ColabRef, type Grupo, type TipoDoc } from "@/lib/rh-assinatura-docs";
 import { cancelarDocumentoRh, enviarDocumentoRh, statusWhatsappRh } from "@/lib/rh-assinatura.functions";
 import { codigoAssinatura } from "@/lib/os-assinatura";
 
@@ -33,12 +33,24 @@ export const Route = createFileRoute("/_app/folha/assinaturas")({
 });
 
 type Previa = Grupo & { arquivo: string; fileIdx: number; escolhido: string | null };
-type Doc = { id: string; colaborador_id: string; tipo: TipoDoc; competencia: string; storage_path: string; paginas: number[]; identificado_por: string; enviado_em: string | null; assinado_em: string | null; assinado_nome: string | null; assinado_documento: string | null; assinatura_png: string | null; conteudo_hash: string | null; revogado_em: string | null; expira_em: string | null; whatsapp_status: string | null; whatsapp_erro: string | null; envio_canal: string | null; ip: string | null; arquivo_origem: string | null; sha256: string };
+type Doc = { id: string; colaborador_id: string; tipo: TipoDoc; competencia: string; storage_path: string; paginas: number[]; identificado_por: string; enviado_em: string | null; assinado_em: string | null; assinado_nome: string | null; assinado_documento: string | null; assinatura_png: string | null; conteudo_hash: string | null; revogado_em: string | null; expira_em: string | null; whatsapp_status: string | null; whatsapp_erro: string | null; lembretes_enviados: number; ultimo_lembrete_em: string | null; envio_canal: string | null; ip: string | null; arquivo_origem: string | null; sha256: string };
 
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 
-/** Texto de cada página; página digitalizada (sem texto) é lida pela imagem no próprio navegador, sem enviar o arquivo a terceiros. */
-async function textosPorPagina(file: File, progresso: (t: string) => void) {
+/** Desenha a página girada e realçada (contraste + preto e branco) para a leitura por imagem. */
+function prepararImagem(origem: HTMLCanvasElement, graus: number) {
+  const c = document.createElement("canvas");
+  const deitado = graus % 180 !== 0;
+  c.width = deitado ? origem.height : origem.width; c.height = deitado ? origem.width : origem.height;
+  const ctx = c.getContext("2d")!;
+  ctx.translate(c.width / 2, c.height / 2); ctx.rotate((graus * Math.PI) / 180); ctx.drawImage(origem, -origem.width / 2, -origem.height / 2);
+  const img = ctx.getImageData(0, 0, c.width, c.height); realcarContraste(img.data); ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+/** Texto de cada página; página digitalizada é lida pela imagem no próprio navegador (sem enviar a terceiros), com realce de contraste
+ *  e tentativas em 0°, 180°, 90° e 270° até identificar alguém; sem identificação fica o texto mais completo, para escolha manual. */
+async function textosPorPagina(file: File, colabs: ColabRef[], progresso: (t: string) => void) {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
@@ -50,14 +62,20 @@ async function textosPorPagina(file: File, progresso: (t: string) => void) {
       const tc = await page.getTextContent();
       const texto = (tc.items as { str?: string }[]).map((i) => i.str ?? "").join(" ");
       if (texto.replace(/\s/g, "").length >= 20) { out.push({ pagina: p, texto }); continue; }
-      progresso(`${file.name}: lendo imagem da página ${p} de ${doc.numPages}…`);
       if (!worker) worker = await (await import("tesseract.js")).createWorker("por");
       const vp = page.getViewport({ scale: 2.5 });
       const canvas = document.createElement("canvas");
       canvas.width = vp.width; canvas.height = vp.height;
       await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport: vp } as never).promise;
-      const { data } = await worker.recognize(canvas);
-      out.push({ pagina: p, texto: data.text ?? "", ocr: true });
+      let melhor = { texto: "", conf: -1 };
+      for (const graus of [0, 180, 90, 270]) {
+        progresso(`${file.name}: lendo imagem da página ${p} de ${doc.numPages}${graus ? ` (girando ${graus}°)` : ""}…`);
+        const { data } = await worker.recognize(prepararImagem(canvas, graus));
+        const t = data.text ?? "";
+        if (identificar(t, colabs)) { melhor = { texto: t, conf: 101 }; break; }
+        if ((data.confidence ?? 0) > melhor.conf) melhor = { texto: t, conf: data.confidence ?? 0 };
+      }
+      out.push({ pagina: p, texto: melhor.texto, ocr: true });
     }
   } finally { await worker?.terminate(); }
   return out;
@@ -81,7 +99,13 @@ function Assinaturas() {
   const docs = useQuery({ queryKey: ["rh-assin-docs", tipo, competencia], queryFn: () => buscarTodas<Doc>((de, ate) => supabase.from("rh_envio_documentos").select("*").eq("tipo", tipo).eq("competencia", competencia).order("created_at").order("id").range(de, ate) as never) });
   const porId = useMemo(() => new Map((colabs.data ?? []).map((c) => [c.id, c])), [colabs.data]);
   const lista = useMemo(() => [...(docs.data ?? [])].sort((a, b) => (porId.get(a.colaborador_id)?.nome ?? "").localeCompare(porId.get(b.colaborador_id)?.nome ?? "")), [docs.data, porId]);
-  const pag = usePaginacao(lista);
+  const [soAviso, setSoAviso] = useState(false);
+  const [historicoDe, setHistoricoDe] = useState<string | null>(null);
+  const precisam = useMemo(() => lista.filter((d) => situacaoLembrete(d).precisa), [lista]);
+  const pag = usePaginacao(soAviso ? precisam : lista);
+  const hist = useQuery({ queryKey: ["rh-assin-hist", historicoDe], enabled: !!historicoDe, queryFn: async () => {
+    const { data, error } = await supabase.from("rh_envio_identificacoes").select("*").eq("documento_id", historicoDe!).order("created_at");
+    if (error) throw error; return data; } });
   const recarregar = () => qc.invalidateQueries({ queryKey: ["rh-assin-docs"] });
 
   const ler = async () => {
@@ -90,7 +114,7 @@ function Assinaturas() {
     try {
       const out: Previa[] = [];
       for (const [fileIdx, f] of files.entries()) {
-        const g = agrupar(await textosPorPagina(f, setEtapa), colabs.data);
+        const g = agrupar(await textosPorPagina(f, colabs.data, setEtapa), colabs.data);
         const ids = new Set(g.map((x) => x.colaborador_id));
         // Arquivo individual: todas as páginas do mesmo colaborador viram um documento só.
         if (ids.size === 1 && !ids.has(null)) out.push({ ...g[0]!, paginas: g.flatMap((x) => x.paginas), arquivo: f.name, fileIdx, escolhido: g[0]!.colaborador_id });
@@ -122,7 +146,15 @@ function Assinaturas() {
         const path = `${p.escolhido}/${crypto.randomUUID()}.pdf`;
         const up = await supabase.storage.from("rh-documentos-assinatura").upload(path, new Blob([bytes], { type: "application/pdf" }), { contentType: "application/pdf" });
         if (up.error) throw up.error;
-        const ins = await supabase.from("rh_envio_documentos").insert({ lote_id: lote.id, colaborador_id: p.escolhido!, tipo, competencia, arquivo_origem: p.arquivo, paginas: p.paginas, identificado_por: p.colaborador_id === p.escolhido ? (p.por ?? "manual") : "manual", storage_path: path, sha256: sha });
+        const ins = await supabase.from("rh_envio_documentos").insert({ lote_id: lote.id, colaborador_id: p.escolhido!, tipo, competencia, arquivo_origem: p.arquivo, paginas: p.paginas, identificado_por: p.colaborador_id === p.escolhido ? (p.por ?? "manual") : "manual", storage_path: path, sha256: sha }).select("id").single();
+        if (!ins.error) {
+          const novoDoc = ins.data as { id: string } | null;
+          if (novoDoc) {
+            const h = await supabase.from("rh_envio_identificacoes").insert({ documento_id: novoDoc.id, arquivo_origem: p.arquivo, paginas: p.paginas, sugerido_colaborador_id: p.colaborador_id, sugerido_por: p.por,
+              lido_da_imagem: Boolean(p.ocr), colaborador_id: p.escolhido!, acao: acaoIdentificacao(p.colaborador_id, p.escolhido!), usuario_id: u.user!.id, usuario_nome: (u.user?.user_metadata?.["full_name"] as string | undefined) ?? u.user?.email ?? null });
+            if (h.error) console.error("historico identificacao", h.error);
+          }
+        }
         if (ins.error) { await supabase.storage.from("rh-documentos-assinatura").remove([path]); if (ins.error.code === "23505") { dup++; continue; } throw ins.error; }
         ok++;
       }
@@ -132,10 +164,11 @@ function Assinaturas() {
     finally { setGravando(false); }
   };
 
-  const enviarUm = async (d: Doc) => {
+  const enviarUm = async (d: Doc, lembrete = false) => {
     setEnviando(d.id);
     try {
-      const r = await enviar({ data: { id: d.id } });
+      const r = await enviar({ data: { id: d.id, lembrete } });
+      window.__lovableEvents?.track?.("project.rh_documento_enviado", { tipo: d.tipo, canal: r.canal, lembrete });
       if (r.canal === "link") window.open(r.wa_url, "_blank", "noopener");
       else toast.success("Enviado pelo WhatsApp.");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Falha no envio."); }
@@ -147,7 +180,7 @@ function Assinaturas() {
     if (!alvo.length) return toast.info("Nenhum documento aguardando envio com celular válido.");
     if (!(await confirmar(`Enviar ${alvo.length} documento(s) pelo WhatsApp agora?`))) return;
     let ok = 0;
-    for (const d of alvo) { try { await enviar({ data: { id: d.id } }); ok++; } catch { /* aparece na lista */ } }
+    for (const d of alvo) { try { const r = await enviar({ data: { id: d.id } }); ok++; window.__lovableEvents?.track?.("project.rh_documento_enviado", { tipo: d.tipo, canal: r.canal, lembrete: false }); } catch { /* aparece na lista */ } }
     toast.success(`${ok} de ${alvo.length} enviados.`); recarregar();
   };
 
@@ -213,7 +246,10 @@ function Assinaturas() {
       <Card className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">{TIPO_LABEL[tipo]} · {competenciaBr(competencia)}</h2>
-          <Button onClick={enviarTodos} variant="secondary"><Send className="h-4 w-4" />Enviar todos aguardando</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant={soAviso ? "default" : "outline"} onClick={() => setSoAviso((v) => !v)}><BellRing className="h-4 w-4" />Precisam de novo aviso ({precisam.length})</Button>
+            <Button onClick={enviarTodos} variant="secondary"><Send className="h-4 w-4" />Enviar todos aguardando</Button>
+          </div>
         </div>
         <p className="text-xs text-muted-foreground">{st.data?.automatico ? `Envio automático pelo WhatsApp Business (modelo "${st.data.modelo}").` : "WhatsApp Business não conectado: cada envio abre o WhatsApp com a mensagem e o link prontos para você enviar."}</p>
         {docs.error ? <QueryErrorCard error={docs.error} onRetry={() => docs.refetch()} /> : docs.isLoading ? <Carregando /> : !lista.length ? <EstadoVazio texto="Nenhum documento preparado para este tipo e competência." /> : (
@@ -224,17 +260,31 @@ function Assinaturas() {
                 <TableRow key={d.id}>
                   <TableCell>{c?.nome ?? "—"}<span className="block text-xs text-muted-foreground">{c?.telefone || "sem telefone"} · pág. {d.paginas.join(", ")}</span></TableCell>
                   <TableCell><span className={s === "assinado" ? "text-success" : s === "falhou" || s === "expirado" ? "text-destructive" : ""}>{SITUACAO_LABEL[s]}</span>
+                    {(() => { const l = situacaoLembrete(d); return s !== "pendente_envio" && s !== "assinado" && s !== "cancelado" ? <span className={`block text-xs ${l.precisa ? "text-warning" : "text-muted-foreground"}`}>{l.motivo}{l.proximo_em ? ` · novo aviso a partir de ${new Date(l.proximo_em).toLocaleDateString("pt-BR")}` : ""}{d.lembretes_enviados ? ` · ${d.lembretes_enviados} lembrete(s)` : ""}</span> : null; })()}
                     {d.whatsapp_erro && s === "falhou" && <span className="block max-w-xs truncate text-xs text-destructive" title={d.whatsapp_erro}>{d.whatsapp_erro}</span>}</TableCell>
                   <TableCell className="space-x-1 whitespace-nowrap text-right">
                     <Button size="sm" variant="ghost" onClick={() => verPdf(d)}>PDF</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setHistoricoDe(historicoDe === d.id ? null : d.id)}><History className="h-4 w-4" />Histórico</Button>
                     {s === "assinado" ? <Button size="sm" variant="outline" onClick={() => comprovante(d)}><Download className="h-4 w-4" />Assinado</Button> : s !== "cancelado" && (<>
                       <Button size="sm" onClick={() => enviarUm(d)} disabled={enviando === d.id}>{enviando === d.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />}{s === "pendente_envio" ? "Enviar" : "Reenviar"}</Button>
+                      {situacaoLembrete(d).precisa && s !== "expirado" && s !== "falhou" && <Button size="sm" variant="outline" onClick={() => enviarUm(d, true)} disabled={enviando === d.id}><BellRing className="h-4 w-4" />Lembrar</Button>}
                       <Button size="sm" variant="ghost" aria-label="Cancelar" onClick={async () => { if (await confirmar("Cancelar este documento? O link deixa de funcionar.")) { await cancelar({ data: { id: d.id } }); recarregar(); } }}><XCircle className="h-4 w-4" /></Button>
                     </>)}
                   </TableCell>
                 </TableRow>); })}</TableBody>
             </Table></div>
             <Paginacao {...pag} />
+            {historicoDe && (
+              <div className="rounded-md border p-3 text-sm">
+                <h3 className="mb-2 font-semibold">Quem confirmou ou corrigiu o colaborador deste PDF</h3>
+                {hist.isLoading ? <Carregando linhas={2} /> : hist.error ? <QueryErrorCard error={hist.error} onRetry={() => hist.refetch()} /> : !hist.data?.length ? <EstadoVazio texto="Sem registro de identificação (documento gravado antes do histórico existir)." dica="" /> : (
+                  <ul className="space-y-1">{hist.data.map((h) => (
+                    <li key={h.id}><b>{h.acao === "confirmado" ? "Confirmou" : h.acao === "corrigido" ? "Corrigiu" : "Escolheu manualmente"}</b> {porId.get(h.colaborador_id)?.nome ?? "—"}
+                      {h.acao === "corrigido" && <> (sistema sugeriu {porId.get(h.sugerido_colaborador_id ?? "")?.nome ?? "—"})</>}
+                      {h.sugerido_por && <> · sugestão pelo {h.sugerido_por}{h.lido_da_imagem ? ", lido da imagem" : ""}</>}
+                      <span className="block text-xs text-muted-foreground">{h.usuario_nome ?? "usuário"} · {new Date(h.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · {h.arquivo_origem} pág. {h.paginas.join(", ")}</span></li>))}</ul>)}
+              </div>
+            )}
           </>
         )}
       </Card>

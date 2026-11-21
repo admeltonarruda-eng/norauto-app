@@ -233,3 +233,8 @@
 
 - [ ] Envio automático de holerite/ponto pelo WhatsApp: aguarda conectar o WhatsApp Business e aprovar o modelo "rh_documento_assinatura" na Meta.
 - [x] Páginas digitalizadas lidas pela imagem no navegador; dúvida continua manual.
+
+- [x] Lembretes de documentos RH não assinados + lista de quem precisa de novo aviso
+- [x] Analytics: documentos enviados, links abertos, assinaturas, links vencidos
+- [x] Escaneados: correção de rotação e contraste
+- [x] Histórico de quem confirmou/corrigiu o colaborador de cada PDF

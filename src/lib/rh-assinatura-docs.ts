@@ -90,3 +90,46 @@ export function conteudoAssinadoRh(p: { nome: string; cpf: string | null; tipo: 
   return [`Documento: ${TIPO_LABEL[p.tipo]} ${competenciaBr(p.competencia)}`, `Colaborador: ${p.nome}`, `CPF: ${(p.cpf ?? "").replace(/\D/g, "") || "—"}`, `Arquivo SHA-256: ${p.sha256}`, `Assinado por: ${assinante}`,
     "Declaro que recebi e conferi este documento."].join("\n");
 }
+
+/** Lembretes: no máximo 3 por documento, com pelo menos 3 dias desde o último contato (envio ou lembrete). */
+export const LEMBRETE_INTERVALO_DIAS = 3;
+export const LEMBRETE_MAXIMO = 3;
+export type Lembrete = { precisa: boolean; motivo: string; proximo_em: string | null };
+export function situacaoLembrete(d: { enviado_em: string | null; assinado_em: string | null; revogado_em: string | null; expira_em: string | null; whatsapp_status: string | null; lembretes_enviados: number; ultimo_lembrete_em: string | null }, agora = new Date()): Lembrete {
+  const s = situacaoDoc(d, agora);
+  if (s === "pendente_envio") return { precisa: false, motivo: "Ainda não enviado", proximo_em: null };
+  if (s === "assinado" || s === "cancelado") return { precisa: false, motivo: SITUACAO_LABEL[s], proximo_em: null };
+  if (s === "expirado") return { precisa: true, motivo: "Link vencido sem assinatura: reenviar com novo link", proximo_em: null };
+  if (s === "falhou") return { precisa: true, motivo: "Último envio falhou", proximo_em: null };
+  if (d.lembretes_enviados >= LEMBRETE_MAXIMO) return { precisa: false, motivo: `Limite de ${LEMBRETE_MAXIMO} lembretes atingido: fale com o colaborador`, proximo_em: null };
+  const ultimo = new Date(d.ultimo_lembrete_em ?? d.enviado_em!);
+  const proximo = new Date(ultimo.getTime() + LEMBRETE_INTERVALO_DIAS * 864e5);
+  if (proximo <= agora) return { precisa: true, motivo: `Sem assinatura há ${Math.floor((agora.getTime() - ultimo.getTime()) / 864e5)} dias`, proximo_em: null };
+  return { precisa: false, motivo: "Aguardando assinatura", proximo_em: proximo.toISOString() };
+}
+
+export function mensagemLembrete(nome: string, tipo: TipoDoc, competencia: string, url: string) {
+  return `Lembrete: ${mensagemWhatsapp(nome, tipo, competencia, url)}`;
+}
+
+/** Ação registrada no histórico da identificação. */
+export function acaoIdentificacao(sugerido: string | null, escolhido: string): "confirmado" | "corrigido" | "manual" {
+  if (!sugerido) return "manual";
+  return sugerido === escolhido ? "confirmado" : "corrigido";
+}
+
+/** Realce para página escaneada: tons de cinza, estica o contraste (corta 1% claro/escuro) e binariza pelo limiar de Otsu. Altera `rgba` no lugar. */
+export function realcarContraste(rgba: Uint8ClampedArray) {
+  const n = rgba.length / 4, cinza = new Uint8Array(n), hist = new Array<number>(256).fill(0);
+  for (let i = 0; i < n; i++) { const g = Math.round(0.299 * rgba[i * 4]! + 0.587 * rgba[i * 4 + 1]! + 0.114 * rgba[i * 4 + 2]!); cinza[i] = g; hist[g]!++; }
+  let acc = 0, lo = 0, hi = 255;
+  for (let v = 0; v < 256; v++) { acc += hist[v]!; if (acc >= n * 0.01) { lo = v; break; } }
+  acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]!; if (acc >= n * 0.01) { hi = v; break; } }
+  const esc = hi > lo ? 255 / (hi - lo) : 1, h2 = new Array<number>(256).fill(0);
+  for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, Math.round((cinza[i]! - lo) * esc))); cinza[i] = v; h2[v]!++; }
+  let soma = 0; for (let v = 0; v < 256; v++) soma += v * h2[v]!;
+  let sB = 0, wB = 0, melhor = 0, limiar = 128;
+  for (let t = 0; t < 256; t++) { wB += h2[t]!; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += t * h2[t]!; const mB = sB / wB, mF = (soma - sB) / wF, entre = wB * wF * (mB - mF) ** 2; if (entre > melhor) { melhor = entre; limiar = t; } }
+  for (let i = 0; i < n; i++) { const v = cinza[i]! > limiar ? 255 : 0; rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = v; rgba[i * 4 + 3] = 255; }
+  return limiar;
+}

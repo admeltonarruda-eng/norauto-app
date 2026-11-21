@@ -11508,6 +11508,7 @@ export type Database = {
           id: string
           identificado_por: string
           ip: string | null
+          lembretes_enviados: number
           lote_id: string
           paginas: number[]
           revogado_em: string | null
@@ -11516,6 +11517,7 @@ export type Database = {
           telefone: string | null
           tipo: string
           token: string | null
+          ultimo_lembrete_em: string | null
           user_agent: string | null
           whatsapp_erro: string | null
           whatsapp_message_id: string | null
@@ -11540,6 +11542,7 @@ export type Database = {
           id?: string
           identificado_por: string
           ip?: string | null
+          lembretes_enviados?: number
           lote_id: string
           paginas?: number[]
           revogado_em?: string | null
@@ -11548,6 +11551,7 @@ export type Database = {
           telefone?: string | null
           tipo: string
           token?: string | null
+          ultimo_lembrete_em?: string | null
           user_agent?: string | null
           whatsapp_erro?: string | null
           whatsapp_message_id?: string | null
@@ -11572,6 +11576,7 @@ export type Database = {
           id?: string
           identificado_por?: string
           ip?: string | null
+          lembretes_enviados?: number
           lote_id?: string
           paginas?: number[]
           revogado_em?: string | null
@@ -11580,6 +11585,7 @@ export type Database = {
           telefone?: string | null
           tipo?: string
           token?: string | null
+          ultimo_lembrete_em?: string | null
           user_agent?: string | null
           whatsapp_erro?: string | null
           whatsapp_message_id?: string | null
@@ -11599,6 +11605,73 @@ export type Database = {
             columns: ["lote_id"]
             isOneToOne: false
             referencedRelation: "rh_envio_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rh_envio_identificacoes: {
+        Row: {
+          acao: string
+          arquivo_origem: string | null
+          colaborador_id: string
+          created_at: string
+          documento_id: string
+          id: string
+          lido_da_imagem: boolean
+          paginas: number[]
+          sugerido_colaborador_id: string | null
+          sugerido_por: string | null
+          usuario_id: string
+          usuario_nome: string | null
+        }
+        Insert: {
+          acao: string
+          arquivo_origem?: string | null
+          colaborador_id: string
+          created_at?: string
+          documento_id: string
+          id?: string
+          lido_da_imagem?: boolean
+          paginas?: number[]
+          sugerido_colaborador_id?: string | null
+          sugerido_por?: string | null
+          usuario_id?: string
+          usuario_nome?: string | null
+        }
+        Update: {
+          acao?: string
+          arquivo_origem?: string | null
+          colaborador_id?: string
+          created_at?: string
+          documento_id?: string
+          id?: string
+          lido_da_imagem?: boolean
+          paginas?: number[]
+          sugerido_colaborador_id?: string | null
+          sugerido_por?: string | null
+          usuario_id?: string
+          usuario_nome?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rh_envio_identificacoes_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rh_envio_identificacoes_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "rh_envio_documentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rh_envio_identificacoes_sugerido_colaborador_id_fkey"
+            columns: ["sugerido_colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
             referencedColumns: ["id"]
           },
         ]
