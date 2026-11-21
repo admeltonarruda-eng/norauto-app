@@ -16064,6 +16064,7 @@ export type Database = {
         Returns: string
       }
       telemetria_pode_configurar: { Args: { _u: string }; Returns: boolean }
+      telemetria_pode_ver: { Args: { _u: string }; Returns: boolean }
       tem_permissao: {
         Args: { _acao: string; _modulo: string; _uid: string }
         Returns: boolean
