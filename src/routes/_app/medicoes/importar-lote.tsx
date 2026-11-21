@@ -19,6 +19,8 @@ import { applyBmmPdfToMeasurement } from "@/lib/measurement-automation.functions
 import { conferirBmm, groupPdfLines, parseNorautoBmm, valorDoBmm, type BmmFinding, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
 import { acharContrato, acharMedicao, bmJaLancado, falhasPendentes, type EventoFalha, competenciaDoBmm, situacaoLinha, type ContratoLote, type MedicaoLote } from "@/lib/bm-lote";
 import { brl } from "@/lib/panel-filters";
+import { ehBlueFleet } from "@/lib/bluefleet-fatura";
+import { ImportarFaturaLocacao } from "@/components/frota/ImportarFaturaLocacao";
 import { completarBmPeloNome, lerDocumentoAwa, textoDasLinhas, type AwaDoc } from "@/lib/awa-bm";
 import { AwaLote } from "@/components/medicoes/AwaLote";
 import { HistoricoLote } from "@/components/medicoes/HistoricoLote";
@@ -67,6 +69,7 @@ type Linha = {
   erro?: string;
   bmm?: NorautoBmm;
   awa?: AwaDoc;
+  bluefleet?: boolean;
   sha?: string;
   competencia: string | null;
   contractId: string | null;
@@ -138,7 +141,13 @@ function Page() {
       const linhasPdf = groupPdfLines(items);
       const bmm = parseNorautoBmm(linhasPdf);
       if (!bmm) {
-        const lido = lerDocumentoAwa(textoDasLinhas(linhasPdf));
+        const texto = textoDasLinhas(linhasPdf);
+        if (ehBlueFleet(texto)) {
+          patch(l.key, { estado: "lido", bluefleet: true });
+          ev(l, { acao: "identificado", competencia: null, valor: null, detalhe: "Fatura de locação Blue Fleet · lançar períodos pagos por veículo" });
+          return;
+        }
+        const lido = lerDocumentoAwa(texto);
         const awa = lido ? completarBmPeloNome(lido, l.file.name) : null;
         if (awa) {
           patch(l.key, { estado: "lido", awa });
@@ -216,12 +225,12 @@ function Page() {
   const resumo = useMemo(() => ({
     total: linhas.length,
     lancados: linhas.filter((l) => l.estado === "lancado").length,
-    pendentes: linhas.filter((l) => !l.awa && l.estado !== "lancado" && !(l.tipo === "pdf" && resol[l.key]?.pronto)).length,
+    pendentes: linhas.filter((l) => !l.awa && !l.bluefleet && l.estado !== "lancado" && !(l.tipo === "pdf" && resol[l.key]?.pronto)).length,
   }), [linhas, resol]);
 
   const lancarProntos = async () => {
     if (!prontos.length) {
-      const bloqueados = linhas.filter((l) => l.tipo === "pdf" && !l.awa && l.estado !== "lancado");
+      const bloqueados = linhas.filter((l) => l.tipo === "pdf" && !l.awa && !l.bluefleet && l.estado !== "lancado");
       const motivos = bloqueados.map((l) => `${l.file.name}: ${l.erro || resol[l.key]?.motivo || (!l.contractId ? "contrato não identificado" : "escolha o mês da medição")}`);
       toast.error(motivos.length ? `Nenhum boletim pronto. ${motivos.slice(0, 3).join(" · ")}` : "Nenhum boletim BMM na lista para lançar.");
       trackFalha("lancamento", "nada_pronto");
@@ -312,11 +321,12 @@ function Page() {
         </Card>
       )}
 
+      {linhas.filter((l) => l.bluefleet).map((l) => <ImportarFaturaLocacao key={l.key} arquivo={l.file} />)}
       <AwaLote arquivos={linhas.filter((l) => l.awa).map((l) => ({ key: l.key, file: l.file, doc: l.awa! }))} contratos={contratos.data ?? []}
         onRemover={(keys) => setLinhas((ls) => ls.filter((l) => !keys.includes(l.key)))} loteId={loteId} leituraConcluida={linhas.every((l) => l.estado !== "lendo")}
         shas={Object.fromEntries(linhas.filter((l) => l.sha).map((l) => [l.key, l.sha!]))} />
 
-      {linhas.some((l) => !l.awa) && (
+      {linhas.some((l) => !l.awa && !l.bluefleet) && (
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
             <div className="flex flex-wrap gap-2 text-sm">
@@ -348,7 +358,7 @@ function Page() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {linhas.filter((l) => !l.awa).map((l) => (
+                {linhas.filter((l) => !l.awa && !l.bluefleet).map((l) => (
                   <LinhaLote
                     key={l.key}
                     linha={l}

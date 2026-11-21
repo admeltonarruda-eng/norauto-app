@@ -37,6 +37,7 @@ import { Route as AppFrotaRouteImport } from './routes/_app/frota'
 import { Route as AppGestaoFrotaRouteImport } from './routes/_app/gestao-frota'
 import { Route as AppGuiaRouteImport } from './routes/_app/guia'
 import { Route as AppInconsistenciasRouteImport } from './routes/_app/inconsistencias'
+import { Route as AppLucroVeiculosRouteImport } from './routes/_app/lucro-veiculos'
 import { Route as AppManutencaoRouteImport } from './routes/_app/manutencao'
 import { Route as AppMelhoriasRouteImport } from './routes/_app/melhorias'
 import { Route as AppPainelManutencaoRouteImport } from './routes/_app/painel-manutencao'
@@ -330,6 +331,11 @@ const AppGuiaRoute = AppGuiaRouteImport.update({
 const AppInconsistenciasRoute = AppInconsistenciasRouteImport.update({
   id: '/inconsistencias',
   path: '/inconsistencias',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLucroVeiculosRoute = AppLucroVeiculosRouteImport.update({
+  id: '/lucro-veiculos',
+  path: '/lucro-veiculos',
   getParentRoute: () => AppRoute,
 } as any)
 const AppManutencaoRoute = AppManutencaoRouteImport.update({
@@ -1163,6 +1169,7 @@ export interface FileRoutesByFullPath {
   '/gestao-frota': typeof AppGestaoFrotaRoute
   '/guia': typeof AppGuiaRoute
   '/inconsistencias': typeof AppInconsistenciasRoute
+  '/lucro-veiculos': typeof AppLucroVeiculosRoute
   '/manutencao': typeof AppManutencaoRouteWithChildren
   '/melhorias': typeof AppMelhoriasRoute
   '/painel-manutencao': typeof AppPainelManutencaoRoute
@@ -1339,6 +1346,7 @@ export interface FileRoutesByTo {
   '/gestao-frota': typeof AppGestaoFrotaRoute
   '/guia': typeof AppGuiaRoute
   '/inconsistencias': typeof AppInconsistenciasRoute
+  '/lucro-veiculos': typeof AppLucroVeiculosRoute
   '/melhorias': typeof AppMelhoriasRoute
   '/painel-manutencao': typeof AppPainelManutencaoRoute
   '/pneus': typeof AppPneusRoute
@@ -1521,6 +1529,7 @@ export interface FileRoutesById {
   '/_app/gestao-frota': typeof AppGestaoFrotaRoute
   '/_app/guia': typeof AppGuiaRoute
   '/_app/inconsistencias': typeof AppInconsistenciasRoute
+  '/_app/lucro-veiculos': typeof AppLucroVeiculosRoute
   '/_app/manutencao': typeof AppManutencaoRouteWithChildren
   '/_app/melhorias': typeof AppMelhoriasRoute
   '/_app/painel-manutencao': typeof AppPainelManutencaoRoute
@@ -1706,6 +1715,7 @@ export interface FileRouteTypes {
     | '/gestao-frota'
     | '/guia'
     | '/inconsistencias'
+    | '/lucro-veiculos'
     | '/manutencao'
     | '/melhorias'
     | '/painel-manutencao'
@@ -1882,6 +1892,7 @@ export interface FileRouteTypes {
     | '/gestao-frota'
     | '/guia'
     | '/inconsistencias'
+    | '/lucro-veiculos'
     | '/melhorias'
     | '/painel-manutencao'
     | '/pneus'
@@ -2063,6 +2074,7 @@ export interface FileRouteTypes {
     | '/_app/gestao-frota'
     | '/_app/guia'
     | '/_app/inconsistencias'
+    | '/_app/lucro-veiculos'
     | '/_app/manutencao'
     | '/_app/melhorias'
     | '/_app/painel-manutencao'
@@ -2450,6 +2462,13 @@ declare module '@tanstack/react-router' {
       path: '/inconsistencias'
       fullPath: '/inconsistencias'
       preLoaderRoute: typeof AppInconsistenciasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/lucro-veiculos': {
+      id: '/_app/lucro-veiculos'
+      path: '/lucro-veiculos'
+      fullPath: '/lucro-veiculos'
+      preLoaderRoute: typeof AppLucroVeiculosRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/manutencao': {
@@ -3834,6 +3853,7 @@ interface AppRouteChildren {
   AppGestaoFrotaRoute: typeof AppGestaoFrotaRoute
   AppGuiaRoute: typeof AppGuiaRoute
   AppInconsistenciasRoute: typeof AppInconsistenciasRoute
+  AppLucroVeiculosRoute: typeof AppLucroVeiculosRoute
   AppManutencaoRoute: typeof AppManutencaoRouteWithChildren
   AppMelhoriasRoute: typeof AppMelhoriasRoute
   AppPainelManutencaoRoute: typeof AppPainelManutencaoRoute
@@ -3896,6 +3916,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppGestaoFrotaRoute: AppGestaoFrotaRoute,
   AppGuiaRoute: AppGuiaRoute,
   AppInconsistenciasRoute: AppInconsistenciasRoute,
+  AppLucroVeiculosRoute: AppLucroVeiculosRoute,
   AppManutencaoRoute: AppManutencaoRouteWithChildren,
   AppMelhoriasRoute: AppMelhoriasRoute,
   AppPainelManutencaoRoute: AppPainelManutencaoRoute,

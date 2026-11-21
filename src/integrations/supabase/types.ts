@@ -6908,6 +6908,93 @@ export type Database = {
         }
         Relationships: []
       }
+      frota_locacao_periodos: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_sha256: string | null
+          confirmacoes: Json
+          contract_id: string
+          created_at: string
+          descricao: string | null
+          emissao: string | null
+          estornado_em: string | null
+          estornado_por: string | null
+          estorno_motivo: string | null
+          fatura_numero: string
+          id: string
+          os_numero: string | null
+          periodo_fim: string
+          periodo_inicio: string
+          placa: string
+          tipo: string
+          user_id: string
+          valor: number
+          veiculo_id: string | null
+          vencimento: string | null
+        }
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_sha256?: string | null
+          confirmacoes?: Json
+          contract_id: string
+          created_at?: string
+          descricao?: string | null
+          emissao?: string | null
+          estornado_em?: string | null
+          estornado_por?: string | null
+          estorno_motivo?: string | null
+          fatura_numero: string
+          id?: string
+          os_numero?: string | null
+          periodo_fim: string
+          periodo_inicio: string
+          placa: string
+          tipo?: string
+          user_id?: string
+          valor: number
+          veiculo_id?: string | null
+          vencimento?: string | null
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_sha256?: string | null
+          confirmacoes?: Json
+          contract_id?: string
+          created_at?: string
+          descricao?: string | null
+          emissao?: string | null
+          estornado_em?: string | null
+          estornado_por?: string | null
+          estorno_motivo?: string | null
+          fatura_numero?: string
+          id?: string
+          os_numero?: string | null
+          periodo_fim?: string
+          periodo_inicio?: string
+          placa?: string
+          tipo?: string
+          user_id?: string
+          valor?: number
+          veiculo_id?: string | null
+          vencimento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_locacao_periodos_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_locacao_periodos_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       frota_modelos: {
         Row: {
           aprovado_em: string | null
@@ -15209,6 +15296,10 @@ export type Database = {
         Returns: number
       }
       epi_recalcular_trocas: { Args: never; Returns: number }
+      estornar_periodo_locacao: {
+        Args: { p_id: string; p_motivo: string }
+        Returns: undefined
+      }
       filiais_efetivas: { Args: { _u: string }; Returns: string[] }
       filiais_permitidas: { Args: { _u: string }; Returns: string[] }
       filial_filtro: { Args: { _u: string }; Returns: string }
@@ -15312,6 +15403,10 @@ export type Database = {
           _periodo_inicio: string
         }
         Returns: string
+      }
+      importar_fatura_locacao: {
+        Args: { p_confirmacoes?: Json; p_contract: string; p_itens: Json }
+        Returns: number
       }
       importar_fatura_posto: {
         Args: { p_fatura: Json; p_itens: Json }
