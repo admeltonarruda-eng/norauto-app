@@ -243,8 +243,8 @@ function montarBmmPdf(c: BmConteudo, hash: string, opts: { previa?: boolean; log
   y = fim() + 8;
   const qtdTotal = c.itens.reduce((s, i) => s + i.quantidade, 0);
   autoTable(doc, { startY: y, margin: { left: M, right: M }, theme: "grid", styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: [40, 40, 90], halign: "center" },
-    columnStyles: { 0: { cellWidth: 45, halign: "center" }, 2: { cellWidth: 70, halign: "center" }, 3: { cellWidth: 40, halign: "center" }, 4: { cellWidth: 65, halign: "center" }, 5: { cellWidth: 85, halign: "right" }, 6: { cellWidth: 85, halign: "right" } },
-    head: [["ITEM", "DESCRIÇÃO DETALHADA DO SERVIÇO EXECUTADO", "APLICAÇÃO", "UND", "QUANTIDADE", "VALOR UNITÁRIO", "TOTAL A PAGAR"]],
+    columnStyles: { 0: { cellWidth: 55, halign: "center" }, 2: { cellWidth: 70, halign: "center" }, 3: { cellWidth: 40, halign: "center" }, 4: { cellWidth: 65, halign: "center" }, 5: { cellWidth: 85, halign: "right" }, 6: { cellWidth: 85, halign: "right" } },
+    head: [["ITEM QQP", "DESCRIÇÃO DETALHADA DO SERVIÇO EXECUTADO", "APLICAÇÃO", "UND", "QUANTIDADE", "VALOR UNITÁRIO", "TOTAL A PAGAR"]],
     body: [[{ content: `PERÍODO: ${dt(c.periodoInicio)} A ${dt(c.periodoFim)}`, colSpan: 7, styles: { fontStyle: "bold", halign: "center" } }],
       ...(c.itens.length ? c.itens.map((i) => [i.item ?? "—", i.descricao.toUpperCase(), i.aplicacao ?? "—", i.unidade, i.quantidade.toLocaleString("pt-BR"), brl(i.valorUnitario), brl(i.total)])
         : [["10", "VALOR GLOBAL DA MEDIÇÃO", "—", "VB", "1", brl(c.valores.bruto), brl(c.valores.bruto)]]),
