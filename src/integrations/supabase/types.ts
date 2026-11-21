@@ -10732,6 +10732,79 @@ export type Database = {
           },
         ]
       }
+      medicao_documentos: {
+        Row: {
+          arquivo_nome: string
+          contract_id: string
+          created_at: string
+          created_by: string | null
+          data_documento: string | null
+          front_id: string | null
+          id: string
+          measurement_id: string
+          numero: string | null
+          observacao: string | null
+          sha256: string
+          storage_path: string
+          tipo: string
+          valor: number | null
+        }
+        Insert: {
+          arquivo_nome: string
+          contract_id: string
+          created_at?: string
+          created_by?: string | null
+          data_documento?: string | null
+          front_id?: string | null
+          id?: string
+          measurement_id: string
+          numero?: string | null
+          observacao?: string | null
+          sha256: string
+          storage_path: string
+          tipo: string
+          valor?: number | null
+        }
+        Update: {
+          arquivo_nome?: string
+          contract_id?: string
+          created_at?: string
+          created_by?: string | null
+          data_documento?: string | null
+          front_id?: string | null
+          id?: string
+          measurement_id?: string
+          numero?: string | null
+          observacao?: string | null
+          sha256?: string
+          storage_path?: string
+          tipo?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medicao_documentos_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medicao_documentos_front_id_fkey"
+            columns: ["front_id"]
+            isOneToOne: false
+            referencedRelation: "billing_fronts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medicao_documentos_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       monday_manutencao: {
         Row: {
           atualizado_monday: string | null

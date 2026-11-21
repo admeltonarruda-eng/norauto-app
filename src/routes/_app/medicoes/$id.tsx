@@ -37,6 +37,7 @@ const MeasurementValidationPanel = lazy(() =>
 const AiValidationPanel = lazy(() =>
   import("@/components/AiValidationPanel").then((module) => ({ default: module.AiValidationPanel })),
 );
+const DossieMedicao = lazy(() => import("@/components/medicoes/DossieMedicao").then((x) => ({ default: x.DossieMedicao })));
 const BmMpsaSummary = lazy(() =>
   import("@/components/BmMpsaSummary").then((module) => ({ default: module.BmMpsaSummary })),
 );
@@ -310,7 +311,8 @@ function Page() {
             { value: "rides", label: `Corridas (${rides.length})` },
             ...( (m as any).contracts?.numero_contrato === "4600011390" ? [{ value: "passagens", label: `Passagens (${passagens.length})` }] : [] ),
             { value: "rel_forn", label: "Consolidado" },
-            { value: "valid", label: "Validação" }
+            { value: "valid", label: "Validação" },
+            { value: "dossie", label: "Dossiê" }
           ].map((tab) => (
             <TabsTrigger 
               key={tab.value}
@@ -322,6 +324,11 @@ function Page() {
           ))}
         </TabsList>
 
+        <TabsContent value="dossie" className="mt-8 animate-fade-up">
+          <Suspense fallback={<Card className="p-6 text-sm text-muted-foreground">Carregando dossiê…</Card>}>
+            <DossieMedicao measurementId={id} contractId={m.contract_id} competencia={m.competencia} />
+          </Suspense>
+        </TabsContent>
         <TabsContent value="valid" className="mt-8 animate-fade-up space-y-4">
           <Suspense fallback={<Card className="p-6 text-sm text-muted-foreground">Carregando validação…</Card>}>
             <AiValidationPanel measurementId={id} />

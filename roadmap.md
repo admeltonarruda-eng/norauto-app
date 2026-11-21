@@ -238,3 +238,5 @@
 - [x] Analytics: documentos enviados, links abertos, assinaturas, links vencidos
 - [x] Escaneados: correção de rotação e contraste
 - [x] Histórico de quem confirmou/corrigiu o colaborador de cada PDF
+
+- [x] Medição Alcoa: dossiê por medição, outubro/2026 arquivado, leitor AWA e conferências na importação em lote

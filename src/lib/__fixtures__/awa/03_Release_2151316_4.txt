@@ -1,0 +1,60 @@
+                                                                                                                                  Nº                                                     Revisão                      Data Emissão                 Página
+                                                                                             OC PARCELADA                                  2151316-40                                    0                            19-NOV-2026                   1/ 2
+                                                                                                                                   Comprador: RAFAEL SANTOS
+
+
+   Cond.Frete:  CIF                                                                             Endereço Cobrança                                                                        End.Entrega/Faturamento:
+   Cond.Pagto.: 004M3                                                                           ALCOA WORLD ALUMINA BRASIL LTDA                                                         Nome Empresarial:ALCOA WORLD ALUMINA BRASIL LTDA
+                                                                                                Enseada do Lago GrandeJuruti s/n                                                        Número de Inscrição: 06.167.730/0005-91
+                                                                                                                                                                                        Inscrição Estadual:  152802525
+                                                                                                Juruti - PA CEP 68170-000
+   Oc Parcelada do Acordo de Compra                                                             Fone:     (93) 3536 1830                                                                Logradouro:
+                                                                                                                                                                                        Enseada do Lago GrandeJuruti s/n
+                                                                                                                                                                                        Bairro/ Distrito: Porto Capiranga
+                                                                                                                                                                                        Município:Juruti
+                                                                                                                                                                                        UF:PA
+                                                                                                                                                                                        Fone: (93) 3536 1830
+
+
+
+   Fornecedor:  083368837/0001-15
+   NORAUTO RENT A CAR LTDA
+   ROD ARTUR BERNARDES 397
+   TELEGRAFO SEM FIO
+
+   BELEM, PA 66115-000
+   Brasil
+
+    Exceto se houver termos e condições adicionais previstos em um Contrato, ou neste Pedido de Compra, que modifique as condições padrão da Empresa, este Pedido de Compra será governado pelos Termos e Condições Gerais de Fornecimento
+    de Produtos Alcoa ou Termos e Condições Gerais de Contratação de Serviços Alcoa, disponíveis no site https://www.alcoa.com/global/en/contact/supplier/default.asp, cuja
+    cópia a Contratada declara: a) haver lido ; b) ter pleno conhecimento e c) nada ter a opor àqueles Termos e Condições e com eles concordar. Estando de acordo com os Termos e Condições acima mencionados e demais condições negociadas
+    neste Pedido de Compra, a Contratada deverá enviar, via e-mail, para o endereço do comprador indicado no campo superior direito deste Pedido de Compra, o seu aceite ao mesmo em até 2 (dois) dia úteis. A ausência de confirmação
+    por parte da Contratada e o início do fornecimento ou prestação do serviço implica em total e tácita aceitação das condições aqui expostas.
+    Cada um dos signatários deste Pedido de Compra declara estar investido de autoridade para firmar e cumprir as obrigações aqui previstas e consumar as transações contempladas. Segue abaixo o link para o site:
+    http://www.alcoa.com/global/en/contact/supplier/default.asp Requerimento de Pais de origem: O fornecedor deve assegurar que os seus produtos vendidos a Alcoa não são de origem russa.
+    Para as notas fiscais de produtos, caso sua empresa seja obrigada a emitir a NF eletrônica, ou quando vier a fazer parte deste processo, o arquivo XML das Notas Fiscais Eletrônicas e o PDF do DANFE deverão ser encaminhados
+Item      Produto/Serviço                                        Data Entrega                       Quantidade UM                          Moeda PO                  Preço Unitário            IPI %                   Preço Total Utilização
+15                                                               30-NOV-2026                               0.83 MES                          BRL                           41451.9                                34,543.24986182 SERVICO
+   Seu #: 2151316/15
+Serviços de 06 motoristas                                                                                                           Long Description :
+
+
+
+     Entrega/Faturamento
+     LAWA_B_BR_JURUTI
+18                                                               30-NOV-2026                                 1.00 MES                          BRL                            22797.9                                  22,797.90000 SERVICO
+  Seu #: 2151316/18
+Serviços de lava-jato                                                                                                               Long Description :
+                                                                                                   Nº                                  Revisão     Data Emissão                 Página
+                                                                       OC PARCELADA                     2151316-40                     0           19-NOV-2026                   2/ 2
+                                                                                                   Comprador: RAFAEL SANTOS
+
+Item       Produto/Serviço                         Data Entrega             Quantidade UM               Moeda PO      Preço Unitário       IPI %       Preço Total Utilização
+
+
+
+
+       Entrega/Faturamento
+       LAWA_B_BR_JURUTI
+                                                                                                                                 Total Geral:      57,341.15
+

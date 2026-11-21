@@ -19,6 +19,8 @@ import { applyBmmPdfToMeasurement } from "@/lib/measurement-automation.functions
 import { conferirBmm, groupPdfLines, parseNorautoBmm, valorDoBmm, type BmmFinding, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
 import { acharContrato, acharMedicao, competenciaDoBmm, situacaoLinha, type ContratoLote, type MedicaoLote } from "@/lib/bm-lote";
 import { brl } from "@/lib/panel-filters";
+import { lerDocumentoAwa, textoDasLinhas, type AwaDoc } from "@/lib/awa-bm";
+import { AwaLote } from "@/components/medicoes/AwaLote";
 
 export const Route = createFileRoute("/_app/medicoes/importar-lote")({
   component: Page,
@@ -42,6 +44,7 @@ type Linha = {
   estado: Estado;
   erro?: string;
   bmm?: NorautoBmm;
+  awa?: AwaDoc;
   competencia: string | null;
   contractId: string | null;
   motivoContrato: string;
@@ -82,8 +85,13 @@ function Page() {
       const { readPdfTextItems } = await import("@/lib/bm-file-reader");
       const items = await readPdfTextItems(l.file);
       if (items.length < 10) throw new Error("PDF sem texto legível (escaneado). Use a Conferência de BM (IA).");
-      const bmm = parseNorautoBmm(groupPdfLines(items));
-      if (!bmm) throw new Error("O PDF não segue o modelo do BMM Norauto.");
+      const linhasPdf = groupPdfLines(items);
+      const bmm = parseNorautoBmm(linhasPdf);
+      if (!bmm) {
+        const awa = lerDocumentoAwa(textoDasLinhas(linhasPdf));
+        if (awa) { patch(l.key, { estado: "lido", awa }); return; }
+        throw new Error("O PDF não segue o modelo do BMM Norauto nem o modelo Alcoa (AWA).");
+      }
       const m = acharContrato(bmm, lista);
       patch(l.key, { estado: "lido", bmm, competencia: competenciaDoBmm(bmm), contractId: m.contrato?.id ?? null, motivoContrato: m.motivo });
     } catch (e) {
@@ -122,7 +130,7 @@ function Page() {
   const resumo = useMemo(() => ({
     total: linhas.length,
     lancados: linhas.filter((l) => l.estado === "lancado").length,
-    pendentes: linhas.filter((l) => l.estado !== "lancado" && !(l.tipo === "pdf" && resol[l.key]?.pronto)).length,
+    pendentes: linhas.filter((l) => !l.awa && l.estado !== "lancado" && !(l.tipo === "pdf" && resol[l.key]?.pronto)).length,
   }), [linhas, resol]);
 
   const lancarProntos = async () => {
@@ -174,7 +182,7 @@ function Page() {
       >
         <FolderUp className="h-10 w-10 text-primary" />
         <div className="font-semibold">Arraste os arquivos aqui</div>
-        <div className="text-xs text-muted-foreground">PDF do BMM Norauto, .xlsx ou .xlsm — até {MAX_ARQUIVOS} por lote</div>
+        <div className="text-xs text-muted-foreground">PDF do BMM Norauto ou do modelo Alcoa (BM, release, fatura, NFS-e), .xlsx ou .xlsm — até {MAX_ARQUIVOS} por lote</div>
         <input
           ref={inputRef} type="file" multiple accept=".pdf,.xlsx,.xlsm,application/pdf" className="hidden"
           onChange={(e) => { if (e.target.files?.length) adicionar(e.target.files); e.target.value = ""; }}
@@ -184,7 +192,10 @@ function Page() {
         </Button>
       </Card>
 
-      {linhas.length > 0 && (
+      <AwaLote arquivos={linhas.filter((l) => l.awa).map((l) => ({ key: l.key, file: l.file, doc: l.awa! }))} contratos={contratos.data ?? []}
+        onRemover={(keys) => setLinhas((ls) => ls.filter((l) => !keys.includes(l.key)))} />
+
+      {linhas.some((l) => !l.awa) && (
         <Card className="overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
             <div className="flex flex-wrap gap-2 text-sm">
@@ -216,7 +227,7 @@ function Page() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {linhas.map((l) => (
+                {linhas.filter((l) => !l.awa).map((l) => (
                   <LinhaLote
                     key={l.key}
                     linha={l}

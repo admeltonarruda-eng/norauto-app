@@ -31,7 +31,7 @@ Os dois BMs são a mesma planilha da OC: o B é lançado em cima do acumulado do
 - Quantidades fracionadas (pro rata de dias) são normais, por exemplo 0,83 em motoristas e 1,20 no carro extra.
 
 ## Pontos de atenção encontrados
-- A **declaração de nada consta** cita a OC/Acordo **2154237**, e não a 2151316. Confirmar se é intencional (outro acordo) ou erro de digitação.
+- A **declaração de nada consta** cita a OC/Acordo **2154237**. O usuário confirmou em 21/11/2026 que é erro: o correto é 2151316. A conferência passa a acusar esse erro.
 - Os valores de referência das frentes no sistema (R$ 649.439,86 e R$ 64.249,80) diferem dos valores de outubro (R$ 662.463,19 e R$ 57.341,15). É variação normal do mês, não erro.
-- O modelo AWA **não é** o BMM Norauto. A importação em lote atual não reconhece esses PDFs.
-- O sistema ainda não tem medição registrada para o contrato 2151316.
+- O modelo AWA não é o BMM Norauto; a importação em lote agora reconhece os dois.
+- Outubro/2026 foi arquivado como medição aprovada (histórico), com os 7 documentos no dossiê.
