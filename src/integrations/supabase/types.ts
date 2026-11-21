@@ -11489,6 +11489,147 @@ export type Database = {
           },
         ]
       }
+      rh_envio_documentos: {
+        Row: {
+          arquivo_origem: string | null
+          assinado_documento: string | null
+          assinado_em: string | null
+          assinado_nome: string | null
+          assinatura_png: string | null
+          colaborador_id: string
+          competencia: string
+          conteudo_hash: string | null
+          created_at: string
+          created_by: string | null
+          enviado_em: string | null
+          enviado_por: string | null
+          envio_canal: string | null
+          expira_em: string | null
+          id: string
+          identificado_por: string
+          ip: string | null
+          lote_id: string
+          paginas: number[]
+          revogado_em: string | null
+          sha256: string
+          storage_path: string
+          telefone: string | null
+          tipo: string
+          token: string | null
+          user_agent: string | null
+          whatsapp_erro: string | null
+          whatsapp_message_id: string | null
+          whatsapp_status: string | null
+          whatsapp_status_em: string | null
+        }
+        Insert: {
+          arquivo_origem?: string | null
+          assinado_documento?: string | null
+          assinado_em?: string | null
+          assinado_nome?: string | null
+          assinatura_png?: string | null
+          colaborador_id: string
+          competencia: string
+          conteudo_hash?: string | null
+          created_at?: string
+          created_by?: string | null
+          enviado_em?: string | null
+          enviado_por?: string | null
+          envio_canal?: string | null
+          expira_em?: string | null
+          id?: string
+          identificado_por: string
+          ip?: string | null
+          lote_id: string
+          paginas?: number[]
+          revogado_em?: string | null
+          sha256: string
+          storage_path: string
+          telefone?: string | null
+          tipo: string
+          token?: string | null
+          user_agent?: string | null
+          whatsapp_erro?: string | null
+          whatsapp_message_id?: string | null
+          whatsapp_status?: string | null
+          whatsapp_status_em?: string | null
+        }
+        Update: {
+          arquivo_origem?: string | null
+          assinado_documento?: string | null
+          assinado_em?: string | null
+          assinado_nome?: string | null
+          assinatura_png?: string | null
+          colaborador_id?: string
+          competencia?: string
+          conteudo_hash?: string | null
+          created_at?: string
+          created_by?: string | null
+          enviado_em?: string | null
+          enviado_por?: string | null
+          envio_canal?: string | null
+          expira_em?: string | null
+          id?: string
+          identificado_por?: string
+          ip?: string | null
+          lote_id?: string
+          paginas?: number[]
+          revogado_em?: string | null
+          sha256?: string
+          storage_path?: string
+          telefone?: string | null
+          tipo?: string
+          token?: string | null
+          user_agent?: string | null
+          whatsapp_erro?: string | null
+          whatsapp_message_id?: string | null
+          whatsapp_status?: string | null
+          whatsapp_status_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rh_envio_documentos_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rh_envio_documentos_lote_id_fkey"
+            columns: ["lote_id"]
+            isOneToOne: false
+            referencedRelation: "rh_envio_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rh_envio_lotes: {
+        Row: {
+          arquivos: string[]
+          competencia: string
+          created_at: string
+          criado_por: string | null
+          id: string
+          tipo: string
+        }
+        Insert: {
+          arquivos?: string[]
+          competencia: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          tipo: string
+        }
+        Update: {
+          arquivos?: string[]
+          competencia?: string
+          created_at?: string
+          criado_por?: string | null
+          id?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
       ride_records: {
         Row: {
           cod_centro_custo: string | null
@@ -13416,6 +13557,42 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      whatsapp_webhook_events: {
+        Row: {
+          delivery_id: string
+          event: string
+          id: string
+          payload: Json
+          processed_at: string | null
+          processing_error: string | null
+          proxima_tentativa: string
+          received_at: string
+          tentativas: number
+        }
+        Insert: {
+          delivery_id: string
+          event: string
+          id?: string
+          payload: Json
+          processed_at?: string | null
+          processing_error?: string | null
+          proxima_tentativa?: string
+          received_at?: string
+          tentativas?: number
+        }
+        Update: {
+          delivery_id?: string
+          event?: string
+          id?: string
+          payload?: Json
+          processed_at?: string | null
+          processing_error?: string | null
+          proxima_tentativa?: string
+          received_at?: string
+          tentativas?: number
         }
         Relationships: []
       }

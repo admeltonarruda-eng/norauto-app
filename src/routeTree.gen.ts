@@ -103,6 +103,7 @@ import { Route as AppFinanciamentoContratosRouteImport } from './routes/_app/fin
 import { Route as AppFinanciamentoImportarRouteImport } from './routes/_app/financiamento/importar'
 import { Route as AppFinanciamentoSimuladorRouteImport } from './routes/_app/financiamento/simulador'
 import { Route as AppFolhaIndexRouteImport } from './routes/_app/folha/index'
+import { Route as AppFolhaAssinaturasRouteImport } from './routes/_app/folha/assinaturas'
 import { Route as AppFolhaColaboradoresRouteImport } from './routes/_app/folha/colaboradores'
 import { Route as AppFolhaConferenciaRouteImport } from './routes/_app/folha/conferencia'
 import { Route as AppFolhaExtratosRouteImport } from './routes/_app/folha/extratos'
@@ -150,6 +151,7 @@ import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
 import { Route as AprovarLavagemTokenRouteImport } from './routes/aprovar.lavagem.$token'
 import { Route as AssinarEpiTokenRouteImport } from './routes/assinar.epi.$token'
 import { Route as AssinarOsTokenRouteImport } from './routes/assinar.os.$token'
+import { Route as AssinarRhTokenRouteImport } from './routes/assinar.rh.$token'
 import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
 import { Route as AppFinanciamentoContratoIdRouteImport } from './routes/_app/financiamento/contrato.$id'
@@ -165,6 +167,7 @@ import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/a
 import { Route as ApiPublicJobsMondaySyncRouteImport } from './routes/api/public/jobs/monday-sync'
 import { Route as ApiPublicJobsRoboAvaliadorRouteImport } from './routes/api/public/jobs/robo-avaliador'
 import { Route as ApiPublicJobsVigiaRobosRouteImport } from './routes/api/public/jobs/vigia-robos'
+import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicN8nBillingDigestRouteImport } from './routes/api/public/n8n/billing.digest'
 import { Route as ApiPublicN8nContractsExpiringRouteImport } from './routes/api/public/n8n/contracts.expiring'
@@ -654,6 +657,11 @@ const AppFolhaIndexRoute = AppFolhaIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppFolhaRoute,
 } as any)
+const AppFolhaAssinaturasRoute = AppFolhaAssinaturasRouteImport.update({
+  id: '/assinaturas',
+  path: '/assinaturas',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
 const AppFolhaColaboradoresRoute = AppFolhaColaboradoresRouteImport.update({
   id: '/colaboradores',
   path: '/colaboradores',
@@ -891,6 +899,11 @@ const AssinarOsTokenRoute = AssinarOsTokenRouteImport.update({
   path: '/assinar/os/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssinarRhTokenRoute = AssinarRhTokenRouteImport.update({
+  id: '/assinar/rh/$token',
+  path: '/assinar/rh/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QrAbastecerPlacaRoute = QrAbastecerPlacaRouteImport.update({
   id: '/qr/abastecer/$placa',
   path: '/qr/abastecer/$placa',
@@ -975,6 +988,12 @@ const ApiPublicJobsVigiaRobosRoute = ApiPublicJobsVigiaRobosRouteImport.update({
   path: '/api/public/jobs/vigia-robos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWhatsappWebhookRoute =
+  ApiPublicWhatsappWebhookRouteImport.update({
+    id: '/api/public/whatsapp/webhook',
+    path: '/api/public/whatsapp/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -1087,6 +1106,7 @@ export interface FileRoutesByFullPath {
   '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
   '/financiamento/importar': typeof AppFinanciamentoImportarRoute
   '/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
+  '/folha/assinaturas': typeof AppFolhaAssinaturasRoute
   '/folha/colaboradores': typeof AppFolhaColaboradoresRoute
   '/folha/conferencia': typeof AppFolhaConferenciaRoute
   '/folha/extratos': typeof AppFolhaExtratosRoute
@@ -1129,6 +1149,7 @@ export interface FileRoutesByFullPath {
   '/aprovar/lavagem/$token': typeof AprovarLavagemTokenRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
+  '/assinar/rh/$token': typeof AssinarRhTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/chamados/': typeof AppChamadosIndexRoute
@@ -1156,6 +1177,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
@@ -1239,6 +1261,7 @@ export interface FileRoutesByTo {
   '/financiamento/contratos': typeof AppFinanciamentoContratosRoute
   '/financiamento/importar': typeof AppFinanciamentoImportarRoute
   '/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
+  '/folha/assinaturas': typeof AppFolhaAssinaturasRoute
   '/folha/colaboradores': typeof AppFolhaColaboradoresRoute
   '/folha/conferencia': typeof AppFolhaConferenciaRoute
   '/folha/extratos': typeof AppFolhaExtratosRoute
@@ -1281,6 +1304,7 @@ export interface FileRoutesByTo {
   '/aprovar/lavagem/$token': typeof AprovarLavagemTokenRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
+  '/assinar/rh/$token': typeof AssinarRhTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/chamados': typeof AppChamadosIndexRoute
@@ -1308,6 +1332,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
@@ -1402,6 +1427,7 @@ export interface FileRoutesById {
   '/_app/financiamento/contratos': typeof AppFinanciamentoContratosRoute
   '/_app/financiamento/importar': typeof AppFinanciamentoImportarRoute
   '/_app/financiamento/simulador': typeof AppFinanciamentoSimuladorRoute
+  '/_app/folha/assinaturas': typeof AppFolhaAssinaturasRoute
   '/_app/folha/colaboradores': typeof AppFolhaColaboradoresRoute
   '/_app/folha/conferencia': typeof AppFolhaConferenciaRoute
   '/_app/folha/extratos': typeof AppFolhaExtratosRoute
@@ -1444,6 +1470,7 @@ export interface FileRoutesById {
   '/aprovar/lavagem/$token': typeof AprovarLavagemTokenRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
+  '/assinar/rh/$token': typeof AssinarRhTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
   '/_app/chamados/': typeof AppChamadosIndexRoute
@@ -1471,6 +1498,7 @@ export interface FileRoutesById {
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/n8n/billing/digest': typeof ApiPublicN8nBillingDigestRoute
   '/api/public/n8n/contracts/expiring': typeof ApiPublicN8nContractsExpiringRoute
@@ -1565,6 +1593,7 @@ export interface FileRouteTypes {
     | '/financiamento/contratos'
     | '/financiamento/importar'
     | '/financiamento/simulador'
+    | '/folha/assinaturas'
     | '/folha/colaboradores'
     | '/folha/conferencia'
     | '/folha/extratos'
@@ -1607,6 +1636,7 @@ export interface FileRouteTypes {
     | '/aprovar/lavagem/$token'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
+    | '/assinar/rh/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
     | '/chamados/'
@@ -1634,6 +1664,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/vigia-robos'
+    | '/api/public/whatsapp/webhook'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
@@ -1717,6 +1748,7 @@ export interface FileRouteTypes {
     | '/financiamento/contratos'
     | '/financiamento/importar'
     | '/financiamento/simulador'
+    | '/folha/assinaturas'
     | '/folha/colaboradores'
     | '/folha/conferencia'
     | '/folha/extratos'
@@ -1759,6 +1791,7 @@ export interface FileRouteTypes {
     | '/aprovar/lavagem/$token'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
+    | '/assinar/rh/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
     | '/chamados'
@@ -1786,6 +1819,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/vigia-robos'
+    | '/api/public/whatsapp/webhook'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
@@ -1879,6 +1913,7 @@ export interface FileRouteTypes {
     | '/_app/financiamento/contratos'
     | '/_app/financiamento/importar'
     | '/_app/financiamento/simulador'
+    | '/_app/folha/assinaturas'
     | '/_app/folha/colaboradores'
     | '/_app/folha/conferencia'
     | '/_app/folha/extratos'
@@ -1921,6 +1956,7 @@ export interface FileRouteTypes {
     | '/aprovar/lavagem/$token'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
+    | '/assinar/rh/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
     | '/_app/chamados/'
@@ -1948,6 +1984,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/vigia-robos'
+    | '/api/public/whatsapp/webhook'
     | '/lovable/email/transactional/preview'
     | '/api/public/n8n/billing/digest'
     | '/api/public/n8n/contracts/expiring'
@@ -1969,6 +2006,7 @@ export interface RootRouteChildren {
   AprovarLavagemTokenRoute: typeof AprovarLavagemTokenRoute
   AssinarEpiTokenRoute: typeof AssinarEpiTokenRoute
   AssinarOsTokenRoute: typeof AssinarOsTokenRoute
+  AssinarRhTokenRoute: typeof AssinarRhTokenRoute
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
   ApiPublicJobsAbastecimentoManutencaoRoute: typeof ApiPublicJobsAbastecimentoManutencaoRoute
@@ -1981,6 +2019,7 @@ export interface RootRouteChildren {
   ApiPublicJobsMondaySyncRoute: typeof ApiPublicJobsMondaySyncRoute
   ApiPublicJobsRoboAvaliadorRoute: typeof ApiPublicJobsRoboAvaliadorRoute
   ApiPublicJobsVigiaRobosRoute: typeof ApiPublicJobsVigiaRobosRoute
+  ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicN8nBillingDigestRoute: typeof ApiPublicN8nBillingDigestRoute
   ApiPublicN8nContractsExpiringRoute: typeof ApiPublicN8nContractsExpiringRoute
@@ -2647,6 +2686,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFolhaIndexRouteImport
       parentRoute: typeof AppFolhaRoute
     }
+    '/_app/folha/assinaturas': {
+      id: '/_app/folha/assinaturas'
+      path: '/assinaturas'
+      fullPath: '/folha/assinaturas'
+      preLoaderRoute: typeof AppFolhaAssinaturasRouteImport
+      parentRoute: typeof AppFolhaRoute
+    }
     '/_app/folha/colaboradores': {
       id: '/_app/folha/colaboradores'
       path: '/colaboradores'
@@ -2976,6 +3022,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssinarOsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assinar/rh/$token': {
+      id: '/assinar/rh/$token'
+      path: '/assinar/rh/$token'
+      fullPath: '/assinar/rh/$token'
+      preLoaderRoute: typeof AssinarRhTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/qr/abastecer/$placa': {
       id: '/qr/abastecer/$placa'
       path: '/qr/abastecer/$placa'
@@ -3079,6 +3132,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/jobs/vigia-robos'
       fullPath: '/api/public/jobs/vigia-robos'
       preLoaderRoute: typeof ApiPublicJobsVigiaRobosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/whatsapp/webhook': {
+      id: '/api/public/whatsapp/webhook'
+      path: '/api/public/whatsapp/webhook'
+      fullPath: '/api/public/whatsapp/webhook'
+      preLoaderRoute: typeof ApiPublicWhatsappWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lovable/email/transactional/preview': {
@@ -3243,6 +3303,7 @@ const AppFinanciamentoRouteWithChildren =
   AppFinanciamentoRoute._addFileChildren(AppFinanciamentoRouteChildren)
 
 interface AppFolhaRouteChildren {
+  AppFolhaAssinaturasRoute: typeof AppFolhaAssinaturasRoute
   AppFolhaColaboradoresRoute: typeof AppFolhaColaboradoresRoute
   AppFolhaConferenciaRoute: typeof AppFolhaConferenciaRoute
   AppFolhaExtratosRoute: typeof AppFolhaExtratosRoute
@@ -3253,6 +3314,7 @@ interface AppFolhaRouteChildren {
 }
 
 const AppFolhaRouteChildren: AppFolhaRouteChildren = {
+  AppFolhaAssinaturasRoute: AppFolhaAssinaturasRoute,
   AppFolhaColaboradoresRoute: AppFolhaColaboradoresRoute,
   AppFolhaConferenciaRoute: AppFolhaConferenciaRoute,
   AppFolhaExtratosRoute: AppFolhaExtratosRoute,
@@ -3483,6 +3545,7 @@ const rootRouteChildren: RootRouteChildren = {
   AprovarLavagemTokenRoute: AprovarLavagemTokenRoute,
   AssinarEpiTokenRoute: AssinarEpiTokenRoute,
   AssinarOsTokenRoute: AssinarOsTokenRoute,
+  AssinarRhTokenRoute: AssinarRhTokenRoute,
   QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,
   QrManutencaoPlacaRoute: QrManutencaoPlacaRoute,
   ApiPublicJobsAbastecimentoManutencaoRoute:
@@ -3497,6 +3560,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsMondaySyncRoute: ApiPublicJobsMondaySyncRoute,
   ApiPublicJobsRoboAvaliadorRoute: ApiPublicJobsRoboAvaliadorRoute,
   ApiPublicJobsVigiaRobosRoute: ApiPublicJobsVigiaRobosRoute,
+  ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicN8nBillingDigestRoute: ApiPublicN8nBillingDigestRoute,
   ApiPublicN8nContractsExpiringRoute: ApiPublicN8nContractsExpiringRoute,
