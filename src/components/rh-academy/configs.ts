@@ -116,14 +116,23 @@ export const CFG: Record<string, ConfigCrud> = {
       { label: "eNPS médio", valor: np ?? "—", dica: "Somente pesquisas concluídas", ...(np == null ? {} : { tom: np >= 50 ? "good" as const : "bad" as const }) },
     ];
   } },
-  entrevistas: { tabela: "rh_entrevistas", nome: "Entrevistas", tituloLabel: "Entrevistado", status: ["agendada", "realizada", "não compareceu", "cancelada"], dataLabel: "Data", campos: [
-    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Seleção", "Desligamento", "Feedback", "Retorno de férias", "Outra"], lista: true },
+  entrevistas: { tabela: "rh_entrevistas", nome: "Entrevistas", tituloLabel: "Candidato / entrevistado", status: ["agendada", "realizada", "não compareceu", "cancelada"], dataLabel: "Data", campos: [
+    { key: "vaga", label: "Vaga", lista: true },
     { key: "entrevistador", label: "Entrevistador", lista: true },
+    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["RH", "Técnica", "Painel", "Fit cultural", "Seleção", "Desligamento", "Feedback", "Retorno de férias", "Outra"], lista: true },
     { key: "hora", label: "Hora", lista: true },
-    { key: "vaga", label: "Vaga" },
-    { key: "nota", label: "Nota (0–10)", tipo: "numero", min: 0, max: 10, lista: true },
+    { key: "nota", label: "Nota (0–5)", tipo: "numero", min: 0, max: 5, lista: true },
     { key: "parecer", label: "Parecer", tipo: "area" },
-  ] },
+  ],
+  topo: (l) => {
+    const realizadas = l.filter((e) => e.status === "realizada");
+    const notas = realizadas.map((e) => n(e.dados.nota)).filter((x): x is number => x != null);
+    return [
+      { label: "Agendadas", valor: l.filter((e) => e.status === "agendada").length },
+      { label: "Realizadas", valor: realizadas.length, tom: "good" },
+      { label: "Nota média", valor: notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1).replace(".", ",") : "—", dica: "Escala de 0 a 5, só realizadas" },
+    ];
+  } },
   avaliacoes: { tabela: "rh_avaliacoes", nome: "Avaliações", tituloLabel: "Ciclo (ex.: 2026-S2)", colaborador: true, status: ["pendente", "em andamento", "concluída"], dataLabel: "Data", campos: [
     { key: "avaliador", label: "Avaliador", lista: true },
     { key: "desempenho", label: "Desempenho (1–5)", tipo: "select", opcoes: NOTA, lista: true },
