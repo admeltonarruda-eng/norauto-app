@@ -687,3 +687,36 @@ export const alterarEmailAvisoQr = createServerFn({ method: "POST" })
     const { error } = await c.d.from("manut_cliente_avisos_emails").update({ ativo: false }).eq("id", data.id).eq("contract_id", c.sess.contract_id).eq("dono_email", dono).neq("email", dono);
     return { ok: !error };
   });
+
+// ---------- Pesquisa de satisfação com a locação (só e-mail verificado; 1 resposta a cada 30 dias por e-mail e contrato) ----------
+import { mediaRespostas, podeResponder, validarPesquisa } from "@/lib/satisfacao-cliente";
+export const satisfacaoStatusQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string }) => ({ token: String(i?.token ?? ""), sessao: String(i?.sessao ?? "") }))
+  .handler(async ({ data }) => {
+    const c = await clienteVerificado(data.token, data.sessao);
+    if (!c?.sess.email_normalizado) return { ok: false as const };
+    const { data: ult } = await c.d.from("manut_cliente_satisfacao").select("created_at,media,nps,sugestao_status,tratativa").eq("contract_id", c.sess.contract_id).eq("email", c.sess.email_normalizado).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const p = podeResponder(ult?.created_at ?? null);
+    return { ok: true as const, pode: p.ok, proximaEm: p.ok ? null : p.proximaEm, ultima: ult ?? null };
+  });
+
+export const responderSatisfacaoQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string; respostas: Record<string, number>; nps: number; sugestao?: string }) => ({
+    token: String(i?.token ?? ""), sessao: String(i?.sessao ?? ""), nps: Number(i?.nps),
+    respostas: Object.fromEntries(Object.entries(i?.respostas ?? {}).slice(0, 30).map(([k, v]) => [String(k).slice(0, 40), Number(v)])),
+    sugestao: String(i?.sugestao ?? "").trim().slice(0, 2000),
+  }))
+  .handler(async ({ data }) => {
+    const c = await clienteVerificado(data.token, data.sessao);
+    const email = c?.sess.email_normalizado;
+    if (!c || !email) return { ok: false as const, mensagem: "Confirme seu e-mail para responder." };
+    const erro = validarPesquisa({ respostas: data.respostas, nps: data.nps, sugestao: data.sugestao });
+    if (erro) return { ok: false as const, mensagem: erro };
+    const { data: ult } = await c.d.from("manut_cliente_satisfacao").select("created_at").eq("contract_id", c.sess.contract_id).eq("email", email).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (!podeResponder(ult?.created_at ?? null).ok) return { ok: false as const, mensagem: "Você já respondeu nos últimos 30 dias. Obrigado!" };
+    const { PERGUNTAS_SATISFACAO } = await import("@/lib/satisfacao-cliente");
+    const respostas = Object.fromEntries(PERGUNTAS_SATISFACAO.map((p) => [p.id, data.respostas[p.id]!]));
+    const { error } = await c.d.from("manut_cliente_satisfacao").insert({ contract_id: c.sess.contract_id, email, sessao_id: c.sess.id, respostas, media: mediaRespostas(respostas) ?? 0, nps: data.nps,
+      sugestao: data.sugestao || null, sugestao_status: data.sugestao ? "nova" : "sem_sugestao" });
+    return error ? { ok: false as const, mensagem: "Não foi possível enviar agora. Tente de novo." } : { ok: true as const };
+  });

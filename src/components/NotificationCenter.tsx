@@ -232,12 +232,24 @@ export function NotificationCenter() {
       return avisosCliente({ copias: (c.data ?? []) as never, avaliacoes: (a.data ?? []) as never, autorizacoes: (z.data ?? []) as never });
     },
   });
+  const satQ = useQuery({
+    queryKey: ["notif-satisfacao", user?.id],
+    enabled: !!user && podeOsCliente,
+    staleTime: 5 * 60_000, refetchInterval: 10 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("manut_cliente_satisfacao").select("id,created_at,nps,media,sugestao,sugestao_status,contracts(contratada)").eq("sugestao_status", "nova").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return (data ?? []).map((x): Item => ({ id: `sat-${x.id}`, title: `Sugestão de cliente: ${(x.contracts as { contratada?: string } | null)?.contratada ?? "Contrato"}`,
+        sub: `Recomendação ${x.nps}/10 · média ${Number(x.media).toLocaleString("pt-BR")} — ${String(x.sugestao ?? "").slice(0, 80)}`, to: "/manutencao/satisfacao" }));
+    },
+  });
   const avCli = clienteQ.data ?? [];
   const itemCli = (x: AvisoCliente): Item => ({ id: x.id, title: x.title, sub: x.sub, to: "/manutencao/os" });
   const gruposCliente = [
     { key: "cli-copia", title: "Clientes pedindo cópia de O.S.", icon: FileWarning, items: avCli.filter((x) => x.tipo === "copia").slice(0, 8).map(itemCli), total: avCli.filter((x) => x.tipo === "copia").length },
     { key: "cli-aut", title: "Autorizações de O.S. pelo cliente (7 dias)", icon: CheckCircle2, items: avCli.filter((x) => x.tipo === "autorizacao").slice(0, 8).map(itemCli), total: avCli.filter((x) => x.tipo === "autorizacao").length },
     { key: "cli-aval", title: "Avaliações de clientes (7 dias)", icon: Activity, items: avCli.filter((x) => x.tipo === "avaliacao").slice(0, 8).map(itemCli), total: avCli.filter((x) => x.tipo === "avaliacao").length },
+    { key: "cli-sat", title: "Sugestões de clientes a tratar", icon: Activity, items: (satQ.data ?? []).slice(0, 8), total: (satQ.data ?? []).length },
   ].filter((g) => g.total > 0);
   const gruposRobo = saude.length ? [{ key: "robo-saude", title: "Saúde das funcionalidades", icon: Activity, items: saude.slice(0, 8), total: saude.length }] : [];
   const groups = [...groupsBase, ...gruposCliente, ...gruposSgg, ...gruposRobo, ...gruposGuia];
@@ -251,10 +263,11 @@ export function NotificationCenter() {
     q("sgg", "Vencimentos do SGG", sggQ, !!user && isAnyRole(["admin", "gerente_geral", "gestor", "fiscal", "analista"])),
     q("robo", "Saúde das funcionalidades", saudeQ, !!user && hasRole("admin")),
     q("cliente", "Avisos de clientes", clienteQ, !!user && podeOsCliente),
+    q("satisfacao", "Sugestões de clientes", satQ, !!user && podeOsCliente),
     q("ctrl", "Avisos da Controladoria", ctrl as never, !!user && open),
   ];
   const estado = estadoSino(consultas, total);
-  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ, clienteQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
+  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ, clienteQ, satQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

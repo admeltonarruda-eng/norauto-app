@@ -1051,6 +1051,13 @@
       "when": 1795261277750,
       "tag": "0149_cliente_avisos_emails_registro",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1795261741605,
+      "tag": "0150_cliente_satisfacao",
+      "breakpoints": true
     }
   ]
 }

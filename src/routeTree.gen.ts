@@ -125,6 +125,7 @@ import { Route as AppManutencaoQrCodesRouteImport } from './routes/_app/manutenc
 import { Route as AppManutencaoReservasRouteImport } from './routes/_app/manutencao/reservas'
 import { Route as AppManutencaoReusoRouteImport } from './routes/_app/manutencao/reuso'
 import { Route as AppManutencaoRobosRouteImport } from './routes/_app/manutencao/robos'
+import { Route as AppManutencaoSatisfacaoRouteImport } from './routes/_app/manutencao/satisfacao'
 import { Route as AppManutencaoVeiculosRouteImport } from './routes/_app/manutencao/veiculos'
 import { Route as AppMedicoesIndexRouteImport } from './routes/_app/medicoes/index'
 import { Route as AppMedicoesIdRouteImport } from './routes/_app/medicoes/$id'
@@ -763,6 +764,11 @@ const AppManutencaoRobosRoute = AppManutencaoRobosRouteImport.update({
   path: '/robos',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
+const AppManutencaoSatisfacaoRoute = AppManutencaoSatisfacaoRouteImport.update({
+  id: '/satisfacao',
+  path: '/satisfacao',
+  getParentRoute: () => AppManutencaoRoute,
+} as any)
 const AppManutencaoVeiculosRoute = AppManutencaoVeiculosRouteImport.update({
   id: '/veiculos',
   path: '/veiculos',
@@ -1094,6 +1100,7 @@ export interface FileRoutesByFullPath {
   '/manutencao/reservas': typeof AppManutencaoReservasRoute
   '/manutencao/reuso': typeof AppManutencaoReusoRoute
   '/manutencao/robos': typeof AppManutencaoRobosRoute
+  '/manutencao/satisfacao': typeof AppManutencaoSatisfacaoRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -1244,6 +1251,7 @@ export interface FileRoutesByTo {
   '/manutencao/reservas': typeof AppManutencaoReservasRoute
   '/manutencao/reuso': typeof AppManutencaoReusoRoute
   '/manutencao/robos': typeof AppManutencaoRobosRoute
+  '/manutencao/satisfacao': typeof AppManutencaoSatisfacaoRoute
   '/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/medicoes/$id': typeof AppMedicoesIdRoute
   '/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -1405,6 +1413,7 @@ export interface FileRoutesById {
   '/_app/manutencao/reservas': typeof AppManutencaoReservasRoute
   '/_app/manutencao/reuso': typeof AppManutencaoReusoRoute
   '/_app/manutencao/robos': typeof AppManutencaoRobosRoute
+  '/_app/manutencao/satisfacao': typeof AppManutencaoSatisfacaoRoute
   '/_app/manutencao/veiculos': typeof AppManutencaoVeiculosRoute
   '/_app/medicoes/$id': typeof AppMedicoesIdRoute
   '/_app/medicoes/andamento': typeof AppMedicoesAndamentoRoute
@@ -1566,6 +1575,7 @@ export interface FileRouteTypes {
     | '/manutencao/reservas'
     | '/manutencao/reuso'
     | '/manutencao/robos'
+    | '/manutencao/satisfacao'
     | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
@@ -1716,6 +1726,7 @@ export interface FileRouteTypes {
     | '/manutencao/reservas'
     | '/manutencao/reuso'
     | '/manutencao/robos'
+    | '/manutencao/satisfacao'
     | '/manutencao/veiculos'
     | '/medicoes/$id'
     | '/medicoes/andamento'
@@ -1876,6 +1887,7 @@ export interface FileRouteTypes {
     | '/_app/manutencao/reservas'
     | '/_app/manutencao/reuso'
     | '/_app/manutencao/robos'
+    | '/_app/manutencao/satisfacao'
     | '/_app/manutencao/veiculos'
     | '/_app/medicoes/$id'
     | '/_app/medicoes/andamento'
@@ -2775,6 +2787,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManutencaoRobosRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
+    '/_app/manutencao/satisfacao': {
+      id: '/_app/manutencao/satisfacao'
+      path: '/satisfacao'
+      fullPath: '/manutencao/satisfacao'
+      preLoaderRoute: typeof AppManutencaoSatisfacaoRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
     '/_app/manutencao/veiculos': {
       id: '/_app/manutencao/veiculos'
       path: '/veiculos'
@@ -3255,6 +3274,7 @@ interface AppManutencaoRouteChildren {
   AppManutencaoReservasRoute: typeof AppManutencaoReservasRoute
   AppManutencaoReusoRoute: typeof AppManutencaoReusoRoute
   AppManutencaoRobosRoute: typeof AppManutencaoRobosRoute
+  AppManutencaoSatisfacaoRoute: typeof AppManutencaoSatisfacaoRoute
   AppManutencaoVeiculosRoute: typeof AppManutencaoVeiculosRoute
   AppManutencaoIndexRoute: typeof AppManutencaoIndexRoute
 }
@@ -3272,6 +3292,7 @@ const AppManutencaoRouteChildren: AppManutencaoRouteChildren = {
   AppManutencaoReservasRoute: AppManutencaoReservasRoute,
   AppManutencaoReusoRoute: AppManutencaoReusoRoute,
   AppManutencaoRobosRoute: AppManutencaoRobosRoute,
+  AppManutencaoSatisfacaoRoute: AppManutencaoSatisfacaoRoute,
   AppManutencaoVeiculosRoute: AppManutencaoVeiculosRoute,
   AppManutencaoIndexRoute: AppManutencaoIndexRoute,
 }

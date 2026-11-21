@@ -7387,6 +7387,62 @@ export type Database = {
           },
         ]
       }
+      manut_cliente_satisfacao: {
+        Row: {
+          contract_id: string
+          created_at: string
+          email: string
+          id: string
+          media: number
+          nps: number
+          respostas: Json
+          sessao_id: string | null
+          sugestao: string | null
+          sugestao_status: string
+          tratado_em: string | null
+          tratado_por: string | null
+          tratativa: string | null
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          email: string
+          id?: string
+          media: number
+          nps: number
+          respostas: Json
+          sessao_id?: string | null
+          sugestao?: string | null
+          sugestao_status?: string
+          tratado_em?: string | null
+          tratado_por?: string | null
+          tratativa?: string | null
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          media?: number
+          nps?: number
+          respostas?: Json
+          sessao_id?: string | null
+          sugestao?: string | null
+          sugestao_status?: string
+          tratado_em?: string | null
+          tratado_por?: string | null
+          tratativa?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_cliente_satisfacao_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_etapas: {
         Row: {
           ativo: boolean
