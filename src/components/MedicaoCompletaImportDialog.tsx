@@ -322,8 +322,12 @@ export function MedicaoCompletaImportDialog({
       const { data: m, error } = await supabase
         .from("measurements").select("competencia, periodo_inicio, periodo_fim").eq("id", measurementId).maybeSingle();
       if (error) throw error;
-      const { data: c } = await supabase.from("contracts").select("numero_contrato, cod_sap, cnpj").eq("id", contractId).maybeSingle();
+      const [{ data: c }, { data: fil }] = await Promise.all([
+        supabase.from("contracts").select("numero_contrato, cod_sap, cnpj").eq("id", contractId).maybeSingle(),
+        supabase.from("filiais").select("cnpj"),
+      ]);
       return {
+        cnpjsNorauto: (fil ?? []).map((f) => f.cnpj),
         numeroContrato: c?.numero_contrato ?? null, codSap: c?.cod_sap ?? null, cnpj: c?.cnpj ?? null,
         competencia: m?.competencia ?? competencia ?? null, periodoInicio: m?.periodo_inicio ?? null, periodoFim: m?.periodo_fim ?? null,
       };
