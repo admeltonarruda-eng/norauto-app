@@ -1177,6 +1177,13 @@
       "when": 1795281993876,
       "tag": "0167_bm_padroes_select_interno",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1795284547334,
+      "tag": "0168_importar_bmm_historico",
+      "breakpoints": true
     }
   ]
 }

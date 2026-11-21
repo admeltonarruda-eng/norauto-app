@@ -22,6 +22,7 @@ import { brl } from "@/lib/panel-filters";
 import { lerDocumentoAwa, textoDasLinhas, type AwaDoc } from "@/lib/awa-bm";
 import { AwaLote } from "@/components/medicoes/AwaLote";
 import { HistoricoLote } from "@/components/medicoes/HistoricoLote";
+import { BmmHistoricoLote } from "@/components/medicoes/BmmHistoricoLote";
 import { ConferenciaPlanilhaLote } from "@/components/medicoes/ConferenciaPlanilhaLote";
 import { retirarArquivoBmm } from "@/lib/bm-arquivo-pendente";
 import { PreviaBmmDialog } from "@/components/medicoes/PreviaBmmDialog";
@@ -80,7 +81,9 @@ const MAX_ARQUIVOS = 60;
 
 function Page() {
   const { isAnyRole } = useAuth();
-  const pode = isAnyRole(["admin", "gestor", "fiscal"]);
+  const podeHistorico = isAnyRole(["admin", "gerente_geral"]);
+  const pode = isAnyRole(["admin", "gestor", "fiscal"]) || podeHistorico;
+  const [modoHistorico, setModoHistorico] = useState(false);
   const qc = useQueryClient();
   const applyPdf = useServerFn(applyBmmPdfToMeasurement);
   const [linhas, setLinhas] = useState<Linha[]>([]);
@@ -287,6 +290,18 @@ function Page() {
           <Upload className="mr-1.5 h-4 w-4" />Escolher arquivos
         </Button>
       </Card>
+
+      {podeHistorico && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={modoHistorico} onChange={(e) => setModoHistorico(e.target.checked)} />
+          Modo histórico: os BMMs de meses já faturados entram como medição aprovada e servem de base para os próximos
+        </label>
+      )}
+      {modoHistorico && (
+        <BmmHistoricoLote loteId={loteId} contratos={contratos.data ?? []}
+          arquivos={linhas.filter((l) => l.tipo === "pdf" && !l.awa && l.bmm && l.sha && l.estado !== "lendo" && l.estado !== "erro")
+            .map((l) => ({ key: l.key, nome: l.file.name, sha: l.sha!, bmm: l.bmm!, contractId: l.contractId, competencia: l.competencia }))} />
+      )}
 
       {(falhas.data?.length ?? 0) > 0 && (
         <Card className="space-y-1 border-warning p-4 text-xs">

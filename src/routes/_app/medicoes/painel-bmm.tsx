@@ -18,6 +18,7 @@ import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { buscarTodas } from "@/lib/buscar-todas";
 import { brl } from "@/lib/panel-filters";
+import { BaseBmmCard } from "@/components/medicoes/BaseBmmCard";
 
 export const Route = createFileRoute("/_app/medicoes/painel-bmm")({
   component: Page,
@@ -100,6 +101,7 @@ function Page() {
   if (q.isError) return <QueryErrorCard error={q.error} onRetry={() => q.refetch()} />;
   return (
     <PaginaInterna embutida icone={TrendingUp} titulo="Painel BMM" descricao="Volumes de boletins enviados, lançados e com falha na importação em lote.">
+      <BaseBmmCard />
       <Card className="grid gap-3 p-4 sm:grid-cols-4">
         <div><Label htmlFor="ct">Contrato</Label>
           <NativeSelect id="ct" value={contrato} onChange={(e) => setContrato(e.target.value)}>

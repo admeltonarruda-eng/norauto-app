@@ -15301,6 +15301,18 @@ export type Database = {
         }
         Returns: Json
       }
+      importar_bmm_historico: {
+        Args: {
+          _arquivo: string
+          _bm_numero: string
+          _competencia: string
+          _contract_id: string
+          _itens: Json
+          _periodo_fim: string
+          _periodo_inicio: string
+        }
+        Returns: string
+      }
       importar_fatura_posto: {
         Args: { p_fatura: Json; p_itens: Json }
         Returns: Json

@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { hojeIso } from "./billing-status";
-import { competenciaDe, decidirEnvio, decidirGeracao, medicaoDoCiclo, type MedLike } from "./auto-measurement";
+import { competenciaDe, decidirEnvio, decidirGeracao, itensDoRascunho, medicaoDoCiclo, ultimoAprovado, type MedLike } from "./auto-measurement";
 import { sendClosingEmail } from "./measurement-mailer.server";
 import { statusRodada } from "./saude-robos";
 import { finalizarRobo } from "./robo-execucao.server";
@@ -125,6 +125,24 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
     for (const f of frontsAtivas ?? []) frentesPorContrato.set(f.contract_id, (frentesPorContrato.get(f.contract_id) ?? 0) + 1);
     const dispPorCiclo = new Map((dispatches ?? []).map((d) => [d.billing_cycle_id, d]));
 
+    /** Copia os itens da base (quantidades × preço vigente). Falha aqui não desfaz o rascunho: fica o valor bruto repetido. */
+    const copiarItens = async (destinoId: string, contractId: string, competencia: string, meds: MedLike[]) => {
+      const ref = ultimoAprovado(meds);
+      if (!ref) return 0;
+      const [{ data: baseItens, error: e1 }, { data: qqp, error: e2 }, { count: jaTem, error: e3 }] = await Promise.all([
+        db.from("measurement_items").select("qqp_item_id,quantidade").eq("measurement_id", ref.id),
+        db.from("qqp_items").select("id,linha,descricao,preco_unitario,preco_unitario_aditivo,vigencia_competencia").eq("contract_id", contractId),
+        db.from("measurement_items").select("id", { count: "exact", head: true }).eq("measurement_id", destinoId),
+      ]);
+      if (e1 || e2 || e3) { res.falhas.push(`Itens da base (${competencia}): ${(e1 ?? e2 ?? e3)!.message}`); return 0; }
+      if ((jaTem ?? 0) > 0 || !baseItens?.length) return 0;
+      const itens = itensDoRascunho(baseItens, qqp ?? [], competencia);
+      if (!itens.length) return 0;
+      const { error } = await db.from("measurement_items").insert(itens.map((i) => ({ ...i, measurement_id: destinoId, observacao: `Copiado de ${ref.competencia ?? competenciaDe(ref.periodo_fim)} com preço vigente` })));
+      if (error) { res.falhas.push(`Itens da base (${competencia}): ${error.message}`); return 0; }
+      return itens.length;
+    };
+
     // 1) Geração dos rascunhos (um por contrato e período)
     for (const c of lista) {
       if (res.geradas + res.preenchidas >= MAX_GERACOES) break;
@@ -144,6 +162,10 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
           observacoes: `${detalhe}. Revise e siga o fluxo de aprovação até o fechamento.`,
         }).select("id,contract_id,status,periodo_inicio,periodo_fim,valor_bruto,valor_glosa,valor_glosa_sla,valor_liquido,competencia,origem").single();
         if (error) { res.falhas.push(`${c.contracts?.numero_contrato}: ${error.message}`); continue; }
+        if (await copiarItens(nova.id, c.contract_id, nova.competencia, meds as MedLike[])) {
+          const { data: atual } = await db.from("measurements").select("valor_bruto,valor_liquido").eq("id", nova.id).maybeSingle();
+          if (atual) Object.assign(nova, atual);
+        }
         meds.push(nova);
         medsPorContrato.set(c.contract_id, meds);
         res.geradas++;
@@ -156,6 +178,10 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
         if (error) { res.falhas.push(`${c.contracts?.numero_contrato}: ${error.message}`); continue; }
         const m = meds.find((x) => x.id === alvo.id);
         if (m) Object.assign(m, { valor_bruto: dec.valor, valor_liquido: dec.valor, origem: "automatico" });
+        if (m && await copiarItens(alvo.id, c.contract_id, alvo.competencia ?? competenciaDe(alvo.periodo_fim), meds as MedLike[])) {
+          const { data: atual } = await db.from("measurements").select("valor_bruto,valor_liquido").eq("id", alvo.id).maybeSingle();
+          if (atual) Object.assign(m, atual);
+        }
         res.preenchidas++;
       }
     }

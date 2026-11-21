@@ -6,6 +6,8 @@
  *   pelo gerente geral (com o mesmo valor líquido aprovado), com e-mail do cliente.
  */
 import { diffDias } from "./billing-status";
+import { precoQqp, type QqpHist } from "./bmm-historico";
+import { isQqpVigente } from "./qqp-vigencia";
 
 export const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"] as const;
 /** Dias antes do fechamento em que o rascunho automático é criado (tempo para aprovar). */
@@ -185,4 +187,19 @@ export function decidirEnvioManual(args: {
   if (!front.ativo) return r(false, "A frente de faturamento deste mês está desativada");
   if (destinatarios(front).cliente.length === 0) return r(false, "Cadastre o e-mail do cliente na frente de faturamento");
   return r(true, "Liberado pelo gerente geral");
+}
+
+/**
+ * Itens do rascunho automático: mesmas quantidades da medição base, preço do QQP vigente no mês (aditivo quando houver).
+ * Se alguma linha da base não existir/estiver fora de vigência, devolve [] e o robô repete só o valor bruto (regra anterior).
+ */
+export function itensDoRascunho(base: { qqp_item_id: string; quantidade: number }[], qqp: QqpHist[], competencia: string | null): { qqp_item_id: string; quantidade: number; valor: number }[] {
+  const out: { qqp_item_id: string; quantidade: number; valor: number }[] = [];
+  for (const b of base) {
+    const q = qqp.find((x) => x.id === b.qqp_item_id);
+    if (!q || !isQqpVigente(q, competencia)) return [];
+    const quantidade = Number(b.quantidade) || 0;
+    out.push({ qqp_item_id: q.id, quantidade, valor: Math.round(quantidade * precoQqp(q) * 100) / 100 });
+  }
+  return out;
 }

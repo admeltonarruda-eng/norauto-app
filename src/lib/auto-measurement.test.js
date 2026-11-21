@@ -103,3 +103,15 @@ describe("enviar agora (BM liberado)", () => {
     expect(decidirEnvioManual({ cycle: ciclo, front: { ...frente, email_cliente: null }, medicao: med, liberacao: lib }).pode).toBe(false);
   });
 });
+
+describe("rascunho automático copia as linhas da base", () => {
+  const { itensDoRascunho } = require("./auto-measurement");
+  const q = (id, preco, extra = {}) => ({ id, linha: id, descricao: id, preco_unitario: preco, preco_unitario_aditivo: null, vigencia_competencia: null, ...extra });
+  test("mesma quantidade, preço vigente do aditivo", () =>
+    expect(itensDoRascunho([{ qqp_item_id: "10", quantidade: 1 }], [q("10", 3000, { preco_unitario_aditivo: 3300 })], "DEZ/2026"))
+      .toEqual([{ qqp_item_id: "10", quantidade: 1, valor: 3300 }]));
+  test("linha da base fora do QQP: não copia nada (volta a repetir o valor bruto)", () =>
+    expect(itensDoRascunho([{ qqp_item_id: "10", quantidade: 1 }, { qqp_item_id: "x", quantidade: 2 }], [q("10", 3300)], "DEZ/2026")).toEqual([]));
+  test("quantidade zero continua zero (ex.: km extra)", () =>
+    expect(itensDoRascunho([{ qqp_item_id: "20", quantidade: 0 }], [q("20", 2.5)], null)).toEqual([{ qqp_item_id: "20", quantidade: 0, valor: 0 }]));
+});
