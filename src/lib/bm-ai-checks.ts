@@ -280,3 +280,17 @@ export function conferirBm(bm: BmExtraido, contrato: ContratoCtx, medicoes: Medi
 
   return { issues, medicao };
 }
+
+export type TipoAlertaBm = "preco" | "saldo" | "duplicado";
+/** Pendências da conferência que avisam os responsáveis no sino: preço divergente, saldo excedido, BM duplicado. Resolvida = sai do aviso. */
+export function alertasConferencia(issues: BmIssue[]): TipoAlertaBm[] {
+  const t = new Set<TipoAlertaBm>();
+  for (const i of issues) {
+    if (i.resolvido) continue;
+    if (i.categoria === "preco") t.add("preco");
+    else if (i.categoria === "quantidade" && i.titulo.startsWith("Quantidade acima")) t.add("saldo");
+    else if (i.titulo.startsWith("BM ultrapassa o saldo")) t.add("saldo");
+    else if (i.categoria === "duplicidade" && i.titulo.includes("já lançado")) t.add("duplicado");
+  }
+  return [...t];
+}

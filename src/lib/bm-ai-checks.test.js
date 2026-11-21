@@ -93,3 +93,12 @@ describe("conferência de BM — funções novas", () => {
     expect(conferirBm(b(), ctx({ bms_lancados: [{ bm: "11/2026", competencia: "SET/2026" }] }), medicoes).issues.some((i) => i.categoria === "duplicidade" && i.titulo.includes("já lançado"))).toBe(true);
   });
 });
+
+import { alertasConferencia } from "./bm-ai-checks";
+describe("avisos da conferência", () => {
+  const i = (categoria, titulo, resolvido = false) => ({ id: "x", origem: "regra", severidade: "critica", categoria, titulo, detalhe: "", esperado: null, encontrado: null, acao: "", responsavel: "fiscal", resolvido });
+  test("preço, saldo e duplicado avisam; resolvidos não", () => {
+    expect(alertasConferencia([i("preco", "Preço unitário fora do contrato"), i("quantidade", "Quantidade acima do contratado (linha 10)"), i("duplicidade", "BM nº 4 já lançado")]).sort()).toEqual(["duplicado", "preco", "saldo"]);
+    expect(alertasConferencia([i("preco", "Preço", true), i("duplicidade", "Período sobrepõe a medição")])).toEqual([]);
+  });
+});

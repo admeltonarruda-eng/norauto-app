@@ -1,3 +1,4 @@
+import { alertasConferencia, type BmIssue } from "@/lib/bm-ai-checks";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bell, AlertTriangle, FileWarning, Clock, CheckCircle2, Receipt, Percent, Wallet, GraduationCap, Activity } from "lucide-react";
@@ -259,6 +260,25 @@ export function NotificationCenter() {
       });
     },
   });
+  // Conferência de BM: preço divergente, saldo excedido ou nº duplicado ainda sem tratativa → fiscal/gestor/admin (RLS do contrato).
+  const podeBmIa = isAnyRole(["admin", "gestor", "fiscal"]);
+  const bmIaQ = useQuery({
+    queryKey: ["notif-bm-ia", user?.id],
+    enabled: !!user && podeBmIa,
+    staleTime: 5 * 60_000, refetchInterval: 10 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("bm_ai_reviews").select("id,file_name,competencia,issues,contracts(contratada,numero_contrato)").eq("status", "pendente").order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      const ROT = { preco: "preço divergente", saldo: "saldo excedido", duplicado: "nº de BM duplicado" } as const;
+      return (data ?? []).flatMap((x): Item[] => {
+        const tipos = alertasConferencia((x.issues ?? []) as unknown as BmIssue[]);
+        if (!tipos.length) return [];
+        const c = x.contracts as { contratada?: string; numero_contrato?: string } | null;
+        return [{ id: `bmia-${x.id}`, title: `BM com ${tipos.map((t) => ROT[t]).join(", ")}: ${c?.contratada ?? "Contrato"} · ${x.competencia ?? "—"}`, sub: x.file_name, to: "/medicoes/conferencia-ia" }];
+      });
+    },
+  });
+  const gruposBmIa = (bmIaQ.data ?? []).length ? [{ key: "bm-ia", title: "Conferência de BM: preço, saldo ou duplicidade", icon: FileWarning, items: (bmIaQ.data ?? []).slice(0, 8), total: (bmIaQ.data ?? []).length }] : [];
   const avCli = clienteQ.data ?? [];
   const itemCli = (x: AvisoCliente): Item => ({ id: x.id, title: x.title, sub: x.sub, to: "/manutencao/os" });
   const gruposCliente = [
@@ -269,7 +289,7 @@ export function NotificationCenter() {
   ].filter((g) => g.total > 0);
   const gruposNc = (ncQ.data ?? []).length ? [{ key: "nada-consta", title: "Nada consta bloqueado por notas pendentes", icon: FileWarning, items: (ncQ.data ?? []).slice(0, 8), total: (ncQ.data ?? []).length }] : [];
   const gruposRobo = saude.length ? [{ key: "robo-saude", title: "Saúde das funcionalidades", icon: Activity, items: saude.slice(0, 8), total: saude.length }] : [];
-  const groups = [...groupsBase, ...gruposNc, ...gruposCliente, ...gruposSgg, ...gruposRobo, ...gruposGuia];
+  const groups = [...groupsBase, ...gruposBmIa, ...gruposNc, ...gruposCliente, ...gruposSgg, ...gruposRobo, ...gruposGuia];
   const total = groups.reduce((s, g) => s + g.total, 0) + (ctrl.data?.[0]?.total ?? 0);
   const q = (chave: string, rotulo: string, x: { isPending: boolean; isError: boolean; fetchStatus: string }, habilitada: boolean) =>
     ({ chave, rotulo, habilitada, pendente: x.isPending && x.fetchStatus !== "idle", erro: x.isError });
@@ -281,11 +301,12 @@ export function NotificationCenter() {
     q("robo", "Saúde das funcionalidades", saudeQ, !!user && hasRole("admin")),
     q("cliente", "Avisos de clientes", clienteQ, !!user && podeOsCliente),
     q("satisfacao", "Sugestões de clientes", satQ, !!user && podeOsCliente),
+    q("bm-ia", "Conferência de BM", bmIaQ, !!user && podeBmIa),
     q("nada-consta", "Bloqueios do nada consta", ncQ, !!user && podeNadaConsta),
     q("ctrl", "Avisos da Controladoria", ctrl as never, !!user && open),
   ];
   const estado = estadoSino(consultas, total);
-  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ, clienteQ, satQ, ncQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
+  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ, clienteQ, satQ, ncQ, bmIaQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

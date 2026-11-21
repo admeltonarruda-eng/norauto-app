@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { basePrecoNaData, type Decisao } from "@/lib/contrato-documentos";
 import { guardarArquivoBmm } from "@/lib/bm-arquivo-pendente";
 import { acharContrato, type ContratoLote } from "@/lib/bm-lote";
 import { registrarEventoLote, sha256Arquivo } from "@/lib/bm-lote-historico";
@@ -249,6 +250,19 @@ function Page() {
     },
   });
 
+  // Base de preço aprovada (Documentos do contrato) vigente no fim do período do BM — só informa.
+  const { data: basePreco } = useQuery({
+    queryKey: ["bmia-base-preco", contractId, current?.extracted.periodo_fim],
+    enabled: !!contractId && !!current,
+    queryFn: async () => {
+      const [d, dec] = await Promise.all([
+        supabase.from("contrato_documentos").select("id,tipo,aditivo_numero,versao,titulo").eq("contract_id", contractId),
+        supabase.from("contrato_documento_decisoes").select("documento_id,status,vigencia_inicio,decidido_em").eq("contract_id", contractId),
+      ]);
+      return basePrecoNaData(d.data ?? [], (dec.data ?? []) as Decisao[], current?.extracted.periodo_fim ?? new Date().toISOString().slice(0, 10));
+    },
+  });
+
   const issues = current?.issues ?? [];
   const order = { critica: 0, alerta: 1, info: 2 } as const;
   const visible = issues.filter((i) => filtro === "todas" || !i.resolvido).sort((a, b) => order[a.severidade] - order[b.severidade]);
@@ -325,6 +339,9 @@ function Page() {
                 <Info2 label="BMs anteriores (informado)" value={brl(current.extracted.bms_anteriores_informado)} />
                 <Info2 label="Corridas" value={current.extracted.corridas_quantidade == null ? "—" : String(current.extracted.corridas_quantidade)} />
               </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                {basePreco ? <>Base de preço aprovada no período: <b>{basePreco.titulo}</b> (v{basePreco.versao}, desde {dataBr(basePreco.vigencia_inicio)}).</> : "Nenhuma versão de QQP/contrato/aditivo aprovada para o período — conferido contra o QQP cadastrado."}
+              </p>
               {current.measurement_id && (
                 <Link to="/medicoes/$id" params={{ id: current.measurement_id }} className="mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">
                   Abrir a medição {current.competencia} →
