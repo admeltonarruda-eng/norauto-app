@@ -29,8 +29,8 @@ export function identificar(texto: string, colabs: ColabRef[]): { id: string; po
   return null;
 }
 
-export type Pagina = { pagina: number; texto: string };
-export type Grupo = { colaborador_id: string | null; por: Por | null; paginas: number[]; motivo?: string };
+export type Pagina = { pagina: number; texto: string; ocr?: boolean };
+export type Grupo = { colaborador_id: string | null; por: Por | null; paginas: number[]; motivo?: string; ocr?: boolean };
 
 /** Agrupa páginas seguidas do mesmo colaborador. Página sem texto ou sem identificação única fica pendente sozinha. */
 export function agrupar(paginas: Pagina[], colabs: ColabRef[]): Grupo[] {
@@ -39,9 +39,9 @@ export function agrupar(paginas: Pagina[], colabs: ColabRef[]): Grupo[] {
     const semTexto = p.texto.replace(/\s/g, "").length < 20;
     const id = semTexto ? null : identificar(p.texto, colabs);
     const ult = out[out.length - 1];
-    if (id && ult && ult.colaborador_id === id.id) { ult.paginas.push(p.pagina); continue; }
-    out.push(id ? { colaborador_id: id.id, por: id.por, paginas: [p.pagina] }
-      : { colaborador_id: null, por: null, paginas: [p.pagina], motivo: semTexto ? "Página sem texto (digitalizada): escolha o colaborador." : "Colaborador não identificado com segurança: escolha manualmente." });
+    if (id && ult && ult.colaborador_id === id.id) { ult.paginas.push(p.pagina); if (p.ocr) ult.ocr = true; continue; }
+    out.push(id ? { colaborador_id: id.id, por: id.por, paginas: [p.pagina], ...(p.ocr ? { ocr: true } : {}) }
+      : { colaborador_id: null, por: null, paginas: [p.pagina], motivo: semTexto ? "Página sem texto legível (nem pela imagem): escolha o colaborador." : "Colaborador não identificado com segurança: escolha manualmente." });
   }
   return out;
 }

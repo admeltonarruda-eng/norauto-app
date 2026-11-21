@@ -37,15 +37,29 @@ type Doc = { id: string; colaborador_id: string; tipo: TipoDoc; competencia: str
 
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 
-async function textosPorPagina(file: File) {
+/** Texto de cada página; página digitalizada (sem texto) é lida pela imagem no próprio navegador, sem enviar o arquivo a terceiros. */
+async function textosPorPagina(file: File, progresso: (t: string) => void) {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-  const out: { pagina: number; texto: string }[] = [];
-  for (let p = 1; p <= doc.numPages; p++) {
-    const tc = await (await doc.getPage(p)).getTextContent();
-    out.push({ pagina: p, texto: (tc.items as { str?: string }[]).map((i) => i.str ?? "").join(" ") });
-  }
+  const out: { pagina: number; texto: string; ocr?: boolean }[] = [];
+  let worker: Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>> | null = null;
+  try {
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const tc = await page.getTextContent();
+      const texto = (tc.items as { str?: string }[]).map((i) => i.str ?? "").join(" ");
+      if (texto.replace(/\s/g, "").length >= 20) { out.push({ pagina: p, texto }); continue; }
+      progresso(`${file.name}: lendo imagem da página ${p} de ${doc.numPages}…`);
+      if (!worker) worker = await (await import("tesseract.js")).createWorker("por");
+      const vp = page.getViewport({ scale: 2.5 });
+      const canvas = document.createElement("canvas");
+      canvas.width = vp.width; canvas.height = vp.height;
+      await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport: vp } as never).promise;
+      const { data } = await worker.recognize(canvas);
+      out.push({ pagina: p, texto: data.text ?? "", ocr: true });
+    }
+  } finally { await worker?.terminate(); }
   return out;
 }
 
@@ -57,6 +71,7 @@ function Assinaturas() {
   const [files, setFiles] = useState<File[]>([]);
   const [previa, setPrevia] = useState<Previa[] | null>(null);
   const [lendo, setLendo] = useState(false);
+  const [etapa, setEtapa] = useState<string | null>(null);
   const [gravando, setGravando] = useState(false);
   const [enviando, setEnviando] = useState<string | null>(null);
   const enviar = useServerFn(enviarDocumentoRh), cancelar = useServerFn(cancelarDocumentoRh), status = useServerFn(statusWhatsappRh);
@@ -75,7 +90,7 @@ function Assinaturas() {
     try {
       const out: Previa[] = [];
       for (const [fileIdx, f] of files.entries()) {
-        const g = agrupar(await textosPorPagina(f), colabs.data);
+        const g = agrupar(await textosPorPagina(f, setEtapa), colabs.data);
         const ids = new Set(g.map((x) => x.colaborador_id));
         // Arquivo individual: todas as páginas do mesmo colaborador viram um documento só.
         if (ids.size === 1 && !ids.has(null)) out.push({ ...g[0]!, paginas: g.flatMap((x) => x.paginas), arquivo: f.name, fileIdx, escolhido: g[0]!.colaborador_id });
@@ -83,7 +98,7 @@ function Assinaturas() {
       }
       setPrevia(out);
     } catch (e) { toast.error("Não foi possível ler o PDF. Confira se o arquivo não está protegido por senha."); console.error(e); }
-    finally { setLendo(false); }
+    finally { setLendo(false); setEtapa(null); }
   };
 
   const gravar = async () => {
@@ -171,6 +186,7 @@ function Assinaturas() {
           <div><Label>Arquivos PDF</Label><Input type="file" accept="application/pdf" multiple onChange={(e) => { setFiles([...(e.target.files ?? [])]); setPrevia(null); }} /></div>
         </div>
         <Button onClick={ler} disabled={!files.length || lendo || !colabs.data}>{lendo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}Identificar colaboradores</Button>
+        {etapa && <p className="text-xs text-muted-foreground">{etapa}</p>}
         {previa && (
           <div className="space-y-2">
             <p className="text-sm"><b>{previa.length - pendentes}</b> identificados · <b className={pendentes ? "text-destructive" : ""}>{pendentes}</b> pendentes (ficam de fora se não escolher)</p>
@@ -186,7 +202,7 @@ function Assinaturas() {
                     {p.motivo && !p.escolhido && <span className="text-xs text-destructive">{p.motivo}</span>}
                     {p.escolhido && !telefoneWhatsapp(porId.get(p.escolhido)?.telefone) && <span className="text-xs text-warning">Sem celular válido no cadastro.</span>}
                   </TableCell>
-                  <TableCell className="text-xs">{p.escolhido && p.escolhido === p.colaborador_id ? `pelo ${p.por}` : p.escolhido ? "manual" : "—"}</TableCell>
+                  <TableCell className="text-xs">{p.escolhido && p.escolhido === p.colaborador_id ? `pelo ${p.por}` : p.escolhido ? "manual" : "—"}{p.ocr && p.escolhido === p.colaborador_id && p.colaborador_id && <span className="block text-warning">lido da imagem — confira</span>}</TableCell>
                 </TableRow>))}</TableBody>
             </Table></div>
             <Button onClick={gravar} disabled={gravando}>{gravando && <Loader2 className="h-4 w-4 animate-spin" />}Gravar documentos (ainda não envia)</Button>
