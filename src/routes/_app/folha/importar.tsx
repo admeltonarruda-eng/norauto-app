@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { fmtBRL, fmtMes, useInvalidarFolha, useMesFolha } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
+import { criteriosFolha, bloqueia, type HistoricoFolha } from "@/lib/folha-criterios";
 import { gravarComprovantes, gravarFolha, lerArquivoComprovantes, lerArquivoFolha } from "@/components/folha/importar";
 import { chaveCorrecao, competenciaPorPagamento, empresaDoPagador, FONTE_LABEL, resolverEnvio, type Fonte } from "@/lib/folha-envio";
 import { normNomeFolha, type Comprovante, type Empresa, type FolhaLida } from "@/lib/folha-tomador";
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/_app/folha/importar")({
 type Grupo = { empresa: Empresa | null; fonte: Fonte | null; comps: Comprovante[] };
 type Item = {
   id: number; file: File; tipo?: "folha" | "comprovantes"; status: "lendo" | "pronta" | "gravando" | "gravada" | "erro";
-  folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; grupos?: Grupo[]; manual?: Empresa; corr?: Record<string, Empresa>; editar?: Record<string, boolean>; erro?: string; msg?: string;
+  folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; grupos?: Grupo[]; manual?: Empresa; corr?: Record<string, Empresa>; editar?: Record<string, boolean>; confirmados?: Record<string, boolean>; erro?: string; msg?: string;
 };
 
 function ImportarFolha() {
@@ -70,6 +71,28 @@ function ImportarFolha() {
       return new Map((data ?? []).map((r) => [r.chave, r.empresa as Empresa]));
     },
   });
+
+  // Padrão das importações anteriores (validação cruzada).
+  const historico = useQuery({
+    queryKey: ["folha-importacoes-historico"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("folha_importacoes").select("tipo,total_lido,registros,folha_competencias(empresa,competencia)").limit(2000);
+      if (error) throw error;
+      return (data ?? []).flatMap((r) => { const c = r.folha_competencias as { empresa: string; competencia: string } | null; return c ? [{ empresa: c.empresa, competencia: c.competencia, tipo: r.tipo, total: r.total_lido, registros: r.registros } as HistoricoFolha] : []; });
+    },
+  });
+  function achados(it: Item, p: ReturnType<typeof partes>[number]) {
+    const folha = it.tipo === "folha";
+    return criteriosFolha({
+      tipo: folha ? "folha" : "comprovantes", arquivo: it.file.name,
+      empresaArquivo: folha ? (it.folha?.empresa ?? null) : (p.g?.empresa ?? null), empresa: p.res.empresa ?? null,
+      competenciaArquivo: folha ? (it.folha?.competencia ?? null) : competenciaPorPagamento(p.g?.comps.map((c) => c.pagoEm) ?? []), competencia: p.res.competencia,
+      totalLido: folha ? (it.conf?.liquido ?? null) : Math.round((p.g?.comps.reduce((s, c) => s + c.valor, 0) ?? 0) * 100) / 100,
+      totalEsperado: folha ? (it.folha?.geral.liquido ?? null) : null, registros: p.n,
+      historico: historico.data ?? [], hoje: new Date().toISOString().slice(0, 10),
+    });
+  }
+  const pendente = (it: Item) => partes(it).some((p) => bloqueia(achados(it, p)) && !it.confirmados?.[p.chave]);
 
   const atualizar = (id: number, p: Partial<Item>) => setItens((a) => a.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const esc = escolhida === "AUTO" ? null : escolhida;
@@ -151,6 +174,7 @@ function ImportarFolha() {
   async function gravar(it: Item) {
     const ps = partes(it);
     if (ps.some((p) => !p.res.empresa)) return toast.error("Escolha a empresa deste arquivo antes de salvar.");
+    if (pendente(it)) return toast.error(`${it.file.name}: confirme as divergências da validação cruzada antes de salvar.`);
     atualizar(it.id, { status: "gravando", erro: undefined });
     try {
       const msgs: string[] = [];
@@ -177,7 +201,7 @@ function ImportarFolha() {
   }
   async function gravarTodas() {
     // folhas primeiro, para os comprovantes já encontrarem os colaboradores
-    const prontas = itens.filter((x) => x.status === "pronta" && partes(x).every((p) => p.res.empresa));
+    const prontas = itens.filter((x) => x.status === "pronta" && partes(x).every((p) => p.res.empresa) && !pendente(x));
     for (const it of [...prontas.filter((x) => x.tipo === "folha"), ...prontas.filter((x) => x.tipo === "comprovantes")]) await gravar(it);
   }
 
@@ -236,6 +260,11 @@ function ImportarFolha() {
                     {" · "}<b>{fmtMes(p.res.competencia)}</b> <span className="text-muted-foreground">({FONTE_LABEL[p.res.fonteCompetencia]})</span>
                     {" · "}{p.n} {it.tipo === "folha" ? "colaboradores" : `pagamento(s) · ${fmtBRL(p.g!.comps.reduce((s, c) => s + c.valor, 0))}`}</p>
                   {p.res.avisos.map((a) => <p key={a} className="text-warning-foreground">{a}</p>)}
+                  {(() => { const ac = achados(it, p); if (!ac.length) return null; return (
+                    <div className="mt-1 space-y-0.5">
+                      {ac.map((a) => <p key={a.motivo} className={a.nivel === "bloqueia" ? "text-destructive" : "text-warning-foreground"}>{a.nivel === "bloqueia" ? "Conferir: " : "Atenção: "}{a.motivo}</p>)}
+                      {bloqueia(ac) && it.status === "pronta" && <label className="flex items-center gap-2 font-medium"><input type="checkbox" checked={!!it.confirmados?.[p.chave]} onChange={(e) => atualizar(it.id, { confirmados: { ...it.confirmados, [p.chave]: e.target.checked } })} />Conferi as divergências e confirmo</label>}
+                    </div>); })()}
                   {(it.status === "pronta") && (it.editar?.[p.chave] || it.corr?.[p.chave] ? (
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="text-muted-foreground">Empresa correta:</span>
@@ -269,7 +298,7 @@ function ImportarFolha() {
                       <SelectContent><SelectItem value="NRT">NRT</SelectItem><SelectItem value="LOG">LOG</SelectItem></SelectContent>
                     </Select>
                   )}
-                  <Button size="sm" className="h-7" disabled={sem || it.status === "gravando" || faltaEmpresa} onClick={() => gravar(it)}>
+                  <Button size="sm" className="h-7" disabled={sem || it.status === "gravando" || faltaEmpresa || pendente(it)} onClick={() => gravar(it)}>
                     {it.status === "gravando" && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}Conferido, salvar
                   </Button>
                   <Button size="sm" variant="ghost" className="h-7" onClick={() => setItens((a) => a.filter((x) => x.id !== it.id))}><XCircle className="mr-1 h-3 w-3" />Descartar</Button>
