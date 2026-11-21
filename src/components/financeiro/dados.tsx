@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { criarClassificador, type Lanc, type MapaRow, type Override } from "@/lib/fluxo-caixa";
 import { hojeIso } from "@/lib/billing-status";
+import { buscarTodas } from "@/lib/buscar-todas";
 
 export type EmpresaSel = "NRT" | "LOG" | "TODAS";
 export const EMPRESA_LABEL: Record<EmpresaSel, string> = { NRT: "NRT", LOG: "LOG", TODAS: "Consolidado" };
@@ -40,8 +41,9 @@ export function useFinanceiro() {
       return partes.flat() as (Lanc & { id: string; linha: number | null })[];
     },
   });
-  const mapaQ = useQuery({ queryKey: ["fin-mapa"], queryFn: async () => { const { data, error } = await supabase.from("fin_finalidade_mapa").select("*"); if (error) throw error; return (data ?? []) as (MapaRow & { atualizado_em: string })[]; } });
-  const ovQ = useQuery({ queryKey: ["fin-overrides"], queryFn: async () => { const { data, error } = await supabase.from("fin_lancamento_classificacao").select("*"); if (error) throw error; return (data ?? []) as (Override & { motivo: string | null })[]; } });
+  const mapaQ = useQuery({ queryKey: ["fin-mapa"], queryFn: async () => { // Paginado com ordem estável (chave da tabela): acima do limite de resposta nenhuma finalidade confirmada fica de fora.
+    const data = await buscarTodas((de, ate) => supabase.from("fin_finalidade_mapa").select("*").order("finalidade_norm").order("tipo").range(de, ate)); return data as (MapaRow & { atualizado_em: string })[]; } });
+  const ovQ = useQuery({ queryKey: ["fin-overrides"], queryFn: async () => { const data = await buscarTodas((de, ate) => supabase.from("fin_lancamento_classificacao").select("*").order("empresa").order("origem_id").range(de, ate)); return data as (Override & { motivo: string | null })[]; } });
   const empQ = useQuery({ queryKey: ["fin-empresas"], queryFn: async () => { const { data, error } = await supabase.from("fin_empresas").select("*").order("ordem"); if (error) throw error; return data ?? []; } });
   const mesesQ = useQuery({ queryKey: ["fin-meses"], queryFn: async () => { const { data, error } = await supabase.from("fin_meses").select("*"); if (error) throw error; return data ?? []; } });
   const execQ = useQuery({ queryKey: ["fin-execs"], queryFn: async () => { const { data, error } = await supabase.from("fin_sync_execucoes").select("*").order("iniciado_em", { ascending: false }).limit(20); if (error) throw error; return data ?? []; } });
