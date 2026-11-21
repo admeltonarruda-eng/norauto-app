@@ -17,6 +17,7 @@ import { proximosDoVencimento, ultimoAso } from "@/lib/sgg-aso";
 import { ultimaConclusao, vencimentoDe } from "@/lib/treinamentos";
 import { nomeCurto } from "@/lib/nome-colaborador";
 import { alertasSaude } from "@/lib/robo/saude";
+import { estadoSino } from "@/lib/sino-estado";
 import { useNotificacoesControladoria, NotificacoesControladoria } from '@/components/controladoria/Notificacoes';
 
 const PENDING_STATUSES = ["enviado_fornecedor", "em_validacao_fiscal", "em_rateio_analista", "aprovacao_gestor"] as const;
@@ -30,7 +31,7 @@ export function NotificationCenter() {
   const ctrl = useNotificacoesControladoria(user?.id, open);
   const hoje = hojeIso();
 
-  const { data, isError } = useQuery({
+  const principal = useQuery({
     queryKey: ["notif-counts", user?.id],
     enabled: !!user,
     refetchInterval: 5 * 60_000,
@@ -102,8 +103,9 @@ export function NotificationCenter() {
   });
 
   // Saldo da carteira: leitura pesada (contratos, frentes, QQP, medições, aditivos) — atualiza a cada 30 min.
+  const { data, isError } = principal;
   const podeSaldo = isAnyRole(["admin", "gestor"]);
-  const { data: saldoBaixo = [] } = useQuery({
+  const saldoQ = useQuery({
     queryKey: ["notif-saldo", user?.id],
     enabled: !!user && podeSaldo,
     refetchInterval: 30 * 60_000,
@@ -127,8 +129,9 @@ export function NotificationCenter() {
     },
   });
 
+  const saldoBaixo = saldoQ.data ?? [];
   // Treinamentos do Guia do sistema: pendentes e guias com nova versão para refazer.
-  const { data: guias } = useQuery({
+  const guiasQ = useQuery({
     queryKey: ["guia-meus", user?.id],
     enabled: !!user,
     staleTime: 5 * 60_000,
@@ -137,6 +140,7 @@ export function NotificationCenter() {
       if (error) throw error; return data ?? [];
     },
   });
+  const guias = guiasQ.data;
   const sitGuias = situacaoGuias(guias ?? []);
   const itemGuia = (sub: string) => (g: { chave: string; titulo: string }): Item => ({ id: `guia-${g.chave}`, title: g.titulo, sub, to: "/guia", search: { g: g.chave } });
   const gruposGuia = guias ? [
@@ -157,7 +161,7 @@ export function NotificationCenter() {
       ].filter((g) => g.total > 0)
     : [];
   // SGG: ASOs e treinamentos que vencem em até 30 dias. Só quem pode ver o SGG recebe linhas (RLS).
-  const { data: sgg } = useQuery({
+  const sggQ = useQuery({
     queryKey: ["notif-sgg-venc", user?.id, hoje],
     enabled: !!user && isAnyRole(["admin", "gerente_geral", "gestor", "fiscal", "analista"]),
     staleTime: 15 * 60_000,
@@ -183,12 +187,13 @@ export function NotificationCenter() {
       };
     },
   });
+  const sgg = sggQ.data;
   const gruposSgg = sgg ? [
     { key: "sgg-aso", title: "ASOs vencendo em 30 dias", icon: Clock, items: sgg.aso.slice(0, 8), total: sgg.aso.length },
     { key: "sgg-treino", title: "Treinamentos SGG vencendo em 30 dias", icon: GraduationCap, items: sgg.treino.slice(0, 8), total: sgg.treino.length },
   ].filter((g) => g.total > 0) : [];
   // Robô Avaliador: funcionalidades com saúde vermelha ou queda significativa (só administradores).
-  const { data: saude = [] } = useQuery({
+  const saudeQ = useQuery({
     queryKey: ["notif-robo-saude"],
     enabled: !!user && hasRole("admin"),
     staleTime: 30 * 60_000,
@@ -198,7 +203,8 @@ export function NotificationCenter() {
         supabase.from("robo_feature_health_daily").select("feature_id,dia,health_score").gte("dia", desde).limit(10000),
         supabase.from("robo_feature_registry").select("id,nome"),
       ]);
-      if (h.error || r.error) return [];
+      if (h.error) throw h.error;
+      if (r.error) throw r.error;
       const nome = new Map((r.data ?? []).map((x) => [x.id, x.nome]));
       const ontem = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
       return alertasSaude((h.data ?? []) as never).filter((a) => a.dia >= ontem).map((a): Item => ({
@@ -207,9 +213,22 @@ export function NotificationCenter() {
       }));
     },
   });
+  const saude = saudeQ.data ?? [];
   const gruposRobo = saude.length ? [{ key: "robo-saude", title: "Saúde das funcionalidades", icon: Activity, items: saude.slice(0, 8), total: saude.length }] : [];
   const groups = [...groupsBase, ...gruposSgg, ...gruposRobo, ...gruposGuia];
   const total = groups.reduce((s, g) => s + g.total, 0) + (ctrl.data?.[0]?.total ?? 0);
+  const q = (chave: string, rotulo: string, x: { isPending: boolean; isError: boolean; fetchStatus: string }, habilitada: boolean) =>
+    ({ chave, rotulo, habilitada, pendente: x.isPending && x.fetchStatus !== "idle", erro: x.isError });
+  const consultas = [
+    q("principal", "Pendências de contratos e medições", principal, !!user),
+    q("saldo", "Saldo dos contratos", saldoQ, !!user && podeSaldo),
+    q("guias", "Treinamentos do guia", guiasQ, !!user),
+    q("sgg", "Vencimentos do SGG", sggQ, !!user && isAnyRole(["admin", "gerente_geral", "gestor", "fiscal", "analista"])),
+    q("robo", "Saúde das funcionalidades", saudeQ, !!user && hasRole("admin")),
+    q("ctrl", "Avisos da Controladoria", ctrl as never, !!user && open),
+  ];
+  const estado = estadoSino(consultas, total);
+  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -233,10 +252,15 @@ export function NotificationCenter() {
           <Badge variant="outline" className="text-3xs">{total} {total === 1 ? "item" : "itens"}</Badge>
         </div>
         <div className="max-h-[65vh] overflow-y-auto">
-          {isError && <div className="px-4 py-6 text-sm text-destructive">Não foi possível carregar as pendências.</div>}
-          {ctrl.isError && <div role="alert" className="px-4 py-3 text-sm text-destructive">Não foi possível carregar os avisos da Controladoria.</div>}
+          {estado.falhas.length > 0 && (
+            <div role="alert" className="border-b px-4 py-3 text-sm text-destructive">
+              Não foi possível carregar: {estado.falhas.map((f) => f.rotulo).join(", ")}. Os demais avisos abaixo estão atualizados.
+              <button type="button" onClick={tentarDeNovo} className="ml-1 font-medium underline">Tentar de novo</button>
+            </div>
+          )}
+          {estado.carregando && <div role="status" className="px-4 py-3 text-xs text-muted-foreground">Carregando avisos…</div>}
           <NotificacoesControladoria avisos={ctrl.data ?? []} userId={user?.id} onNavigate={() => setOpen(false)}/>
-          {!isError && !ctrl.isError && !ctrl.isPending && total === 0 && (
+          {estado.tudoEmDia && (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-sm text-muted-foreground">
               <CheckCircle2 className="h-6 w-6 text-success" />
               Tudo em dia.

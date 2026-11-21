@@ -24,7 +24,7 @@ Revisão de qualidade de código, consultas, tratamento de falhas, testes e docu
 
 A aprovação autoriza estes ajustes de consulta e apresentação, **um por vez**, sem alterar fórmulas, identidade, deduplicação, status, tabelas ou permissões.
 
-1. **Corrigir os estados do sino.** Preservar grupos já carregados, informar falhas parciais com nova tentativa e só mostrar “Tudo em dia” após concluir com sucesso todas as consultas habilitadas. Testar cada falha e carregamento; conferir recuperação na tela com sessão autorizada.
+1. **[Feito] Corrigir os estados do sino.** Preservar grupos já carregados, informar falhas parciais com nova tentativa e só mostrar “Tudo em dia” após concluir com sucesso todas as consultas habilitadas. Testar cada falha e carregamento; conferir recuperação na tela com sessão autorizada.
 2. **Completar a leitura das classificações financeiras.** Paginar mapas e ajustes com ordenação estável, mantendo o classificador e o histórico integral. Testar classificação decisiva na segunda página e erro em página posterior; conferir DFC e PDF pelo mesmo recorte.
 3. **Eliminar o corte do histórico de transferências.** Buscar páginas autorizadas com ordenação estável, mantendo filtros e exportador. Testar mais de 300 registros, empate de datas e falha de leitura; conferir um resultado antigo na lista e no arquivo.
 4. **Recuperar a consulta por protocolo e a agenda do QR.** Permitir o acompanhamento sem depender da resolução do veículo; distinguir falha de agenda de ausência real e oferecer nova tentativa. Ajustar quebra dos rótulos longos nos dois botões. Testar falha → acompanhamento, falha → nova tentativa e agenda realmente vazia; conferir em 384px. Verificação de e-mail e acesso a registros privados permanecem intactos.
