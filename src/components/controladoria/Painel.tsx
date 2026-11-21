@@ -19,6 +19,7 @@ import { linhasDre, linhasMensais, veiculosMobilizacao, cronogramaMobilizacao, t
 import { alertasWorkbook } from '@/lib/controladoria/leitura';
 import { painelOptions, importacaoOptions } from './consultas';
 import { ImportarControladoria } from './Importar';
+import { RevisaoControladoria } from './Revisao';
 
 const paginas=[{to:'/controladoria/mobilizacao',label:'Mobilização contratual'},{to:'/controladoria/mensal',label:'Custo mensal'},{to:'/controladoria/dre',label:'DRE por contrato'}];
 const mesLabel=(s:string)=>`${MESES[Number(s.slice(5,7))-1]??s}/${s.slice(0,4)}`;
@@ -60,11 +61,7 @@ function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControlad
     {modulo==='dre'?<VisaoDre fonte={fonte} cliente={cliente}/>:modulo==='mensal'?<VisaoMensal fonte={fonte} cliente={cliente}/>:<VisaoMobilizacao fonte={fonte} cliente={cliente}/>}
    </TabsContent>
    <TabsContent value="dados" className="mt-5"><DadosCompletos fonte={fonte}/></TabsContent>
-   <TabsContent value="alertas" className="mt-5"><DataTable linhas={alertas} chave={r=>r.id} ordemInicial={{coluna:'nivel',direcao:'asc'}} textoVazio="Sem alertas de leitura." exportar={{arquivo:'controladoria-revisao',titulo:`Controladoria · Revisão · ${cliente} · ${fonte.ano} · ${fonte.nome_arquivo}`}} colunas={[
-    {id:'nivel',titulo:'Criticidade',celula:r=><span className={r.nivel==='erro'?'text-destructive':'text-attention'}>{r.nivel==='erro'?'Erro na origem':'Revisar'}</span>,valor:r=>r.nivel==='erro'?0:1},
-    {id:'aba',titulo:'Aba',celula:r=>r.aba,valor:r=>r.aba},{id:'celula',titulo:'Célula',celula:r=>r.celula,valor:r=>r.celula},
-    {id:'motivo',titulo:'Ocorrência',celula:r=><span className="block max-w-xl whitespace-normal break-words">{r.motivo}</span>,valor:r=>r.motivo},
-   ]}/></TabsContent>
+   <TabsContent value="alertas" className="mt-5"><RevisaoControladoria key={id} fonte={fonte} alertas={alertas} cliente={cliente}/></TabsContent>
    <TabsContent value="historico" className="mt-5 space-y-4">
     <h2 className="flex items-center gap-2 text-base"><ShieldCheck className="h-5 w-5 text-primary"/>Registro da importação</h2>
     <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">

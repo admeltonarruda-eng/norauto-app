@@ -2568,6 +2568,53 @@ export type Database = {
           },
         ]
       }
+      ctrl_revisoes: {
+        Row: {
+          alerta_id: string
+          autor_id: string
+          autor_nome: string
+          id: string
+          importacao_id: string
+          justificativa: string
+          registrado_em: string
+          responsavel: string
+          status: string
+          versao: number
+        }
+        Insert: {
+          alerta_id: string
+          autor_id: string
+          autor_nome: string
+          id?: string
+          importacao_id: string
+          justificativa: string
+          registrado_em?: string
+          responsavel: string
+          status: string
+          versao: number
+        }
+        Update: {
+          alerta_id?: string
+          autor_id?: string
+          autor_nome?: string
+          id?: string
+          importacao_id?: string
+          justificativa?: string
+          registrado_em?: string
+          responsavel?: string
+          status?: string
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ctrl_revisoes_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "ctrl_importacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       epi_assinaturas: {
         Row: {
           assinado_documento: string | null
@@ -12857,6 +12904,17 @@ export type Database = {
       }
       create_organization: {
         Args: { _branch_name?: string; _document?: string; _name: string }
+        Returns: string
+      }
+      ctrl_registrar_revisao: {
+        Args: {
+          _alerta: string
+          _importacao: string
+          _justificativa: string
+          _responsavel: string
+          _status: string
+          _versao: number
+        }
         Returns: string
       }
       dashboard_sinergia: {

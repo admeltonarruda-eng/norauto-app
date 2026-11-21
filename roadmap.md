@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Controladoria
+- [x] Revisar e aprovar apontamentos com responsável, justificativa, status e histórico; 21 testes locais + 8 no banco, fluxo pela tela e limpeza temporária verificados.
 - [x] Analisar integralmente as três planilhas, fórmulas e divergências.
 - [x] Criar grupo Controladoria e módulos Mobilização, Custo mensal e DRE por contrato.
 - [x] Importar dados com origem preservada, revisão, duplicidade e acesso controlado.
