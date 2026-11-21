@@ -196,13 +196,25 @@ export const CFG: Record<string, ConfigCrud> = {
       { label: "Em risco", valor: risco, tom: risco ? "bad" : "good" },
     ];
   } },
-  pdi: { tabela: "rh_pdi", nome: "PDI (plano de desenvolvimento)", tituloLabel: "Ação de desenvolvimento", colaborador: true, status: ["planejada", "em andamento", "concluída", "cancelada"], dataLabel: "Prazo", campos: [
-    { key: "competencia", label: "Competência a desenvolver", lista: true },
-    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Treinamento", "Mentoria", "Projeto", "Leitura", "Curso externo"], lista: true },
+  pdi: { tabela: "rh_pdi", nome: "PDI (plano de desenvolvimento)", tituloLabel: "Ação de desenvolvimento", colaborador: true, status: ["planejada", "em andamento", "atrasada", "concluída", "cancelada"], dataLabel: "Prazo", campos: [
+    { key: "competencia", label: "Competência a desenvolver", lista: true, obrigatorio: true },
+    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Treinamento", "Curso", "Curso externo", "Mentoria", "Coaching", "Projeto", "Leitura", "Certificação"], lista: true },
     { key: "responsavel", label: "Responsável", lista: true },
-    { key: "gap", label: "Gap identificado" },
-    { key: "mentor", label: "Mentor" },
+    { key: "mentor", label: "Mentor", lista: true },
     { key: "progresso", label: "Progresso (%)", tipo: "numero", min: 0, max: 100, lista: true },
+    { key: "gap", label: "Lacuna identificada", tipo: "area" },
     { key: "resultado", label: "Resultado esperado", tipo: "area" },
-  ] },
+  ],
+  topo: (l) => {
+    const ativos = l.filter((x) => x.status !== "cancelada");
+    const pr = ativos.map((x) => n(x.dados.progresso)).filter((x): x is number => x != null);
+    const med = pr.length ? Math.round(pr.reduce((a, b) => a + b, 0) / pr.length) : null;
+    const atras = l.filter((x) => x.status === "atrasada").length;
+    return [
+      { label: "Planos em andamento", valor: l.filter((x) => x.status === "em andamento").length },
+      { label: "Concluídos", valor: l.filter((x) => x.status === "concluída").length, tom: "good" },
+      { label: "Atrasados", valor: atras, tom: atras ? "bad" : "good" },
+      { label: "Progresso médio", valor: med == null ? "—" : `${med}%`, dica: "Sem contar cancelados", ...(med == null ? {} : { tom: med >= 60 ? "good" as const : "bad" as const }) },
+    ];
+  } },
 };
