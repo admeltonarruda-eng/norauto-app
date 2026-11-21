@@ -97,15 +97,23 @@ export const explicarAlertaAbastecimento = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     if (!reg) throw new Error("Lançamento não encontrado ou sem acesso.");
     const desde = new Date(new Date(reg.data + "T12:00").getTime() - 180 * 864e5).toISOString().slice(0, 10);
-    const { data: hist } = reg.placa
-      ? await sb.from("frota_abastecimentos").select(cols).eq("placa", reg.placa).gte("data", desde).neq("id", data.id).order("data").limit(500)
-      : { data: [] };
+    // Histórico completo dos 180 dias, em páginas de 1.000 (mesmo teto de 10.000 da análise em lote).
+    const hist: NonNullable<typeof reg>[] = [];
+    if (reg.placa) {
+      for (let from = 0; from < 10000; from += 1000) {
+        const { data: pag, error: eh } = await sb.from("frota_abastecimentos").select(cols).eq("placa", reg.placa).gte("data", desde)
+          .neq("id", data.id).order("data").order("id").range(from, from + 999);
+        if (eh) throw new Error(`Não foi possível ler o histórico do veículo: ${eh.message}`);
+        hist.push(...(pag ?? []));
+        if (!pag || pag.length < 1000) break;
+      }
+    }
     try {
       const { generateResponse } = await import("@lovable.dev/ai-gateway");
       const response = await generateResponse({
         model: MODEL,
         instructions: "Você ajuda um analista de frota a entender um alerta de abastecimento. Em português e só com os dados fornecidos (nunca invente números): 'explicacao' = por que o lançamento é suspeito, em até 4 frases; 'dados' = 3 a 6 fatos concretos que sustentam a suspeita, citando datas, litros, valores, preço por litro, km e comparação com o histórico (mediana, anterior/posterior); 'verificacao' = 3 a 5 passos práticos para confirmar ou descartar (ex.: conferir cupom/NF do posto, hodômetro, motorista, capacidade do tanque, extrato do cartão). Se os dados não sustentarem bem o alerta, diga isso.",
-        input: [{ role: "user", content: [{ type: "input_text", text: JSON.stringify({ alerta: { tipo: data.tipo, motivo: data.motivo }, lancamento: reg, historico_veiculo_180_dias: hist ?? [] }) }] }],
+        input: [{ role: "user", content: [{ type: "input_text", text: JSON.stringify({ alerta: { tipo: data.tipo, motivo: data.motivo }, lancamento: reg, historico_veiculo_180_dias: hist }) }] }],
         reasoning: { effort: "low" },
         text: { format: { type: "json_schema", name: "explicacao_alerta", strict: true, schema: EXPLICA_SCHEMA as unknown as Record<string, unknown> } },
       });
