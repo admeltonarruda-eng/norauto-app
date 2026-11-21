@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atingimentoPonderado, nivelRiscoNr1, percentualMeta, quadrante9Box, turnover } from "./rh-academy";
+import { atingimentoPonderado, classificarDesempenho, nivelRiscoNr1, percentualMeta, quadrante9Box, turnover } from "./rh-academy";
 
 describe("rh-academy", () => {
   it("9BOX: alto desempenho e alto potencial = Talento", () => {
@@ -23,5 +23,12 @@ describe("rh-academy", () => {
     expect(nivelRiscoNr1(3, 2)).toBe("Moderado");
     expect(nivelRiscoNr1(1, 5)).toBe("Baixo");
     expect(nivelRiscoNr1(null, 3)).toBeNull();
+  });
+  it("classificação do desempenho", () => {
+    expect(classificarDesempenho(4.5)).toBe("Destaque");
+    expect(classificarDesempenho(4)).toBe("Acima");
+    expect(classificarDesempenho(3)).toBe("Dentro");
+    expect(classificarDesempenho(2.9)).toBe("Abaixo");
+    expect(classificarDesempenho(null)).toBeNull();
   });
 });

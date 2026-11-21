@@ -50,3 +50,13 @@ export function nivelRiscoNr1(probabilidade: number | null | undefined, severida
   if (score >= 6) return "Moderado";
   return "Baixo";
 }
+
+/** Classificação do desempenho (1–5): ≥4,5 Destaque, ≥4 Acima, ≥3 Dentro, senão Abaixo. Sem nota → null. */
+export const CLASSES_DESEMPENHO = ["Destaque", "Acima", "Dentro", "Abaixo"] as const;
+export function classificarDesempenho(nota: number | null | undefined): (typeof CLASSES_DESEMPENHO)[number] | null {
+  if (nota == null || !Number.isFinite(nota)) return null;
+  if (nota >= 4.5) return "Destaque";
+  if (nota >= 4) return "Acima";
+  if (nota >= 3) return "Dentro";
+  return "Abaixo";
+}
