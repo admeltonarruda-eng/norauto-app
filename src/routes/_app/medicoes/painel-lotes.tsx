@@ -13,7 +13,7 @@ import { ChartScroller } from "@/components/ChartScroller";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { buscarTodas } from "@/lib/buscar-todas";
-import { evolucaoLotes, type Agrupamento, type EventoLoteRow } from "@/lib/evolucao-lotes";
+import { divergenciasDoPeriodo, evolucaoLotes, type Agrupamento, type EventoLoteRow } from "@/lib/evolucao-lotes";
 
 export const Route = createFileRoute("/_app/medicoes/painel-lotes")({
   component: Page,
@@ -46,13 +46,15 @@ function Page() {
   const [de, setDe] = useState(""); const [ate, setAte] = useState("");
   const q = useQuery({
     queryKey: ["bm-lote-evolucao"],
-    queryFn: () => buscarTodas<EventoLoteRow>((a, b) => supabase.from("bm_lote_eventos")
-      .select("created_at,lote_id,arquivo_sha256,acao,measurement_id,divergencias").order("created_at").order("id").range(a, b) as never),
+    queryFn: () => buscarTodas<EventoLoteRow & { arquivo_nome: string }>((a, b) => supabase.from("bm_lote_eventos")
+      .select("created_at,lote_id,arquivo_nome,arquivo_sha256,acao,measurement_id,divergencias").order("created_at").order("id").range(a, b) as never),
   });
+  const [aberto, setAberto] = useState<string | null>(null);
+  const evs = useMemo(() => (q.data ?? []).filter((e) => (!de || e.created_at.slice(0, 10) >= de) && (!ate || e.created_at.slice(0, 10) <= ate)), [q.data, de, ate]);
+  const detalhe = useMemo(() => (aberto ? divergenciasDoPeriodo(evs, aberto, por) : []), [evs, aberto, por]);
   const pontos = useMemo(() => {
-    const evs = (q.data ?? []).filter((e) => (!de || e.created_at.slice(0, 10) >= de) && (!ate || e.created_at.slice(0, 10) <= ate));
     return evolucaoLotes(evs, por).map((p) => ({ ...p, rotulo: rotulo(p.periodo, por) }));
-  }, [q.data, por, de, ate]);
+  }, [evs, por]);
   const tot = pontos.reduce((s, p) => ({ lotes: s.lotes + p.lotes, documentos: s.documentos + p.documentos, divergencias: s.divergencias + p.divergencias, arquivadas: s.arquivadas + p.arquivadas, lancadas: s.lancadas + p.lancadas }),
     { lotes: 0, documentos: 0, divergencias: 0, arquivadas: 0, lancadas: 0 });
 
@@ -92,10 +94,31 @@ function Page() {
           <table className="w-full text-sm">
             <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="p-2">Período</th>{SERIES.map((s) => <th key={s.k} className="p-2 text-right">{s.nome}</th>)}</tr></thead>
             <tbody>{[...pontos].reverse().map((p) => (
-              <tr key={p.periodo} className="border-b last:border-0"><td className="p-2">{p.rotulo}</td>{SERIES.map((s) => <td key={s.k} className="p-2 text-right tabular-nums">{p[s.k]}</td>)}</tr>
+              <tr key={p.periodo} className={`border-b last:border-0 ${aberto === p.periodo ? "bg-muted/50" : ""}`}><td className="p-2">{p.rotulo}</td>{SERIES.map((s) => (
+                <td key={s.k} className="p-2 text-right tabular-nums">{s.k === "divergencias" && p.divergencias > 0
+                  ? <button type="button" className="min-h-[44px] font-medium text-primary underline sm:min-h-0" aria-expanded={aberto === p.periodo} onClick={() => setAberto(aberto === p.periodo ? null : p.periodo)}>{p.divergencias} · ver</button>
+                  : p[s.k]}</td>))}</tr>
             ))}</tbody>
           </table>
         </Card>
+        {aberto && (
+          <Card className="space-y-3 p-4" id="divergencias-periodo">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">Divergências de {rotulo(aberto, por)}</h2>
+              <button type="button" className="text-sm underline" onClick={() => setAberto(null)}>Fechar</button>
+            </div>
+            {detalhe.map((l, i) => (
+              <div key={l.lote_id} className="rounded-md border p-3 text-sm">
+                <div className="mb-2 font-medium">Lote {detalhe.length - i} · enviado em {new Date(l.inicio).toLocaleString("pt-BR")}</div>
+                <ul className="space-y-2">{l.divergencias.map((d) => (
+                  <li key={d.mensagem}>
+                    <div className={d.severidade === "critica" ? "text-destructive" : ""}>• {d.mensagem}</div>
+                    <div className="pl-3 text-xs text-muted-foreground">{d.arquivos.length} documento(s): {d.arquivos.join(", ")}</div>
+                  </li>))}</ul>
+              </div>
+            ))}
+          </Card>
+        )}
       </>)}
     </PaginaInterna>
   );

@@ -34,3 +34,26 @@ export function evolucaoLotes(eventos: EventoLoteRow[], por: Agrupamento): Ponto
     periodo, lotes: p.lotes.size, documentos: p.docs.size, divergencias: p.divs.size, arquivadas: p.arq.size, lancadas: p.lan.size,
   }));
 }
+
+export type DivergenciaLote = { lote_id: string; inicio: string; divergencias: { mensagem: string; severidade: string; arquivos: string[] }[] };
+
+/** Lotes do período que tiveram divergências, com cada aviso (uma vez por lote) e os arquivos que o geraram. */
+export function divergenciasDoPeriodo(eventos: (EventoLoteRow & { arquivo_nome: string })[], periodo: string, por: Agrupamento): DivergenciaLote[] {
+  const lotes = new Map<string, { inicio: string; m: Map<string, { severidade: string; arquivos: Set<string> }> }>();
+  for (const e of eventos) {
+    if (e.acao !== "conferido" || !Array.isArray(e.divergencias) || periodoDe(e.created_at, por) !== periodo) continue;
+    for (const d of e.divergencias as { severidade?: string; mensagem?: string }[]) {
+      if (!d?.mensagem || d.severidade === "info") continue;
+      const l = lotes.get(e.lote_id) ?? { inicio: e.created_at, m: new Map() };
+      if (e.created_at < l.inicio) l.inicio = e.created_at;
+      const x = l.m.get(d.mensagem) ?? { severidade: d.severidade ?? "alerta", arquivos: new Set<string>() };
+      x.arquivos.add(e.arquivo_nome);
+      l.m.set(d.mensagem, x); lotes.set(e.lote_id, l);
+    }
+  }
+  return [...lotes.entries()].sort(([, a], [, b]) => b.inicio.localeCompare(a.inicio)).map(([lote_id, l]) => ({
+    lote_id, inicio: l.inicio,
+    divergencias: [...l.m.entries()].sort(([, a], [, b]) => (a.severidade === "critica" ? 0 : 1) - (b.severidade === "critica" ? 0 : 1))
+      .map(([mensagem, x]) => ({ mensagem, severidade: x.severidade, arquivos: [...x.arquivos].sort() })),
+  }));
+}

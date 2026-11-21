@@ -19,3 +19,15 @@ describe("evolução dos lotes", () => {
     ]);
   });
 });
+import { divergenciasDoPeriodo } from "./evolucao-lotes";
+describe("divergências do período", () => {
+  it("agrupa por lote e aviso, com os arquivos", () => {
+    const ev = (lote, nome, ds, t = "2026-11-10T12:00:00Z") => ({ created_at: t, lote_id: lote, arquivo_sha256: nome, arquivo_nome: nome, acao: "conferido", measurement_id: null, divergencias: ds });
+    const r = divergenciasDoPeriodo([
+      ev("L1", "a.pdf", [{ severidade: "alerta", mensagem: "x" }]), ev("L1", "b.pdf", [{ severidade: "alerta", mensagem: "x" }, { severidade: "critica", mensagem: "y" }]),
+      ev("L2", "c.pdf", [{ severidade: "info", mensagem: "z" }]), ev("L3", "d.pdf", [{ severidade: "alerta", mensagem: "x" }], "2026-12-01T12:00:00Z"),
+    ], "2026-11", "mes");
+    expect(r).toEqual([{ lote_id: "L1", inicio: "2026-11-10T12:00:00Z", divergencias: [
+      { mensagem: "y", severidade: "critica", arquivos: ["b.pdf"] }, { mensagem: "x", severidade: "alerta", arquivos: ["a.pdf", "b.pdf"] }] }]);
+  });
+});
