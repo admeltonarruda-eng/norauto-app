@@ -22,3 +22,7 @@ describe("saúde dos robôs", () => {
     expect(() => confere({ error: { message: "rls" } }, "Gravar")).toThrow("Gravar: rls");
   });
 });
+
+test("avisos de manutenção, lembretes de satisfação e robô avaliador são vigiados como diários", () => {
+  for (const nome of ["avisos-manutencao", "lembretes-satisfacao", "robo-avaliador"]) expect(ROBOS.find((r) => r.nome === nome)?.intervaloMin).toBe(1440);
+});

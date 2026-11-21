@@ -12,6 +12,7 @@ export const Route = createFileRoute("/api/public/jobs/lembretes-satisfacao")({
         const { resolverConfig, deveLembrar, perguntasAtivas } = await import("@/lib/satisfacao-cliente");
         const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
         const { URL_PUBLICA } = await import("@/lib/url-publica");
+        const { registrarRodadaRobo } = await import("@/lib/robo-execucao.server");
         let enviados = 0, pulados = 0, falhas = 0;
         try {
           const { data: insc, error } = await d.from("manut_cliente_placas").select("contract_id,email_normalizado,veiculo_id").limit(10000);
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/api/public/jobs/lembretes-satisfacao")({
           const pares = new Map<string, { contract_id: string; email: string; veiculo_id: string }>();
           for (const x of insc ?? []) { const k = `${x.contract_id}|${x.email_normalizado}`; if (!pares.has(k)) pares.set(k, { contract_id: x.contract_id, email: x.email_normalizado, veiculo_id: x.veiculo_id }); }
           const cids = [...new Set([...pares.values()].map((p) => p.contract_id))];
-          if (!cids.length) return Response.json({ ok: true, enviados, pulados, falhas });
+          if (!cids.length) { await registrarRodadaRobo(d, "lembretes-satisfacao", "ok", null, { enviados, pulados, falhas }); return Response.json({ ok: true, enviados, pulados, falhas }); }
           const [{ data: cs }, { data: cfgs }, { data: resp }, { data: lems }] = await Promise.all([
             d.from("contracts").select("id,contratada,area_cliente_qr").in("id", cids),
             d.from("manut_satisfacao_config").select("contract_id,perguntas,intervalo_dias,nota_critica,nps_critico,lembrete_ativo,lembrete_intervalo_dias,lembrete_max"),
@@ -48,9 +49,11 @@ export const Route = createFileRoute("/api/public/jobs/lembretes-satisfacao")({
               await d.from("manut_satisfacao_lembretes").insert({ contract_id: p.contract_id, email: p.email, status: "falha", erro: (e instanceof Error ? e.message : String(e)).slice(0, 300) });
             }
           }
+          await registrarRodadaRobo(d, "lembretes-satisfacao", falhas ? "parcial" : "ok", falhas ? `${falhas} envio(s) falharam` : null, { enviados, pulados, falhas });
           return Response.json({ ok: falhas === 0, enviados, pulados, falhas }, { status: falhas ? 207 : 200 });
         } catch (e) {
           console.error("lembretes-satisfacao failed", e);
+          await registrarRodadaRobo(d, "lembretes-satisfacao", "erro", e instanceof Error ? e.message : String(e), { enviados, pulados, falhas });
           return Response.json({ ok: false }, { status: 500 });
         }
       },

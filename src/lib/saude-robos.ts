@@ -8,6 +8,9 @@ export const ROBOS: RoboDef[] = [
   { nome: "medicoes-automaticas", titulo: "Medições automáticas e envio de BM", intervaloMin: 1440 },
   { nome: "consistencia-diaria", titulo: "Conferência entre módulos", intervaloMin: 1440 },
   { nome: "monday-sync", titulo: "monday.com (abastecimento e manutenção)", intervaloMin: 1440 },
+  { nome: "avisos-manutencao", titulo: "Avisos de manutenção ao cliente (e-mail)", intervaloMin: 1440 },
+  { nome: "lembretes-satisfacao", titulo: "Lembretes da pesquisa de satisfação", intervaloMin: 1440 },
+  { nome: "robo-avaliador", titulo: "Robô avaliador (saúde das telas e integridade)", intervaloMin: 1440 },
   { nome: "vigia-robos", titulo: "Vigia dos robôs", intervaloMin: 60 },
 ];
 

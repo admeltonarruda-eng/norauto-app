@@ -14,6 +14,7 @@ export const Route = createFileRoute("/api/public/jobs/avisos-manutencao")({
         const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
         const { URL_PUBLICA } = await import("@/lib/url-publica");
         const hoje = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+        const { registrarRodadaRobo } = await import("@/lib/robo-execucao.server");
         let enviados = 0, pulados = 0, falhas = 0;
         try {
           const { data: ags, error } = await d.from("manut_preventivas_agendadas")
@@ -72,9 +73,11 @@ export const Route = createFileRoute("/api/public/jobs/avisos-manutencao")({
             // Só marca como avisado quando todos os destinatários foram tentados sem erro (a chave evita repetir quem já recebeu).
             if (!algumaFalha) await d.from("manut_preventivas_agendadas").update({ aviso_cliente_situacao: sit, aviso_cliente_em: new Date().toISOString() }).eq("id", a.id);
           }
+          await registrarRodadaRobo(d, "avisos-manutencao", falhas ? "parcial" : "ok", falhas ? `${falhas} envio(s) falharam` : null, { enviados, pulados, falhas });
           return Response.json({ ok: falhas === 0, enviados, pulados, falhas }, { status: falhas ? 207 : 200 });
         } catch (e) {
           console.error("avisos-manutencao failed", e);
+          await registrarRodadaRobo(d, "avisos-manutencao", "erro", e instanceof Error ? e.message : String(e), { enviados, pulados, falhas });
           return Response.json({ ok: false }, { status: 500 });
         }
       },

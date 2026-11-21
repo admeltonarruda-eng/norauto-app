@@ -9,6 +9,8 @@ export const Route = createFileRoute("/api/public/jobs/robo-avaliador")({
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
         const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+        const { registrarRodadaRobo } = await import("@/lib/robo-execucao.server");
+        try {
         const ontem = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
         await db.rpc("robo_calcular_saude", { _dia: ontem });
         await db.rpc("robo_calcular_saude", {});
@@ -30,7 +32,13 @@ export const Route = createFileRoute("/api/public/jobs/robo-avaliador")({
         const novos = alertasSaude((hist ?? []) as never).filter((a) => a.dia >= ontem)
           .map((a) => ({ feature_id: a.feature_id, dia: a.dia, motivo: a.motivo, score: a.score, media: a.media, canal: "sino", destinatarios: admins ?? 0 }));
         if (novos.length) await db.from("robo_saude_alertas_enviados").upsert(novos, { onConflict: "feature_id,dia,motivo,canal", ignoreDuplicates: true });
+        await registrarRodadaRobo(db, "robo-avaliador", falhas ? "parcial" : "ok", falhas ? `${falhas} regra(s) de integridade falharam` : null, { regras: ids.length, falhas, alertas: novos.length });
         return Response.json({ ok: true, regras: ids.length, falhas, alertas: novos.length });
+        } catch (e) {
+          console.error("robo-avaliador failed", e);
+          await registrarRodadaRobo(db, "robo-avaliador", "erro", e instanceof Error ? e.message : String(e), null);
+          return Response.json({ ok: false }, { status: 500 });
+        }
       },
     },
   },

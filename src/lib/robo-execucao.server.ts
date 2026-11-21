@@ -39,3 +39,10 @@ export function registroEtapas(db: Db, tabela: "abastecimento_sync_execucoes" | 
     fim() { fechar(); return etapas; },
   };
 }
+
+/** Robôs sem trava própria: garante a linha em automation_locks e grava a rodada, para aparecerem na saúde das automações. */
+export async function registrarRodadaRobo(db: Db, lock: string, status: "ok" | "parcial" | "erro", erro: string | null, resultado: unknown) {
+  const { error } = await db.from("automation_locks").upsert({ name: lock, locked_until: new Date().toISOString() }, { onConflict: "name", ignoreDuplicates: true });
+  if (error) console.error(`registrarRodadaRobo ${lock}`, error.message);
+  await finalizarRobo(db, lock, status, erro, resultado);
+}
