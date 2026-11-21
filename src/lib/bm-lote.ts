@@ -93,3 +93,15 @@ export function falhasPendentes(eventos: EventoFalha[]): EventoFalha[] {
   }
   return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
+
+/** Avisos do sino para BMM do leitor: mesmo critério da Conferência IA (saldo excedido, duplicidade). O leitor BMM não compara preço com o QQP. */
+export function alertasEventoLote(e: { acao: string; detalhe?: string | null; divergencias?: { severidade: string; mensagem: string }[] | null }): ("preco" | "saldo" | "duplicado")[] {
+  const t = new Set<"preco" | "saldo" | "duplicado">();
+  for (const d of e.divergencias ?? []) {
+    if (/^Saldo a realizar negativo/i.test(d.mensagem)) t.add("saldo");
+    if (/^Placa repetida/i.test(d.mensagem)) t.add("duplicado");
+    if (/preço|valor unitário fora/i.test(d.mensagem)) t.add("preco");
+  }
+  if (e.acao === "falhou" && /já foi lançado|já lançado/i.test(e.detalhe ?? "")) t.add("duplicado");
+  return [...t];
+}

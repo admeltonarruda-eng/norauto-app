@@ -1,4 +1,5 @@
 import { alertasConferencia, type BmIssue } from "@/lib/bm-ai-checks";
+import { alertasEventoLote } from "@/lib/bm-lote";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bell, AlertTriangle, FileWarning, Clock, CheckCircle2, Receipt, Percent, Wallet, GraduationCap, Activity } from "lucide-react";
@@ -278,7 +279,31 @@ export function NotificationCenter() {
       });
     },
   });
-  const gruposBmIa = (bmIaQ.data ?? []).length ? [{ key: "bm-ia", title: "Conferência de BM: preço, saldo ou duplicidade", icon: FileWarning, items: (bmIaQ.data ?? []).slice(0, 8), total: (bmIaQ.data ?? []).length }] : [];
+  // Leitor de BMM: mesmos destinatários e RLS; resolve com tratativa registrada no evento (ou nova conferência/lançamento do mesmo arquivo).
+  const bmmQ = useQuery({
+    queryKey: ["notif-bmm-lote", user?.id],
+    enabled: !!user && podeBmIa,
+    staleTime: 5 * 60_000, refetchInterval: 10 * 60_000,
+    queryFn: async () => {
+      const desde = new Date(Date.now() - 90 * 86_400_000).toISOString();
+      const { data, error } = await supabase.from("bm_lote_eventos").select("id,created_at,acao,arquivo_nome,arquivo_sha256,competencia,detalhe,divergencias,contracts(contratada)").eq("tipo_documento", "bmm_pdf").gte("created_at", desde).order("created_at", { ascending: false }).limit(1000);
+      if (error) throw error;
+      const ultimo = new Map<string, (typeof data)[number]>();
+      for (const e of data ?? []) if (!ultimo.has(e.arquivo_sha256)) ultimo.set(e.arquivo_sha256, e);
+      const cand = [...ultimo.values()].filter((e) => alertasEventoLote({ acao: e.acao, detalhe: e.detalhe, divergencias: e.divergencias as never }).length);
+      if (!cand.length) return [];
+      const tr = await supabase.from("bm_lote_tratativas").select("evento_id").in("evento_id", cand.map((e) => e.id));
+      if (tr.error) throw tr.error;
+      const tratados = new Set((tr.data ?? []).map((t) => t.evento_id));
+      const ROT = { preco: "preço divergente", saldo: "saldo excedido", duplicado: "duplicidade" } as const;
+      return cand.filter((e) => !tratados.has(e.id)).map((e): Item => {
+        const tipos = alertasEventoLote({ acao: e.acao, detalhe: e.detalhe, divergencias: e.divergencias as never });
+        return { id: `bmm-${e.id}`, title: `BMM com ${tipos.map((t) => ROT[t]).join(", ")}: ${(e.contracts as { contratada?: string } | null)?.contratada ?? "Contrato"} · ${e.competencia ?? "—"}`, sub: e.arquivo_nome, to: "/medicoes/painel-lotes" };
+      });
+    },
+  });
+  const bmAvisos = [...(bmIaQ.data ?? []), ...(bmmQ.data ?? [])];
+  const gruposBmIa = bmAvisos.length ? [{ key: "bm-ia", title: "Conferência de BM: preço, saldo ou duplicidade", icon: FileWarning, items: bmAvisos.slice(0, 8), total: bmAvisos.length }] : [];
   const avCli = clienteQ.data ?? [];
   const itemCli = (x: AvisoCliente): Item => ({ id: x.id, title: x.title, sub: x.sub, to: "/manutencao/os" });
   const gruposCliente = [
@@ -302,11 +327,12 @@ export function NotificationCenter() {
     q("cliente", "Avisos de clientes", clienteQ, !!user && podeOsCliente),
     q("satisfacao", "Sugestões de clientes", satQ, !!user && podeOsCliente),
     q("bm-ia", "Conferência de BM", bmIaQ, !!user && podeBmIa),
+    q("bmm-lote", "Leitor de BMM", bmmQ, !!user && podeBmIa),
     q("nada-consta", "Bloqueios do nada consta", ncQ, !!user && podeNadaConsta),
     q("ctrl", "Avisos da Controladoria", ctrl as never, !!user && open),
   ];
   const estado = estadoSino(consultas, total);
-  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ, clienteQ, satQ, ncQ, bmIaQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
+  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ, clienteQ, satQ, ncQ, bmIaQ, bmmQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
