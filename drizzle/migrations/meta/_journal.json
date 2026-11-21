@@ -1212,6 +1212,13 @@
       "when": 1795287879164,
       "tag": "0172_frota_locacao_km_leituras",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1795288164360,
+      "tag": "0173_telemetria_gestao_consequencia",
+      "breakpoints": true
     }
   ]
 }

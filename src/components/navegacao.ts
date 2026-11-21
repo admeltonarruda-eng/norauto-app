@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Award, BookOpen, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, GraduationCap, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, ListOrdered, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
+import { Award, BookOpen, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, GraduationCap, Radio, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, ListOrdered, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
 import type { AppRole } from "@/hooks/use-auth";
 
 /** Menu por setor: só apresentação — os endereços das telas não mudam. */
@@ -89,6 +89,12 @@ export const NAV: NavGroup[] = [
       { to: "/pneus", label: "Gestão de pneus", icon: CircleDot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/manutencao/robos", label: "Robôs", icon: Bot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/abastecimento", label: "Abastecimento", icon: Fuel, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+    ],
+  },
+  {
+    label: "Operações / Logística",
+    items: [
+      { to: "/operacoes/telemetria", label: "Gestão de telemetria", icon: Radio, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },
   {

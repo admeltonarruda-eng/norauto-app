@@ -14712,6 +14712,202 @@ export type Database = {
         }
         Relationships: []
       }
+      telemetria_alertas: {
+        Row: {
+          ativo: boolean
+          categoria: string
+          codigo: string
+          created_at: string
+          descricao: string | null
+          gravidade: string
+          id: string
+          nome: string
+          ordem: number
+          parametro: string | null
+          pontos: number
+        }
+        Insert: {
+          ativo?: boolean
+          categoria: string
+          codigo: string
+          created_at?: string
+          descricao?: string | null
+          gravidade: string
+          id?: string
+          nome: string
+          ordem?: number
+          parametro?: string | null
+          pontos?: number
+        }
+        Update: {
+          ativo?: boolean
+          categoria?: string
+          codigo?: string
+          created_at?: string
+          descricao?: string | null
+          gravidade?: string
+          id?: string
+          nome?: string
+          ordem?: number
+          parametro?: string | null
+          pontos?: number
+        }
+        Relationships: []
+      }
+      telemetria_config: {
+        Row: {
+          id: boolean
+          janela_dias: number
+        }
+        Insert: {
+          id?: boolean
+          janela_dias?: number
+        }
+        Update: {
+          id?: boolean
+          janela_dias?: number
+        }
+        Relationships: []
+      }
+      telemetria_consequencias: {
+        Row: {
+          ativo: boolean
+          descricao: string | null
+          gravidade: string
+          id: string
+          medida: string
+          prazo_dias: number
+          reincidencia: number
+          responsavel: string
+        }
+        Insert: {
+          ativo?: boolean
+          descricao?: string | null
+          gravidade: string
+          id?: string
+          medida: string
+          prazo_dias?: number
+          reincidencia: number
+          responsavel: string
+        }
+        Update: {
+          ativo?: boolean
+          descricao?: string | null
+          gravidade?: string
+          id?: string
+          medida?: string
+          prazo_dias?: number
+          reincidencia?: number
+          responsavel?: string
+        }
+        Relationships: []
+      }
+      telemetria_ocorrencias: {
+        Row: {
+          alerta_id: string
+          colaborador_id: string | null
+          created_at: string
+          criado_por: string | null
+          externo_id: string | null
+          filial_id: string
+          id: string
+          local: string | null
+          medida_sugerida: string | null
+          motorista: string
+          ocorrido_em: string
+          origem: string
+          placa: string
+          reincidencia: number | null
+          status: string
+          valor_medido: string | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          alerta_id: string
+          colaborador_id?: string | null
+          created_at?: string
+          criado_por?: string | null
+          externo_id?: string | null
+          filial_id: string
+          id?: string
+          local?: string | null
+          medida_sugerida?: string | null
+          motorista: string
+          ocorrido_em: string
+          origem?: string
+          placa: string
+          reincidencia?: number | null
+          status?: string
+          valor_medido?: string | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          alerta_id?: string
+          colaborador_id?: string | null
+          created_at?: string
+          criado_por?: string | null
+          externo_id?: string | null
+          filial_id?: string
+          id?: string
+          local?: string | null
+          medida_sugerida?: string | null
+          motorista?: string
+          ocorrido_em?: string
+          origem?: string
+          placa?: string
+          reincidencia?: number | null
+          status?: string
+          valor_medido?: string | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telemetria_ocorrencias_alerta_id_fkey"
+            columns: ["alerta_id"]
+            isOneToOne: false
+            referencedRelation: "telemetria_alertas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telemetria_tratativas: {
+        Row: {
+          autor: string
+          created_at: string
+          descricao: string
+          id: string
+          medida: string
+          ocorrencia_id: string
+          status_apos: string
+        }
+        Insert: {
+          autor?: string
+          created_at?: string
+          descricao: string
+          id?: string
+          medida: string
+          ocorrencia_id: string
+          status_apos: string
+        }
+        Update: {
+          autor?: string
+          created_at?: string
+          descricao?: string
+          id?: string
+          medida?: string
+          ocorrencia_id?: string
+          status_apos?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telemetria_tratativas_ocorrencia_id_fkey"
+            columns: ["ocorrencia_id"]
+            isOneToOne: false
+            referencedRelation: "telemetria_ocorrencias"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ticket_attachments: {
         Row: {
           change_id: string | null
@@ -15867,6 +16063,7 @@ export type Database = {
         Args: { _km: number; _origem: string; _veiculo: string }
         Returns: string
       }
+      telemetria_pode_configurar: { Args: { _u: string }; Returns: boolean }
       tem_permissao: {
         Args: { _acao: string; _modulo: string; _uid: string }
         Returns: boolean

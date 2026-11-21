@@ -50,3 +50,4 @@
 - Payroll imports (folha/comprovantes) cross-check company, totals, competência, filename month/company and the last 6 imports' pattern in browser-safe `folha-criterios`; "bloqueia" findings need per-file confirmation before saving, "sinaliza" only warns — ambiguous payroll never saves silently.
 
 - QQP km lines (`qqp_items.km_modo` mensal/global + `km_franquia_veiculo`): the automatic measurement replaces the copied quantity with the excess computed only in browser-safe `km-qqp` (fleet-summed franchise, highest reading from fuel/O.S./vehicle record, missing readings flagged in the item note) — km is charged from real readings, never repeated.
+- Telemetria: alert catalog, consequence plan (gravidade × reincidência) and window are editable tables; recurrence/measure rules live only in browser-safe `telemetria`; tratativas are append-only and supplier API events must upsert by `externo_id` — one tested rule for manual and API events.

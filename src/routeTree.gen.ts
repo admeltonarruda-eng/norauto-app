@@ -144,6 +144,7 @@ import { Route as AppMedicoesPadraoBmRouteImport } from './routes/_app/medicoes/
 import { Route as AppMedicoesPainelBmmRouteImport } from './routes/_app/medicoes/painel-bmm'
 import { Route as AppMedicoesPainelLotesRouteImport } from './routes/_app/medicoes/painel-lotes'
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
+import { Route as AppOperacoesTelemetriaRouteImport } from './routes/_app/operacoes/telemetria'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
 import { Route as AppRhAcademyIndexRouteImport } from './routes/_app/rh-academy/index'
@@ -884,6 +885,11 @@ const AppMedicoesProcessoRoute = AppMedicoesProcessoRouteImport.update({
   path: '/medicoes/processo',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOperacoesTelemetriaRoute = AppOperacoesTelemetriaRouteImport.update({
+  id: '/operacoes/telemetria',
+  path: '/operacoes/telemetria',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOrcamentoIndexRoute = AppOrcamentoIndexRouteImport.update({
   id: '/orcamento/',
   path: '/orcamento/',
@@ -1266,6 +1272,7 @@ export interface FileRoutesByFullPath {
   '/medicoes/painel-bmm': typeof AppMedicoesPainelBmmRoute
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
+  '/operacoes/telemetria': typeof AppOperacoesTelemetriaRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
@@ -1440,6 +1447,7 @@ export interface FileRoutesByTo {
   '/medicoes/painel-bmm': typeof AppMedicoesPainelBmmRoute
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
+  '/operacoes/telemetria': typeof AppOperacoesTelemetriaRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
@@ -1626,6 +1634,7 @@ export interface FileRoutesById {
   '/_app/medicoes/painel-bmm': typeof AppMedicoesPainelBmmRoute
   '/_app/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
+  '/_app/operacoes/telemetria': typeof AppOperacoesTelemetriaRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
   '/_app/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/_app/rh-academy/cargos': typeof AppRhAcademyCargosRoute
@@ -1812,6 +1821,7 @@ export interface FileRouteTypes {
     | '/medicoes/painel-bmm'
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
+    | '/operacoes/telemetria'
     | '/orcamento/$id'
     | '/rh-academy/avaliacoes'
     | '/rh-academy/cargos'
@@ -1986,6 +1996,7 @@ export interface FileRouteTypes {
     | '/medicoes/painel-bmm'
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
+    | '/operacoes/telemetria'
     | '/orcamento/$id'
     | '/rh-academy/avaliacoes'
     | '/rh-academy/cargos'
@@ -2171,6 +2182,7 @@ export interface FileRouteTypes {
     | '/_app/medicoes/painel-bmm'
     | '/_app/medicoes/painel-lotes'
     | '/_app/medicoes/processo'
+    | '/_app/operacoes/telemetria'
     | '/_app/orcamento/$id'
     | '/_app/rh-academy/avaliacoes'
     | '/_app/rh-academy/cargos'
@@ -3213,6 +3225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMedicoesProcessoRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/operacoes/telemetria': {
+      id: '/_app/operacoes/telemetria'
+      path: '/operacoes/telemetria'
+      fullPath: '/operacoes/telemetria'
+      preLoaderRoute: typeof AppOperacoesTelemetriaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/orcamento/': {
       id: '/_app/orcamento/'
       path: '/orcamento'
@@ -3888,6 +3907,7 @@ interface AppRouteChildren {
   AppMedicoesPainelBmmRoute: typeof AppMedicoesPainelBmmRoute
   AppMedicoesPainelLotesRoute: typeof AppMedicoesPainelLotesRoute
   AppMedicoesProcessoRoute: typeof AppMedicoesProcessoRoute
+  AppOperacoesTelemetriaRoute: typeof AppOperacoesTelemetriaRoute
   AppOrcamentoIdRoute: typeof AppOrcamentoIdRoute
   AppContratosIndexRoute: typeof AppContratosIndexRoute
   AppMedicoesIndexRoute: typeof AppMedicoesIndexRoute
@@ -3951,6 +3971,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMedicoesPainelBmmRoute: AppMedicoesPainelBmmRoute,
   AppMedicoesPainelLotesRoute: AppMedicoesPainelLotesRoute,
   AppMedicoesProcessoRoute: AppMedicoesProcessoRoute,
+  AppOperacoesTelemetriaRoute: AppOperacoesTelemetriaRoute,
   AppOrcamentoIdRoute: AppOrcamentoIdRoute,
   AppContratosIndexRoute: AppContratosIndexRoute,
   AppMedicoesIndexRoute: AppMedicoesIndexRoute,
