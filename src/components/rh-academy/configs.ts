@@ -69,14 +69,28 @@ export const CFG: Record<string, ConfigCrud> = {
     ];
   } },
   cargos: { tabela: "rh_cargos", nome: "Cargos e salários", tituloLabel: "Cargo", status: ["ativo", "inativo"], campos: [
-    { key: "cbo", label: "Código / CBO", lista: true },
-    { key: "area", label: "Área" },
-    { key: "nivel", label: "Nível", tipo: "select", opcoes: ["Operacional", "Técnico", "Administrativo", "Liderança", "Gestão"], lista: true },
-    { key: "salario_min", label: "Salário mínimo (R$)", tipo: "numero", lista: true },
-    { key: "salario_med", label: "Salário médio (R$)", tipo: "numero", lista: true },
-    { key: "salario_max", label: "Salário máximo (R$)", tipo: "numero", lista: true },
-    { key: "descricao", label: "Descrição / atribuições", tipo: "area" },
-  ] },
+    { key: "cbo", label: "Código / CBO", lista: true, obrigatorio: true },
+    { key: "area", label: "Área", lista: true },
+    { key: "nivel", label: "Nível", tipo: "select", opcoes: ["Operacional", "Júnior", "Pleno", "Sênior", "Especialista", "Coordenação", "Gerência", "Diretoria"], lista: true },
+    { key: "salario_min", label: "Faixa mín. (R$)", tipo: "numero", min: 0, lista: true },
+    { key: "salario_med", label: "Ponto médio (R$)", tipo: "numero", min: 0, lista: true },
+    { key: "salario_max", label: "Faixa máx. (R$)", tipo: "numero", min: 0, lista: true },
+    { key: "amplitude", label: "Amplitude (%)", tipo: "numero", lista: true },
+    { key: "descricao", label: "Responsabilidades", tipo: "area" },
+  ],
+  calcular: (d) => {
+    const a = n(d.salario_min), b = n(d.salario_max);
+    return { amplitude: a && b != null ? Math.round(((b - a) / a) * 100) : null };
+  },
+  topo: (l) => {
+    const ativos = l.filter((c) => c.status === "ativo");
+    const mids = ativos.map((c) => n(c.dados.salario_med)).filter((x): x is number => x != null);
+    return [
+      { label: "Cargos ativos", valor: ativos.length, tom: "good" },
+      { label: "Ponto médio geral", valor: brlValor(mids.length ? mids.reduce((a, b) => a + b, 0) / mids.length : null), dica: "Média dos pontos médios dos cargos ativos" },
+      { label: "Áreas cobertas", valor: new Set(ativos.map((c) => String(c.dados.area ?? "")).filter(Boolean)).size },
+    ];
+  } },
   pesquisas: { tabela: "rh_pesquisas", nome: "Pesquisas (clima / engajamento)", tituloLabel: "Pesquisa", status: ["rascunho", "aberta", "encerrada"], dataLabel: "Encerramento", campos: [
     { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Clima", "Engajamento", "eNPS", "Psicossocial (NR-1)", "Outra"], lista: true },
     { key: "publico", label: "Público", lista: true },
