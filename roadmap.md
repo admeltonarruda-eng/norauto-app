@@ -8,6 +8,8 @@
 - [ ] Descasamento médio e aging fictício com inadimplência relevante: aguarda dados de emissão/vencimento/liquidação e detalhamento dos vencidos do anexo; não inventar índices ou reclassificar o total informado como a vencer. Conciliação real por lançamento permanece na estrutura existente (saldos por banco); só a demonstração oferece vínculos revisáveis temporários.
 
 ## RH integrado
+- [x] Avaliar ideias do Double Check IA: `rh-dupla-conferencia.md` seleciona cobertura/evidências, comparativo, pré-fechamento e explicações autorizadas; sem copiar landing page ou promessas comerciais.
+- [ ] Dupla conferência — painel de cobertura/evidências na Conferência; aguarda aprovação do incremento apresentado, sem alterar regras da folha. IA, comparação ampliada e histórico persistente exigem incrementos próprios.
 - [x] Sigilo da folha/documentos corrigido: permissão × filial e vínculo real; cabeçalhos sem observações consolidadas, PDFs originais/estruturas compartilhadas restritos a acesso completo, arquivos verificam todos os vínculos. 59 verificações SQL + 8 testes reais de API + 51 regressões passaram; consulta de Belém e cadastro/releitura/download de PDF conferidos em 384px, sem erros. Dados originais preservados; PDFs/referências/permissões de teste removidos. Limites e pendências de apresentação registrados em `rh-integracao.md`/`backlog.md`.
 - [x] Incremento 1 aprovado: `rh-integracao.md` com mapa de cadastro/folha/SGG, campos, constraints, políticas/triggers reais, lacunas e matriz proposta; consultas somente de leitura, sem mudanças funcionais.
 - [ ] Incremento 2A: ficha organizacional complementar do colaborador; aguarda aprovação específica de escopo/permissões, sem iniciar migrações ou telas.
