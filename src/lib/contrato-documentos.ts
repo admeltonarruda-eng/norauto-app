@@ -18,3 +18,15 @@ export function basePrecoNaData<T extends DocBase>(docs: T[], decisoes: Decisao[
   }
   return melhor;
 }
+
+/** Preço esperado da linha QQP na competência: preço do aditivo quando já vigente, senão o original. */
+export function precoEsperado(q: { preco_unitario: number; preco_unitario_aditivo: number | null; vigencia_competencia: string | null }, competencia: string): number {
+  if (q.preco_unitario_aditivo != null && q.vigencia_competencia && q.vigencia_competencia <= competencia) return Number(q.preco_unitario_aditivo);
+  return Number(q.preco_unitario);
+}
+
+/** Itens com quantidade > 0 cujo preço lançado (valor ÷ quantidade) difere do esperado em mais de R$ 0,005. Só avisa. */
+export function divergenciasPreco<T extends { quantidade: number; valor: number; esperado: number }>(itens: T[]): (T & { lancado: number })[] {
+  return itens.filter((i) => Number(i.quantidade) > 0).map((i) => ({ ...i, lancado: Number(i.valor) / Number(i.quantidade) }))
+    .filter((i) => Math.abs(i.lancado - i.esperado) > 0.005);
+}
