@@ -1,5 +1,9 @@
 # Roadmap
 
+## Backoffice Financeiro — Modo Furacão
+- [ ] Definir destino do protótipo do anexo: área demonstrativa separada ou integração ao Financeiro atual — aguarda escolha do usuário; não substituir telas nem misturar dados fictícios com registros reais.
+- [ ] Organizar implantação em incrementos pequenos: oito telas navegáveis, dados fictícios calculados, liquidez/aging, conciliação assistida e simulador determinístico de 13 semanas com cenários salvos localmente; preservar acessos e regras existentes. Aguarda definição do destino antes de iniciar.
+
 ## RH integrado
 - [x] Sigilo da folha/documentos corrigido: permissão × filial e vínculo real; cabeçalhos sem observações consolidadas, PDFs originais/estruturas compartilhadas restritos a acesso completo, arquivos verificam todos os vínculos. 59 verificações SQL + 8 testes reais de API + 51 regressões passaram; consulta de Belém e cadastro/releitura/download de PDF conferidos em 384px, sem erros. Dados originais preservados; PDFs/referências/permissões de teste removidos. Limites e pendências de apresentação registrados em `rh-integracao.md`/`backlog.md`.
 - [x] Incremento 1 aprovado: `rh-integracao.md` com mapa de cadastro/folha/SGG, campos, constraints, políticas/triggers reais, lacunas e matriz proposta; consultas somente de leitura, sem mudanças funcionais.
