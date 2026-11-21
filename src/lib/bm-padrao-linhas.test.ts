@@ -17,3 +17,11 @@ describe("linhas do QQP no padrão BMM", () => {
     expect(valorPorExtenso(118800)).toBe("cento e dezoito mil e oitocentos reais");
   });
 });
+import { historicoBm } from "./bm-padrao";
+describe("histórico do BMM", () => {
+  it("acumula valores e calcula o saldo restante após cada BM", () => {
+    const h = historicoBm({ anteriores: [{ valor_liquido: 1000, competencia: "SET/2026" }, { valor_liquido: 2000, competencia: "OUT/2026" }], bmsAnteriores: 2,
+      medicao: { competencia: "NOV/2026", periodo_inicio: "2026-10-16", periodo_fim: "2026-11-15" } } as never, 10000, 3300);
+    expect(h.map((x) => [x.bm, x.acumulado, x.saldo])).toEqual([["01", 1000, 9000], ["02", 3000, 7000], ["03", 6300, 3700]]);
+  });
+});

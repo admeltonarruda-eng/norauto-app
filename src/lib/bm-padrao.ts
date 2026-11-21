@@ -11,7 +11,8 @@ export type BmConteudo = {
   valores: { contrato: number | null; anteriores: number; bruto: number; glosa: number; glosaSla: number; atual: number; realizado: number; saldo: number | null };
   layout: BmLayout; geradoEm: string;
   /** Só no modelo "bmm". */
-  extra?: { objeto: string | null; inicio: string | null; termino: string | null };
+  extra?: { objeto: string | null; inicio: string | null; termino: string | null;
+    historico?: { bm: string; competencia: string | null; inicio: string | null; fim: string | null; valor: number; acumulado: number; saldo: number | null; atual?: boolean }[] };
 };
 
 export type DadosBm = {
@@ -21,7 +22,7 @@ export type DadosBm = {
   contrato: { numero_contrato: string | null; cod_sap: string | null; contratada: string | null; cnpj: string | null; valor_contratual: number | null; objeto?: string | null; data_inicio?: string | null; termino?: string | null };
   medicao: { competencia: string | null; periodo_inicio: string; periodo_fim: string; valor_bruto: number; valor_glosa: number; valor_glosa_sla: number; valor_liquido: number };
   itens: { descricao: string; unidade: string; quantidade: number; valor: number; valor_glosa: number; linha?: string | null; tipo?: string | null }[];
-  anteriores: { valor_liquido: number }[];
+  anteriores: { valor_liquido: number; competencia?: string | null; periodo_inicio?: string | null; periodo_fim?: string | null }[];
   /** Quantos BMs (medições não rejeitadas) vêm antes deste no contrato, inclusive os ainda em rascunho. */
   bmsAnteriores?: number;
   geradoEm: string;
@@ -42,7 +43,7 @@ export async function lerDadosBm(db: Db, measurementId: string, padrao: { id: st
   const [fil, itens, ant, qqp, seq] = await Promise.all([
     ct.filial_id ? db.from("filiais").select("razao_social,nome,cnpj").eq("id", ct.filial_id).maybeSingle() : Promise.resolve({ data: null }),
     db.from("measurement_items").select("quantidade,valor,valor_glosa,qqp_items(descricao,unidade,linha,tipo)").eq("measurement_id", measurementId),
-    db.from("measurements").select("valor_liquido").eq("contract_id", med.contract_id).lt("periodo_fim", med.periodo_fim).neq("status", "rascunho").neq("status", "rejeitado"),
+    db.from("measurements").select("valor_liquido,competencia,periodo_inicio,periodo_fim").eq("contract_id", med.contract_id).lt("periodo_fim", med.periodo_fim).order("periodo_fim").neq("status", "rascunho").neq("status", "rejeitado"),
     db.from("qqp_items").select("preco_unitario,quantidade_contratada").eq("contract_id", med.contract_id),
     db.from("measurements").select("id", { count: "exact", head: true }).eq("contract_id", med.contract_id).lt("periodo_fim", med.periodo_fim).neq("status", "rejeitado"),
   ]);
@@ -88,8 +89,17 @@ export function montarConteudoBm(d: DadosBm): BmConteudo {
     valores: { contrato: vc, anteriores, bruto: r2(Number(d.medicao.valor_bruto) || 0), glosa: r2(Number(d.medicao.valor_glosa) || 0),
       glosaSla: r2(Number(d.medicao.valor_glosa_sla) || 0), atual, realizado, saldo: vc != null ? r2(vc - realizado) : null },
     layout: d.padrao.layout ?? {}, geradoEm: d.geradoEm,
-    ...(d.padrao.layout?.modelo === "bmm" ? { extra: { objeto: d.contrato.objeto ?? null, inicio: d.contrato.data_inicio ?? null, termino: d.contrato.termino ?? null } } : {}),
+    ...(d.padrao.layout?.modelo === "bmm" ? { extra: { objeto: d.contrato.objeto ?? null, inicio: d.contrato.data_inicio ?? null, termino: d.contrato.termino ?? null, historico: historicoBm(d, vc, atual) } } : {}),
   };
+}
+
+/** Histórico de medições do contrato até este BM: valor, acumulado e saldo restante após cada uma. */
+export function historicoBm(d: DadosBm, vc: number | null, atual: number) {
+  let acc = 0;
+  const linhas = [...d.anteriores.map((m) => ({ competencia: m.competencia ?? null, inicio: m.periodo_inicio ?? null, fim: m.periodo_fim ?? null, valor: r2(Number(m.valor_liquido) || 0) })),
+    { competencia: d.medicao.competencia, inicio: d.medicao.periodo_inicio, fim: d.medicao.periodo_fim, valor: atual, atual: true as const }];
+  const n0 = (d.bmsAnteriores ?? d.anteriores.length) + 1 - linhas.length;
+  return linhas.map((l, k) => { acc = r2(acc + l.valor); return { bm: String(n0 + k + 1).padStart(2, "0"), ...l, acumulado: acc, saldo: vc != null ? r2(vc - acc) : null }; });
 }
 
 /** Linha do QQP no padrão por cliente: contrato 10, 20, 30…; 1º aditivo 10.10, 10.20…; 2º aditivo 20.10, 20.20…; e assim por diante. */
@@ -227,8 +237,8 @@ function montarBmmPdf(c: BmConteudo, hash: string, opts: { previa?: boolean; log
       [{ content: "RAZÃO SOCIAL", styles: L }, c.emitente.razaoSocial, { content: glosa ? "VALOR BRUTO" : "MEDIÇÃO ATUAL", styles: L }, brl(glosa ? c.valores.bruto : c.valores.atual), { content: "INÍCIO DO CONTRATO", styles: L }, c.extra?.inicio ? dt(c.extra.inicio) : "—"],
       ...(glosa ? [[{ content: "", colSpan: 2 }, { content: "GLOSAS (INCL. SLA)", styles: L }, brl(r2(c.valores.glosa + c.valores.glosaSla)), { content: "", colSpan: 2 }],
         [{ content: "", colSpan: 2 }, { content: "MEDIÇÃO ATUAL", styles: L }, brl(c.valores.atual), { content: "", colSpan: 2 }]] : []),
-      [{ content: "CLIENTE (TOMADOR)", styles: L }, `${c.tomador.razaoSocial}\nCNPJ: ${c.tomador.cnpj ?? "—"}`, { content: "TOTAL REALIZADO", styles: L }, brl(c.valores.realizado), { content: "TÉRMINO DO CONTRATO", styles: L }, c.extra?.termino ? dt(c.extra.termino) : "INDETERMINADO"],
-      [{ content: "DESCRIÇÃO DO SERVIÇO", styles: L }, (c.extra?.objeto ?? "—").toUpperCase(), { content: "SALDO A REALIZAR", styles: L }, brl(c.valores.saldo), { content: "CÓDIGO SAP", styles: L }, c.contrato.codSap ?? "—"],
+      [{ content: "CLIENTE (TOMADOR)", styles: L }, `${c.tomador.razaoSocial}\nCNPJ: ${c.tomador.cnpj ?? "—"}`, { content: "SALDO ACUMULADO (REALIZADO)", styles: L }, brl(c.valores.realizado), { content: "TÉRMINO DO CONTRATO", styles: L }, c.extra?.termino ? dt(c.extra.termino) : "INDETERMINADO"],
+      [{ content: "DESCRIÇÃO DO SERVIÇO", styles: L }, (c.extra?.objeto ?? "—").toUpperCase(), { content: "SALDO RESTANTE DO CONTRATO", styles: L }, c.valores.saldo != null && c.valores.contrato ? `${brl(c.valores.saldo)} (${((c.valores.saldo / c.valores.contrato) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)` : brl(c.valores.saldo), { content: "CÓDIGO SAP", styles: L }, c.contrato.codSap ?? "—"],
     ] });
   y = fim() + 8;
   const qtdTotal = c.itens.reduce((s, i) => s + i.quantidade, 0);
@@ -243,6 +253,15 @@ function montarBmmPdf(c: BmConteudo, hash: string, opts: { previa?: boolean; log
     footStyles: { fillColor: [235, 235, 240], textColor: 0, fontStyle: "bold" } });
   y = fim() + 14;
   doc.setFont("helvetica", "bold"); doc.setFontSize(9);
+  const hist = c.extra?.historico ?? [];
+  if (hist.length) {
+    autoTable(doc, { startY: y, margin: { left: M, right: M }, theme: "grid", styles: { fontSize: 7.5, cellPadding: 2.5 }, headStyles: { fillColor: [40, 40, 90], halign: "center" },
+      columnStyles: { 0: { halign: "center" }, 1: { halign: "center" }, 2: { halign: "center" }, 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" } },
+      head: [[{ content: "HISTÓRICO DE MEDIÇÕES DO CONTRATO", colSpan: 6 }], ["BM Nº", "COMPETÊNCIA", "PERÍODO", "VALOR MEDIDO", "SALDO ACUMULADO", "SALDO RESTANTE"]],
+      body: hist.map((h) => { const st = h.atual ? { fontStyle: "bold", fillColor: [235, 235, 240] } : {};
+        return [h.bm, h.competencia ?? "—", h.inicio && h.fim ? `${dt(h.inicio)} a ${dt(h.fim)}` : "—", brl(h.valor), brl(h.acumulado), brl(h.saldo)].map((v) => ({ content: v, styles: st })); }) });
+    y = fim() + 14;
+  }
   doc.text(valorPorExtenso(c.valores.atual).toUpperCase(), PW / 2, y, { align: "center" }); y += 20;
   if (c.layout.observacao) { doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.text(doc.splitTextToSize(c.layout.observacao, PW - 2 * M) as string[], M, y); y += 16; }
   doc.setFont("helvetica", "bold"); doc.text("ASSINATURAS", PW / 2, y, { align: "center" });
