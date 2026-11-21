@@ -1,3 +1,4 @@
+import { ChartScroller } from "@/components/ChartScroller";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
@@ -253,7 +254,7 @@ function Page() {
           <p className="text-xs text-muted-foreground">Notas previstas por dia do mês</p>
           <div className="mt-2 h-56">
             {calendario.length === 0 ? <Empty /> : (
-              <ResponsiveContainer width="100%" height="100%">
+              <ChartScroller count={calendario.length} perItem={28} mobileHeight={200} className="h-full"><ResponsiveContainer width="100%" height="100%">
                 <BarChart data={calendario}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="dia" tick={{ fontSize: 11 }} />
@@ -263,7 +264,7 @@ function Page() {
                   <Bar dataKey="emitidas" name="Emitidas" stackId="a" fill="var(--primary)" />
                   <Bar dataKey="emitir" name="A emitir" stackId="a" fill="var(--warning)" radius={[4, 4, 0, 0]} />
                 </BarChart>
-              </ResponsiveContainer>
+              </ResponsiveContainer></ChartScroller>
             )}
           </div>
         </Card>
@@ -272,7 +273,7 @@ function Page() {
           <p className="text-xs text-muted-foreground">NFs emitidas e não pagas, por atraso</p>
           <div className="mt-2 h-56">
             {k.aReceber === 0 ? <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">Nenhuma NF em aberto com valor registrado. Informe o valor ao registrar a NF para acompanhar o que falta receber.</div> : (
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartScroller count={0} minWidth={380} mobileHeight={200} className="h-full"><ResponsiveContainer width="100%" height="100%">
               <BarChart data={receber} layout="vertical" margin={{ left: 8 }}>
                 <XAxis type="number" tickFormatter={(v) => brlCompact(v)} tick={{ fontSize: 10 }} />
                 <YAxis type="category" dataKey="faixa" width={110} tick={{ fontSize: 10 }} />
@@ -281,7 +282,7 @@ function Page() {
                   {receber.map((r) => <Cell key={r.key} fill={r.key === "a_vencer" ? "var(--success)" : r.key === "ate_30" ? "var(--warning)" : "var(--destructive)"} />)}
                 </Bar>
               </BarChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer></ChartScroller>
             )}
           </div>
         </Card>
@@ -291,7 +292,7 @@ function Page() {
         <h2 className="font-display text-base font-semibold">Quem está com faturamento em dia? (ciclos)</h2>
         <div className="mt-2 h-56">
           {porResp.length === 0 ? <Empty /> : (
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartScroller count={porResp.length} perItem={88} mobileHeight={200} className="h-full"><ResponsiveContainer width="100%" height="100%">
               <BarChart data={porResp}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="resp" tick={{ fontSize: 11 }} />
@@ -302,7 +303,7 @@ function Page() {
                 <Bar dataKey="atrasado" name="Com atraso" stackId="a" fill="var(--destructive)" />
                 <Bar dataKey="pendente" name="Pendente" stackId="a" fill="var(--muted-foreground)" radius={[4, 4, 0, 0]} />
               </BarChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer></ChartScroller>
           )}
         </div>
       </Card>

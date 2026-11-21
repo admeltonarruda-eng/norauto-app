@@ -1,3 +1,4 @@
+import { ChartScroller } from "@/components/ChartScroller";
 // Aba "Descontos e frete" do Painel de manutenção: descontos e fretes aprovados nas ordens de compra das O.S.
 import { useMemo } from "react";
 import { EstadoVazio } from "@/components/EstadosLista";
@@ -109,7 +110,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
           <h2 className="mb-3 font-display text-lg font-semibold">Quanto se obteve de desconto e se pagou de frete por mês? (R$)</h2>
           {ind.porMes.length ? (
             <div className="h-60">
-              <ResponsiveContainer width="100%" height="100%">
+              <ChartScroller count={ind.porMes.length} perItem={72} mobileHeight={216} className="h-full"><ResponsiveContainer width="100%" height="100%">
                 <BarChart data={ind.porMes.map((m) => ({ mes: rotuloMes(m.mes), Desconto: m.desconto, Frete: m.frete }))}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="mes" fontSize={11} /><YAxis fontSize={11} />
@@ -117,7 +118,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
                   <Bar dataKey="Desconto" fill="var(--success)" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="Frete" fill="var(--warning)" radius={[4, 4, 0, 0]} />
                 </BarChart>
-              </ResponsiveContainer>
+              </ResponsiveContainer></ChartScroller>
             </div>
           ) : <EstadoVazio texto="Nenhuma ordem de compra emitida no período." />}
         </Card>

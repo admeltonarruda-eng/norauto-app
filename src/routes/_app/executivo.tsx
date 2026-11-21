@@ -1,3 +1,4 @@
+import { ChartScroller } from "@/components/ChartScroller";
 import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
@@ -238,7 +239,7 @@ function Page() {
               <h2 className="font-display text-base font-semibold">Como a receita evoluiu mês a mês? (R$)</h2>
               <p className="text-xs text-muted-foreground">Líquido aprovado, glosas, em aprovação e faturado × meta mensal prevista</p>
               <div className="mt-2 h-72">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartScroller count={view.meses.length} perItem={56} mobileHeight={264} className="h-full"><ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={view.meses}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
@@ -252,7 +253,7 @@ function Page() {
                     <Line dataKey="faturado" name="Faturado" stroke="var(--success)" strokeWidth={2} dot={{ r: 2 }} />
                     <Line dataKey="meta" name="Meta mensal" stroke="var(--muted-foreground)" strokeDasharray="5 4" dot={false} />
                   </ComposedChart>
-                </ResponsiveContainer>
+                </ResponsiveContainer></ChartScroller>
               </div>
             </Card>
           </div>
@@ -279,7 +280,7 @@ function Page() {
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${view.top5 > 0.6 ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>5 maiores = {(view.top5 * 100).toFixed(0)}% da receita</span>
               </div>
               <div className="mt-2 h-64">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartScroller count={view.pareto.length} perItem={72} mobileHeight={232} className="h-full"><ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={view.pareto} margin={{ bottom: 40 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="cliente" tick={{ fontSize: 9 }} angle={-30} textAnchor="end" interval={0} />
@@ -289,7 +290,7 @@ function Page() {
                     <Bar yAxisId="v" dataKey="valor" name="Mensal previsto" fill="var(--primary)" radius={[4, 4, 0, 0]} />
                     <Line yAxisId="p" dataKey="acumulado" name="Acumulado" stroke="var(--warning)" strokeWidth={2} />
                   </ComposedChart>
-                </ResponsiveContainer>
+                </ResponsiveContainer></ChartScroller>
               </div>
             </Card>
           </div>

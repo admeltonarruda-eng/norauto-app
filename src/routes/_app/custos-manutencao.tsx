@@ -1,3 +1,4 @@
+import { ChartScroller } from "@/components/ChartScroller";
 import { createFileRoute } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { CabecalhoModulo } from "@/components/dados";
@@ -174,7 +175,7 @@ function Page() {
                   <Card className="p-4">
                     <h2 className="mb-3 font-display text-lg font-semibold">Quanto a manutenção custou por mês? (R$)</h2>
                     <div className="h-64">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ChartScroller count={resumo.porMes.length} perItem={56} mobileHeight={232} className="h-full"><ResponsiveContainer width="100%" height="100%">
                         <BarChart data={resumo.porMes.map((m) => ({ mes: rotuloMes(m.mes), Peças: m.pecas, "Mão de obra": m.maoObra, Frete: m.frete }))}>
                           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                           <XAxis dataKey="mes" fontSize={11} /><YAxis fontSize={11} tickFormatter={(v) => Number(v).toLocaleString("pt-BR")} />
@@ -183,13 +184,13 @@ function Page() {
                           <Bar dataKey="Mão de obra" stackId="c" fill="var(--success)" />
                           <Bar dataKey="Frete" stackId="c" fill="var(--warning)" radius={[4, 4, 0, 0]} />
                         </BarChart>
-                      </ResponsiveContainer>
+                      </ResponsiveContainer></ChartScroller>
                     </div>
                   </Card>
                   <Card className="p-4">
                     <h2 className="mb-3 font-display text-lg font-semibold">Quais contratos concentram o custo de manutenção? (R$)</h2>
                     <div className="h-64">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ChartScroller count={0} minWidth={420} mobileHeight={232} className="h-full"><ResponsiveContainer width="100%" height="100%">
                         <BarChart layout="vertical" data={resumo.porContrato.slice(0, 8).map((g) => ({ nome: g.nome.length > 18 ? `${g.nome.slice(0, 17)}…` : g.nome, Peças: g.pecas, "Mão de obra": g.maoObra, Frete: g.frete }))}>
                           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                           <XAxis type="number" fontSize={11} tickFormatter={(v) => Number(v).toLocaleString("pt-BR")} /><YAxis type="category" dataKey="nome" width={110} fontSize={11} />
@@ -198,7 +199,7 @@ function Page() {
                           <Bar dataKey="Mão de obra" stackId="c" fill="var(--success)" />
                           <Bar dataKey="Frete" stackId="c" fill="var(--warning)" radius={[0, 4, 4, 0]} />
                         </BarChart>
-                      </ResponsiveContainer>
+                      </ResponsiveContainer></ChartScroller>
                     </div>
                   </Card>
                 </div>

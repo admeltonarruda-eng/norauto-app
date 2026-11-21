@@ -1,3 +1,4 @@
+import { ChartScroller } from "@/components/ChartScroller";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { NativeSelect } from "@/components/ui/native-select";
 import { CabecalhoModulo } from "@/components/dados";
@@ -167,7 +168,7 @@ function Page() {
             <Card className="p-4">
               <h2 className="mb-3 font-display text-lg font-semibold">Quantas O.S. preventivas e corretivas são abertas por mês? (O.S.)</h2>
               <div className="h-60">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartScroller count={serie.length} perItem={56} mobileHeight={216} className="h-full"><ResponsiveContainer width="100%" height="100%">
                   <BarChart data={serie.map((m) => ({ mes: rotuloMes(m.mes), Preventiva: m.preventiva, Corretiva: m.corretiva }))}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="mes" fontSize={11} /><YAxis fontSize={11} allowDecimals={false} />
@@ -175,13 +176,13 @@ function Page() {
                     <Bar dataKey="Preventiva" stackId="os" fill="var(--primary)" />
                     <Bar dataKey="Corretiva" stackId="os" fill="var(--warning)" radius={[4, 4, 0, 0]} />
                   </BarChart>
-                </ResponsiveContainer>
+                </ResponsiveContainer></ChartScroller>
               </div>
             </Card>
             <Card className="p-4">
               <h2 className="mb-3 font-display text-lg font-semibold">Quanto a frota gasta por km, em R$ e em litros?</h2>
               <div className="h-60">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartScroller count={serie.length} perItem={56} mobileHeight={216} className="h-full"><ResponsiveContainer width="100%" height="100%">
                   <LineChart data={serie.map((m) => ({ mes: rotuloMes(m.mes), "R$/km": m.custoMedioKm ? Number(m.custoMedioKm.toFixed(2)) : null, "L/km": m.litrosKm ? Number(m.litrosKm.toFixed(3)) : null }))}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="mes" fontSize={11} />
@@ -190,7 +191,7 @@ function Page() {
                     <Line yAxisId="r" type="monotone" dataKey="R$/km" stroke="var(--primary)" strokeWidth={2} connectNulls />
                     <Line yAxisId="l" type="monotone" dataKey="L/km" stroke="var(--success)" strokeWidth={2} connectNulls />
                   </LineChart>
-                </ResponsiveContainer>
+                </ResponsiveContainer></ChartScroller>
               </div>
             </Card>
           </div>

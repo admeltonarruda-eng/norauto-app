@@ -1,3 +1,4 @@
+import { ChartScroller } from "@/components/ChartScroller";
 // Aba "Desempenho" do Painel de manutenção: tempo parado, tempo em cada etapa da esteira até a liberação e KPIs de mercado.
 import { useMemo, useState } from "react";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
@@ -163,7 +164,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
           <h2 className="mb-1 font-display text-lg font-semibold">Em qual etapa as solicitações ficam mais tempo? (dias)</h2>
           <p className="mb-3 text-xs text-muted-foreground">Passagens encerradas no período. A etapa mais demorada aparece destacada (gargalo).</p>
           <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartScroller count={0} minWidth={420} mobileHeight={232} className="h-full"><ResponsiveContainer width="100%" height="100%">
               <BarChart data={grafico} layout="vertical" margin={{ left: 8, right: 16 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis type="number" fontSize={11} tickFormatter={(v) => fmtDuracao(Number(v))} />
@@ -173,7 +174,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
                   {grafico.map((g) => <Cell key={g.etapa} fill={g.etapa === k.gargalo ? "var(--destructive)" : "var(--primary)"} />)}
                 </Bar>
               </BarChart>
-            </ResponsiveContainer>
+            </ResponsiveContainer></ChartScroller>
           </div>
         </Card>
         <Card className="p-4 lg:col-span-2">
