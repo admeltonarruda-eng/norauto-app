@@ -257,7 +257,7 @@ function Page() {
               <ChartScroller count={calendario.length} perItem={28} mobileHeight={200} className="h-full"><ResponsiveContainer width="100%" height="100%">
                 <BarChart data={calendario}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="dia" tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="dia" tick={{ fontSize: 11 }} interval={0} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={24} />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -295,7 +295,7 @@ function Page() {
             <ChartScroller count={porResp.length} perItem={88} mobileHeight={200} className="h-full"><ResponsiveContainer width="100%" height="100%">
               <BarChart data={porResp}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="resp" tick={{ fontSize: 11 }} />
+                <XAxis dataKey="resp" tick={{ fontSize: 11 }} interval={0} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={24} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />

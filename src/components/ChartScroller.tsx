@@ -38,7 +38,7 @@ export function ChartScroller({
 
   const w = Math.max(minWidth, count * perItem);
   return (
-    <div className="-mx-2 overflow-x-auto overscroll-x-contain px-2" style={{ WebkitOverflowScrolling: "touch" }}>
+    <div className="-mx-2 w-0 min-w-[calc(100%+1rem)] overflow-x-auto overscroll-x-contain px-2" style={{ WebkitOverflowScrolling: "touch" }}>
       <div style={{ width: w, minWidth: w, height: mobileHeight }}>{children}</div>
       {count > 4 && (
         <div className="mt-1 text-center text-3xs uppercase tracking-wider text-muted-foreground">

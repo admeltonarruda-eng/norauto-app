@@ -168,7 +168,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
               <BarChart data={grafico} layout="vertical" margin={{ left: 8, right: 16 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis type="number" fontSize={11} tickFormatter={(v) => fmtDuracao(Number(v))} />
-                <YAxis type="category" dataKey="etapa" width={110} fontSize={11} />
+                <YAxis type="category" dataKey="etapa" width={140} fontSize={11} />
                 <Tooltip formatter={(v) => fmtDuracao(Number(v))} />
                 <Bar dataKey="horas" name="Tempo médio" radius={[0, 4, 4, 0]}>
                   {grafico.map((g) => <Cell key={g.etapa} fill={g.etapa === k.gargalo ? "var(--destructive)" : "var(--primary)"} />)}

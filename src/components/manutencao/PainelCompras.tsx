@@ -113,7 +113,7 @@ export function PainelCompras({ inicio, termino, contrato, veiculos }: { inicio:
               <ChartScroller count={ind.porMes.length} perItem={72} mobileHeight={216} className="h-full"><ResponsiveContainer width="100%" height="100%">
                 <BarChart data={ind.porMes.map((m) => ({ mes: rotuloMes(m.mes), Desconto: m.desconto, Frete: m.frete }))}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="mes" fontSize={11} /><YAxis fontSize={11} />
+                  <XAxis dataKey="mes" fontSize={11} interval={0} /><YAxis fontSize={11} width={64} tickFormatter={(v) => Number(v).toLocaleString("pt-BR")} />
                   <Tooltip formatter={(v) => brl(Number(v))} /><Legend />
                   <Bar dataKey="Desconto" fill="var(--success)" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="Frete" fill="var(--warning)" radius={[4, 4, 0, 0]} />
