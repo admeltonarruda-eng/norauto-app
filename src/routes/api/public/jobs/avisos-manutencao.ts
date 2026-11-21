@@ -50,7 +50,11 @@ export const Route = createFileRoute("/api/public/jobs/avisos-manutencao")({
                   link: tk?.token ? `${URL_PUBLICA}/c/${tk.token}` : undefined },
                 idempotencyKey: `manutencao-aviso-${a.id}-${sit}-${email}`,
               });
-              if (r.sent) enviados++; else pulados++; // suprimido (descadastrado) não é erro
+              if (r.sent) {
+                enviados++;
+                await d.from("manut_cliente_avisos_enviados").insert({ contract_id: v.contract_id!, email_normalizado: email, veiculo_id: v.id, placa: v.placa, agendamento_id: a.id,
+                  plano: (a.planos ?? []).join(", ") || "Preventiva", situacao: sit, km_previsto: a.proximo_km, data_prevista: a.proxima_data });
+              } else pulados++; // suprimido (descadastrado) não é erro
             } catch (e) { falhas++; algumaFalha = true; console.error("avisos-manutencao send failed", a.id, e); }
             // Só marca como avisado quando todos os destinatários foram tentados sem erro (a chave evita repetir quem já recebeu).
             if (!algumaFalha) await d.from("manut_preventivas_agendadas").update({ aviso_cliente_situacao: sit, aviso_cliente_em: new Date().toISOString() }).eq("id", a.id);

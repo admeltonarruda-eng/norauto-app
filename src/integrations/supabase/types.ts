@@ -7265,6 +7265,48 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_cliente_avisos_enviados: {
+        Row: {
+          agendamento_id: string | null
+          contract_id: string
+          data_prevista: string | null
+          email_normalizado: string
+          enviado_em: string
+          id: string
+          km_previsto: number | null
+          placa: string
+          plano: string | null
+          situacao: string
+          veiculo_id: string
+        }
+        Insert: {
+          agendamento_id?: string | null
+          contract_id: string
+          data_prevista?: string | null
+          email_normalizado: string
+          enviado_em?: string
+          id?: string
+          km_previsto?: number | null
+          placa: string
+          plano?: string | null
+          situacao: string
+          veiculo_id: string
+        }
+        Update: {
+          agendamento_id?: string | null
+          contract_id?: string
+          data_prevista?: string | null
+          email_normalizado?: string
+          enviado_em?: string
+          id?: string
+          km_previsto?: number | null
+          placa?: string
+          plano?: string | null
+          situacao?: string
+          veiculo_id?: string
+        }
+        Relationships: []
+      }
       manut_cliente_placas: {
         Row: {
           contract_id: string

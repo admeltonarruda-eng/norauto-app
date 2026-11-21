@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { emailTecnicoValido } from "@/lib/lavagem";
 import { NoraCliente } from "@/components/nora/NoraCliente";
+import { AvisosHistorico } from "@/components/nora/AvisosHistorico";
 import { createFileRoute } from "@tanstack/react-router";
 import { mascaraTelefone } from "@/lib/mascaras";
 import { EstadoVazio } from "@/components/EstadosLista";
@@ -249,6 +250,7 @@ function Painel({ token, ctx, sessao, onSair, onFeito }: { token: string; ctx: C
       {nova ? <FormSolicitacao token={token} ctx={ctx} sessao={sessao} onVoltar={() => setNova(false)} onFeito={onFeito} />
         : <Button className="w-full" onClick={() => setNova(true)}>Nova solicitação para {ctx.placa}</Button>}
       {!nova && <NoraCliente token={token} sessao={sessao} onAgendar={() => setNova(true)} onExpirou={onSair} />}
+      {!nova && <AvisosHistorico token={token} sessao={sessao} onExpirou={onSair} />}
       <Card className="space-y-2 p-4"><b>Veículo reserva</b>
         {!d.reservas.length && <EstadoVazio texto="Nenhuma reserva em andamento." />}
         {d.reservas.map((r, i) => <div key={i} className="border-t pt-2 text-sm"><div className="flex justify-between"><span>O.S. {r.os} · {r.placa}</span><Badge variant={r.atrasada ? "destructive" : "secondary"}>{r.status}</Badge></div>

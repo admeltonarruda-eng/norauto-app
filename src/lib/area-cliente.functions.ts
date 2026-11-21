@@ -597,3 +597,22 @@ export const salvarPlacasAvisoQr = createServerFn({ method: "POST" })
     const { error: e2 } = ids.length ? await c.d.from("manut_cliente_placas").upsert(ids.map((veiculo_id) => ({ contract_id: c.sess.contract_id, email_normalizado: email, veiculo_id })), { onConflict: "contract_id,email_normalizado,veiculo_id", ignoreDuplicates: true }) : { error: null };
     return e1 || e2 ? { ok: false as const, mensagem: "Não foi possível salvar agora. Tente de novo." } : { ok: true as const, total: ids.length };
   });
+
+/** Histórico dos avisos de manutenção enviados a este e-mail e agenda das placas que ele escolheu. */
+export const avisosEnviadosQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string }) => ({ token: String(i?.token ?? ""), sessao: String(i?.sessao ?? "") }))
+  .handler(async ({ data }) => {
+    const c = await clienteVerificado(data.token, data.sessao);
+    const email = c?.sess.email_normalizado;
+    if (!c || !email) return { ok: false as const };
+    const [{ data: hist, error }, { data: sel }] = await Promise.all([
+      c.d.from("manut_cliente_avisos_enviados").select("id,placa,plano,situacao,km_previsto,data_prevista,enviado_em")
+        .eq("contract_id", c.sess.contract_id).eq("email_normalizado", email).order("enviado_em", { ascending: false }).limit(200),
+      c.d.from("manut_cliente_placas").select("veiculo_id").eq("contract_id", c.sess.contract_id).eq("email_normalizado", email),
+    ]);
+    if (error) throw new Error("Não foi possível carregar o histórico de avisos.");
+    const ids = [...new Set([c.ctx.v.id, ...(sel ?? []).map((x) => x.veiculo_id)])].slice(0, 50);
+    const { data: frota } = await c.d.from("manut_veiculos").select("id,placa").in("id", ids).eq("contract_id", c.sess.contract_id).eq("ativo", true).order("placa");
+    const agendas = await Promise.all((frota ?? []).map(async (v) => ({ placa: v.placa, ...(await agendaDoVeiculo(c.d, v.id)) })));
+    return { ok: true as const, avisos: hist ?? [], agendas };
+  });
