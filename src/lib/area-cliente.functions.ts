@@ -155,12 +155,12 @@ export const confirmarVerificacaoQr = createServerFn({ method: "POST" })
     return { ok: true as const, sessao: s.token, expiraEm: s.expira_em };
   });
 
-type SolicitarIn = { emailTecnico?: string; natureza?: string; token: string; sessao?: string | null; tipo: string; descricao: string; nome?: string; telefone: string; email?: string; foto?: { base64: string; mime: string } | null; forcar?: boolean };
+type SolicitarIn = { emailTecnico?: string; natureza?: string; token: string; sessao?: string | null; tipo: string; descricao: string; nome?: string; telefone: string; email?: string; foto?: { base64: string; mime: string } | null; forcar?: boolean; km?: number };
 export const solicitarQr = createServerFn({ method: "POST" })
   .inputValidator((i: SolicitarIn) => ({
     token: String(i?.token ?? ""), sessao: i?.sessao ? String(i.sessao) : null, tipo: String(i?.tipo ?? "").slice(0, 40), descricao: String(i?.descricao ?? "").trim().slice(0, 1000),
     nome: String(i?.nome ?? "").trim().slice(0, 120), telefone: String(i?.telefone ?? "").slice(0, 30), email: String(i?.email ?? "").trim().slice(0, 120),
-    foto: i?.foto && typeof i.foto.base64 === "string" && i.foto.base64.length <= Math.ceil(TAMANHO_FOTO_MAX * 1.37) + 100 ? { base64: i.foto.base64, mime: String(i.foto.mime) } : null, forcar: !!i?.forcar, emailTecnico: String(i?.emailTecnico ?? "").trim().toLowerCase().slice(0, 120), natureza: (NATUREZAS as readonly string[]).includes(String(i?.natureza)) ? (String(i?.natureza) as Natureza) : ("Corretiva" as Natureza),
+    foto: i?.foto && typeof i.foto.base64 === "string" && i.foto.base64.length <= Math.ceil(TAMANHO_FOTO_MAX * 1.37) + 100 ? { base64: i.foto.base64, mime: String(i.foto.mime) } : null, forcar: !!i?.forcar, km: Math.round(Number(i?.km) || 0), emailTecnico: String(i?.emailTecnico ?? "").trim().toLowerCase().slice(0, 120), natureza: (NATUREZAS as readonly string[]).includes(String(i?.natureza)) ? (String(i?.natureza) as Natureza) : ("Corretiva" as Natureza),
   }))
   .handler(async ({ data }) => {
     const d = await db(); const ip = await ipDaRequisicao();
@@ -172,6 +172,7 @@ export const solicitarQr = createServerFn({ method: "POST" })
     if (data.natureza === "Corretiva" && !data.tipo) return { ok: false as const, erro: "Escolha o tipo do problema." };
     if (data.descricao.length < 5) return { ok: false as const, erro: data.natureza === "Preventiva" ? "Escolha a data desejada." : "Descreva o que aconteceu (mínimo 5 letras)." };
     data.tipo = categoriaSolicitacao(data.natureza, data.tipo);
+    if (!(data.km > 0) || data.km > 9_999_999) return { ok: false as const, erro: "Informe o km atual do veículo." };
     if (!telefoneValido(data.telefone)) return { ok: false as const, erro: "Informe um telefone válido com DDD." };
     if (data.natureza === "Lavagem" && !emailTecnicoValido(data.emailTecnico)) return { ok: false as const, erro: "Informe o e-mail da área técnica que vai autorizar a lavagem." };
 
@@ -197,7 +198,7 @@ export const solicitarQr = createServerFn({ method: "POST" })
     const { data: etapa } = await d.from("manut_etapas").select("id,nome").eq("tipo", "inicial").eq("ativo", true).order("ordem").limit(1).maybeSingle();
     if (!etapa) return { ok: false as const, erro: "Esteira de manutenção não configurada. Fale com a equipe." };
     const { data: nova, error } = await d.from("manut_solicitacoes").insert({
-      veiculo_id: ctx.v.id, placa: ctx.v.placa, filial_id: ctx.v.filial_id, etapa_id: etapa.id, categoria: data.tipo, descricao: data.descricao, foto,
+      veiculo_id: ctx.v.id, placa: ctx.v.placa, filial_id: ctx.v.filial_id, etapa_id: etapa.id, categoria: data.tipo, descricao: data.descricao, foto, km: data.km,
       solicitante_nome: data.nome || (sess ? "Cliente (área QR)" : "Solicitante via QR"), origem: sess ? "QR_CADASTRADO" : "QR_ANONIMO", qr_token_id: ctx.tk.id,
       cliente_contract_id: sess?.contract_id ?? null, contato_nome: data.nome || null, contato_telefone_original: data.telefone, telefone_normalizado: normalizarTelefone(data.telefone),
       contato_email: data.email ? normalizarEmail(data.email) : null, excecao_contrato: excecao,

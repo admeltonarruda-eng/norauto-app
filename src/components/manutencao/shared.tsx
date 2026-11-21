@@ -306,12 +306,13 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
     if (tipo === "preventiva" && !sel.length) return toast.error("Escolha ao menos um plano preventivo.");
     if (tipo === "corretiva" && desc.trim().length < 5) return toast.error("Descreva o problema da manutenção corretiva.");
     if (!agendada) return toast.error("Informe a data de agendamento.");
+    if (!(Number(km) > 0)) return toast.error("Informe o km atual do veículo na abertura da O.S.");
     setSalvando(true);
     const { data: { user } } = await supabase.auth.getUser();
     const corretiva = tipo === "corretiva";
     const { data: os, error } = await supabase.from("manut_os").insert({
       veiculo_id: veiculo.id, planos: corretiva ? [] : sel, tipo,
-      km_abertura: Number(km) || veiculo.km_atual, descricao: desc.trim() || null, created_by: user?.id ?? null,
+      km_abertura: Number(km), descricao: desc.trim() || null, created_by: user?.id ?? null,
       categoria: corretiva ? categoria : null, causa: corretiva ? (sinistro ? "acidente" : causa) : null, prioridade: corretiva ? prioridade : "normal",
       sinistro: corretiva && sinistro, sinistro_bo: corretiva && sinistro ? bo.trim() || null : null, sinistro_condutor: corretiva && sinistro ? condutor.trim() || null : null,
       fornecedor: fornecedor.trim() || null, fornecedor_telefone: telefone.trim() || null, data_agendada: agendada,
@@ -415,7 +416,7 @@ export function AbrirOsDialog({ veiculo, sugeridos, planos, open, onOpenChange, 
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>Hodômetro na abertura</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
+            <div><Label>Km atual na abertura (obrigatório)</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
             <div><Label>Data de agendamento</Label><Input type="date" value={agendada} onChange={(e) => setAgendada(e.target.value)} /></div>
             <div className="col-span-2"><Label>TAG do cliente</Label><Input value={tag} maxLength={TAG_MAX} placeholder="Identificação do veículo no cliente" onChange={(e) => setTag(e.target.value.toUpperCase())} />
               {!veiculo.tag_cliente && <p className="mt-1 text-xs text-muted-foreground">O veículo ainda não tem TAG — a informada aqui fica salva no cadastro dele.</p>}</div>

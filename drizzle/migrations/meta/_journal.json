@@ -1016,6 +1016,13 @@
       "when": 1795258925118,
       "tag": "0144_lavagem_autorizacao_email_cliente",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1795259506863,
+      "tag": "0145_km_abertura_fechamento_os_chamado",
+      "breakpoints": true
     }
   ]
 }

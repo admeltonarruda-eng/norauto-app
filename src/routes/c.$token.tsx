@@ -99,6 +99,7 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
   const [descricao, setDescricao] = useState("");
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
+  const [km, setKm] = useState("");
   const [emailTecnico, setEmailTecnico] = useState("");
   const [foto, setFoto] = useState<{ base64: string; mime: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -112,7 +113,7 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
         ? (dataDesejada ? descricaoPreventiva({ plano: p?.plano ?? null, previsto: p?.data ?? null, km: p?.km ?? null, dataDesejada, periodo, obs: descricao }) : "")
         : natureza === "Lavagem" ? (dataDesejada ? descricaoLavagem({ dataDesejada, periodo, obs: descricao }) : "")
         : descricao;
-      const r = await solicitar({ data: { token, sessao, natureza: natureza ?? "Corretiva", tipo: natureza === "Corretiva" ? tipo : natureza ?? "", descricao: desc, nome, telefone, foto, forcar, emailTecnico } });
+      const r = await solicitar({ data: { token, sessao, natureza: natureza ?? "Corretiva", tipo: natureza === "Corretiva" ? tipo : natureza ?? "", descricao: desc, nome, telefone, foto, forcar, emailTecnico, km: Number(km) } });
       if (r.ok) { if (r.emailLavagem === "falhou") toast.error("Pedido registrado, mas o e-mail de autorização não foi enviado. A equipe Norauto vai contatar a área técnica."); onFeito(r.protocolo); }
       else if ("duplicada" in r && r.duplicada) setDuplicada(r.duplicada);
       else setMsg("erro" in r ? r.erro ?? "Falha." : "Falha.");
@@ -164,6 +165,7 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
         const rd = new FileReader(); rd.onload = () => setFoto({ base64: String(rd.result), mime: f.type }); rd.readAsDataURL(f);
       }} /></div>
       <div><Label>Seu nome (opcional)</Label><Input value={nome} onChange={(e) => setNome(e.target.value)} /></div>
+      <div><Label htmlFor="km-atual">Km atual do veículo (obrigatório)</Label><Input id="km-atual" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value.replace(/\D/g, ""))} placeholder="Ex.: 45210" /></div>
       <div><Label>Telefone de contato (obrigatório)</Label><Input inputMode="tel" placeholder="(91) 98888-7766" value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} /></div>
       {duplicada && <Card className="space-y-2 border-primary p-3 text-sm">Já existe uma solicitação aberta deste tipo para este veículo nas últimas 72 h: <b className="font-mono">{duplicada}</b>.
         <div className="flex gap-2"><Button size="sm" onClick={() => onFeito(duplicada)}>Acompanhar a existente</Button><Button size="sm" variant="outline" disabled={enviando} onClick={() => enviar(true)}>É outro problema, abrir nova</Button></div></Card>}

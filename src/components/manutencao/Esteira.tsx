@@ -24,7 +24,7 @@ import { buscaTemPlaca } from "@/lib/placa";
 import { buscaTemTag } from "@/lib/tag-cliente";
 
 type Sol = {
-  id: string; numero: number; placa: string; categoria: string; descricao: string; km: number | null; foto: string | null; etapa_id: string;
+  id: string; numero: number; placa: string; categoria: string; descricao: string; km: number | null; km_fechamento: number | null; foto: string | null; etapa_id: string;
   prioridade: string; data_agendada: string | null; oficina: string | null; responsavel: string | null; solicitante_nome: string | null;
   created_at: string; updated_at: string; concluida_em: string | null; veiculo_id?: string; os_id?: string | null; tag_cliente?: string | null;
 };
@@ -49,7 +49,7 @@ export function Esteira() {
     queryFn: async () => {
       const desde = new Date(Date.now() - 30 * 864e5).toISOString();
       const { data, error } = await supabase.from("manut_solicitacoes")
-        .select("id,numero,placa,veiculo_id,tag_cliente,categoria,descricao,km,foto,etapa_id,prioridade,data_agendada,oficina,responsavel,solicitante_nome,created_at,updated_at,concluida_em")
+        .select("id,numero,placa,veiculo_id,tag_cliente,categoria,descricao,km,km_fechamento,foto,etapa_id,prioridade,data_agendada,oficina,responsavel,solicitante_nome,created_at,updated_at,concluida_em")
         .or(`concluida_em.is.null,concluida_em.gte.${desde}`).order("created_at").limit(1000);
       if (error) throw error;
       return (data ?? []) as Sol[];
@@ -272,7 +272,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
           <div className="space-y-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Badge>{etapaAtual?.nome ?? "—"}</Badge>
-              <span className="text-muted-foreground">Pedido por {nomeRh(s.solicitante_nome)} em {new Date(s.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}{s.km ? ` · ${s.km.toLocaleString("pt-BR")} km` : ""}</span>
+              <span className="text-muted-foreground">Pedido por {nomeRh(s.solicitante_nome)} em {new Date(s.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}{s.km ? ` · ${s.km.toLocaleString("pt-BR")} km na abertura` : ""}{s.km_fechamento ? ` · ${s.km_fechamento.toLocaleString("pt-BR")} km no fechamento${s.km ? ` (${Math.max(0, s.km_fechamento - s.km).toLocaleString("pt-BR")} km rodados)` : ""}` : ""}</span>
             </div>
             <p>{s.descricao}</p>
             {det.data?.foto && <a href={urlSegura(det.data.foto)} target="_blank" rel="noreferrer"><img src={urlSegura(det.data.foto)} alt="Foto enviada pelo motorista" className="max-h-64 rounded-md border object-contain" /></a>}

@@ -9710,6 +9710,7 @@ export type Database = {
           foto: string | null
           id: string
           km: number | null
+          km_fechamento: number | null
           numero: number
           oficina: string | null
           origem: string
@@ -9746,6 +9747,7 @@ export type Database = {
           foto?: string | null
           id?: string
           km?: number | null
+          km_fechamento?: number | null
           numero?: never
           oficina?: string | null
           origem?: string
@@ -9782,6 +9784,7 @@ export type Database = {
           foto?: string | null
           id?: string
           km?: number | null
+          km_fechamento?: number | null
           numero?: never
           oficina?: string | null
           origem?: string
