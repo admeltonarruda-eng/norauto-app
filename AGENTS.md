@@ -30,7 +30,7 @@
 - Long lists paginate in-browser via `usePaginacao`/`Paginacao` (50/page), never `slice(0, N)`.
 - Responsive rules: global in `src/styles.css` base layer.
 - Loading/empty `EstadosLista`, errors `QueryErrorCard`, `<select>` via `ui/native-select`, sonner `Toaster` — one look.
-- Confirmations: `confirmar()` (`components/Confirmar`, host in __root), never `window.confirm`.
+- Confirm via `confirmar()` (host in __root), never `window.confirm`.
 - Financeiro alert thresholds: `fin_alerta_limites` (no row = R$ 0); red rule + drill-down only in browser-safe `fin-alertas` — one tested rule.
 - Sidebar, breadcrumbs and Ctrl+K search all read `NAV` in `components/navegacao` — one sector map.
 - Identity: `design.md`; tokens only in `src/styles.css`; inner pages use `PaginaInterna`. Keep `README.md` current.
@@ -43,4 +43,4 @@
 - KPIs: `KpiCard` compares (browser-safe `comparacao`) or meta, else "Sem base" — never invented.
 - Contracts: RLS = role/filial AND `tem_permissao(..,'contratos',acao)` (only restricts); readjustment needs `aprovar`; triggers log every change to read-only `contract_audit_log` — auditable.
 - Nora rules: `src/components/nora/AGENTS.md`.
-- RH Academy rules: `src/components/rh-academy/AGENTS.md`.
+- RH Academy: `src/components/rh-academy/AGENTS.md`.
