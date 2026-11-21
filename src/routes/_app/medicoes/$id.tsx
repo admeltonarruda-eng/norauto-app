@@ -547,7 +547,7 @@ function Page() {
                     variant="outline"
                     onClick={() => {
                       const head = ["data_venda","serie","numero_bilhete","passageiro","documento_cc","origem","destino","forma_pagamento","linha","data_viagem","tipo_servico","historico","valor"].join(";");
-                      const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+                      const esc = (v: unknown) => { const t = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; };
                       const body = passagens.map((p: any) => [
                         esc(p.data_venda), esc(p.serie), esc(p.numero_bilhete), esc(p.passageiro),
                         esc(p.documento), esc(p.origem), esc(p.destino), esc(p.forma_pagamento),

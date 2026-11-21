@@ -731,7 +731,8 @@ export function BmMpsaSummary({
           .map((c) => {
             const v = (r as any)[c.key];
             if (typeof v === "number") return v.toString().replace(".", ",");
-            return `"${String(v ?? "").replace(/"/g, '""')}"`;
+            const t = String(v ?? "");
+            return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`;
           })
           .join(";"),
       )

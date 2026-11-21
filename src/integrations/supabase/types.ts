@@ -13150,6 +13150,10 @@ export type Database = {
         Args: { _id: string; _motivo: string; _para: string }
         Returns: string
       }
+      chamado_somar_horas_uteis: {
+        Args: { _de: string; _horas: number }
+        Returns: string
+      }
       chamados_encerrar_automatico: { Args: never; Returns: number }
       chassi_norm: { Args: { _s: string }; Returns: string }
       classify_sla: {

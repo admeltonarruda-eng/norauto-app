@@ -981,6 +981,13 @@
       "when": 1795237896787,
       "tag": "0139_customer_qr_verified_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1795257213449,
+      "tag": "0140_bind_access_checks_and_ticket_sla",
+      "breakpoints": true
     }
   ]
 }

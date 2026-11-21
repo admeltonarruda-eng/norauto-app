@@ -29,7 +29,8 @@ export const dadosAssinaturaEpi = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ token: TOKEN }).parse(input))
   .handler(async ({ data }) => {
     const r = await carregar(data.token);
-    if (!r) return { encontrado: false as const };
+    // Link cancelado não mostra mais dados do colaborador.
+    if (!r || r.a.revogado_em) return { encontrado: false as const };
     const { db, a, c, entregas } = r;
     const { data: filial } = c.filial_id ? await db.from("filiais").select("nome").eq("id", c.filial_id).maybeSingle() : { data: null };
     const cpf = String(c.cpf ?? "").replace(/\D/g, "");

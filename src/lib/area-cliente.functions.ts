@@ -88,9 +88,10 @@ export const buscarClientesQr = createServerFn({ method: "POST" })
     if (await excedeuVolume(d, ip, 120)) return [];
     const ctx = await contexto(d, data.token);
     await registrar(d, "buscar", !!ctx, ctx?.tk.id ?? null, ip);
-    if (!ctx) return [];
+    // Só o contrato do veículo deste QR pode aparecer na busca.
+    if (!ctx || !ctx.v.contract_id) return [];
     const termo = data.termo.replace(/[%_,()]/g, " ");
-    const { data: rows } = await d.from("contracts").select("id,contratada,cnpj,numero_contrato,filial_id").eq("area_cliente_qr", true)
+    const { data: rows } = await d.from("contracts").select("id,contratada,cnpj,numero_contrato,filial_id").eq("area_cliente_qr", true).eq("id", ctx.v.contract_id)
       .or(`contratada.ilike.%${termo}%,numero_contrato.ilike.%${termo}%`).order("contratada").limit(20);
     const fil = new Map<string, string>();
     const ids = [...new Set((rows ?? []).map((r) => r.filial_id).filter(Boolean))] as string[];
@@ -233,14 +234,16 @@ export const agendaPreventivaQr = createServerFn({ method: "POST" })
   });
 
 export const acompanharQr = createServerFn({ method: "POST" })
-  .inputValidator((i: { protocolo: string; telefone: string }) => ({ protocolo: String(i?.protocolo ?? "").trim().toUpperCase().slice(0, 30), telefone: String(i?.telefone ?? "").slice(0, 30) }))
+  .inputValidator((i: { token: string; protocolo: string; telefone: string }) => ({ token: String(i?.token ?? ""), protocolo: String(i?.protocolo ?? "").trim().toUpperCase().slice(0, 30), telefone: String(i?.telefone ?? "").slice(0, 30) }))
   .handler(async ({ data }) => {
     const inicio = Date.now();
     const d = await db(); const ip = await ipDaRequisicao();
     const fim = async <T,>(r: T) => { await esperar(Math.max(0, 600 - (Date.now() - inicio))); return r; };
     if (await falhasRecentes(d, "acompanhar", null, ip) >= 10) return fim({ ok: false as const, mensagem: "Muitas consultas. Aguarde alguns minutos." });
     const { data: s } = await d.from("manut_solicitacoes").select("id,protocolo,placa,veiculo_id,categoria,created_at,concluida_em,os_id,data_agendada,telefone_normalizado,etapa:manut_etapas(nome,tipo)").eq("protocolo", data.protocolo).maybeSingle();
-    const ok = !!s && !!s.telefone_normalizado && s.telefone_normalizado === normalizarTelefone(data.telefone);
+    // Exige o QR do próprio veículo além de protocolo + telefone.
+    const ctx = await contexto(d, data.token);
+    const ok = !!ctx && !!s && s.veiculo_id === ctx.v.id && !!s.telefone_normalizado && s.telefone_normalizado === normalizarTelefone(data.telefone);
     await registrar(d, "acompanhar", ok, null, ip);
     if (!ok || !s) return fim({ ok: false as const, mensagem: "Protocolo e telefone não conferem." });
     const { data: os } = s.os_id ? await d.from("manut_os").select("numero,status").eq("id", s.os_id).maybeSingle() : { data: null };

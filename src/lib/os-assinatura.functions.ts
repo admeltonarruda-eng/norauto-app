@@ -108,7 +108,8 @@ export const dadosAssinaturaOs = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ token: TOKEN }).parse(input))
   .handler(async ({ data }) => {
     const r = await carregar(data.token);
-    if (!r) return { encontrado: false as const };
+    // Link cancelado não mostra mais nada da O.S. nem gera links de arquivos.
+    if (!r || r.a.revogado_em) return { encontrado: false as const };
     const { db, a, os, v, itens, compra, orcs, fotos, c, logo, fiscal } = r;
     const { data: filial } = v?.filial_id ? await db.from("filiais").select("nome").eq("id", v.filial_id).maybeSingle() : { data: null };
     // Fotos e orçamentos originais: links temporários (4 h) só dos arquivos desta O.S.; o caminho no armazenamento não sai do servidor.

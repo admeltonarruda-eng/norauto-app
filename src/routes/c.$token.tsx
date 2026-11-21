@@ -247,6 +247,7 @@ function Painel({ token, ctx, sessao, onSair, onFeito }: { token: string; ctx: C
 }
 
 function Acompanhar({ inicial }: { inicial?: string | null }) {
+  const { token } = Route.useParams();
   const acompanhar = useServerFn(acompanharQr);
   const [protocolo, setProtocolo] = useState(inicial ?? "");
   const [telefone, setTelefone] = useState("");
@@ -256,7 +257,7 @@ function Acompanhar({ inicial }: { inicial?: string | null }) {
     <Card className="space-y-3 p-4">
       <div><Label>Protocolo</Label><Input value={protocolo} onChange={(e) => setProtocolo(e.target.value)} placeholder="MNT-261120-ABC123" /></div>
       <div><Label>Telefone informado no pedido</Label><Input inputMode="tel" value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} /></div>
-      <Button className="w-full" disabled={carregando || !protocolo || !telefone} onClick={async () => { setCarregando(true); try { setR(await acompanhar({ data: { protocolo, telefone } })); } finally { setCarregando(false); } }}>Consultar</Button>
+      <Button className="w-full" disabled={carregando || !protocolo || !telefone} onClick={async () => { setCarregando(true); try { setR(await acompanhar({ data: { token, protocolo, telefone } })); } finally { setCarregando(false); } }}>Consultar</Button>
       {r && !r.ok && <p className="text-sm text-destructive">{r.mensagem}</p>}
       {r && r.ok && <div className="space-y-1 text-sm">
         <div><b>{r.protocolo}</b> · {r.placa} · {r.tipo}</div>
