@@ -43,4 +43,4 @@
 - KPIs: `KpiCard` compares (browser-safe `comparacao`) or meta, else "Sem base" — never invented.
 - Contracts: RLS = role/filial AND `tem_permissao(..,'contratos',acao)` (only restricts); readjustment needs `aprovar`; triggers log every change to read-only `contract_audit_log` — auditable.
 - Nora rules: `src/components/nora/AGENTS.md`.
-- RH Academy (`/rh-academy/*`): each module is a `rh_*` table (titulo/status/data/colaborador_id + module fields in `dados` jsonb) under the same SGG role × filial RLS, rendered by the config-driven `CrudRh` (`components/rh-academy/configs`); every insert/update/delete is logged by trigger in read-only `rh_academy_historico`; 9BOX, turnover and goal % live only in browser-safe `rh-academy` — one generic screen, staff come from `sgg_colaboradores`.
+- RH Academy rules: `src/components/rh-academy/AGENTS.md`.
