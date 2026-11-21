@@ -31,11 +31,14 @@ export function NoraFlutuante() {
         <button
           type="button"
           onClick={() => setAberto(true)}
-          aria-label="Abrir a Nora"
-          title="Falar com a Nora"
-          className="fixed bottom-4 right-4 z-40 flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-card shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-ring sm:bottom-6 sm:right-6"
+          aria-label="Fale com a Nora"
+          title="Fale com a Nora"
+          className="group fixed bottom-3 right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full border-2 border-primary bg-card opacity-90 shadow-lg transition-transform hover:scale-105 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:bottom-6 sm:right-6 sm:h-16 sm:w-16 sm:opacity-100"
         >
-          <img src={noraMascote.url} alt="" className="h-full w-full object-cover" />
+          <img src={noraMascote.url} alt="" className="h-full w-full rounded-full object-cover" />
+          <span role="tooltip" className="pointer-events-none absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            Fale com a Nora
+          </span>
         </button>
       )}
     </>
