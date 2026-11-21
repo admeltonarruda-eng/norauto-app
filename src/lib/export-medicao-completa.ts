@@ -23,6 +23,8 @@ const MONEY = '#,##0.00;[Red](#,##0.00);"-"';
 const QTY = "#,##0.000";
 const PCT = "0.0%";
 
+/** Nome de gestor/fiscal/analista vindo da junção com profiles (o tipo gerado não resolve essa junção). */
+const nomePessoa = (p: unknown) => (p as { full_name?: string | null } | null | undefined)?.full_name;
 const dt = (v?: string | null) => (v ? new Date(v).toLocaleDateString("pt-BR") : "—");
 
 export type MedicaoCompletaResult = { filename: string; rows: number; sheets: string[] };
@@ -38,8 +40,8 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
     .single();
   if (eM || !meas) throw new Error(eM?.message ?? "Medição não encontrada");
 
-  const contractId = (meas as any).contract_id as string;
-  const contract = (meas as any).contract ?? {};
+  const contractId = meas.contract_id;
+  const contract: Partial<NonNullable<typeof meas.contract>> = meas.contract ?? {};
 
   const [qqpRes, allocRes, historyRes, expRes, slaRes] = await Promise.all([
     supabase
@@ -66,11 +68,11 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
       .maybeSingle(),
   ]);
 
-  const qqp = (qqpRes.data ?? []) as any[];
-  const allocs = (allocRes.data ?? []) as any[];
-  const history = (historyRes.data ?? []) as any[];
-  const expenses = (expRes.data ?? []) as any[];
-  const sla = (slaRes.data ?? null) as any;
+  const qqp = qqpRes.data ?? [];
+  const allocs = allocRes.data ?? [];
+  const history = historyRes.data ?? [];
+  const expenses = expRes.data ?? [];
+  const sla = slaRes.data ?? null;
 
   // Itens do fornecedor de TODAS as medições do contrato (para acumulados).
   const allIds = history.map((h) => h.id);
@@ -79,8 +81,8 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
         .from("measurement_items")
         .select("measurement_id, qqp_item_id, quantidade, quantidade_glosa, valor, valor_glosa")
         .in("measurement_id", allIds)
-    : { data: [] as any[] };
-  const allItems = (allItemsRaw ?? []) as any[];
+    : { data: null };
+  const allItems = allItemsRaw ?? [];
 
   const qqpById = new Map(qqp.map((q) => [q.id, q]));
   const idx = history.findIndex((h) => h.id === measurementId);
@@ -151,7 +153,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   wb.creator = "Norauto Gestão";
   wb.created = new Date();
 
-  const comp = String((meas as any).competencia ?? "").replace(/[\\/*?:[\]]/g, "-");
+  const comp = String(meas.competencia ?? "").replace(/[\\/*?:[\]]/g, "-");
   const rateioName = `Rateio ${comp}`.slice(0, 31);
 
   const wsC = wb.addWorksheet("Contrato", { views: [{ state: "frozen", ySplit: 1 }] });
@@ -177,17 +179,17 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   wsR.mergeCells("D6:H6");
   wsR.getCell("D6").value = "Mineração Paragominas";
   wsR.getCell("K6").value = "MEDIÇÃO Nº:";
-  wsR.getCell("L6").value = String((meas as any).competencia ?? "—");
+  wsR.getCell("L6").value = String(meas.competencia ?? "—");
   wsR.getCell("B7").value = "Contrato N.º";
   wsR.getCell("D7").value = "Cliente";
   wsR.getCell("K7").value = "PERÍODO MEDIÇÃO:";
-  wsR.getCell("L7").value = dt((meas as any).periodo_inicio);
+  wsR.getCell("L7").value = dt(meas.periodo_inicio);
   wsR.getCell("M7").value = "À";
-  wsR.getCell("N7").value = dt((meas as any).periodo_fim);
+  wsR.getCell("N7").value = dt(meas.periodo_fim);
   wsR.getCell("B8").value = numeroContrato;
   wsR.getCell("D8").value = String(contract.contratada ?? "—");
   wsR.getCell("K8").value = "ANALISTA CGC";
-  wsR.getCell("L8").value = String(contract.analista?.full_name ?? "—");
+  wsR.getCell("L8").value = String(nomePessoa(contract.analista) ?? "—");
   const rateioHeaders = [
     "Contrato", "Nº do Item do Contrato", "Apropriação CC / PROJ / OI", "Linha QQP",
     "Qtd. Rateada", "Qtd. após Glosa (SLA)", "Conta Contábil", "Preço Unit.", "Subtotal",
@@ -230,7 +232,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   const totalRow = wsR.addRow({ cc_desc: "TOTAL GERAL" });
   totalRow.font = { name: FONT, bold: true };
   if (rateio.length) {
-    totalRow.getCell("subtotal").value = { formula: `SUM(J${rFirst}:J${rLast})` } as any;
+    totalRow.getCell("subtotal").value = { formula: `SUM(J${rFirst}:J${rLast})` };
   } else {
     totalRow.getCell("subtotal").value = 0;
   }
@@ -267,8 +269,8 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   const headInfo: [string, string][] = [
     ["Contrato:", `${numeroContrato}  ·  SAP ${contract.cod_sap ?? "—"}`],
     ["Cliente:", String(contract.contratada ?? "—")],
-    ["Competência:", `${(meas as any).competencia ?? "—"}  (${dt((meas as any).periodo_inicio)} a ${dt((meas as any).periodo_fim)})`],
-    ["Status / SLA:", `${(meas as any).status ?? "—"}${sla ? `  ·  SLA ${Number(sla.score_total ?? 0).toFixed(1)} — glosa ${Number(sla.percentual_glosa ?? 0).toFixed(1)}%` : ""}`],
+    ["Competência:", `${meas.competencia ?? "—"}  (${dt(meas.periodo_inicio)} a ${dt(meas.periodo_fim)})`],
+    ["Status / SLA:", `${meas.status ?? "—"}${sla ? `  ·  SLA ${Number(sla.score_total ?? 0).toFixed(1)} — glosa ${Number(sla.percentual_glosa ?? 0).toFixed(1)}%` : ""}`],
   ];
   headInfo.forEach(([k, v], i) => {
     const r = wsB.getRow(2 + i);
@@ -310,16 +312,16 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
     row.getCell(3).value = String(q.unidade ?? "");
     row.getCell(4).value = qtdContrato;
     row.getCell(5).value = preco;
-    row.getCell(6).value = { formula: `D${rIdx}*E${rIdx}` } as any;
+    row.getCell(6).value = { formula: `D${rIdx}*E${rIdx}` };
     row.getCell(7).value = ant.valor;
     row.getCell(8).value = mes.qtd;
     // Medição do mês vem do RATEIO (base) — fórmula viva.
     row.getCell(9).value = rateio.length
-      ? ({ formula: `SUMIF('${rateioName}'!E${rFirst}:E${rLast},A${rIdx},'${rateioName}'!J${rFirst}:J${rLast})` } as any)
+      ? ({ formula: `SUMIF('${rateioName}'!E${rFirst}:E${rLast},A${rIdx},'${rateioName}'!J${rFirst}:J${rLast})` })
       : 0;
     row.getCell(10).value = mes.glosa;
-    row.getCell(11).value = { formula: `I${rIdx}-J${rIdx}` } as any;
-    row.getCell(12).value = { formula: `G${rIdx}+K${rIdx}` } as any;
+    row.getCell(11).value = { formula: `I${rIdx}-J${rIdx}` };
+    row.getCell(12).value = { formula: `G${rIdx}+K${rIdx}` };
     [4, 8].forEach((c) => (row.getCell(c).numFmt = QTY));
     [5, 6, 7, 9, 10, 11, 12].forEach((c) => (row.getCell(c).numFmt = MONEY));
   });
@@ -332,7 +334,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   if (bLast >= bFirst) {
     [7, 9, 10, 11, 12].forEach((c) => {
       const col = String.fromCharCode(64 + c);
-      bTotal.getCell(c).value = { formula: `SUM(${col}${bFirst}:${col}${bLast})` } as any;
+      bTotal.getCell(c).value = { formula: `SUM(${col}${bFirst}:${col}${bLast})` };
       bTotal.getCell(c).numFmt = MONEY;
     });
   }
@@ -355,11 +357,11 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
     ["Objeto", String(contract.objeto ?? "—")],
     ["Unidade / Gerência", String(contract.unidade_negocio ?? "—")],
     ["Vigência", `${dt(contract.data_inicio)} a ${dt(contract.data_vencimento)}`],
-    ["Gestor", String(contract.gestor?.full_name ?? "—")],
-    ["Fiscal", String(contract.fiscal?.full_name ?? "—")],
-    ["Analista", String(contract.analista?.full_name ?? "—")],
+    ["Gestor", String(nomePessoa(contract.gestor) ?? "—")],
+    ["Fiscal", String(nomePessoa(contract.fiscal) ?? "—")],
+    ["Analista", String(nomePessoa(contract.analista) ?? "—")],
     ["Situação do contrato", String(contract.status ?? "—")],
-    ["Medição exportada", `${(meas as any).competencia ?? "—"} · ${(meas as any).status ?? "—"}`],
+    ["Medição exportada", `${meas.competencia ?? "—"} · ${meas.status ?? "—"}`],
     ["Data de emissão", new Date().toLocaleString("pt-BR")],
   ];
   let ci = 2;
@@ -385,13 +387,13 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
     row.getCell(3).value = String(h.status ?? "—");
     // A medição exportada puxa o total direto do Rateio (base).
     if (h.id === measurementId && rateio.length) {
-      row.getCell(4).value = { formula: `SUM('${rateioName}'!J${rFirst}:J${rLast})` } as any;
+      row.getCell(4).value = { formula: `SUM('${rateioName}'!J${rFirst}:J${rLast})` };
     } else {
       row.getCell(4).value = Number(h.valor_bruto ?? 0);
     }
     row.getCell(5).value = Number(h.valor_glosa ?? 0);
     row.getCell(6).value = Number(h.valor_glosa_sla ?? 0);
-    row.getCell(7).value = { formula: `D${hHeadIdx + 1 + i}-E${hHeadIdx + 1 + i}-F${hHeadIdx + 1 + i}` } as any;
+    row.getCell(7).value = { formula: `D${hHeadIdx + 1 + i}-E${hHeadIdx + 1 + i}-F${hHeadIdx + 1 + i}` };
     [4, 5, 6, 7].forEach((c) => (row.getCell(c).numFmt = MONEY));
     if (h.id === measurementId) row.font = { name: FONT, bold: true };
   });
@@ -404,7 +406,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   if (history.length) {
     ["D", "E", "F", "G"].forEach((col, i) => {
       const cell = hTotal.getCell(4 + i);
-      cell.value = { formula: `SUM(${col}${hFirst}:${col}${hLast})` } as any;
+      cell.value = { formula: `SUM(${col}${hFirst}:${col}${hLast})` };
       cell.numFmt = MONEY;
     });
   }
@@ -428,7 +430,7 @@ export async function exportMedicaoCompletaExcel(measurementId: string): Promise
   av2.getCell(1).value = "Avanço financeiro";
   av2.getCell(1).font = { name: FONT, bold: true };
   av2.getCell(2).value = valorContratado
-    ? ({ formula: `G${hLast + 1}/B${avIdx}` } as any)
+    ? ({ formula: `G${hLast + 1}/B${avIdx}` })
     : 0;
   av2.getCell(2).numFmt = PCT;
 
