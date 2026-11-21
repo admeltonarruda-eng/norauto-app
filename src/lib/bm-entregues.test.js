@@ -24,3 +24,15 @@ describe("BMs entregues", () => {
     expect(bmsEntreguesPorMes(meds, envios, { de: "2027-01", ate: "2027-01" }).length).toBe(1);
   });
 });
+
+import { bmsEntreguesDetalhe, mediaDiasPorMes } from "./bm-entregues";
+describe("registro por BM", () => {
+  const meds = [{ id: "m1", contract_id: "c", competencia: "OUT/2026", status: "aprovado", aprovado_gestor_em: "2026-11-01T10:00:00Z" },
+    { id: "m2", contract_id: "c", competencia: "2026-10", status: "aprovado", aprovado_gestor_em: null }];
+  const hist = [{ measurement_id: "m1", to_status: "aprovado", changed_at: "2026-11-02T10:00:00Z" }, { measurement_id: "m1", to_status: "aprovado", changed_at: "2026-11-03T10:00:00Z" }];
+  const env = [{ measurement_id: "m1", status: "enviado", enviado_em: "2026-11-06T10:00:00Z" }, { measurement_id: "m1", status: "enviado", enviado_em: "2026-11-08T10:00:00Z" }, { measurement_id: "m2", status: "falhou", enviado_em: "2026-11-05T10:00:00Z" }];
+  const l = bmsEntreguesDetalhe(meds, hist, env);
+  it("aprovação = última passagem; envio = primeiro confirmado", () => expect(l.find((x) => x.id === "m1")).toMatchObject({ aprovado_em: "2026-11-03T10:00:00Z", enviado_em: "2026-11-06T10:00:00Z", dias: 3 }));
+  it("sem datas não inventa", () => expect(l.find((x) => x.id === "m2")).toMatchObject({ aprovado_em: null, enviado_em: null, dias: null }));
+  it("média mensal só com base", () => expect(mediaDiasPorMes(l).get("2026-10")).toBe(3));
+});

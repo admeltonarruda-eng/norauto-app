@@ -13,7 +13,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { DataTable, FilterBar, StatusPill, type Coluna } from "@/components/dados";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
-import { bmsEntreguesPorMes } from "@/lib/bm-entregues";
+import { bmsEntreguesDetalhe, bmsEntreguesPorMes, mediaDiasPorMes } from "@/lib/bm-entregues";
 
 export const Route = createFileRoute("/_app/medicoes/entregues")({
   component: Page,
@@ -38,18 +38,34 @@ function Page() {
   const q = useQuery({
     queryKey: ["bm-entregues"],
     queryFn: async () => {
-      const [m, e, c] = await Promise.all([
-        supabase.from("measurements").select("id,contract_id,competencia,status").eq("status", "aprovado").limit(10000),
+      const [m, e, c, h] = await Promise.all([
+        supabase.from("measurements").select("id,contract_id,competencia,status,aprovado_gestor_em").eq("status", "aprovado").limit(10000),
         supabase.from("measurement_dispatches").select("measurement_id,status,enviado_em").limit(10000),
         supabase.from("contracts").select("id,contratada,numero_contrato").order("contratada"),
+        supabase.from("measurement_status_history").select("measurement_id,to_status,changed_at").eq("to_status", "aprovado").limit(10000),
       ]);
+      if (h.error) throw h.error;
       if (m.error) throw m.error; if (e.error) throw e.error; if (c.error) throw c.error;
-      return { meds: m.data ?? [], envios: e.data ?? [], contratos: c.data ?? [] };
+      return { meds: m.data ?? [], envios: e.data ?? [], contratos: c.data ?? [], hist: h.data ?? [] };
     },
   });
   const linhas = useMemo(() => q.data ? bmsEntreguesPorMes(q.data.meds as any, q.data.envios as any, {
     ...(contrato ? { contrato } : {}), ...(de ? { de } : {}), ...(ate ? { ate } : {}),
   }) : [], [q.data, contrato, de, ate]);
+  const detalhe = useMemo(() => q.data ? bmsEntreguesDetalhe(q.data.meds as any, q.data.hist as any, q.data.envios as any, {
+    ...(contrato ? { contrato } : {}), ...(de ? { de } : {}), ...(ate ? { ate } : {}),
+  }) : [], [q.data, contrato, de, ate]);
+  const mediaMes = useMemo(() => mediaDiasPorMes(detalhe), [detalhe]);
+  const nomeContrato = useMemo(() => new Map((q.data?.contratos ?? []).map((c) => [c.id, `${c.contratada} · ${c.numero_contrato}`])), [q.data]);
+  const dataBr = (s: string | null) => (s ? new Date(s).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
+  type LB = (typeof detalhe)[number];
+  const colunasBm: Coluna<LB>[] = [
+    { id: "contrato", titulo: "Contrato", valor: (l) => nomeContrato.get(l.contract_id) ?? "", celula: (l) => nomeContrato.get(l.contract_id) ?? "—" },
+    { id: "mes", titulo: "Competência", valor: (l) => l.mes, celula: (l) => l.mes.split("-").reverse().join("/") },
+    { id: "aprovado", titulo: "Aprovado em", valor: (l) => l.aprovado_em ?? "", celula: (l) => dataBr(l.aprovado_em) },
+    { id: "enviado", titulo: "Enviado ao cliente em", valor: (l) => l.enviado_em ?? "", celula: (l) => l.enviado_em ? dataBr(l.enviado_em) : <span className="text-attention">Não enviado</span> },
+    { id: "dias", titulo: "Dias até o envio", numero: true, valor: (l) => l.dias, celula: (l) => (l.dias == null ? "—" : l.dias) },
+  ];
   const tot = linhas.reduce((s, l) => ({ a: s.a + l.aprovados, e: s.e + l.entregues }), { a: 0, e: 0 });
   // Período anterior de mesma duração, só quando há período escolhido (consulta já carregada; valor atual inalterado).
   const anterior = useMemo(() => {
@@ -73,6 +89,7 @@ function Page() {
     { id: "entregues", titulo: "Entregues", numero: true, valor: (l) => l.entregues, celula: (l) => l.entregues },
     { id: "pendentes", titulo: "Aprovados sem envio", numero: true, valor: (l) => l.pendentes, celula: (l) => <span className={l.pendentes ? "text-attention" : ""}>{l.pendentes}</span> },
     { id: "situacao", titulo: "Situação", valor: (l) => (l.pendentes ? "Pendente" : "Entregue"), celula: (l) => <StatusPill status={l.pendentes ? "p" : "ok"} mapa={{ p: { rotulo: "Envio pendente", tom: "atencao" }, ok: { rotulo: "Tudo entregue", tom: "sucesso" } }} /> },
+    { id: "media", titulo: "Média de dias aprovação → envio", numero: true, valor: (l) => mediaMes.get(l.mes) ?? null, celula: (l) => { const v = mediaMes.get(l.mes); return v == null ? "—" : v.toLocaleString("pt-BR"); } },
     { id: "taxa", titulo: "Taxa de entrega", detalhe: true, valor: (l) => (l.aprovados ? Math.round((l.entregues / l.aprovados) * 100) : null), celula: (l) => (l.aprovados ? `${Math.round((l.entregues / l.aprovados) * 100)}%` : "—") },
   ];
   return (
@@ -105,6 +122,10 @@ function Page() {
             exportar={{ arquivo: "medicoes_bms_entregues", titulo: "BMs entregues ao cliente" }} tituloDetalhe={(l) => nomeMes(l.mes)}
             visoes={{ id: "medicoes.entregues", estado: { contrato, de, ate, busca, sit }, aplicar: (e) => { setContrato((e.contrato as string) ?? ""); setDe((e.de as string) ?? ""); setAte((e.ate as string) ?? ""); setBusca((e.busca as string) ?? ""); setSit((e.sit as string) ?? ""); } }}
             textoVazio="Nenhum mês com esse filtro." />
+          <h2 className="pt-2 text-base font-semibold">Registro de cada BM aprovado</h2>
+          <DataTable linhas={detalhe} colunas={colunasBm} chave={(l) => l.id} ordemInicial={{ coluna: "mes", direcao: "desc" }}
+            exportar={{ arquivo: "medicoes_bms_aprovados_envio", titulo: "BMs aprovados e entregues — datas" }} tituloDetalhe={(l) => `${nomeContrato.get(l.contract_id) ?? ""} · ${l.mes.split("-").reverse().join("/")}`}
+            textoVazio="Nenhum BM aprovado com esse filtro." />
         </>
       )}
     </PaginaInterna>
