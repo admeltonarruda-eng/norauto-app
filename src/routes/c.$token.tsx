@@ -50,7 +50,7 @@ function AreaCliente() {
     const s = sessionStorage.getItem(`qr-sessao-${token}`); if (s) { setSessao(s); setTela("painel"); }
   }, [token, resolver]);
 
-  if (erro) return <Casca><Card className="p-5 text-sm">{erro}<Button variant="outline" className="mt-4 w-full" onClick={() => { setErro(null); setTela("acompanhar"); }}>Já tenho protocolo</Button></Card>{tela === "acompanhar" && <Acompanhar />}</Casca>;
+  if (erro) return <Casca><Card className="p-5 text-sm">{erro}<Button variant="outline" className="mt-4 w-full" onClick={() => setTela("acompanhar")}>Já tenho protocolo</Button></Card>{tela === "acompanhar" && <Acompanhar />}</Casca>;
   if (!ctx) return <Casca><div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin" /></div></Casca>;
   return (
     <Casca>
@@ -83,13 +83,14 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
   const agendaFn = useServerFn(agendaPreventivaQr);
   const [natureza, setNatureza] = useState<Natureza | null>(null);
   const [agenda, setAgenda] = useState<Awaited<ReturnType<typeof agendaPreventivaQr>> | null>(null);
+  const [agendaFalhou, setAgendaFalhou] = useState(false);
   const [prevSel, setPrevSel] = useState<string>("");
   const [dataDesejada, setDataDesejada] = useState("");
   const [periodo, setPeriodo] = useState<string>(PERIODOS[2]);
   useEffect(() => {
-    if (natureza !== "Preventiva" || agenda) return;
-    agendaFn({ data: { token } }).then((a) => { setAgenda(a); if (a[0]) { setPrevSel(a[0].id); if (a[0].data) setDataDesejada(a[0].data); } }).catch(() => setAgenda([]));
-  }, [natureza, agenda, agendaFn, token]);
+    if (natureza !== "Preventiva" || agenda || agendaFalhou) return;
+    agendaFn({ data: { token } }).then((a) => { setAgenda(a); if (a[0]) { setPrevSel(a[0].id); if (a[0].data) setDataDesejada(a[0].data); } }).catch(() => setAgendaFalhou(true));
+  }, [natureza, agenda, agendaFalhou, agendaFn, token]);
   const hojeStr = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
   const [tipo, setTipo] = useState("");
   const [descricao, setDescricao] = useState("");
@@ -117,11 +118,12 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
       <div><Label>Tipo de manutenção</Label><div className="mt-1 grid grid-cols-3 gap-1">{NATUREZAS.map((n) => <Button key={n} type="button" variant={natureza === n ? "default" : "outline"} onClick={() => setNatureza(n)}>{n}</Button>)}</div></div>
       {natureza === "Preventiva" && (<>
         <div><Label>Preventiva programada</Label>
-          {agenda === null ? <p className="mt-1 text-sm text-muted-foreground"><Loader2 className="mr-1 inline h-4 w-4 animate-spin" />Buscando a agenda do veículo…</p>
+          {agendaFalhou ? <div role="alert" className="mt-1 rounded-md border border-destructive/40 p-2 text-sm text-destructive">Não conseguimos consultar a agenda agora. Isso não significa que não haja preventiva programada.<Button type="button" variant="outline" size="sm" className="mt-2 h-auto w-full whitespace-normal" onClick={() => setAgendaFalhou(false)}>Tentar de novo</Button></div>
+            : agenda === null ? <p className="mt-1 text-sm text-muted-foreground"><Loader2 className="mr-1 inline h-4 w-4 animate-spin" />Buscando a agenda do veículo…</p>
             : agenda.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">Não há preventiva programada para este veículo. Escolha a data desejada e a equipe confirma o plano.</p>
-            : <div className="mt-1 space-y-1">{agenda.map((a) => (
+            : <div className="mt-1 space-y-1"><p className="text-xs text-muted-foreground">{agenda.length} compromisso(s) programado(s). Toque para escolher.</p>{agenda.map((a) => (
                 <button aria-pressed={prevSel === a.id} key={a.id} type="button" onClick={() => { setPrevSel(a.id); if (a.data && a.data >= hojeStr) setDataDesejada(a.data); }} className={`w-full rounded-md border p-2 text-left text-sm ${prevSel === a.id ? "border-primary bg-primary/10" : ""}`}>
-                  <div className="font-medium">{a.plano}</div>
+                  <div className="flex items-center justify-between gap-2"><span className="font-medium">{a.plano}</span>{a.data && <Badge variant={a.data < hojeStr ? "destructive" : "secondary"}>{a.data < hojeStr ? "Atrasada" : a.data.split("-").reverse().join("/")}</Badge>}</div>
                   <div className="text-xs text-muted-foreground">Previsto: {[a.data && a.data.split("-").reverse().join("/"), a.km && `${a.km.toLocaleString("pt-BR")} km`].filter(Boolean).join(" ou ") || "—"}</div>
                   {a.itens.length > 0 && <div className="text-xs text-muted-foreground">{a.itens.join(" · ")}</div>}
                 </button>))}</div>}
@@ -257,7 +259,7 @@ function Acompanhar({ inicial }: { inicial?: string | null }) {
     <Card className="space-y-3 p-4">
       <div><Label>Protocolo</Label><Input value={protocolo} onChange={(e) => setProtocolo(e.target.value)} placeholder="MNT-261120-ABC123" /></div>
       <div><Label>Telefone informado no pedido</Label><Input inputMode="tel" value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} /></div>
-      <Button className="w-full" disabled={carregando || !protocolo || !telefone} onClick={async () => { setCarregando(true); try { setR(await acompanhar({ data: { token, protocolo, telefone } })); } finally { setCarregando(false); } }}>Consultar</Button>
+      <Button className="w-full" disabled={carregando || !protocolo || !telefone} onClick={async () => { setCarregando(true); try { setR(await acompanhar({ data: { token, protocolo, telefone } })); } catch { setR({ ok: false, mensagem: "Não foi possível consultar agora. Tente de novo." } as never); } finally { setCarregando(false); } }}>Consultar</Button>
       {r && !r.ok && <p className="text-sm text-destructive">{r.mensagem}</p>}
       {r && r.ok && <div className="space-y-1 text-sm">
         <div><b>{r.protocolo}</b> · {r.placa} · {r.tipo}</div>
