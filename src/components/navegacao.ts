@@ -58,6 +58,14 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Controladoria",
+    items: [
+      { to: "/controladoria/mobilizacao", label: "Mobilização contratual — NRT e LOG", icon: Building2 },
+      { to: "/controladoria/mensal", label: "Custo mensal por contrato — NRT e LOG", icon: Receipt },
+      { to: "/controladoria/dre", label: "DRE 2026 — Contrato", icon: BarChart3 },
+    ],
+  },
+  {
     label: "Frota e manutenção",
     items: [
       { to: "/painel-manutencao", label: "Painel de manutenção", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },

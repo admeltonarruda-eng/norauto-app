@@ -1,5 +1,11 @@
 # Roadmap
 
+## Controladoria
+- [x] Analisar integralmente as três planilhas, fórmulas e divergências.
+- [x] Criar grupo Controladoria e módulos Mobilização, Custo mensal e DRE por contrato.
+- [x] Importar dados com origem preservada, revisão, duplicidade e acesso controlado.
+- [x] Padronizar indicadores, gráficos, tabelas e exportações; testar dados e fluxo administrativo.
+
 - [x] Publicar e conferir o PDF de manutenções por contrato (logos e O.S.)
 - [x] Painel de manutenção: KPIs de desempenho, tempo parado e tempo por etapa da esteira
 - [x] O.S.: link de assinatura para o mecânico executor e o responsável Norauto (WhatsApp/e-mail/copiar), assinatura no PDF

@@ -2505,6 +2505,69 @@ export type Database = {
         }
         Relationships: []
       }
+      ctrl_importacoes: {
+        Row: {
+          ano: number
+          arquivo_base64: string
+          arquivo_hash: string
+          contract_id: string
+          filial_id: string
+          id: string
+          importado_em: string
+          importado_por: string | null
+          mapeamento: Json
+          modulo: string
+          nome_arquivo: string
+          observacoes: string
+          workbook: Json
+        }
+        Insert: {
+          ano: number
+          arquivo_base64: string
+          arquivo_hash: string
+          contract_id: string
+          filial_id: string
+          id?: string
+          importado_em?: string
+          importado_por?: string | null
+          mapeamento: Json
+          modulo: string
+          nome_arquivo: string
+          observacoes?: string
+          workbook: Json
+        }
+        Update: {
+          ano?: number
+          arquivo_base64?: string
+          arquivo_hash?: string
+          contract_id?: string
+          filial_id?: string
+          id?: string
+          importado_em?: string
+          importado_por?: string | null
+          mapeamento?: Json
+          modulo?: string
+          nome_arquivo?: string
+          observacoes?: string
+          workbook?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ctrl_importacoes_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ctrl_importacoes_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       epi_assinaturas: {
         Row: {
           assinado_documento: string | null

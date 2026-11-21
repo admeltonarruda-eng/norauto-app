@@ -61,6 +61,9 @@ import { Route as AppContratosIdRouteImport } from './routes/_app/contratos/$id'
 import { Route as AppContratosFaturamentoMensalRouteImport } from './routes/_app/contratos/faturamento-mensal'
 import { Route as AppContratosPainelRouteImport } from './routes/_app/contratos/painel'
 import { Route as AppContratosRepactuacaoRouteImport } from './routes/_app/contratos/repactuacao'
+import { Route as AppControladoriaDreRouteImport } from './routes/_app/controladoria_.dre'
+import { Route as AppControladoriaMensalRouteImport } from './routes/_app/controladoria_.mensal'
+import { Route as AppControladoriaMobilizacaoRouteImport } from './routes/_app/controladoria_.mobilizacao'
 import { Route as AppEpiIndexRouteImport } from './routes/_app/epi/index'
 import { Route as AppEpiCustosRouteImport } from './routes/_app/epi/custos'
 import { Route as AppEpiEstoqueRouteImport } from './routes/_app/epi/estoque'
@@ -415,6 +418,22 @@ const AppContratosRepactuacaoRoute = AppContratosRepactuacaoRouteImport.update({
   path: '/contratos/repactuacao',
   getParentRoute: () => AppRoute,
 } as any)
+const AppControladoriaDreRoute = AppControladoriaDreRouteImport.update({
+  id: '/controladoria_/dre',
+  path: '/controladoria/dre',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppControladoriaMensalRoute = AppControladoriaMensalRouteImport.update({
+  id: '/controladoria_/mensal',
+  path: '/controladoria/mensal',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppControladoriaMobilizacaoRoute =
+  AppControladoriaMobilizacaoRouteImport.update({
+    id: '/controladoria_/mobilizacao',
+    path: '/controladoria/mobilizacao',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppEpiIndexRoute = AppEpiIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -947,6 +966,9 @@ export interface FileRoutesByFullPath {
   '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
+  '/controladoria/dre': typeof AppControladoriaDreRoute
+  '/controladoria/mensal': typeof AppControladoriaMensalRoute
+  '/controladoria/mobilizacao': typeof AppControladoriaMobilizacaoRoute
   '/epi/custos': typeof AppEpiCustosRoute
   '/epi/estoque': typeof AppEpiEstoqueRoute
   '/epi/fichas': typeof AppEpiFichasRoute
@@ -1083,6 +1105,9 @@ export interface FileRoutesByTo {
   '/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/contratos/painel': typeof AppContratosPainelRoute
   '/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
+  '/controladoria/dre': typeof AppControladoriaDreRoute
+  '/controladoria/mensal': typeof AppControladoriaMensalRoute
+  '/controladoria/mobilizacao': typeof AppControladoriaMobilizacaoRoute
   '/epi/custos': typeof AppEpiCustosRoute
   '/epi/estoque': typeof AppEpiEstoqueRoute
   '/epi/fichas': typeof AppEpiFichasRoute
@@ -1230,6 +1255,9 @@ export interface FileRoutesById {
   '/_app/contratos/faturamento-mensal': typeof AppContratosFaturamentoMensalRoute
   '/_app/contratos/painel': typeof AppContratosPainelRoute
   '/_app/contratos/repactuacao': typeof AppContratosRepactuacaoRoute
+  '/_app/controladoria_/dre': typeof AppControladoriaDreRoute
+  '/_app/controladoria_/mensal': typeof AppControladoriaMensalRoute
+  '/_app/controladoria_/mobilizacao': typeof AppControladoriaMobilizacaoRoute
   '/_app/epi/custos': typeof AppEpiCustosRoute
   '/_app/epi/estoque': typeof AppEpiEstoqueRoute
   '/_app/epi/fichas': typeof AppEpiFichasRoute
@@ -1377,6 +1405,9 @@ export interface FileRouteTypes {
     | '/contratos/faturamento-mensal'
     | '/contratos/painel'
     | '/contratos/repactuacao'
+    | '/controladoria/dre'
+    | '/controladoria/mensal'
+    | '/controladoria/mobilizacao'
     | '/epi/custos'
     | '/epi/estoque'
     | '/epi/fichas'
@@ -1513,6 +1544,9 @@ export interface FileRouteTypes {
     | '/contratos/faturamento-mensal'
     | '/contratos/painel'
     | '/contratos/repactuacao'
+    | '/controladoria/dre'
+    | '/controladoria/mensal'
+    | '/controladoria/mobilizacao'
     | '/epi/custos'
     | '/epi/estoque'
     | '/epi/fichas'
@@ -1659,6 +1693,9 @@ export interface FileRouteTypes {
     | '/_app/contratos/faturamento-mensal'
     | '/_app/contratos/painel'
     | '/_app/contratos/repactuacao'
+    | '/_app/controladoria_/dre'
+    | '/_app/controladoria_/mensal'
+    | '/_app/controladoria_/mobilizacao'
     | '/_app/epi/custos'
     | '/_app/epi/estoque'
     | '/_app/epi/fichas'
@@ -2146,6 +2183,27 @@ declare module '@tanstack/react-router' {
       path: '/contratos/repactuacao'
       fullPath: '/contratos/repactuacao'
       preLoaderRoute: typeof AppContratosRepactuacaoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/controladoria_/dre': {
+      id: '/_app/controladoria_/dre'
+      path: '/controladoria/dre'
+      fullPath: '/controladoria/dre'
+      preLoaderRoute: typeof AppControladoriaDreRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/controladoria_/mensal': {
+      id: '/_app/controladoria_/mensal'
+      path: '/controladoria/mensal'
+      fullPath: '/controladoria/mensal'
+      preLoaderRoute: typeof AppControladoriaMensalRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/controladoria_/mobilizacao': {
+      id: '/_app/controladoria_/mobilizacao'
+      path: '/controladoria/mobilizacao'
+      fullPath: '/controladoria/mobilizacao'
+      preLoaderRoute: typeof AppControladoriaMobilizacaoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/epi/': {
@@ -3061,6 +3119,9 @@ interface AppRouteChildren {
   AppContratosFaturamentoMensalRoute: typeof AppContratosFaturamentoMensalRoute
   AppContratosPainelRoute: typeof AppContratosPainelRoute
   AppContratosRepactuacaoRoute: typeof AppContratosRepactuacaoRoute
+  AppControladoriaDreRoute: typeof AppControladoriaDreRoute
+  AppControladoriaMensalRoute: typeof AppControladoriaMensalRoute
+  AppControladoriaMobilizacaoRoute: typeof AppControladoriaMobilizacaoRoute
   AppMedicoesIdRoute: typeof AppMedicoesIdRoute
   AppMedicoesAndamentoRoute: typeof AppMedicoesAndamentoRoute
   AppMedicoesAutomacaoRoute: typeof AppMedicoesAutomacaoRoute
@@ -3114,6 +3175,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppContratosFaturamentoMensalRoute: AppContratosFaturamentoMensalRoute,
   AppContratosPainelRoute: AppContratosPainelRoute,
   AppContratosRepactuacaoRoute: AppContratosRepactuacaoRoute,
+  AppControladoriaDreRoute: AppControladoriaDreRoute,
+  AppControladoriaMensalRoute: AppControladoriaMensalRoute,
+  AppControladoriaMobilizacaoRoute: AppControladoriaMobilizacaoRoute,
   AppMedicoesIdRoute: AppMedicoesIdRoute,
   AppMedicoesAndamentoRoute: AppMedicoesAndamentoRoute,
   AppMedicoesAutomacaoRoute: AppMedicoesAutomacaoRoute,

@@ -24,6 +24,7 @@ Telas internas ficam sob o layout `_app` (menu, barra superior, guarda de módul
 | Medições | `/medicoes`, `/medicoes/$id`, `/medicoes/andamento`, `/medicoes/processo`, `/medicoes/automacao`, `/medicoes/conferencia-ia`, `/medicoes/emails`, `/medicoes/importar-lote`, `/regras`, `/sla` |
 | Faturamento / Orçamento | `/faturamento`, `/orcamento`, `/orcamento/$id` |
 | Financeiro | `/financeiro`, `/financeiro/diario`, `/dfc`, `/pagar`, `/receber`, `/conciliacao`, `/classificacao`, `/endividamento` |
+| Controladoria | `/controladoria/mobilizacao`, `/controladoria/mensal`, `/controladoria/dre` |
 | Financiamento da frota | `/financiamento`, `/financiamento/contratos`, `/contrato/$id`, `/conciliacao`, `/importar`, `/simulador`, `/configuracoes` |
 | Frota | `/gestao-frota`, `/frota`, `/frota/contratos`, `/frota/emissao`, `/pneus`, `/abastecimento`, `/inconsistencias` |
 | Manutenção | `/manutencao`, `/manutencao/{veiculos,planos,manuais,agenda,os,esteira,reservas,reuso,qr-codes}`, `/painel-manutencao`, `/custos-manutencao` |
@@ -43,6 +44,7 @@ Telas internas ficam sob o layout `_app` (menu, barra superior, guarda de módul
 - **Medições:** medição mensal (BM) com itens, rateios e corridas; histórico de status (só avança por função controlada); revisões/auditorias de BM; liberação de envio pelo gerente geral; envios por e-mail.
 - **Faturamento:** frentes de faturamento por contrato e ciclos mensais (NF); status calculado, nunca gravado.
 - **Financeiro:** lançamentos espelhados das planilhas de fluxo de caixa, classificações, limites de alerta; financiamento da frota (contratos, parcelas, partes).
+- **Controladoria:** `ctrl_importacoes` preserva arquivos originais e snapshots completos das planilhas, com contrato/filial, SHA-256, mapeamento e responsável; permissões próprias inicialmente iguais ao Financeiro. Importações imutáveis, sem lançamentos automáticos nos módulos operacionais. Análise integral em `controladoria-analise.md`; regras em `src/lib/controladoria/AGENTS.md`.
 - **Frota:** veículos (km protegido no banco, correções auditadas), transferências entre filiais, documentos, pneus (com movimentos só de inclusão), postos internos/externos, turnos e abastecimentos (sem duplicidade), faturas de posto, pendências de consistência.
 - **Manutenção:** planos por modelo/veículo, O.S. com orçamentos, ordens de compra, fotos e assinaturas por link, esteira de solicitações por etapas.
 - **RH/SGG:** colaboradores, treinamentos, documentos, checklists, auditorias e planos de ação; EPI (itens, CA, fichas, estoque, assinaturas); folha por tomador (comprovantes, ocorrências); escalas e modelos.

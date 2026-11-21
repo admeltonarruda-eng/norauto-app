@@ -19,4 +19,10 @@ describe("permissões", () => {
     expect(moduloDoCaminho("/custos-manutencao")).toBe("manutencao");
     expect(moduloDoCaminho("/receita")).toBe("dashboard");
   });
+  it("Controladoria usa permissões próprias em cada um dos três módulos", () => {
+    expect(moduloDoCaminho("/controladoria/mobilizacao")).toBe("controladoria_mobilizacao");
+    expect(moduloDoCaminho("/controladoria/mensal")).toBe("controladoria_mensal");
+    expect(moduloDoCaminho("/controladoria/dre")).toBe("controladoria_dre");
+    expect(podeFazer(false, [{ modulo: "financeiro", ver: true }], [], "controladoria_dre", "ver")).toBe(false);
+  });
 });
