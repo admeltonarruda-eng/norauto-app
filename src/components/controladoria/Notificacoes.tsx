@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Bell, Check, Loader2 } from 'lucide-react';
+import { Bell, Check, Download, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,8 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
 import { buscarTodas } from '@/lib/buscar-todas';
 import { acoesAuditoria } from '@/lib/controladoria/auditoria';
-import { chaveResponsavelNotificacao, destinosControladoria, filtrarNotificacoes, resumoNotificacao } from '@/lib/controladoria/notificacoes';
+import { chaveResponsavelNotificacao, destinosControladoria, filtrarNotificacoes, prepararCsvNotificacoes, resumoNotificacao } from '@/lib/controladoria/notificacoes';
+import { exportarDados } from '@/lib/exportar-dados';
 
 export function useNotificacoesControladoria(userId: string | undefined, open: boolean) {
  return useQuery({ queryKey: ['controladoria-notificacoes', userId], enabled: !!userId, staleTime: 0, refetchInterval: open ? 15000 : 60000,
@@ -31,6 +32,7 @@ type Aviso = NonNullable<ReturnType<typeof useNotificacoesControladoria>['data']
 export function NotificacoesControladoria({ avisos, userId, onNavigate }: { avisos: Aviso[]; userId: string | undefined; onNavigate: () => void }) {
  const cache = useQueryClient();
  const [lendo, setLendo] = useState<string | null>(null);
+ const [exportando, setExportando] = useState(false);
  const [filtros, setFiltros] = useState({ inicio: '', fim: '', responsavel: '', evento: '' });
  const filtrados = useMemo(() => filtrarNotificacoes(avisos, filtros), [avisos, filtros]);
  const paginacao = usePaginacao(filtrados);
@@ -39,6 +41,13 @@ export function NotificacoesControladoria({ avisos, userId, onNavigate }: { avis
  function alterarFiltro(campo: keyof typeof filtros, valor: string) {
   setFiltros(atual => ({ ...atual, [campo]: valor }));
   paginacao.setPagina(1);
+ }
+ async function exportarCsv() {
+  if (!userId || exportando || !filtrados.length) return;
+  setExportando(true);
+  try { await exportarDados(prepararCsvNotificacoes(avisos, filtros)); }
+  catch { toast.error('Não foi possível exportar os avisos. Tente novamente.'); }
+  finally { setExportando(false); }
  }
  async function marcar(id: string) {
   if (!userId || lendo) return;
@@ -59,6 +68,7 @@ export function NotificacoesControladoria({ avisos, userId, onNavigate }: { avis
    <label className="col-span-2 min-w-0 text-xs text-muted-foreground">Responsável<NativeSelect aria-label="Responsável" className="mt-1 min-h-11 w-full min-w-0" value={filtros.responsavel} onChange={e => alterarFiltro('responsavel', e.target.value)}><option value="">Todos os responsáveis</option>{responsaveis.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}</NativeSelect></label>
    <label className="col-span-2 min-w-0 text-xs text-muted-foreground">Tipo de evento<NativeSelect aria-label="Tipo de evento" className="mt-1 min-h-11 w-full min-w-0" value={filtros.evento} onChange={e => alterarFiltro('evento', e.target.value)}><option value="">Todos os eventos</option>{eventos.map(acao => <option key={acao} value={acao}>{acoesAuditoria[acao] ?? acao}</option>)}</NativeSelect></label>
    <div className="col-span-2 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground" role="status">{filtrados.length} de {avisos.length} avisos não lidos</span><Button size="sm" variant="ghost" disabled={!Object.values(filtros).some(Boolean)} onClick={() => { setFiltros({ inicio: '', fim: '', responsavel: '', evento: '' }); paginacao.setPagina(1); }}>Limpar filtros</Button></div>
+   <Button variant="outline" size="sm" className="col-span-2 min-h-11" disabled={!userId || !filtrados.length || exportando} onClick={() => void exportarCsv()}>{exportando ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Download className="mr-2 h-4 w-4"/>}Exportar CSV</Button>
    {filtros.inicio && filtros.fim && filtros.inicio > filtros.fim && <p className="col-span-2 text-xs text-destructive" role="alert">A data final deve ser igual ou posterior à inicial.</p>}
   </div>
   {!filtrados.length && <p className="px-4 py-4 text-xs text-muted-foreground">Nenhum aviso corresponde aos filtros selecionados.</p>}

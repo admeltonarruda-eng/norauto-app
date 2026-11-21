@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { autorAuditoria, acoesAuditoria } from './auditoria';
+import type { OpcoesExport } from '@/lib/exportar-dados';
 
 export const exportacaoControladoriaSchema = z.object({
  id: z.uuid(), evento: z.uuid(), formato: z.enum(['csv', 'xlsx', 'pdf']),
@@ -28,4 +29,28 @@ export function filtrarNotificacoes<T extends AvisoFiltravel>(avisos: readonly T
   const dia = `${valor('year')}-${valor('month')}-${valor('day')}`;
   return (!filtros.inicio || dia >= filtros.inicio) && (!filtros.fim || dia <= filtros.fim);
  });
+}
+type AvisoExportavel = AvisoFiltravel & { id: string; importacao_id: string; modulo: string; autor_nome: string | null; nome_arquivo: string; alerta_id: string | null };
+export function prepararCsvNotificacoes(avisos: readonly AvisoExportavel[], filtros: Parameters<typeof filtrarNotificacoes>[1]) {
+ const recorte = filtrarNotificacoes(avisos, filtros);
+ const linhas = recorte.map(e => {
+  const info = resumoNotificacao(e);
+  return { id: e.id, importacao: e.importacao_id, modulo: e.modulo, evento: info.titulo, responsavel: info.responsavel, autor: e.autor_id,
+   horario: info.horario, instante: e.ocorreu_em, arquivo: e.nome_arquivo, apontamento: e.alerta_id };
+ });
+ const responsavel = avisos.find(e => chaveResponsavelNotificacao(e) === filtros.responsavel);
+ const opcoes: OpcoesExport<(typeof linhas)[number]> = {
+  assunto: 'controladoria-notificacoes', titulo: 'Notificações não lidas da Controladoria', modulo: 'Controladoria', formato: 'csv',
+  periodo: `${filtros.inicio || 'Sem início'} a ${filtros.fim || 'Sem fim'} (Brasília)`,
+  filtros: [filtros.responsavel ? `Responsável: ${responsavel ? resumoNotificacao(responsavel).responsavel : filtros.responsavel}` : 'Todos os responsáveis',
+   filtros.evento ? `Evento: ${acoesAuditoria[filtros.evento] ?? filtros.evento}` : 'Todos os eventos', `${linhas.length} avisos não lidos`],
+  linhas, colunas: [
+   { titulo: 'Identificação do aviso', chave: 'id' }, { titulo: 'Identificação da importação', chave: 'importacao' },
+   { titulo: 'Módulo', chave: 'modulo' }, { titulo: 'Tipo de evento', chave: 'evento' },
+   { titulo: 'Responsável', chave: 'responsavel' }, { titulo: 'Identificação do responsável', chave: 'autor' },
+   { titulo: 'Data e hora (Brasília)', chave: 'horario' }, { titulo: 'Data e hora de origem (ISO)', chave: 'instante' },
+   { titulo: 'Arquivo', chave: 'arquivo' }, { titulo: 'Apontamento', chave: 'apontamento' },
+  ],
+ };
+ return opcoes;
 }
