@@ -62,7 +62,9 @@ function Page() {
       const u = uso.get(i.id);
       return { ...i, contrato: ct.get(i.contract_id), versao: v, rotulo, aditivoOk: v.tipo !== "aditivo" || !!ad,
         valorPrevisto: i.quantidade_contratada != null ? Number(i.preco_unitario) * Number(i.quantidade_contratada) : null,
-        usoN: u?.n ?? 0, usoValor: u?.valor ?? null, usoQtd: u?.qtd ?? 0 };
+        usoN: u?.n ?? 0, usoValor: u?.valor ?? null, usoQtd: u?.qtd ?? 0,
+        saldoQtd: i.quantidade_contratada != null ? Number(i.quantidade_contratada) - (u?.qtd ?? 0) : null,
+        saldoValor: i.quantidade_contratada != null ? Number(i.preco_unitario) * Number(i.quantidade_contratada) - (u?.valor ?? 0) : null };
     }).filter((l) => (!contrato || l.contract_id === contrato) && (!versao || l.versao.tipo === versao)
         && (!busca || `${l.linha} ${l.descricao}`.toLowerCase().includes(busca.toLowerCase())))
       .sort((a, b) => (a.contrato?.numero_contrato ?? "").localeCompare(b.contrato?.numero_contrato ?? "") || compararCodigoItem(a.linha, b.linha));
@@ -70,6 +72,13 @@ function Page() {
 
   const kpi = { total: linhas.length, orig: linhas.filter((l) => l.versao.tipo === "original").length,
     adit: linhas.filter((l) => l.versao.tipo === "aditivo").length, fora: linhas.filter((l) => l.versao.tipo === "fora_padrao" || !l.aditivoOk).length };
+  const excedidos = linhas.filter((l) => (l.saldoQtd != null && l.saldoQtd < 0) || (l.saldoValor != null && l.saldoValor < 0));
+  const porContrato = useMemo(() => {
+    const m = new Map<string, { numero: string; previsto: number; medido: number; semPrevisao: number }>();
+    linhas.forEach((l) => { const x = m.get(l.contract_id) ?? { numero: l.contrato?.numero_contrato ?? "—", previsto: 0, medido: 0, semPrevisao: 0 };
+      if (l.valorPrevisto != null) x.previsto += l.valorPrevisto; else x.semPrevisao++; x.medido += l.usoValor ?? 0; m.set(l.contract_id, x); });
+    return [...m.values()].sort((a, b) => a.numero.localeCompare(b.numero));
+  }, [linhas]);
   const contratos = useMemo(() => (q.data?.cts ?? []).filter((c) => q.data?.itens.some((i) => i.contract_id === c.id)).sort((a, b) => (a.numero_contrato ?? "").localeCompare(b.numero_contrato ?? "")), [q.data]);
 
   return (
@@ -86,13 +95,30 @@ function Page() {
           {[["Itens", kpi.total], ["Contrato original", kpi.orig], ["De aditivos", kpi.adit], ["Para revisar", kpi.fora]].map(([t, v]) => (
             <Card key={t} className="p-4"><div className="text-xs text-muted-foreground">{t}</div><div className="text-2xl font-semibold">{v}</div></Card>))}
         </div>
+        {excedidos.length > 0 && (
+          <Card role="alert" className="border-destructive/40 bg-destructive/5 p-4 text-sm">
+            <strong className="text-destructive">{excedidos.length} item(ns) com medição acima do contratado:</strong>{" "}
+            {excedidos.map((l) => `${l.contrato?.numero_contrato ?? "—"} item ${l.linha}`).join(" · ")}
+          </Card>)}
+        {porContrato.length > 0 && (
+          <Card className="overflow-x-auto"><Table><TableHeader><TableRow>
+            <TableHead>Contrato</TableHead><TableHead className="text-right">Valor contratado (QQP)</TableHead><TableHead className="text-right">Medido</TableHead>
+            <TableHead className="text-right">Saldo total do contrato</TableHead><TableHead className="text-right">% disponível</TableHead></TableRow></TableHeader>
+            <TableBody>{porContrato.map((c) => { const saldo = c.previsto - c.medido; return (
+              <TableRow key={c.numero}>
+                <TableCell>{c.numero}{c.semPrevisao ? <span className="ml-2 text-xs text-muted-foreground">({c.semPrevisao} item(ns) sem quantidade contratada)</span> : null}</TableCell>
+                <TableCell className="text-right">{c.previsto ? brl(c.previsto) : "—"}</TableCell>
+                <TableCell className="text-right">{brl(c.medido)}</TableCell>
+                <TableCell className={`text-right font-medium ${saldo < 0 ? "text-destructive" : ""}`}>{c.previsto ? brl(saldo) : "—"}</TableCell>
+                <TableCell className="text-right">{c.previsto ? `${((saldo / c.previsto) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—"}</TableCell>
+              </TableRow>); })}</TableBody></Table></Card>)}
         {!linhas.length ? <EstadoVazio texto="Nenhum item do QQP" dica="Ajuste os filtros ou cadastre o QQP do contrato." /> : (
           <Card className="overflow-x-auto"><Table><TableHeader><TableRow>
             <TableHead>Contrato</TableHead><TableHead>Item QQP</TableHead><TableHead>Versão</TableHead><TableHead>Descrição</TableHead><TableHead>Und</TableHead>
             <TableHead className="text-right">Unitário</TableHead><TableHead className="text-right">Qtd. contratada</TableHead><TableHead className="text-right">Valor previsto</TableHead>
-            <TableHead className="text-right">Medido (qtd.)</TableHead><TableHead className="text-right">Medido (R$)</TableHead></TableRow></TableHeader>
+            <TableHead className="text-right">Medido (qtd.)</TableHead><TableHead className="text-right">Medido (R$)</TableHead><TableHead className="text-right">Saldo (qtd.)</TableHead><TableHead className="text-right">Saldo (R$)</TableHead></TableRow></TableHeader>
             <TableBody>{linhas.map((l) => (
-              <TableRow key={l.id}>
+              <TableRow key={l.id} className={(l.saldoValor ?? 0) < 0 || (l.saldoQtd ?? 0) < 0 ? "bg-destructive/5" : ""}>
                 <TableCell className="whitespace-nowrap">{l.contrato?.numero_contrato ?? "—"}</TableCell>
                 <TableCell className="font-mono">{l.linha}</TableCell>
                 <TableCell className={l.versao.tipo === "fora_padrao" || !l.aditivoOk ? "text-destructive" : ""}>{l.rotulo}</TableCell>
@@ -102,6 +128,8 @@ function Page() {
                 <TableCell className="text-right">{l.valorPrevisto != null ? brl(l.valorPrevisto) : "—"}</TableCell>
                 <TableCell className="text-right">{l.usoN ? l.usoQtd.toLocaleString("pt-BR") : "—"}</TableCell>
                 <TableCell className="text-right">{l.usoValor != null ? brl(l.usoValor) : "—"}</TableCell>
+                <TableCell className={`text-right ${l.saldoQtd != null && l.saldoQtd < 0 ? "font-semibold text-destructive" : ""}`}>{l.saldoQtd != null ? l.saldoQtd.toLocaleString("pt-BR") : "—"}</TableCell>
+                <TableCell className={`text-right ${l.saldoValor != null && l.saldoValor < 0 ? "font-semibold text-destructive" : ""}`}>{l.saldoValor != null ? brl(l.saldoValor) : "—"}{(l.saldoValor ?? 0) < 0 || (l.saldoQtd ?? 0) < 0 ? " · acima do contratado" : ""}</TableCell>
               </TableRow>))}</TableBody></Table></Card>)}
       </>)}
     </PaginaInterna>
