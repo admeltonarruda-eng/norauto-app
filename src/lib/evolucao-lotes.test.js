@@ -28,6 +28,6 @@ describe("divergências do período", () => {
       ev("L2", "c.pdf", [{ severidade: "info", mensagem: "z" }]), ev("L3", "d.pdf", [{ severidade: "alerta", mensagem: "x" }], "2026-12-01T12:00:00Z"),
     ], "2026-11", "mes");
     expect(r).toEqual([{ lote_id: "L1", inicio: "2026-11-10T12:00:00Z", divergencias: [
-      { mensagem: "y", severidade: "critica", arquivos: ["b.pdf"] }, { mensagem: "x", severidade: "alerta", arquivos: ["a.pdf", "b.pdf"] }] }]);
+      { mensagem: "y", severidade: "critica", arquivos: [{ nome: "b.pdf", sha: "b.pdf" }] }, { mensagem: "x", severidade: "alerta", arquivos: [{ nome: "a.pdf", sha: "a.pdf" }, { nome: "b.pdf", sha: "b.pdf" }] }] }]);
   });
 });

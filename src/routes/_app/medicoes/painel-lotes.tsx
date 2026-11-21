@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { DocumentoLoteDialog } from "@/components/medicoes/DocumentoLoteDialog";
 import { ChartScroller } from "@/components/ChartScroller";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
@@ -50,6 +51,7 @@ function Page() {
       .select("created_at,lote_id,arquivo_nome,arquivo_sha256,acao,measurement_id,divergencias").order("created_at").order("id").range(a, b) as never),
   });
   const [aberto, setAberto] = useState<string | null>(null);
+  const [doc, setDoc] = useState<{ nome: string; sha: string } | null>(null);
   const evs = useMemo(() => (q.data ?? []).filter((e) => (!de || e.created_at.slice(0, 10) >= de) && (!ate || e.created_at.slice(0, 10) <= ate)), [q.data, de, ate]);
   const detalhe = useMemo(() => (aberto ? divergenciasDoPeriodo(evs, aberto, por) : []), [evs, aberto, por]);
   const pontos = useMemo(() => {
@@ -113,13 +115,15 @@ function Page() {
                 <ul className="space-y-2">{l.divergencias.map((d) => (
                   <li key={d.mensagem}>
                     <div className={d.severidade === "critica" ? "text-destructive" : ""}>• {d.mensagem}</div>
-                    <div className="pl-3 text-xs text-muted-foreground">{d.arquivos.length} documento(s): {d.arquivos.join(", ")}</div>
+                    <div className="flex flex-wrap items-center gap-1 pl-3 text-xs text-muted-foreground">{d.arquivos.length} documento(s):
+                      {d.arquivos.map((a) => <button key={a.sha} type="button" className="min-h-[44px] rounded px-1 text-primary underline sm:min-h-0" onClick={() => setDoc(a)}>{a.nome}</button>)}</div>
                   </li>))}</ul>
               </div>
             ))}
           </Card>
         )}
       </>)}
+      <DocumentoLoteDialog doc={doc} onClose={() => setDoc(null)} />
     </PaginaInterna>
   );
 }
