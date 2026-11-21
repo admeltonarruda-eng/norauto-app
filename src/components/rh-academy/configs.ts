@@ -133,15 +133,26 @@ export const CFG: Record<string, ConfigCrud> = {
       { label: "Nota média", valor: notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(1).replace(".", ",") : "—", dica: "Escala de 0 a 5, só realizadas" },
     ];
   } },
-  avaliacoes: { tabela: "rh_avaliacoes", nome: "Avaliações", tituloLabel: "Ciclo (ex.: 2026-S2)", colaborador: true, status: ["pendente", "em andamento", "concluída"], dataLabel: "Data", campos: [
+  avaliacoes: { tabela: "rh_avaliacoes", nome: "Avaliações", tituloLabel: "Ciclo (ex.: 2026-S2)", colaborador: true, status: ["pendente", "enviada", "em andamento", "concluída"], dataLabel: "Data", campos: [
+    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Autoavaliação", "Gestor", "Par", "180°", "360°", "Calibração"], lista: true },
+    { key: "competencia", label: "Competência", tipo: "select", opcoes: ["Resultado", "Colaboração", "Liderança", "Execução", "Inovação", "Comunicação"], lista: true },
     { key: "avaliador", label: "Avaliador", lista: true },
     { key: "desempenho", label: "Desempenho (1–5)", tipo: "select", opcoes: NOTA, lista: true },
     { key: "potencial", label: "Potencial (1–5)", tipo: "select", opcoes: NOTA, lista: true },
     { key: "comportamento", label: "Comportamento (1–5)", tipo: "select", opcoes: NOTA },
     { key: "tecnica", label: "Técnica (1–5)", tipo: "select", opcoes: NOTA },
-    { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Autoavaliação", "Gestor", "180°", "360°"] },
     { key: "comentarios", label: "Comentários", tipo: "area" },
-  ] },
+  ],
+  topo: (l) => {
+    const conc = l.filter((a) => a.status === "concluída");
+    const notas = conc.map((a) => Number(a.dados.desempenho)).filter((x) => Number.isFinite(x) && x > 0);
+    const pend = l.length - conc.length;
+    return [
+      { label: "Concluídas", valor: conc.length, tom: "good" },
+      { label: "Pendentes", valor: pend, tom: pend ? "bad" : "good" },
+      { label: "Nota média", valor: notas.length ? (notas.reduce((a, b) => a + b, 0) / notas.length).toFixed(2).replace(".", ",") : "—", dica: "Desempenho de 1 a 5, só concluídas" },
+    ];
+  } },
   desligamentos: { tabela: "rh_desligamentos", nome: "Desligamentos", tituloLabel: "Motivo resumido", colaborador: true, status: ["em processo", "concluído"], dataLabel: "Data do desligamento", campos: [
     { key: "tipo", label: "Tipo", tipo: "select", opcoes: ["Pedido de demissão", "Sem justa causa", "Justa causa", "Fim de contrato", "Acordo"], lista: true },
     { key: "voluntario", label: "Voluntário?", tipo: "select", opcoes: ["Sim", "Não"], lista: true },
