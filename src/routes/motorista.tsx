@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { MotoristaShell, exigirLoginMotorista } from "@/components/motorista/MotoristaShell";
 import { useAuth } from "@/hooks/use-auth";
 import { placaSlug } from "@/lib/qr-frota";
+import { PoliticaTelemetriaCard } from "@/components/motorista/PoliticaTelemetriaCard";
 
 export const Route = createFileRoute("/motorista")({
   ssr: false,
@@ -45,6 +46,7 @@ function AreaMotorista() {
   const p = placaSlug(placa);
   return (
     <MotoristaShell titulo="Minha área">
+      {user && <PoliticaTelemetriaCard userId={user.id} />}
       <Card className="space-y-3 p-4">
         <div className="flex items-center gap-2 font-semibold"><QrCode className="h-5 w-5 text-primary" />Como lançar</div>
         <ol className="list-decimal space-y-1 pl-5 text-sm">

@@ -56,11 +56,12 @@ function Telemetria() {
     <PaginaInterna titulo="Gestão de telemetria" descricao="Ocorrências do equipamento de telemetria, reincidência por motorista e medidas do plano de consequência." icone={Radio}>
       {q.isLoading ? <Carregando /> : q.error ? <QueryErrorCard error={q.error} onRetry={() => q.refetch()} /> : (
         <Tabs defaultValue="ocorrencias">
-          <TabsList><TabsTrigger value="ocorrencias">Ocorrências</TabsTrigger><TabsTrigger value="painel">Painel</TabsTrigger><TabsTrigger value="plano">Plano de consequência</TabsTrigger><TabsTrigger value="alertas">Alertas</TabsTrigger><TabsTrigger value="api">Integração (API)</TabsTrigger></TabsList>
+          <TabsList><TabsTrigger value="ocorrencias">Ocorrências</TabsTrigger><TabsTrigger value="painel">Painel</TabsTrigger><TabsTrigger value="plano">Plano de consequência</TabsTrigger><TabsTrigger value="alertas">Alertas</TabsTrigger><TabsTrigger value="assinaturas">Assinaturas</TabsTrigger><TabsTrigger value="api">Integração (API)</TabsTrigger></TabsList>
           <TabsContent value="ocorrencias" className="mt-4 space-y-4"><NovaOcorrencia d={q.data!} /><Ocorrencias d={q.data!} /></TabsContent>
           <TabsContent value="painel" className="mt-4"><Painel d={q.data!} /></TabsContent>
           <TabsContent value="plano" className="mt-4"><Plano d={q.data!} /></TabsContent>
           <TabsContent value="alertas" className="mt-4"><Alertas d={q.data!} /></TabsContent>
+          <TabsContent value="assinaturas" className="mt-4"><Assinaturas /></TabsContent>
           <TabsContent value="api" className="mt-4"><Card className="p-4 text-sm text-muted-foreground">A integração com a API do fornecedor de telemetria vai trazer as ocorrências automaticamente (origem “API”), sem duplicar eventos já recebidos. Aguardando a definição do fornecedor e das credenciais de acesso.</Card></TabsContent>
         </Tabs>
       )}
@@ -221,5 +222,28 @@ function Alertas({ d }: { d: D }) {
             <TableCell><Input aria-label="Pontos" className="w-16" inputMode="numeric" defaultValue={a.pontos} onBlur={(e) => Number(e.target.value) !== a.pontos && salvar(a.id, { pontos: Number(e.target.value) || 0 })} /></TableCell>
             <TableCell><input type="checkbox" aria-label="Em uso" checked={a.ativo} onChange={(e) => salvar(a.id, { ativo: e.target.checked })} /></TableCell></TableRow>))}</TableBody></Table></Card>
     </div>
+  );
+}
+
+function Assinaturas() {
+  const q = useQuery({
+    queryKey: ["telemetria-aceites"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("telemetria_politica_aceites").select("id,nome,cpf,versao,aceito_em").order("aceito_em", { ascending: false }).limit(1000);
+      if (error) throw error;
+      return data;
+    },
+  });
+  if (q.isLoading) return <Carregando />;
+  if (q.error) return <QueryErrorCard error={q.error} onRetry={() => q.refetch()} />;
+  return (
+    <Card className="space-y-3 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{q.data!.length} motorista(s) assinaram a política de consequências.</span>
+        <a className="underline" href="/docs/politica-consequencias-telemetria.pdf" target="_blank" rel="noreferrer">Ver política</a></div>
+      {!q.data!.length ? <EstadoVazio texto="Nenhuma assinatura ainda." /> : (
+        <Table><TableHeader><TableRow><TableHead>Motorista</TableHead><TableHead>CPF</TableHead><TableHead>Versão</TableHead><TableHead>Assinado em</TableHead></TableRow></TableHeader>
+          <TableBody>{q.data!.map((a) => (<TableRow key={a.id}><TableCell>{a.nome}</TableCell><TableCell>{a.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")}</TableCell><TableCell>{a.versao}</TableCell><TableCell>{new Date(a.aceito_em).toLocaleString("pt-BR")}</TableCell></TableRow>))}</TableBody></Table>
+      )}
+    </Card>
   );
 }

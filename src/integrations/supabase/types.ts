@@ -14870,6 +14870,36 @@ export type Database = {
           },
         ]
       }
+      telemetria_politica_aceites: {
+        Row: {
+          aceito_em: string
+          cpf: string
+          filial_id: string | null
+          id: string
+          nome: string
+          user_id: string
+          versao: string
+        }
+        Insert: {
+          aceito_em?: string
+          cpf: string
+          filial_id?: string | null
+          id?: string
+          nome: string
+          user_id: string
+          versao: string
+        }
+        Update: {
+          aceito_em?: string
+          cpf?: string
+          filial_id?: string | null
+          id?: string
+          nome?: string
+          user_id?: string
+          versao?: string
+        }
+        Relationships: []
+      }
       telemetria_tratativas: {
         Row: {
           autor: string
@@ -16061,6 +16091,10 @@ export type Database = {
       }
       subir_km_veiculo: {
         Args: { _km: number; _origem: string; _veiculo: string }
+        Returns: string
+      }
+      telemetria_aceitar_politica: {
+        Args: { _cpf: string; _nome: string; _versao: string }
         Returns: string
       }
       telemetria_pode_configurar: { Args: { _u: string }; Returns: boolean }

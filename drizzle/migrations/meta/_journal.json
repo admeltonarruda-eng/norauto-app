@@ -1226,6 +1226,13 @@
       "when": 1795292032164,
       "tag": "0174_telemetria_restringir_leitura",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1795292460135,
+      "tag": "0175_telemetria_politica_aceites",
+      "breakpoints": true
     }
   ]
 }
