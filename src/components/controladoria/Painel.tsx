@@ -24,6 +24,7 @@ import { RevisaoControladoria } from './Revisao';
 import { AuditoriaControladoria } from './Auditoria';
 import { ExportacoesControladoria } from './Exportacoes';
 import { CoberturaFinanceira } from './CoberturaFinanceira';
+import { RelatorioFinanceiro } from './RelatorioFinanceiro';
 
 const paginas=[{to:'/controladoria/mobilizacao',label:'Mobilização contratual'},{to:'/controladoria/mensal',label:'Custo mensal'},{to:'/controladoria/dre',label:'DRE por contrato'}];
 const mesLabel=(s:string)=>`${MESES[Number(s.slice(5,7))-1]??s}/${s.slice(0,4)}`;
@@ -50,12 +51,14 @@ export function ControladoriaPagina({modulo}:{modulo:ModuloControladoria}) {
 }
 export function ControladoriaErro({error,reset}:{error:unknown;reset:()=>void}) {return <ErrorState error={error} onRetry={reset}/>;}
 function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControladoria;cliente:string}) {
+ const {pode}=usePermissoes();
  const search=useSearch({strict:false});
  const {data}=useSuspenseQuery(importacaoOptions(id));
  const fonte=data as ImportacaoCompleta;
  const alertas=alertasWorkbook(fonte.workbook,modulo);
  const [tab,setTab]=useState('visao');
  const [empresa,setEmpresa]=useState('Todas'),[mes,setMes]=useState('');
+ const [cenario,setCenario]=useState<Cenario>('Realizado');
  const meses=useMemo(()=>[...new Set((modulo==='dre'?linhasDre(fonte.workbook,fonte.mapeamento):modulo==='mensal'?linhasMensais(fonte.workbook,fonte.mapeamento,fonte.ano):[]).map(r=>r.mes))].sort(),[fonte,modulo]);
  useEffect(()=>{if(search.aba==='historico')setTab('historico');},[search.aba,search.importacao]);
  const [downloading,setDownloading]=useState(false);
@@ -68,11 +71,13 @@ function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControlad
   {modulo!=='mobilizacao'&&<div className="grid min-w-0 grid-cols-1 gap-3 border-b pb-4 sm:grid-cols-2 sm:items-end">
    <label className="min-w-0 space-y-1 text-xs text-muted-foreground">Empresa<NativeSelect aria-label="Empresa do relatório" className="block w-full" value={empresa} disabled={modulo==='dre'} onChange={e=>setEmpresa(e.target.value)}>{modulo==='dre'?<option value="Todas">Contrato · sem divisão por empresa</option>:<><option value="Todas">NRT e LOG</option><option value="NRT">NRT</option><option value="LOG">LOG</option></>}</NativeSelect></label>
    <FiltroMes meses={meses} mes={mes} setMes={setMes}/>
+   {modulo==='dre'&&<label className="min-w-0 space-y-1 text-xs text-muted-foreground">Cenário<NativeSelect className="block w-full" aria-label="Cenário DRE" value={cenario} onChange={e=>setCenario(e.target.value as Cenario)}>{['Realizado','Previsto','Previsto ajustado'].map(s=><option key={s}>{s}</option>)}</NativeSelect></label>}
+   <div className="min-w-0 sm:col-span-2">{pode('financeiro','ver')?<RelatorioFinanceiro fonte={fonte} cliente={cliente} empresa={empresa} mes={mes} cenario={cenario}/>:<p className="text-sm text-muted-foreground">O PDF combinado requer acesso de consulta ao Financeiro.</p>}</div>
   </div>}
   <Tabs value={tab} onValueChange={setTab}>
    <TabsList className="w-full max-w-full justify-start overflow-x-auto sm:w-auto [&_button]:shrink-0"><TabsTrigger value="visao">Visão gerencial</TabsTrigger><TabsTrigger value="dados">Dados completos</TabsTrigger><TabsTrigger value="alertas">Revisão ({alertas.length})</TabsTrigger><TabsTrigger value="historico">Rastreabilidade</TabsTrigger></TabsList>
    <TabsContent value="visao" className="mt-5 space-y-5">
-    {modulo==='dre'?<VisaoDre fonte={fonte} cliente={cliente} mes={mes}/>:modulo==='mensal'?<VisaoMensal fonte={fonte} cliente={cliente} empresa={empresa} mes={mes} setEmpresa={setEmpresa} setMes={setMes}/>:<VisaoMobilizacao fonte={fonte} cliente={cliente}/>}
+    {modulo==='dre'?<VisaoDre fonte={fonte} cliente={cliente} mes={mes} cenario={cenario}/>:modulo==='mensal'?<VisaoMensal fonte={fonte} cliente={cliente} empresa={empresa} mes={mes} setEmpresa={setEmpresa} setMes={setMes}/>:<VisaoMobilizacao fonte={fonte} cliente={cliente}/>}
    </TabsContent>
    <TabsContent value="dados" className="mt-5"><DadosCompletos fonte={fonte}/></TabsContent>
    <TabsContent value="alertas" className="mt-5"><RevisaoControladoria key={id} fonte={fonte} alertas={alertas} cliente={cliente}/></TabsContent>
@@ -86,9 +91,8 @@ function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControlad
   </Tabs>
  </div></ExportacoesControladoria>;
 }
-function VisaoDre({fonte,cliente,mes}:{fonte:ImportacaoCompleta;cliente:string;mes:string}) {
+function VisaoDre({fonte,cliente,mes,cenario}:{fonte:ImportacaoCompleta;cliente:string;mes:string;cenario:Cenario}) {
  const all=useMemo(()=>linhasDre(fonte.workbook,fonte.mapeamento),[fonte]);
- const [cenario,setCenario]=useState<Cenario>('Realizado');
  const recorte=all.filter(r=>(!mes||r.mes===mes));const rows=recorte.filter(r=>r.cenario===cenario);
  const totals=totaisDre(rows),prev=totaisDre(recorte.filter(r=>r.cenario==='Previsto'));
  const period=mes?mesLabel(mes):`jan–dez/${fonte.ano}`;
@@ -96,7 +100,6 @@ function VisaoDre({fonte,cliente,mes}:{fonte:ImportacaoCompleta;cliente:string;m
  const series=rows.map(r=>({mes:mesLabel(r.mes),faturamento:r.faturamento,previsto:all.find(p=>p.mes===r.mes&&p.cenario==='Previsto')?.faturamento??null,custo:r.custo,financiamento:r.financiamento,saldo:r.saldo}));
  const columns:Coluna<LinhaDre>[]=[{id:'mes',titulo:'Competência',celula:r=>mesLabel(r.mes),valor:r=>r.mes},{id:'cenario',titulo:'Cenário',celula:r=>r.cenario,valor:r=>r.cenario},...metrics.map(([titulo,key])=>({id:key,titulo,numero:true,celula:(r:LinhaDre)=>brlValor(r[key]),valor:(r:LinhaDre)=>r[key]})),{id:'capital',titulo:'Saldo com capital de giro',numero:true,detalhe:true,celula:r=>brlValor(r.capital),valor:r=>r.capital},{id:'origem',titulo:'Origem',detalhe:true,celula:r=>`${r.aba} · linha ${r.linha}`,valor:r=>`${r.aba}:${r.linha}`}];
  return <>
-  <div className="flex flex-wrap gap-3"><label className="text-xs text-muted-foreground">Cenário<NativeSelect className="ml-2" aria-label="Cenário DRE" value={cenario} onChange={e=>setCenario(e.target.value as Cenario)}>{['Realizado','Previsto','Previsto ajustado'].map(s=><option key={s}>{s}</option>)}</NativeSelect></label></div>
   <FaixaKpis id="controladoria-dre" className="grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">{metrics.map(([title,key])=><KpiCard key={key} className="min-w-0 [&_.font-mono]:break-words [&_.font-mono]:text-lg" titulo={title} valor={brlValor(totals[key])} periodo={period} fonte={`${fonte.mapeamento.aba} · ${cenario}`} variacao={{valor:cenario==='Realizado'?variacao(totals[key],prev[key]):null,rotulo:'vs. previsto',texto:formatPercent(variacao(totals[key],prev[key])),melhorQuando:key==='custo'?'menor':'neutro'}} dica={key==='saldo'?'Saldo da planilha; não representa lucro contábil.':undefined}/>)}</FaixaKpis>
   <CoberturaFinanceira fonte={fonte} empresa="Todas" mes={mes} cenario={cenario} periodo={period}/>
   {rows.length?<div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">

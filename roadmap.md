@@ -9,7 +9,7 @@
 ## Relatório financeiro em PDF
 - [x] Seletores Empresa e Período acima das abas da Controladoria; Custo mensal permite NRT/LOG/ambas e DRE mantém o escopo contratual sem inventar divisão por empresa.
 - [x] 24 testes de regressão passaram; consulta real LOG/outubro e NRT/novembro, DRE/outubro e preservação ao trocar abas conferidas em 384/1440px, sem deslocamento ou erros; acesso administrativo temporário removido.
-- [ ] Relatório combinado de fluxo de caixa e cobertura: geração permanece pendente; este incremento só organiza os seletores e preserva as exportações atuais.
+- [x] Relatório combinado: gerar/baixar pelo recorte selecionado, com atividades de caixa, índices/“Sem base”, fontes, memória e escopos distintos; 35 testes passaram. Downloads NRT/outubro (30 páginas) e LOG/outubro (12 páginas), todas renderizadas/inspecionadas sem cortes; descarte ao trocar empresa e dois eventos auditados conferidos. Acesso temporário removido; dados financeiros intactos.
 
 ## Consultas financeiras e cobertura — incremento atual
 - [x] Filtros de competência disponível e filial autorizada na cobertura da folha, pelo seletor compartilhado; competência vazia/retorno e Belém (5 linhas) conferidos em 384/1440px.
