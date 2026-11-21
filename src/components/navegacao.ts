@@ -49,6 +49,7 @@ export const NAV: NavGroup[] = [
       { to: "/medicoes", label: "Acompanhamento", icon: KanbanSquare, also: ["/medicoes/andamento"] },
       { to: "/medicoes/automacao", label: "Medições automáticas", icon: Bot },
       { to: "/medicoes/entregues", label: "BMs entregues ao cliente", icon: MailCheck },
+      { to: "/medicoes/padrao-bm", label: "Padrão de BM", icon: FileText, roles: ["admin", "gerente_geral", "gestor", "fiscal"] },
       { to: "/medicoes/nada-consta", label: "Declarações de nada consta", icon: MailCheck },
       { to: "/medicoes/emails", label: "E-mails enviados", icon: MailCheck, roles: ["admin", "gestor", "gerente_geral"] },
     ],

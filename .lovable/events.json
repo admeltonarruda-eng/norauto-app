@@ -206,6 +206,46 @@
         }
       }
     },
+    "project.bm_padrao_emitido": {
+      "event_schema_version": 1,
+      "description": "Um BM foi emitido pelo sistema no padrão Norauto vigente.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "versao"
+        ],
+        "properties": {
+          "versao": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "project.bm_padrao_validado": {
+      "event_schema_version": 1,
+      "description": "Uma versão do padrão de BM foi validada e passou a ser a vigente.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "versao"
+        ],
+        "properties": {
+          "versao": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "project.bm_previa_corrigida": {
       "event_schema_version": 1,
       "description": "Campos de um BMM foram corrigidos na prévia antes de lançar a medição.",

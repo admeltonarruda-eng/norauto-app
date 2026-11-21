@@ -137,6 +137,7 @@ import { Route as AppMedicoesEmailsRouteImport } from './routes/_app/medicoes/em
 import { Route as AppMedicoesEntreguesRouteImport } from './routes/_app/medicoes/entregues'
 import { Route as AppMedicoesImportarLoteRouteImport } from './routes/_app/medicoes/importar-lote'
 import { Route as AppMedicoesNadaConstaRouteImport } from './routes/_app/medicoes/nada-consta'
+import { Route as AppMedicoesPadraoBmRouteImport } from './routes/_app/medicoes/padrao-bm'
 import { Route as AppMedicoesPainelBmmRouteImport } from './routes/_app/medicoes/painel-bmm'
 import { Route as AppMedicoesPainelLotesRouteImport } from './routes/_app/medicoes/painel-lotes'
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
@@ -832,6 +833,11 @@ const AppMedicoesNadaConstaRoute = AppMedicoesNadaConstaRouteImport.update({
   path: '/medicoes/nada-consta',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMedicoesPadraoBmRoute = AppMedicoesPadraoBmRouteImport.update({
+  id: '/medicoes/padrao-bm',
+  path: '/medicoes/padrao-bm',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMedicoesPainelBmmRoute = AppMedicoesPainelBmmRouteImport.update({
   id: '/medicoes/painel-bmm',
   path: '/medicoes/painel-bmm',
@@ -1155,6 +1161,7 @@ export interface FileRoutesByFullPath {
   '/medicoes/entregues': typeof AppMedicoesEntreguesRoute
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/medicoes/nada-consta': typeof AppMedicoesNadaConstaRoute
+  '/medicoes/padrao-bm': typeof AppMedicoesPadraoBmRoute
   '/medicoes/painel-bmm': typeof AppMedicoesPainelBmmRoute
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
@@ -1313,6 +1320,7 @@ export interface FileRoutesByTo {
   '/medicoes/entregues': typeof AppMedicoesEntreguesRoute
   '/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/medicoes/nada-consta': typeof AppMedicoesNadaConstaRoute
+  '/medicoes/padrao-bm': typeof AppMedicoesPadraoBmRoute
   '/medicoes/painel-bmm': typeof AppMedicoesPainelBmmRoute
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
@@ -1482,6 +1490,7 @@ export interface FileRoutesById {
   '/_app/medicoes/entregues': typeof AppMedicoesEntreguesRoute
   '/_app/medicoes/importar-lote': typeof AppMedicoesImportarLoteRoute
   '/_app/medicoes/nada-consta': typeof AppMedicoesNadaConstaRoute
+  '/_app/medicoes/padrao-bm': typeof AppMedicoesPadraoBmRoute
   '/_app/medicoes/painel-bmm': typeof AppMedicoesPainelBmmRoute
   '/_app/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
@@ -1651,6 +1660,7 @@ export interface FileRouteTypes {
     | '/medicoes/entregues'
     | '/medicoes/importar-lote'
     | '/medicoes/nada-consta'
+    | '/medicoes/padrao-bm'
     | '/medicoes/painel-bmm'
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
@@ -1809,6 +1819,7 @@ export interface FileRouteTypes {
     | '/medicoes/entregues'
     | '/medicoes/importar-lote'
     | '/medicoes/nada-consta'
+    | '/medicoes/padrao-bm'
     | '/medicoes/painel-bmm'
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
@@ -1977,6 +1988,7 @@ export interface FileRouteTypes {
     | '/_app/medicoes/entregues'
     | '/_app/medicoes/importar-lote'
     | '/_app/medicoes/nada-consta'
+    | '/_app/medicoes/padrao-bm'
     | '/_app/medicoes/painel-bmm'
     | '/_app/medicoes/painel-lotes'
     | '/_app/medicoes/processo'
@@ -2960,6 +2972,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMedicoesNadaConstaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/medicoes/padrao-bm': {
+      id: '/_app/medicoes/padrao-bm'
+      path: '/medicoes/padrao-bm'
+      fullPath: '/medicoes/padrao-bm'
+      preLoaderRoute: typeof AppMedicoesPadraoBmRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/medicoes/painel-bmm': {
       id: '/_app/medicoes/painel-bmm'
       path: '/medicoes/painel-bmm'
@@ -3522,6 +3541,7 @@ interface AppRouteChildren {
   AppMedicoesEntreguesRoute: typeof AppMedicoesEntreguesRoute
   AppMedicoesImportarLoteRoute: typeof AppMedicoesImportarLoteRoute
   AppMedicoesNadaConstaRoute: typeof AppMedicoesNadaConstaRoute
+  AppMedicoesPadraoBmRoute: typeof AppMedicoesPadraoBmRoute
   AppMedicoesPainelBmmRoute: typeof AppMedicoesPainelBmmRoute
   AppMedicoesPainelLotesRoute: typeof AppMedicoesPainelLotesRoute
   AppMedicoesProcessoRoute: typeof AppMedicoesProcessoRoute
@@ -3581,6 +3601,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMedicoesEntreguesRoute: AppMedicoesEntreguesRoute,
   AppMedicoesImportarLoteRoute: AppMedicoesImportarLoteRoute,
   AppMedicoesNadaConstaRoute: AppMedicoesNadaConstaRoute,
+  AppMedicoesPadraoBmRoute: AppMedicoesPadraoBmRoute,
   AppMedicoesPainelBmmRoute: AppMedicoesPainelBmmRoute,
   AppMedicoesPainelLotesRoute: AppMedicoesPainelLotesRoute,
   AppMedicoesProcessoRoute: AppMedicoesProcessoRoute,

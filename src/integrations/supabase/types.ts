@@ -730,6 +730,54 @@ export type Database = {
           },
         ]
       }
+      bm_emitidos: {
+        Row: {
+          conteudo: Json
+          contract_id: string
+          created_at: string
+          emitido_por: string | null
+          hash: string
+          id: string
+          measurement_id: string
+          padrao_id: string
+        }
+        Insert: {
+          conteudo: Json
+          contract_id: string
+          created_at?: string
+          emitido_por?: string | null
+          hash: string
+          id?: string
+          measurement_id: string
+          padrao_id: string
+        }
+        Update: {
+          conteudo?: Json
+          contract_id?: string
+          created_at?: string
+          emitido_por?: string | null
+          hash?: string
+          id?: string
+          measurement_id?: string
+          padrao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bm_emitidos_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bm_emitidos_padrao_id_fkey"
+            columns: ["padrao_id"]
+            isOneToOne: false
+            referencedRelation: "bm_padroes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bm_lote_eventos: {
         Row: {
           acao: string
@@ -830,6 +878,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      bm_padroes: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          descricao: string
+          id: string
+          layout: Json
+          status: string
+          validado_em: string | null
+          validado_por: string | null
+          versao: string
+        }
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          descricao?: string
+          id?: string
+          layout?: Json
+          status?: string
+          validado_em?: string | null
+          validado_por?: string | null
+          versao: string
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          descricao?: string
+          id?: string
+          layout?: Json
+          status?: string
+          validado_em?: string | null
+          validado_por?: string | null
+          versao?: string
+        }
+        Relationships: []
       }
       bm_send_approvals: {
         Row: {
@@ -14874,6 +14958,7 @@ export type Database = {
         Args: { _measurement_id: string; _user_id: string }
         Returns: boolean
       }
+      validar_bm_padrao: { Args: { _id: string }; Returns: undefined }
       ve_tudo: { Args: { _u: string }; Returns: boolean }
       veiculo_qr: {
         Args: { _placa: string }
