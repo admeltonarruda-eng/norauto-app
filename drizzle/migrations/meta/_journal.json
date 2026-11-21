@@ -1170,6 +1170,13 @@
       "when": 1795276119098,
       "tag": "0166_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1795281993876,
+      "tag": "0167_bm_padroes_select_interno",
+      "breakpoints": true
     }
   ]
 }
