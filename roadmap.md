@@ -7,6 +7,7 @@
 - [ ] Conexão OAuth real e consulta por agente: provedor recusou origem local; verificar após republicar. Google/cadastro e registro WebMCP real não verificados de ponta a ponta (navegador sem a API). Sem ampliação de permissões.
 
 ## Relatório financeiro em PDF
+- [x] Prévia do mesmo PDF preparado com páginas e zoom; LOG/outubro (12 páginas) conferido em 384/1440px, navegação, download e invalidação por empresa verificados; seis regressões passaram e build OK. Acesso temporário removido; cálculos, permissões e eventos preservados.
 - [x] Analytics: quatro eventos de seleção manual/geração/download; catálogo validado com 11 eventos totais (7 anteriores + 4 novos), compatibilidade preservada. Fluxo autenticado com coletor isolado confirmou um evento por etapa, mês/ano e falha/ausência sem bloquear seleção; 6 regressões passaram. Coleta real depende de uso no preview/site; acesso temporário removido.
 - [x] Seletores Empresa e Período acima das abas da Controladoria; Custo mensal permite NRT/LOG/ambas e DRE mantém o escopo contratual sem inventar divisão por empresa.
 - [x] 24 testes de regressão passaram; consulta real LOG/outubro e NRT/novembro, DRE/outubro e preservação ao trocar abas conferidas em 384/1440px, sem deslocamento ou erros; acesso administrativo temporário removido.
