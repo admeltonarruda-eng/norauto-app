@@ -9,6 +9,7 @@ import { AreaSegura } from "@/components/AreaSegura";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, MessageSquarePlus } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { LifeBuoy,
   LayoutDashboard,
   FileText,
@@ -113,7 +114,8 @@ function getPageTitle(pathname: string): string {
 function AppSidebar() {
   const { user, roles, signOut, isAnyRole } = useAuth();
   useEffect(() => { definirGeradorRelatorio(((user?.user_metadata as { full_name?: string } | undefined)?.full_name) || user?.email || null); }, [user]);
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const [filtroMenu, setFiltroMenu] = useState("");
   const { pode, ready: permReady } = usePermissoes();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -122,6 +124,10 @@ function AppSidebar() {
   const isActive = (to: string) => ativo?.item.to === to;
   const [abertos, setAbertos] = useState<Record<string, boolean>>({});
   const grupoAberto = (g: string) => abertos[g] ?? (ativo ? ativo.grupo.label === g : true);
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const termo = norm(filtroMenu.trim());
+  // No celular, fecha o menu ao escolher uma tela.
+  useEffect(() => { if (isMobile) setOpenMobile(false); setFiltroMenu(""); }, [pathname, isMobile, setOpenMobile]);
 
   return (
     <Sidebar collapsible="icon">
@@ -137,21 +143,46 @@ function AppSidebar() {
             </div>
           )}
         </div>
+        {!collapsed && (
+          <div className="space-y-2 px-1 pb-1">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-sidebar-foreground/60" aria-hidden />
+              <input
+                type="search"
+                value={filtroMenu}
+                onChange={(e) => setFiltroMenu(e.target.value)}
+                placeholder="Buscar tela…"
+                aria-label="Buscar tela no menu"
+                className="h-10 w-full rounded-md border border-sidebar-border bg-sidebar-accent/40 pl-8 pr-2 text-sm text-sidebar-foreground placeholder:text-sidebar-foreground/50 focus:outline-none focus:ring-2 focus:ring-sidebar-ring md:h-9"
+              />
+            </div>
+            {ativo && !termo && (
+              <div className="truncate rounded-md bg-sidebar-primary/15 px-2 py-1.5 text-xs text-sidebar-foreground" aria-live="polite">
+                <span className="text-sidebar-foreground/60">Você está em </span>
+                <b>{ativo.item.label}</b>
+                <span className="text-sidebar-foreground/60"> · {ativo.grupo.label}</span>
+              </div>
+            )}
+          </div>
+        )}
       </SidebarHeader>
 
       <SidebarContent>
+        {termo && NAV.every((g) => !g.items.some((i) => norm(i.label).includes(termo) || norm(g.label).includes(termo))) && (
+          <p className="px-4 py-3 text-xs text-sidebar-foreground/60">Nenhuma tela encontrada. Use Ctrl+K para buscar contratos, placas e pessoas.</p>
+        )}
         {NAV.map((group) => {
           const visible = group.items.filter((i) => {
             const m = moduloDoCaminho(i.to);
             if (m && permReady) return pode(m, "ver");
             return !i.roles || isAnyRole(i.roles);
-          });
+          }).filter((i) => !termo || norm(i.label).includes(termo) || norm(group.label).includes(termo));
           if (visible.length === 0) return null;
           return (
-            <Collapsible key={group.label} open={collapsed || grupoAberto(group.label)} onOpenChange={(v) => setAbertos((m) => ({ ...m, [group.label]: v }))} asChild>
+            <Collapsible key={group.label} open={collapsed || !!termo || grupoAberto(group.label)} onOpenChange={(v) => setAbertos((m) => ({ ...m, [group.label]: v }))} asChild>
             <SidebarGroup>
               <SidebarGroupLabel asChild className="text-3xs font-semibold uppercase tracking-wider text-sidebar-foreground/60">
-                <CollapsibleTrigger className="flex w-full items-center justify-between hover:text-sidebar-foreground">
+                <CollapsibleTrigger className="flex min-h-10 w-full items-center justify-between hover:text-sidebar-foreground md:min-h-0">
                   <span className={ativo?.grupo.label === group.label ? "text-sidebar-foreground" : ""}>{group.label}</span>
                   <ChevronDown className="h-3.5 w-3.5 transition-transform [[data-state=closed]_&]:-rotate-90" />
                 </CollapsibleTrigger>
@@ -164,7 +195,7 @@ function AppSidebar() {
                     const active = isActive(it.to);
                     return (
                       <SidebarMenuItem key={it.to}>
-                        <SidebarMenuButton asChild isActive={active} tooltip={it.label}>
+                        <SidebarMenuButton asChild isActive={active} tooltip={it.label} className={cn("h-10 md:h-8", active && "relative font-semibold before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-full before:bg-sidebar-primary")}>
                           <Link to={it.to} aria-current={active ? "page" : undefined}>
                             <Icon className="h-4 w-4" />
                             <span>{it.label}</span>
@@ -313,6 +344,14 @@ function TopBar() {
         <Search className="h-3.5 w-3.5" />
         <span>Buscar…</span>
         <kbd className="ml-2 rounded border border-border bg-background px-1.5 py-0.5 font-mono text-3xs">⌘K</kbd>
+      </button>
+      <button
+        type="button"
+        onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground hover:bg-muted sm:hidden"
+        aria-label="Buscar"
+      >
+        <Search className="h-4 w-4" />
       </button>
       <nav className="hidden items-center gap-1 md:flex">
         {QUICK_NAV.map((n) => {
