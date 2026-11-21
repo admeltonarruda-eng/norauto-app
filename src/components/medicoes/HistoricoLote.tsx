@@ -11,9 +11,11 @@ const COR: Record<string, "default" | "secondary" | "destructive" | "outline"> =
 /** Histórico por arquivo (pelo conteúdo, então reaparece se o mesmo arquivo for enviado de novo). */
 export function HistoricoLote({ shas }: { shas: string[] }) {
   const q = useQuery({
-    enabled: shas.length > 0, queryKey: ["bm-lote-eventos", [...shas].sort().join(",")], refetchInterval: 5000,
+    queryKey: ["bm-lote-eventos", [...shas].sort().join(",") || "recentes"], refetchInterval: 5000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("bm_lote_eventos").select("*").in("arquivo_sha256", shas).order("created_at", { ascending: false }).limit(500);
+      let qb = supabase.from("bm_lote_eventos").select("*");
+      if (shas.length) qb = qb.in("arquivo_sha256", shas);
+      const { data, error } = await qb.order("created_at", { ascending: false }).limit(500);
       if (error) throw error;
       const ids = [...new Set((data ?? []).map((e) => e.user_id))];
       const { data: ps } = ids.length ? await supabase.from("profiles").select("id,full_name").in("id", ids) : { data: [] };
@@ -21,14 +23,13 @@ export function HistoricoLote({ shas }: { shas: string[] }) {
       return (data ?? []).map((e) => ({ ...e, quem: nome.get(e.user_id) ?? "Usuário" }));
     },
   });
-  if (!shas.length) return null;
   const porArquivo = new Map<string, NonNullable<typeof q.data>>();
   for (const e of q.data ?? []) porArquivo.set(e.arquivo_sha256, [...(porArquivo.get(e.arquivo_sha256) ?? []), e]);
   return (
     <Card className="space-y-3 p-4">
-      <h2 className="flex items-center gap-2 font-semibold"><History className="h-4 w-4" />Histórico por arquivo</h2>
+      <h2 className="flex items-center gap-2 font-semibold"><History className="h-4 w-4" />{shas.length ? "Histórico por arquivo" : "Histórico de importações em lote (mais recentes)"}</h2>
       {q.isError && <p className="text-sm text-destructive">Não foi possível carregar o histórico.</p>}
-      {!q.isLoading && porArquivo.size === 0 && <p className="text-sm text-muted-foreground">Ainda sem registros para estes arquivos.</p>}
+      {!q.isLoading && porArquivo.size === 0 && <p className="text-sm text-muted-foreground">{shas.length ? "Ainda sem registros para estes arquivos." : "Nenhuma importação registrada ainda."}</p>}
       {[...porArquivo.values()].map((evs) => (
         <details key={evs[0]!.arquivo_sha256} className="rounded-md border p-2 text-sm">
           <summary className="cursor-pointer font-medium">{evs[0]!.arquivo_nome} <span className="text-xs text-muted-foreground">· {evs.length} registro(s) · último: {ROTULO[evs[0]!.acao]}</span></summary>
