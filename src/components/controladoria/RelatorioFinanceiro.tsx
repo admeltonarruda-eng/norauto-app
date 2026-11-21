@@ -23,6 +23,7 @@ export function RelatorioFinanceiro({fonte,cliente,empresa,mes,cenario}:{fonte:I
    const r=montarRelatorioFinanceiro({fonte,cliente,empresa,mes,cenario,lancamentos:f.todos,classificar:f.classificar,hoje:f.hoje,fontesCaixa:f.empresas.map(e=>({empresa:e.codigo,arquivo:e.arquivo,aba:e.aba}))});
    const pdf=await gerarPdfDados(r.opcoes);
    setPronto({chave,...pdf,quantidade:r.caixa.linhas.length,titulo:`Fluxo de caixa e cobertura · ${empresa} · ${r.periodo} · ${cliente} · ${cenario}`});
+   try{window.__lovableEvents?.track?.('project.controladoria_pdf_generated',{module:fonte.modulo,company:empresa,scope:mes?'month':'year',month:mes?Number(mes.slice(5,7)):0});}catch{/* Analytics must not interrupt export. */}
   }catch{toast.error('Não foi possível gerar o PDF combinado. Tente novamente.');}
   finally{setGerando(false);}
  }
@@ -31,6 +32,7 @@ export function RelatorioFinanceiro({fonte,cliente,empresa,mes,cenario}:{fonte:I
   const url=URL.createObjectURL(atual.blob),a=document.createElement('a');
   a.href=url;a.download=`${atual.nome}.pdf`;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
+  try{window.__lovableEvents?.track?.('project.controladoria_pdf_downloaded',{module:fonte.modulo,company:empresa,scope:mes?'month':'year',month:mes?Number(mes.slice(5,7)):0});}catch{/* Analytics must not interrupt export. */}
   void observar?.({formato:'pdf',origem:fonte.modulo==='dre'?'controladoria-dre':'controladoria-custo-mensal',titulo:atual.titulo,quantidade:atual.quantidade});
  }
  return <div className="flex min-w-0 flex-wrap items-center gap-2">

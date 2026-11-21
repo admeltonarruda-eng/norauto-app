@@ -129,6 +129,155 @@
         }
       }
     },
+    "project.controladoria_company_selected": {
+      "event_schema_version": 1,
+      "description": "Seleção manual de empresa no relatório da Controladoria.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "company"
+        ],
+        "properties": {
+          "company": {
+            "type": "string",
+            "enum": [
+              "NRT",
+              "LOG",
+              "Todas"
+            ]
+          }
+        }
+      }
+    },
+    "project.controladoria_pdf_downloaded": {
+      "event_schema_version": 1,
+      "description": "Download do PDF combinado acionado; não comprova gravação no dispositivo.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "module",
+          "company",
+          "scope",
+          "month"
+        ],
+        "properties": {
+          "module": {
+            "type": "string",
+            "enum": [
+              "mensal",
+              "dre"
+            ]
+          },
+          "company": {
+            "type": "string",
+            "enum": [
+              "NRT",
+              "LOG",
+              "Todas"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          }
+        }
+      }
+    },
+    "project.controladoria_pdf_generated": {
+      "event_schema_version": 1,
+      "description": "PDF combinado preparado com sucesso; não registra tentativas ou falhas.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "module",
+          "company",
+          "scope",
+          "month"
+        ],
+        "properties": {
+          "module": {
+            "type": "string",
+            "enum": [
+              "mensal",
+              "dre"
+            ]
+          },
+          "company": {
+            "type": "string",
+            "enum": [
+              "NRT",
+              "LOG",
+              "Todas"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          }
+        }
+      }
+    },
+    "project.controladoria_period_selected": {
+      "event_schema_version": 1,
+      "description": "Seleção manual de período no relatório da Controladoria.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scope",
+          "month"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ]
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          }
+        }
+      }
+    },
     "project.guia_aberto": {
       "event_schema_version": 1,
       "description": "Um guia do Guia do sistema foi exibido ao colaborador.",
