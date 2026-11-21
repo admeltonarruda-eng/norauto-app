@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { acompanharQr, adotarSolicitacoesQr, buscarClientesQr, painelClienteQr, resolverQr, agendaPreventivaQr, solicitarQr, validarPosseQr } from "@/lib/area-cliente.functions";
+import { acompanharQr, adotarSolicitacoesQr, buscarClientesQr, painelClienteQr, resolverQr, agendaPreventivaQr, solicitarQr, iniciarVerificacaoQr, confirmarVerificacaoQr } from "@/lib/area-cliente.functions";
 import { descricaoPreventiva, NATUREZAS, PERIODOS, sugestoesDescricao, TAMANHO_FOTO_MAX, TIPOS_SOLICITACAO, type Natureza } from "@/lib/area-cliente-qr";
 
 export const Route = createFileRoute("/c/$token")({
@@ -159,7 +159,10 @@ function FormSolicitacao({ token, ctx, sessao, onVoltar, onFeito }: { token: str
 
 function ValidarCadastro({ token, onVoltar, onSemCadastro, onOk }: { token: string; onVoltar: () => void; onSemCadastro: () => void; onOk: (s: string) => void }) {
   const buscar = useServerFn(buscarClientesQr);
-  const validar = useServerFn(validarPosseQr);
+  const iniciar = useServerFn(iniciarVerificacaoQr);
+  const confirmarCodigo = useServerFn(confirmarVerificacaoQr);
+  const [desafio, setDesafio] = useState<string | null>(null);
+  const [codigo, setCodigo] = useState("");
   const [termo, setTermo] = useState("");
   const [lista, setLista] = useState<{ id: string; nome: string; documento: string; contrato: string | null; unidade: string }[]>([]);
   const [buscando, setBuscando] = useState(false);
@@ -167,7 +170,6 @@ function ValidarCadastro({ token, onVoltar, onSemCadastro, onOk }: { token: stri
   const [telefone, setTelefone] = useState("");
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
-  const [bloq, setBloq] = useState(false);
   const [validando, setValidando] = useState(false);
   useEffect(() => {
     if (termo.trim().length < 3 || sel) { setLista([]); return; }
@@ -184,16 +186,22 @@ function ValidarCadastro({ token, onVoltar, onSemCadastro, onOk }: { token: stri
           <b>{c.nome}</b><div className="text-xs text-muted-foreground">{c.documento}{c.contrato ? ` · contrato ${c.contrato}` : ""}{c.unidade ? ` · ${c.unidade}` : ""}</div></button>)}</div>
         {termo.trim().length >= 3 && !buscando && !lista.length && <p className="text-sm">Não encontramos. <button className="underline" onClick={onSemCadastro}>Solicite sem cadastro</button>.</p>}
       </> : <>
-        <div className="rounded-md border p-2 text-sm"><b>{sel.nome}</b><div className="text-xs text-muted-foreground">{sel.documento}</div><button className="text-xs underline" onClick={() => { setSel(null); setMsg(null); }}>trocar</button></div>
-        <p className="text-xs text-muted-foreground"><ShieldCheck className="mr-1 inline h-3 w-3" />Para confirmar que você é deste cliente, informe o telefone ou o e-mail cadastrado no contrato.</p>
-        <div><Label>Telefone do cadastro</Label><Input inputMode="tel" value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} /></div>
-        <div><Label>E-mail do cadastro</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        {msg && <p className="text-sm text-destructive">{msg}</p>}
-        <Button className="w-full" disabled={validando || bloq || (!telefone && !email)} onClick={async () => {
+        <div className="rounded-md border p-2 text-sm"><b>{sel.nome}</b><div className="text-xs text-muted-foreground">{sel.documento}</div><button disabled={validando} className="text-xs underline" onClick={() => { setSel(null); setMsg(null); setDesafio(null); setCodigo(""); }}>trocar</button></div>
+        <p className="text-xs text-muted-foreground"><ShieldCheck className="mr-1 inline h-3 w-3" />O acesso exige um código enviado ao e-mail cadastrado no contrato. Informar um telefone ou e-mail não libera os dados.</p>
+        {!desafio ? <>
+        <div><Label htmlFor="qr-telefone">Telefone do cadastro (opcional)</Label><Input id="qr-telefone" inputMode="tel" disabled={validando} value={telefone} onChange={(e) => setTelefone(mascaraTelefone(e.target.value))} /></div>
+        <div><Label htmlFor="qr-email">E-mail do cadastro</Label><Input id="qr-email" type="email" disabled={validando} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        </> : <div><Label htmlFor="qr-codigo">Código de verificação</Label><Input id="qr-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={codigo} onChange={e => setCodigo(e.target.value.replace(/\D/g, ""))} /><p role="status" className="mt-1 text-xs text-muted-foreground">Código enviado ao e-mail informado. Válido por 10 minutos.</p></div>}
+        {msg && <p role="alert" className="text-sm text-destructive">{msg}</p>}
+        <Button className="w-full" disabled={validando || (desafio ? codigo.length !== 8 : !email)} onClick={async () => {
           setValidando(true); setMsg(null);
-          try { const r = await validar({ data: { token, contractId: sel.id, telefone, email } }); if (r.ok) onOk(r.sessao); else { setMsg(r.mensagem); setBloq(r.bloqueado); } }
+          try {
+            if (desafio) { const r = await confirmarCodigo({ data: { token, contractId: sel.id, desafio, codigo } }); if (r.ok) onOk(r.sessao); else setMsg(r.mensagem); }
+            else { const r = await iniciar({ data: { token, contractId: sel.id, telefone, email } }); if (r.ok) { setDesafio(r.desafio); setCodigo(""); } else setMsg(r.mensagem); }
+          }
           catch { setMsg("Sem conexão. Tente de novo."); } finally { setValidando(false); }
-        }}>{validando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Confirmar</Button>
+        }}>{validando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}{desafio ? "Verificar código" : "Enviar código por e-mail"}</Button>
+        {desafio && <Button variant="outline" disabled={validando} className="w-full" onClick={() => { setDesafio(null); setCodigo(""); setMsg(null); }}>Solicitar outro código</Button>}
         <Button variant="outline" className="w-full" onClick={onSemCadastro}>Solicitar sem cadastro</Button>
       </>}
       <Button variant="ghost" className="w-full" onClick={onVoltar}>Voltar</Button>

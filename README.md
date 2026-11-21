@@ -7,6 +7,9 @@
 
 ## 1. Visão geral
 
+### Área do cliente por QR — verificação de acesso
+O painel privado exige código de oito dígitos enviado a um e-mail já cadastrado no contrato do veículo. O código vence em dez minutos, é armazenado somente como hash e consumido uma única vez no servidor; cada sessão fica vinculada à prova, contrato e QR. Sessões antigas sem prova são recusadas sem apagar registros. Telefone/e-mail informado não autoriza acesso; solicitações sem cadastro permanecem disponíveis. O envio usa o serviço de e-mail existente e precisa de domínio configurado; falhas ou supressão não liberam dados. Testes: `src/lib/area-cliente-verificacao.test.ts`, `tests/customer-qr-handlers.test.js` (adaptadores isolados), `tests/customer-qr-access.integration.test.js` (acesso anônimo real) e `tests/customer-qr-verification.integration.sql` (fixtures com rollback). A conferência de envio real depende da configuração de domínio; a interface foi verificada com respostas isoladas, não com códigos reais.
+
 Sistema interno da Norauto que reúne, por filial (CNPJ), a gestão de **contratos e medições (BMs)**, **faturamento e financeiro**, **frota** (veículos, manutenção, pneus, abastecimento, km), **RH/SGG** (colaboradores, EPI, treinamentos, auditorias, folha por tomador, escalas) e **chamados**.
 
 - **Stack:** TanStack Start v1 (React 19, Vite 7) rodando em Cloudflare Workers; Tailwind v4 com tokens em `src/styles.css`; backend Lovable Cloud (Postgres + Auth + Storage); IA via Lovable AI Gateway.

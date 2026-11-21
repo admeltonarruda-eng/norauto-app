@@ -8935,6 +8935,8 @@ export type Database = {
           qr_token_id: string
           telefone_normalizado: string | null
           token: string
+          verificacao_id: string | null
+          verificado_em: string | null
         }
         Insert: {
           contract_id: string
@@ -8945,6 +8947,8 @@ export type Database = {
           qr_token_id: string
           telefone_normalizado?: string | null
           token?: string
+          verificacao_id?: string | null
+          verificado_em?: string | null
         }
         Update: {
           contract_id?: string
@@ -8955,6 +8959,8 @@ export type Database = {
           qr_token_id?: string
           telefone_normalizado?: string | null
           token?: string
+          verificacao_id?: string | null
+          verificado_em?: string | null
         }
         Relationships: [
           {
@@ -8969,6 +8975,13 @@ export type Database = {
             columns: ["qr_token_id"]
             isOneToOne: false
             referencedRelation: "manut_qr_tokens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_qr_sessoes_verificacao_id_fkey"
+            columns: ["verificacao_id"]
+            isOneToOne: false
+            referencedRelation: "manut_qr_verificacoes"
             referencedColumns: ["id"]
           },
         ]
@@ -9040,6 +9053,60 @@ export type Database = {
             columns: ["veiculo_id"]
             isOneToOne: false
             referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_qr_verificacoes: {
+        Row: {
+          codigo_hash: string
+          consumido_em: string | null
+          contract_id: string
+          created_at: string
+          email_normalizado: string
+          enviado_em: string | null
+          expira_em: string
+          id: string
+          qr_token_id: string
+          telefone_normalizado: string | null
+        }
+        Insert: {
+          codigo_hash: string
+          consumido_em?: string | null
+          contract_id: string
+          created_at?: string
+          email_normalizado: string
+          enviado_em?: string | null
+          expira_em: string
+          id?: string
+          qr_token_id: string
+          telefone_normalizado?: string | null
+        }
+        Update: {
+          codigo_hash?: string
+          consumido_em?: string | null
+          contract_id?: string
+          created_at?: string
+          email_normalizado?: string
+          enviado_em?: string | null
+          expira_em?: string
+          id?: string
+          qr_token_id?: string
+          telefone_normalizado?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_qr_verificacoes_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_qr_verificacoes_qr_token_id_fkey"
+            columns: ["qr_token_id"]
+            isOneToOne: false
+            referencedRelation: "manut_qr_tokens"
             referencedColumns: ["id"]
           },
         ]
@@ -13462,6 +13529,13 @@ export type Database = {
         Returns: Json
       }
       manut_os_reuso_pode: { Args: { _os: string }; Returns: boolean }
+      manut_qr_consumir_verificacao: {
+        Args: { _contrato: string; _hash: string; _id: string; _qr: string }
+        Returns: {
+          expira_em: string
+          token: string
+        }[]
+      }
       manut_qr_garantir_tokens: { Args: never; Returns: number }
       manut_reuso_chave: {
         Args: { _modelo: string; _planos: string[] }

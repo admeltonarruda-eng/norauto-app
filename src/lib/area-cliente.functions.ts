@@ -1,9 +1,11 @@
 // Área do cliente pelo QR (público, sem login). O QR identifica o veículo; o cadastro (contrato) identifica o cliente.
 // Toda leitura/escrita passa por aqui com o cliente de serviço, depois de validar o código do QR.
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { gerarCodigoQr, hashCodigoQr, sessaoQrVerificada } from "./area-cliente-verificacao";
 import {
   duplicadaRecente, JANELA_BLOQUEIO_MIN, LIMITE_TENTATIVAS, mascararDocumento, mascararPlaca, normalizarEmail, normalizarTelefone,
-  posseConfere, TAMANHO_FOTO_MAX, telefoneValido, TTL_SESSAO_MIN,
+  TAMANHO_FOTO_MAX, telefoneValido,
   NATUREZAS, categoriaSolicitacao, type Natureza,
 } from "@/lib/area-cliente-qr";
 import { resolverConfig, ROTULO_UNIDADE, statusAtual, ROTULO_STATUS, type ConfigSla, type StatusReserva } from "@/lib/reserva-sla";
@@ -52,8 +54,15 @@ async function contexto(d: Db, token: string) {
 
 async function sessaoValida(d: Db, sessao: string, tokenId: string) {
   if (!tokenOk(sessao)) return null;
-  const { data: s } = await d.from("manut_qr_sessoes").select("id,contract_id,qr_token_id,telefone_normalizado,email_normalizado,expira_em").eq("token", sessao).maybeSingle();
-  if (!s || s.qr_token_id !== tokenId || Date.parse(s.expira_em) < Date.now()) return null;
+  const { data: s } = await d.from("manut_qr_sessoes").select("id,contract_id,qr_token_id,telefone_normalizado,email_normalizado,expira_em,verificacao_id,verificado_em").eq("token", sessao).maybeSingle();
+  if (!s || !s.verificacao_id) return null;
+  const [{ data: prova }, { data: qr }] = await Promise.all([
+    d.from("manut_qr_verificacoes").select("id,qr_token_id,contract_id,email_normalizado,consumido_em,enviado_em").eq("id", s.verificacao_id).maybeSingle(),
+    d.from("manut_qr_tokens").select("veiculo_id").eq("id", tokenId).maybeSingle(),
+  ]);
+  const { data: v } = qr ? await d.from("manut_veiculos").select("contract_id").eq("id", qr.veiculo_id).maybeSingle() : { data: null };
+  const { data: c } = await d.from("contracts").select("id,area_cliente_qr,cliente_emails").eq("id", s.contract_id).maybeSingle();
+  if (!c?.area_cliente_qr || v?.contract_id !== s.contract_id || !sessaoQrVerificada(s, prova, tokenId, c.cliente_emails ?? [])) return null;
   return s;
 }
 
@@ -89,32 +98,59 @@ export const buscarClientesQr = createServerFn({ method: "POST" })
     return (rows ?? []).map((r) => ({ id: r.id, nome: r.contratada ?? "Cliente", documento: mascararDocumento(r.cnpj), contrato: r.numero_contrato, unidade: r.filial_id ? fil.get(r.filial_id) ?? "" : "" }));
   });
 
+/** Compatibility endpoint: a contact match is no longer ownership proof. */
 export const validarPosseQr = createServerFn({ method: "POST" })
   .inputValidator((i: { token: string; contractId: string; telefone: string; email: string }) => ({
     token: String(i?.token ?? ""), contractId: String(i?.contractId ?? ""), telefone: String(i?.telefone ?? "").slice(0, 30), email: String(i?.email ?? "").slice(0, 120),
   }))
+  .handler(async (): Promise<{ ok: true; sessao: string; expiraEm: string } | { ok: false; bloqueado: boolean; mensagem: string }> => ({
+    ok: false, bloqueado: false, mensagem: "Para acessar os dados, confirme o código enviado ao e-mail cadastrado. Você também pode solicitar sem cadastro.",
+  }));
+
+export const iniciarVerificacaoQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; contractId: string; telefone: string; email: string }) => z.object({
+    token: z.string().regex(/^[a-f0-9]{64}$/), contractId: z.string().uuid(), telefone: z.string().max(30), email: z.string().trim().email().max(120),
+  }).parse(i))
   .handler(async ({ data }) => {
-    const inicio = Date.now();
     const d = await db(); const ip = await ipDaRequisicao();
-    const fim = async <T,>(r: T) => { await esperar(Math.max(0, 900 - (Date.now() - inicio))); return r; };
+    const erro = { ok: false as const, mensagem: "Não foi possível enviar o código. Confira o e-mail cadastrado ou solicite sem cadastro." };
+    if (await excedeuVolume(d, ip)) return erro;
     const ctx = await contexto(d, data.token);
-    if (!ctx) return fim({ ok: false as const, bloqueado: false, mensagem: NEUTRO });
-    if (await falhasRecentes(d, "posse", ctx.tk.id, ip) >= LIMITE_TENTATIVAS)
-      return fim({ ok: false as const, bloqueado: true, mensagem: `Muitas tentativas. Aguarde ${JANELA_BLOQUEIO_MIN} minutos ou solicite sem cadastro.` });
-    // O contrato informado precisa ser o do veículo do QR
-    const { data: c } = /^[0-9a-f-]{36}$/.test(data.contractId) && data.contractId === ctx.v.contract_id
-      ? await d.from("contracts").select("id,area_cliente_qr,cliente_telefones,cliente_emails").eq("id", data.contractId).maybeSingle() : { data: null };
-    const ok = !!c && c.area_cliente_qr && posseConfere({ telefone: data.telefone, email: data.email }, { telefones: c.cliente_telefones ?? [], emails: c.cliente_emails ?? [] });
-    await registrar(d, "posse", ok, ctx.tk.id, ip);
-    if (!ok) {
-      const rest = LIMITE_TENTATIVAS - (await falhasRecentes(d, "posse", ctx.tk.id, ip));
-      return fim({ ok: false as const, bloqueado: rest <= 0, mensagem: rest > 0 ? `Telefone ou e-mail não conferem com o cadastro. Restam ${rest} tentativa(s). Você também pode solicitar sem cadastro.` : `Muitas tentativas. Aguarde ${JANELA_BLOQUEIO_MIN} minutos ou solicite sem cadastro.` });
-    }
-    const { data: s } = await d.from("manut_qr_sessoes").insert({
-      qr_token_id: ctx.tk.id, contract_id: c!.id, telefone_normalizado: normalizarTelefone(data.telefone) || null, email_normalizado: normalizarEmail(data.email) || null,
-      expira_em: new Date(Date.now() + TTL_SESSAO_MIN * 60_000).toISOString(),
-    }).select("token,expira_em").single();
-    return fim({ ok: true as const, sessao: s!.token, expiraEm: s!.expira_em });
+    if (!ctx?.contrato || ctx.contrato.id !== data.contractId) return erro;
+    const email = normalizarEmail(data.email);
+    const registrado = (ctx.contrato.cliente_emails ?? []).map(normalizarEmail).find(e => e === email);
+    if (!registrado) { await registrar(d, "verificacao", false, ctx.tk.id, ip); return erro; }
+    const id = crypto.randomUUID(), codigo = gerarCodigoQr();
+    // The telephone is optional contact data, never proof of ownership.
+    const telefone = (ctx.contrato.cliente_telefones ?? []).map(normalizarTelefone).includes(normalizarTelefone(data.telefone)) ? normalizarTelefone(data.telefone) || null : null;
+    const { error } = await d.from("manut_qr_verificacoes").insert({ id, qr_token_id: ctx.tk.id, contract_id: data.contractId, email_normalizado: registrado,
+      telefone_normalizado: telefone, codigo_hash: await hashCodigoQr(id, codigo), expira_em: new Date(Date.now() + 10 * 60_000).toISOString() });
+    if (error) return erro;
+    try {
+      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+      const envio = await sendTemplateEmail("cliente-verificacao", registrado, { templateData: { codigo }, idempotencyKey: `cliente-verificacao-${id}` });
+      if (!envio.sent) return erro;
+      const { error: marcar } = await d.from("manut_qr_verificacoes").update({ enviado_em: new Date().toISOString() }).eq("id", id);
+      if (marcar) return erro;
+    } catch { return erro; }
+    await registrar(d, "verificacao", true, ctx.tk.id, ip);
+    return { ok: true as const, desafio: id };
+  });
+
+export const confirmarVerificacaoQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; contractId: string; desafio: string; codigo: string }) => z.object({
+    token: z.string().regex(/^[a-f0-9]{64}$/), contractId: z.string().uuid(), desafio: z.string().uuid(), codigo: z.string().regex(/^\d{8}$/),
+  }).parse(i))
+  .handler(async ({ data }) => {
+    const d = await db(); const ip = await ipDaRequisicao();
+    const erro = { ok: false as const, mensagem: "Código inválido ou expirado. Solicite outro código ou continue sem cadastro." };
+    const ctx = await contexto(d, data.token);
+    if (!ctx || ctx.v.contract_id !== data.contractId) return erro;
+    const { data: rows, error } = await d.rpc("manut_qr_consumir_verificacao", { _id: data.desafio, _qr: ctx.tk.id, _contrato: data.contractId, _hash: await hashCodigoQr(data.desafio, data.codigo) });
+    const s = rows?.[0];
+    await registrar(d, "posse", !error && !!s, ctx.tk.id, ip);
+    if (error || !s) return erro;
+    return { ok: true as const, sessao: s.token, expiraEm: s.expira_em };
   });
 
 type SolicitarIn = { natureza?: string; token: string; sessao?: string | null; tipo: string; descricao: string; nome?: string; telefone: string; email?: string; foto?: { base64: string; mime: string } | null; forcar?: boolean };
