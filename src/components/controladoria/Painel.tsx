@@ -20,6 +20,7 @@ import { alertasWorkbook } from '@/lib/controladoria/leitura';
 import { painelOptions, importacaoOptions } from './consultas';
 import { ImportarControladoria } from './Importar';
 import { RevisaoControladoria } from './Revisao';
+import { AuditoriaControladoria } from './Auditoria';
 
 const paginas=[{to:'/controladoria/mobilizacao',label:'Mobilização contratual'},{to:'/controladoria/mensal',label:'Custo mensal'},{to:'/controladoria/dre',label:'DRE por contrato'}];
 const mesLabel=(s:string)=>`${MESES[Number(s.slice(5,7))-1]??s}/${s.slice(0,4)}`;
@@ -67,6 +68,7 @@ function DetalheImportacao({id,modulo,cliente}:{id:string;modulo:ModuloControlad
     <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
      {Object.entries({'Contrato':cliente,'Arquivo':fonte.nome_arquivo,'Importado em':new Date(fonte.importado_em).toLocaleString('pt-BR'),'Responsável (identificação)':fonte.importado_por??'Carga inicial','Ano':fonte.ano,'Aba principal':fonte.mapeamento.aba,'Linha do cabeçalho':fonte.mapeamento.linhaCabecalho,'Observações':fonte.observacoes||'—','Antes':'Nenhuma importação deste arquivo','Depois':`${fonte.workbook.abas.length} abas preservadas; nenhum lançamento em outros módulos`}).map(([k,v])=><div key={k} className="min-w-0 border-b pb-3"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 break-words">{v}</dd></div>)}
     </dl>
+    <AuditoriaControladoria key={id} id={id} cliente={cliente}/>
    </TabsContent>
   </Tabs>
  </div>;

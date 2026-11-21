@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Controladoria
+- [x] Trilha de auditoria de importações, alterações e validações, com autor/data e consulta protegida; 25 testes locais, 7 verificações no banco e consulta pela tela validados; dados temporários removidos.
 - [x] Revisar e aprovar apontamentos com responsável, justificativa, status e histórico; 21 testes locais + 8 no banco, fluxo pela tela e limpeza temporária verificados.
 - [x] Analisar integralmente as três planilhas, fórmulas e divergências.
 - [x] Criar grupo Controladoria e módulos Mobilização, Custo mensal e DRE por contrato.

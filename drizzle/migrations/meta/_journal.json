@@ -918,6 +918,20 @@
       "when": 1795228391217,
       "tag": "0130_controladoria_revisor_identidade",
       "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1795228815194,
+      "tag": "0131_controladoria_trilha_auditoria",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1795228886994,
+      "tag": "0132_controladoria_auditoria_estado_anterior",
+      "breakpoints": true
     }
   ]
 }

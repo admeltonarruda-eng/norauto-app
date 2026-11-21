@@ -2505,6 +2505,66 @@ export type Database = {
         }
         Relationships: []
       }
+      ctrl_auditoria: {
+        Row: {
+          acao: string
+          alerta_id: string | null
+          antes: Json | null
+          autor_id: string | null
+          autor_nome: string | null
+          contract_id: string
+          depois: Json | null
+          entidade: string
+          filial_id: string
+          historico_recuperado: boolean
+          id: string
+          importacao_id: string
+          modulo: string
+          nome_arquivo: string
+          ocorreu_em: string
+          registrado_em: string
+          registro_id: string
+        }
+        Insert: {
+          acao: string
+          alerta_id?: string | null
+          antes?: Json | null
+          autor_id?: string | null
+          autor_nome?: string | null
+          contract_id: string
+          depois?: Json | null
+          entidade: string
+          filial_id: string
+          historico_recuperado?: boolean
+          id?: string
+          importacao_id: string
+          modulo: string
+          nome_arquivo: string
+          ocorreu_em: string
+          registrado_em?: string
+          registro_id: string
+        }
+        Update: {
+          acao?: string
+          alerta_id?: string | null
+          antes?: Json | null
+          autor_id?: string | null
+          autor_nome?: string | null
+          contract_id?: string
+          depois?: Json | null
+          entidade?: string
+          filial_id?: string
+          historico_recuperado?: boolean
+          id?: string
+          importacao_id?: string
+          modulo?: string
+          nome_arquivo?: string
+          ocorreu_em?: string
+          registrado_em?: string
+          registro_id?: string
+        }
+        Relationships: []
+      }
       ctrl_importacoes: {
         Row: {
           ano: number
@@ -12905,6 +12965,10 @@ export type Database = {
       create_organization: {
         Args: { _branch_name?: string; _document?: string; _name: string }
         Returns: string
+      }
+      ctrl_auditoria_resumo: {
+        Args: { _entidade: string; _linha: Json }
+        Returns: Json
       }
       ctrl_registrar_revisao: {
         Args: {
