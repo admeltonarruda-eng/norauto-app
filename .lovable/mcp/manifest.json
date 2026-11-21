@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "sdk_version": "3.6.0",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://sfafhhvtfjctbixqitim.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "gestao-norauto",
+      "version": "0.1.0",
+      "title": "Gestao - NORAUTO"
+    },
+    "tools": [
+      {
+        "name": "list_robots",
+        "title": "Consultar robôs autorizados",
+        "description": "List up to 50 physical robots accessible to the signed-in user, honoring maintenance permission and active branch restrictions; use offset for subsequent pages.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "status": {
+              "description": "Only robots with this status.",
+              "type": "string",
+              "enum": [
+                "operando",
+                "parado",
+                "em_manutencao",
+                "alarme",
+                "desligado"
+              ]
+            },
+            "includeInactive": {
+              "description": "Include inactive robots; defaults to false.",
+              "type": "boolean"
+            },
+            "offset": {
+              "default": 0,
+              "description": "Zero-based offset for a 50-record page.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          },
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

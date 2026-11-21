@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as DefinirSenhaRouteImport } from './routes/definir-senha'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MotoristaRouteImport } from './routes/motorista'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AppAbastecimentoRouteImport } from './routes/_app/abastecimento'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppAssistenteRouteImport } from './routes/_app/assistente'
@@ -48,6 +50,7 @@ import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as CTokenRouteImport } from './routes/c.$token'
 import { Route as VerificarCodigoRouteImport } from './routes/verificar.$codigo'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AppAdminRoboAvaliadorRouteImport } from './routes/_app/admin_.robo-avaliador'
 import { Route as AppAssistenteConversaIdRouteImport } from './routes/_app/assistente_.$conversaId'
 import { Route as AppAssistenteAprendizadoRouteImport } from './routes/_app/assistente_.aprendizado'
@@ -179,11 +182,22 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MotoristaRoute = MotoristaRouteImport.update({
   id: '/motorista',
   path: '/motorista',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppAbastecimentoRoute = AppAbastecimentoRouteImport.update({
   id: '/abastecimento',
   path: '/abastecimento',
@@ -352,6 +366,11 @@ const CTokenRoute = CTokenRouteImport.update({
 const VerificarCodigoRoute = VerificarCodigoRouteImport.update({
   id: '/verificar/$codigo',
   path: '/verificar/$codigo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAdminRoboAvaliadorRoute = AppAdminRoboAvaliadorRouteImport.update({
@@ -940,7 +959,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/motorista': typeof MotoristaRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/abastecimento': typeof AppAbastecimentoRoute
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
@@ -975,6 +996,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
   '/assistente/$conversaId': typeof AppAssistenteConversaIdRoute
   '/assistente/aprendizado': typeof AppAssistenteAprendizadoRoute
@@ -1091,7 +1113,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/motorista': typeof MotoristaRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/abastecimento': typeof AppAbastecimentoRoute
   '/admin': typeof AppAdminRoute
   '/assistente': typeof AppAssistenteRoute
@@ -1117,6 +1141,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
   '/assistente/$conversaId': typeof AppAssistenteConversaIdRoute
   '/assistente/aprendizado': typeof AppAssistenteAprendizadoRoute
@@ -1235,7 +1260,9 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/motorista': typeof MotoristaRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_app/abastecimento': typeof AppAbastecimentoRoute
   '/_app/admin': typeof AppAdminRoute
   '/_app/assistente': typeof AppAssistenteRoute
@@ -1270,6 +1297,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_app/admin_/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
   '/_app/assistente_/$conversaId': typeof AppAssistenteConversaIdRoute
   '/_app/assistente_/aprendizado': typeof AppAssistenteAprendizadoRoute
@@ -1388,7 +1416,9 @@ export interface FileRouteTypes {
     | '/'
     | '/definir-senha'
     | '/login'
+    | '/mcp'
     | '/motorista'
+    | '/.well-known/oauth-protected-resource'
     | '/abastecimento'
     | '/admin'
     | '/assistente'
@@ -1423,6 +1453,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/c/$token'
     | '/verificar/$codigo'
+    | '/.lovable/oauth/consent'
     | '/admin/robo-avaliador'
     | '/assistente/$conversaId'
     | '/assistente/aprendizado'
@@ -1539,7 +1570,9 @@ export interface FileRouteTypes {
     | '/'
     | '/definir-senha'
     | '/login'
+    | '/mcp'
     | '/motorista'
+    | '/.well-known/oauth-protected-resource'
     | '/abastecimento'
     | '/admin'
     | '/assistente'
@@ -1565,6 +1598,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/c/$token'
     | '/verificar/$codigo'
+    | '/.lovable/oauth/consent'
     | '/admin/robo-avaliador'
     | '/assistente/$conversaId'
     | '/assistente/aprendizado'
@@ -1682,7 +1716,9 @@ export interface FileRouteTypes {
     | '/_app'
     | '/definir-senha'
     | '/login'
+    | '/mcp'
     | '/motorista'
+    | '/.well-known/oauth-protected-resource'
     | '/_app/abastecimento'
     | '/_app/admin'
     | '/_app/assistente'
@@ -1717,6 +1753,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/c/$token'
     | '/verificar/$codigo'
+    | '/.lovable/oauth/consent'
     | '/_app/admin_/robo-avaliador'
     | '/_app/assistente_/$conversaId'
     | '/_app/assistente_/aprendizado'
@@ -1835,10 +1872,13 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DefinirSenhaRoute: typeof DefinirSenhaRoute
   LoginRoute: typeof LoginRoute
+  McpRoute: typeof McpRoute
   MotoristaRoute: typeof MotoristaRoute
+  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiChatRoute: typeof ApiChatRoute
   CTokenRoute: typeof CTokenRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   AssinarEpiTokenRoute: typeof AssinarEpiTokenRoute
   AssinarOsTokenRoute: typeof AssinarOsTokenRoute
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
@@ -1887,11 +1927,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/motorista': {
       id: '/motorista'
       path: '/motorista'
       fullPath: '/motorista'
       preLoaderRoute: typeof MotoristaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/abastecimento': {
@@ -2130,6 +2184,13 @@ declare module '@tanstack/react-router' {
       path: '/verificar/$codigo'
       fullPath: '/verificar/$codigo'
       preLoaderRoute: typeof VerificarCodigoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/admin_/robo-avaliador': {
@@ -3264,10 +3325,14 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DefinirSenhaRoute: DefinirSenhaRoute,
   LoginRoute: LoginRoute,
+  McpRoute: McpRoute,
   MotoristaRoute: MotoristaRoute,
+  Char91DotwellKnownChar93OauthProtectedResourceRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiChatRoute: ApiChatRoute,
   CTokenRoute: CTokenRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   AssinarEpiTokenRoute: AssinarEpiTokenRoute,
   AssinarOsTokenRoute: AssinarOsTokenRoute,
   QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,

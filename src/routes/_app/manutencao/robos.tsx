@@ -15,6 +15,9 @@ import { StatusPill, type TomStatus } from "@/components/dados/StatusPill";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { Bot, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
+import { useWebMCP } from "use-webmcp-tool";
+import { matchesRobot, robotFilters, ROBOT_STATUS } from "@/lib/robot-agent";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 
 export const Route = createFileRoute("/_app/manutencao/robos")({
   head: () => ({
@@ -52,7 +55,7 @@ function RobosPage() {
   const podeEditar = pode("manutencao", "editar");
   const qc = useQueryClient();
   const [busca, setBusca] = useState("");
-  const [fStatus, setFStatus] = useState("");
+  const [fStatus, setFStatus] = useState<"" | (typeof ROBOT_STATUS)[number]>("");
   const [inativos, setInativos] = useState(false);
   const [form, setForm] = useState<(typeof VAZIO & { id?: string }) | null>(null);
 
@@ -79,11 +82,38 @@ function RobosPage() {
   const nomeFilial = (id: string | null) => (filiais.data as any[] | undefined)?.find((f) => f.id === id)?.nome ?? "—";
 
   const lista = useMemo(() => {
-    const t = busca.trim().toLowerCase();
-    return (robos.data ?? []).filter((r) =>
-      (inativos || r.ativo) && (!fStatus || r.status === fStatus) &&
-      (!t || [r.codigo, r.nome, r.local].some((x) => x?.toLowerCase().includes(t))));
+    return (robos.data ?? []).filter(r => matchesRobot(r, { search: busca, status: fStatus, includeInactive: inativos }));
   }, [robos.data, busca, fStatus, inativos]);
+
+  function applyAgentFilters(value: unknown) {
+    const parsed = robotFilters.safeParse(value);
+    if (!parsed.success) throw new Error("Filtro inválido: confira busca, status e mostrar inativos.");
+    const next = parsed.data;
+    if (next.search !== undefined) setBusca(next.search);
+    if (next.status !== undefined) setFStatus(next.status);
+    if (next.includeInactive !== undefined) setInativos(next.includeInactive);
+  }
+
+  useWebMCP({
+    name: "list_visible_robots", description: "Read the physical robots currently shown, with the active search and status filters. Does not change the view.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    enabled: pode("manutencao", "ver"), annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () => runWebMCPTool("list_visible_robots", () => {
+      if (robos.isLoading) return "Robôs carregando.";
+      if (robos.error) throw new Error("Não foi possível carregar os robôs.");
+      return lista.length ? lista.map(r => `${r.id}: ${r.codigo} · ${r.nome} · ${nomeFilial(r.filial_id)} · ${r.local ?? "—"} · ${r.status}`).join("\n") : "Nenhum robô no recorte atual.";
+    }),
+  });
+  useWebMCP({
+    name: "filter_visible_robots", description: "Set the robot screen's search, status or include-inactive filters; omitted filters remain unchanged. Does not edit records.",
+    inputSchema: { type: "object", properties: {
+      search: { type: "string", description: "Search code, name or location." },
+      status: { type: "string", enum: ["", "operando", "parado", "em_manutencao", "alarme", "desligado"], description: "Status; empty means all." },
+      includeInactive: { type: "boolean", description: "Whether to show inactive robots." },
+    }, additionalProperties: false },
+    enabled: pode("manutencao", "ver"), annotations: { readOnlyHint: false },
+    execute: (value: unknown) => runWebMCPTool("filter_visible_robots", () => { applyAgentFilters(value); return "Filtros atualizados."; }),
+  });
 
   const salvar = useMutation({
     mutationFn: async (f: typeof VAZIO & { id?: string }) => {
@@ -113,13 +143,13 @@ function RobosPage() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[200px] flex-1">
             <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input className="pl-8" placeholder="Buscar por código, nome ou local" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar robôs" />
+            <Input className="pl-8" placeholder="Buscar por código, nome ou local" value={busca} onChange={(e) => applyAgentFilters({ search: e.target.value })} aria-label="Buscar robôs" />
           </div>
-          <NativeSelect value={fStatus} onChange={(e) => setFStatus(e.target.value)} aria-label="Filtrar por status" className="w-48">
+          <NativeSelect value={fStatus} onChange={(e) => applyAgentFilters({ status: e.target.value })} aria-label="Filtrar por status" className="w-48">
             <option value="">Todos os status</option>
             {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.rotulo}</option>)}
           </NativeSelect>
-          <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={inativos} onChange={(e) => setInativos(e.target.checked)} /> Mostrar inativos</label>
+          <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={inativos} onChange={(e) => applyAgentFilters({ includeInactive: e.target.checked })} /> Mostrar inativos</label>
         </div>
         <Card className="overflow-hidden">
           {robos.isLoading ? <div className="p-4"><Carregando /></div> : robos.error ? (

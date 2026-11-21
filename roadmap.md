@@ -1,5 +1,13 @@
 # Roadmap
 
+## Agent integrations — MCP
+- [x] Conferir autenticação existente e ativar OAuth gerenciado, preservando permissões e filiais.
+- [ ] Adicionar catálogo remoto somente de leitura e ferramentas locais de consulta/filtro dos robôs.
+- [ ] Conferir consentimento, retorno ao login, acesso negado, testes e catálogo; republicar para disponibilizar esta revisão.
+
+## Relatório financeiro em PDF
+- [ ] Aguarda período e empresa do administrador; nenhum recorte presumido ou PDF gerado.
+
 ## Consultas financeiras e cobertura — incremento atual
 - [x] Filtros de competência disponível e filial autorizada na cobertura da folha, pelo seletor compartilhado; competência vazia/retorno e Belém (5 linhas) conferidos em 384/1440px.
 - [x] Visão de caixa operacional, investimentos, captações e amortizações na DFC por empresa/período, com origem e cálculo; 21 testes iniciais e consulta real de outubro (605 linhas NRT). Dívida sem principal separado não é tratada como amortização.

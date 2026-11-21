@@ -7,6 +7,11 @@
 
 ## 1. Visão geral
 
+### Agent integrations (MCP)
+OAuth gerenciado ativo, com consentimento em `/.lovable/oauth/consent` e MCP SDK em `/mcp`. Catálogo inicial somente de leitura: `list_robots` (50 por página, status/inativos, `offset`), verificando `tem_permissao` como o chamador e mantendo a RLS da filial ativa. Não expõe gravações, pagamentos, envios, execução de robôs, arquivos RH ou dados financeiros. SDK exige tokens OAuth com `client_id`; sessões copiadas não são mecanismo de integração. Login/senha, confirmação de cadastro e Google preservam o retorno ao consentimento. Endereços publicados/preview já cobertos pelo allow-list de autenticação.
+
+Na tela de robôs, WebMCP oferece `list_visible_robots` e `filter_visible_robots` com os mesmos filtros/validações da interface; só existem enquanto a tela está aberta e autorizada, sem ações de escrita. O servidor remoto não lê filtros ou cenários guardados no navegador. Telemetria local registra somente nome estático, duração e resultado. Esta revisão precisa ser republicada antes de servir o novo catálogo; extração do manifesto não comprova disponibilidade publicada.
+
 ### Área do cliente por QR — verificação de acesso
 O painel privado exige código de oito dígitos enviado a um e-mail já cadastrado no contrato do veículo. O código vence em dez minutos, é armazenado somente como hash e consumido uma única vez no servidor; cada sessão fica vinculada à prova, contrato e QR. Sessões antigas sem prova são recusadas sem apagar registros. Telefone/e-mail informado não autoriza acesso; solicitações sem cadastro permanecem disponíveis. O envio usa o serviço de e-mail existente e precisa de domínio configurado; falhas ou supressão não liberam dados. Testes: `src/lib/area-cliente-verificacao.test.ts`, `tests/customer-qr-handlers.test.js` (adaptadores isolados), `tests/customer-qr-access.integration.test.js` (acesso anônimo real) e `tests/customer-qr-verification.integration.sql` (fixtures com rollback). A conferência de envio real depende da configuração de domínio; a interface foi verificada com respostas isoladas, não com códigos reais.
 

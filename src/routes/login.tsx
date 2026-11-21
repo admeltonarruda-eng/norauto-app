@@ -3,6 +3,7 @@ import { bloqueioRestante, limparTentativas, mensagemBloqueio, registrarFalha } 
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getSessionSafe } from "@/lib/auth-gate";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,11 +30,14 @@ const MODULOS = [
 
 /** Volta para a tela pedida (ex.: QR code do veículo) só se for um caminho deste site. */
 function destino(r: unknown): string {
-  return typeof r === "string" && r.startsWith("/") && !r.startsWith("//") ? r : "/dashboard";
+  return typeof r === "string" ? oauthReturnPath(r) : "/dashboard";
 }
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } => (typeof s.redirect === "string" ? { redirect: s.redirect } : {}),
+  validateSearch: (s: Record<string, unknown>): { redirect?: string; next?: string } => ({
+    ...(typeof s["redirect"] === "string" ? { redirect: s["redirect"] } : {}),
+    ...(typeof s["next"] === "string" ? { next: s["next"] } : {}),
+  }),
   head: () => ({ meta: [
     { title: "Entrar | Norauto Gestão" },
     { name: "description", content: "Acesse a Norauto Gestão: contratos, faturamento, frota, manutenção, pneus, abastecimento, escalas e SGG em uma só plataforma." },
@@ -45,7 +49,7 @@ export const Route = createFileRoute("/login")({
   ssr: false,
   beforeLoad: async ({ search }) => {
     const session = await getSessionSafe();
-    if (session) throw redirect({ href: destino(search.redirect) });
+    if (session) throw redirect({ href: destino(search.next ?? search.redirect) });
   },
   pendingMs: 0,
   pendingComponent: () => (
@@ -60,7 +64,8 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const nav = useNavigate();
-  const { redirect: voltar } = Route.useSearch();
+  const search = Route.useSearch();
+  const voltar = search.next ?? search.redirect;
   const ir = () => nav({ href: destino(voltar) });
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -86,7 +91,7 @@ function LoginPage() {
         if (!senhaAceitavel(password, { email, nome: name })) { toast.error("A senha ainda não atende a todos os itens da lista abaixo do campo."); return; }
         const { data, error } = await supabase.auth.signUp({
           email, password,
-          options: { emailRedirectTo: window.location.origin, data: { full_name: name } },
+          options: { emailRedirectTo: new URL(destino(voltar), window.location.origin).href, data: { full_name: name } },
         });
         if (error) throw error;
         if (!data.session) {
@@ -107,7 +112,7 @@ function LoginPage() {
   }
 
   async function google() {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: new URL(destino(voltar), window.location.origin).href });
     if (r.error) toast.error("Falha no Google login");
   }
 
