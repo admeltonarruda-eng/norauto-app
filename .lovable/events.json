@@ -154,6 +154,26 @@
         }
       }
     },
+    "project.bm_tratativa_registrada": {
+      "event_schema_version": 1,
+      "description": "Uma justificativa e tratativa foi registrada para uma divergência no histórico de um documento do lote de BMs.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "primeira"
+        ],
+        "properties": {
+          "primeira": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
     "project.chamado_aberto": {
       "event_schema_version": 1,
       "description": "Um chamado de melhoria foi criado (rascunho ou já enviado à TI).",

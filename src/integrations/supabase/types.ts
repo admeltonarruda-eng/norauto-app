@@ -11004,8 +11004,10 @@ export type Database = {
           data_emissao: string
           emitido_por: string | null
           id: string
+          measurement_id: string | null
           motivo_reemissao: string | null
           origem: string
+          quitacao_id: string | null
           sha256: string
           texto: string
           versao: number
@@ -11018,8 +11020,10 @@ export type Database = {
           data_emissao: string
           emitido_por?: string | null
           id?: string
+          measurement_id?: string | null
           motivo_reemissao?: string | null
           origem?: string
+          quitacao_id?: string | null
           sha256: string
           texto: string
           versao?: number
@@ -11032,8 +11036,10 @@ export type Database = {
           data_emissao?: string
           emitido_por?: string | null
           id?: string
+          measurement_id?: string | null
           motivo_reemissao?: string | null
           origem?: string
+          quitacao_id?: string | null
           sha256?: string
           texto?: string
           versao?: number
@@ -11041,6 +11047,57 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "nada_consta_declaracoes_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nada_consta_declaracoes_measurement_id_fkey"
+            columns: ["measurement_id"]
+            isOneToOne: false
+            referencedRelation: "measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nada_consta_quitacoes: {
+        Row: {
+          assinado_por: string
+          assinante_nome: string | null
+          competencia: string
+          contract_id: string
+          created_at: string
+          id: string
+          mes_referencia: string
+          notas: Json
+          sha256: string
+        }
+        Insert: {
+          assinado_por?: string
+          assinante_nome?: string | null
+          competencia: string
+          contract_id: string
+          created_at?: string
+          id?: string
+          mes_referencia: string
+          notas: Json
+          sha256: string
+        }
+        Update: {
+          assinado_por?: string
+          assinante_nome?: string | null
+          competencia?: string
+          contract_id?: string
+          created_at?: string
+          id?: string
+          mes_referencia?: string
+          notas?: Json
+          sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nada_consta_quitacoes_contract_id_fkey"
             columns: ["contract_id"]
             isOneToOne: false
             referencedRelation: "contracts"
@@ -14584,6 +14641,10 @@ export type Database = {
       my_measurement_ids: { Args: never; Returns: string[] }
       my_org_id: { Args: never; Returns: string }
       my_org_ids: { Args: never; Returns: string[] }
+      nada_consta_assinar_quitacao: {
+        Args: { _competencia: string; _contract: string }
+        Returns: Json
+      }
       nada_consta_emitir: {
         Args: { _competencia: string; _contract: string; _motivo?: string }
         Returns: string
@@ -14598,6 +14659,10 @@ export type Database = {
           _versao: number
         }
         Returns: string
+      }
+      nada_consta_notas_mes_anterior: {
+        Args: { _competencia: string; _contract: string }
+        Returns: Json
       }
       nome_curto: { Args: { _nome: string }; Returns: string }
       nome_norm: { Args: { _s: string }; Returns: string }

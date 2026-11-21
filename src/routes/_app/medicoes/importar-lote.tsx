@@ -377,6 +377,7 @@ function LinhaLote(props: {
   const alertas = r.findings.filter((f) => f.severidade === "alerta");
   const valor = l.bmm ? valorDoBmm(l.bmm) : null;
   const travado = props.bloqueado || l.estado === "lancando" || l.estado === "lancado";
+  const [criando, setCriando] = useState(false);
 
   return (
     <TableRow className="align-top">
@@ -440,6 +441,23 @@ function LinhaLote(props: {
               <span className="font-medium text-success">Pronto para lançar</span>
             ) : (
               <span className="text-warning-foreground">{r.motivo}</span>
+            )}
+            {l.tipo === "pdf" && !r.medicao && l.contractId && l.competencia && l.bmm?.periodoInicio && l.bmm?.periodoFim && meds.data
+              && !meds.data.some((m) => (m.competencia ?? "").toUpperCase() === l.competencia!.toUpperCase()) && (
+              <Button size="sm" variant="outline" className="h-7 text-xs" disabled={travado || criando} onClick={async () => {
+                setCriando(true);
+                const { data: u } = await supabase.auth.getUser();
+                const { data: nova, error } = await supabase.from("measurements").insert({
+                  contract_id: l.contractId!, competencia: l.competencia!, periodo_inicio: l.bmm!.periodoInicio!, periodo_fim: l.bmm!.periodoFim!,
+                  status: "rascunho", valor_bruto: 0, valor_glosa: 0, valor_glosa_sla: 0, valor_liquido: 0,
+                  observacoes: `Criada na importação em lote a partir do BMM ${l.bmm!.bmNumero ?? ""} (período do boletim).`, created_by: u.user?.id ?? null,
+                } as never).select("id").single();
+                setCriando(false);
+                if (error || !nova) { toast.error("Não foi possível criar a medição. Verifique seu perfil e acesso ao contrato."); return; }
+                toast.success(`Medição ${l.competencia} criada.`);
+                await meds.refetch();
+                props.onMedicao((nova as { id: string }).id);
+              }}>{criando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}Criar medição {l.competencia}</Button>
             )}
             {criticas.map((f, i) => <div key={`c${i}`} className="text-destructive">• {f.mensagem}</div>)}
             {alertas.map((f, i) => <div key={`a${i}`} className="text-muted-foreground">• {f.mensagem}</div>)}

@@ -23,6 +23,10 @@ export function DossieMedicao({ measurementId, contractId, competencia }: { meas
     const { data, error } = await supabase.from("medicao_documentos").select("*").eq("measurement_id", measurementId).order("tipo").order("data_documento");
     if (error) throw error; return data;
   } });
+  const decl = useQuery({ queryKey: ["dossie-nada-consta", measurementId], queryFn: async () => {
+    const { data, error } = await supabase.from("nada_consta_declaracoes").select("id,created_at,origem,competencia,versao,texto,sha256,dados").eq("measurement_id", measurementId).order("versao", { ascending: false });
+    if (error) throw error; return data ?? [];
+  } });
   const frentes = useQuery({ queryKey: ["dossie-frentes", contractId], queryFn: async () => (await supabase.from("billing_fronts").select("id,nome").eq("contract_id", contractId)).data ?? [] });
   const [f, setF] = useState<{ file: File | null; tipo: string; numero: string; data: string; valor: string; front: string }>({ file: null, tipo: "bm", numero: "", data: "", valor: "", front: "" });
   const [salvando, setSalvando] = useState(false);
@@ -67,6 +71,15 @@ export function DossieMedicao({ measurementId, contractId, competencia }: { meas
                 <Button size="sm" variant="ghost" aria-label="Excluir" onClick={async () => { if (!(await confirmar("Excluir este documento do dossiê?"))) return; const r = await supabase.from("medicao_documentos").delete().eq("id", d.id).select("id"); if (r.error || !r.data?.length) return toast.error("Sem permissão para excluir."); await supabase.storage.from("medicao-dossie").remove([d.storage_path]); qc.invalidateQueries({ queryKey: ["dossie", measurementId] }); }}><Trash2 className="h-4 w-4" /></Button>
               </span>
             </li>))}</ul>)}
+        {!!decl.data?.length && (
+          <ul className="mt-2 divide-y border-t">{decl.data.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">
+              <span className="min-w-0"><b>Declaração de nada consta</b> · versão {d.versao}
+                <span className="block text-xs text-muted-foreground">{new Date(d.created_at).toLocaleString("pt-BR")} · {d.origem === "automatico" ? "gerada ao enviar o BM" : "emitida manualmente"}</span>
+              </span>
+              <Button size="sm" variant="outline" onClick={() => import("@/lib/nada-consta-pdf").then((m) => m.baixarNadaConstaPdf(d as never))}><FileText className="h-4 w-4" />PDF</Button>
+            </li>))}</ul>
+        )}
       </Card>
       <Card className="space-y-3 p-4">
         <h3 className="font-semibold">Anexar documento</h3>

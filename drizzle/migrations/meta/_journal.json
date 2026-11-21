@@ -1114,6 +1114,13 @@
       "when": 1795269927334,
       "tag": "0158_nada_consta_emissao",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1795270352407,
+      "tag": "0159_nada_consta_quitacao",
+      "breakpoints": true
     }
   ]
 }

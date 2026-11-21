@@ -94,6 +94,7 @@ function Tratativas({ eventoId, sha, itens }: { eventoId: string; sha: string; i
     setSalvando(false);
     if (error) { toast.error("Não foi possível registrar. Somente admin, gestor ou fiscal com acesso ao contrato podem registrar."); return; }
     toast.success("Tratativa registrada.");
+    window.__lovableEvents?.track?.("project.bm_tratativa_registrada", { primeira: itens.length === 0 });
     setJust(""); setTrat(""); setAberto(false);
     qc.invalidateQueries({ queryKey: ["doc-lote", sha] });
   };

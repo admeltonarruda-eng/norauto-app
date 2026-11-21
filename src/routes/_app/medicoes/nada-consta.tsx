@@ -125,6 +125,50 @@ function Configuracao({ contrato, cfg, podeEditar, onSalvo }: { contrato: string
           <Button size="sm" variant="outline" disabled={!cfg?.ativo} onClick={emitir}>Gerar agora</Button>
         </div>
       ) : <p className="text-xs text-muted-foreground">Somente admin e gerente geral alteram estes dados.</p>}
+      <Quitacao contrato={contrato} competencia={comp} podeAssinar={podeEditar} onAssinado={onSalvo} />
+    </div>
+  );
+}
+
+type Nota = { ciclo: string; documento: string; valor_faturado: number | null; valor_pago: number | null; pago_em: string | null; pendente: boolean; motivo: string | null };
+const brl = (n: number | null) => n == null ? "—" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 3 });
+
+/** Conferência das notas do mês anterior e assinatura da quitação, exigidas antes de emitir a declaração. */
+function Quitacao({ contrato, competencia, podeAssinar, onAssinado }: { contrato: string; competencia: string; podeAssinar: boolean; onAssinado: () => void }) {
+  const [assinando, setAssinando] = useState(false);
+  const q = useQuery({
+    queryKey: ["nada-consta-quitacao", contrato, competencia], enabled: /^\d{4}-\d{2}$/.test(competencia),
+    queryFn: async () => {
+      const [n, a] = await Promise.all([
+        supabase.rpc("nada_consta_notas_mes_anterior", { _contract: contrato, _competencia: competencia }),
+        supabase.from("nada_consta_quitacoes").select("id,created_at,assinante_nome,mes_referencia,notas,sha256").eq("contract_id", contrato).eq("competencia", competencia).order("created_at", { ascending: false }).limit(1),
+      ]);
+      if (n.error) throw n.error; if (a.error) throw a.error;
+      return { notas: (n.data ?? []) as unknown as Nota[], assinada: a.data?.[0] ?? null };
+    },
+  });
+  if (q.isError) return <QueryErrorCard error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Carregando linhas={2} />;
+  const pend = q.data.notas.filter((n) => n.pendente);
+  const assinar = async () => {
+    setAssinando(true);
+    const { data, error } = await supabase.rpc("nada_consta_assinar_quitacao", { _contract: contrato, _competencia: competencia });
+    setAssinando(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success((data as { declaracao_id?: string | null })?.declaracao_id ? "Quitação assinada e declaração gerada." : "Quitação assinada.");
+    q.refetch(); onAssinado();
+  };
+  return (
+    <div className="mt-2 space-y-2 rounded-md border p-3">
+      <div className="text-sm font-medium">Quitação das notas do mês anterior</div>
+      {!q.data.notas.length ? <p className="text-xs text-muted-foreground">Nenhuma nota do mês anterior registrada no faturamento deste contrato.</p> : (
+        <ul className="space-y-1 text-xs">{q.data.notas.map((n) => (
+          <li key={n.ciclo} className={n.pendente ? "text-destructive" : ""}>
+            {n.pendente ? "✗" : "✓"} {n.documento} · faturado {brl(n.valor_faturado)} · pago {brl(n.valor_pago)}{n.pago_em ? ` em ${n.pago_em.split("-").reverse().join("/")}` : ""}{n.motivo ? ` — ${n.motivo}` : ""}
+          </li>))}</ul>)}
+      {pend.length > 0 && <p className="text-xs font-medium text-destructive">Emissão bloqueada: {pend.length} nota(s) pendente(s). Registre os pagamentos no faturamento.</p>}
+      {q.data.assinada && <p className="text-xs text-success">Assinada por {q.data.assinada.assinante_nome ?? "usuário"} em {new Date(q.data.assinada.created_at).toLocaleString("pt-BR")} (referência {q.data.assinada.mes_referencia}).</p>}
+      {podeAssinar && <Button size="sm" variant="outline" disabled={assinando || pend.length > 0} onClick={assinar}>{assinando && <Loader2 className="h-4 w-4 animate-spin" />}{q.data.assinada ? "Assinar novamente" : "Assinar quitação"}</Button>}
     </div>
   );
 }

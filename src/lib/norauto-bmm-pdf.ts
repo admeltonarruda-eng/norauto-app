@@ -164,6 +164,7 @@ export function parseNorautoBmm(lines: PdfLine[]): NorautoBmm | null {
   if (headerIdx < 0) return bmm;
   const header = lines[headerIdx].cells;
   const aplicX = header.find((c) => /APLICA/.test(strip(c.s)))?.x ?? null;
+  const qtdX = header.find((c) => /QUANTIDADE/.test(strip(c.s)))?.x ?? null;
 
   for (let i = headerIdx + 1; i < lines.length; i++) {
     const cells = lines[i].cells;
@@ -187,7 +188,10 @@ export function parseNorautoBmm(lines: PdfLine[]): NorautoBmm | null {
     const unit = money.length > 1 ? parseMoney(money[money.length - 2].s) ?? 0 : 0;
     const rest = cells.filter((c) => !money.includes(c));
     const dateCell = rest.find((c) => DATE.test(c.s));
-    const qtyCell = rest.find((c) => c !== dateCell && /^\d+(?:[.,]\d+)?$/.test(c.s));
+    const numericas = rest.filter((c) => c !== dateCell && /^\d+(?:[.,]\d+)?$/.test(c.s));
+    // Prefere o número na coluna QUANTIDADE (o nº do item fica à esquerda e não é quantidade).
+    const naColuna = qtdX == null ? [] : numericas.filter((c) => Math.abs(c.x - qtdX) <= 60).sort((a, b) => Math.abs(a.x - qtdX) - Math.abs(b.x - qtdX));
+    const qtyCell = naColuna[0] ?? numericas[0];
     const aplicCell = aplicX == null ? undefined
       : rest.filter((c) => c !== dateCell && c !== qtyCell && Math.abs(c.x - aplicX) <= 50)
           .sort((a, b) => Math.abs(a.x - aplicX) - Math.abs(b.x - aplicX))[0];
