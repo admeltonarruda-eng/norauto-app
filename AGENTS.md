@@ -44,4 +44,3 @@
 - Contracts: RLS = role/filial AND `tem_permissao(..,'contratos',acao)` (only restricts); readjustment needs `aprovar`; triggers log every change to read-only `contract_audit_log` — auditable.
 - Nora rules: `src/components/nora/AGENTS.md`.
 - RH Academy: `src/components/rh-academy/AGENTS.md`.
-- QQP km lines (`qqp_items.km_modo` mensal/global + `km_franquia_veiculo`): the automatic measurement replaces the copied quantity with the excess computed only in browser-safe `km-qqp` (fleet-summed franchise, highest reading from fuel/O.S./vehicle record, missing readings flagged in the item note) — km is charged from real readings, never repeated.
