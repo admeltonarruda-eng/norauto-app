@@ -18,6 +18,7 @@ import { ultimaConclusao, vencimentoDe } from "@/lib/treinamentos";
 import { nomeCurto } from "@/lib/nome-colaborador";
 import { alertasSaude } from "@/lib/robo/saude";
 import { estadoSino } from "@/lib/sino-estado";
+import { avisosCliente, JANELA_AVISOS_CLIENTE_DIAS, type AvisoCliente } from "@/lib/avisos-cliente";
 import { useNotificacoesControladoria, NotificacoesControladoria } from '@/components/controladoria/Notificacoes';
 
 const PENDING_STATUSES = ["enviado_fornecedor", "em_validacao_fiscal", "em_rateio_analista", "aprovacao_gestor"] as const;
@@ -214,8 +215,32 @@ export function NotificationCenter() {
     },
   });
   const saude = saudeQ.data ?? [];
+  const podeOsCliente = isAnyRole(["admin", "gerente_geral", "gestor", "fiscal", "analista"]);
+  const clienteQ = useQuery({
+    queryKey: ["notif-cliente-os", user?.id],
+    enabled: !!user && podeOsCliente,
+    staleTime: 5 * 60_000, refetchInterval: 10 * 60_000,
+    queryFn: async () => {
+      const desde = new Date(Date.now() - JANELA_AVISOS_CLIENTE_DIAS * 864e5).toISOString();
+      const sel = "manut_os(numero,manut_veiculos(placa))";
+      const [c, a, z] = await Promise.all([
+        supabase.from("manut_os_pedidos_copia").select(`id,created_at,atendido_em,email,${sel}`).is("atendido_em", null).order("created_at", { ascending: false }).limit(200),
+        supabase.from("manut_os_avaliacoes_cliente").select(`id,created_at,nota,comentario,${sel}`).gte("created_at", desde).limit(200),
+        supabase.from("manut_os_autorizacoes_cliente").select(`id,created_at,decisao,motivo,email,${sel}`).gte("created_at", desde).limit(200),
+      ]);
+      for (const r of [c, a, z]) if (r.error) throw r.error;
+      return avisosCliente({ copias: (c.data ?? []) as never, avaliacoes: (a.data ?? []) as never, autorizacoes: (z.data ?? []) as never });
+    },
+  });
+  const avCli = clienteQ.data ?? [];
+  const itemCli = (x: AvisoCliente): Item => ({ id: x.id, title: x.title, sub: x.sub, to: "/manutencao/os" });
+  const gruposCliente = [
+    { key: "cli-copia", title: "Clientes pedindo cópia de O.S.", icon: FileWarning, items: avCli.filter((x) => x.tipo === "copia").slice(0, 8).map(itemCli), total: avCli.filter((x) => x.tipo === "copia").length },
+    { key: "cli-aut", title: "Autorizações de O.S. pelo cliente (7 dias)", icon: CheckCircle2, items: avCli.filter((x) => x.tipo === "autorizacao").slice(0, 8).map(itemCli), total: avCli.filter((x) => x.tipo === "autorizacao").length },
+    { key: "cli-aval", title: "Avaliações de clientes (7 dias)", icon: Activity, items: avCli.filter((x) => x.tipo === "avaliacao").slice(0, 8).map(itemCli), total: avCli.filter((x) => x.tipo === "avaliacao").length },
+  ].filter((g) => g.total > 0);
   const gruposRobo = saude.length ? [{ key: "robo-saude", title: "Saúde das funcionalidades", icon: Activity, items: saude.slice(0, 8), total: saude.length }] : [];
-  const groups = [...groupsBase, ...gruposSgg, ...gruposRobo, ...gruposGuia];
+  const groups = [...groupsBase, ...gruposCliente, ...gruposSgg, ...gruposRobo, ...gruposGuia];
   const total = groups.reduce((s, g) => s + g.total, 0) + (ctrl.data?.[0]?.total ?? 0);
   const q = (chave: string, rotulo: string, x: { isPending: boolean; isError: boolean; fetchStatus: string }, habilitada: boolean) =>
     ({ chave, rotulo, habilitada, pendente: x.isPending && x.fetchStatus !== "idle", erro: x.isError });
@@ -225,10 +250,11 @@ export function NotificationCenter() {
     q("guias", "Treinamentos do guia", guiasQ, !!user),
     q("sgg", "Vencimentos do SGG", sggQ, !!user && isAnyRole(["admin", "gerente_geral", "gestor", "fiscal", "analista"])),
     q("robo", "Saúde das funcionalidades", saudeQ, !!user && hasRole("admin")),
+    q("cliente", "Avisos de clientes", clienteQ, !!user && podeOsCliente),
     q("ctrl", "Avisos da Controladoria", ctrl as never, !!user && open),
   ];
   const estado = estadoSino(consultas, total);
-  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
+  const tentarDeNovo = () => { for (const x of [principal, saldoQ, guiasQ, sggQ, saudeQ, clienteQ]) if (x.isError) void x.refetch(); (ctrl as { refetch?: () => unknown }).refetch?.(); };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

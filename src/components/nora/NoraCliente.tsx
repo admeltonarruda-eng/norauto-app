@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { NoraAvatar } from "@/components/nora/NoraAvatar";
 import { pedirMotivo, confirmar } from "@/components/Confirmar";
 import { brlValor } from "@/lib/format";
+import { NativeSelect } from "@/components/ui/native-select";
 import { autorizarOsQr, avaliarOsQr, historicoClienteQr, noraClienteQr, pedirCopiaOsQr, type AcaoNora } from "@/lib/area-cliente.functions";
 
 type Hist = Extract<Awaited<ReturnType<typeof historicoClienteQr>>, { ok: true }>;
@@ -23,16 +24,17 @@ export function NoraCliente({ token, sessao, onAgendar, onExpirou }: { token: st
   const [h, setH] = useState<Hist | null>(null), [falhou, setFalhou] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]), [texto, setTexto] = useState(""), [pensando, setPensando] = useState(false), [erroNora, setErroNora] = useState<string | null>(null);
   const [notaSel, setNotaSel] = useState<Record<string, number>>({});
+  const [veiculoId, setVeiculoId] = useState("");
 
-  const carregar = () => { setFalhou(false); hist({ data: { token, sessao } }).then((r) => (r.ok ? setH(r) : onExpirou())).catch(() => setFalhou(true)); };
-  useEffect(carregar, [token, sessao]); // eslint-disable-line react-hooks/exhaustive-deps
+  const carregar = () => { setFalhou(false); hist({ data: { token, sessao, veiculoId } }).then((r) => (r.ok ? setH(r) : onExpirou())).catch(() => setFalhou(true)); };
+  useEffect(carregar, [token, sessao, veiculoId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function enviar(t = texto) {
     if (!t.trim() || pensando) return;
     const novas: Msg[] = [...msgs, { papel: "cliente", texto: t.trim() }];
     setMsgs(novas); setTexto(""); setPensando(true); setErroNora(null);
     try {
-      const r = await nora({ data: { token, sessao, mensagens: novas.map((m) => ({ papel: m.papel, texto: m.texto })) } });
+      const r = await nora({ data: { token, sessao, veiculoId, mensagens: novas.map((m) => ({ papel: m.papel, texto: m.texto })) } });
       if (r.ok) setMsgs([...novas, { papel: "nora", texto: r.texto, acoes: r.acoes }]); else setErroNora(r.mensagem);
     } catch { setErroNora("A Nora não conseguiu responder agora. Tente de novo."); }
     finally { setPensando(false); }
@@ -88,7 +90,14 @@ export function NoraCliente({ token, sessao, onAgendar, onExpirou }: { token: st
       </Card>
 
       <Card className="space-y-2 p-4">
-        <b>Ordens de serviço deste veículo</b>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <b>Ordens de serviço{h ? ` · ${h.placa}` : ""}</b>
+          {h && h.placas.length > 1 && (
+            <NativeSelect aria-label="Placa da sua empresa" className="w-auto" value={h.veiculoId} onChange={(e) => { setVeiculoId(e.target.value); setH(null); setMsgs([]); }}>
+              {h.placas.map((p) => <option key={p.id} value={p.id}>{p.placa}</option>)}
+            </NativeSelect>
+          )}
+        </div>
         {falhou ? <div role="alert" className="text-sm text-destructive">Não foi possível carregar o histórico. <button type="button" className="underline" onClick={carregar}>Tentar de novo</button></div>
           : !h ? <p className="text-sm text-muted-foreground"><Loader2 className="mr-1 inline h-4 w-4 animate-spin" />Carregando…</p>
           : h.ordens.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma O.S. registrada para este veículo.</p>
