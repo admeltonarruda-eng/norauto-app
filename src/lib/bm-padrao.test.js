@@ -23,3 +23,6 @@ describe("padrão de BM", () => {
   });
   test("JSON canônico não depende da ordem das chaves", () => expect(canonico({ b: 1, a: 2 })).toBe(canonico({ a: 2, b: 1 })));
 });
+test("nº do BM conta também os meses ainda em rascunho (BMs 01–03 aguardando)", () => {
+  expect(montarConteudoBm({ ...base, anteriores: [], bmsAnteriores: 3 }).bmNumero).toBe("04");
+});

@@ -226,6 +226,46 @@
         }
       }
     },
+    "project.bm_padrao_falhou": {
+      "event_schema_version": 1,
+      "description": "Falhou a prévia, a validação ou a emissão de um BM no padrão Norauto.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "etapa"
+        ],
+        "properties": {
+          "etapa": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "project.bm_padrao_previa": {
+      "event_schema_version": 1,
+      "description": "Uma prévia em PDF de uma versão do padrão de BM foi gerada.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "versao"
+        ],
+        "properties": {
+          "versao": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "project.bm_padrao_validado": {
       "event_schema_version": 1,
       "description": "Uma versão do padrão de BM foi validada e passou a ser a vigente.",

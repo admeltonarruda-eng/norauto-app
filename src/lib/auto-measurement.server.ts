@@ -10,6 +10,7 @@ import { competenciaDe, decidirEnvio, decidirGeracao, medicaoDoCiclo, type MedLi
 import { sendClosingEmail } from "./measurement-mailer.server";
 import { statusRodada } from "./saude-robos";
 import { finalizarRobo } from "./robo-execucao.server";
+import { hashConteudo, lerDadosBm, montarConteudoBm } from "./bm-padrao";
 
 const MAX_GERACOES = 30;
 const MAX_ENVIOS = 20;
@@ -27,6 +28,19 @@ export interface AutomationResult {
   aguardandoEmail: number;
   aguardandoLiberacao: number;
   falhas: string[];
+  bmsEmitidos: number;
+}
+
+/** Emite o BM no padrão vigente (uma vez por medição × versão); a cópia gravada em bm_emitidos é imutável. */
+async function emitirBmRobo(db: SupabaseClient<Database>, padrao: { id: string; versao: string; layout: unknown } | null, med: { id: string; contract_id: string }): Promise<"emitido" | "ja_emitido" | "sem_padrao"> {
+  if (!padrao) return "sem_padrao";
+  const { data: ja } = await db.from("bm_emitidos").select("id").eq("measurement_id", med.id).eq("padrao_id", padrao.id).limit(1);
+  if (ja?.length) return "ja_emitido";
+  const c = montarConteudoBm(await lerDadosBm(db as never, med.id, padrao));
+  const hash = await hashConteudo(c);
+  const { error } = await db.from("bm_emitidos").insert({ measurement_id: med.id, contract_id: med.contract_id, padrao_id: padrao.id, conteudo: c as never, hash, origem: "robo", emitido_por: null });
+  if (error && !/duplicate|23505/.test(error.message)) throw new Error(error.message);
+  return "emitido";
 }
 
 const addMonths = (iso: string, n: number) => {
@@ -58,7 +72,7 @@ export function dadosFechamento(c: CicloEmail, frente: string | null, medicao: M
 }
 
 export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoje: string = hojeIso()): Promise<AutomationResult> {
-  const res: AutomationResult = { executado: false, ciclosNovos: 0, geradas: 0, preenchidas: 0, enviadas: 0, retidas: 0, semDestinatario: 0, aguardandoEmail: 0, aguardandoLiberacao: 0, falhas: [] };
+  const res: AutomationResult = { executado: false, ciclosNovos: 0, geradas: 0, preenchidas: 0, enviadas: 0, retidas: 0, semDestinatario: 0, aguardandoEmail: 0, aguardandoLiberacao: 0, falhas: [], bmsEmitidos: 0 };
 
   const { data: got, error: lockErr } = await db.rpc("try_automation_lock", { _name: LOCK, _minutes: 10 });
   if (lockErr) throw new Error(lockErr.message);
@@ -148,6 +162,8 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
 
     // 2) Envio no fechamento
     let pararEnvios = false;
+    const { data: padraoVigente } = await db.from("bm_padroes").select("id,versao,layout").eq("status", "validado").maybeSingle();
+    let avisouSemPadrao = false;
     for (const c of lista) {
       const f = c.billing_fronts!;
       const meds = medsPorContrato.get(c.contract_id) ?? [];
@@ -171,6 +187,13 @@ export async function runMeasurementAutomation(db: SupabaseClient<Database>, hoj
       if (pararEnvios || res.enviadas >= MAX_ENVIOS) continue;
 
       const data = dadosFechamento(c, f.nome, medicao);
+      try {
+        const r = await emitirBmRobo(db, padraoVigente ?? null, { id: medicao.id, contract_id: c.contract_id });
+        if (r === "emitido") res.bmsEmitidos++;
+        if (r === "sem_padrao" && !avisouSemPadrao) { avisouSemPadrao = true; res.falhas.push("BM não emitido: não há versão do padrão de BM validada."); }
+      } catch (e) {
+        res.falhas.push(`${data.contrato}: falha ao emitir o BM no padrão vigente (${e instanceof Error ? e.message : String(e)})`);
+      }
       try {
         let naoConfigurado = false;
         let entregues = 0;

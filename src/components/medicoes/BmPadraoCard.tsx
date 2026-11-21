@@ -40,7 +40,10 @@ export function BmPadraoCard({ measurementId, contractId }: { measurementId: str
       window.__lovableEvents?.track?.("project.bm_padrao_emitido", { versao: c.padrao.versao });
       toast.success(`BM emitido no padrão v${c.padrao.versao}.`);
       void qc.invalidateQueries({ queryKey: ["bm-padrao-card", measurementId] });
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível emitir o BM."); }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível emitir o BM.");
+      window.__lovableEvents?.track?.("project.bm_padrao_falhou", { etapa: "emissao" });
+    }
     setEmitindo(false);
   };
   if (q.isLoading) return null;

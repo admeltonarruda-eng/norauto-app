@@ -1135,6 +1135,13 @@
       "when": 1795271749162,
       "tag": "0161_bm_padroes_versionados",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1795272386748,
+      "tag": "0162_bm_emitidos_imutavel",
+      "breakpoints": true
     }
   ]
 }

@@ -739,6 +739,7 @@ export type Database = {
           hash: string
           id: string
           measurement_id: string
+          origem: string
           padrao_id: string
         }
         Insert: {
@@ -749,6 +750,7 @@ export type Database = {
           hash: string
           id?: string
           measurement_id: string
+          origem?: string
           padrao_id: string
         }
         Update: {
@@ -759,6 +761,7 @@ export type Database = {
           hash?: string
           id?: string
           measurement_id?: string
+          origem?: string
           padrao_id?: string
         }
         Relationships: [

@@ -65,15 +65,20 @@ function Page() {
       ? await supabase.rpc("validar_bm_padrao", { _id: p.id })
       : await supabase.from("bm_padroes").update({ status }).eq("id", p.id);
     setOcupado(null);
-    if (error) { toast.error(error.message); return; }
+    if (error) { toast.error(error.message); if (status === "validado") window.__lovableEvents?.track?.("project.bm_padrao_falhou", { etapa: "validacao" }); return; }
     if (status === "validado") window.__lovableEvents?.track?.("project.bm_padrao_validado", { versao: p.versao });
     toast.success(status === "validado" ? `Versão ${p.versao} validada e vigente.` : "Situação atualizada."); void recarregar();
   };
   const previa = async (p: Padrao) => {
     if (!medPrevia) { toast.error("Escolha uma medição para a prévia."); return; }
     setOcupado(p.id);
-    try { const c = montarConteudoBm(await carregarDadosBm(medPrevia, p)); await baixarBmPadraoPdf(c, await hashConteudo(c), { previa: true }); }
-    catch (e) { toast.error(e instanceof Error ? e.message : "Falha na prévia."); }
+    try {
+      const c = montarConteudoBm(await carregarDadosBm(medPrevia, p)); await baixarBmPadraoPdf(c, await hashConteudo(c), { previa: true });
+      window.__lovableEvents?.track?.("project.bm_padrao_previa", { versao: p.versao });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha na prévia.");
+      window.__lovableEvents?.track?.("project.bm_padrao_falhou", { etapa: "previa" });
+    }
     setOcupado(null);
   };
 
