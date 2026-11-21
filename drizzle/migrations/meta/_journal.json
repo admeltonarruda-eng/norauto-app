@@ -1030,6 +1030,13 @@
       "when": 1795260162384,
       "tag": "0146_aviso_cliente_preventiva",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1795260347159,
+      "tag": "0147_cliente_placas_avisos",
+      "breakpoints": true
     }
   ]
 }

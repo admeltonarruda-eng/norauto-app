@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { NoraAvatar } from "@/components/nora/NoraAvatar";
 import { pedirMotivo, confirmar } from "@/components/Confirmar";
 import { brlValor } from "@/lib/format";
+import { PlacasAviso } from "./PlacasAviso";
 import { NativeSelect } from "@/components/ui/native-select";
 import { agendaClienteQr, autorizarOsQr, avaliarOsQr, historicoClienteQr, noraClienteQr, pedirCopiaOsQr, type AcaoNora } from "@/lib/area-cliente.functions";
 
@@ -92,6 +93,8 @@ export function NoraCliente({ token, sessao, onAgendar, onExpirou }: { token: st
         </form>
         <p className="text-2xs text-muted-foreground">A Nora só explica e sugere. Agendar, pedir cópia, avaliar e autorizar acontecem apenas quando você toca no botão.</p>
       </Card>
+
+      <PlacasAviso token={token} sessao={sessao} />
 
       <Card className="space-y-2 p-4">
         <b>Manutenções programadas{ag ? ` · ${ag.placa}` : ""}</b>

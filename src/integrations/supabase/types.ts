@@ -7265,6 +7265,38 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_cliente_placas: {
+        Row: {
+          contract_id: string
+          created_at: string
+          email_normalizado: string
+          id: string
+          veiculo_id: string
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          email_normalizado: string
+          id?: string
+          veiculo_id: string
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          email_normalizado?: string
+          id?: string
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_cliente_placas_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_etapas: {
         Row: {
           ativo: boolean

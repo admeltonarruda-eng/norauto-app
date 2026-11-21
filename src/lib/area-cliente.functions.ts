@@ -563,3 +563,37 @@ DADOS: ${JSON.stringify(dados)}`;
       return { ok: false as const, mensagem: "A Nora não conseguiu responder agora. Tente de novo." };
     }
   });
+
+/** Placas que o e-mail verificado escolheu para receber avisos de manutenção (na primeira vez, a placa do QR). */
+export const placasAvisoQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string }) => ({ token: String(i?.token ?? ""), sessao: String(i?.sessao ?? "") }))
+  .handler(async ({ data }) => {
+    const c = await clienteVerificado(data.token, data.sessao);
+    const email = c?.sess.email_normalizado;
+    if (!c || !email) return { ok: false as const };
+    const [{ data: frota }, { data: sel }] = await Promise.all([
+      c.d.from("manut_veiculos").select("id,placa,modelo").eq("contract_id", c.sess.contract_id).eq("ativo", true).order("placa").limit(500),
+      c.d.from("manut_cliente_placas").select("veiculo_id").eq("contract_id", c.sess.contract_id).eq("email_normalizado", email),
+    ]);
+    let ids = (sel ?? []).map((x) => x.veiculo_id);
+    if (!sel?.length) {
+      await c.d.from("manut_cliente_placas").upsert({ contract_id: c.sess.contract_id, email_normalizado: email, veiculo_id: c.ctx.v.id }, { onConflict: "contract_id,email_normalizado,veiculo_id", ignoreDuplicates: true });
+      ids = [c.ctx.v.id];
+    }
+    return { ok: true as const, email, placas: (frota ?? []).map((v) => ({ id: v.id, placa: v.placa, modelo: v.modelo })), selecionadas: ids };
+  });
+
+export const salvarPlacasAvisoQr = createServerFn({ method: "POST" })
+  .inputValidator((i: { token: string; sessao: string; ids: string[] }) => ({ token: String(i?.token ?? ""), sessao: String(i?.sessao ?? ""), ids: (Array.isArray(i?.ids) ? i.ids : []).map((x) => String(x).slice(0, 40)).slice(0, 500) }))
+  .handler(async ({ data }) => {
+    const c = await clienteVerificado(data.token, data.sessao);
+    const email = c?.sess.email_normalizado;
+    if (!c || !email) return { ok: false as const, mensagem: "Confirme seu e-mail para escolher as placas." };
+    const { data: frota } = await c.d.from("manut_veiculos").select("id").eq("contract_id", c.sess.contract_id).eq("ativo", true).limit(500);
+    const validos = new Set((frota ?? []).map((v) => v.id));
+    const ids = [...new Set(data.ids)].filter((id) => validos.has(id));
+    const del = c.d.from("manut_cliente_placas").delete().eq("contract_id", c.sess.contract_id).eq("email_normalizado", email);
+    const { error: e1 } = ids.length ? await del.not("veiculo_id", "in", `(${ids.join(",")})`) : await del;
+    const { error: e2 } = ids.length ? await c.d.from("manut_cliente_placas").upsert(ids.map((veiculo_id) => ({ contract_id: c.sess.contract_id, email_normalizado: email, veiculo_id })), { onConflict: "contract_id,email_normalizado,veiculo_id", ignoreDuplicates: true }) : { error: null };
+    return e1 || e2 ? { ok: false as const, mensagem: "Não foi possível salvar agora. Tente de novo." } : { ok: true as const, total: ids.length };
+  });
