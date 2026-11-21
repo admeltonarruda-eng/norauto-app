@@ -246,9 +246,53 @@
         }
       }
     },
+    "project.bm_painel_exportado": {
+      "event_schema_version": 1,
+      "description": "Os resultados filtrados do Painel BMM foram exportados em CSV ou PDF.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "formato",
+          "linhas"
+        ],
+        "properties": {
+          "formato": {
+            "type": "string"
+          },
+          "linhas": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "project.bm_previa_corrigida": {
       "event_schema_version": 1,
       "description": "Campos de um BMM foram corrigidos na prévia antes de lançar a medição.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modelo"
+        ],
+        "properties": {
+          "modelo": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "project.bm_reprocessado": {
+      "event_schema_version": 1,
+      "description": "Um BMM que tinha falhado foi enviado de novo para reprocessamento.",
       "privacy": {
         "contains_pii": false,
         "purpose": "product_analytics"

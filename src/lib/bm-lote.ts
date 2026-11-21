@@ -79,3 +79,17 @@ export function bmJaLancado(args: { sha?: string | null; bmNumero?: string | nul
   return lancados.some((e) => e.measurement_id === measurementId &&
     ((!!sha && e.arquivo_sha256 === sha) || (!!norm(bmNumero) && norm(e.bm_numero) === norm(bmNumero))));
 }
+
+export type EventoFalha = { created_at: string; acao: string; arquivo_sha256: string; arquivo_nome: string; contract_id: string | null; competencia: string | null; detalhe: string | null };
+/** Falhas ainda não resolvidas: o último evento do arquivo é "falhou" e ele nunca foi lançado. */
+export function falhasPendentes(eventos: EventoFalha[]): EventoFalha[] {
+  const por = new Map<string, EventoFalha[]>();
+  for (const e of eventos) { const l = por.get(e.arquivo_sha256) ?? []; l.push(e); por.set(e.arquivo_sha256, l); }
+  const out: EventoFalha[] = [];
+  for (const l of por.values()) {
+    if (l.some((e) => e.acao === "lancado")) continue;
+    const ult = [...l].sort((a, b) => a.created_at.localeCompare(b.created_at)).at(-1);
+    if (ult?.acao === "falhou") out.push(ult);
+  }
+  return out.sort((a, b) => b.created_at.localeCompare(a.created_at));
+}

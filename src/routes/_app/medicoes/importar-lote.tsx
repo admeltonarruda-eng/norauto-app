@@ -17,7 +17,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 const MedicaoCompletaImportDialog = lazy(() => import("@/components/MedicaoCompletaImportDialog").then((m) => ({ default: m.MedicaoCompletaImportDialog })));
 import { applyBmmPdfToMeasurement } from "@/lib/measurement-automation.functions";
 import { conferirBmm, groupPdfLines, parseNorautoBmm, valorDoBmm, type BmmFinding, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
-import { acharContrato, acharMedicao, bmJaLancado, competenciaDoBmm, situacaoLinha, type ContratoLote, type MedicaoLote } from "@/lib/bm-lote";
+import { acharContrato, acharMedicao, bmJaLancado, falhasPendentes, type EventoFalha, competenciaDoBmm, situacaoLinha, type ContratoLote, type MedicaoLote } from "@/lib/bm-lote";
 import { brl } from "@/lib/panel-filters";
 import { lerDocumentoAwa, textoDasLinhas, type AwaDoc } from "@/lib/awa-bm";
 import { AwaLote } from "@/components/medicoes/AwaLote";
@@ -89,6 +89,17 @@ function Page() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [loteId] = useState(() => crypto.randomUUID());
   const conferidos = useRef(new Set<string>());
+  const falhas = useQuery({
+    queryKey: ["lote-falhas-pendentes"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("bm_lote_eventos").select("created_at,acao,arquivo_sha256,arquivo_nome,contract_id,competencia,detalhe")
+        .eq("tipo_documento", "bmm_pdf").order("created_at", { ascending: false }).limit(2000);
+      if (error) throw error;
+      return falhasPendentes((data ?? []) as EventoFalha[]);
+    },
+  });
+  const falhasRef = useRef<Map<string, EventoFalha>>(new Map());
+  falhasRef.current = new Map((falhas.data ?? []).map((f) => [f.arquivo_sha256, f]));
   const ev = useCallback((l: Linha, e: Omit<EventoLote, "lote_id" | "arquivo_nome" | "arquivo_sha256" | "tipo_documento"> & { tipo_documento?: string }) => {
     if (!l.sha) return;
     void registrarEventoLote({ lote_id: loteId, arquivo_nome: l.file.name, arquivo_sha256: l.sha, tipo_documento: l.awa ? `awa_${l.awa.tipo}` : l.tipo === "pdf" ? "bmm_pdf" : "planilha", ...e })
@@ -112,6 +123,11 @@ function Page() {
     try {
       const sha = await sha256Arquivo(l.file);
       l = { ...l, sha }; patch(l.key, { sha });
+      const anterior = falhasRef.current.get(sha);
+      if (anterior) {
+        toast.info(`${l.file.name}: reprocessando falha anterior — ${anterior.detalhe ?? "sem detalhe"}`);
+        window.__lovableEvents?.track?.("project.bm_reprocessado", { modelo: "bmm" });
+      }
       const { readPdfTextItems } = await import("@/lib/bm-file-reader");
       const items = await readPdfTextItems(l.file);
       if (items.length < 10) throw new Error("PDF sem texto legível (escaneado). Use a Conferência de BM (IA).");
@@ -221,6 +237,7 @@ function Page() {
     setLancando(false);
     void qc.invalidateQueries({ queryKey: ["lote-meds"] });
     void qc.invalidateQueries({ queryKey: ["lote-lancados"] });
+    void qc.invalidateQueries({ queryKey: ["lote-falhas-pendentes"] });
     if (ok) toast.success(`${ok} boletim(ns) lançado(s) nas medições.`);
     if (ok < prontos.length) toast.error(`${prontos.length - ok} boletim(ns) não foram lançados. Veja o motivo na lista.`);
   };
@@ -261,6 +278,14 @@ function Page() {
           <Upload className="mr-1.5 h-4 w-4" />Escolher arquivos
         </Button>
       </Card>
+
+      {(falhas.data?.length ?? 0) > 0 && (
+        <Card className="space-y-1 border-warning p-4 text-xs">
+          <div className="text-sm font-semibold">Reprocessar {falhas.data!.length} BMM com falha</div>
+          <div className="text-muted-foreground">Depois de resolver o motivo, envie o mesmo arquivo de novo acima. Ele é reconhecido, conferido outra vez e, se já tiver sido lançado na medição, não é lançado de novo.</div>
+          <ul className="space-y-0.5">{falhas.data!.slice(0, 6).map((f) => <li key={f.arquivo_sha256}><strong>{f.arquivo_nome}</strong> · {f.competencia ?? "—"} · <span className="text-destructive">{f.detalhe ?? "falha"}</span></li>)}</ul>
+        </Card>
+      )}
 
       <AwaLote arquivos={linhas.filter((l) => l.awa).map((l) => ({ key: l.key, file: l.file, doc: l.awa! }))} contratos={contratos.data ?? []}
         onRemover={(keys) => setLinhas((ls) => ls.filter((l) => !keys.includes(l.key)))} loteId={loteId} leituraConcluida={linhas.every((l) => l.estado !== "lendo")}

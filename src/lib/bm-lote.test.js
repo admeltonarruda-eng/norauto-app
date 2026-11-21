@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { acharContrato, acharMedicao, bmJaLancado, competenciaDoBmm, situacaoLinha } from "./bm-lote";
+import { acharContrato, acharMedicao, bmJaLancado, falhasPendentes, competenciaDoBmm, situacaoLinha } from "./bm-lote";
 
 const contratos = [
   { id: "chib", numero_contrato: "CTR038.2024", cod_sap: null, cnpj: "84.098.383/0010-63", contratada: "Chibatão" },
@@ -45,4 +45,11 @@ describe("duplicidade de BM no lote", () => {
   test("mesmo número de BM na mesma medição é duplicata", () => expect(bmJaLancado({ sha: "zzz", bmNumero: "3/2026", measurementId: "m1" }, lanc)).toBe(true));
   test("outra medição não é duplicata", () => expect(bmJaLancado({ sha: "abc", bmNumero: "03/2026", measurementId: "m2" }, lanc)).toBe(false));
   test("duplicata nunca fica pronta", () => expect(situacaoLinha({ medicao: { id: "m1", contract_id: "c", competencia: "OUT/2026", status: "rascunho", periodo_fim: "2026-10-15" }, criticas: 0, jaImportado: true }).pronto).toBe(false));
+});
+
+describe("falhas pendentes para reprocessar", () => {
+  const e = (sha, acao, t) => ({ created_at: t, acao, arquivo_sha256: sha, arquivo_nome: sha, contract_id: null, competencia: null, detalhe: null });
+  test("último evento falhou e nunca lançado = pendente", () => expect(falhasPendentes([e("a", "identificado", "1"), e("a", "falhou", "2")]).length).toBe(1));
+  test("já lançado nunca volta a pendente", () => expect(falhasPendentes([e("a", "lancado", "1"), e("a", "falhou", "2")]).length).toBe(0));
+  test("falha seguida de nova conferência não é pendente", () => expect(falhasPendentes([e("a", "falhou", "1"), e("a", "conferido", "2")]).length).toBe(0));
 });

@@ -1,7 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { TrendingUp } from "lucide-react";
+import { Download, Loader2, RotateCcw, TrendingUp } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { exportarDados, type FormatoExport } from "@/lib/exportar-dados";
+import { falhasPendentes } from "@/lib/bm-lote";
 import { supabase } from "@/integrations/supabase/client";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { Card } from "@/components/ui/card";
@@ -71,6 +75,27 @@ function Page() {
     return [...m.entries()].map(([k, r]) => ({ k, enviados: r.enviados.size, lancados: r.lancados.size, falhas: r.falhas }));
   }, [filtrados]);
   const pag = usePaginacao(filtrados);
+  const pendentes = useMemo(() => falhasPendentes((q.data ?? []).filter((e) => e.tipo_documento === "bmm_pdf" && (!contrato || e.contract_id === contrato))), [q.data, contrato]);
+  const [exportando, setExportando] = useState<FormatoExport | null>(null);
+  const exportar = async (formato: FormatoExport) => {
+    setExportando(formato);
+    const br = (d: string) => d.split("-").reverse().join("/");
+    try {
+      await exportarDados({
+        formato, modulo: "Medições", assunto: "Painel BMM", periodo: de || ate ? `${de ? br(de) : "início"} a ${ate ? br(ate) : "hoje"}` : "Todo o histórico",
+        filtros: [`Contrato: ${contrato ? nome.get(contrato) ?? "—" : "Todos"}`, `Etapa: ${etapa ? ETAPAS[etapa] ?? etapa : "Todas"}`,
+          `Enviados ${kpi.enviados} · Lançados ${kpi.lancados} · Falhas ${kpi.falhas} · Valor lançado ${brl(kpi.valor)}`],
+        linhas: filtrados.map((e) => ({ data: e.created_at, etapa: ETAPAS[e.acao] ?? e.acao, arquivo: e.arquivo_nome, contrato: e.contract_id ? nome.get(e.contract_id) ?? "—" : "—",
+          competencia: e.competencia ?? "—", valor: e.valor, detalhe: e.detalhe ?? "—" })),
+        colunas: [
+          { titulo: "Data", chave: "data", tipo: "datahora" }, { titulo: "Etapa", chave: "etapa" }, { titulo: "Arquivo", chave: "arquivo" },
+          { titulo: "Contrato", chave: "contrato" }, { titulo: "Competência", chave: "competencia" }, { titulo: "Valor", chave: "valor", tipo: "moeda" }, { titulo: "Detalhe", chave: "detalhe" },
+        ],
+      });
+      window.__lovableEvents?.track?.("project.bm_painel_exportado", { formato, linhas: filtrados.length });
+    } catch (err) { console.error(err); toast.error("Não foi possível gerar o arquivo."); }
+    finally { setExportando(null); }
+  };
 
   if (q.isError) return <QueryErrorCard error={q.error} onRetry={() => q.refetch()} />;
   return (
@@ -88,6 +113,22 @@ function Page() {
         <div><Label htmlFor="de">De</Label><Input id="de" type="date" value={de} onChange={(e) => setDe(e.target.value)} /></div>
         <div><Label htmlFor="ate">Até</Label><Input id="ate" type="date" value={ate} onChange={(e) => setAte(e.target.value)} /></div>
       </Card>
+      <div className="flex justify-end gap-2">
+        <Button size="sm" variant="outline" disabled={!!exportando || !filtrados.length} onClick={() => exportar("pdf")}>{exportando === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF</Button>
+        <Button size="sm" variant="outline" disabled={!!exportando || !filtrados.length} onClick={() => exportar("csv")}>{exportando === "csv" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}CSV</Button>
+      </div>
+      {pendentes.length > 0 && (
+        <Card className="space-y-2 border-warning p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-semibold">{pendentes.length} BMM com falha ainda não resolvida</div>
+            <Button size="sm" asChild><Link to="/medicoes/importar-lote"><RotateCcw className="mr-1 h-4 w-4" />Reprocessar falhas</Link></Button>
+          </div>
+          <ul className="space-y-1 text-xs">{pendentes.slice(0, 8).map((p) => (
+            <li key={p.arquivo_sha256}><strong>{p.arquivo_nome}</strong> · {p.contract_id ? nome.get(p.contract_id) ?? "—" : "contrato não identificado"} · <span className="text-destructive">{p.detalhe ?? "falha"}</span></li>
+          ))}</ul>
+          <div className="text-xs text-muted-foreground">Corrija o motivo (crie a medição do mês, ajuste o cadastro ou o boletim) e envie o mesmo arquivo de novo na importação. BMs já lançados não são lançados outra vez.</div>
+        </Card>
+      )}
       <div className="grid gap-3 sm:grid-cols-4">
         <Card className="p-4"><div className="text-xs text-muted-foreground">BMs enviados</div><div className="text-2xl font-semibold">{kpi.enviados}</div></Card>
         <Card className="p-4"><div className="text-xs text-muted-foreground">BMs lançados</div><div className="text-2xl font-semibold text-success">{kpi.lancados}</div></Card>
