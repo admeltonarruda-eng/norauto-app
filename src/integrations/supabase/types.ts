@@ -2565,6 +2565,39 @@ export type Database = {
         }
         Relationships: []
       }
+      ctrl_auditoria_selos: {
+        Row: {
+          auditoria_id: string
+          base_anterior: boolean
+          conteudo_hash: string
+          contract_id: string
+          filial_id: string
+          importacao_id: string
+          modulo: string
+          selado_em: string
+        }
+        Insert: {
+          auditoria_id: string
+          base_anterior?: boolean
+          conteudo_hash: string
+          contract_id: string
+          filial_id: string
+          importacao_id: string
+          modulo: string
+          selado_em?: string
+        }
+        Update: {
+          auditoria_id?: string
+          base_anterior?: boolean
+          conteudo_hash?: string
+          contract_id?: string
+          filial_id?: string
+          importacao_id?: string
+          modulo?: string
+          selado_em?: string
+        }
+        Relationships: []
+      }
       ctrl_importacoes: {
         Row: {
           ano: number
@@ -13017,6 +13050,10 @@ export type Database = {
       }
       ctrl_auditoria_resumo: {
         Args: { _entidade: string; _linha: Json }
+        Returns: Json
+      }
+      ctrl_consultar_integridade: {
+        Args: { _importacao: string }
         Returns: Json
       }
       ctrl_consultar_notificacoes: {

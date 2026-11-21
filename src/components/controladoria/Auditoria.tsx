@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { consultarAuditoriaControladoria } from '@/lib/controladoria/auditoria.functions';
 import { acoesAuditoria, autorAuditoria, camposAlterados, chaveResponsavelAuditoria, filtrarAuditoria } from '@/lib/controladoria/auditoria';
+import { IntegridadeAuditoria } from './Integridade';
 const resumo = (v: unknown) => v == null ? '—' : JSON.stringify(v, null, 2);
 export function AuditoriaControladoria({ id, cliente }: { id: string; cliente: string }) {
  const q = useQuery({ queryKey: ['controladoria-auditoria', id], queryFn: () => consultarAuditoriaControladoria({ data: { id } }) });
@@ -20,6 +21,7 @@ export function AuditoriaControladoria({ id, cliente }: { id: string; cliente: s
  const tituloExportacao = `Auditoria da Controladoria · ${cliente} · ${periodo} · ${responsaveis.find(([k]) => k === responsavel)?.[1] ?? 'Todos os responsáveis'} · ${acoesAuditoria[acao] ?? 'Todas as ações'}${busca ? ` · Busca: ${busca}` : ''}`;
  return <section className="min-w-0 space-y-4" aria-label="Trilha de auditoria da Controladoria">
   <div className="flex items-center justify-between gap-3"><h2 className="text-base font-medium">Trilha de auditoria</h2><Button variant="outline" size="icon" title="Atualizar auditoria" aria-label="Atualizar auditoria" disabled={q.isFetching} onClick={() => void q.refetch()}><RefreshCw className={`h-4 w-4 ${q.isFetching ? 'animate-spin' : ''}`}/></Button></div>
+  <IntegridadeAuditoria id={id}/>
   <FilterBar busca={{ value: busca, onChange: setBusca, placeholder: 'Buscar autor, arquivo ou apontamento' }} ativos={Number(!!busca) + Number(!!acao) + Number(!!inicio) + Number(!!fim) + Number(!!responsavel)} onLimpar={() => { setBusca(''); setAcao(''); setInicio(''); setFim(''); setResponsavel(''); }} extras={<>
    <label className="min-w-0 max-w-full text-xs text-muted-foreground">Responsável pela ação<NativeSelect className="block w-full max-w-full sm:max-w-xs" aria-label="Filtrar responsável da auditoria" value={responsavel} onChange={e => setResponsavel(e.target.value)}><option value="">Todos os responsáveis</option>{responsaveis.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></label>
    <label className="min-w-0 max-w-full text-xs text-muted-foreground">Tipo de ação<NativeSelect className="block w-full" aria-label="Filtrar ação de auditoria" value={acao} onChange={e => setAcao(e.target.value)}><option value="">Todas as ações</option>{Object.entries(acoesAuditoria).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></label>
