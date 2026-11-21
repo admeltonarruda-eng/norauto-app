@@ -9836,6 +9836,83 @@ export type Database = {
         }
         Relationships: []
       }
+      manut_satisfacao_config: {
+        Row: {
+          contract_id: string | null
+          id: string
+          intervalo_dias: number
+          lembrete_ativo: boolean
+          lembrete_intervalo_dias: number
+          lembrete_max: number
+          nota_critica: number
+          nps_critico: number
+          perguntas: Json | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          contract_id?: string | null
+          id?: string
+          intervalo_dias?: number
+          lembrete_ativo?: boolean
+          lembrete_intervalo_dias?: number
+          lembrete_max?: number
+          nota_critica?: number
+          nps_critico?: number
+          perguntas?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          contract_id?: string | null
+          id?: string
+          intervalo_dias?: number
+          lembrete_ativo?: boolean
+          lembrete_intervalo_dias?: number
+          lembrete_max?: number
+          nota_critica?: number
+          nps_critico?: number
+          perguntas?: Json | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_satisfacao_config_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: true
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_satisfacao_lembretes: {
+        Row: {
+          contract_id: string
+          email: string
+          enviado_em: string
+          erro: string | null
+          id: string
+          status: string
+        }
+        Insert: {
+          contract_id: string
+          email: string
+          enviado_em?: string
+          erro?: string | null
+          id?: string
+          status: string
+        }
+        Update: {
+          contract_id?: string
+          email?: string
+          enviado_em?: string
+          erro?: string | null
+          id?: string
+          status?: string
+        }
+        Relationships: []
+      }
       manut_solicitacao_historico: {
         Row: {
           acao: string

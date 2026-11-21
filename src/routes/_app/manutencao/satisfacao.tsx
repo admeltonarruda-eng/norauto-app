@@ -17,7 +17,8 @@ import { CarregandoInline } from "@/components/EstadosLista";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { KpiCard } from "@/components/dados/KpiCard";
 import { buscarTodas } from "@/lib/buscar-todas";
-import { ehCritica, indicadoresSatisfacao } from "@/lib/satisfacao-cliente";
+import { ehCritica, indicadoresSatisfacao, resolverConfig } from "@/lib/satisfacao-cliente";
+import { ConfigSatisfacao, CHAVE_CFG_SAT } from "@/components/manutencao/ConfigSatisfacao";
 
 export const Route = createFileRoute("/_app/manutencao/satisfacao")({
   component: Page,
@@ -48,10 +49,14 @@ function Page() {
     queryKey: ["satisfacao-cliente"],
     queryFn: () => buscarTodas<Linha>((a, b) => supabase.from("manut_cliente_satisfacao").select("id,contract_id,email,respostas,media,nps,sugestao,sugestao_status,tratativa,tratado_em,created_at,contracts(contratada,numero_contrato)").order("created_at", { ascending: false }).order("id").range(a, b) as never),
   });
+  const cfgQ = useQuery({ queryKey: CHAVE_CFG_SAT, queryFn: async () => { const { data, error } = await supabase.from("manut_satisfacao_config").select("*"); if (error) throw error; return data; } });
+  const cfgDe = (cid: string) => resolverConfig(cfgQ.data?.find((r) => !r.contract_id), cfgQ.data?.find((r) => r.contract_id === cid));
+  const critica = (l: Linha) => ehCritica(l, cfgDe(l.contract_id));
+  const { data: todosContratos } = useQuery({ queryKey: ["satisfacao-contratos"], queryFn: async () => (await supabase.from("contracts").select("id,contratada").eq("area_cliente_qr", true).order("contratada")).data ?? [] });
   const contratos = useMemo(() => [...new Map((q.data ?? []).map((l) => [l.contract_id, nomeCt(l)])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [q.data]);
   const base = useMemo(() => (q.data ?? []).filter((l) => (!contrato || l.contract_id === contrato) && (!de || l.created_at.slice(0, 10) >= de)), [q.data, contrato, de]);
-  const ind = useMemo(() => indicadoresSatisfacao(base.map((l) => ({ ...l, media: Number(l.media) }))), [base]);
-  const lista = useMemo(() => base.filter((l) => !sit || l.sugestao_status === sit || (sit === "critica" && ehCritica(l))), [base, sit]);
+  const ind = useMemo(() => indicadoresSatisfacao(base.map((l) => ({ ...l, media: Number(l.media) })), (r) => critica(r as Linha), contrato ? cfgDe(contrato).perguntas : undefined), [base, cfgQ.data, contrato]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lista = useMemo(() => base.filter((l) => !sit || l.sugestao_status === sit || (sit === "critica" && critica(l))), [base, sit, cfgQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const pag = usePaginacao(lista);
   const salvar = useMutation({
     mutationFn: async (e: { id: string; status: string; texto: string }) => {
@@ -70,14 +75,15 @@ function Page() {
         <div><Label htmlFor="s-de">Respostas desde</Label><Input id="s-de" type="date" value={de} onChange={(e) => setDe(e.target.value)} /></div>
         <div><Label htmlFor="s-sit">Situação</Label><NativeSelect id="s-sit" value={sit} onChange={(e) => setSit(e.target.value)}><option value="">Todas</option><option value="nova">Sugestões novas</option><option value="em_analise">Em análise</option><option value="concluida">Concluídas</option><option value="critica">Avaliações críticas</option></NativeSelect></div>
       </Card>
+      <ConfigSatisfacao contratos={(todosContratos ?? []).map((c) => [c.id, c.contratada] as [string, string])} />
       {q.error ? <QueryErrorCard error={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <CarregandoInline /> : <>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <KpiCard titulo="NPS" valor={ind.nps ?? "Sem base"} periodo={de ? `desde ${de.split("-").reverse().join("/")}` : "todo o contrato"} fonte="Pesquisa na área do cliente"
             variacao={ult && pen ? { valor: ult.nps - pen.nps, rotulo: "vs mês anterior", melhorQuando: "maior" } : undefined} dica="% que dá 9–10 menos % que dá 0–6" />
-          <KpiCard titulo="Satisfação média" valor={ind.media == null ? "Sem base" : n2(ind.media)} unidade={ind.media == null ? undefined : "de 5"} fonte="Média das 12 perguntas"
+          <KpiCard titulo="Satisfação média" valor={ind.media == null ? "Sem base" : n2(ind.media)} unidade={ind.media == null ? undefined : "de 5"} fonte="Média das perguntas respondidas"
             variacao={ult?.media != null && pen?.media != null ? { valor: Math.round((ult.media - pen.media) * 100) / 100, rotulo: "vs mês anterior", melhorQuando: "maior" } : undefined} />
           <KpiCard titulo="Respostas" valor={ind.respostas} fonte="E-mails confirmados" />
-          <KpiCard titulo="Críticas / sugestões novas" valor={`${ind.criticas} / ${novas}`} tom={ind.criticas || novas ? "atencao" : undefined} dica="Crítica = alguma nota ≤ 2 ou recomendação ≤ 6" />
+          <KpiCard titulo="Críticas / sugestões novas" valor={`${ind.criticas} / ${novas}`} tom={ind.criticas || novas ? "atencao" : undefined} dica="Crítica = nota ou recomendação no limite configurado do contrato" />
         </div>
         <div className="grid gap-3 lg:grid-cols-2 [&>*]:min-w-0">
           <Card className="p-4"><b className="text-sm">Satisfação por pergunta</b>
@@ -94,7 +100,7 @@ function Page() {
           {pag.itens.map((l) => { const s = SIT[l.sugestao_status] ?? SIT.nova!; return (
             <div key={l.id} className="space-y-1 border-t pt-2 text-sm">
               <div className="flex flex-wrap items-center gap-2"><b>{nomeCt(l)}</b><span className="break-all text-xs text-muted-foreground">{l.email} · {new Date(l.created_at).toLocaleDateString("pt-BR")}</span>
-                <span className="text-xs">média {n2(Number(l.media))} · recomendação {l.nps}</span>{ehCritica(l) && <Badge variant="destructive">Crítica</Badge>}<Badge variant={s.v}>{s.t}</Badge></div>
+                <span className="text-xs">média {n2(Number(l.media))} · recomendação {l.nps}</span>{critica(l) && <Badge variant="destructive">Crítica</Badge>}<Badge variant={s.v}>{s.t}</Badge></div>
               {l.sugestao && <p className="whitespace-pre-wrap">“{l.sugestao}”</p>}
               {l.tratativa && <p className="text-xs text-muted-foreground">Tratativa: {l.tratativa}</p>}
               {podeTratar && l.sugestao && (edit?.id === l.id ? <div className="space-y-1">

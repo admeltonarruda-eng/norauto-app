@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { PERGUNTAS_SATISFACAO } from "@/lib/satisfacao-cliente";
 import { responderSatisfacaoQr, satisfacaoStatusQr } from "@/lib/area-cliente.functions";
 
 type St = Extract<Awaited<ReturnType<typeof satisfacaoStatusQr>>, { ok: true }>;
@@ -19,7 +18,8 @@ export function SatisfacaoCliente({ token, sessao }: { token: string; sessao: st
   const [resp, setResp] = useState<Record<string, number>>({}), [nps, setNps] = useState<number | null>(null), [sug, setSug] = useState("");
   const carregar = () => ler({ data: { token, sessao } }).then((r) => r.ok && setSt(r)).catch(() => undefined);
   useEffect(() => { void carregar(); }, [token, sessao]); // eslint-disable-line react-hooks/exhaustive-deps
-  const faltam = PERGUNTAS_SATISFACAO.filter((p) => !resp[p.id]).length + (nps == null ? 1 : 0);
+  const perguntas = st?.perguntas ?? [];
+  const faltam = perguntas.filter((p) => !resp[p.id]).length + (nps == null ? 1 : 0);
   const mandar = async () => {
     setEnv(true);
     try { const r = await enviar({ data: { token, sessao, respostas: resp, nps: nps ?? -1, sugestao: sug } });
@@ -35,9 +35,9 @@ export function SatisfacaoCliente({ token, sessao }: { token: string; sessao: st
         {st.ultima.sugestao_status !== "sem_sugestao" && <> · sugestão: {SIT[st.ultima.sugestao_status] ?? st.ultima.sugestao_status}</>}
         {st.ultima.tratativa && <div className="mt-1 text-foreground">Resposta da Norauto: {st.ultima.tratativa}</div>}</div>}
       {!st.pode ? <p className="text-sm">Obrigado pela avaliação! A próxima pode ser feita a partir de {new Date(st.proximaEm!).toLocaleDateString("pt-BR")}.</p>
-        : !aberto ? <><p className="text-sm text-muted-foreground">São 12 perguntas rápidas sobre a qualidade do serviço de locação. Você pode avaliar a cada 30 dias.</p><Button onClick={() => setAberto(true)}>Começar avaliação</Button></>
+        : !aberto ? <><p className="text-sm text-muted-foreground">São {perguntas.length} perguntas rápidas sobre a qualidade do serviço de locação. Você pode avaliar a cada {st.intervaloDias} dias.</p><Button onClick={() => setAberto(true)}>Começar avaliação</Button></>
         : <>
-          {PERGUNTAS_SATISFACAO.map((p, i) => (
+          {perguntas.map((p, i) => (
             <fieldset key={p.id} className="space-y-1 border-t pt-2">
               <legend className="text-sm"><span className="text-xs text-muted-foreground">{p.dimensao} · </span>{i + 1}. {p.texto}</legend>
               <div className="flex gap-1" role="radiogroup">{[1, 2, 3, 4, 5].map((n) => (
