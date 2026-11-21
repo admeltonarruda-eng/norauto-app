@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Controladoria
+- [x] Filtros combinados de período (Brasília), responsável e evento nas notificações, com limpeza/contagem/paginação; 9 testes passaram. Consulta autenticada real retornou zero avisos sem erro; tela conferida com 60 exemplos isolados (incluindo resultado além dos primeiros 50), sem escrita no histórico, em computador e celular de 384px; acesso temporário removido. Fluxo com avisos reais permanece sem verificação por ausência de registros.
 - [x] Auditoria e selos SHA-256 protegidos contra alteração/exclusão/esvaziamento; conferência de conteúdo, cobertura e lacunas, com erro explícito; 38 testes locais, 8 verificações privilegiadas com rollback e 4 testes de acesso passaram; tela conferida em celular/computador e falha/recuperação testadas; 3 eventos originais preservados, sem auditorias temporárias persistidas.
 - [x] Notificações de alterações, validações e exportações com responsável/horário e leitura individual; 36 testes locais + 8 no banco, acesso por filial, exportações (CSV/original), link e leitura persistente pela tela verificados em celular/computador; planilhas temporárias removidas.
 - [x] CSV da auditoria e filtros combinados de período, responsável e ação; 33 testes aprovados e CSV baixado no celular com 1 registro/10 colunas do recorte real conferido.

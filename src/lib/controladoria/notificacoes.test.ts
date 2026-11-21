@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportacaoControladoriaSchema, resumoNotificacao } from './notificacoes';
+import { chaveResponsavelNotificacao, exportacaoControladoriaSchema, filtrarNotificacoes, resumoNotificacao } from './notificacoes';
 const payload = { id: '00000000-0000-4000-8000-000000000001', evento: '00000000-0000-4000-8000-000000000002', formato: 'csv', origem: 'controladoria-auditoria', quantidade: 3, titulo: 'Recorte novembro' };
 describe('Notificações críticas da Controladoria', () => {
  it('exportação registra formato e quantidade do recorte, sem aceitar origens de outros módulos', () => {
@@ -16,5 +16,38 @@ describe('Notificações críticas da Controladoria', () => {
  it('exportação recusa quantidade negativa e formato não suportado', () => {
   expect(exportacaoControladoriaSchema.safeParse({ ...payload, quantidade: -1 }).success).toBe(false);
   expect(exportacaoControladoriaSchema.safeParse({ ...payload, formato: 'exe' }).success).toBe(false);
+ });
+});
+describe('Filtros de notificações', () => {
+ const filtros = { inicio: '', fim: '', responsavel: '', evento: '' };
+ const avisos = [
+  { id: 'a', acao: 'aprovado', autor_id: 'elton', ocorreu_em: '2026-11-21T02:59:59Z' },
+  { id: 'b', acao: 'exportado', autor_id: 'elton', ocorreu_em: '2026-11-21T03:00:00Z' },
+  { id: 'c', acao: 'aprovado', autor_id: 'outro', ocorreu_em: '2026-11-22T02:59:59Z' },
+  { id: 'd', acao: 'aprovado', autor_id: null, ocorreu_em: '2026-11-22T03:00:00Z' },
+ ];
+ it('inclui o dia completo em Brasília, independente do fuso do dispositivo', () => {
+  expect(filtrarNotificacoes(avisos, { ...filtros, inicio: '2026-11-21', fim: '2026-11-21' }).map(e => e.id)).toEqual(['b', 'c']);
+ });
+ it('filtra responsável pelo identificador estável', () => {
+  expect(filtrarNotificacoes(avisos, { ...filtros, responsavel: 'usuario:elton' }).map(e => e.id)).toEqual(['a', 'b']);
+  expect(chaveResponsavelNotificacao({ autor_id: null })).toBe('sistema');
+  expect(filtrarNotificacoes(avisos, { ...filtros, responsavel: 'sistema' }).map(e => e.id)).toEqual(['d']);
+ });
+ it('filtra tipo de evento sem alterar os valores originais', () => {
+  expect(filtrarNotificacoes(avisos, { ...filtros, evento: 'aprovado' }).map(e => e.id)).toEqual(['a', 'c', 'd']);
+ });
+ it('combina os três filtros e limpar recupera a lista completa', () => {
+  expect(filtrarNotificacoes(avisos, { inicio: '2026-11-21', fim: '2026-11-21', responsavel: 'usuario:elton', evento: 'exportado' }).map(e => e.id)).toEqual(['b']);
+  expect(filtrarNotificacoes(avisos, filtros)).toEqual(avisos);
+ });
+ it('período invertido ou sem resultados retorna vazio, não altera as notificações', () => {
+  expect(filtrarNotificacoes(avisos, { ...filtros, inicio: '2026-11-22', fim: '2026-11-21' })).toEqual([]);
+  expect(filtrarNotificacoes(avisos, { ...filtros, responsavel: 'usuario:ausente' })).toEqual([]);
+  expect(avisos).toHaveLength(4);
+ });
+ it('localiza um evento além dos primeiros 50 avisos', () => {
+  const lista = Array.from({ length: 60 }, (_, i) => ({ id: String(i), acao: i === 59 ? 'exportado' : 'aprovado', autor_id: null, ocorreu_em: '2026-11-21T12:00:00Z' }));
+  expect(filtrarNotificacoes(lista, { ...filtros, evento: 'exportado' }).map(e => e.id)).toEqual(['59']);
  });
 });
