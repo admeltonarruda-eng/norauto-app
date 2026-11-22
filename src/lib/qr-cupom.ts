@@ -76,3 +76,23 @@ export function partesParaLeitura(g: Gray, lado = 1600): Gray[] {
   const b = vertical ? recortar(g, 0, g.h - h2, g.w, h2) : recortar(g, g.w - w2, 0, w2, g.h);
   return [reduzir(g, lado), reduzir(a, lado), reduzir(b, lado)].map(contraste);
 }
+
+/** Nitidez = variância do laplaciano na imagem reduzida (foto tremida/desfocada dá valor baixo). */
+export function nitidez(g: Gray): number {
+  const b = reduzir(g, 1000); let s = 0, s2 = 0, n = 0;
+  for (let y = 1; y < b.h - 1; y++) for (let x = 1; x < b.w - 1; x++) {
+    const i = y * b.w + x, l = 4 * b.px[i]! - b.px[i - 1]! - b.px[i + 1]! - b.px[i - b.w]! - b.px[i + b.w]!;
+    s += l; s2 += l * l; n++;
+  }
+  return n ? s2 / n - (s / n) ** 2 : 0;
+}
+
+export const NITIDEZ_MINIMA = 80;
+export type AvisoFoto = "desfocada" | "sem_qr";
+/** Avisos para o motorista na hora do envio: desfocada (nitidez baixa) ou QR code não encontrado/ilegível (cortado, longe ou borrado). */
+export function avisosFotoCupom(g: Gray, limiteMs = 3000): { avisos: AvisoFoto[]; nitidez: number; qr: string | null } {
+  const n = nitidez(g), r = acharQr(g, limiteMs), avisos: AvisoFoto[] = [];
+  if (n < NITIDEZ_MINIMA) avisos.push("desfocada");
+  if (!r) avisos.push("sem_qr");
+  return { avisos, nitidez: Math.round(n), qr: r?.texto ?? null };
+}

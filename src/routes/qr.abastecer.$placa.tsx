@@ -16,6 +16,8 @@ import { CartaoVeiculo, VeiculoNaoEncontrado } from "@/components/motorista/Cart
 import { hojeSP, useVeiculoQr } from "@/components/motorista/useVeiculoQr";
 import { useAuth } from "@/hooks/use-auth";
 import { enviarFoto, prepararFoto } from "@/lib/foto-evidencia";
+import { checarFotoCupom, TEXTO_AVISO } from "@/components/motorista/checar-foto-cupom";
+import type { AvisoFoto } from "@/lib/qr-cupom";
 import { FOTOS_ABASTECIMENTO, errosLancamento, precoLitro, type TipoFoto } from "@/lib/qr-frota";
 import { lerFotosAbastecimento, type LeituraFotos } from "@/lib/abastecimento-motorista.functions";
 
@@ -55,6 +57,7 @@ function Abastecer() {
   const [fotos, setFotos] = useState<Partial<Record<TipoFoto, Foto>>>({});
   const [enviandoFoto, setEnviandoFoto] = useState<TipoFoto | null>(null);
   const [lendo, setLendo] = useState(false);
+  const [avisosCupom, setAvisosCupom] = useState<AvisoFoto[]>([]);
   const [leitura, setLeitura] = useState<LeituraFotos | null>(null);
   const [form, setForm] = useState({ data: hojeSP(), litros: "", valor: "", km: "", combustivel: "", posto: "" });
   const [salvando, setSalvando] = useState(false);
@@ -68,6 +71,7 @@ function Abastecer() {
     if (!file || !user) return;
     setEnviandoFoto(tipo);
     try {
+      if (tipo === "cupom") setAvisosCupom(await checarFotoCupom(file));
       const { blob, dataUrl } = await prepararFoto(file);
       const path = await enviarFoto(user.id, `abast-${tipo}`, blob);
       setFotos((f) => ({ ...f, [tipo]: { path, dataUrl } }));
@@ -152,10 +156,17 @@ function Abastecer() {
               {f ? <img src={f.dataUrl} alt={fotoAtual.titulo} className="max-h-80 w-full object-contain bg-muted" />
                 : <div className="flex h-56 items-center justify-center bg-muted text-muted-foreground"><Camera className="h-16 w-16" /></div>}
             </Card>
+            {fotoAtual.key === "cupom" && f && (avisosCupom.length ? (
+              <Card className="border-warning/60 bg-warning/10 p-3 text-sm" role="alert">
+                <p className="font-semibold">Confira a foto do cupom</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">{avisosCupom.map((a) => <li key={a}>{TEXTO_AVISO[a]}</li>)}</ul>
+                <p className="mt-2 text-xs text-muted-foreground">Se for nota promissória (sem QR code), pode seguir. Se der, tire de novo.</p>
+              </Card>
+            ) : <p className="flex items-center gap-1 text-sm text-success"><CheckCircle2 className="h-4 w-4" />Foto nítida e QR code lido.</p>)}
             <label className="block">
               <input type="file" accept="image/*" capture="environment" className="hidden" disabled={ocupado} onChange={(e) => { tirarFoto(fotoAtual.key, e.target.files?.[0]); e.target.value = ""; }} />
               <span className={`flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-md text-lg font-semibold ${f ? "border bg-background" : "bg-primary text-primary-foreground"}`}>
-                {ocupado ? <><Loader2 className="h-5 w-5 animate-spin" />Enviando foto…</> : f ? <><RotateCcw className="h-5 w-5" />Tirar de novo</> : <><Camera className="h-5 w-5" />Tirar foto</>}
+                {ocupado ? <><Loader2 className="h-5 w-5 animate-spin" />{fotoAtual.key === "cupom" ? "Conferindo e enviando…" : "Enviando foto…"}</> : f ? <><RotateCcw className="h-5 w-5" />Tirar de novo</> : <><Camera className="h-5 w-5" />Tirar foto</>}
               </span>
             </label>
             <div className="flex gap-2">
