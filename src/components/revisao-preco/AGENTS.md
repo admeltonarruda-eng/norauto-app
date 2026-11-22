@@ -1,2 +1,3 @@
 # Revisão de Preço por Litro
 - Routes live under `/revisao-preco/*`; decision logic runs in TanStack server functions (this project's server boundary, not Edge Functions), the browser only displays results and the server always revalidates.
+- Data model: `rp_*` tables reference existing `manut_veiculos`, `frota_postos` and `frota_abastecimentos` (no duplicate vehicles/stations/fill-ups; corrections keep using the existing fill-up adjustment flow); evaluations, feature snapshots, human decisions and `rp_auditoria` are append-only by trigger, evaluations/snapshots are written only by the service role, config is gestor-only and every change is audited by trigger — the AI never overwrites a fill-up.

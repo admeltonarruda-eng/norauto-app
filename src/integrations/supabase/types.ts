@@ -145,6 +145,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "abastecimento_alertas_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["abastecimento_id"]
+          },
+          {
             foreignKeyName: "abastecimento_alertas_filial_id_fkey"
             columns: ["filial_id"]
             isOneToOne: false
@@ -6176,6 +6183,13 @@ export type Database = {
             referencedRelation: "frota_abastecimentos"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "frota_abastecimento_ajustes_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["abastecimento_id"]
+          },
         ]
       }
       frota_abastecimentos: {
@@ -6573,6 +6587,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "frota_fatura_posto_itens_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["abastecimento_id"]
+          },
+          {
             foreignKeyName: "frota_fatura_posto_itens_fatura_id_fkey"
             columns: ["fatura_id"]
             isOneToOne: false
@@ -6741,6 +6762,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "frota_abastecimentos"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_km_correcoes_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["abastecimento_id"]
           },
           {
             foreignKeyName: "frota_km_correcoes_veiculo_id_fkey"
@@ -13750,6 +13778,503 @@ export type Database = {
           },
         ]
       }
+      rp_achados_catalogo: {
+        Row: {
+          bloqueio_duro: boolean
+          camada: string
+          codigo: string
+          created_at: string
+          descricao_template: string
+          nome: string
+          pontos: number
+          severidade: string
+          updated_at: string
+        }
+        Insert: {
+          bloqueio_duro?: boolean
+          camada: string
+          codigo: string
+          created_at?: string
+          descricao_template: string
+          nome: string
+          pontos?: number
+          severidade: string
+          updated_at?: string
+        }
+        Update: {
+          bloqueio_duro?: boolean
+          camada?: string
+          codigo?: string
+          created_at?: string
+          descricao_template?: string
+          nome?: string
+          pontos?: number
+          severidade?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rp_auditoria: {
+        Row: {
+          acao: string
+          created_at: string
+          entidade: string
+          entidade_id: string | null
+          filial_id: string | null
+          id: string
+          usuario_id: string | null
+          valor_anterior: Json | null
+          valor_novo: Json | null
+        }
+        Insert: {
+          acao: string
+          created_at?: string
+          entidade: string
+          entidade_id?: string | null
+          filial_id?: string | null
+          id?: string
+          usuario_id?: string | null
+          valor_anterior?: Json | null
+          valor_novo?: Json | null
+        }
+        Update: {
+          acao?: string
+          created_at?: string
+          entidade?: string
+          entidade_id?: string | null
+          filial_id?: string | null
+          id?: string
+          usuario_id?: string | null
+          valor_anterior?: Json | null
+          valor_novo?: Json | null
+        }
+        Relationships: []
+      }
+      rp_avaliacoes: {
+        Row: {
+          abastecimento_id: string
+          acao_requerida: string | null
+          achados: Json
+          alcada: string | null
+          bloqueia_custo: boolean
+          classe_risco: string | null
+          confianca: number | null
+          created_at: string
+          decisao: string
+          engine_version: string
+          features_snapshot_id: string
+          filial_id: string | null
+          id: string
+          prazo_sla_horas: number | null
+          preco_referencia: Json
+          score: number
+        }
+        Insert: {
+          abastecimento_id: string
+          acao_requerida?: string | null
+          achados?: Json
+          alcada?: string | null
+          bloqueia_custo?: boolean
+          classe_risco?: string | null
+          confianca?: number | null
+          created_at?: string
+          decisao: string
+          engine_version: string
+          features_snapshot_id: string
+          filial_id?: string | null
+          id?: string
+          prazo_sla_horas?: number | null
+          preco_referencia: Json
+          score: number
+        }
+        Update: {
+          abastecimento_id?: string
+          acao_requerida?: string | null
+          achados?: Json
+          alcada?: string | null
+          bloqueia_custo?: boolean
+          classe_risco?: string | null
+          confianca?: number | null
+          created_at?: string
+          decisao?: string
+          engine_version?: string
+          features_snapshot_id?: string
+          filial_id?: string | null
+          id?: string
+          prazo_sla_horas?: number | null
+          preco_referencia?: Json
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_avaliacoes_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "frota_abastecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_avaliacoes_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["abastecimento_id"]
+          },
+          {
+            foreignKeyName: "rp_avaliacoes_features_snapshot_id_fkey"
+            columns: ["features_snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "rp_features_snapshot"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rp_contratos_preco: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          filial_id: string | null
+          forma_pagamento: string | null
+          id: string
+          posto_id: string
+          preco_litro: number
+          produto: string
+          updated_at: string
+          vigencia_fim: string | null
+          vigencia_inicio: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          filial_id?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          posto_id: string
+          preco_litro: number
+          produto: string
+          updated_at?: string
+          vigencia_fim?: string | null
+          vigencia_inicio: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          filial_id?: string | null
+          forma_pagamento?: string | null
+          id?: string
+          posto_id?: string
+          preco_litro?: number
+          produto?: string
+          updated_at?: string
+          vigencia_fim?: string | null
+          vigencia_inicio?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_contratos_preco_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "frota_postos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rp_decisoes_humanas: {
+        Row: {
+          acao: string
+          avaliacao_id: string
+          comentario: string | null
+          created_at: string
+          filial_id: string | null
+          id: string
+          motivo_codigo: string
+          usuario_id: string
+        }
+        Insert: {
+          acao: string
+          avaliacao_id: string
+          comentario?: string | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          motivo_codigo: string
+          usuario_id?: string
+        }
+        Update: {
+          acao?: string
+          avaliacao_id?: string
+          comentario?: string | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          motivo_codigo?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_decisoes_humanas_avaliacao_id_fkey"
+            columns: ["avaliacao_id"]
+            isOneToOne: false
+            referencedRelation: "rp_avaliacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_decisoes_humanas_avaliacao_id_fkey"
+            columns: ["avaliacao_id"]
+            isOneToOne: false
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["avaliacao_id"]
+          },
+          {
+            foreignKeyName: "rp_decisoes_humanas_motivo_codigo_fkey"
+            columns: ["motivo_codigo"]
+            isOneToOne: false
+            referencedRelation: "rp_motivos_taxonomia"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
+      rp_features_snapshot: {
+        Row: {
+          abastecimento_id: string
+          created_at: string
+          engine_version: string
+          filial_id: string | null
+          id: string
+          payload: Json
+        }
+        Insert: {
+          abastecimento_id: string
+          created_at?: string
+          engine_version: string
+          filial_id?: string | null
+          id?: string
+          payload: Json
+        }
+        Update: {
+          abastecimento_id?: string
+          created_at?: string
+          engine_version?: string
+          filial_id?: string | null
+          id?: string
+          payload?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_features_snapshot_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "frota_abastecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_features_snapshot_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: false
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["abastecimento_id"]
+          },
+        ]
+      }
+      rp_limites_aprovacao: {
+        Row: {
+          created_at: string
+          filial_id: string | null
+          id: string
+          perfil_aprovador: string
+          updated_at: string
+          valor_max: number | null
+          valor_min: number
+        }
+        Insert: {
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          perfil_aprovador: string
+          updated_at?: string
+          valor_max?: number | null
+          valor_min?: number
+        }
+        Update: {
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          perfil_aprovador?: string
+          updated_at?: string
+          valor_max?: number | null
+          valor_min?: number
+        }
+        Relationships: []
+      }
+      rp_motivos_taxonomia: {
+        Row: {
+          ativo: boolean
+          codigo: string
+          created_at: string
+          descricao: string
+          exige_anexo: boolean
+          exige_segundo_aprovador: boolean
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          codigo: string
+          created_at?: string
+          descricao: string
+          exige_anexo?: boolean
+          exige_segundo_aprovador?: boolean
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          codigo?: string
+          created_at?: string
+          descricao?: string
+          exige_anexo?: boolean
+          exige_segundo_aprovador?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rp_precos_referencia: {
+        Row: {
+          amostra_n: number | null
+          cidade: string | null
+          created_at: string
+          data_referencia: string
+          escopo: string
+          fonte: string
+          id: string
+          posto_id: string | null
+          preco_mediana: number
+          preco_p10: number | null
+          preco_p90: number | null
+          produto: string
+          uf: string | null
+          updated_at: string
+        }
+        Insert: {
+          amostra_n?: number | null
+          cidade?: string | null
+          created_at?: string
+          data_referencia: string
+          escopo: string
+          fonte: string
+          id?: string
+          posto_id?: string | null
+          preco_mediana: number
+          preco_p10?: number | null
+          preco_p90?: number | null
+          produto: string
+          uf?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amostra_n?: number | null
+          cidade?: string | null
+          created_at?: string
+          data_referencia?: string
+          escopo?: string
+          fonte?: string
+          id?: string
+          posto_id?: string | null
+          preco_mediana?: number
+          preco_p10?: number | null
+          preco_p90?: number | null
+          produto?: string
+          uf?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_precos_referencia_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "frota_postos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rp_regras_config: {
+        Row: {
+          chave: string
+          created_at: string
+          filial_id: string | null
+          id: string
+          updated_at: string
+          valor: Json
+          vigencia_fim: string | null
+          vigencia_inicio: string
+        }
+        Insert: {
+          chave: string
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          updated_at?: string
+          valor: Json
+          vigencia_fim?: string | null
+          vigencia_inicio?: string
+        }
+        Update: {
+          chave?: string
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          updated_at?: string
+          valor?: Json
+          vigencia_fim?: string | null
+          vigencia_inicio?: string
+        }
+        Relationships: []
+      }
+      rp_veiculo_parametros: {
+        Row: {
+          capacidade_tanque_l: number | null
+          categoria: string | null
+          combustivel_padrao: string | null
+          consumo_homologado_km_l: number | null
+          created_at: string
+          filial_id: string | null
+          id: string
+          status: string
+          updated_at: string
+          veiculo_id: string
+        }
+        Insert: {
+          capacidade_tanque_l?: number | null
+          categoria?: string | null
+          combustivel_padrao?: string | null
+          consumo_homologado_km_l?: number | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+          veiculo_id: string
+        }
+        Update: {
+          capacidade_tanque_l?: number | null
+          categoria?: string | null
+          combustivel_padrao?: string | null
+          consumo_homologado_km_l?: number | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_veiculo_parametros_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: true
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sgg_acao_evidencias: {
         Row: {
           acao_id: string
@@ -15944,6 +16469,76 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_rp_abastecimento_avaliacao: {
+        Row: {
+          abastecimento_id: string | null
+          acao_requerida: string | null
+          achados: Json | null
+          alcada: string | null
+          avaliacao_id: string | null
+          avaliado_em: string | null
+          bloqueia_custo: boolean | null
+          classe_risco: string | null
+          colaborador_id: string | null
+          combustivel: string | null
+          confianca: number | null
+          data: string | null
+          decisao: string | null
+          engine_version: string | null
+          features_snapshot_id: string | null
+          filial_id: string | null
+          km: number | null
+          litros: number | null
+          motorista: string | null
+          nf_numero: string | null
+          placa: string | null
+          posto: string | null
+          posto_id: string | null
+          prazo_sla_horas: number | null
+          preco_litro: number | null
+          preco_referencia: Json | null
+          score: number | null
+          valor_total: number | null
+          veiculo_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_abastecimentos_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_abastecimentos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_abastecimentos_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: false
+            referencedRelation: "frota_postos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "frota_abastecimentos_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_avaliacoes_features_snapshot_id_fkey"
+            columns: ["features_snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "rp_features_snapshot"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       abastecimento_ajustar: {
@@ -16670,6 +17265,8 @@ export type Database = {
       robo_feature_da_tabela: { Args: { _t: string }; Returns: string }
       robo_mascarar: { Args: { _v: string }; Returns: string }
       robo_registrar_eventos: { Args: { _eventos: Json }; Returns: number }
+      rp_filial_ve: { Args: { _f: string; _u: string }; Returns: boolean }
+      rp_gestor: { Args: { _u: string }; Returns: boolean }
       set_user_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
