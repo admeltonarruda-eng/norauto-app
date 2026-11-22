@@ -3,7 +3,7 @@
  *  (contrato, CNPJ, frota, períodos já faturados, soma, padrão histórico, nome do arquivo). */
 import { mesDoNome } from "./fatura-posto-criterios";
 
-export type LinhaBlueFleet = { tipo: "locacao" | "reembolso"; modelo: string | null; placa: string; periodo_inicio: string | null; periodo_fim: string | null; valor: number; os_numero: string | null; descricao: string };
+export type LinhaBlueFleet = { tipo: "locacao" | "reembolso" | "adicional"; modelo: string | null; placa: string; periodo_inicio: string | null; periodo_fim: string | null; valor: number; os_numero: string | null; descricao: string };
 export type FaturaBlueFleet = { numero: string | null; emissao: string | null; vencimento: string | null; contrato: string | null; cliente: string | null; cliente_cnpj: string | null; total: number | null; linhas: LinhaBlueFleet[] };
 
 const iso = (d: string) => { const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(d); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
@@ -38,6 +38,20 @@ export function lerFaturaBlueFleet(texto: string): FaturaBlueFleet | null {
     const modelo = antes.split(/\d{2}\/\d{2}\/\d{4}|R\$\s*[\d.,]+|SERVI[CÇ]OS|PA\b/).pop()?.trim() || null;
     linhas.push({ tipo: "locacao", modelo, placa: placaNorm(m[1]!), periodo_inicio: iso(datas[0]!), periodo_fim: iso(datas[1]!), valor: br(v), os_numero: null, descricao: "Locação de veículo sem motorista" });
   });
+  // Verbas adicionais na própria fatura (retroativo de reajuste/aditivo, diferença, complemento): linha sem placa
+  // de locação, ex. ">>> RETROATIVO REFERENTE AOS MESES 05/06/07/08 E 09/26 R$ 834,45". Fica na placa citada no texto,
+  // senão na única placa de locação da fatura, senão na primeira (e a validação avisa).
+  const semReemb = corpo.split(/REEMBOLSO CONFORME DETALHES:/i)[0]!;
+  const reAd = new RegExp(String.raw`(?:>>>\s*)?((?:RETROATIVO|REAJUSTE|ADICIONAL|DIFEREN[CÇ]A|COMPLEMENTO|ADITIVO)\b[^$]{0,200}?)\s+R\$\s*(${VAL})`, "gi");
+  const placasLoc = [...new Set(linhas.map((l) => l.placa))];
+  const adicionais: LinhaBlueFleet[] = [];
+  for (const a of semReemb.matchAll(reAd)) {
+    if (/LOCA[CÇ][AÃ]O DE VE[IÍ]CULO/i.test(a[1]!)) continue;
+    const pc = /([A-Z]{3}\s*-?\s*\d[A-Z0-9]\d{2})/.exec(a[1]!)?.[1];
+    const placa = pc ? placaNorm(pc) : placasLoc[0];
+    if (!placa) continue;
+    adicionais.push({ tipo: "adicional", modelo: null, placa, periodo_inicio: null, periodo_fim: null, valor: br(a[2]!), os_numero: null, descricao: a[1]!.replace(/^>+\s*/, "").trim().slice(0, 200) });
+  }
   const mod = moda(linhas.map((l) => `${l.periodo_inicio}|${l.periodo_fim}`));
   const [pi, pf] = mod ? mod.split("|") : [null, null];
   const blocos = corpo.split(/REEMBOLSO CONFORME DETALHES:\s*/i).slice(1);
@@ -50,6 +64,7 @@ export function lerFaturaBlueFleet(texto: string): FaturaBlueFleet | null {
     const itens = [...resto.matchAll(new RegExp(String.raw`(.+?)\s+R\$\s*(${VAL})`, "g"))];
     for (const it of itens) linhas.push({ tipo: "reembolso", modelo: null, placa: placaNorm(pl[1]!), periodo_inicio: pi ?? null, periodo_fim: pf ?? null, valor: br(it[2]!), os_numero: os, descricao: it[1]!.trim().slice(0, 200) });
   }
+  for (const a of adicionais) { a.periodo_inicio = pi ?? null; a.periodo_fim = pf ?? null; linhas.push(a); }
   return { numero, emissao: emissao ? iso(emissao[1]!) : null, vencimento: cab ? iso(cab[2]!) : null, contrato: cab?.[1] ?? null,
     cliente: cli?.[1]?.trim() ?? null, cliente_cnpj: cli?.[2] ?? null, total: tot ? br(tot[1]!) : null, linhas };
 }
@@ -79,6 +94,10 @@ export function criteriosBlueFleet(p: { f: FaturaBlueFleet; arquivo: string; con
     out.push({ nivel: "bloqueia", criterio: "contrato", motivo: `CNPJ do cliente na fatura (${f.cliente_cnpj}) não é o do contrato.` });
   const soma = Math.round(f.linhas.reduce((s, l) => s + l.valor, 0) * 100) / 100;
   if (f.total != null && Math.abs(soma - f.total) > 0.05) out.push({ nivel: "bloqueia", criterio: "valores", motivo: `Soma das linhas (R$ ${soma.toFixed(2)}) difere do total da fatura (R$ ${f.total.toFixed(2)}).` });
+  const adic = f.linhas.filter((l) => l.tipo === "adicional");
+  if (adic.length) out.push({ nivel: "sinaliza", criterio: "valores", motivo: `Verba adicional na fatura (${adic.map((a) => `${a.descricao} R$ ${a.valor.toFixed(2)}`).join("; ")}): confira se o reajuste/aditivo está cadastrado no contrato.` });
+  if (adic.length && new Set(f.linhas.filter((l) => l.tipo === "locacao").map((l) => l.placa)).size > 1)
+    out.push({ nivel: "sinaliza", criterio: "valores", motivo: "Fatura com vários veículos: a verba adicional foi atribuída a uma placa; confira." });
   const porPlaca = new Map(veiculos.map((v) => [placaNorm(v.placa), v]));
   const vistos = new Set<string>();
   for (const l of f.linhas) {

@@ -38,6 +38,8 @@ export function lucroPorVeiculo(veiculos: VeiculoLucro[], periodos: PeriodoIn[],
   for (const p of periodos) {
     if (p.estornado_em) continue;
     const vid = p.veiculo_id ?? porPlaca.get(p.placa) ?? null;
+    // Verba adicional (retroativo de reajuste) entra como locação no mês do período faturado, sem rateio.
+    if (p.tipo === "adicional") { const c = cel(vid, p.periodo_inicio.slice(0, 7)); if (c) c.locacao = add(c.locacao, n(p.valor)); continue; }
     if (p.tipo === "reembolso") { const c = cel(vid, p.periodo_inicio.slice(0, 7)); if (c) c.reembolso = add(c.reembolso, n(p.valor)); continue; }
     for (const [m, v] of ratearPeriodo(p.periodo_inicio, p.periodo_fim, n(p.valor))) { const c = cel(vid, m); if (c) c.locacao = add(c.locacao, v); }
   }

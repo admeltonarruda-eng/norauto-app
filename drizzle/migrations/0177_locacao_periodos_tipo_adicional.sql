@@ -1,0 +1,2 @@
+ALTER TABLE public.frota_locacao_periodos DROP CONSTRAINT frota_locacao_periodos_tipo_check;
+ALTER TABLE public.frota_locacao_periodos ADD CONSTRAINT frota_locacao_periodos_tipo_check CHECK (tipo = ANY (ARRAY['locacao'::text, 'reembolso'::text, 'adicional'::text]));

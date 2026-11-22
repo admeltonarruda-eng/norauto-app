@@ -172,7 +172,9 @@ export function parseNorautoBmm(lines: PdfLine[]): NorautoBmm | null {
     const cells = lines[i].cells;
     const text = strip(cells.map((c) => c.s).join(" "));
     if (/^TOTAL DO BM/.test(text) || /TOTAL DO BM/.test(strip(cells[0]?.s ?? ""))) {
-      const money = cells.filter((c) => MONEY.test(c.s.replace(/\s+/g, " ")));
+      let money = cells.filter((c) => MONEY.test(c.s.replace(/\s+/g, " ")));
+      // Alguns BMMs quebram o valor do total para a linha de baixo (ex.: BMM PUR NOV/2026).
+      for (let k = 1; !money.length && k <= 2 && lines[i + k]; k++) money = lines[i + k]!.cells.filter((c) => MONEY.test(c.s.replace(/\s+/g, " ")));
       const qty = cells.find((c) => /^\d+(?:[.,]\d+)?$/.test(c.s));
       bmm.totalBm = money.length ? parseMoney(money[money.length - 1].s) : null;
       bmm.totalQuantidade = qty ? parseMoney(qty.s) : null;

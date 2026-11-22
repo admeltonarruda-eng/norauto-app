@@ -24,3 +24,17 @@ describe("fatura Blue Fleet FA-3965", () => {
     expect(a.find((x) => x.criterio === "historico")?.nivel).toBe("sinaliza");
   });
 });
+
+describe("verba adicional (retroativo) — FA-4000 PUR", () => {
+  const txt = readFileSync(new URL("./__fixtures__/bluefleet-fa4000.txt", import.meta.url), "utf8");
+  const f = lerFaturaBlueFleet(txt)!;
+  it("lê a locação e o retroativo de R$ 834,45 e a soma fecha com R$ 4.801,34", () => {
+    expect(f.linhas.filter((l) => l.tipo === "locacao").map((l) => l.valor)).toEqual([3966.89]);
+    const ad = f.linhas.filter((l) => l.tipo === "adicional");
+    expect(ad.map((l) => [l.placa, l.valor])).toEqual([["SMZ3H48", 834.45]]);
+    expect(f.total).toBe(4801.34);
+    const achados = criteriosBlueFleet({ f, arquivo: "FA-4000.pdf", contrato: { id: "c", numero_contrato: "CTR007.2025", cnpj: "00.439.965/0001-85" }, candidatos: 1, veiculos: [{ id: "v", placa: "SMZ3H48", contract_id: "c" }], periodos: [] });
+    expect(achados.some((a) => a.motivo.startsWith("Soma das linhas"))).toBe(false);
+    expect(achados.some((a) => a.motivo.startsWith("Verba adicional"))).toBe(true);
+  });
+});

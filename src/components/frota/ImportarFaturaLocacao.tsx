@@ -106,7 +106,7 @@ export function ImportarFaturaLocacao({ arquivo: inicial, onGravado }: { arquivo
             <TableBody>{[...loc, ...reemb].map((l, i) => (
               <TableRow key={i}>
                 <TableCell className="font-mono text-xs">{l.placa}{!porPlaca.has(l.placa) && veiculos.data && <Badge variant="destructive" className="ml-1">fora da frota</Badge>}</TableCell>
-                <TableCell className="text-xs">{l.tipo === "locacao" ? "Locação" : `Reembolso ${l.os_numero ?? ""}`}</TableCell>
+                <TableCell className="text-xs">{l.tipo === "locacao" ? "Locação" : l.tipo === "adicional" ? "Verba adicional" : `Reembolso ${l.os_numero ?? ""}`}</TableCell>
                 <TableCell className="text-xs">{l.periodo_inicio ?? "—"} a {l.periodo_fim ?? "—"}</TableCell>
                 <TableCell className="text-xs">{l.tipo === "locacao" ? l.modelo ?? "—" : l.descricao}</TableCell>
                 <TableCell className="text-right text-xs">{brlValor(l.valor)}</TableCell>
@@ -114,7 +114,7 @@ export function ImportarFaturaLocacao({ arquivo: inicial, onGravado }: { arquivo
             </TableBody>
           </Table>
         </div>
-        <p className="text-xs text-muted-foreground">{loc.length} locação(ões) · {reemb.length} item(ns) de reembolso. Ao lançar, cada veículo recebe o período pago com o número da fatura; km, contrato e situação do veículo não mudam.</p>
+        <p className="text-xs text-muted-foreground">{loc.length} locação(ões) · {reemb.length} item(ns) de reembolso · {f?.linhas.filter((l) => l.tipo === "adicional").length ?? 0} verba(s) adicional(is) (retroativo/reajuste). Ao lançar, cada veículo recebe o período pago com o número da fatura; km, contrato e situação do veículo não mudam.</p>
         {gravado ? <p className="text-sm text-success">Fatura lançada.</p> : (
           <Button onClick={gravar} disabled={salvando || !contrato || (bloqueia.length > 0 && !confirma)}>{salvando && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Lançar períodos pagos</Button>
         )}
