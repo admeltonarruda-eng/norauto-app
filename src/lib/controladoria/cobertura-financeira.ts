@@ -74,3 +74,22 @@ export function calcularCobertura(bases: BaseCobertura[]) {
       fontes: bs };
   });
 }
+
+/** Reuse the approved calculation per company-month; never average monthly ratios. */
+export function detalharCoberturaMensal(bases: BaseCobertura[]) {
+ const chaves=[...new Set(bases.map(b=>JSON.stringify([b.empresa,b.mes])))];
+ return chaves.flatMap(chave=>{
+  const bs=bases.filter(b=>JSON.stringify([b.empresa,b.mes])===chave);
+  const g=calcularCobertura(bs)[0];if(!g)return [];
+  const pendencias:string[]=[];
+  for(const medida of Object.keys(MEDIDAS) as Medida[]){
+   const valores=bs.filter(b=>b.medida===medida),v=valores[0]?.valor;
+   if(valores.length>1)pendencias.push(`${MEDIDAS[medida]}: base duplicada/ambígua`);
+   else if(!valores.length||v==null)pendencias.push(`${MEDIDAS[medida]}: base ausente ou cenário incompatível`);
+   else if(!Number.isFinite(v)||(medida!=='ebit'&&v<0))pendencias.push(`${MEDIDAS[medida]}: valor inválido`);
+  }
+  if(g.juros===0)pendencias.push('Cobertura de juros: denominador zero');
+  if(g.juros!==null&&g.alugueis!==null&&g.juros+g.alugueis===0)pendencias.push('Encargos fixos: denominador zero');
+  return [{...g,id:chave,mes:g.meses[0]??'',pendencias}];
+ }).sort((a,b)=>a.empresa.localeCompare(b.empresa)||a.mes.localeCompare(b.mes));
+}

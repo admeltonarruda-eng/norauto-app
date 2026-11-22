@@ -1,5 +1,10 @@
 # Roadmap
 
+## Evolução financeira a partir das imagens (22/11/2026)
+- [x] Comparar serviços e dez índices: tesouraria e cobertura de juros/encargos já existem; balanço, índices societários, precificação, emissão fiscal e atas não equivalem às ferramentas atuais. Lacunas/dependências em backlog.md, sem criar módulos duplicados.
+- [x] Primeiro incremento: evolução mensal da cobertura por empresa/competência, diagnóstico de bases ausentes/duplicadas/inválidas/denominador zero, filtro completas/pendentes e detalhe com origens; catálogo dos dez índices com fórmulas e bases exigidas, sem calcular métricas sem fonte. Cálculos anteriores, dados e permissões preservados.
+- [x] 33 regressões passaram; formulários reais com contexto/dados isolados conferidos em 384/1440px, seleção de competência/filtros/catálogo, sem erros ou deslocamento da página. Build OK. Não foi feita conferência com novos dados contábeis reais ou gravação: nenhuma fonte adicional foi fornecida e a restrição de não criar usuário/permissões para testar foi mantida.
+
 ## Conferência dos caminhos SGQ — complemento (22/11/2026)
 - [x] Ler atalhos, monitor, relações, lista mestre, IA, funções servidor/banco e helper legado; reproduzir divergências sem escrita e reexecutar 74 testes. Cobertura em `.lovable/reviews/sgq-cobertura.md`.
 - [x] Correção adicional aprovada: `/conferir`/helper legado usam reconhecimento compartilhado; `/comparar`/pendências normalizam revisões preservando rótulos. Incrementos conferidos (33, 19 e 88 testes); build OK, botões reais com respostas isoladas em 384/1440px sem erros/overflow, nenhum registro gravado ou permissão alterada.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularCobertura, lerBasesCobertura, type BaseCobertura } from "./cobertura-financeira";
+import { calcularCobertura, detalharCoberturaMensal, lerBasesCobertura, type BaseCobertura } from "./cobertura-financeira";
 import fixtures from "./fixtures.json";
 import { workbookSchema } from "./modelo";
 import { mapeamentoInicial } from "./leitura";
@@ -9,6 +9,22 @@ const bases = (empresa="NRT",mes="2026-10"): BaseCobertura[] => [
   {empresa,mes,medida:"alugueis",valor:100,fonte:"DRE!B3"},
 ];
 describe("Cobertura de juros e encargos com bases compatíveis",()=>{
+  it('detalha cada mês sem misturar empresas nem tirar média dos índices',()=>{
+   const bs=[...bases(),...bases('NRT','2026-11').map(b=>({...b,valor:b.medida==='ebit'?600:b.medida==='juros'?100:50})),...bases('LOG')];
+   const r=detalharCoberturaMensal(bs);
+   expect(r).toHaveLength(3);expect(r.find(l=>l.empresa==='NRT'&&l.mes==='2026-11')?.coberturaJuros).toBe(6);
+   expect(r.every(l=>l.pendencias.length===0)).toBe(true);
+  });
+  it('diagnóstico identifica mês incompleto e mantém o valor ausente nulo',()=>{
+   const r=detalharCoberturaMensal(bases().filter(b=>b.medida!=='juros'))[0];
+   expect(r?.coberturaJuros).toBeNull();expect(r?.pendencias).toContain('Despesas de juros: base ausente ou cenário incompatível');
+  });
+  it('diagnóstico distingue duplicidade, despesa inválida e denominador zero',()=>{
+   const b=bases()[0];if(!b)throw new Error('Fixture ausente');
+   expect(detalharCoberturaMensal([...bases(),b])[0]?.pendencias).toContain('EBIT: base duplicada/ambígua');
+   expect(detalharCoberturaMensal(bases().map(b=>({...b,valor:b.medida==='juros'?-1:b.valor})))[0]?.pendencias).toContain('Despesas de juros: valor inválido');
+   expect(detalharCoberturaMensal(bases().map(b=>({...b,valor:b.medida==='ebit'?1200:0})))[0]?.pendencias).toContain('Encargos fixos: denominador zero');
+  });
   it("calcula EBIT/juros e (EBIT+aluguéis)/(juros+aluguéis)",()=>{
     const r=calcularCobertura(bases())[0];
     expect(r?.coberturaJuros).toBe(6); expect(r?.coberturaEncargos).toBeCloseTo(1300/300);

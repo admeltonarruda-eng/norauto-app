@@ -1,0 +1,13 @@
+/** Reference only: absent accounting bases are not inferred from operational cash. */
+export const INDICES_REFERENCIA = [
+ {id:'31',nome:'Endividamento sobre capital',formula:'Dívida total ÷ (dívida total + patrimônio líquido)',bases:'Dívida contábil e patrimônio líquido na mesma data e empresa.',situacao:'Aguardando bases contábeis'},
+ {id:'32',nome:'Cobertura de juros',formula:'EBIT ÷ despesas de juros',bases:'EBIT e juros da mesma empresa, competências e cenário.',situacao:'Disponível quando as bases forem completas'},
+ {id:'33',nome:'Cobertura de encargos fixos',formula:'(EBIT + aluguéis operacionais) ÷ (juros + aluguéis operacionais)',bases:'Aluguéis operacionais já deduzidos do EBIT, com juros segregados.',situacao:'Disponível quando as bases forem completas'},
+ {id:'34',nome:'Pagamento de dividendos',formula:'Dividendos das ações comuns ÷ lucro líquido atribuível às ações comuns',bases:'Dividendos e lucro societário no mesmo período; aplicabilidade societária confirmada.',situacao:'Aplicabilidade e bases pendentes'},
+ {id:'35',nome:'Retenção de lucros',formula:'1 − taxa de pagamento de dividendos',bases:'Lucro societário e dividendos; não usar retenções fiscais.',situacao:'Aplicabilidade e bases pendentes'},
+ {id:'36',nome:'Crescimento sustentável',formula:'Taxa de retenção × retorno sobre o patrimônio (ROE)',bases:'Retenção e ROE compatíveis; convenção do patrimônio médio definida.',situacao:'Aplicabilidade e bases pendentes'},
+ {id:'37',nome:'Lucro por ação',formula:'(Lucro líquido − dividendos preferenciais) ÷ média ponderada de ações ordinárias',bases:'Lucro societário, dividendos preferenciais e ações ponderadas por período.',situacao:'Aplicabilidade e bases pendentes'},
+ {id:'38',nome:'Valor contábil por ação',formula:'Patrimônio atribuível às ações ordinárias ÷ ações ordinárias em circulação',bases:'Patrimônio societário e ações na mesma data; excluir direitos preferenciais quando aplicável.',situacao:'Aplicabilidade e bases pendentes'},
+ {id:'39',nome:'Fluxo de caixa livre ao acionista (FCFE)',formula:'Caixa operacional − investimento em ativos fixos + empréstimos líquidos',bases:'Caixa operacional após juros, CAPEX e captações de dívida menos principal amortizado; aportes não são empréstimos.',situacao:'Aguardando composição contábil'},
+ {id:'40',nome:'Fluxo de caixa livre à empresa (FCFF)',formula:'Caixa operacional + juros × (1 − alíquota efetiva) − investimento em ativos fixos',bases:'Caixa operacional após juros, juros segregados, alíquota efetiva e CAPEX; evitar adicionar juros já excluídos.',situacao:'Aguardando composição contábil'},
+] as const;

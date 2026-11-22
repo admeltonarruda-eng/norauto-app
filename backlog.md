@@ -5,6 +5,14 @@
 - ✅ [aviso] Relatório CSV da frota não neutraliza células que começam com = + - @ (fórmulas).
 - Revisar os 87 `<button>` soltos (chips, cartões clicáveis) caso a caso; não são botões primário/secundário/destrutivo.
 
+## Evolução financeira — imagens de 22/11/2026
+- Conciliação: diagnosticar bancos conhecidos sem saldo na data, por empresa/banco; não alterar tolerância ou certificar completude de contas ativas sem cadastro adequado.
+- Contas a pagar/receber: razão de títulos, baixas comprovadas e recebimentos parciais exigem modelagem própria; agendas da planilha e associação por número de NF não equivalem a liquidação integral.
+- Balanço/índices societários: aguarda fonte contábil por empresa/data, ativo/passivo/PL, dívida, lucro e dividendos; confirmar aplicabilidade de ações antes de calcular índices por ação. Não derivar de saldo de caixa.
+- FCFE/FCFF: aguarda CAPEX segregado, dívida captada/principal amortizado (sem aportes), juros e alíquota efetiva, com ponte para caixa operacional compatível. Investimentos genéricos e parcelas mistas não bastam.
+- Emissão fiscal de NF: controle de notas já existe; emissão autorizada depende do serviço fiscal, credenciais e requisitos por município, não apenas da criação de nova tela.
+- Precificação e reuniões de resultados: escopos futuros na Controladoria, com premissas comerciais aprovadas e pauta/decisões auditadas; reutilizar custos e relatórios existentes, sem inventar preços/margens.
+
 - Formulários: máscaras (CNPJ/CPF, telefone, valores), seções e textos de ajuda por formulário — aguardando aprovação (máscara pode mudar o formato gravado).
 
 ## RH — achados fora do incremento documental (21/11/2026)
