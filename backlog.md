@@ -37,3 +37,5 @@
 - ✅ Complemento aprovado/corrigido em 22/11: `/conferir` delega ao reconhecimento compartilhado com fontes; cargo divergente/anexo/empate exigem conferência. Sem escrita em registros.
 - ✅ `/comparar` e pendências normalizam rótulos equivalentes (`REV02` e `2.0`), preservando rótulos/decisões originais.
 - ✅ `sugerirDocumento` delega ao reconhecedor compartilhado, preservando assinatura; 88 testes passaram. Conferência visual com respostas isoladas, sem dados privados; consulta autenticada real aguarda sessão da conta solicitante.
+
+- Postos sem cadastro (POSTO MANAUS, ALIANÇA, BREU BRANCO, TUCURUÍ, ITAITUBA, MENINO DEUS, MIRITITUBA, LONGO, PARAGOMINAS): cadastrar com CNPJ para os abastecimentos ganharem referência de preço por posto.
