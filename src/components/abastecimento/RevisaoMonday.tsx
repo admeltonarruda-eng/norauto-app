@@ -140,7 +140,10 @@ function HistoricoMonday({ aoMudar }: { aoMudar: () => void }) {
     },
   });
   const [busca, setBusca] = useState("");
-  const lista = (q.data?.regs ?? []).filter((r) => !busca || buscaTemPlaca(r.placa ?? "", busca));
+  const [filtro, setFiltro] = useState("todos");
+  const regsBusca = (q.data?.regs ?? []).filter((r) => !busca || buscaTemPlaca(r.placa ?? "", busca));
+  const conta = (st: string) => regsBusca.filter((r) => r.status === st).length;
+  const lista = filtro === "todos" ? regsBusca : regsBusca.filter((r) => r.status === filtro);
   const pag = usePaginacao(lista);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const nome = (id: string | null) => (id ? q.data?.nomes.get(id) ?? "Usuário" : "Robô");
@@ -161,7 +164,12 @@ function HistoricoMonday({ aoMudar }: { aoMudar: () => void }) {
         </div>
         <Input className="h-9 w-48" placeholder="Buscar placa" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
-      {q.isLoading ? <Carregando /> : !lista.length ? <EstadoVazio texto="Nenhuma correção feita ainda." dica="As correções e confirmações da revisão acima aparecem aqui." /> : (<>
+      <div className="flex flex-wrap gap-2">
+        {([["todos", "Todos", regsBusca.length], ["aplicada", "Correções", conta("aplicada")], ["mantido", "Confirmações", conta("mantido")], ["desfeita", "Desfeitos", conta("desfeita")], ["superada", "Corrigidos no Monday", conta("superada")]] as const).map(([k, t, n]) => (
+          <Button key={k} size="sm" variant={filtro === k ? "default" : "outline"} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{t} ({n})</Button>
+        ))}
+      </div>
+      {q.isLoading ? <Carregando /> : !lista.length ? <EstadoVazio texto={filtro === "todos" ? "Nenhuma correção feita ainda." : "Nenhum registro neste filtro."} dica="As correções e confirmações da revisão acima aparecem aqui." /> : (<>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader><TableRow>
