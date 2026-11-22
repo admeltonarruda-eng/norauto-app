@@ -247,7 +247,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
 }
 
 const LOCK_MANUT = "abastecimento_manutencao";
-export type ResultadoManutencao = { status: "ok" | "parcial" | "erro" | "ignorado"; placas_corrigidas: number; lancamentos_vinculados: number; precos_corrigidos: number; erro?: string };
+export type ResultadoManutencao = { status: "ok" | "parcial" | "erro" | "ignorado"; placas_corrigidas: number; lancamentos_vinculados: number; precos_corrigidos: number; produtos_preenchidos?: number; erro?: string };
 
 /** Rotina leve, separada da leitura da planilha (não disputa o mesmo tempo): aprende placas digitadas errado e corrige baldes de Arla/produto
  *  (nunca o valor em R$). Roda de hora em hora mesmo quando a planilha não mudou. */
@@ -268,7 +268,11 @@ export async function manutencaoAbastecimento(db: Db, usuario: string | null): P
       const { autoAjustarPrecos } = await import("./abastecimento-precos.server");
       res.precos_corrigidos = (await autoAjustarPrecos(db, usuario)).corrigidos;
     } catch (e) { falhas.push(`Revisão automática de preços falhou: ${e instanceof Error ? e.message : e}`); }
-    if (falhas.length) { res.status = falhas.length === 2 ? "erro" : "parcial"; res.erro = falhas.join(" · "); }
+    try {
+      const { autoPreencherProdutos } = await import("./produto-sugerido.server");
+      res.produtos_preenchidos = (await autoPreencherProdutos(db, usuario)).aplicados;
+    } catch (e) { falhas.push(`Sugestão automática de produto falhou: ${e instanceof Error ? e.message : e}`); }
+    if (falhas.length) { res.status = falhas.length === 3 ? "erro" : "parcial"; res.erro = falhas.join(" · "); }
   } finally {
     await finalizarRobo(db, LOCK_MANUT, res.status, res.erro ?? null, res);
   }

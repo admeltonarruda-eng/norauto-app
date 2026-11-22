@@ -1,3 +1,4 @@
+import { SugestoesProduto } from "@/components/abastecimento/SugestoesProduto";
 import { ColaboradorNome } from "@/components/ColaboradorNome";
 import { createFileRoute } from "@tanstack/react-router";
 import { mascaraCnpj } from "@/lib/mascaras";
@@ -223,7 +224,7 @@ function Page() {
         </TabsContent>
 
         <TabsContent value="revisao-precos">
-          <RevisaoPrecos abast={todosAbast} />
+          <div className="space-y-4"><SugestoesProduto /><RevisaoPrecos abast={todosAbast} /></div>
         </TabsContent>
 
         <TabsContent value="alertas">

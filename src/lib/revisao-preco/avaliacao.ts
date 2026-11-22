@@ -3,7 +3,7 @@ import { normTipoCombustivel, produtoCompativel } from "../tipo-combustivel";
 import type { Referencia } from "./referencia-preco";
 
 import { detectarDuplicidade, type DuplicidadeFeatures } from "./duplicidade";
-export const ENGINE_AVALIACAO = "aval-1.3.0";
+export const ENGINE_AVALIACAO = "aval-1.3.1";
 export type Camada = "integridade" | "fisica" | "economica" | "temporal" | "comportamental";
 export type Severidade = "baixa" | "media" | "alta" | "critica";
 export type Decisao = "aprovado" | "ressalva" | "retido" | "bloqueado";
@@ -44,7 +44,7 @@ export const CATALOGO_PADRAO: ItemCatalogo[] = [
   c("DUP_CUPOM_REUSO", "Cupom reutilizado", "integridade", "alta", 40, "{observado} usado em outro abastecimento"),
 ];
 
-export interface Achado { codigo: string; camada: Camada; severidade: Severidade; pontos: number; bloqueio_duro: boolean; mensagem: string; observado: string | number | null; esperado: string | number | null; referencia: string; chave_excecao?: string; bloqueio_suave?: boolean }
+export interface Achado { codigo: string; camada: Camada; severidade: Severidade; pontos: number; bloqueio_duro: boolean; mensagem: string; observado: string | number | null; esperado: string | number | null; referencia: string; chave_excecao?: string; bloqueio_suave?: boolean; informativo?: boolean }
 
 export interface Parametros {
   tolerancia_valor: number; fator_tanque: number; km_dia_max: number; kml_desvio_max: number;
@@ -81,6 +81,8 @@ export interface Resultado {
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 /** Bloqueios suaves: retêm até liberação com justificativa. */
+/** Alertas só informativos: aparecem na revisão com 0 ponto até o gestor aprovar a pontuação (nova versão do motor). */
+export const ALERTAS_INFORMATIVOS = new Set(["INT_PRODUTO_INCOMPATIVEL"]);
 export const BLOQUEIOS_SUAVES = new Set(["ECO_ACIMA_ALERTA", "ECO_ABAIXO_PISO", "FIS_KML_DESVIO", "TMP_GEOFENCE", "TMP_FORA_JANELA"]);
 /** Mapa de decisão: 0–29 aprovado, 30–59 ressalva, 60–84 retido, 85–100 bloqueado; duro bloqueia e suave retém independentemente do score. */
 export function decisaoPorScore(score: number, duro: boolean, suave: boolean): Decisao {
@@ -125,6 +127,7 @@ export function avaliar(f: Features, catalogo: readonly ItemCatalogo[] = CATALOG
       mensagem: it.descricao_template.replace("{observado}", String(observado)).replace("{esperado}", String(esperado)), ...(chave_excecao ? { chave_excecao } : {}), ...(!it.bloqueio_duro && BLOQUEIOS_SUAVES.has(codigo) ? { bloqueio_suave: true } : {}) };
     // Exceção aprendida: nunca vale para bloqueio duro.
     const ex = !it.bloqueio_duro && chave_excecao ? f.excecoes?.find((e) => e.codigo === codigo && e.chave === chave_excecao) : undefined;
+    if (ALERTAS_INFORMATIVOS.has(codigo)) { x.pontos = 0; x.informativo = true; delete x.bloqueio_suave; }
     if (ex) suprimidos.push({ ...x, pontos: 0, excecao_id: ex.id }); else achados.push(x);
   };
   const a = f.abastecimento, v = f.veiculo;

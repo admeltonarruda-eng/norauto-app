@@ -20,7 +20,7 @@ import { detalheRevisaoFn } from "@/lib/revisao-preco/fila.functions";
 import { decidirFluxoAbastecimento } from "@/lib/revisao-preco/avaliacao.functions";
 import { fmtSla } from "./FilaRevisao";
 
-type A = { codigo: string; mensagem: string; observado: unknown; esperado: unknown; referencia: string; pontos: number; severidade: string; camada: string; bloqueio_duro: boolean; bloqueio_suave?: boolean };
+type A = { codigo: string; mensagem: string; observado: unknown; esperado: unknown; referencia: string; pontos: number; severidade: string; camada: string; bloqueio_duro: boolean; bloqueio_suave?: boolean; informativo?: boolean };
 const br = (d: string) => d.split("-").reverse().join("/");
 const v = (x: unknown) => (x == null || x === "" ? "—" : String(x));
 
@@ -75,7 +75,7 @@ export function DetalheRevisao({ id }: { id: string }) {
           <div className="grid gap-3 sm:grid-cols-2">
             {!achados.length ? <Card className="p-4 text-sm text-muted-foreground">Nenhum achado: dentro do padrão.</Card> : achados.map((a, i) => (
               <Card key={i} className={`space-y-1 p-4 text-sm ${a.bloqueio_duro ? "border-destructive" : a.bloqueio_suave ? "border-warning" : ""}`}>
-                <div className="flex justify-between gap-2"><span className="font-medium text-foreground">{a.codigo}</span><span className="text-muted-foreground">+{a.pontos} pts · {a.severidade}</span></div>
+                <div className="flex justify-between gap-2"><span className="font-medium text-foreground">{a.codigo}</span><span className="text-muted-foreground">{a.informativo ? "Aviso · sem pontuação até aprovação" : `+${a.pontos} pts · ${a.severidade}`}</span></div>
                 <p className="text-foreground">{a.mensagem}</p>
                 <p><span className="text-muted-foreground">Observado:</span> {v(a.observado)}</p>
                 <p><span className="text-muted-foreground">Esperado:</span> {v(a.esperado)}</p>

@@ -15,3 +15,29 @@ export const autoAjustarPrecosAgora = createServerFn({ method: "POST" })
     const { autoAjustarPrecos } = await import("./abastecimento-precos.server");
     return autoAjustarPrecos(supabaseAdmin, context.userId);
   });
+
+async function exigirEditor(ctx: { supabase: any; userId: string }) {
+  const { data: p } = await ctx.supabase.rpc("tem_permissao", { _uid: ctx.userId, _modulo: "abastecimento", _acao: "editar" });
+  const { data: s } = await ctx.supabase.rpc("sgg_pode", { _user_id: ctx.userId });
+  if (!p || !s) throw new Error("Sem permissão para corrigir abastecimentos.");
+}
+
+/** Lista as sugestões de produto (alta e média) para os abastecimentos sem produto. */
+export const listarSugestoesProduto = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await exigirEditor(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { calcularSugestoesProduto } = await import("./produto-sugerido.server");
+    return calcularSugestoesProduto(supabaseAdmin);
+  });
+
+/** Aplica agora as sugestões de alta confiança (o robô horário faz o mesmo). */
+export const preencherProdutosAgora = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await exigirEditor(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { autoPreencherProdutos } = await import("./produto-sugerido.server");
+    return autoPreencherProdutos(supabaseAdmin, context.userId);
+  });

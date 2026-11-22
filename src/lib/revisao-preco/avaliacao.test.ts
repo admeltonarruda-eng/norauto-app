@@ -49,3 +49,14 @@ describe("produto × tipo do veículo (aval-1.3.0)", () => {
     expect(_pc("Diesel S10", "GASOLINA")).toBe(false);
   });
 });
+
+describe("produto incompatível é só aviso até aprovação", () => {
+  it("gasolina em veículo diesel aparece com 0 ponto e mantém aprovado", () => {
+    const f = base(); f.abastecimento.produto = "GASOLINA";
+    const r = avaliar(f);
+    const x = r.achados.find((a) => a.codigo === "INT_PRODUTO_INCOMPATIVEL");
+    expect(x?.informativo).toBe(true);
+    expect(x?.pontos).toBe(0);
+    expect(r.score).toBe(0);
+  });
+});
