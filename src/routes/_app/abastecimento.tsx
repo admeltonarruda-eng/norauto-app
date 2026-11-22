@@ -42,6 +42,7 @@ import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { RelatorioMensalVeiculo } from "@/components/abastecimento/RelatorioMensalVeiculo";
 import { RevisaoPrecos, usePrecosParaRevisar } from "@/components/abastecimento/RevisaoPrecos";
 import { DemonstrativoFiliais } from "@/components/abastecimento/DemonstrativoFiliais";
+import { PainelMediasModelo } from "@/components/abastecimento/PainelMediasModelo";
 
 const ABAS = ["interno", "externo", "medias", "relatorio-veiculo", "lancamentos", "revisao-precos", "alertas", "aprovacao"] as const;
 export const Route = createFileRoute("/_app/abastecimento")({
@@ -177,6 +178,7 @@ function Page() {
         </TabsContent>
 
         <TabsContent value="medias" className="space-y-3">
+          <PainelMediasModelo lancs={base} veiculos={veiculos.data ?? []} periodo={`Período: ${rotuloEscopo}`} />
           {fora.length > 0 && (
             <Card className="border-2 border-destructive p-3 text-sm">
               <b>Consumo acima do normal ({fora.length}):</b> {fora.map((f) => `${f.placa} (${num(f.kml as number, 2)} km/l)`).join(", ")}. Mais de 15% pior que veículos do mesmo modelo — verificar condução, vazamento, manutenção ou desvio.
