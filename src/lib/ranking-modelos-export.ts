@@ -6,13 +6,29 @@ const NAVY: [number, number, number] = [37, 38, 122];
 const M = 32;
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const n = (v: number | null | undefined, d = 0) => (v == null ? "—" : v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+/**
+ * Logos embutidas no próprio PDF (data URL), para aparecerem em qualquer leitor, fora do app.
+ * Se o carregamento pelo navegador falhar, baixa o PNG da Norauto e lê largura/altura do cabeçalho do arquivo.
+ */
+async function faixaEmbutida(logos: typeof import("./client-logo")) {
+  const faixa = await logos.prepararFaixaLogos(null).catch(() => ({ norauto: null, cliente: null, clienteNome: null }));
+  if (faixa.norauto) return faixa;
+  try {
+    const base = typeof window !== "undefined" ? window.location.origin : "http://localhost:8080";
+    const buf = new Uint8Array(await (await fetch(new URL(logos.NORAUTO_LOGO_URL, base))).arrayBuffer());
+    const dv = new DataView(buf.buffer);
+    if (dv.getUint32(0) !== 0x89504e47) return faixa; // não é PNG
+    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return { ...faixa, norauto: { dataUrl: `data:image/png;base64,${btoa(bin)}`, w: dv.getUint32(16), h: dv.getUint32(20) } };
+  } catch { return faixa; }
+}
 const fd = (d: string) => d.slice(0, 10).split("-").reverse().join("/");
 
 export type HistoricoPdf = { placa: string; modelo: string; mediaPlaca: number | null; mediaModelo: number | null; linhas: { data: string; combustivel: string | null; litros: number; valor_total: number; km: number | null; rodado: number | null; kml: number | null; posto: string | null }[] };
 
 export async function gerarPdfMedias(o: { periodo: string; ranking?: ModeloRank[]; alertas?: AlertaConsumo[]; historico?: HistoricoPdf }): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
-  const faixa = await logos.prepararFaixaLogos(null);
+  const faixa = await faixaEmbutida(logos);
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
   const lastY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
   let y = 76;
@@ -62,7 +78,7 @@ export async function gerarPdfMedias(o: { periodo: string; ranking?: ModeloRank[
 /** Ranking por motorista em PDF: resumo visual (barras do índice) ou detalhado (todos os lançamentos de cada motorista). */
 export async function gerarPdfMotoristas(o: { periodo: string; ranking: MotoristaRank[]; detalhado: boolean }): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
-  const faixa = await logos.prepararFaixaLogos(null);
+  const faixa = await faixaEmbutida(logos);
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
   const lastY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
   const H = doc.internal.pageSize.getHeight();
