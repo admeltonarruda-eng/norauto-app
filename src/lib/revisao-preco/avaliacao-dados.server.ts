@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { avaliar, CATALOGO_PADRAO, type Features, type ItemCatalogo } from "./avaliacao";
 import { estatistica, normProduto, precoLitro } from "./referencia-preco";
 import { resolverReferenciaServidor } from "./referencia-dados.server";
+import { alcadaPorValor } from "./decisao";
 import { chaveDocumental, type DuplicidadeFeatures } from "./duplicidade";
 
 type Base = { id: string; data: string; litros: number | null; valor_total: number | null; km: number | null; posto: string | null; posto_id: string | null; veiculo_id: string | null; nf_numero: string | null; foto_cupom: string | null; created_at: string };
@@ -111,7 +112,7 @@ export async function avaliarEGravar(sb: SupabaseClient, id: string) {
   const snap = ok(await sb.from("rp_features_snapshot").insert({ abastecimento_id: id, filial_id, engine_version: r.engine_version, payload: { features, nao_avaliados: r.nao_avaliados, bandas: r.bandas, suprimidos: r.suprimidos } as never }).select("id").single());
   const valor = features.abastecimento.valor_total ?? 0;
   const lim = (ok(await sb.from("rp_limites_aprovacao").select("filial_id,valor_min,valor_max,perfil_aprovador")) ?? []) as { filial_id: string | null; valor_min: number; valor_max: number | null; perfil_aprovador: string }[];
-  const alcada = lim.filter((l) => (!l.filial_id || l.filial_id === filial_id) && valor >= l.valor_min && (l.valor_max == null || valor < l.valor_max)).sort((x, y) => (x.filial_id ? -1 : 1) - (y.filial_id ? -1 : 1))[0]?.perfil_aprovador ?? null;
+  const alcada = alcadaPorValor(valor, filial_id, lim);
   const aval = ok(await sb.from("rp_avaliacoes").insert({
     abastecimento_id: id, filial_id, engine_version: r.engine_version, decisao: r.decisao, score: r.score, classe_risco: r.classe_risco, confianca: r.confianca,
     acao_requerida: r.acao_requerida, alcada, prazo_sla_horas: r.prazo_sla_horas, bloqueia_custo: r.bloqueia_custo, achados: r.achados as never,

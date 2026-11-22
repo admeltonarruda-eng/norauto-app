@@ -13982,9 +13982,11 @@ export type Database = {
       rp_decisoes_humanas: {
         Row: {
           acao: string
+          anexo_path: string | null
           avaliacao_id: string
           comentario: string | null
           created_at: string
+          etapa: string
           filial_id: string | null
           id: string
           motivo_codigo: string
@@ -13992,9 +13994,11 @@ export type Database = {
         }
         Insert: {
           acao: string
+          anexo_path?: string | null
           avaliacao_id: string
           comentario?: string | null
           created_at?: string
+          etapa?: string
           filial_id?: string | null
           id?: string
           motivo_codigo: string
@@ -14002,9 +14006,11 @@ export type Database = {
         }
         Update: {
           acao?: string
+          anexo_path?: string | null
           avaliacao_id?: string
           comentario?: string | null
           created_at?: string
+          etapa?: string
           filial_id?: string | null
           id?: string
           motivo_codigo?: string
@@ -17443,6 +17449,12 @@ export type Database = {
       rp_cnpj_valido: { Args: { _c: string }; Returns: boolean }
       rp_filial_ve: { Args: { _f: string; _u: string }; Returns: boolean }
       rp_gestor: { Args: { _u: string }; Returns: boolean }
+      rp_nivel_exigido: {
+        Args: { _filial: string; _valor: number }
+        Returns: number
+      }
+      rp_nivel_perfil: { Args: { _p: string }; Returns: number }
+      rp_nivel_usuario: { Args: { _u: string }; Returns: number }
       rp_posto_definir_cnpj: {
         Args: { _cnpj: string; _posto: string }
         Returns: string

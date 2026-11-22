@@ -2,7 +2,7 @@
 import type { Referencia } from "./referencia-preco";
 
 import { detectarDuplicidade, type DuplicidadeFeatures } from "./duplicidade";
-export const ENGINE_AVALIACAO = "aval-1.1.0";
+export const ENGINE_AVALIACAO = "aval-1.2.0";
 export type Camada = "integridade" | "fisica" | "economica" | "temporal" | "comportamental";
 export type Severidade = "baixa" | "media" | "alta" | "critica";
 export type Decisao = "aprovado" | "ressalva" | "retido" | "bloqueado";
@@ -15,14 +15,14 @@ export const CATALOGO_PADRAO: ItemCatalogo[] = [
   c("INT_CAMPO_AUSENTE", "Campo obrigatório ausente", "integridade", "alta", 30, "Campos ausentes: {observado}"),
   c("INT_VALOR_INCOMPATIVEL", "Valor total incompatível", "integridade", "alta", 30, "Valor total {observado} difere de litros × preço − desconto ({esperado})"),
   c("INT_PRECO_CASAS", "Preço com mais de 3 casas", "integridade", "baixa", 5, "Preço por litro {observado} tem mais de 3 casas decimais"),
-  c("INT_VEICULO_INATIVO", "Veículo não ativo", "integridade", "alta", 30, "Veículo com status {observado}"),
+  c("INT_VEICULO_INATIVO", "Veículo não ativo", "integridade", "alta", 30, "Veículo com status {observado}", true),
   c("INT_PRODUTO_INCOMPATIVEL", "Produto incompatível com o veículo", "integridade", "alta", 35, "Produto {observado}; veículo usa {esperado}"),
   c("FIS_LITROS_TANQUE", "Litros acima do tanque", "fisica", "critica", 100, "{observado} L acima de {esperado} L (tanque × 1,05)", true),
   c("FIS_KM_REGRESSAO", "Odômetro regrediu", "fisica", "critica", 100, "Km {observado} menor que o anterior {esperado}", true),
   c("FIS_HORIMETRO_REGRESSAO", "Horímetro regrediu", "fisica", "critica", 100, "Horímetro {observado} menor que o anterior {esperado}", true),
   c("FIS_KM_TEMPO", "Km incoerente com o tempo", "fisica", "media", 20, "{observado} km/dia acima do limite {esperado}"),
   c("FIS_KML_DESVIO", "Consumo fora do padrão do veículo", "fisica", "media", 15, "{observado} km/l contra referência {esperado}"),
-  c("ECO_ACIMA_BLOQUEIO", "Preço acima do teto de bloqueio", "economica", "critica", 50, "R$ {observado}/L acima de R$ {esperado}/L"),
+  c("ECO_ACIMA_BLOQUEIO", "Preço acima do teto de bloqueio", "economica", "critica", 50, "R$ {observado}/L acima de R$ {esperado}/L", true),
   c("ECO_ACIMA_ALERTA", "Preço acima do teto de alerta", "economica", "media", 20, "R$ {observado}/L acima de R$ {esperado}/L"),
   c("ECO_ABAIXO_PISO", "Preço abaixo do piso", "economica", "baixa", 10, "R$ {observado}/L abaixo de R$ {esperado}/L"),
   c("ECO_ORDEM_GRANDEZA", "Erro de ordem de grandeza", "economica", "critica", 60, "Preço {observado} é cerca de 10× a referência {esperado}"),
@@ -43,7 +43,7 @@ export const CATALOGO_PADRAO: ItemCatalogo[] = [
   c("DUP_CUPOM_REUSO", "Cupom reutilizado", "integridade", "alta", 40, "{observado} usado em outro abastecimento"),
 ];
 
-export interface Achado { codigo: string; camada: Camada; severidade: Severidade; pontos: number; bloqueio_duro: boolean; mensagem: string; observado: string | number | null; esperado: string | number | null; referencia: string; chave_excecao?: string }
+export interface Achado { codigo: string; camada: Camada; severidade: Severidade; pontos: number; bloqueio_duro: boolean; mensagem: string; observado: string | number | null; esperado: string | number | null; referencia: string; chave_excecao?: string; bloqueio_suave?: boolean }
 
 export interface Parametros {
   tolerancia_valor: number; fator_tanque: number; km_dia_max: number; kml_desvio_max: number;
@@ -79,6 +79,14 @@ export interface Resultado {
 }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
+/** Bloqueios suaves: retêm até liberação com justificativa. */
+export const BLOQUEIOS_SUAVES = new Set(["ECO_ACIMA_ALERTA", "ECO_ABAIXO_PISO", "FIS_KML_DESVIO", "TMP_GEOFENCE", "TMP_FORA_JANELA"]);
+/** Mapa de decisão: 0–29 aprovado, 30–59 ressalva, 60–84 retido, 85–100 bloqueado; duro bloqueia e suave retém independentemente do score. */
+export function decisaoPorScore(score: number, duro: boolean, suave: boolean): Decisao {
+  if (duro || score >= 85) return "bloqueado";
+  if (score >= 60 || suave) return "retido";
+  return score >= 30 ? "ressalva" : "aprovado";
+}
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const norm = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
 const familia = (s: unknown) => { const n = norm(s); return /DIESEL|S10|S500/.test(n) ? "DIESEL" : /GASOLINA/.test(n) ? "GASOLINA" : /ETANOL|ALCOOL/.test(n) ? "ETANOL" : /ARLA/.test(n) ? "ARLA" : /GNV/.test(n) ? "GNV" : n; };
@@ -107,7 +115,7 @@ export function avaliar(f: Features, catalogo: readonly ItemCatalogo[] = CATALOG
   const add = (codigo: string, observado: string | number | null, esperado: string | number | null, referencia: string, chave_excecao?: string) => {
     const it = cat.get(codigo)!;
     const x: Achado = { codigo, camada: it.camada, severidade: it.severidade, pontos: it.pontos, bloqueio_duro: it.bloqueio_duro, referencia, observado, esperado,
-      mensagem: it.descricao_template.replace("{observado}", String(observado)).replace("{esperado}", String(esperado)), ...(chave_excecao ? { chave_excecao } : {}) };
+      mensagem: it.descricao_template.replace("{observado}", String(observado)).replace("{esperado}", String(esperado)), ...(chave_excecao ? { chave_excecao } : {}), ...(!it.bloqueio_duro && BLOQUEIOS_SUAVES.has(codigo) ? { bloqueio_suave: true } : {}) };
     // Exceção aprendida: nunca vale para bloqueio duro.
     const ex = !it.bloqueio_duro && chave_excecao ? f.excecoes?.find((e) => e.codigo === codigo && e.chave === chave_excecao) : undefined;
     if (ex) suprimidos.push({ ...x, pontos: 0, excecao_id: ex.id }); else achados.push(x);
@@ -201,14 +209,14 @@ export function avaliar(f: Features, catalogo: readonly ItemCatalogo[] = CATALOG
   achados.sort((x, y) => peso(y) - peso(x));
   const score = Math.min(100, achados.reduce((s, x) => s + x.pontos, 0));
   const duro = achados.some((x) => x.bloqueio_duro);
-  const decisao: Decisao = duro ? "bloqueado" : score >= 60 ? "retido" : score >= 25 ? "ressalva" : "aprovado";
+  const decisao = decisaoPorScore(score, duro, achados.some((x) => x.bloqueio_suave));
   const total = achados.length + nao.length;
   return {
     engine_version: ENGINE_AVALIACAO, decisao, score, achados, suprimidos, nao_avaliados: nao, bandas,
-    classe_risco: score >= 80 || duro ? "critico" : score >= 60 ? "alto" : score >= 25 ? "medio" : "baixo",
+    classe_risco: score >= 85 || duro ? "critico" : score >= 60 ? "alto" : score >= 30 ? "medio" : "baixo",
     confianca: total ? r3(1 - nao.length / (total + 10)) : 1,
-    acao_requerida: { bloqueado: "Bloquear custo e investigar", retido: "Revisão humana obrigatória", ressalva: "Conferir e aprovar com ressalva", aprovado: "Nenhuma" }[decisao],
-    prazo_sla_horas: { bloqueado: 4, retido: 24, ressalva: 72, aprovado: null }[decisao],
+    acao_requerida: { bloqueado: "Bloquear custo e investigar", retido: "Revisão humana obrigatória (SLA 24 h)", ressalva: "Entra no relatório e no perfil do posto/motorista", aprovado: "Nenhuma" }[decisao],
+    prazo_sla_horas: { bloqueado: 4, retido: 24, ressalva: null, aprovado: null }[decisao],
     bloqueia_custo: decisao === "bloqueado" || decisao === "retido",
   };
 }
