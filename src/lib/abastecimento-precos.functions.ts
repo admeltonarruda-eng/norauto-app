@@ -61,3 +61,23 @@ export const preencherProdutosAgora = createServerFn({ method: "POST" })
     const { autoPreencherProdutos } = await import("./produto-sugerido.server");
     return autoPreencherProdutos(supabaseAdmin, context.userId);
   });
+
+/** Duplicidades encontradas (alta = o robô exclui; média = revisão). */
+export const listarDuplicados = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await exigirEditor(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { calcularDuplicados } = await import("./duplicidade-abastecimento.server");
+    return calcularDuplicados(supabaseAdmin);
+  });
+
+/** Exclui agora as duplicidades de alta confiança (o robô horário faz o mesmo). */
+export const excluirDuplicadosAgora = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await exigirEditor(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { autoExcluirDuplicados } = await import("./duplicidade-abastecimento.server");
+    return autoExcluirDuplicados(supabaseAdmin, context.userId);
+  });

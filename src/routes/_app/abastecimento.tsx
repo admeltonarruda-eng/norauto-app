@@ -42,6 +42,7 @@ import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } fr
 import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { RelatorioMensalVeiculo } from "@/components/abastecimento/RelatorioMensalVeiculo";
 import { RevisaoMonday } from "@/components/abastecimento/RevisaoMonday";
+import { Duplicidades } from "@/components/abastecimento/Duplicidades";
 import { RevisaoPrecos, usePrecosParaRevisar } from "@/components/abastecimento/RevisaoPrecos";
 import { DemonstrativoFiliais } from "@/components/abastecimento/DemonstrativoFiliais";
 import { PainelMediasModelo } from "@/components/abastecimento/PainelMediasModelo";
@@ -168,6 +169,7 @@ function Page() {
           <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
           <TabsTrigger value="revisao-precos">Revisão de preços{revisao.achados.length ? ` (${revisao.achados.length})` : ""}</TabsTrigger>
           <TabsTrigger value="revisao-monday">Revisão Monday{emRevisaoN ? ` (${emRevisaoN})` : ""}</TabsTrigger>
+          <TabsTrigger value="duplicidades">Duplicidades</TabsTrigger>
           <TabsTrigger value="alertas">Alertas</TabsTrigger>
           <TabsTrigger value="aprovacao">Aprovação de pagamento</TabsTrigger>
         </TabsList>
@@ -233,6 +235,7 @@ function Page() {
         </TabsContent>
 
         <TabsContent value="revisao-monday"><RevisaoMonday /></TabsContent>
+        <TabsContent value="duplicidades"><Duplicidades /></TabsContent>
         <TabsContent value="revisao-precos">
           <div className="space-y-4"><SugestoesProduto /><RevisaoPrecos abast={todosAbast} /></div>
         </TabsContent>

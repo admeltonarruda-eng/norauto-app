@@ -272,7 +272,11 @@ export async function manutencaoAbastecimento(db: Db, usuario: string | null): P
       const { autoPreencherProdutos } = await import("./produto-sugerido.server");
       res.produtos_preenchidos = (await autoPreencherProdutos(db, usuario)).aplicados;
     } catch (e) { falhas.push(`Sugestão automática de produto falhou: ${e instanceof Error ? e.message : e}`); }
-    if (falhas.length) { res.status = falhas.length === 3 ? "erro" : "parcial"; res.erro = falhas.join(" · "); }
+    try {
+      const { autoExcluirDuplicados } = await import("./duplicidade-abastecimento.server");
+      (res as Record<string, unknown>)["duplicados_excluidos"] = (await autoExcluirDuplicados(db, usuario)).excluidos;
+    } catch (e) { falhas.push(`Robô de duplicidade falhou: ${e instanceof Error ? e.message : e}`); }
+    if (falhas.length) { res.status = falhas.length === 4 ? "erro" : "parcial"; res.erro = falhas.join(" · "); }
   } finally {
     await finalizarRobo(db, LOCK_MANUT, res.status, res.erro ?? null, res);
   }
