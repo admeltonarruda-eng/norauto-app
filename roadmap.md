@@ -1,5 +1,11 @@
 # Roadmap
 
+## Diagnóstico do lote SGQ — imagem 97 (22/11/2026)
+- [x] Consultar somente leitura: 64 cadastros, 3 versões em 3 documentos, 61 sem arquivo e uma lista mestre importada; a imagem mostra 31 selecionados, 18 reconhecidos e nenhum recebido, sem evidência de falha de gravação.
+- [x] Expor indicadores e motivos reais da conferência existente, com filtro por situação; não mudar reconhecimento, envio, revisão, duplicidade ou aprovação.
+- [x] 61 testes passaram; indicadores/filtros e confirmação individual conferidos em 384/687/1440px com PDFs isolados, sem erros/overflow ou escritas; build OK. Não equivale a importação real autenticada.
+- [ ] Conferir/importar os 31 arquivos reais e os dados pretendidos: usuário confirmou que anexará; aguarda PDFs/planilhas originais, apenas imagem recebida e nenhum documento enviado neste incremento.
+
 ## Padrão inicial SGQ — imagem 95 (22/11/2026)
 - [x] Separar revisão de recebimento inicial da extração do cabeçalho: padrão 001, inclusive cabeçalho 00; reavaliar pelo destino e preservar revisões posteriores, originais, confirmações e permissões.
 - [x] 102 testes SGQ passaram; lote/ficha com PDFs isolados e cabeçalho 00 conferidos em 1440/687/384px: revisão inicial 001, destino histórico não reiniciado, retorno ao destino inicial/reconhecimento preservam 001, confirmações continuam humanas; nenhum upload ou registro de teste. Build OK.
