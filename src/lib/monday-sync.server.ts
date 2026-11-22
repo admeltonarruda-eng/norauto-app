@@ -92,6 +92,10 @@ export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
         if (r.origem === ORIGEM_MONDAY && r.origem_id) existentes.set(r.origem_id, r);
         else { outras.add(chaveSemKm(r.placa, r.data, Number(r.litros), Number(r.valor_total))); identidades.add(chaveUnica(r.placa, r.data, r.km, Number(r.litros), Number(r.valor_total))); }
       });
+    // Correções/confirmações feitas na revisão (frota_abastecimento_ajustes) valem enquanto o Monday ainda tiver o valor original.
+    const ajustesMonday = new Map<string, { lo: number; vo: number; status: string }>();
+    (await todas((a, b) => db.from("frota_abastecimento_ajustes").select("origem_id,litros_orig,valor_orig,status").eq("origem", ORIGEM_MONDAY).in("status", ["aplicada", "mantido"]).range(a, b), "Falha ao ler correções do monday"))
+      .forEach((x) => x.origem_id && ajustesMonday.set(x.origem_id, { lo: Number(x.litros_orig), vo: Number(x.valor_orig), status: x.status }));
     const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
     const kmMax = new Map<string, number>();
     for (const l0 of linhas) {
@@ -100,6 +104,8 @@ export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
       const atual = existentes.get(origemId);
       // Mesmo abastecimento já veio pela planilha, fatura ou motorista: não duplica.
       if (!atual && (outras.has(chaveSemKm(l.placa, l.data, l.litros, l.valor_total)) || identidades.has(chaveUnica(l.placa, l.data, l.km, l.litros, l.valor_total)))) { res.ja_lancados++; continue; }
+      const ajx = atual ? ajustesMonday.get(origemId) : undefined;
+      if (ajx && ajx.status === "aplicada" && Math.abs(ajx.lo - l.litros) < 0.001 && Math.abs(ajx.vo - l.valor_total) < 0.005) { res.sem_mudanca++; continue; }
       const v = veiculos.get(placaNorm(l.placa)) ?? null;
       if (!v) res.sem_veiculo++;
       if (v && l.km != null && l.km > v.km_atual && l.km > (kmMax.get(v.id) ?? 0)) kmMax.set(v.id, l.km);
@@ -115,8 +121,8 @@ export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
     }
     // Formato ambíguo de litros/valor: vira alerta para revisão (o lançamento não é alterado e fica fora das médias até ser corrigido).
     const desde = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10);
-    const recentes = await todas((a, b) => db.from("frota_abastecimentos").select("id,filial_id,litros,valor_total,combustivel").eq("origem", ORIGEM_MONDAY).gte("data", desde).order("id").range(a, b), "Falha ao ler abastecimentos do monday");
-    const alertas = recentes.flatMap((r) => { const f = formatoAmbiguo(r); return f ? [{ abastecimento_id: r.id, filial_id: r.filial_id, tipo: f.campo, severidade: "alta", fonte: "regra", motivo: `[Monday] ${f.motivo}` }] : []; });
+    const recentes = await todas((a, b) => db.from("frota_abastecimentos").select("id,origem_id,filial_id,litros,valor_total,combustivel").eq("origem", ORIGEM_MONDAY).gte("data", desde).order("id").range(a, b), "Falha ao ler abastecimentos do monday");
+    const alertas = recentes.flatMap((r) => { if (r.origem_id && ajustesMonday.get(r.origem_id)?.status === "mantido") return []; const f = formatoAmbiguo(r); return f ? [{ abastecimento_id: r.id, filial_id: r.filial_id, tipo: f.campo, severidade: "alta", fonte: "regra", motivo: `[Monday] ${f.motivo}` }] : []; });
     for (let i = 0; i < alertas.length; i += 500) {
       const { error } = await db.from("abastecimento_alertas").upsert(alertas.slice(i, i + 500), { onConflict: "abastecimento_id,tipo,fonte", ignoreDuplicates: true });
       if (error) avisos.push(`Alertas de formato não gravados: ${error.message}`);

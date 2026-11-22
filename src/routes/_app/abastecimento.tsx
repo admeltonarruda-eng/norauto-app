@@ -41,6 +41,7 @@ import { FotosDialog, type FotosLanc } from "@/components/abastecimento/FotosDia
 import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } from "@/components/abastecimento/Alertas";
 import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { RelatorioMensalVeiculo } from "@/components/abastecimento/RelatorioMensalVeiculo";
+import { RevisaoMonday } from "@/components/abastecimento/RevisaoMonday";
 import { RevisaoPrecos, usePrecosParaRevisar } from "@/components/abastecimento/RevisaoPrecos";
 import { DemonstrativoFiliais } from "@/components/abastecimento/DemonstrativoFiliais";
 import { PainelMediasModelo } from "@/components/abastecimento/PainelMediasModelo";
@@ -112,8 +113,9 @@ function Page() {
   const doMes = (abast.data ?? []).filter((a) => a.data.startsWith(mes));
   // Gestão (KPIs, médias, ranking, demonstrativo): só combustível — Arla, aditivos e óleo ficam fora.
   const baseTudo = escopo === "tudo" ? (abast.data ?? []) : doMes;
-  const base = soCombustivel(baseTudo);
-  const emRevisaoN = baseTudo.filter(emRevisao).length;
+  const confirmados = new Set(revisao.ajustes.filter((a) => a.status === "mantido").map((a) => a.abastecimento_id).filter((x): x is string => !!x));
+  const base = soCombustivel(baseTudo, confirmados);
+  const emRevisaoN = baseTudo.filter((a) => emRevisao(a, confirmados)).length;
   const foraDaBase = baseTudo.length - base.length - emRevisaoN;
   const datas = base.map((a) => a.data).sort();
   const rotuloEscopo = escopo === "tudo"
@@ -144,7 +146,7 @@ function Page() {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        {abast.isLoading ? "Carregando todos os lançamentos…" : <>Análise de <b>{num(base.length)}</b> lançamento(s) — {rotuloEscopo}. Postos externos e relatório mensal por veículo usam o mês escolhido.{foraDaBase > 0 && <> Só combustível: {num(foraDaBase)} lançamento(s) de Arla, aditivo, óleo e outros itens ficaram fora das médias, KPIs e rankings (continuam na conferência e no pagamento do posto).</>}{emRevisaoN > 0 && <> <b className="text-warning">{num(emRevisaoN)} lançamento(s) com litros ou valor em formato duvidoso</b> (ex.: 1.090 lido como 1,09) estão fora das médias até serem corrigidos — veja em Alertas.</>}</>}
+        {abast.isLoading ? "Carregando todos os lançamentos…" : <>Análise de <b>{num(base.length)}</b> lançamento(s) — {rotuloEscopo}. Postos externos e relatório mensal por veículo usam o mês escolhido.{foraDaBase > 0 && <> Só combustível: {num(foraDaBase)} lançamento(s) de Arla, aditivo, óleo e outros itens ficaram fora das médias, KPIs e rankings (continuam na conferência e no pagamento do posto).</>}{emRevisaoN > 0 && <> <b className="text-warning">{num(emRevisaoN)} lançamento(s) com litros ou valor em formato duvidoso</b> (ex.: 1.090 lido como 1,09) estão fora das médias até serem corrigidos ou confirmados na aba "Revisão Monday".</>}</>}
       </p>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
@@ -165,6 +167,7 @@ function Page() {
           <TabsTrigger value="relatorio-veiculo">Relatório mensal por veículo</TabsTrigger>
           <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
           <TabsTrigger value="revisao-precos">Revisão de preços{revisao.achados.length ? ` (${revisao.achados.length})` : ""}</TabsTrigger>
+          <TabsTrigger value="revisao-monday">Revisão Monday{emRevisaoN ? ` (${emRevisaoN})` : ""}</TabsTrigger>
           <TabsTrigger value="alertas">Alertas</TabsTrigger>
           <TabsTrigger value="aprovacao">Aprovação de pagamento</TabsTrigger>
         </TabsList>
@@ -229,6 +232,7 @@ function Page() {
           <Lancamentos itens={base} postos={postos.data ?? []} />
         </TabsContent>
 
+        <TabsContent value="revisao-monday"><RevisaoMonday /></TabsContent>
         <TabsContent value="revisao-precos">
           <div className="space-y-4"><SugestoesProduto /><RevisaoPrecos abast={todosAbast} /></div>
         </TabsContent>
