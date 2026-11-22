@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { REGRA_LABEL, automaticos, revisarPrecos, type Achado, type Confianca, type LancRevisao } from "@/lib/abastecimento-precos";
 import { autoAjustarPrecosAgora } from "@/lib/abastecimento-precos.functions";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
+import { HistoricoCorrecoes } from "./HistoricoCorrecoes";
 
 type Ajuste = {
   id: string; abastecimento_id: string | null; placa: string | null; data: string | null; litros_orig: number | null; valor_orig: number | null; combustivel_orig: string | null;
@@ -77,13 +78,13 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [editar, setEditar] = useState<{ x: Achado; litros: string; valor: string; produto: string; motivo: string } | null>(null);
-  const [verTodas, setVerTodas] = useState(false);
   const autoFn = useServerFn(autoAjustarPrecosAgora);
 
   const atualizar = () => {
     qc.invalidateQueries({ queryKey: AJUSTES_KEY });
     qc.invalidateQueries({ queryKey: ["frota-abastecimentos"] });
     qc.invalidateQueries({ queryKey: ["aprovacao-posto"] });
+    qc.invalidateQueries({ queryKey: ["historico-correcao-placas"] });
     invalidarVeiculos(qc);
   };
   const corrigirAuto = async (silencioso = false) => {
@@ -128,13 +129,6 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
     setOcupado(null);
     if (error) return toast.error(error.message);
     toast.success("Marcado como conferido. Não aparece mais na revisão."); atualizar();
-  };
-  const desfazer = async (a: Ajuste) => {
-    setOcupado(a.id);
-    const { error } = await supabase.rpc("abastecimento_desfazer_ajuste", { _ajuste: a.id });
-    setOcupado(null);
-    if (error) return toast.error(error.message);
-    toast.success("Correção desfeita: os valores originais voltaram. O sistema não vai repetir essa correção sozinho."); atualizar();
   };
   const salvarEdicao = async () => {
     if (!editar) return;
@@ -255,32 +249,7 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
         </div>
       </Card>
 
-      <Card className="space-y-2 p-3">
-        <div className="flex items-center justify-between">
-          <div className="font-semibold">Correções feitas ({feitas.length})</div>
-          {feitas.length > 15 && <Button size="sm" variant="ghost" onClick={() => setVerTodas((v) => !v)}>{verTodas ? "Mostrar menos" : "Ver todas"}</Button>}
-        </div>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Antes</TableHead><TableHead>Depois</TableHead><TableHead>Motivo</TableHead><TableHead>Quem</TableHead><TableHead>Situação</TableHead><TableHead /></TableRow></TableHeader>
-            <TableBody>
-              {(verTodas ? feitas : feitas.slice(0, 15)).map((j) => (
-                <TableRow key={j.id}>
-                  <TableCell className="whitespace-nowrap text-xs">{fd(j.data)}</TableCell>
-                  <TableCell className="font-semibold">{j.placa}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{lt(Number(j.litros_orig))} · {brl(Number(j.valor_orig))}{j.combustivel_orig ? ` · ${j.combustivel_orig}` : ""}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{j.excluido ? "Excluído (repetido)" : j.status === "mantido" ? "Sem mudança" : `${lt(Number(j.litros_novo))} · ${brl(Number(j.valor_novo))}${j.combustivel_novo ? ` · ${j.combustivel_novo}` : ""}`}</TableCell>
-                  <TableCell className="max-w-md text-xs text-muted-foreground">{j.motivo}</TableCell>
-                  <TableCell className="text-xs">{j.automatica ? <Badge>Automática</Badge> : <Badge variant="secondary">Usuário</Badge>}</TableCell>
-                  <TableCell className="text-xs">{STATUS[j.status] ?? j.status}</TableCell>
-                  <TableCell>{["aplicada", "mantido"].includes(j.status) && <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={ocupado === j.id} onClick={() => desfazer(j)}>Desfazer</Button>}</TableCell>
-                </TableRow>
-              ))}
-              {!feitas.length && <TableRow><TableCell colSpan={8} className="text-sm text-muted-foreground">Nenhuma correção ainda.</TableCell></TableRow>}
-            </TableBody>
-          </Table>
-        </div>
-      </Card>
+      <HistoricoCorrecoes ajustes={ajustes} carregando={carregando} atualizar={atualizar} />
 
       <Dialog open={!!editar} onOpenChange={(o) => !o && setEditar(null)}>
         <PainelLateralContent>

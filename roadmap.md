@@ -1,5 +1,10 @@
 # Roadmap
 
+## Histórico consolidado de correções automáticas
+- [x] Reunir placas e ajustes existentes, motivos, antes/depois, data, confiança, situação e reversão pelas RPCs atuais; sem alterar regras ou dados existentes.
+- [x] Três testes passaram; busca, paginação, cancelamento e as duas RPCs de desfazer conferidos com exemplos isolados em 384/1440px, sem erros/overflow ou alterações nos dados reais; build OK.
+- [ ] Conferir reversão/releitura real autenticada: sessão solicitante não corresponde a uma conta do aplicativo; nenhuma correção real foi desfeita para teste.
+
 ## Demonstrativo de abastecimento por filial — imagem 99 (22/11/2026)
 - [x] Consultar novembro e apresentar gastos, participação, litros, rendimento e preços por produto separados pela filial gravada quando todas estiverem selecionadas; manter consolidado, períodos e cálculos existentes.
 - [x] 12 testes passaram; comparação/detalhamento abrir e fechar conferidos com dados isolados em 384/687/1440px, sem erros ou deslocamento horizontal; build OK. Sem gravações ou alterações de permissões.
