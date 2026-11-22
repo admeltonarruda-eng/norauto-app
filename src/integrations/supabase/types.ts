@@ -6700,6 +6700,57 @@ export type Database = {
           },
         ]
       }
+      frota_ficha_tecnica: {
+        Row: {
+          aprovado_em: string | null
+          aprovado_por: string | null
+          combustivel: string | null
+          consumo_cidade_km_l: number | null
+          consumo_estrada_km_l: number | null
+          created_at: string
+          fonte: string | null
+          id: string
+          modelo_chave: string
+          modelo_texto: string
+          origem: string
+          situacao: string
+          tanque_l: number | null
+          updated_at: string
+        }
+        Insert: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          combustivel?: string | null
+          consumo_cidade_km_l?: number | null
+          consumo_estrada_km_l?: number | null
+          created_at?: string
+          fonte?: string | null
+          id?: string
+          modelo_chave: string
+          modelo_texto: string
+          origem?: string
+          situacao?: string
+          tanque_l?: number | null
+          updated_at?: string
+        }
+        Update: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
+          combustivel?: string | null
+          consumo_cidade_km_l?: number | null
+          consumo_estrada_km_l?: number | null
+          created_at?: string
+          fonte?: string | null
+          id?: string
+          modelo_chave?: string
+          modelo_texto?: string
+          origem?: string
+          situacao?: string
+          tanque_l?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       frota_import_valores: {
         Row: {
           data_compra: string | null

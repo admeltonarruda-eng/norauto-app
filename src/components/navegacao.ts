@@ -100,6 +100,7 @@ export const NAV: NavGroup[] = [
       { to: "/revisao-preco/importacao", label: "Importação de abastecimentos", icon: FileUp, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/fila", label: "Fila de revisão", icon: ListChecks, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/cadastros/veiculos", label: "Cadastro de veículos", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/fichas", label: "Ficha técnica (tanque e consumo)", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/cadastros/motoristas", label: "Cadastro de motoristas", icon: Users, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/cadastros/postos", label: "Cadastro de postos", icon: Building2, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/cadastros/contratos", label: "Contratos de preço", icon: Receipt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },

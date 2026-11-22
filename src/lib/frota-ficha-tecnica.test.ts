@@ -21,3 +21,9 @@ describe("consumoReal", () => {
   });
   it("uma leitura só não dá base", () => expect(consumoReal([{ km: 10, litros: 5 }]).kmL).toBeNull());
 });
+
+import { modeloChave } from "./frota-ficha-tecnica";
+describe("modeloChave", () => {
+  it("liga variações de espaço e acento ao mesmo modelo", () =>
+    expect(modeloChave("toyota hilux  2.8 diesel aut. ")).toBe(modeloChave("TOYOTA HILUX 2.8 DIESEL AUT.")));
+});

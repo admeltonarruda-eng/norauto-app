@@ -33,3 +33,8 @@ export function classificarConsumo(real: number | null, inmetro: number | null):
   const classe = razao >= FAIXAS_CONSUMO.excelente ? "excelente" : razao >= FAIXAS_CONSUMO.regular ? "regular" : "ruim";
   return { classe, razao };
 }
+
+/** Chave do modelo: maiúsculas, sem acento e espaços repetidos — liga a placa à ficha. */
+export function modeloChave(modelo: string | null | undefined): string {
+  return (modelo ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+}
