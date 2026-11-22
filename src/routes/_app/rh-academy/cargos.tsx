@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CrudRh } from "@/components/rh-academy/CrudRh";
 import { CFG } from "@/components/rh-academy/configs";
+import { FolhaCargos } from "@/components/rh-academy/FolhaCargos";
 
 export const Route = createFileRoute("/_app/rh-academy/cargos")({
   component: TelaCargos,
@@ -17,5 +18,5 @@ export const Route = createFileRoute("/_app/rh-academy/cargos")({
 });
 
 function TelaCargos() {
-  return <CrudRh cfg={CFG["cargos"]!} />;
+  return <div className="space-y-6"><CrudRh cfg={CFG["cargos"]!} /><FolhaCargos /></div>;
 }
