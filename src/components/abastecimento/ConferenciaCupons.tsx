@@ -39,7 +39,7 @@ export function ConferenciaCupons() {
     <Card className="space-y-3 p-4">
       <div>
         <h3 className="font-semibold">Conferência automática dos cupons</h3>
-        <p className="text-sm text-muted-foreground">O robô lê a foto ou o PDF do cupom e compara data, placa, litros, valor, preço por litro, km e combustível. O que não bate fica destacado para você validar; o lançamento nunca é alterado sozinho.</p>
+        <p className="text-sm text-muted-foreground">O robô lê a foto ou o PDF do cupom e compara data, placa, litros, valor, preço por litro, km e combustível. Quando placa e data batem e o cupom está limpo, o robô corrige sozinho litros, valor e combustível (veja e desfaça no histórico de correções). O resto fica destacado para você validar.</p>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {[["Com foto", q.data?.comFoto ?? 0], ["Conferem 100%", cont("confere")], ["Divergentes", cont("divergente")], ["Ilegíveis/erro", cont("ilegivel") + cont("erro") + cont("sem_leitura")], ["Na fila", pendentes]].map(([t, v]) => (

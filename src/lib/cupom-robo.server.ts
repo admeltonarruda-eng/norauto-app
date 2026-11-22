@@ -5,6 +5,7 @@ import type { Database, Json } from "@/integrations/supabase/types";
 import { compararCupom, type CupomPosto } from "./alerta-abastecimento";
 import { CUPOM_SCHEMA } from "./abastecimento-auditoria.functions";
 import { finalizarRobo } from "./robo-execucao.server";
+import { correcaoPeloCupom } from "./cupom-correcao";
 
 type Db = SupabaseClient<Database>;
 export const ROBO_CUPOM = "cupom-ia";
@@ -12,10 +13,10 @@ const MODEL = "openai/gpt-6-astra" as const;
 const TIPO: Record<string, "placa" | "data" | "litros" | "valor" | "preco" | "km" | "combustivel"> = { Placa: "placa", Data: "data", Litros: "litros", "Valor total (R$)": "valor", "Preço por litro (R$)": "preco", "Km / hodômetro": "km", Combustível: "combustivel" };
 const mime = (p: string) => (/\.png$/i.test(p) ? "image/png" : /\.webp$/i.test(p) ? "image/webp" : "image/jpeg");
 
-export type ResultadoCupomRobo = { status: "ok" | "pausado" | "ocupado"; lidos: number; confere: number; divergentes: number; alertas: number; motivo?: string };
+export type ResultadoCupomRobo = { status: "ok" | "pausado" | "ocupado"; lidos: number; corrigidos: number; confere: number; divergentes: number; alertas: number; motivo?: string };
 
 export async function lerCuponsPendentes(db: Db, lote = 12): Promise<ResultadoCupomRobo> {
-  const res: ResultadoCupomRobo = { status: "ok", lidos: 0, confere: 0, divergentes: 0, alertas: 0 };
+  const res: ResultadoCupomRobo = { status: "ok", lidos: 0, corrigidos: 0, confere: 0, divergentes: 0, alertas: 0 };
   const { data: pausa } = await db.from("robo_pausas").select("motivo").eq("nome", ROBO_CUPOM).maybeSingle();
   if (pausa) return { ...res, status: "pausado", motivo: pausa.motivo };
   const { data: got } = await db.rpc("try_automation_lock", { _name: ROBO_CUPOM, _minutes: 5 });
@@ -62,6 +63,14 @@ export async function lerCuponsPendentes(db: Db, lote = 12): Promise<ResultadoCu
       const div = comp.filter((c) => c.status === "divergente" && TIPO[c.campo]);
       await marcar({ status: !legivel ? "ilegivel" : div.length ? "divergente" : "confere", divergencias: div.length, lido: cupom as unknown as Json, comparacao: comp as unknown as Json, observacoes });
       res.lidos++;
+      const cor = correcaoPeloCupom(comp, legivel, observacoes ?? []);
+      if (cor) {
+        const { data: ok } = await db.rpc("abastecimento_aplicar_ajuste_interno", {
+          _id: reg.id, _litros: cor.litros as unknown as number, _valor: cor.valor as unknown as number, _combustivel: cor.combustivel as unknown as string,
+          _excluir: false, _regra: "cupom_ia", _motivo: cor.motivo, _confianca: "alta", _automatica: true, _usuario: null as unknown as string,
+        });
+        if (ok) { res.corrigidos++; await marcar({ status: "confere", divergencias: 0, lido: cupom as unknown as Json, comparacao: comp as unknown as Json, observacoes: [...(observacoes ?? []), cor.motivo] }); continue; }
+      }
       if (legivel && div.length) {
         res.divergentes++;
         const linhas = div.map((c) => ({ abastecimento_id: reg.id, filial_id: reg.filial_id, tipo: TIPO[c.campo]!, severidade: "alta", fonte: "ia",
