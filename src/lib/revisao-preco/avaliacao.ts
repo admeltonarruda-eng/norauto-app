@@ -1,8 +1,9 @@
+import { normTipoCombustivel, produtoCompativel } from "../tipo-combustivel";
 // Motor de regras e score da Revisão de Preço por Litro (browser-safe; o servidor monta as features e grava).
 import type { Referencia } from "./referencia-preco";
 
 import { detectarDuplicidade, type DuplicidadeFeatures } from "./duplicidade";
-export const ENGINE_AVALIACAO = "aval-1.2.0";
+export const ENGINE_AVALIACAO = "aval-1.3.0";
 export type Camada = "integridade" | "fisica" | "economica" | "temporal" | "comportamental";
 export type Severidade = "baixa" | "media" | "alta" | "critica";
 export type Decisao = "aprovado" | "ressalva" | "retido" | "bloqueado";
@@ -90,6 +91,12 @@ export function decisaoPorScore(score: number, duro: boolean, suave: boolean): D
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const norm = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
 const familia = (s: unknown) => { const n = norm(s); return /DIESEL|S10|S500/.test(n) ? "DIESEL" : /GASOLINA/.test(n) ? "GASOLINA" : /ETANOL|ALCOOL/.test(n) ? "ETANOL" : /ARLA/.test(n) ? "ARLA" : /GNV/.test(n) ? "GNV" : n; };
+/** Tipo da lista (Flex, Diesel S10…) usa produtoCompativel; texto antigo cai na comparação por família. Arla/aditivo nunca acusam. */
+function produtoIncompativel(tipo: string, produto: string): boolean {
+  const t = normTipoCombustivel(tipo);
+  if (t) return produtoCompativel(t, produto) === false;
+  return familia(tipo) !== familia(produto) && familia(produto) !== "ARLA";
+}
 const diasEntre = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 export function distanciaKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371, rad = (x: number) => (x * Math.PI) / 180, dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
@@ -135,7 +142,7 @@ export function avaliar(f: Features, catalogo: readonly ItemCatalogo[] = CATALOG
   if (!v) nao.push({ regra: "INT_VEICULO_INATIVO", motivo: "Veículo sem cadastro" });
   else {
     if (v.status && v.status !== "ativo") add("INT_VEICULO_INATIVO", v.status, "ativo", "cadastro do veículo");
-    if (v.combustivel_padrao && a.produto && familia(v.combustivel_padrao) !== familia(a.produto) && familia(a.produto) !== "ARLA") add("INT_PRODUTO_INCOMPATIVEL", a.produto, v.combustivel_padrao, "cadastro do veículo");
+    if (v.combustivel_padrao && a.produto && produtoIncompativel(v.combustivel_padrao, a.produto)) add("INT_PRODUTO_INCOMPATIVEL", a.produto, v.combustivel_padrao, "cadastro do veículo");
     if (!v.combustivel_padrao) nao.push({ regra: "INT_PRODUTO_INCOMPATIVEL", motivo: "Combustível padrão do veículo não cadastrado" });
   }
 

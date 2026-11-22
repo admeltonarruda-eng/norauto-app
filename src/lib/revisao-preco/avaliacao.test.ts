@@ -39,3 +39,13 @@ describe("motor de avaliação", () => {
   it("score limitado a 100", () => { expect(avaliar(base({ km: 9990, litros: 200, valor_total: 13000, preco_litro: 65 })).score).toBe(100); });
   it("cauda binomial", () => { expect(caudaBinomial(0, 10, 0.05)).toBeCloseTo(1); expect(caudaBinomial(5, 10, 0.05)).toBeLessThan(0.001); });
 });
+
+import { produtoCompativel as _pc } from "../tipo-combustivel";
+describe("produto × tipo do veículo (aval-1.3.0)", () => {
+  it("Flex com gasolina ou etanol não acusa; diesel em Flex acusa", () => {
+    expect(_pc("Flex", "GASOLINA")).toBe(true);
+    expect(_pc("Flex", "ETANOL")).toBe(true);
+    expect(_pc("Flex", "DIESEL")).toBe(false);
+    expect(_pc("Diesel S10", "GASOLINA")).toBe(false);
+  });
+});
