@@ -1317,6 +1317,13 @@
       "when": 1795348076067,
       "tag": "0187_revisao_preco_modelo",
       "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1795348185795,
+      "tag": "0188_revisao_preco_cadastros",
+      "breakpoints": true
     }
   ]
 }

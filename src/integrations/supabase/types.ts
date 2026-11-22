@@ -14136,6 +14136,98 @@ export type Database = {
         }
         Relationships: []
       }
+      rp_motoristas: {
+        Row: {
+          cnh: string
+          created_at: string
+          filial_id: string
+          id: string
+          nome: string
+          perfil_desvio_pct: number | null
+          perfil_km_l_medio: number | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cnh: string
+          created_at?: string
+          filial_id: string
+          id?: string
+          nome: string
+          perfil_desvio_pct?: number | null
+          perfil_km_l_medio?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cnh?: string
+          created_at?: string
+          filial_id?: string
+          id?: string
+          nome?: string
+          perfil_desvio_pct?: number | null
+          perfil_km_l_medio?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rp_posto_dados: {
+        Row: {
+          bandeira: string | null
+          cidade: string | null
+          created_at: string
+          filial_id: string | null
+          id: string
+          lat: number | null
+          lng: number | null
+          nome_fantasia: string | null
+          posto_id: string
+          razao_social: string | null
+          status: string
+          uf: string | null
+          updated_at: string
+        }
+        Insert: {
+          bandeira?: string | null
+          cidade?: string | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          nome_fantasia?: string | null
+          posto_id: string
+          razao_social?: string | null
+          status?: string
+          uf?: string | null
+          updated_at?: string
+        }
+        Update: {
+          bandeira?: string | null
+          cidade?: string | null
+          created_at?: string
+          filial_id?: string | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          nome_fantasia?: string | null
+          posto_id?: string
+          razao_social?: string | null
+          status?: string
+          uf?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_posto_dados_posto_id_fkey"
+            columns: ["posto_id"]
+            isOneToOne: true
+            referencedRelation: "frota_postos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rp_precos_referencia: {
         Row: {
           amostra_n: number | null
@@ -14230,10 +14322,10 @@ export type Database = {
       }
       rp_veiculo_parametros: {
         Row: {
-          capacidade_tanque_l: number | null
+          capacidade_tanque_l: number
           categoria: string | null
           combustivel_padrao: string | null
-          consumo_homologado_km_l: number | null
+          consumo_homologado_km_l: number
           created_at: string
           filial_id: string | null
           id: string
@@ -14242,10 +14334,10 @@ export type Database = {
           veiculo_id: string
         }
         Insert: {
-          capacidade_tanque_l?: number | null
+          capacidade_tanque_l: number
           categoria?: string | null
           combustivel_padrao?: string | null
-          consumo_homologado_km_l?: number | null
+          consumo_homologado_km_l: number
           created_at?: string
           filial_id?: string | null
           id?: string
@@ -14254,10 +14346,10 @@ export type Database = {
           veiculo_id: string
         }
         Update: {
-          capacidade_tanque_l?: number | null
+          capacidade_tanque_l?: number
           categoria?: string | null
           combustivel_padrao?: string | null
-          consumo_homologado_km_l?: number | null
+          consumo_homologado_km_l?: number
           created_at?: string
           filial_id?: string | null
           id?: string
@@ -17265,8 +17357,17 @@ export type Database = {
       robo_feature_da_tabela: { Args: { _t: string }; Returns: string }
       robo_mascarar: { Args: { _v: string }; Returns: string }
       robo_registrar_eventos: { Args: { _eventos: Json }; Returns: number }
+      rp_cnpj_valido: { Args: { _c: string }; Returns: boolean }
       rp_filial_ve: { Args: { _f: string; _u: string }; Returns: boolean }
       rp_gestor: { Args: { _u: string }; Returns: boolean }
+      rp_posto_definir_cnpj: {
+        Args: { _cnpj: string; _posto: string }
+        Returns: string
+      }
+      rp_regra_nova_versao: {
+        Args: { _chave: string; _filial: string; _inicio: string; _valor: Json }
+        Returns: string
+      }
       set_user_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
