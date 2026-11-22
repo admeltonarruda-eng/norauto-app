@@ -15,6 +15,7 @@ import { buscarTodas } from "@/lib/buscar-todas";
 import { buscaTemPlaca } from "@/lib/placa";
 import { encontrarDuplicadasOs, type OsDup, type ParOs } from "@/lib/os-duplicidade";
 import { STATUS_OS } from "@/components/manutencao/shared";
+import { usePermissoes } from "@/hooks/use-permissoes";
 
 export const Route = createFileRoute("/_app/manutencao/duplicidades")({
   component: Page,
@@ -36,6 +37,8 @@ const dh = (s: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { date
 
 function Page() {
   const qc = useQueryClient();
+  const { pode } = usePermissoes();
+  const M = "manutencao_duplicidades";
   const q = useQuery({
     queryKey: KEY,
     queryFn: async () => {
@@ -118,9 +121,9 @@ function Page() {
                       <TableCell className="text-xs text-destructive">O.S. {p.repetida.numero}<br />{STATUS_OS[p.repetida.status] ?? p.repetida.status} · {p.repetida.itens} item(ns)</TableCell>
                       <TableCell className={`text-xs font-medium ${p.certeza === "alta" ? "text-destructive" : "text-warning"}`}>{p.pontos}/100<br />{p.certeza === "alta" ? "Muito parecidas" : "Parecidas"}</TableCell>
                       <TableCell className="space-x-1 whitespace-nowrap text-right">
-                        <Button size="sm" variant="ghost" aria-expanded={aberto === p.repetida.id} onClick={() => setAberto(aberto === p.repetida.id ? null : p.repetida.id)}>{aberto === p.repetida.id ? "Ocultar" : "Comparar"}</Button>
-                        <Button size="sm" variant="outline" disabled={ocupado === p.repetida.id} onClick={() => decidir(p, true)}>Cancelar repetida</Button>
-                        <Button size="sm" variant="ghost" disabled={ocupado === p.repetida.id} onClick={() => decidir(p, false)}>Não é repetida</Button>
+                        {pode(M, "ver") && <Button size="sm" variant="ghost" aria-expanded={aberto === p.repetida.id} onClick={() => setAberto(aberto === p.repetida.id ? null : p.repetida.id)}>{aberto === p.repetida.id ? "Ocultar" : "Comparar"}</Button>}
+                        {pode(M, "excluir") && <Button size="sm" variant="outline" disabled={ocupado === p.repetida.id} onClick={() => decidir(p, true)}>Cancelar repetida</Button>}
+                        {pode(M, "editar") && <Button size="sm" variant="ghost" disabled={ocupado === p.repetida.id} onClick={() => decidir(p, false)}>Não é repetida</Button>}
                       </TableCell>
                     </TableRow>
                     {aberto === p.repetida.id && (
@@ -157,7 +160,7 @@ function Page() {
                     <TableCell className="text-xs font-medium">{d.desfeito_em ? <span className="text-muted-foreground">Desfeito</span> : d.decisao === "cancelar" ? <span className="text-destructive">Cancelada como repetida</span> : <span className="text-success">Não é repetida</span>}</TableCell>
                     <TableCell className="text-xs">{d.motivo}</TableCell>
                     <TableCell className="text-xs">{nome(d.decidido_por)}{d.desfeito_em && <><br /><span className="text-muted-foreground">desfeito por {nome(d.desfeito_por)} em {dh(d.desfeito_em)}</span></>}</TableCell>
-                    <TableCell className="text-right">{!d.desfeito_em && <Button size="sm" variant="outline" disabled={ocupado === d.id} onClick={() => desfazer(d)}>Desfazer</Button>}</TableCell>
+                    <TableCell className="text-right">{!d.desfeito_em && pode(M, "aprovar") && <Button size="sm" variant="outline" disabled={ocupado === d.id} onClick={() => desfazer(d)}>Desfazer</Button>}</TableCell>
                   </TableRow>
                 ); })}
               </TableBody>

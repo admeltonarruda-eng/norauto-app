@@ -27,6 +27,7 @@ export const MODULOS: { key: string; label: string; path: string }[] = [
   { key: "pneus", label: "Gestão de pneus", path: "/pneus" },
   { key: "abastecimento", label: "Abastecimento", path: "/abastecimento" },
   { key: "frota", label: "Frota e vida útil de peças", path: "/frota" },
+  { key: "manutencao_duplicidades", label: "Manutenção — O.S. repetidas (ver=comparar, editar=não é repetida, excluir=cancelar, aprovar=desfazer)", path: "/manutencao/duplicidades" },
   { key: "manutencao", label: "Manutenção da frota", path: "/manutencao" },
   { key: "relatorios", label: "Relatórios executivos", path: "/relatorios" },
   { key: "sla", label: "SLA / Avaliação", path: "/sla" },
