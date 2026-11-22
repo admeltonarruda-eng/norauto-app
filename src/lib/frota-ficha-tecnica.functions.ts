@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { modeloChave } from "./frota-ficha-tecnica";
+import { TIPOS_COMBUSTIVEL } from "./tipo-combustivel";
 
 const MODEL = "openai/gpt-6-astra" as const;
 const num = { type: ["number", "null"] } as const;
@@ -11,7 +12,7 @@ const SCHEMA = {
     type: "object", additionalProperties: false,
     required: ["modelo", "tanque_l", "consumo_cidade_km_l", "consumo_estrada_km_l", "combustivel", "fonte"],
     properties: { modelo: { type: "string" }, tanque_l: num, consumo_cidade_km_l: num, consumo_estrada_km_l: num,
-      combustivel: { type: ["string", "null"] }, fonte: { type: ["string", "null"] } },
+      combustivel: { type: ["string", "null"], enum: [...TIPOS_COMBUSTIVEL, null] }, fonte: { type: ["string", "null"] } },
   } } },
 };
 
@@ -50,7 +51,7 @@ export const sugerirFichasPorIa = createServerFn({ method: "POST" })
       const r = await generateResponse({
         model: MODEL,
         instructions:
-          "Para cada modelo de veículo brasileiro informado, devolva a capacidade do tanque de combustível em litros e o consumo do Inmetro/PBEV (km/l, cidade e estrada, com o combustível principal: diesel, gasolina ou etanol). " +
+          "Para cada modelo de veículo brasileiro informado, devolva a capacidade do tanque de combustível em litros e o consumo do Inmetro/PBEV (km/l, cidade e estrada, e o tipo de combustível: Diesel S10, Diesel S500 (só motores antigos pré-Proconve P7/2012), Flex, Flex aditivada, Gasolina, Etanol, Elétrico 100% ou Híbrido). " +
           "Use dados do fabricante ou do Programa Brasileiro de Etiquetagem Veicular. Para motos, ônibus e micro-ônibus sem etiqueta Inmetro, use dado de fabricante e diga isso na fonte. " +
           "fonte: nome da fonte (ex.: 'PBEV Inmetro 2024', 'ficha técnica Toyota'). Se não souber com segurança, use null — nunca invente. Devolva o modelo exatamente como recebido.",
         input: [{ role: "user", content: [{ type: "input_text", text: lote.map(([, c]) => c.texto).join("\n") }] }],
