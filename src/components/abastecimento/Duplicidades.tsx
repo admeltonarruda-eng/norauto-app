@@ -1,3 +1,4 @@
+import { atualizarTotaisAbastecimento } from "@/components/abastecimento/atualizar-totais";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -31,7 +32,7 @@ export function Duplicidades() {
   const todos = (q.data ?? []).filter((p) => !busca || buscaTemPlaca(p.manter.placa, busca));
   const lista = filtro === "todos" ? todos : todos.filter((p) => p.confianca === filtro);
   const pag = usePaginacao(lista);
-  const atualizar = () => { void q.refetch(); void qc.invalidateQueries({ queryKey: AJUSTES_KEY }); void qc.invalidateQueries({ queryKey: ["abastecimentos"] }); };
+  const atualizar = () => { void q.refetch(); void qc.invalidateQueries({ queryKey: AJUSTES_KEY }); atualizarTotaisAbastecimento(qc); };
 
   const rodar = async () => {
     setOcupado("auto");

@@ -1,3 +1,4 @@
+import { atualizarTotaisAbastecimento } from "@/components/abastecimento/atualizar-totais";
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { History, Undo2 } from 'lucide-react';
@@ -56,7 +57,7 @@ export function HistoricoCorrecoes({ ajustes, carregando, atualizar, pendentesPr
         ? await supabase.rpc('desfazer_correcao_placa', { _origem: item.registro.placa_origem })
         : await supabase.rpc('abastecimento_desfazer_ajuste', { _ajuste: item.registro.id });
       if (error) throw error;
-      atualizar();
+      atualizar(); atualizarTotaisAbastecimento(qc);
       await Promise.all(['historico-correcao-placas', 'abast-sem-veiculo', 'sugestoes-produto'].map(key => qc.invalidateQueries({ queryKey: [key] })));
       toast.success('Correção desfeita. O registro permanece no histórico.');
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Não foi possível desfazer a correção.'); }

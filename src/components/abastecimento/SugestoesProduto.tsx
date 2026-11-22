@@ -1,3 +1,4 @@
+import { atualizarTotaisAbastecimento } from "@/components/abastecimento/atualizar-totais";
 import { Fragment, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useServerFn } from "@tanstack/react-start";
@@ -30,7 +31,7 @@ export function SugestoesProduto({ filialInicial }: { filialInicial?: string | u
   const termo = busca.trim().toUpperCase().replace(/-/g, "");
   const filtradas = todas.filter((s) => (!termo || s.placa.toUpperCase().replace(/-/g, "").includes(termo) || (s.posto ?? "").toUpperCase().includes(busca.trim().toUpperCase())) && (!fConf || s.confianca === fConf) && (!fProduto || s.produto === fProduto) && (!fFilial || (fFilial === "_sem" ? !s.filial_id : s.filial_id === fFilial)));
   const pag = usePaginacao(filtradas);
-  const recarregar = () => { qc.invalidateQueries({ queryKey: ["sugestoes-produto"] }); qc.invalidateQueries({ queryKey: ["frota-abastecimentos"] }); };
+  const recarregar = () => { atualizarTotaisAbastecimento(qc); };
   const auto = async () => {
     setOcupado("auto");
     try { const r = await aplicarAuto(); toast.success(`${r.aplicados} produto(s) preenchido(s) automaticamente.`); recarregar(); }

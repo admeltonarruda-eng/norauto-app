@@ -1,3 +1,4 @@
+import { atualizarTotaisAbastecimento } from "@/components/abastecimento/atualizar-totais";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useServerFn } from "@tanstack/react-start";
@@ -84,6 +85,7 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
     qc.invalidateQueries({ queryKey: AJUSTES_KEY });
     qc.invalidateQueries({ queryKey: ["frota-abastecimentos"] });
     qc.invalidateQueries({ queryKey: ["aprovacao-posto"] });
+    atualizarTotaisAbastecimento(qc);
     qc.invalidateQueries({ queryKey: ["historico-correcao-placas"] });
     invalidarVeiculos(qc);
   };
