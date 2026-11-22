@@ -1,6 +1,6 @@
 // PDF do ranking por modelo e do histórico de abastecimentos de um veículo (dados já calculados por ranking-modelos).
 import { evolucaoMensalMotorista } from "./ranking-modelos";
-import type { AlertaConsumo, GrupoContrato, ModeloRank, MotoristaRank } from "./ranking-modelos";
+import type { PontoEvolucao, AlertaConsumo, GrupoContrato, ModeloRank, MotoristaRank } from "./ranking-modelos";
 
 const NAVY: [number, number, number] = [37, 38, 122];
 const M = 32;
@@ -152,11 +152,37 @@ export async function gerarPdfMotoristas(o: { periodo: string; ranking: Motorist
   return doc.output("blob");
 }
 
+type DocG = InstanceType<typeof import("jspdf").default>;
+const corIndice = (i: number | null): [number, number, number] => (i == null ? [170, 170, 170] : i >= 100 ? [30, 140, 70] : i >= 85 ? [210, 150, 0] : [190, 30, 30]);
+const rotPeriodo = (p: string) => (p.length === 4 ? p : `${p.slice(5)}/${p.slice(2, 4)}`);
+
+/** Gráfico de evolução: barras = índice (cor pela faixa, tracejado em 100), linha azul = km/l (escala à direita), rótulos sem sobrepor. */
+function graficoEvolucao(doc: DocG, x0: number, y0: number, w: number, h: number, titulo: string, ev: PontoEvolucao[]) {
+  doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(20); doc.text(titulo, x0, y0);
+  if (!ev.length) { doc.setFont("helvetica", "normal"); doc.text("Sem dados no período.", x0, y0 + 16); return; }
+  const gx = x0 + 26, gw = w - 60, gy = y0 + 12, gh = h - 30;
+  const maxI = Math.max(150, ...ev.map((e) => e.indice ?? 0)); const maxK = Math.max(1, ...ev.map((e) => e.kml ?? 0)) * 1.15;
+  const slot = gw / ev.length, bw = Math.min(28, slot * 0.6);
+  doc.setDrawColor(200); doc.setLineWidth(0.5); doc.line(gx, gy + gh, gx + gw, gy + gh); doc.line(gx, gy, gx, gy + gh);
+  const y100 = gy + gh - (100 / maxI) * gh; doc.setLineDashPattern([3, 3], 0); doc.setDrawColor(120); doc.line(gx, y100, gx + gw, y100); doc.setLineDashPattern([], 0);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); doc.setTextColor(90); doc.text("100", gx - 4, y100 + 2, { align: "right" }); doc.text(`${n(maxK, 1)} km/l`, gx + gw + 4, gy + 4);
+  const pts: [number, number][] = [];
+  const fonte = ev.length > 18 ? 5.5 : 6.5;
+  ev.forEach((e, i) => {
+    const cx = gx + slot * i + slot / 2; doc.setFontSize(fonte);
+    if (e.indice != null) { const bh = (e.indice / maxI) * gh; doc.setFillColor(...corIndice(e.indice)); doc.rect(cx - bw / 2, gy + gh - bh, bw, bh, "F"); if (bh > 12) { doc.setTextColor(255); doc.text(n(e.indice, 0), cx, gy + gh - bh + 8, { align: "center" }); } }
+    doc.setTextColor(90); doc.text(rotPeriodo(e.periodo), cx, gy + gh + 9, { align: "center" });
+    if (e.kml != null) { const py = gy + gh - (e.kml / maxK) * gh; pts.push([cx, py]); doc.setTextColor(37, 38, 122); doc.text(n(e.kml, 1), cx + 3, py - 4); }
+  });
+  doc.setDrawColor(37, 38, 122); doc.setLineWidth(1.2); pts.forEach((p, i) => { if (i) doc.line(pts[i - 1]![0], pts[i - 1]![1], p[0], p[1]); });
+  doc.setFillColor(37, 38, 122); pts.forEach((p) => doc.circle(p[0], p[1], 2, "F")); doc.setLineWidth(0.5); doc.setTextColor(20);
+}
+
 /**
  * Relatório de médias por contrato: capa com o ranking dos contratos e, para cada contrato, uma seção com a logo
  * da Norauto à esquerda e a do cliente à direita, veículos e motoristas da melhor para a pior média (índice 100 = média do modelo).
  */
-export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContrato[]; nomeContrato: (id: string | null) => string }): Promise<Blob> {
+export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContrato[]; nomeContrato: (id: string | null) => string; evolucaoMes?: Map<string, PontoEvolucao[]>; evolucaoAno?: Map<string, PontoEvolucao[]> }): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
@@ -186,6 +212,15 @@ export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContr
     didDrawCell: (d) => barra(null)(d, 9, (i) => g[i]!.indice),
     didDrawPage: () => { if (!faixaPorPagina.has(pag())) faixaPorPagina.set(pag(), faixaPorPagina.get(1)!); } });
 
+  const paginaEvolucao = (chave: string, nome: string, faixa: Awaited<ReturnType<typeof faixaEmbutida>>) => {
+    if (!o.evolucaoMes && !o.evolucaoAno) return;
+    doc.addPage(); faixaPorPagina.set(pag(), faixa);
+    titulo(`Evolução — ${nome}`, "Barras: índice (100 = média do modelo) · Linha azul: km/l · Últimos 24 meses e todos os anos com lançamento.", null);
+    graficoEvolucao(doc, M, 116, W - 2 * M, 210, "Evolução mensal", (o.evolucaoMes?.get(chave) ?? []).slice(-24));
+    graficoEvolucao(doc, M, 346, W - 2 * M, 190, "Evolução anual", o.evolucaoAno?.get(chave) ?? []);
+  };
+  paginaEvolucao("*", "frota toda", faixaPorPagina.get(1)!);
+
   for (const x of g) {
     doc.addPage();
     const faixa = await faixaEmbutida(logos, x.contractId ? { contractId: x.contractId } : null);
@@ -203,6 +238,7 @@ export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContr
       head: [["#", "Motorista", "Veículos", "Abast.", "Litros", "Gasto", "Km", "km/l", "Índice", ""]], columnStyles: { 9: { cellWidth: 140 } },
       body: x.motoristas.map((m, i) => [`${i + 1}º`, m.motorista, m.veiculos, m.abastecimentos, n(m.litros), brl(m.valor), m.km ? n(m.km) : "—", n(m.kml, 2), n(m.indice, 0), ""]),
       didDrawCell: (d) => barra(null)(d, 9, (i) => x.motoristas[i]!.indice), didDrawPage: fim });
+    paginaEvolucao(x.contractId ?? "", o.nomeContrato(x.contractId), faixa);
   }
   const total = pag();
   for (let p = 1; p <= total; p++) {

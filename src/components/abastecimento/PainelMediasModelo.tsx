@@ -8,7 +8,7 @@ import { brl, num } from "@/components/frota/data";
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
 import { toast } from "sonner";
-import { mediasPorContrato, evolucaoMensalMotorista, rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
+import { evolucaoPorContrato, mediasPorContrato, evolucaoMensalMotorista, rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
 import { gerarPdfContratos, gerarPdfMedias, gerarPdfMotoristas } from "@/lib/ranking-modelos-export";
 import { buscaTemPlaca } from "@/lib/placa";
 const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
@@ -70,8 +70,10 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
       const { data } = await supabase.from("contracts").select("id,numero_contrato,contratada");
       const nomes = new Map((data ?? []).map((c) => [c.id, [c.contratada, c.numero_contrato].filter(Boolean).join(" · ")]));
       const lista = motPeriodo ? lancs.filter((a) => a.data >= motPeriodo.ini && a.data <= motPeriodo.fim) : lancs;
-      const grupos = mediasPorContrato(lista, modeloDe, (id) => (id && veic.get(id)?.contract_id) || null);
-      const blob = await gerarPdfContratos({ periodo: rotuloMot.split(" · Busca")[0]!, grupos, nomeContrato: (id) => (id ? nomes.get(id) ?? "Contrato" : "Sem contrato") });
+      const contratoDe = (id: string | null) => (id && veic.get(id)?.contract_id) || null;
+      const grupos = mediasPorContrato(lista, modeloDe, contratoDe);
+      const blob = await gerarPdfContratos({ periodo: rotuloMot.split(" · Busca")[0]!, grupos,
+        evolucaoMes: evolucaoPorContrato(lista, modeloDe, contratoDe, "mes"), evolucaoAno: evolucaoPorContrato(lista, modeloDe, contratoDe, "ano"), nomeContrato: (id) => (id ? nomes.get(id) ?? "Contrato" : "Sem contrato") });
       const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "medias-por-contrato.pdf"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
     } catch (e) { toast.error(`Não foi possível gerar o PDF: ${(e as Error).message}`); } finally { setGerando(false); }

@@ -80,3 +80,16 @@ describe("mediasPorContrato", () => {
     expect(r[1]!.motoristas[0]!.motorista).toBe("Beto");
   });
 });
+
+import { evolucaoPorContrato } from "./ranking-modelos";
+describe("evolucaoPorContrato", () => {
+  it("agrupa por mês e por ano, por contrato e na frota", () => {
+    const l = (data: string, km: number) => ({ placa: "AAA1111", veiculo_id: "v", data, km, litros: 10, valor_total: 60, combustivel: "DIESEL" });
+    const lista = [l("2025-12-01", 1000), l("2025-12-20", 1100), l("2026-01-10", 1180)];
+    const mes = evolucaoPorContrato(lista, () => "Hilux", () => "C1", "mes");
+    expect(mes.get("C1")!.map((p) => p.periodo)).toEqual(["2025-12", "2026-01"]);
+    expect(mes.get("C1")![1]!.kml).toBe(8);
+    const ano = evolucaoPorContrato(lista, () => "Hilux", () => "C1", "ano");
+    expect(ano.get("*")!.map((p) => p.periodo)).toEqual(["2025", "2026"]);
+  });
+});

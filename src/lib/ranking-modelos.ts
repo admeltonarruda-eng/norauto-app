@@ -189,3 +189,24 @@ export function mediasPorContrato<T extends Lanc & { motorista?: string | null }
   }
   return out.sort((a, b) => (b.indice ?? -1) - (a.indice ?? -1));
 }
+
+export type PontoEvolucao = { periodo: string; litros: number; valor: number; km: number; kml: number | null; indice: number | null };
+
+/** Evolução por mês ("AAAA-MM") ou por ano ("AAAA") de cada contrato e da frota toda (chave "*"); índice vs média do modelo na frota. */
+export function evolucaoPorContrato<T extends Lanc>(lista: T[], modeloDe: (veiculoId: string | null, placa: string) => string, contratoDe: (veiculoId: string | null) => string | null, por: "mes" | "ano"): Map<string, PontoEvolucao[]> {
+  const ref = new Map(rankingPorModelo(lista, modeloDe).map((r) => [r.modelo, r.kml]));
+  const porPlaca = new Map<string, T[]>();
+  for (const a of lista) { const g = porPlaca.get(a.placa) ?? []; g.push(a); porPlaca.set(a.placa, g); }
+  const acc = new Map<string, Map<string, { litros: number; valor: number; km: number; lt: number; esp: number; ltEsp: number }>>();
+  const somar = (k: string, p: string, l: ReturnType<typeof linhaDoTempoPlaca<T>>[number], refM: number | null) => {
+    const m = acc.get(k) ?? new Map(); const a = m.get(p) ?? { litros: 0, valor: 0, km: 0, lt: 0, esp: 0, ltEsp: 0 };
+    a.litros += Number(l.litros); a.valor += Number(l.valor_total);
+    if (l.kml != null && l.rodado) { a.km += l.rodado; a.lt += Number(l.litros); if (refM) { a.esp += l.rodado / refM; a.ltEsp += Number(l.litros); } }
+    m.set(p, a); acc.set(k, m);
+  };
+  for (const [placa, g] of porPlaca) {
+    const refM = ref.get(modeloDe(g[0]!.veiculo_id, placa)) ?? null; const c = contratoDe(g[0]!.veiculo_id) ?? "";
+    for (const l of linhaDoTempoPlaca(g)) { if (!l.combustivelReal) continue; const p = por === "mes" ? l.data.slice(0, 7) : l.data.slice(0, 4); somar(c, p, l, refM); somar("*", p, l, refM); }
+  }
+  return new Map([...acc].map(([k, m]) => [k, [...m].sort(([a], [b]) => a.localeCompare(b)).map(([periodo, a]) => ({ periodo, litros: a.litros, valor: a.valor, km: a.km, kml: a.lt ? a.km / a.lt : null, indice: a.ltEsp ? (a.esp / a.ltEsp) * 100 : null }))]));
+}
