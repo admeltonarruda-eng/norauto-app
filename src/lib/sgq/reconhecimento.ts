@@ -1,4 +1,6 @@
 import type { Documento, Versao } from './modelo';
+import { naturezaArquivo } from './natureza';
+import { extrairRevisoes,normalizarRevisao as formaRevisao } from './revisao';
 
 export type FonteReconhecimento = { campo: string; valor: string; fonte: string; trecho: string };
 export type CandidatoDocumento = { id: string; codigo: string; titulo: string; criterios: string[]; pontos: number; seguro: boolean };
@@ -14,25 +16,27 @@ const normalizar = (s: string) => semAcentos(s).toLowerCase().replace(/[^a-z0-9]
 const codigoRegex = () => /\b(?:POL|POP|PES|ATA|MAN|IT|FOR|FORM|REG|LM)[.\s_–—-]*(?:[A-Z]{2,8}[.\s_–—-]*)?\d{3,4}\b/gi;
 const codigos = (s: string) => [...semAcentos(s).replace(/_/g,' ').matchAll(codigoRegex())].map(m => ({ valor: s.slice(m.index,m.index+m[0].length), chave: normalizar(m[0]), index: m.index }));
 const codigoBase = (s: string) => codigos(s)[0]?.chave ?? normalizar(s);
-const ignoradas = new Set(['para','como','pela','pelo','entre','politica','procedimento','norauto','recursos','humanos','gestao','controle','processo','anexo','revisao','versao']);
+const ignoradas = new Set(['para','como','pela','pelo','entre','politica','procedimento','norauto','recursos','humanos','gestao','controle','processo','anexo','revisao','versao','descricao','cargos','cargo','documento','dos','das','com','que','de','do','da']);
 const palavras = (s: string) => [...new Set(semAcentos(s).toLowerCase().split(/[^a-z0-9]+/).filter(p => p.length > 2 && !ignoradas.has(p) && !/^\d+$/.test(p)))];
+function cargoIdentificado(s: string): string[] {
+ const t=semAcentos(s).replace(/_/g,' ').toLowerCase();
+ const m=t.match(/descricao\s+de\s+cargos?\s*[-:]*\s*([^\n|]{1,160})/);
+ const cargo=(m?.[1]??'').split(/\.pdf|\.xlsx|\b(?:revisao|rev\.?|versao|emissao|pagina|data|objetivo|responsabilidades|elaborador|documentos relacionados)\b/)[0]??'';
+ return [...new Set(cargo.split(/[^a-z0-9]+/).filter(p=>p.length>=2&&!ignoradas.has(p)&&!/^\d+$/.test(p)))];
+}
 function tituloCompativel(titulo: string, texto: string) {
+ const cargo=cargoIdentificado(titulo);
+ if(cargo.length){const encontrado=cargoIdentificado(texto);return cargo.every(p=>encontrado.includes(p));}
  const p = palavras(titulo), t = new Set(palavras(texto));
  const comuns = p.filter(x => t.has(x));
- return comuns.length >= 2 && comuns.length / p.length >= 0.65;
-}
-const formaRevisao = (s: string) => s.replace(',', '.').replace(/^0+(?=\d)/, '').replace(/\.0+$/,'').toLowerCase();
-function revisoes(s: string) {
- return [...semAcentos(s).replace(/_/g,' ').matchAll(/\b(?:revisao|rev(?:isao)?\.?|versao|version|v)[\s_:.-]*(\d{1,3}(?:[.,]\d{1,2})?)(?![\d/])/gi)]
-  .filter(m=>!/(?:substitui|anterior|anteriores|revogad[ao]|historico)[^\n.;)]{0,65}$/i.test(semAcentos(s.slice(Math.max(0,m.index-90),m.index))))
-  .map(m => ({ valor: m[1] ?? '', trecho: s.slice(m.index, m.index + m[0].length) }));
+ return p.length>0 && comuns.length >= Math.min(2,p.length) && comuns.length / p.length >= 0.65;
 }
 /** Browser-only suggestions over the caller-visible catalog; never assigns from one criterion or invents a revision. */
 export function reconhecerDocumento(nome: string, texto: string, documentos: readonly Documento[], versoes: readonly Versao[] = [], sha = ''): ReconhecimentoDocumento {
- const out: ReconhecimentoDocumento = { documento: '', revisao: '', tipo: /\banexo\b/i.test(semAcentos(`${nome.replace(/_/g,' ')} ${texto.slice(0,500)}`)) ? 'anexo' : 'documento', candidatos: [], fontes: [], alertas: [], relacoes: [] };
+ const out: ReconhecimentoDocumento = { documento: '', revisao: '', tipo: naturezaArquivo(nome,texto), candidatos: [], fontes: [], alertas: [], relacoes: [] };
  const arquivo = codigos(nome), cabecalho = codigos(texto.slice(0,1200)), conteudo = codigos(texto);
  const codigoNome = new Set(arquivo.map(x=>x.chave)), codigoCabecalho = new Set(cabecalho.map(x=>x.chave)), codigoTexto = new Set(conteudo.map(x=>x.chave));
- const rn=revisoes(nome),rt=revisoes(texto.slice(0,2000)),todas=[...rn,...rt],distintas=new Set(todas.map(r=>formaRevisao(r.valor)));
+ const rn=extrairRevisoes(nome,nome),rt=extrairRevisoes(texto,'Cabeçalho do texto extraído',/\.xlsx$/i.test(nome)),todas=[...rn,...rt],distintas=new Set(todas.map(r=>formaRevisao(r.valor)));
  for (const c of arquivo) out.fontes.push({campo:'Código no arquivo',valor:c.valor,fonte:nome,trecho:c.valor});
  for (const c of cabecalho) out.fontes.push({campo:'Código no conteúdo',valor:c.valor,fonte:'Cabeçalho do texto extraído',trecho:texto.slice(Math.max(0,c.index-30),c.index+100)});
  if (!texto.trim()) out.alertas.push('Sem texto legível: selecione o cadastro e confira o arquivo original; o nome sozinho não confirma o vínculo.');
@@ -48,7 +52,10 @@ export function reconhecerDocumento(nome: string, texto: string, documentos: rea
   if(hashHistorico)criterios.push('SHA-256 idêntico a arquivo já recebido');if(revisaoHistorica)criterios.push('Revisão explícita compatível com o arquivo histórico');
   if(!criterios.length)continue;
   const conflitoNome=codigoNome.size>0&&!noNome, conflitoCabecalho=codigoCabecalho.size>0&&!noCabecalho;
-  const seguro=!!texto.trim()&&((!conflitoNome&&!conflitoCabecalho&&((noNome&&(tituloTexto||(noCabecalho&&tituloNome)))||(noCabecalho&&tituloTexto&&(tituloNome||codigoCabecalho.size===1))||(historico&&tituloNome&&tituloTexto)))||(hashHistorico&&revisaoHistorica&&!conflitoNome));
+  const cargo=cargoIdentificado(d.titulo),cargoNome=cargoIdentificado(nome),cargoTexto=cargoIdentificado(texto.slice(0,1200));
+  const conflitoCargo=cargo.length>0&&((cargoNome.length>0&&!cargo.every(p=>cargoNome.includes(p)))||(cargoTexto.length>0&&!cargo.every(p=>cargoTexto.includes(p))));
+  const seguro=!!texto.trim()&&!conflitoCargo&&((!conflitoNome&&!conflitoCabecalho&&((noNome&&(tituloTexto||(noCabecalho&&tituloNome)))||(noCabecalho&&tituloTexto&&(tituloNome||codigoCabecalho.size===1))||(historico&&tituloNome&&tituloTexto)))||(hashHistorico&&revisaoHistorica&&!conflitoNome));
+  if(conflitoCargo&&(noNome||noCabecalho))out.alertas.push(`O cargo identificado no arquivo difere do cadastro ${d.codigo??'sem código'} (${d.titulo}). O código pode indicar o principal relacionado, não a identidade deste cargo.`);
   out.candidatos.push({id:d.id,codigo:d.codigo??'Sem código',titulo:d.titulo,criterios,pontos:(noNome?4:0)+(noCabecalho?4:noTexto?1:0)+(tituloNome?2:0)+(tituloTexto?3:0)+(historico?1:0)+(hashHistorico?6:0)+(revisaoHistorica?2:0),seguro});
  }
  out.candidatos.sort((a,b)=>Number(b.seguro)-Number(a.seguro)||b.pontos-a.pontos||a.codigo.localeCompare(b.codigo));
@@ -59,7 +66,7 @@ export function reconhecerDocumento(nome: string, texto: string, documentos: rea
  if(codigoNome.size&&codigoCabecalho.size&&![...codigoNome].some(c=>codigoCabecalho.has(c)))out.alertas.push('O código do nome diverge do cabeçalho. Não foi escolhido um documento automaticamente.');
  if(out.tipo==='anexo')out.alertas.push('Anexo identificado: relacionado ao documento principal, mas não é automaticamente uma nova revisão dele.');
  for(const r of rn)out.fontes.push({campo:'Revisão / versão',valor:r.valor,fonte:nome,trecho:r.trecho});
- for(const r of rt)out.fontes.push({campo:'Revisão / versão',valor:r.valor,fonte:'Cabeçalho do texto extraído',trecho:r.trecho});
+ for(const r of rt)out.fontes.push({campo:'Revisão / versão',valor:r.valor,fonte:r.fonte,trecho:r.trecho});
  if(distintas.size===1)out.revisao=(todas.find(r=>/[.,]/.test(r.valor))??todas[0])?.valor??'';
  else if(distintas.size>1)out.alertas.push('Revisões diferentes no nome ou conteúdo. Informe a revisão correta após conferir o original.');
  else out.alertas.push('Revisão não encontrada no arquivo; a revisão da lista mestre não será usada como se fosse a revisão recebida.');

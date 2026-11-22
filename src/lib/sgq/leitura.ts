@@ -1,6 +1,7 @@
 import { lerWorkbook } from '@/lib/controladoria/leitura';
 import type { WorkbookFonte } from '@/lib/controladoria/modelo';
 import type { Categoria } from './modelo';
+import { textoPagina } from './leitura-texto';
 export function listaDaFonte(w: WorkbookFonte) {
   const aba=w.abas.find(a=>a.nome==='LMD');
   if (!aba) throw new Error('A planilha deve conter a aba LMD da lista mestre.');
@@ -25,7 +26,7 @@ export async function lerLista(bytes: Uint8Array) { return listaDaFonte(await le
 export async function textoArquivo(file: File): Promise<string> {
   if (/\.xlsx$/i.test(file.name)) {
     const w=await lerWorkbook(new Uint8Array(await file.arrayBuffer()));
-    return w.abas.map(a=>`${a.nome}\n${a.celulas.map(c=>`${c.endereco}: ${String(c.valor??'')}`).join('\n')}`).join('\n').slice(0,200000);
+    return w.abas.map(a=>`Aba: ${a.nome}\n${a.celulas.map(c=>`${c.endereco}: ${String(c.valor??'')}`).join('\n')}`).join('\n').slice(0,200000);
   }
   if (!/\.pdf$/i.test(file.name)) return '';
   const lib=await import('pdfjs-dist');
@@ -35,7 +36,7 @@ export async function textoArquivo(file: File): Promise<string> {
   try {
     if (pdf.numPages>150) throw new Error('O documento deve ter até 150 páginas.');
     let text='';
-    for(let i=1;i<=pdf.numPages;i++) { const p=await pdf.getPage(i); const content=await p.getTextContent(); text+=`\nPágina ${i}\n`+content.items.map(x=>'str' in x?x.str:'').join(' '); if(text.length>200000) throw new Error('Texto acima do limite de leitura; envie documentos separados.'); }
+    for(let i=1;i<=pdf.numPages;i++) { const p=await pdf.getPage(i); const content=await p.getTextContent(); text+=`\nPágina ${i}\n`+textoPagina(content.items.filter(x=>'str' in x)); if(text.length>200000) throw new Error('Texto acima do limite de leitura; envie documentos separados.'); }
     return text;
   } finally { await task.destroy(); }
 }

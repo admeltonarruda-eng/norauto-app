@@ -45,3 +45,12 @@ it('reconhece bytes históricos só com a revisão explícita compatível',()=>{
  expect(reconhecerDocumento('original.pdf','Versão 2.0',[rh],[v],'hash').documento).toBe('rh');
  expect(reconhecerDocumento('original.pdf','Sem revisão informada',[rh],[v],'hash').documento).toBe('');
 });
+it('não identifica Assistente Operacional como Auxiliar de RH por termos genéricos',()=>{
+ const r=reconhecerDocumento('POL-RH-001 - Descrição de Cargos - Assistente Operacional.pdf','POL-RH-001 Descrição de Cargos Assistente Operacional Revisão 2',[rh]);
+ expect(r.documento).toBe('');expect(r.candidatos[0]?.seguro).toBe(false);expect(r.alertas.some(a=>a.includes('cargo identificado'))).toBe(true);
+});
+it('anexo D de Assistente Operacional só sugere relação com o principal, sem cargo seguro',()=>{
+ const r=reconhecerDocumento('POL-RH-001_-_ANEXO_D_-_DESCRICAO_DE_CARGOS_-_ASSISTENTE_OPERACIONAL.pdf','POL-RH-001 Descrição de Cargos Assistente Operacional',[rh]);
+ expect(r.documento).toBe('');expect(r.candidatos[0]?.seguro).toBe(false);expect(r.relacoes[0]?.documento).toBe('rh');
+});
+it('distingue Auxiliar de RH de Auxiliar Administrativo',()=>expect(reconhecerDocumento('POL-RH-001 - Descrição de Cargos - Auxiliar Administrativo.pdf','POL-RH-001 Descrição de Cargos Auxiliar Administrativo Revisão 1',[rh]).documento).toBe(''));

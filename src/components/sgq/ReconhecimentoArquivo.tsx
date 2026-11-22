@@ -4,11 +4,15 @@ import { DataTable } from '@/components/dados/DataTable';
 import type { ReconhecimentoDocumento } from '@/lib/sgq/reconhecimento';
 
 export function ReconhecimentoArquivo({r,nome,disabled,onEscolher}:{r:ReconhecimentoDocumento;nome:string;disabled:boolean;onEscolher:(id:string)=>void}) {
- const escolhido=r.candidatos.find(c=>c.id===r.documento),principal=r.candidatos[0];
+ const escolhido=r.candidatos.find(c=>c.id===r.documento);
+ const primeiro=r.candidatos[0],segundo=r.candidatos[1];
+ const empate=!!primeiro&&!!segundo&&primeiro.seguro===segundo.seguro&&primeiro.pontos===segundo.pontos;
+ const principal=escolhido??(!empate?primeiro:undefined);
  return <div className="space-y-3 border-l-2 border-primary pl-3">
-  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold"><ScanSearch className="h-4 w-4 text-primary"/>{r.tipo==='anexo'?'Anexo relacionado':escolhido?'Documento reconhecido':'Conferir identificação'}{escolhido&&<CheckCheck className="h-4 w-4 text-success"/>}</div>
-  {principal&&<p className="break-words text-sm"><span className="text-muted-foreground">{escolhido?'Cadastro sugerido':'Candidato principal'}: </span>{principal.codigo} · {principal.titulo}</p>}
-  <dl className="grid gap-2 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">Revisão encontrada no arquivo</dt><dd className="font-medium">{r.revisao||'Não identificada; informar após conferência'}</dd></div><div><dt className="text-muted-foreground">Natureza identificada</dt><dd>{r.tipo==='anexo'?'Anexo; não substitui o documento principal':'Documento do processo'}</dd></div></dl>
+  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold"><ScanSearch className="h-4 w-4 text-primary"/>{r.tipo==='anexo'?'Anexo identificado · vínculo a conferir':escolhido?'Documento reconhecido':'Conferir identificação'}{escolhido&&<CheckCheck className="h-4 w-4 text-success"/>}</div>
+  {principal&&<p className="break-words text-sm"><span className="text-muted-foreground">{escolhido?'Cadastro sugerido':r.tipo==='anexo'?'Possível principal relacionado':'Candidato a conferir'}: </span>{principal.codigo} · {principal.titulo}</p>}
+  {empate&&!escolhido&&<p className="text-sm text-attention">Cadastros empatados; nenhum candidato principal foi definido.</p>}
+  <dl className="grid gap-2 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">Revisão encontrada no arquivo</dt><dd className="font-medium">{r.revisao||'Não identificada; informar após conferência'}</dd></div><div><dt className="text-muted-foreground">Natureza identificada</dt><dd>{r.tipo==='anexo'?'Anexo; destino e revisão exigem conferência':'Documento do processo'}</dd></div></dl>
   {r.alertas.map((a,i)=><p key={i} className="flex items-start gap-2 text-sm text-attention"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0"/><span>{a}</span></p>)}
   {escolhido&&<p className="text-xs text-muted-foreground">Critérios cruzados: {escolhido.criterios.join(' · ')}</p>}
   <details className="text-sm"><summary className="cursor-pointer text-primary">Fontes e informações reconhecidas · {r.fontes.length}</summary><DataTable linhas={r.fontes.map((f,i)=>({...f,id:String(i)}))} chave={f=>f.id} textoVazio="Nenhum metadado explícito encontrado." colunas={[{id:'campo',titulo:'Informação',celula:f=>f.campo},{id:'valor',titulo:'Valor extraído',className:'min-w-32 max-w-64 whitespace-normal',celula:f=>f.valor},{id:'fonte',titulo:'Fonte / trecho',className:'min-w-48 max-w-80 whitespace-normal',celula:f=><span className="break-words text-xs">{f.fonte}<br/>“{f.trecho}”</span>}]}/></details>

@@ -1,8 +1,10 @@
 # Roadmap
 
 ## Avaliação aprofundada — reconhecimento SGQ (22/11/2026)
-- [x] Revisar reconhecimento, leitura, lote/ficha e modelo de versões; 38 testes atuais passaram e cinco casos isolados reproduziram falhas, sem mudanças de código ou dados.
-- [ ] Aplicar correções incrementais de identidade/cargo, natureza, revisão com fontes, preservação manual e envio individual: aguarda aprovação do plano.
+- [x] Revisar reconhecimento, leitura, lote/ficha e modelo de versões; 38 testes iniciais passaram e cinco casos isolados reproduziram falhas.
+- [x] Plano aprovado; identidade/cargo, natureza, revisão com fontes, preservação manual e envio individual corrigidos e conferidos em incrementos, sem modificar documentos existentes.
+- [x] Usuário confirmou validar sem gravar: não criar documento nem histórico de teste permanente; a gravação/releitura de novo documento não será declarada verificada.
+- [x] 74 testes passaram; lote/ficha, cargos, natureza, revisão Excel com fontes e escolhas manuais conferidos em 384/1440px; duplicidade com PDF real já recebido bloqueada; erro/retentativa isolados reutilizam caminho (um upload simulado, duas chamadas simuladas, nenhuma gravação). Acesso temporário removido; 64 documentos, duas versões, decisões/aprovações existentes preservados. Sucesso de gravação/releitura de nova versão não verificado por decisão do usuário.
 - [ ] Conferir revisão/cabeçalho reais do Anexo D — Assistente Operacional: aguarda PDF solicitado; imagem não permite determinar a revisão.
 
 ## Reconhecimento documental — SGQ

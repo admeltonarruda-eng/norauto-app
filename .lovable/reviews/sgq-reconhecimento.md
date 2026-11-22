@@ -6,7 +6,26 @@ Data: 22/11/2026. Escopo: reconhecimento e envio de documentação SGQ mostrados
 
 Há falhas confirmadas que podem sugerir um cargo errado, confundir uma referência a anexo com o próprio anexo e perder revisões de planilhas. A ausência de seleção automática para anexos e a recusa em inventar a revisão são proteções válidas, não erros a remover.
 
-Nenhum código de produção, cadastro, documento, versão, aprovação ou permissão foi alterado nesta avaliação. As correções funcionais aguardam aprovação do plano, conforme a regra permanente de alterações e o fluxo de revisão de código.
+Na etapa de avaliação, nenhum código de produção ou registro foi alterado. O plano foi aprovado em seguida; as correções abaixo foram implementadas em incrementos, preservando cadastros, documentos, versões, aprovações e permissões dos usuários reais.
+
+## Correções implementadas após aprovação
+
+- Identidade específica do cargo substituiu a confiança baseada apenas em palavras genéricas; código comum pode sugerir principal relacionado, não cargo equivalente. Empates são indicados sem candidato principal.
+- Classificação de natureza separa arquivo identificado como anexo de documento principal que apenas o cita.
+- PDF conserva quebras de linha; Excel conserva aba/coordenadas e reconhece revisão por rótulo e valor explícito relacionado. Datas, versões substituídas e conflitos não são revisão atual.
+- Reavaliação preserva destino/revisão manuais e caminho já recebido; nova evidência relevante exige reconfirmação e diferenças ficam visíveis.
+- Lote e ficha compartilham preparação de arquivo/reconhecimento; revisão da origem é apenas referência. Ficha exige confirmação adicional de anexo, detecta duplicidade, reaproveita caminho em retentativa e mostra falha de conexão em português.
+- Anexo continua entrando no histórico de versões do cadastro com natureza na observação: nenhuma entidade, aprovação ou esquema novo foi criado.
+
+### Resultado final da validação
+
+**74 testes passaram** (67 SGQ, sete evidências). Etapas conferidas na página SGQ autenticada com usuário temporário, em 384/1440px: cargos divergentes, principal que cita anexo, revisão Excel 02 com fonte `Controle · A3 → B3`, revisão ausente na ficha, confirmação explícita de anexo, revisão alterada exigindo nova confirmação e escolhas manuais mantidas após reavaliação. Não ocorreram erros de execução nas verificações de prévia.
+
+O PDF público v2.0 tem exatamente o SHA-256 da versão já recebida em `POL.QUA-005`; reenviá-lo foi bloqueado na ficha e no lote. Falha/retentativa foram simuladas no navegador, interceptando armazenamento e gravação: um upload simulado e duas tentativas simuladas do registro, com reutilização de caminho e mensagem de erro visível. Isso testa recuperação da interface, não persistência real.
+
+**Usuário escolheu verificar sem gravar.** Não foi criado documento/arquivo/versão de teste nem feita aprovação. Permanecem 64 documentos, duas versões, uma decisão e zero relações. Acesso administrativo temporário foi removido e confirmado ausente. Sucesso de novo envio/releitura de versão não foi verificado, por essa decisão; o PDF original do Anexo D ainda não foi anexado.
+
+Metadados da página SGQ e da entrada foram conferidos; ausências preexistentes em outras páginas já constam em `backlog.md` e não foram corrigidas fora do escopo. Nenhuma mudança de segurança, dependência ou regra de outro módulo foi aplicada.
 
 ## Evidências e impacto
 
