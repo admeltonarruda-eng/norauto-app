@@ -160,13 +160,13 @@ function Abastecer() {
               <Card className="border-warning/60 bg-warning/10 p-3 text-sm" role="alert">
                 <p className="font-semibold">Confira a foto do cupom</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5">{avisosCupom.map((a) => <li key={a}>{TEXTO_AVISO[a]}</li>)}</ul>
-                <p className="mt-2 text-xs text-muted-foreground">Se for nota promissória (sem QR code), pode seguir. Se der, tire de novo.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Se for nota promissória (sem QR code), pode seguir. Se der, toque em "Tirar a foto do cupom de novo" logo abaixo.</p>
               </Card>
             ) : <p className="flex items-center gap-1 text-sm text-success"><CheckCircle2 className="h-4 w-4" />Foto nítida e QR code lido.</p>)}
             <label className="block">
               <input type="file" accept="image/*" capture="environment" className="hidden" disabled={ocupado} onChange={(e) => { tirarFoto(fotoAtual.key, e.target.files?.[0]); e.target.value = ""; }} />
-              <span className={`flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-md text-lg font-semibold ${f ? "border bg-background" : "bg-primary text-primary-foreground"}`}>
-                {ocupado ? <><Loader2 className="h-5 w-5 animate-spin" />{fotoAtual.key === "cupom" ? "Conferindo e enviando…" : "Enviando foto…"}</> : f ? <><RotateCcw className="h-5 w-5" />Tirar de novo</> : <><Camera className="h-5 w-5" />Tirar foto</>}
+              <span className={`flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-md text-lg font-semibold ${f && !(fotoAtual.key === "cupom" && avisosCupom.length) ? "border-2 border-primary bg-background text-primary" : "bg-primary text-primary-foreground"}`}>
+                {ocupado ? <><Loader2 className="h-5 w-5 animate-spin" />{fotoAtual.key === "cupom" ? "Conferindo e enviando…" : "Enviando foto…"}</> : f ? <><RotateCcw className="h-5 w-5" />{fotoAtual.key === "cupom" ? "Tirar a foto do cupom de novo" : "Tirar de novo"}</> : <><Camera className="h-5 w-5" />Tirar foto</>}
               </span>
             </label>
             <div className="flex gap-2">
