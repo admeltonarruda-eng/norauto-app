@@ -1,3 +1,4 @@
+import { carregarExcluidosFin } from "@/components/financeiro/dados";
 import { useMemo, useState } from "react";
 import { Carregando } from "@/components/EstadosLista";
 import { useQuery } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ export function CustoMotoristaPainel() {
       const antes = iso(new Date(Date.parse(inicio) - 60 * 86400000));
       const [abast, lancs, colabs] = await Promise.all([
         buscarTodas<AbastMot>((a, b) => supabase.from("frota_abastecimentos").select("placa,data,km,litros,valor_total,motorista,colaborador_id").gte("data", antes).lte("data", fim).order("id").range(a, b)),
-        buscarTodas<Lanc>((a, b) => supabase.from("fin_lancamentos").select("data,tipo,valor,finalidade_norm").eq("tipo", "saida").gte("data", inicio).lte("data", fim).order("id").range(a, b)).catch(() => [] as Lanc[]),
+        Promise.all([buscarTodas<Lanc>((a, b) => supabase.from("fin_lancamentos").select("id,data,tipo,valor,finalidade_norm").eq("tipo", "saida").gte("data", inicio).lte("data", fim).order("id").range(a, b)).catch(() => [] as Lanc[]), carregarExcluidosFin().catch(() => new Set<string>())]).then(([ls, ex]) => (ls as (Lanc & { id: string })[]).filter((l) => !ex.has(l.id))),
         buscarTodas<{ id: string; nome: string }>((a, b) => supabase.from("sgg_colaboradores").select("id,nome").order("id").range(a, b)).catch(() => []),
       ]);
       return { abast, lancs, nomes: new Map(colabs.map((c) => [c.id, c.nome])) };

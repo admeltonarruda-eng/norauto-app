@@ -94,6 +94,7 @@ import { Route as AppFinanceiroConciliacaoRouteImport } from './routes/_app/fina
 import { Route as AppFinanceiroConfirmacoesRouteImport } from './routes/_app/financeiro/confirmacoes'
 import { Route as AppFinanceiroDfcRouteImport } from './routes/_app/financeiro/dfc'
 import { Route as AppFinanceiroDiarioRouteImport } from './routes/_app/financeiro/diario'
+import { Route as AppFinanceiroDuplicidadesRouteImport } from './routes/_app/financeiro/duplicidades'
 import { Route as AppFinanceiroEndividamentoRouteImport } from './routes/_app/financeiro/endividamento'
 import { Route as AppFinanceiroInadimplenciaRouteImport } from './routes/_app/financeiro/inadimplencia'
 import { Route as AppFinanceiroModoFuracaoRouteImport } from './routes/_app/financeiro/modo-furacao'
@@ -646,6 +647,12 @@ const AppFinanceiroDiarioRoute = AppFinanceiroDiarioRouteImport.update({
   path: '/diario',
   getParentRoute: () => AppFinanceiroRoute,
 } as any)
+const AppFinanceiroDuplicidadesRoute =
+  AppFinanceiroDuplicidadesRouteImport.update({
+    id: '/duplicidades',
+    path: '/duplicidades',
+    getParentRoute: () => AppFinanceiroRoute,
+  } as any)
 const AppFinanceiroEndividamentoRoute =
   AppFinanceiroEndividamentoRouteImport.update({
     id: '/endividamento',
@@ -1364,6 +1371,7 @@ export interface FileRoutesByFullPath {
   '/financeiro/confirmacoes': typeof AppFinanceiroConfirmacoesRoute
   '/financeiro/dfc': typeof AppFinanceiroDfcRoute
   '/financeiro/diario': typeof AppFinanceiroDiarioRoute
+  '/financeiro/duplicidades': typeof AppFinanceiroDuplicidadesRoute
   '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
   '/financeiro/inadimplencia': typeof AppFinanceiroInadimplenciaRoute
   '/financeiro/modo-furacao': typeof AppFinanceiroModoFuracaoRoute
@@ -1560,6 +1568,7 @@ export interface FileRoutesByTo {
   '/financeiro/confirmacoes': typeof AppFinanceiroConfirmacoesRoute
   '/financeiro/dfc': typeof AppFinanceiroDfcRoute
   '/financeiro/diario': typeof AppFinanceiroDiarioRoute
+  '/financeiro/duplicidades': typeof AppFinanceiroDuplicidadesRoute
   '/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
   '/financeiro/inadimplencia': typeof AppFinanceiroInadimplenciaRoute
   '/financeiro/modo-furacao': typeof AppFinanceiroModoFuracaoRoute
@@ -1768,6 +1777,7 @@ export interface FileRoutesById {
   '/_app/financeiro/confirmacoes': typeof AppFinanceiroConfirmacoesRoute
   '/_app/financeiro/dfc': typeof AppFinanceiroDfcRoute
   '/_app/financeiro/diario': typeof AppFinanceiroDiarioRoute
+  '/_app/financeiro/duplicidades': typeof AppFinanceiroDuplicidadesRoute
   '/_app/financeiro/endividamento': typeof AppFinanceiroEndividamentoRoute
   '/_app/financeiro/inadimplencia': typeof AppFinanceiroInadimplenciaRoute
   '/_app/financeiro/modo-furacao': typeof AppFinanceiroModoFuracaoRoute
@@ -1976,6 +1986,7 @@ export interface FileRouteTypes {
     | '/financeiro/confirmacoes'
     | '/financeiro/dfc'
     | '/financeiro/diario'
+    | '/financeiro/duplicidades'
     | '/financeiro/endividamento'
     | '/financeiro/inadimplencia'
     | '/financeiro/modo-furacao'
@@ -2172,6 +2183,7 @@ export interface FileRouteTypes {
     | '/financeiro/confirmacoes'
     | '/financeiro/dfc'
     | '/financeiro/diario'
+    | '/financeiro/duplicidades'
     | '/financeiro/endividamento'
     | '/financeiro/inadimplencia'
     | '/financeiro/modo-furacao'
@@ -2379,6 +2391,7 @@ export interface FileRouteTypes {
     | '/_app/financeiro/confirmacoes'
     | '/_app/financeiro/dfc'
     | '/_app/financeiro/diario'
+    | '/_app/financeiro/duplicidades'
     | '/_app/financeiro/endividamento'
     | '/_app/financeiro/inadimplencia'
     | '/_app/financeiro/modo-furacao'
@@ -3141,6 +3154,13 @@ declare module '@tanstack/react-router' {
       path: '/diario'
       fullPath: '/financeiro/diario'
       preLoaderRoute: typeof AppFinanceiroDiarioRouteImport
+      parentRoute: typeof AppFinanceiroRoute
+    }
+    '/_app/financeiro/duplicidades': {
+      id: '/_app/financeiro/duplicidades'
+      path: '/duplicidades'
+      fullPath: '/financeiro/duplicidades'
+      preLoaderRoute: typeof AppFinanceiroDuplicidadesRouteImport
       parentRoute: typeof AppFinanceiroRoute
     }
     '/_app/financeiro/endividamento': {
@@ -4065,6 +4085,7 @@ interface AppFinanceiroRouteChildren {
   AppFinanceiroConfirmacoesRoute: typeof AppFinanceiroConfirmacoesRoute
   AppFinanceiroDfcRoute: typeof AppFinanceiroDfcRoute
   AppFinanceiroDiarioRoute: typeof AppFinanceiroDiarioRoute
+  AppFinanceiroDuplicidadesRoute: typeof AppFinanceiroDuplicidadesRoute
   AppFinanceiroEndividamentoRoute: typeof AppFinanceiroEndividamentoRoute
   AppFinanceiroInadimplenciaRoute: typeof AppFinanceiroInadimplenciaRoute
   AppFinanceiroModoFuracaoRoute: typeof AppFinanceiroModoFuracaoRoute
@@ -4080,6 +4101,7 @@ const AppFinanceiroRouteChildren: AppFinanceiroRouteChildren = {
   AppFinanceiroConfirmacoesRoute: AppFinanceiroConfirmacoesRoute,
   AppFinanceiroDfcRoute: AppFinanceiroDfcRoute,
   AppFinanceiroDiarioRoute: AppFinanceiroDiarioRoute,
+  AppFinanceiroDuplicidadesRoute: AppFinanceiroDuplicidadesRoute,
   AppFinanceiroEndividamentoRoute: AppFinanceiroEndividamentoRoute,
   AppFinanceiroInadimplenciaRoute: AppFinanceiroInadimplenciaRoute,
   AppFinanceiroModoFuracaoRoute: AppFinanceiroModoFuracaoRoute,

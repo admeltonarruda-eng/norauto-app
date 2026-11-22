@@ -1,3 +1,4 @@
+import { carregarExcluidosFin } from "@/components/financeiro/dados";
 import { useMemo, useState } from "react";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { Carregando } from "@/components/EstadosLista";
@@ -25,7 +26,7 @@ export function CustoVeiculoPainel() {
       const antes = iso(new Date(Date.parse(inicio) - 60 * 86400000));
       const [abast, lancs, os, veiculos] = await Promise.all([
         buscarTodas<Abast>((a, b) => supabase.from("frota_abastecimentos").select("placa,data,km,litros,valor_total,combustivel").gte("data", antes).lte("data", fim).order("id").range(a, b)),
-        buscarTodas<Lanc>((a, b) => supabase.from("fin_lancamentos").select("data,tipo,valor,finalidade_norm").eq("tipo", "saida").gte("data", inicio).lte("data", fim).order("id").range(a, b)).catch(() => [] as Lanc[]),
+        Promise.all([buscarTodas<Lanc>((a, b) => supabase.from("fin_lancamentos").select("id,data,tipo,valor,finalidade_norm").eq("tipo", "saida").gte("data", inicio).lte("data", fim).order("id").range(a, b)).catch(() => [] as Lanc[]), carregarExcluidosFin().catch(() => new Set<string>())]).then(([ls, ex]) => (ls as (Lanc & { id: string })[]).filter((l) => !ex.has(l.id))),
         carregarLinhasCustoOs(inicio, fim).catch(() => []),
         buscarTodas<Veic>((a, b) => supabase.from("manut_veiculos").select("id,placa").order("id").range(a, b)),
       ]);

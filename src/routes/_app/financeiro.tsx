@@ -19,6 +19,7 @@ const TABS: PageTab[] = [
   { to: "/financeiro/endividamento", label: "Endividamento" },
   { to: "/financeiro/conciliacao", label: "Conciliação" },
   { to: "/financeiro/classificacao", label: "Classificação" },
+  { to: "/financeiro/duplicidades", label: "Lançamentos repetidos" },
   { to: "/financeiro/confirmacoes", label: "Confirmações de exportação" },
 ];
 

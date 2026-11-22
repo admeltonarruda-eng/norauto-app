@@ -1,3 +1,4 @@
+import { semDuplicadosFin } from "@/lib/fin-duplicidade";
 import { brlValor } from "@/lib/format";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +24,12 @@ export const useEmpresa = () => useContext(Ctx);
 
 export const FIN_KEYS = ["fin-lancamentos", "fin-mapa", "fin-overrides", "fin-meses", "fin-execs", "fin-empresas", "fin-saldos-iniciais"];
 
+/** Ids dos lançamentos financeiros confirmados como repetidos (decisão "excluir" ativa). */
+export async function carregarExcluidosFin(): Promise<Set<string>> {
+  const data = await buscarTodas((de, ate) => supabase.from("fin_lancamento_duplicidades").select("lancamento_id").eq("decisao", "excluir").is("desfeito_em", null).order("id").range(de, ate));
+  return new Set((data as { lancamento_id: string }[]).map((d) => d.lancamento_id));
+}
+
 export function useFinanceiro() {
   const { empresa } = useEmpresa();
   const lancQ = useQuery({
@@ -47,16 +54,18 @@ export function useFinanceiro() {
   const empQ = useQuery({ queryKey: ["fin-empresas"], queryFn: async () => { const { data, error } = await supabase.from("fin_empresas").select("*").order("ordem"); if (error) throw error; return data ?? []; } });
   const mesesQ = useQuery({ queryKey: ["fin-meses"], queryFn: async () => { const { data, error } = await supabase.from("fin_meses").select("*"); if (error) throw error; return data ?? []; } });
   const execQ = useQuery({ queryKey: ["fin-execs"], queryFn: async () => { const { data, error } = await supabase.from("fin_sync_execucoes").select("*").order("iniciado_em", { ascending: false }).limit(20); if (error) throw error; return data ?? []; } });
+  // Lançamentos confirmados como repetidos (aba Duplicidades) saem de todos os totais; a planilha nunca é alterada.
+  const dupQ = useQuery({ queryKey: ["fin-duplicados-excluidos"], queryFn: carregarExcluidosFin });
   const siQ = useQuery({ queryKey: ["fin-saldos-iniciais"], queryFn: async () => { const { data, error } = await supabase.from("fin_saldos_iniciais").select("*"); if (error) throw error; return data ?? []; } });
 
   const r = useMemo(() => {
-    const todos = (lancQ.data ?? []).map((l) => ({ ...l, valor: Number(l.valor) }));
+    const todos = semDuplicadosFin((lancQ.data ?? []).map((l) => ({ ...l, valor: Number(l.valor) })), dupQ.data ?? new Set<string>());
     const classificar = criarClassificador(mapaQ.data ?? [], ovQ.data ?? [], todos);
     const lancs = empresa === "TODAS" ? todos : todos.filter((l) => l.empresa === empresa);
     const emps = empQ.data ?? [];
     const saldoInicial = emps.filter((e) => empresa === "TODAS" || e.codigo === empresa).reduce((a, e) => a + Number(e.saldo_inicial ?? 0), 0);
     return { todos, lancs, classificar, saldoInicial };
-  }, [lancQ.data, mapaQ.data, ovQ.data, empQ.data, empresa]);
+  }, [lancQ.data, mapaQ.data, ovQ.data, empQ.data, empresa, dupQ.data]);
 
   const queries = [lancQ, mapaQ, ovQ, empQ, mesesQ, execQ, siQ];
   return {

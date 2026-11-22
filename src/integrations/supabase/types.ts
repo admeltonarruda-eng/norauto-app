@@ -5259,6 +5259,42 @@ export type Database = {
           },
         ]
       }
+      fin_lancamento_duplicidades: {
+        Row: {
+          decidido_em: string
+          decidido_por: string | null
+          decisao: string
+          desfeito_em: string | null
+          desfeito_por: string | null
+          id: string
+          lancamento_id: string
+          mantido_id: string | null
+          motivo: string
+        }
+        Insert: {
+          decidido_em?: string
+          decidido_por?: string | null
+          decisao: string
+          desfeito_em?: string | null
+          desfeito_por?: string | null
+          id?: string
+          lancamento_id: string
+          mantido_id?: string | null
+          motivo: string
+        }
+        Update: {
+          decidido_em?: string
+          decidido_por?: string | null
+          decisao?: string
+          desfeito_em?: string | null
+          desfeito_por?: string | null
+          id?: string
+          lancamento_id?: string
+          mantido_id?: string | null
+          motivo?: string
+        }
+        Relationships: []
+      }
       fin_lancamentos: {
         Row: {
           competencia: string
