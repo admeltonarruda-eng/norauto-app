@@ -96,12 +96,17 @@ export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
     const ajustesMonday = new Map<string, { lo: number; vo: number; status: string }>();
     (await todas((a, b) => db.from("frota_abastecimento_ajustes").select("origem_id,litros_orig,valor_orig,status").eq("origem", ORIGEM_MONDAY).in("status", ["aplicada", "mantido"]).range(a, b), "Falha ao ler correções do monday"))
       .forEach((x) => x.origem_id && ajustesMonday.set(x.origem_id, { lo: Number(x.litros_orig), vo: Number(x.valor_orig), status: x.status }));
+    // Lançamentos do Monday excluídos como cópia repetida (ajuste "aplicada" com excluido): o robô não traz de volta.
+    const excluidosMonday = new Set<string>();
+    (await todas((a, b) => db.from("frota_abastecimento_ajustes").select("origem_id").eq("origem", ORIGEM_MONDAY).eq("status", "aplicada").eq("excluido", true).range(a, b), "Falha ao ler exclusões do monday"))
+      .forEach((x) => x.origem_id && excluidosMonday.add(x.origem_id));
     const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
     const kmMax = new Map<string, number>();
     for (const l0 of linhas) {
       const origemId = origemPorLinha.get(l0.linha)!;
       const l = { ...l0, placa: placaCorrigida(l0.placa, correcoes) };
       const atual = existentes.get(origemId);
+      if (!atual && excluidosMonday.has(origemId)) { res.ja_lancados++; continue; }
       // Mesmo abastecimento já veio pela planilha, fatura ou motorista: não duplica.
       if (!atual && (outras.has(chaveSemKm(l.placa, l.data, l.litros, l.valor_total)) || identidades.has(chaveUnica(l.placa, l.data, l.km, l.litros, l.valor_total)))) { res.ja_lancados++; continue; }
       const ajx = atual ? ajustesMonday.get(origemId) : undefined;
