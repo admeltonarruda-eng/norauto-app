@@ -1,5 +1,10 @@
 # Roadmap
 
+## Reconhecimento documental — SGQ
+- [x] Sugerir cadastro e revisão por código/título/conteúdo/histórico; distinguir anexos, revisões substituídas, rótulos equivalentes e ambiguidades.
+- [x] Mostrar metadados e relações citadas com fontes; armazenar informações conferidas na observação existente, sem aprovar ou substituir documentos.
+- [x] 38 testes passaram; política v2.0 real reconhecida e duplicidade bloqueada; exemplos isolados de cargos/anexo/conflito, fontes, referências e reavaliação conferidos em 1440/687/384px, sem overflow ou erros e zero uploads. Acesso temporário removido. Não foi realizado novo envio real neste incremento, para preservar documentação existente; os 23 PDFs do print não foram anexados individualmente para conferência.
+
 ## Atalhos de evidência — SGQ e medições
 - [x] Integrar /conferir, /comparar e /rastrear às fichas SGQ e aos dossiês, com diferenças, fontes literais/arquivos/histórico e consulta somente leitura.
 - [x] 23 testes passaram; SGQ conferir/rastrear e medição CTR007.2025 (mensal/retroativo), BM CTR007.2026 e comparação OUT/NOV reais conferidos em 384/1440px; comando digitado funciona, sem erros e sem deslocamento horizontal da página. Acesso temporário removido; documentos, valores, aprovações e permissões reais intactos. SGQ tem apenas uma versão por documento: comparação textual testada localmente e aviso de segunda versão validado, não conferida com duas versões reais.

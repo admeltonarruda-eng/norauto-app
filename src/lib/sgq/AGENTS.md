@@ -1,6 +1,6 @@
 # SGQ
 - Contextual evidence shortcuts are authenticated read-only queries: compare selected versions of one document, cite literal extracted lines and audit IDs, and reuse the existing price rules in measurement dossiers — evidence never approves, imports or changes records.
-- Bulk document uploads reuse the existing storage and version RPC per confirmed file; matching requires filename code plus content code/title, and ambiguous files stay manual — preserves permissions, deduplication and human review.
+- Bulk document uploads reuse the existing storage and version RPC per confirmed file; browser-safe reconhecimento crosses normalized codes, title tokens, content, known filenames and SHA-256 plus explicit revision, extracts metadata with sources, and leaves ambiguous matches manual; annexes require explicit destination confirmation and cited relationships remain suggestions — preserves permissions, provenance, deduplication and human review.
 - Imported master lists are re-read server-side and stored with original bytes and every source cell; duplicate codes never overwrite catalog entries — provenance stays immutable.
 - Files and review decisions are append-only; approvals go through the SGQ RPC and require human permission and effective date — imported approval labels never approve an unseen file.
 - Corporate documents follow SGQ module permissions; branch documents also follow filial RLS, including signed file URLs — no cross-module or anonymous access.
