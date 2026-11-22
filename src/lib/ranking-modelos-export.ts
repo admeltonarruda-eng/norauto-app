@@ -67,6 +67,7 @@ export async function gerarPdfMedias(o: { periodo: string; contractId?: string |
       body: h.linhas.map((l) => [fd(l.data), l.combustivel ?? "—", n(Number(l.litros), 1), brl(Number(l.valor_total)), n(l.km), n(l.rodado), n(l.kml, 2), l.posto ?? "—"]),
     });
   }
+  paginaLegenda(doc as unknown as DocG);
   const total = doc.getNumberOfPages();
   for (let p = 1; p <= total; p++) {
     doc.setPage(p); logos.desenharFaixaLogos(doc as never, faixa, { top: 14, margin: M });
@@ -144,6 +145,7 @@ export async function gerarPdfMotoristas(o: { periodo: string; ranking: Motorist
         body: x.linhas.map((l) => [fd(l.data), l.placa, l.modelo, l.combustivel ?? "—", n(Number(l.litros), 1), brl(Number(l.valor_total)), n(l.km), n(l.rodado), n(l.kml, 2), l.posto ?? "—"]) });
     }
   }
+  paginaLegenda(doc as unknown as DocG);
   const total = doc.getNumberOfPages();
   for (let p = 1; p <= total; p++) {
     doc.setPage(p); logos.desenharFaixaLogos(doc as never, faixa, { top: 14, margin: M });
@@ -176,6 +178,32 @@ function graficoEvolucao(doc: DocG, x0: number, y0: number, w: number, h: number
   });
   doc.setDrawColor(37, 38, 122); doc.setLineWidth(1.2); pts.forEach((p, i) => { if (i) doc.line(pts[i - 1]![0], pts[i - 1]![1], p[0], p[1]); });
   doc.setFillColor(37, 38, 122); pts.forEach((p) => doc.circle(p[0], p[1], 2, "F")); doc.setLineWidth(0.5); doc.setTextColor(20);
+}
+
+/** Página final "Como ler este relatório": fórmula do índice, faixas de cores e critérios das médias. */
+function paginaLegenda(doc: DocG) {
+  doc.addPage();
+  const W = doc.internal.pageSize.getWidth(); const larg = W - 2 * M; let y = 80;
+  const h = (t: string) => { doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(20); doc.text(t, M, y); y += 15; };
+  const p = (t: string) => { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(40); const l = doc.splitTextToSize(t, larg); doc.text(l, M, y); y += l.length * 11 + 4; };
+  doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(20); doc.text("Como ler este relatório", M, y); y += 24;
+  h("Fórmula do índice");
+  p("km/l = km rodado ÷ litros. O km rodado de cada abastecimento é o km do hodômetro menos o km do abastecimento anterior da mesma placa.");
+  p("Índice = km/l do veículo ou motorista ÷ km/l esperado × 100. O km/l esperado é a média do mesmo modelo na frota inteira, no período do relatório (para motoristas, ponderada pelos litros em cada modelo que dirigiu).");
+  p("Índice 100 = consumo igual à média do modelo. Acima de 100 = mais econômico; abaixo de 100 = gasta mais.");
+  y += 6; h("Faixas de cores");
+  ([[[30, 140, 70], "Verde — índice 100 ou mais: na média ou melhor."], [[210, 150, 0], "Amarelo — índice de 85 a 99: até 15% pior que a média."], [[190, 30, 30], "Vermelho — índice abaixo de 85: mais de 15% pior que a média."], [[170, 170, 170], "Cinza — sem dados suficientes para calcular."]] as [[number, number, number], string][]).forEach(([c, t]) => {
+    doc.setFillColor(...c); doc.rect(M, y - 8, 12, 10, "F"); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(40); doc.text(t, M + 20, y); y += 15;
+  });
+  y += 6; h("Critérios das médias");
+  [
+    "Conta só combustível (diesel, gasolina, etanol, GNV). Arla, aditivos, óleo e outros itens vendidos à parte ficam fora de litros, km/l e custo.",
+    "Veículo: média = soma do km rodado ÷ soma dos litros dos abastecimentos válidos da placa no período.",
+    "Motorista: cada abastecimento conta para quem abasteceu; a média soma km rodado e litros desses abastecimentos.",
+    "O primeiro abastecimento de cada placa (sem km anterior) e os sem km informado entram em litros e custo, mas não no km/l.",
+    "A comparação é sempre com a média do mesmo modelo na frota inteira, para comparar contratos e veículos diferentes de forma justa.",
+    "Ordenação: da melhor para a pior média (maior índice primeiro).",
+  ].forEach((t) => p("• " + t));
 }
 
 /**
@@ -240,6 +268,7 @@ export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContr
       didDrawCell: (d) => barra(null)(d, 9, (i) => x.motoristas[i]!.indice), didDrawPage: fim });
     paginaEvolucao(x.contractId ?? "", o.nomeContrato(x.contractId), faixa);
   }
+  paginaLegenda(doc as unknown as DocG); faixaPorPagina.set(pag(), faixaPorPagina.get(1)!);
   const total = pag();
   for (let p = 1; p <= total; p++) {
     doc.setPage(p); const f = faixaPorPagina.get(p) ?? faixaPorPagina.get(1)!; logos.desenharFaixaLogos(doc as never, f, { top: 14, margin: M });
