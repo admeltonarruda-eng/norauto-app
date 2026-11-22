@@ -1,8 +1,9 @@
 import { mediasPorVeiculo } from "@/lib/abastecimento";
+import { contaNaGestao } from "@/lib/base-consumo";
 
 type Lanc = { placa: string; veiculo_id: string | null; data: string; litros: number; valor_total: number; km: number | null; combustivel: string | null; posto?: string | null };
 
-const naoComb = (c: string | null) => !!c && /ARLA|ADITIV|LUBRIF|OLEO|ÓLEO/i.test(c);
+const naoComb = (c: string | null) => !contaNaGestao(c);
 
 /** Abastecimentos de uma placa em ordem, com km rodado e km/l de cada um (desde o anterior com km). */
 export function linhaDoTempoPlaca<T extends Lanc>(lista: T[]) {

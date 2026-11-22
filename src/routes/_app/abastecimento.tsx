@@ -29,7 +29,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
 import { brl, hojeISO, inicioMes, num, useAbastecimentos, useFrotaVeiculos } from "@/components/frota/data";
 import { compararMedicao, conciliarTurno, consumoForaDaMedia, mediasPorVeiculo } from "@/lib/abastecimento";
-import { ehCombustivel, mesmoPosto } from "@/lib/fatura-posto";
+import { mesmoPosto } from "@/lib/fatura-posto";
+import { soCombustivel } from "@/lib/base-consumo";
 import { PERIODICIDADES, noPeriodo, periodoDe, precoMedioDe, precosMedios, produtoPreco as produtoPrecoDe, type Periodicidade } from "@/lib/preco-medio";
 import { useServerFn } from "@tanstack/react-start";
 import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
@@ -109,13 +110,15 @@ function Page() {
   if (!rolesLoading && !isAnyRole([...PODE_VER])) return <SemPermissao />;
 
   const doMes = (abast.data ?? []).filter((a) => a.data.startsWith(mes));
-  const base = escopo === "tudo" ? (abast.data ?? []) : doMes;
+  // Gestão (KPIs, médias, ranking, demonstrativo): só combustível — Arla, aditivos e óleo ficam fora.
+  const baseTudo = escopo === "tudo" ? (abast.data ?? []) : doMes;
+  const base = soCombustivel(baseTudo);
+  const foraDaBase = baseTudo.length - base.length;
   const datas = base.map((a) => a.data).sort();
   const rotuloEscopo = escopo === "tudo"
     ? (datas.length ? `todo o sistema · ${dataBR(datas[0])} a ${dataBR(datas[datas.length - 1])}` : "todo o sistema")
     : `mês de ${new Date(mes + "-15T12:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}`;
-  // Litros e preço médio só de combustível (ARLA e aditivos entram no valor, não nos litros).
-  const combMes = base.filter((a) => !a.combustivel || ehCombustivel(a.combustivel));
+  const combMes = base;
   const litros = combMes.reduce((s, a) => s + Number(a.litros), 0);
   const valor = base.reduce((s, a) => s + Number(a.valor_total), 0);
   const valorComb = combMes.reduce((s, a) => s + Number(a.valor_total), 0);
@@ -140,12 +143,12 @@ function Page() {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        {abast.isLoading ? "Carregando todos os lançamentos…" : <>Análise de <b>{num(base.length)}</b> lançamento(s) — {rotuloEscopo}. Postos externos e relatório mensal por veículo usam o mês escolhido.</>}
+        {abast.isLoading ? "Carregando todos os lançamentos…" : <>Análise de <b>{num(base.length)}</b> lançamento(s) — {rotuloEscopo}. Postos externos e relatório mensal por veículo usam o mês escolhido.{foraDaBase > 0 && <> Só combustível: {num(foraDaBase)} lançamento(s) de Arla, aditivo, óleo e outros itens ficaram fora das médias, KPIs e rankings (continuam na conferência e no pagamento do posto).</>}</>}
       </p>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Kpi l={escopo === "tudo" ? "Litros de combustível (todos)" : "Litros de combustível no mês"} v={num(litros)} />
-        <Kpi l={escopo === "tudo" ? "Valor total (todos)" : "Valor no mês"} v={brl(valor)} />
+        <Kpi l={escopo === "tudo" ? "Valor em combustível (todos)" : "Valor em combustível no mês"} v={brl(valor)} />
         <Kpi l="Preço médio / litro (combustível)" v={litros ? precoL(valorComb / litros) : "—"} />
         <Kpi l="Média geral km/l" v={kmlMedio == null ? "—" : num(kmlMedio, 2)} />
         <Kpi l="Turnos sem fechamento" v={num(turnosAbertosAtrasados.length)} alerta={turnosAbertosAtrasados.length > 0} />
