@@ -1,7 +1,13 @@
 // Fluxo de decisão humana (browser-safe). O servidor e o banco reaplicam as mesmas regras.
+import { z } from "zod";
 import type { Achado, Decisao } from "./avaliacao";
 
-export type Acao = "aprovar" | "aprovar_com_ressalva" | "rejeitar" | "solicitar_ajuste";
+export const ACOES = ["aprovar", "aprovar_com_ressalva", "rejeitar", "solicitar_ajuste", "encaminhar_gestor"] as const;
+export type Acao = (typeof ACOES)[number];
+export const ROTULO_ACAO: Record<Acao, string> = { aprovar: "Aprovar", aprovar_com_ressalva: "Aprovar com ressalva", rejeitar: "Rejeitar", solicitar_ajuste: "Solicitar ajuste", encaminhar_gestor: "Encaminhar para gestor" };
+/** Comentário é opcional; o motivo da taxonomia é obrigatório. */
+export const entradaDecisao = z.object({ avaliacao_id: z.string().uuid(), acao: z.enum(ACOES), motivo_codigo: z.string().min(2).max(60), comentario: z.string().trim().max(2000).default(""), anexo_path: z.string().max(500).nullable().optional() });
+export type EntradaDecisao = z.infer<typeof entradaDecisao>;
 export interface Limite { filial_id: string | null; valor_min: number; valor_max: number | null; perfil_aprovador: string }
 export interface Motivo { codigo: string; ativo: boolean; exige_anexo: boolean; exige_segundo_aprovador: boolean }
 export interface DecisaoAnterior { usuario_id: string; acao: Acao; etapa: "unica" | "primeira" | "segunda"; created_at: string }
@@ -31,10 +37,10 @@ export function decidirFluxo(e: EntradaFluxo): SaidaFluxo {
   const tipo_bloqueio = duro ? "duro" : suave ? "suave" : e.avaliacao.decisao === "retido" || e.avaliacao.decisao === "bloqueado" ? "score" : "nenhum";
   if (e.lancado_por && e.lancado_por === e.usuario.id) erros.push("Quem lançou não pode decidir o próprio abastecimento.");
   const exig = nivelExigido(e.valor, e.avaliacao.filial_id, e.limites);
-  if (nivelUsuario(e.usuario.papeis) < exig) erros.push(`Valor exige alçada de ${NOME_NIVEL[exig]}.`);
+  if (e.acao === "encaminhar_gestor") { if (nivelUsuario(e.usuario.papeis) < 1) erros.push("Sem perfil de revisão."); }
+  else if (nivelUsuario(e.usuario.papeis) < exig) erros.push(`Valor exige alçada de ${NOME_NIVEL[exig]}.`);
   if (!e.motivo || !e.motivo.ativo) erros.push("Escolha um motivo ativo da lista.");
   if (e.motivo?.exige_anexo && !e.anexo?.trim()) erros.push("Este motivo exige anexo.");
-  if (e.comentario.trim().length < 5) erros.push("Escreva a justificativa (mín. 5 caracteres).");
   const libera = e.acao === "aprovar" || e.acao === "aprovar_com_ressalva";
   let etapa: SaidaFluxo["etapa"] = "unica";
   if (libera && e.motivo?.exige_segundo_aprovador) {
@@ -52,5 +58,6 @@ export function situacaoFluxo(decisao: Decisao, decisoes: DecisaoAnterior[]) {
   if (!ult) return decisao === "aprovado" || decisao === "ressalva" ? "sem_intervencao" : "aguardando_revisao";
   if (ult.acao === "rejeitar") return "rejeitado";
   if (ult.acao === "solicitar_ajuste") return "ajuste_solicitado";
+  if (ult.acao === "encaminhar_gestor") return "encaminhado_gestor";
   return ult.etapa === "primeira" ? "aguardando_segundo_aprovador" : "liberado";
 }

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ListChecks } from "lucide-react";
-import { EmConstrucao } from "@/components/revisao-preco/EmConstrucao";
+import { PaginaInterna } from "@/components/PaginaInterna";
+import { FilaRevisao } from "@/components/revisao-preco/FilaRevisao";
 
 export const Route = createFileRoute("/_app/revisao-preco/fila")({
   head: () => ({ meta: [
@@ -10,5 +11,9 @@ export const Route = createFileRoute("/_app/revisao-preco/fila")({
     { property: "og:description", content: "Abastecimentos aguardando revisão de preço por litro." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
-  component: () => <EmConstrucao titulo="Fila de revisão" descricao="Abastecimentos aguardando revisão de preço por litro." icone={ListChecks} />,
+  component: Pagina,
 });
+
+function Pagina() {
+  return <PaginaInterna titulo="Fila de revisão" descricao="Dentro do padrão a IA aprova sozinha; desvios ficam aqui aguardando intervenção humana." icone={ListChecks}><FilaRevisao /></PaginaInterna>;
+}

@@ -13998,6 +13998,56 @@ export type Database = {
           },
         ]
       }
+      rp_calibracoes: {
+        Row: {
+          amostra_n: number
+          codigo: string
+          created_at: string
+          desfeito_em: string | null
+          desfeito_por: string | null
+          engine_version: string
+          id: string
+          motivo: string
+          pontos_antes: number
+          pontos_depois: number
+          taxa_aprovacao: number
+        }
+        Insert: {
+          amostra_n: number
+          codigo: string
+          created_at?: string
+          desfeito_em?: string | null
+          desfeito_por?: string | null
+          engine_version: string
+          id?: string
+          motivo: string
+          pontos_antes: number
+          pontos_depois: number
+          taxa_aprovacao: number
+        }
+        Update: {
+          amostra_n?: number
+          codigo?: string
+          created_at?: string
+          desfeito_em?: string | null
+          desfeito_por?: string | null
+          engine_version?: string
+          id?: string
+          motivo?: string
+          pontos_antes?: number
+          pontos_depois?: number
+          taxa_aprovacao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_calibracoes_codigo_fkey"
+            columns: ["codigo"]
+            isOneToOne: false
+            referencedRelation: "rp_achados_catalogo"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
       rp_contratos_preco: {
         Row: {
           ativo: boolean
@@ -17515,6 +17565,7 @@ export type Database = {
       robo_feature_da_tabela: { Args: { _t: string }; Returns: string }
       robo_mascarar: { Args: { _v: string }; Returns: string }
       robo_registrar_eventos: { Args: { _eventos: Json }; Returns: number }
+      rp_calibracao_desfazer: { Args: { _id: string }; Returns: undefined }
       rp_cnpj_valido: { Args: { _c: string }; Returns: boolean }
       rp_filial_ve: { Args: { _f: string; _u: string }; Returns: boolean }
       rp_gestor: { Args: { _u: string }; Returns: boolean }

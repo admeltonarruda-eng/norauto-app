@@ -203,6 +203,7 @@ import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/a
 import { Route as ApiPublicJobsMondaySyncRouteImport } from './routes/api/public/jobs/monday-sync'
 import { Route as ApiPublicJobsRecalcularReferenciasRouteImport } from './routes/api/public/jobs/recalcular-referencias'
 import { Route as ApiPublicJobsRoboAvaliadorRouteImport } from './routes/api/public/jobs/robo-avaliador'
+import { Route as ApiPublicJobsRpAutorizadorRouteImport } from './routes/api/public/jobs/rp-autorizador'
 import { Route as ApiPublicJobsVigiaRobosRouteImport } from './routes/api/public/jobs/vigia-robos'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -1214,6 +1215,12 @@ const ApiPublicJobsRoboAvaliadorRoute =
     path: '/api/public/jobs/robo-avaliador',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsRpAutorizadorRoute =
+  ApiPublicJobsRpAutorizadorRouteImport.update({
+    id: '/api/public/jobs/rp-autorizador',
+    path: '/api/public/jobs/rp-autorizador',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsVigiaRobosRoute = ApiPublicJobsVigiaRobosRouteImport.update({
   id: '/api/public/jobs/vigia-robos',
   path: '/api/public/jobs/vigia-robos',
@@ -1444,6 +1451,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
+  '/api/public/jobs/rp-autorizador': typeof ApiPublicJobsRpAutorizadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1635,6 +1643,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
+  '/api/public/jobs/rp-autorizador': typeof ApiPublicJobsRpAutorizadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1838,6 +1847,7 @@ export interface FileRoutesById {
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
+  '/api/public/jobs/rp-autorizador': typeof ApiPublicJobsRpAutorizadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -2041,6 +2051,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/recalcular-referencias'
     | '/api/public/jobs/robo-avaliador'
+    | '/api/public/jobs/rp-autorizador'
     | '/api/public/jobs/vigia-robos'
     | '/api/public/whatsapp/webhook'
     | '/lovable/email/transactional/preview'
@@ -2232,6 +2243,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/recalcular-referencias'
     | '/api/public/jobs/robo-avaliador'
+    | '/api/public/jobs/rp-autorizador'
     | '/api/public/jobs/vigia-robos'
     | '/api/public/whatsapp/webhook'
     | '/lovable/email/transactional/preview'
@@ -2434,6 +2446,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/recalcular-referencias'
     | '/api/public/jobs/robo-avaliador'
+    | '/api/public/jobs/rp-autorizador'
     | '/api/public/jobs/vigia-robos'
     | '/api/public/whatsapp/webhook'
     | '/lovable/email/transactional/preview'
@@ -2473,6 +2486,7 @@ export interface RootRouteChildren {
   ApiPublicJobsMondaySyncRoute: typeof ApiPublicJobsMondaySyncRoute
   ApiPublicJobsRecalcularReferenciasRoute: typeof ApiPublicJobsRecalcularReferenciasRoute
   ApiPublicJobsRoboAvaliadorRoute: typeof ApiPublicJobsRoboAvaliadorRoute
+  ApiPublicJobsRpAutorizadorRoute: typeof ApiPublicJobsRpAutorizadorRoute
   ApiPublicJobsVigiaRobosRoute: typeof ApiPublicJobsVigiaRobosRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -3841,6 +3855,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsRoboAvaliadorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/rp-autorizador': {
+      id: '/api/public/jobs/rp-autorizador'
+      path: '/api/public/jobs/rp-autorizador'
+      fullPath: '/api/public/jobs/rp-autorizador'
+      preLoaderRoute: typeof ApiPublicJobsRpAutorizadorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/vigia-robos': {
       id: '/api/public/jobs/vigia-robos'
       path: '/api/public/jobs/vigia-robos'
@@ -4356,6 +4377,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsRecalcularReferenciasRoute:
     ApiPublicJobsRecalcularReferenciasRoute,
   ApiPublicJobsRoboAvaliadorRoute: ApiPublicJobsRoboAvaliadorRoute,
+  ApiPublicJobsRpAutorizadorRoute: ApiPublicJobsRpAutorizadorRoute,
   ApiPublicJobsVigiaRobosRoute: ApiPublicJobsVigiaRobosRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

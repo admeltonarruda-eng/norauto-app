@@ -300,3 +300,4 @@
 - [x] Histórico de quem confirmou/corrigiu o colaborador de cada PDF
 
 - [x] Medição Alcoa: dossiê por medição, outubro/2026 arquivado, leitor AWA e conferências na importação em lote
+- [x] Etapa 9: fila de revisão, autorização automática, calibração automática da IA (com desfazer)
