@@ -150,6 +150,12 @@ import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/
 import { Route as AppOperacoesTelemetriaRouteImport } from './routes/_app/operacoes/telemetria'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
+import { Route as AppRevisaoPrecoIndexRouteImport } from './routes/_app/revisao-preco/index'
+import { Route as AppRevisaoPrecoIdRouteImport } from './routes/_app/revisao-preco/$id'
+import { Route as AppRevisaoPrecoAuditoriaRouteImport } from './routes/_app/revisao-preco/auditoria'
+import { Route as AppRevisaoPrecoFilaRouteImport } from './routes/_app/revisao-preco/fila'
+import { Route as AppRevisaoPrecoLancamentoRouteImport } from './routes/_app/revisao-preco/lancamento'
+import { Route as AppRevisaoPrecoRegrasRouteImport } from './routes/_app/revisao-preco/regras'
 import { Route as AppRhAcademyIndexRouteImport } from './routes/_app/rh-academy/index'
 import { Route as AppRhAcademyAvaliacoesRouteImport } from './routes/_app/rh-academy/avaliacoes'
 import { Route as AppRhAcademyCargosRouteImport } from './routes/_app/rh-academy/cargos'
@@ -181,6 +187,10 @@ import { Route as AssinarRhTokenRouteImport } from './routes/assinar.rh.$token'
 import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
 import { Route as AppFinanciamentoContratoIdRouteImport } from './routes/_app/financiamento/contrato.$id'
+import { Route as AppRevisaoPrecoCadastrosContratosRouteImport } from './routes/_app/revisao-preco/cadastros/contratos'
+import { Route as AppRevisaoPrecoCadastrosMotoristasRouteImport } from './routes/_app/revisao-preco/cadastros/motoristas'
+import { Route as AppRevisaoPrecoCadastrosPostosRouteImport } from './routes/_app/revisao-preco/cadastros/postos'
+import { Route as AppRevisaoPrecoCadastrosVeiculosRouteImport } from './routes/_app/revisao-preco/cadastros/veiculos'
 import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/auditorias_.$id'
 import { Route as AppSggCrachaIdRouteImport } from './routes/_app/sgg/cracha.$id'
 import { Route as ApiPublicJobsAbastecimentoManutencaoRouteImport } from './routes/api/public/jobs/abastecimento-manutencao'
@@ -920,6 +930,38 @@ const AppOrcamentoIdRoute = AppOrcamentoIdRouteImport.update({
   path: '/orcamento/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRevisaoPrecoIndexRoute = AppRevisaoPrecoIndexRouteImport.update({
+  id: '/revisao-preco/',
+  path: '/revisao-preco/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRevisaoPrecoIdRoute = AppRevisaoPrecoIdRouteImport.update({
+  id: '/revisao-preco/$id',
+  path: '/revisao-preco/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRevisaoPrecoAuditoriaRoute =
+  AppRevisaoPrecoAuditoriaRouteImport.update({
+    id: '/revisao-preco/auditoria',
+    path: '/revisao-preco/auditoria',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppRevisaoPrecoFilaRoute = AppRevisaoPrecoFilaRouteImport.update({
+  id: '/revisao-preco/fila',
+  path: '/revisao-preco/fila',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRevisaoPrecoLancamentoRoute =
+  AppRevisaoPrecoLancamentoRouteImport.update({
+    id: '/revisao-preco/lancamento',
+    path: '/revisao-preco/lancamento',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppRevisaoPrecoRegrasRoute = AppRevisaoPrecoRegrasRouteImport.update({
+  id: '/revisao-preco/regras',
+  path: '/revisao-preco/regras',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRhAcademyIndexRoute = AppRhAcademyIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1077,6 +1119,30 @@ const AppFinanciamentoContratoIdRoute =
     id: '/contrato/$id',
     path: '/contrato/$id',
     getParentRoute: () => AppFinanciamentoRoute,
+  } as any)
+const AppRevisaoPrecoCadastrosContratosRoute =
+  AppRevisaoPrecoCadastrosContratosRouteImport.update({
+    id: '/revisao-preco/cadastros/contratos',
+    path: '/revisao-preco/cadastros/contratos',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppRevisaoPrecoCadastrosMotoristasRoute =
+  AppRevisaoPrecoCadastrosMotoristasRouteImport.update({
+    id: '/revisao-preco/cadastros/motoristas',
+    path: '/revisao-preco/cadastros/motoristas',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppRevisaoPrecoCadastrosPostosRoute =
+  AppRevisaoPrecoCadastrosPostosRouteImport.update({
+    id: '/revisao-preco/cadastros/postos',
+    path: '/revisao-preco/cadastros/postos',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppRevisaoPrecoCadastrosVeiculosRoute =
+  AppRevisaoPrecoCadastrosVeiculosRouteImport.update({
+    id: '/revisao-preco/cadastros/veiculos',
+    path: '/revisao-preco/cadastros/veiculos',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppSggAuditoriasIdRoute = AppSggAuditoriasIdRouteImport.update({
   id: '/auditorias_/$id',
@@ -1307,6 +1373,11 @@ export interface FileRoutesByFullPath {
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/operacoes/telemetria': typeof AppOperacoesTelemetriaRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/revisao-preco/$id': typeof AppRevisaoPrecoIdRoute
+  '/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
+  '/revisao-preco/fila': typeof AppRevisaoPrecoFilaRoute
+  '/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
+  '/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
   '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
   '/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
@@ -1346,9 +1417,14 @@ export interface FileRoutesByFullPath {
   '/manutencao/': typeof AppManutencaoIndexRoute
   '/medicoes/': typeof AppMedicoesIndexRoute
   '/orcamento/': typeof AppOrcamentoIndexRoute
+  '/revisao-preco/': typeof AppRevisaoPrecoIndexRoute
   '/rh-academy/': typeof AppRhAcademyIndexRoute
   '/sgg/': typeof AppSggIndexRoute
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
+  '/revisao-preco/cadastros/contratos': typeof AppRevisaoPrecoCadastrosContratosRoute
+  '/revisao-preco/cadastros/motoristas': typeof AppRevisaoPrecoCadastrosMotoristasRoute
+  '/revisao-preco/cadastros/postos': typeof AppRevisaoPrecoCadastrosPostosRoute
+  '/revisao-preco/cadastros/veiculos': typeof AppRevisaoPrecoCadastrosVeiculosRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
@@ -1487,6 +1563,11 @@ export interface FileRoutesByTo {
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/operacoes/telemetria': typeof AppOperacoesTelemetriaRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/revisao-preco/$id': typeof AppRevisaoPrecoIdRoute
+  '/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
+  '/revisao-preco/fila': typeof AppRevisaoPrecoFilaRoute
+  '/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
+  '/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
   '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
   '/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
@@ -1526,9 +1607,14 @@ export interface FileRoutesByTo {
   '/manutencao': typeof AppManutencaoIndexRoute
   '/medicoes': typeof AppMedicoesIndexRoute
   '/orcamento': typeof AppOrcamentoIndexRoute
+  '/revisao-preco': typeof AppRevisaoPrecoIndexRoute
   '/rh-academy': typeof AppRhAcademyIndexRoute
   '/sgg': typeof AppSggIndexRoute
   '/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
+  '/revisao-preco/cadastros/contratos': typeof AppRevisaoPrecoCadastrosContratosRoute
+  '/revisao-preco/cadastros/motoristas': typeof AppRevisaoPrecoCadastrosMotoristasRoute
+  '/revisao-preco/cadastros/postos': typeof AppRevisaoPrecoCadastrosPostosRoute
+  '/revisao-preco/cadastros/veiculos': typeof AppRevisaoPrecoCadastrosVeiculosRoute
   '/sgg/auditorias/$id': typeof AppSggAuditoriasIdRoute
   '/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
@@ -1679,6 +1765,11 @@ export interface FileRoutesById {
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/operacoes/telemetria': typeof AppOperacoesTelemetriaRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
+  '/_app/revisao-preco/$id': typeof AppRevisaoPrecoIdRoute
+  '/_app/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
+  '/_app/revisao-preco/fila': typeof AppRevisaoPrecoFilaRoute
+  '/_app/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
+  '/_app/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
   '/_app/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/_app/rh-academy/cargos': typeof AppRhAcademyCargosRoute
   '/_app/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
@@ -1718,9 +1809,14 @@ export interface FileRoutesById {
   '/_app/manutencao/': typeof AppManutencaoIndexRoute
   '/_app/medicoes/': typeof AppMedicoesIndexRoute
   '/_app/orcamento/': typeof AppOrcamentoIndexRoute
+  '/_app/revisao-preco/': typeof AppRevisaoPrecoIndexRoute
   '/_app/rh-academy/': typeof AppRhAcademyIndexRoute
   '/_app/sgg/': typeof AppSggIndexRoute
   '/_app/financiamento/contrato/$id': typeof AppFinanciamentoContratoIdRoute
+  '/_app/revisao-preco/cadastros/contratos': typeof AppRevisaoPrecoCadastrosContratosRoute
+  '/_app/revisao-preco/cadastros/motoristas': typeof AppRevisaoPrecoCadastrosMotoristasRoute
+  '/_app/revisao-preco/cadastros/postos': typeof AppRevisaoPrecoCadastrosPostosRoute
+  '/_app/revisao-preco/cadastros/veiculos': typeof AppRevisaoPrecoCadastrosVeiculosRoute
   '/_app/sgg/auditorias_/$id': typeof AppSggAuditoriasIdRoute
   '/_app/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
@@ -1871,6 +1967,11 @@ export interface FileRouteTypes {
     | '/medicoes/processo'
     | '/operacoes/telemetria'
     | '/orcamento/$id'
+    | '/revisao-preco/$id'
+    | '/revisao-preco/auditoria'
+    | '/revisao-preco/fila'
+    | '/revisao-preco/lancamento'
+    | '/revisao-preco/regras'
     | '/rh-academy/avaliacoes'
     | '/rh-academy/cargos'
     | '/rh-academy/desempenho'
@@ -1910,9 +2011,14 @@ export interface FileRouteTypes {
     | '/manutencao/'
     | '/medicoes/'
     | '/orcamento/'
+    | '/revisao-preco/'
     | '/rh-academy/'
     | '/sgg/'
     | '/financiamento/contrato/$id'
+    | '/revisao-preco/cadastros/contratos'
+    | '/revisao-preco/cadastros/motoristas'
+    | '/revisao-preco/cadastros/postos'
+    | '/revisao-preco/cadastros/veiculos'
     | '/sgg/auditorias/$id'
     | '/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
@@ -2051,6 +2157,11 @@ export interface FileRouteTypes {
     | '/medicoes/processo'
     | '/operacoes/telemetria'
     | '/orcamento/$id'
+    | '/revisao-preco/$id'
+    | '/revisao-preco/auditoria'
+    | '/revisao-preco/fila'
+    | '/revisao-preco/lancamento'
+    | '/revisao-preco/regras'
     | '/rh-academy/avaliacoes'
     | '/rh-academy/cargos'
     | '/rh-academy/desempenho'
@@ -2090,9 +2201,14 @@ export interface FileRouteTypes {
     | '/manutencao'
     | '/medicoes'
     | '/orcamento'
+    | '/revisao-preco'
     | '/rh-academy'
     | '/sgg'
     | '/financiamento/contrato/$id'
+    | '/revisao-preco/cadastros/contratos'
+    | '/revisao-preco/cadastros/motoristas'
+    | '/revisao-preco/cadastros/postos'
+    | '/revisao-preco/cadastros/veiculos'
     | '/sgg/auditorias/$id'
     | '/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
@@ -2242,6 +2358,11 @@ export interface FileRouteTypes {
     | '/_app/medicoes/processo'
     | '/_app/operacoes/telemetria'
     | '/_app/orcamento/$id'
+    | '/_app/revisao-preco/$id'
+    | '/_app/revisao-preco/auditoria'
+    | '/_app/revisao-preco/fila'
+    | '/_app/revisao-preco/lancamento'
+    | '/_app/revisao-preco/regras'
     | '/_app/rh-academy/avaliacoes'
     | '/_app/rh-academy/cargos'
     | '/_app/rh-academy/desempenho'
@@ -2281,9 +2402,14 @@ export interface FileRouteTypes {
     | '/_app/manutencao/'
     | '/_app/medicoes/'
     | '/_app/orcamento/'
+    | '/_app/revisao-preco/'
     | '/_app/rh-academy/'
     | '/_app/sgg/'
     | '/_app/financiamento/contrato/$id'
+    | '/_app/revisao-preco/cadastros/contratos'
+    | '/_app/revisao-preco/cadastros/motoristas'
+    | '/_app/revisao-preco/cadastros/postos'
+    | '/_app/revisao-preco/cadastros/veiculos'
     | '/_app/sgg/auditorias_/$id'
     | '/_app/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
@@ -3330,6 +3456,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOrcamentoIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/revisao-preco/': {
+      id: '/_app/revisao-preco/'
+      path: '/revisao-preco'
+      fullPath: '/revisao-preco/'
+      preLoaderRoute: typeof AppRevisaoPrecoIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/revisao-preco/$id': {
+      id: '/_app/revisao-preco/$id'
+      path: '/revisao-preco/$id'
+      fullPath: '/revisao-preco/$id'
+      preLoaderRoute: typeof AppRevisaoPrecoIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/revisao-preco/auditoria': {
+      id: '/_app/revisao-preco/auditoria'
+      path: '/revisao-preco/auditoria'
+      fullPath: '/revisao-preco/auditoria'
+      preLoaderRoute: typeof AppRevisaoPrecoAuditoriaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/revisao-preco/fila': {
+      id: '/_app/revisao-preco/fila'
+      path: '/revisao-preco/fila'
+      fullPath: '/revisao-preco/fila'
+      preLoaderRoute: typeof AppRevisaoPrecoFilaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/revisao-preco/lancamento': {
+      id: '/_app/revisao-preco/lancamento'
+      path: '/revisao-preco/lancamento'
+      fullPath: '/revisao-preco/lancamento'
+      preLoaderRoute: typeof AppRevisaoPrecoLancamentoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/revisao-preco/regras': {
+      id: '/_app/revisao-preco/regras'
+      path: '/revisao-preco/regras'
+      fullPath: '/revisao-preco/regras'
+      preLoaderRoute: typeof AppRevisaoPrecoRegrasRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/rh-academy/': {
       id: '/_app/rh-academy/'
       path: '/'
@@ -3546,6 +3714,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/financiamento/contrato/$id'
       preLoaderRoute: typeof AppFinanciamentoContratoIdRouteImport
       parentRoute: typeof AppFinanciamentoRoute
+    }
+    '/_app/revisao-preco/cadastros/contratos': {
+      id: '/_app/revisao-preco/cadastros/contratos'
+      path: '/revisao-preco/cadastros/contratos'
+      fullPath: '/revisao-preco/cadastros/contratos'
+      preLoaderRoute: typeof AppRevisaoPrecoCadastrosContratosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/revisao-preco/cadastros/motoristas': {
+      id: '/_app/revisao-preco/cadastros/motoristas'
+      path: '/revisao-preco/cadastros/motoristas'
+      fullPath: '/revisao-preco/cadastros/motoristas'
+      preLoaderRoute: typeof AppRevisaoPrecoCadastrosMotoristasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/revisao-preco/cadastros/postos': {
+      id: '/_app/revisao-preco/cadastros/postos'
+      path: '/revisao-preco/cadastros/postos'
+      fullPath: '/revisao-preco/cadastros/postos'
+      preLoaderRoute: typeof AppRevisaoPrecoCadastrosPostosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/revisao-preco/cadastros/veiculos': {
+      id: '/_app/revisao-preco/cadastros/veiculos'
+      path: '/revisao-preco/cadastros/veiculos'
+      fullPath: '/revisao-preco/cadastros/veiculos'
+      preLoaderRoute: typeof AppRevisaoPrecoCadastrosVeiculosRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/sgg/auditorias_/$id': {
       id: '/_app/sgg/auditorias_/$id'
@@ -4010,9 +4206,19 @@ interface AppRouteChildren {
   AppMedicoesProcessoRoute: typeof AppMedicoesProcessoRoute
   AppOperacoesTelemetriaRoute: typeof AppOperacoesTelemetriaRoute
   AppOrcamentoIdRoute: typeof AppOrcamentoIdRoute
+  AppRevisaoPrecoIdRoute: typeof AppRevisaoPrecoIdRoute
+  AppRevisaoPrecoAuditoriaRoute: typeof AppRevisaoPrecoAuditoriaRoute
+  AppRevisaoPrecoFilaRoute: typeof AppRevisaoPrecoFilaRoute
+  AppRevisaoPrecoLancamentoRoute: typeof AppRevisaoPrecoLancamentoRoute
+  AppRevisaoPrecoRegrasRoute: typeof AppRevisaoPrecoRegrasRoute
   AppContratosIndexRoute: typeof AppContratosIndexRoute
   AppMedicoesIndexRoute: typeof AppMedicoesIndexRoute
   AppOrcamentoIndexRoute: typeof AppOrcamentoIndexRoute
+  AppRevisaoPrecoIndexRoute: typeof AppRevisaoPrecoIndexRoute
+  AppRevisaoPrecoCadastrosContratosRoute: typeof AppRevisaoPrecoCadastrosContratosRoute
+  AppRevisaoPrecoCadastrosMotoristasRoute: typeof AppRevisaoPrecoCadastrosMotoristasRoute
+  AppRevisaoPrecoCadastrosPostosRoute: typeof AppRevisaoPrecoCadastrosPostosRoute
+  AppRevisaoPrecoCadastrosVeiculosRoute: typeof AppRevisaoPrecoCadastrosVeiculosRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -4075,9 +4281,21 @@ const AppRouteChildren: AppRouteChildren = {
   AppMedicoesProcessoRoute: AppMedicoesProcessoRoute,
   AppOperacoesTelemetriaRoute: AppOperacoesTelemetriaRoute,
   AppOrcamentoIdRoute: AppOrcamentoIdRoute,
+  AppRevisaoPrecoIdRoute: AppRevisaoPrecoIdRoute,
+  AppRevisaoPrecoAuditoriaRoute: AppRevisaoPrecoAuditoriaRoute,
+  AppRevisaoPrecoFilaRoute: AppRevisaoPrecoFilaRoute,
+  AppRevisaoPrecoLancamentoRoute: AppRevisaoPrecoLancamentoRoute,
+  AppRevisaoPrecoRegrasRoute: AppRevisaoPrecoRegrasRoute,
   AppContratosIndexRoute: AppContratosIndexRoute,
   AppMedicoesIndexRoute: AppMedicoesIndexRoute,
   AppOrcamentoIndexRoute: AppOrcamentoIndexRoute,
+  AppRevisaoPrecoIndexRoute: AppRevisaoPrecoIndexRoute,
+  AppRevisaoPrecoCadastrosContratosRoute:
+    AppRevisaoPrecoCadastrosContratosRoute,
+  AppRevisaoPrecoCadastrosMotoristasRoute:
+    AppRevisaoPrecoCadastrosMotoristasRoute,
+  AppRevisaoPrecoCadastrosPostosRoute: AppRevisaoPrecoCadastrosPostosRoute,
+  AppRevisaoPrecoCadastrosVeiculosRoute: AppRevisaoPrecoCadastrosVeiculosRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

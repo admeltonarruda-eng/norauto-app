@@ -93,6 +93,20 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Revisão de Preço por Litro",
+    items: [
+      { to: "/revisao-preco", label: "Painel de indicadores", icon: LayoutDashboard, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/lancamento", label: "Lançamento de abastecimento", icon: Fuel, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/fila", label: "Fila de revisão", icon: ListChecks, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/cadastros/veiculos", label: "Cadastro de veículos", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/cadastros/motoristas", label: "Cadastro de motoristas", icon: Users, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/cadastros/postos", label: "Cadastro de postos", icon: Building2, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/cadastros/contratos", label: "Contratos de preço", icon: Receipt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/regras", label: "Regras e limites", icon: Settings2, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/auditoria", label: "Auditoria", icon: ShieldCheck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+    ],
+  },
+  {
     label: "Operações / Logística",
     items: [
       { to: "/operacoes/telemetria", label: "Gestão de telemetria", icon: Radio, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
