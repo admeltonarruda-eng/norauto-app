@@ -106,13 +106,13 @@ export function alertasConsumoModelo(lista: Lanc[], modeloDe: (veiculoId: string
   return out.sort((a, b) => a.pct - b.pct);
 }
 
-export type MotoristaRank = { motorista: string; abastecimentos: number; veiculos: number; litros: number; valor: number; km: number; kml: number | null; indice: number | null; linhas: (ReturnType<typeof linhaDoTempoPlaca<Lanc & { motorista?: string | null }>>[number] & { modelo: string })[] };
+export type MotoristaRank = { motorista: string; abastecimentos: number; veiculos: number; litros: number; valor: number; km: number; kml: number | null; indice: number | null; linhas: (ReturnType<typeof linhaDoTempoPlaca<Lanc & { motorista?: string | null }>>[number] & { modelo: string; esperado: number | null })[] };
 
 /**
  * Ranking por motorista: km/l de cada abastecimento (km desde o anterior da placa ÷ litros) é atribuído a quem abasteceu.
  * Índice = km/l do motorista ÷ média dos modelos que ele dirigiu (100 = na média), para não punir quem dirige veículo mais pesado.
  */
-export function rankingPorMotorista<T extends Lanc & { motorista?: string | null }>(lista: T[], modeloDe: (veiculoId: string | null, placa: string) => string): MotoristaRank[] {
+export function rankingPorMotorista<T extends Lanc & { motorista?: string | null }>(lista: T[], modeloDe: (veiculoId: string | null, placa: string) => string, periodo?: { ini: string; fim: string }): MotoristaRank[] {
   const modelos = new Map(rankingPorModelo(lista, modeloDe).map((r) => [r.modelo, r.kml]));
   const porPlaca = new Map<string, T[]>();
   for (const x of lista) { const g = porPlaca.get(x.placa) ?? []; g.push(x); porPlaca.set(x.placa, g); }
@@ -120,11 +120,12 @@ export function rankingPorMotorista<T extends Lanc & { motorista?: string | null
   for (const [placa, g] of porPlaca) {
     const modelo = modeloDe(g[0]!.veiculo_id, placa); const refM = modelos.get(modelo) ?? null;
     for (const l of linhaDoTempoPlaca(g)) {
+      if (periodo && (l.data < periodo.ini || l.data > periodo.fim)) continue;
       const m = l.motorista?.trim() || "Sem motorista";
       const a = agg.get(m) ?? { placas: new Set(), litros: 0, valor: 0, km: 0, lt: 0, ref: 0, linhas: [] };
       a.placas.add(placa); a.litros += Number(l.litros); a.valor += Number(l.valor_total);
       if (l.kml != null && l.rodado) { a.km += l.rodado; a.lt += Number(l.litros); if (refM) a.ref += l.rodado / refM; }
-      a.linhas.push({ ...l, modelo }); agg.set(m, a);
+      a.linhas.push({ ...l, modelo, esperado: l.kml != null && l.rodado && refM ? l.rodado / refM : null }); agg.set(m, a);
     }
   }
   return [...agg].map(([motorista, a]) => ({
@@ -132,4 +133,25 @@ export function rankingPorMotorista<T extends Lanc & { motorista?: string | null
     kml: a.lt ? a.km / a.lt : null, indice: a.ref && a.lt ? (a.ref / a.lt) * 100 : null, // litros esperados na média do modelo ÷ litros reais
     linhas: a.linhas.sort((x, y) => x.data.localeCompare(y.data)),
   })).sort((x, y) => (y.indice ?? -1) - (x.indice ?? -1) || y.litros - x.litros);
+}
+
+export type MesMotorista = { mes: string; abastecimentos: number; litros: number; kml: number | null; indice: number | null; variacao: number | null };
+
+/** Evolução mês a mês de um motorista (km/l e índice vs média do modelo); variação = pontos de índice contra o mês anterior com índice. */
+export function evolucaoMensalMotorista(m: MotoristaRank): MesMotorista[] {
+  const g = new Map<string, { n: number; litros: number; km: number; lt: number; esp: number; ltEsp: number }>();
+  for (const l of m.linhas) {
+    const k = l.data.slice(0, 7); const a = g.get(k) ?? { n: 0, litros: 0, km: 0, lt: 0, esp: 0, ltEsp: 0 };
+    a.n++; a.litros += Number(l.litros);
+    if (l.kml != null && l.rodado) { a.km += l.rodado; a.lt += Number(l.litros); }
+    if (l.esperado) { a.esp += l.esperado; a.ltEsp += Number(l.litros); }
+    g.set(k, a);
+  }
+  let ant: number | null = null;
+  return [...g].sort(([a], [b]) => a.localeCompare(b)).map(([mes, a]) => {
+    const indice = a.ltEsp ? (a.esp / a.ltEsp) * 100 : null;
+    const variacao = indice != null && ant != null ? indice - ant : null;
+    if (indice != null) ant = indice;
+    return { mes, abastecimentos: a.n, litros: a.litros, kml: a.lt ? a.km / a.lt : null, indice, variacao };
+  });
 }

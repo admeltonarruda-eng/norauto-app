@@ -51,3 +51,20 @@ describe("rankingPorMotorista", () => {
     expect(r.find((x) => x.motorista === "Beto")!.indice).toBe(80);
   });
 });
+
+import { evolucaoMensalMotorista } from "./ranking-modelos";
+describe("evolucaoMensalMotorista e período", () => {
+  const l = (data: string, km: number, litros: number, motorista: string) => ({ placa: "ABC1234", veiculo_id: "v", data, km, litros, valor_total: 1, combustivel: "DIESEL", motorista });
+  const base = [l("2026-09-30", 900, 10, "Beto"), l("2026-10-01", 1000, 10, "Ana"), l("2026-10-02", 1120, 10, "Ana"), l("2026-11-03", 1200, 10, "Ana")];
+  it("filtra pelo período sem perder o km anterior", () => {
+    const r = rankingPorMotorista(base, () => "Hilux", { ini: "2026-10-01", fim: "2026-10-31" });
+    expect(r.map((x) => x.motorista)).toEqual(["Ana"]);
+    expect(r[0]!.abastecimentos).toBe(2);
+  });
+  it("mostra índice por mês e a variação", () => {
+    const ana = rankingPorMotorista(base, () => "Hilux").find((x) => x.motorista === "Ana")!;
+    const ev = evolucaoMensalMotorista(ana);
+    expect(ev.map((e) => e.mes)).toEqual(["2026-10", "2026-11"]);
+    expect(ev[1]!.variacao).toBeLessThan(0);
+  });
+});

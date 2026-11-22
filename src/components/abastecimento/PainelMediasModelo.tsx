@@ -8,7 +8,7 @@ import { brl, num } from "@/components/frota/data";
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
 import { toast } from "sonner";
-import { rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
+import { evolucaoMensalMotorista, rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
 import { gerarPdfMedias, gerarPdfMotoristas } from "@/lib/ranking-modelos-export";
 import { buscaTemPlaca } from "@/lib/placa";
 const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
@@ -46,12 +46,18 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
   const mA = mesA || meses[meses.length - 2] || meses[0] || ""; const mB = mesB || meses[meses.length - 1] || "";
   const comp = useMemo(() => (mA && mB ? compararPeriodos(lancs, { ini: `${mA}-01`, fim: `${mA}-31` }, { ini: `${mB}-01`, fim: `${mB}-31` }, modeloDe) : null), [lancs, mA, mB, veic]); // eslint-disable-line react-hooks/exhaustive-deps
   const alertas = useMemo(() => alertasConsumoModelo(lancs, modeloDe), [lancs, veic]); // eslint-disable-line react-hooks/exhaustive-deps
-  const motoristas = useMemo(() => rankingPorMotorista(lancs, modeloDe), [lancs, veic]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [motIni, setMotIni] = useState(""); const [motFim, setMotFim] = useState(""); const [motBusca, setMotBusca] = useState(""); const [motSel, setMotSel] = useState("");
+  const motPeriodo = motIni || motFim ? { ini: motIni ? `${motIni}-01` : "0000-01-01", fim: motFim ? `${motFim}-31` : "9999-12-31" } : undefined;
+  const motoristasTodos = useMemo(() => rankingPorMotorista(lancs, modeloDe, motPeriodo), [lancs, veic, motIni, motFim]); // eslint-disable-line react-hooks/exhaustive-deps
+  const motoristas = motoristasTodos.filter((m) => !motBusca || m.motorista.toLowerCase().includes(motBusca.trim().toLowerCase()));
+  const motAtual = motoristas.find((m) => m.motorista === motSel) ?? motoristas[0];
+  const evolucao = useMemo(() => (motAtual ? evolucaoMensalMotorista(motAtual) : []), [motAtual]);
+  const rotuloMot = `${motIni || motFim ? `Período: ${motIni ? rotMesG(motIni) : "início"} a ${motFim ? rotMesG(motFim) : "hoje"}` : periodo}${motBusca ? ` · Busca: "${motBusca}"` : ""}`;
   const [gerando, setGerando] = useState(false);
   const baixarMot = async (detalhado: boolean) => {
     setGerando(true);
     try {
-      const blob = await gerarPdfMotoristas({ periodo, ranking: motoristas, detalhado });
+      const blob = await gerarPdfMotoristas({ periodo: rotuloMot, ranking: motoristas, detalhado });
       const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url;
       a.download = detalhado ? "motoristas-detalhado.pdf" : "motoristas-resumo.pdf"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
@@ -133,17 +139,51 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
             <Button size="sm" variant="outline" disabled={gerando || !motoristas.length} onClick={() => baixarMot(true)}><FileDown className="mr-1 h-4 w-4" />PDF detalhado</Button>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-xs text-muted-foreground">De</span>
+          <NativeSelect className="w-36" value={motIni} onChange={(e) => setMotIni(e.target.value)} aria-label="Mês inicial"><option value="">Início</option>{meses.map((m) => <option key={m} value={m}>{rotMesG(m)}</option>)}</NativeSelect>
+          <span className="text-xs text-muted-foreground">até</span>
+          <NativeSelect className="w-36" value={motFim} onChange={(e) => setMotFim(e.target.value)} aria-label="Mês final"><option value="">Hoje</option>{meses.map((m) => <option key={m} value={m}>{rotMesG(m)}</option>)}</NativeSelect>
+          <Input className="w-48" placeholder="Buscar motorista" value={motBusca} onChange={(e) => setMotBusca(e.target.value)} />
+          <span className="text-xs text-muted-foreground">{motoristas.length} motorista(s) · os PDFs usam este filtro</span>
+        </div>
+        {!motoristas.length && <p className="text-sm text-muted-foreground">Nenhum motorista no filtro.</p>}
         <div className="space-y-1">
           {motoristas.slice(0, 10).map((m, i) => (
-            <div key={m.motorista} className="flex items-center gap-2 text-sm">
+            <button type="button" key={m.motorista} onClick={() => setMotSel(m.motorista)} className={`flex w-full items-center gap-2 rounded px-1 text-left text-sm ${motAtual?.motorista === m.motorista ? "bg-accent" : ""}`}>
               <span className="w-8 text-center">{m.indice != null && i < 3 ? medalha[i] : `${i + 1}º`}</span>
               <span className="w-40 truncate sm:w-56">{m.motorista}</span>
               <div className="h-2 flex-1 rounded bg-muted"><div className={`h-2 rounded ${corInd(m.indice)}`} style={{ width: `${Math.min(100, ((m.indice ?? 0) / 150) * 100)}%` }} /></div>
               <b className="w-10 text-right">{m.indice == null ? "—" : num(m.indice, 0)}</b>
               <span className="hidden w-32 text-right text-xs text-muted-foreground sm:block">{m.kml == null ? "—" : `${num(m.kml, 2)} km/l`} · {m.abastecimentos} abast.</span>
-            </div>))}
-          {motoristas.length > 10 && <p className="text-xs text-muted-foreground">Mais {motoristas.length - 10} motorista(s) nos PDFs.</p>}
+            </button>))}
+          {motoristas.length > 10 && <p className="text-xs text-muted-foreground">Mais {motoristas.length - 10} motorista(s) nos PDFs — use a busca para achar.</p>}
         </div>
+        {motAtual && (
+          <div className="space-y-2 rounded-md border p-3">
+            <div className="text-sm font-semibold">Evolução mensal — {motAtual.motorista}</div>
+            <div className="flex h-28 items-end gap-1">
+              {evolucao.map((e) => (
+                <div key={e.mes} className="flex flex-1 flex-col items-center gap-1" title={`${rotMesG(e.mes)}: índice ${e.indice == null ? "—" : num(e.indice, 0)}`}>
+                  <span className="text-[10px]">{e.indice == null ? "—" : num(e.indice, 0)}</span>
+                  <div className={`w-full rounded-t ${corInd(e.indice)}`} style={{ height: `${Math.min(100, ((e.indice ?? 0) / 150) * 100)}%` }} />
+                  <span className="text-[10px] text-muted-foreground">{rotMesG(e.mes)}</span>
+                </div>))}
+            </div>
+            <div className="overflow-x-auto"><Table>
+              <TableHeader><TableRow><TableHead>Mês</TableHead><TableHead className="text-right">Abast.</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">km/l</TableHead><TableHead className="text-right">Índice</TableHead><TableHead className="text-right">Vs mês anterior</TableHead></TableRow></TableHeader>
+              <TableBody>{evolucao.map((e) => (
+                <TableRow key={e.mes}>
+                  <TableCell className="text-xs">{rotMesG(e.mes)}</TableCell>
+                  <TableCell className="text-right text-xs">{e.abastecimentos}</TableCell>
+                  <TableCell className="text-right text-xs">{num(e.litros, 0)}</TableCell>
+                  <TableCell className="text-right text-xs">{e.kml == null ? "—" : num(e.kml, 2)}</TableCell>
+                  <TableCell className="text-right text-xs">{e.indice == null ? "—" : num(e.indice, 0)}</TableCell>
+                  <TableCell className="text-right text-xs">{e.variacao == null ? "—" : <span className={e.variacao >= 0 ? "text-success" : e.variacao >= -10 ? "text-warning" : "text-destructive"}>{e.variacao >= 0 ? "▲ +" : "▼ "}{num(e.variacao, 0)}</span>}</TableCell>
+                </TableRow>))}
+              </TableBody>
+            </Table></div>
+          </div>)}
       </Card>
 
       <Card className="space-y-3 p-4">
@@ -206,6 +246,8 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
     </div>
   );
 }
+
+function rotMesG(m: string) { return new Date(`${m}-15T12:00`).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }); }
 
 function Mini({ l, v }: { l: string; v: string }) {
   return <div className="rounded-md border p-2"><div className="text-xs text-muted-foreground">{l}</div><div className="font-semibold">{v}</div></div>;

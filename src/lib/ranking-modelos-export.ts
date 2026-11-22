@@ -1,4 +1,5 @@
 // PDF do ranking por modelo e do histórico de abastecimentos de um veículo (dados já calculados por ranking-modelos).
+import { evolucaoMensalMotorista } from "./ranking-modelos";
 import type { AlertaConsumo, ModeloRank, MotoristaRank } from "./ranking-modelos";
 
 const NAVY: [number, number, number] = [37, 38, 122];
@@ -95,6 +96,12 @@ export async function gerarPdfMotoristas(o: { periodo: string; ranking: Motorist
       doc.text(`${x.motorista} — índice ${n(x.indice, 0)}`, M, y); doc.setTextColor(20); y += 14;
       doc.setFont("helvetica", "normal"); doc.setFontSize(9);
       doc.text(`${x.abastecimentos} abastecimento(s) · ${x.veiculos} veículo(s) · ${n(x.litros)} L · ${brl(x.valor)} · ${x.km ? n(x.km) : "—"} km · ${n(x.kml, 2)} km/l`, M, y); y += 8;
+      const ev = evolucaoMensalMotorista(x);
+      autoTable(doc, { startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 7.5 }, headStyles: { fillColor: [90, 90, 140] },
+        head: [["Mês", "Abast.", "Litros", "km/l", "Índice", "Vs mês anterior"]],
+        body: ev.map((e) => [e.mes.split("-").reverse().join("/"), e.abastecimentos, n(e.litros), n(e.kml, 2), n(e.indice, 0), e.variacao == null ? "—" : `${e.variacao >= 0 ? "+" : ""}${n(e.variacao, 0)}`]),
+        didParseCell: (d) => { if (d.section === "body" && d.column.index === 5) { const v = ev[d.row.index]!.variacao; if (v != null) d.cell.styles.textColor = v >= 0 ? [30, 140, 70] : v >= -10 ? [180, 120, 0] : [190, 30, 30]; } } });
+      y = lastY() + 8;
       autoTable(doc, { startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 7.5 }, headStyles: { fillColor: NAVY },
         head: [["Data", "Placa", "Modelo", "Produto", "Litros", "Valor", "Km", "Rodado", "km/l", "Posto"]],
         body: x.linhas.map((l) => [fd(l.data), l.placa, l.modelo, l.combustivel ?? "—", n(Number(l.litros), 1), brl(Number(l.valor_total)), n(l.km), n(l.rodado), n(l.kml, 2), l.posto ?? "—"]) });
