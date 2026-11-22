@@ -18,3 +18,4 @@
 - Ranking by model and per-vehicle fill-up timeline (km/l per fill = km since previous ÷ litres) live only in browser-safe `ranking-modelos`.
 - Monday rows deleted as duplicates (ajuste `aplicada` + `excluido`) are skipped by `monday-sync` by origem_id — an excluded copy never returns on the next sync.
 - Fuel duplicates (same plate+day, equal litres/value or decimal-shifted) are decided only in browser-safe `duplicidade-abastecimento`; the hourly `abastecimento_manutencao` job deletes only high-confidence pairs (different source, lower-priority copy, never a sheet row) through `abastecimento_aplicar_ajuste_interno` (logged, undo restores, confirmed/undone never repeat); the rest waits in the Duplicidades tab.
+- Monday fuel receipts (Gestão de Abastecimentos attachments) are copied only by `monday-anexos.server` into `frota-evidencias/monday/<item>/` and set `foto_cupom` only when empty — the fill-up values are never changed by attaching evidence.

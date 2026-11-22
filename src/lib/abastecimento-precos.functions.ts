@@ -81,3 +81,14 @@ export const excluirDuplicadosAgora = createServerFn({ method: "POST" })
     const { autoExcluirDuplicados } = await import("./duplicidade-abastecimento.server");
     return autoExcluirDuplicados(supabaseAdmin, context.userId);
   });
+
+/** Traz agora as fotos/PDF dos cupons anexados no monday para os lançamentos sem foto (lote pequeno por clique). */
+export const importarCuponsMondayAgora = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "abastecimento", _acao: "editar" });
+    if (!pode) throw new Error("Sem permissão para importar os cupons.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { importarCuponsMonday } = await import("@/lib/monday-anexos.server");
+    return importarCuponsMonday(supabaseAdmin, 60);
+  });

@@ -12,6 +12,9 @@ import { formatoAmbiguo } from "@/lib/formato-ambiguo";
 import { buscaTemPlaca } from "@/lib/placa";
 import { confirmar } from "@/components/Confirmar";
 import { AJUSTES_KEY, useAjustesPrecos } from "./RevisaoPrecos";
+import { useServerFn } from "@tanstack/react-start";
+import { importarCuponsMondayAgora } from "@/lib/abastecimento-precos.functions";
+import { atualizarTotaisAbastecimento } from "./atualizar-totais";
 
 type Linha = { id: string; data: string; placa: string; motorista: string | null; litros: number; valor_total: number; combustivel: string | null; filial_id: string | null };
 const MONDAY_KEY = ["abastecimento-monday-revisao"];
@@ -64,6 +67,7 @@ export function RevisaoMonday() {
   };
 
   return (<div className="space-y-4">
+    <CuponsMonday />
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
@@ -230,4 +234,24 @@ function HistoricoMonday({ aoMudar }: { aoMudar: () => void }) {
       </>)}
     </Card>
   );
+}
+
+/** Traz do monday as fotos/PDF dos cupons para os lançamentos sem foto — depois dá para conferir o cupom com o lançamento. */
+function CuponsMonday() {
+  const qc = useQueryClient();
+  const importar = useServerFn(importarCuponsMondayAgora);
+  const [ocupado, setOcupado] = useState(false);
+  const rodar = async () => {
+    setOcupado(true);
+    try {
+      const r = await importar();
+      toast.success(`${r.anexados} cupom(ns) trazido(s) do Monday · ${r.sem_anexo} sem anexo lá${r.falhas ? ` · ${r.falhas} falha(s)` : ""}. Clique de novo para o próximo lote.`);
+      atualizarTotaisAbastecimento(qc);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível trazer os cupons."); }
+    setOcupado(false);
+  };
+  return <Card className="flex flex-wrap items-center justify-between gap-2 p-4">
+    <div><h3 className="font-semibold">Fotos dos cupons do Monday</h3><p className="text-xs text-muted-foreground">O robô diário traz a foto da nota anexada no Monday para cada lançamento. Use o botão para trazer agora (60 por vez).</p></div>
+    <Button size="sm" disabled={ocupado} onClick={rodar}>{ocupado ? "Trazendo…" : "Trazer cupons agora"}</Button>
+  </Card>;
 }
