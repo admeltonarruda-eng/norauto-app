@@ -1,6 +1,7 @@
 # Roadmap
 
 ## SGQ ISO 9001 — Controladoria
+- [x] Envio em massa PDF/Excel com vínculo e revisão confirmados por arquivo; 18 testes passaram, PDF v2 fornecido recebido na POL.QUA-005 e relido na ficha sem aprovação; Excel/PDF duplicados barrados, lote misto e celular/computador conferidos, acesso temporário removido.
 - [x] Importar os 63 documentos da lista mestre preservando código, revisão, células e arquivo original; LM-0001 recebido como documento adicional.
 - [x] Documentos, anexos privados, revisões, decisões auditadas, comparação de metadados e relações confirmadas disponíveis.
 - [x] 28 testes passaram; importação real, envio/revisão/download da lista (SHA-256 idêntico), auditoria, IA com fontes e filtros conferidos; celular sem overflow; anônimo e usuário sem permissão recusados; papel temporário removido.
