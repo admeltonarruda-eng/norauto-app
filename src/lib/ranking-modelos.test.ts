@@ -103,3 +103,11 @@ describe("variacaoContratos", () => {
     expect(r[1]!.dIndice).toBe(-20); expect(r[1]!.dKmlPct).toBe(-20);
   });
 });
+
+describe("variacaoContratos mês anterior", () => {
+  it("compara o último mês com o anterior", () => {
+    const p = (periodo: string, kml: number, indice: number) => ({ periodo, litros: 1, valor: 1, km: 1, kml, indice });
+    const r = variacaoContratos(new Map([["A", [p("2026-01", 10, 100), p("2026-02", 9, 90), p("2026-03", 9.9, 99)]]]), "mesAnterior");
+    expect(r[0]!.de).toBe("2026-02"); expect(r[0]!.dIndice).toBe(9);
+  });
+});

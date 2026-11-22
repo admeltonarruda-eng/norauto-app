@@ -54,7 +54,7 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
   const evolucao = useMemo(() => (motAtual ? evolucaoMensalMotorista(motAtual) : []), [motAtual]);
   const rotuloMot = `${motIni || motFim ? `Período: ${motIni ? rotMesG(motIni) : "início"} a ${motFim ? rotMesG(motFim) : "hoje"}` : periodo}${motBusca ? ` · Busca: "${motBusca}"` : ""}`;
   const [gerando, setGerando] = useState(false);
-  const [gIni, setGIni] = useState(""); const [gFim, setGFim] = useState(""); const [gContrato, setGContrato] = useState("");
+  const [gIni, setGIni] = useState(""); const [gFim, setGFim] = useState(""); const [gContrato, setGContrato] = useState(""); const [gComp, setGComp] = useState<"periodo" | "mesAnterior" | "ambos">("periodo");
   const [nomesContratos, setNomesContratos] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     import("@/integrations/supabase/client").then(({ supabase }) => supabase.from("contracts").select("id,numero_contrato,contratada")).then(({ data }) =>
@@ -81,7 +81,7 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
       const listaG = gIni || gFim ? lancs.filter((a) => a.data >= (gIni ? `${gIni}-01` : "0000") && a.data <= (gFim ? `${gFim}-31` : "9999")) : lista;
       const so = (m: Map<string, PontoEvolucao[]>) => { if (gContrato) for (const k of [...m.keys()]) if (k !== gContrato) m.delete(k); return m; };
       const periodoGraficos = gIni || gFim ? `Gráficos de ${gIni ? rotMesG(gIni) : "início"} a ${gFim ? rotMesG(gFim) : "hoje"}` : undefined;
-      const blob = await gerarPdfContratos({ periodo: rotuloMot.split(" · Busca")[0]!, grupos, ...(periodoGraficos ? { periodoGraficos } : {}),
+      const blob = await gerarPdfContratos({ periodo: rotuloMot.split(" · Busca")[0]!, grupos, comparacao: gComp, ...(periodoGraficos ? { periodoGraficos } : {}),
         evolucaoMes: so(evolucaoPorContrato(listaG, modeloDe, contratoDe, "mes")), evolucaoAno: so(evolucaoPorContrato(listaG, modeloDe, contratoDe, "ano")), nomeContrato: (id) => (id ? nomes.get(id) ?? "Contrato" : "Sem contrato") });
       const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "medias-por-contrato.pdf"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
@@ -114,6 +114,7 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
         <span>até</span>
         <NativeSelect className="w-32" value={gFim} onChange={(e) => setGFim(e.target.value)} aria-label="Mês final dos gráficos"><option value="">Hoje</option>{meses.map((m) => <option key={m} value={m}>{rotMesG(m)}</option>)}</NativeSelect>
         <NativeSelect className="w-56" value={gContrato} onChange={(e) => setGContrato(e.target.value)} aria-label="Contrato"><option value="">Todos os contratos</option>{contratosFrota.map((c) => <option key={c} value={c}>{nomesContratos.get(c) ?? "Contrato"}</option>)}</NativeSelect>
+        <NativeSelect className="w-60" value={gComp} onChange={(e) => setGComp(e.target.value as typeof gComp)} aria-label="Comparação do resumo"><option value="periodo">Resumo: primeiro × último mês</option><option value="mesAnterior">Resumo: último × mês anterior</option><option value="ambos">Resumo: as duas comparações</option></NativeSelect>
       </div>
       <Card className="space-y-3 p-4">
         <div>

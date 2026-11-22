@@ -214,12 +214,12 @@ export function evolucaoPorContrato<T extends Lanc>(lista: T[], modeloDe: (veicu
 export type VariacaoContrato = { contractId: string; de: string; ate: string; indiceDe: number | null; indiceAte: number | null; dIndice: number | null; kmlDe: number | null; kmlAte: number | null; dKmlPct: number | null };
 
 /** Variação de cada contrato entre o primeiro e o último mês com km/l na evolução mensal (ignora a chave "*" da frota); maiores altas primeiro. */
-export function variacaoContratos(evMes: Map<string, PontoEvolucao[]>): VariacaoContrato[] {
+export function variacaoContratos(evMes: Map<string, PontoEvolucao[]>, modo: "periodo" | "mesAnterior" = "periodo"): VariacaoContrato[] {
   const out: VariacaoContrato[] = [];
   for (const [k, ev] of evMes) {
     if (k === "*") continue;
     const v = ev.filter((e) => e.kml != null); if (v.length < 2) continue;
-    const a = v[0]!, b = v[v.length - 1]!;
+    const b = v[v.length - 1]!, a = modo === "mesAnterior" ? v[v.length - 2]! : v[0]!;
     out.push({ contractId: k, de: a.periodo, ate: b.periodo, indiceDe: a.indice, indiceAte: b.indice, dIndice: a.indice != null && b.indice != null ? b.indice - a.indice : null, kmlDe: a.kml, kmlAte: b.kml, dKmlPct: a.kml ? ((b.kml! - a.kml) / a.kml) * 100 : null });
   }
   return out.sort((x, y) => (y.dIndice ?? -1e9) - (x.dIndice ?? -1e9));

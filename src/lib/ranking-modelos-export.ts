@@ -211,7 +211,7 @@ function paginaLegenda(doc: DocG) {
  * Relatório de médias por contrato: capa com o ranking dos contratos e, para cada contrato, uma seção com a logo
  * da Norauto à esquerda e a do cliente à direita, veículos e motoristas da melhor para a pior média (índice 100 = média do modelo).
  */
-export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContrato[]; nomeContrato: (id: string | null) => string; evolucaoMes?: Map<string, PontoEvolucao[]>; evolucaoAno?: Map<string, PontoEvolucao[]>; periodoGraficos?: string }): Promise<Blob> {
+export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContrato[]; nomeContrato: (id: string | null) => string; evolucaoMes?: Map<string, PontoEvolucao[]>; evolucaoAno?: Map<string, PontoEvolucao[]>; periodoGraficos?: string; comparacao?: "periodo" | "mesAnterior" | "ambos" }): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
@@ -248,10 +248,11 @@ export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContr
     graficoEvolucao(doc, M, 116, W - 2 * M, 210, "Evolução mensal", (o.evolucaoMes?.get(chave) ?? []).slice(-24));
     graficoEvolucao(doc, M, 346, W - 2 * M, 190, "Evolução anual", o.evolucaoAno?.get(chave) ?? []);
   };
-  const vars = o.evolucaoMes ? variacaoContratos(o.evolucaoMes) : [];
+  const paginaResumo = (modo: "periodo" | "mesAnterior") => {
+  const vars = o.evolucaoMes ? variacaoContratos(o.evolucaoMes, modo) : [];
   if (vars.length) {
     doc.addPage(); faixaPorPagina.set(pag(), faixaPorPagina.get(1)!);
-    titulo("Resumo — maiores altas e quedas", "Compara o primeiro e o último mês com km/l de cada contrato no período dos gráficos. Verde = melhorou · vermelho = piorou.", null);
+    titulo(modo === "periodo" ? "Resumo — maiores altas e quedas no período" : "Resumo — último mês × mês anterior", `${modo === "periodo" ? "Compara o primeiro e o último mês com km/l de cada contrato no período dos gráficos" : "Compara o último mês com km/l de cada contrato com o mês anterior com km/l"}. Verde = melhorou · vermelho = piorou.`, null);
     const sinal = (v: number | null, d: number, suf = "") => (v == null ? "—" : `${v >= 0 ? "+" : ""}${n(v, d)}${suf}`);
     const bloco = (t: string, lista: typeof vars, y: number) => {
       doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(20); doc.text(t, M, y);
@@ -270,6 +271,10 @@ export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContr
     const kml = [...vars].filter((v) => v.dKmlPct != null).sort((a, b) => Math.abs(b.dKmlPct!) - Math.abs(a.dKmlPct!)).slice(0, 5);
     bloco("Maiores variações de km/l (alta ou queda)", kml, y);
   }
+  };
+  const cmp = o.comparacao ?? "periodo";
+  if (cmp !== "mesAnterior") paginaResumo("periodo");
+  if (cmp !== "periodo") paginaResumo("mesAnterior");
   paginaEvolucao("*", "frota toda", faixaPorPagina.get(1)!);
 
   for (const x of g) {
