@@ -1380,6 +1380,13 @@
       "when": 1795353759531,
       "tag": "0196_frota_ficha_tecnica",
       "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1795354308932,
+      "tag": "0197_frota_ficha_tecnica_leitura_restrita",
+      "breakpoints": true
     }
   ]
 }
