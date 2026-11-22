@@ -2,11 +2,30 @@ import type { ReconhecimentoDocumento } from './reconhecimento';
 import { normalizarRevisao } from './revisao';
 export type EscolhasManuais={documento:boolean;revisao:boolean};
 type ConferenciaArquivo={documento:string;revisao:string;confirmado:boolean;anexoConfirmado:boolean;path:string;reconhecimento:ReconhecimentoDocumento|null};
+export function preencherConferencia(r:ReconhecimentoDocumento){
+ const seguros=r.candidatos.filter(c=>c.seguro);
+ const documento=r.documento||(r.tipo==='anexo'&&seguros.length===1?seguros[0]?.id??'':'');
+ const revisao=r.revisao||'001';
+ const observacao=[r.tipo==='anexo'?'Recebimento de anexo':'Recebimento de documento',r.revisao?`Revisão explícita: ${r.revisao}`:'Revisão 001 sugerida para primeiro envio; não extraída do arquivo',...r.fontes.map(f=>`${f.campo}: ${f.valor} [${f.fonte}]`)].join('\n');
+ return {documento,revisao,observacao};
+}
+export function conferirRevisaoPreenchida(r:ReconhecimentoDocumento,valor:string):string[]{
+ const fontes=r.fontes.filter(f=>f.campo==='Revisão / versão');
+ const distintas=new Set(fontes.map(f=>normalizarRevisao(f.valor)));
+ const out:string[]=[];
+ if(distintas.size>1)out.push('Revisão ambígua: as fontes apresentam valores diferentes. Confira o original antes de confirmar o valor preenchido.');
+ if(!r.revisao)out.push('001 é uma sugestão de primeiro envio, não uma revisão extraída. Confirme ou corrija após conferir o cabeçalho.');
+ if(!fontes.some(f=>f.fonte==='Cabeçalho do texto extraído'||f.fonte.includes(' → ')))out.push('Revisão ausente no cabeçalho legível. Confira o documento original.');
+ if(r.revisao&&normalizarRevisao(r.revisao)!==normalizarRevisao(valor))out.push(`Revisão preenchida ${valor||'ausente'} difere da revisão extraída ${r.revisao}. Confira antes de enviar.`);
+ if(!valor.trim())out.push('Revisão a enviar ausente.');
+ return out;
+}
 function evidencias(r:ReconhecimentoDocumento|null,documento:string):string {
  return JSON.stringify({tipo:r?.tipo,sugestao:r?.documento,revisao:normalizarRevisao(r?.revisao??''),alertas:r?.alertas,fontes:r?.fontes,candidato:r?.candidatos.find(c=>c.id===documento)});
 }
 export function reavaliarConferencia(l:ConferenciaArquivo,r:ReconhecimentoDocumento,manual:EscolhasManuais):ConferenciaArquivo {
- const documento=manual.documento?l.documento:r.documento,revisao=manual.revisao?l.revisao:r.revisao;
+ const preenchido=preencherConferencia(r);
+ const documento=manual.documento?l.documento:preenchido.documento,revisao=manual.revisao?l.revisao:preenchido.revisao;
  const mudou=documento!==l.documento||normalizarRevisao(revisao)!==normalizarRevisao(l.revisao)||evidencias(l.reconhecimento,l.documento)!==evidencias(r,documento);
  return {documento,revisao,reconhecimento:r,confirmado:l.confirmado&&!mudou,anexoConfirmado:l.anexoConfirmado&&!mudou,path:documento===l.documento?l.path:''};
 }

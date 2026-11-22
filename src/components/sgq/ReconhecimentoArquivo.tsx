@@ -2,6 +2,19 @@ import { ScanSearch, Link2, CheckCheck, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/dados/DataTable';
 import type { ReconhecimentoDocumento } from '@/lib/sgq/reconhecimento';
+import { conferirRevisaoPreenchida } from '@/lib/sgq/conferencia-arquivo';
+
+export function ConferenciaRevisao({r,valor}:{r:ReconhecimentoDocumento;valor:string}){
+ const fontes=r.fontes.filter(f=>f.campo==='Revisão / versão');
+ const avisos=conferirRevisaoPreenchida(r,valor);
+ return <div className="space-y-2 border-l-2 border-primary pl-3 text-sm" aria-label="Conferência da revisão antes do envio">
+  <p className="font-semibold">Conferência da revisão</p>
+  <p>Revisão a enviar: <strong>{valor||'Ausente'}</strong>{!r.revisao&&' · sugestão para primeiro envio'}</p>
+  {fontes.map((f,i)=><p key={i} className="break-words text-xs text-muted-foreground">{f.fonte}: “{f.trecho}” → {f.valor}</p>)}
+  {avisos.map(a=><p key={a} role="alert" className="flex items-start gap-2 text-attention"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0"/><span>{a}</span></p>)}
+  {!avisos.length&&<p className="flex items-center gap-2 text-success"><CheckCheck className="h-4 w-4"/>Valor preenchido compatível com a revisão extraída.</p>}
+ </div>;
+}
 
 export function ReconhecimentoArquivo({r,nome,disabled,onEscolher}:{r:ReconhecimentoDocumento;nome:string;disabled:boolean;onEscolher:(id:string)=>void}) {
  const escolhido=r.candidatos.find(c=>c.id===r.documento);

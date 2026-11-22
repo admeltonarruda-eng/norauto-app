@@ -10,9 +10,9 @@ import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription } from 
 import { prepararArquivoSgq,mensagemErroSgq } from '@/lib/sgq/arquivo';
 import { validarArquivoLote } from '@/lib/sgq/lote';
 import { reconhecerDocumento,anexoLiberado,type ReconhecimentoDocumento } from '@/lib/sgq/reconhecimento';
-import { reavaliarConferencia,diferencasSugestao,type EscolhasManuais } from '@/lib/sgq/conferencia-arquivo';
+import { reavaliarConferencia,diferencasSugestao,preencherConferencia,conferirRevisaoPreenchida,type EscolhasManuais } from '@/lib/sgq/conferencia-arquivo';
 import { normalizarRevisao } from '@/lib/sgq/revisao';
-import { ReconhecimentoArquivo } from './ReconhecimentoArquivo';
+import { ReconhecimentoArquivo,ConferenciaRevisao } from './ReconhecimentoArquivo';
 import { registrarVersaoSgq } from '@/lib/sgq/sgq.functions';
 import type { Painel } from '@/lib/sgq/modelo';
 type Linha={id:string;file:File;texto:string;sha:string;documento:string;revisao:string;confirmado:boolean;erro:string;salvo:boolean;path:string;reconhecimento:ReconhecimentoDocumento|null;anexoConfirmado:boolean};
@@ -31,8 +31,8 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
    setProgresso({atual:i+1,total:files.length,nome:file.name,fase:'leitura'});
    let falha=validarArquivoLote(file.name,file.size),texto='',sha='',documento='';
    let reconhecimento:ReconhecimentoDocumento|null=null;
-   if(!falha)try{const lida=await prepararArquivoSgq(file,p);texto=lida.texto;sha=lida.sha;reconhecimento=lida.reconhecimento;documento=lida.reconhecimento.documento;}catch(e){falha=mensagemErroSgq(e);}
-   setLinhas(xs=>[...xs,{id:crypto.randomUUID(),file,texto,sha,documento,revisao:reconhecimento?.revisao??'',confirmado:false,erro:falha,salvo:false,path:'',reconhecimento,anexoConfirmado:false}]);
+   if(!falha)try{const lida=await prepararArquivoSgq(file,p);texto=lida.texto;sha=lida.sha;reconhecimento=lida.reconhecimento;documento=preencherConferencia(lida.reconhecimento).documento;}catch(e){falha=mensagemErroSgq(e);}
+   setLinhas(xs=>[...xs,{id:crypto.randomUUID(),file,texto,sha,documento,revisao:reconhecimento?preencherConferencia(reconhecimento).revisao:'',confirmado:false,erro:falha,salvo:false,path:'',reconhecimento,anexoConfirmado:false}]);
   }}finally{setBusy(false);setProgresso(null);}
  }
  const duplicado=(l:Linha)=>p.versoes.some(v=>v.documento_id===l.documento&&v.sha256===l.sha)||linhas.some(x=>x.id!==l.id&&x.documento===l.documento&&x.sha===l.sha&&x.salvo);
@@ -47,7 +47,7 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
     const path=l.path||`${l.documento}/${user.id}/${crypto.randomUUID()}.${l.file.name.split('.').pop()?.toLowerCase()??'pdf'}`;
     if(!l.path){const up=await supabase.storage.from('sgq-documentos').upload(path,l.file,{upsert:false});if(up.error)throw up.error;alterar(l.id,{path});}
     const r=l.reconhecimento,criterios=r?.candidatos.find(c=>c.id===l.documento)?.criterios.join('; ')??'Cadastro selecionado manualmente';
-    const metadados=r?.fontes.map(f=>`${f.campo}: ${f.valor} [${f.fonte}]`).join('\n')??'';
+    const metadados=r?[preencherConferencia(r).observacao,...conferirRevisaoPreenchida(r,l.revisao)].join('\n'):'';
     const relacoes=r?.relacoes.map(x=>`${x.codigo}: ${x.motivo}`).join('; ')??'';
     await registrarVersaoSgq({data:{documento:l.documento,revisao:l.revisao.trim(),path,nome:l.file.name,sha:l.sha,texto:l.texto,observacao:`Envio em massa; vínculo e revisão conferidos pelo responsável.\nNatureza: ${r?.tipo??'documento'}${r?.tipo==='anexo'?'; inclusão como arquivo desta revisão confirmada explicitamente':''}.\nCritérios: ${criterios}\nInformações extraídas (não são aprovação):\n${metadados}\nRelações sugeridas, não confirmadas: ${relacoes}`.slice(0,5000)}});
     recebidos.add(chave);ok++;alterar(l.id,{salvo:true});
@@ -65,6 +65,7 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
  <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_160px]"><label className="min-w-0 text-sm">Documento de destino<NativeSelect className="w-full min-w-0" aria-label={`Documento de ${l.file.name}`} value={l.documento} disabled={busy||l.salvo} onChange={e=>destino(l,e.target.value)}><option value="">Selecione o documento</option>{p.documentos.map(d=><option key={d.id} value={d.id}>{d.codigo??'Sem código'} · {d.titulo}</option>)}</NativeSelect></label><label className="text-sm">Revisão do arquivo<Input aria-label={`Revisão de ${l.file.name}`} placeholder="Revisão declarada" value={l.revisao} disabled={busy||l.salvo} onChange={e=>revisao(l,e.target.value)}/></label></div>
  {!l.salvo&&!l.documento&&(()=>{const c=l.reconhecimento?.candidatos[0]??l.reconhecimento?.relacoes[0];return c?<Button size="sm" variant="outline" disabled={busy} onClick={()=>destino(l,'id' in c?c.id:c.documento)}>Usar {c.codigo} como destino (conferir)</Button>:null;})()}
  {l.reconhecimento&&diferencasSugestao(l.documento,l.revisao,l.reconhecimento).map(x=><p key={x} className="text-sm text-attention">{x}</p>)}
+ {l.reconhecimento&&<ConferenciaRevisao r={l.reconhecimento} valor={l.revisao}/>}
  {!l.texto&&!l.erro&&<p className="text-sm text-attention">Sem texto pesquisável: confira o arquivo original antes de confirmar.</p>}
  {!!l.texto&&<details className="text-sm"><summary className="cursor-pointer text-primary">Conteúdo para conferência</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">{l.texto.slice(0,5000)}</pre></details>}
  {l.salvo?<p className="text-sm text-success">Recebido · aguardando revisão</p>:<>{l.reconhecimento?.tipo==='anexo'&&<label className="flex items-start gap-2 text-sm"><Checkbox aria-label={`Incluir anexo ${l.file.name}`} disabled={busy||!l.documento} checked={l.anexoConfirmado} onCheckedChange={v=>alterar(l.id,{anexoConfirmado:v===true,confirmado:false})}/>Conferi o destino do anexo e autorizo sua inclusão no histórico deste cadastro; não há aprovação automática do principal.</label>}<label className="flex items-start gap-2 text-sm"><Checkbox aria-label={`Conferir ${l.file.name}`} disabled={busy} checked={l.confirmado} onCheckedChange={v=>alterar(l.id,{confirmado:v===true})}/>Conferi código, título, revisão e conteúdo; o arquivo pertence ao documento selecionado.</label>{faltas(l).length>0&&<p className="text-sm text-muted-foreground">Para liberar o envio: {faltas(l).join(' · ')}.</p>}{duplicado(l)&&<p className="text-sm text-attention">Arquivo já recebido neste documento; não será duplicado.</p>}{l.erro&&<div role="alert" className="text-sm text-destructive">{l.erro}{l.sha&&<Button variant="link" disabled={busy} onClick={()=>alterar(l.id,{erro:''})}>Tentar novamente</Button>}</div>}</>}
