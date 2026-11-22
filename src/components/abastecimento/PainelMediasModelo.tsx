@@ -5,7 +5,11 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { brl, num } from "@/components/frota/data";
-import { linhaDoTempoPlaca, rankingPorModelo } from "@/lib/ranking-modelos";
+import { Button } from "@/components/ui/button";
+import { FileDown } from "lucide-react";
+import { toast } from "sonner";
+import { compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
+import { gerarPdfMedias } from "@/lib/ranking-modelos-export";
 import { buscaTemPlaca } from "@/lib/placa";
 const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
 
@@ -37,8 +41,29 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
   const modeloSel = linha[0] ? modeloDe(linha[0].veiculo_id) : "—";
   const mediaModelo = rank.find((r) => r.modelo === modeloSel)?.kml ?? null;
 
+  const meses = useMemo(() => [...new Set(lancs.map((a) => a.data.slice(0, 7)))].sort(), [lancs]);
+  const [mesA, setMesA] = useState(""); const [mesB, setMesB] = useState("");
+  const mA = mesA || meses[meses.length - 2] || meses[0] || ""; const mB = mesB || meses[meses.length - 1] || "";
+  const comp = useMemo(() => (mA && mB ? compararPeriodos(lancs, { ini: `${mA}-01`, fim: `${mA}-31` }, { ini: `${mB}-01`, fim: `${mB}-31` }, modeloDe) : null), [lancs, mA, mB, veic]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [gerando, setGerando] = useState(false);
+  const baixar = async (comRanking: boolean, comHist: boolean) => {
+    setGerando(true);
+    try {
+      const blob = await gerarPdfMedias({ periodo, ...(comRanking ? { ranking: rank } : {}), ...(comHist && sel ? { historico: { placa: sel, modelo: modeloSel, mediaPlaca, mediaModelo, linhas: linha } } : {}) });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url;
+      a.download = comHist && !comRanking ? `historico-${sel}.pdf` : "ranking-modelos.pdf"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch (e) { toast.error(`Não foi possível gerar o PDF: ${(e as Error).message}`); } finally { setGerando(false); }
+  };
+  const rotMes = (m: string) => (m ? new Date(`${m}-15T12:00`).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }) : "—");
+
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="outline" disabled={gerando || !rank.length} onClick={() => baixar(true, false)}><FileDown className="mr-1 h-4 w-4" />PDF do ranking</Button>
+        <Button size="sm" variant="outline" disabled={gerando || !sel} onClick={() => baixar(false, true)}><FileDown className="mr-1 h-4 w-4" />PDF do veículo</Button>
+        <Button size="sm" disabled={gerando || !rank.length} onClick={() => baixar(true, true)}><FileDown className="mr-1 h-4 w-4" />PDF completo</Button>
+      </div>
       <Card className="space-y-3 p-4">
         <div>
           <div className="font-semibold">Ranking por modelo — da melhor para a pior média</div>
@@ -67,6 +92,19 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
             </div>
           ))}
         </div>
+      </Card>
+
+      <Card className="space-y-3 p-4">
+        <div>
+          <div className="font-semibold">Comparação entre períodos — mudança no consumo médio</div>
+          <p className="text-xs text-muted-foreground">Maiores quedas de km/l aparecem primeiro. Verde: melhorou; amarelo: caiu até 10%; vermelho: caiu mais de 10%.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <NativeSelect className="w-36" value={mA} onChange={(e) => setMesA(e.target.value)} aria-label="Período anterior">{meses.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</NativeSelect>
+          <span>×</span>
+          <NativeSelect className="w-36" value={mB} onChange={(e) => setMesB(e.target.value)} aria-label="Período atual">{meses.map((m) => <option key={m} value={m}>{rotMes(m)}</option>)}</NativeSelect>
+        </div>
+        {comp && <div className="grid gap-4 lg:grid-cols-2"><TabelaVar titulo="Por modelo" col="Modelo" itens={comp.modelos} a={rotMes(mA)} b={rotMes(mB)} /><TabelaVar titulo="Por veículo" col="Placa" itens={comp.veiculos} a={rotMes(mA)} b={rotMes(mB)} sub /></div>}
       </Card>
 
       <Card className="space-y-3 p-4">
@@ -119,4 +157,27 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
 
 function Mini({ l, v }: { l: string; v: string }) {
   return <div className="rounded-md border p-2"><div className="text-xs text-muted-foreground">{l}</div><div className="font-semibold">{v}</div></div>;
+}
+
+function TabelaVar({ titulo, col, itens, a, b, sub }: { titulo: string; col: string; itens: Variacao[]; a: string; b: string; sub?: boolean }) {
+  const [todos, setTodos] = useState(false);
+  const lista = todos ? itens : itens.slice(0, 15);
+  const cor = (p: number | null) => (p == null ? "secondary" : p >= 0 ? "default" : p >= -10 ? "outline" : "destructive");
+  return (
+    <div>
+      <div className="mb-1 text-sm font-semibold">{titulo}</div>
+      <div className="overflow-x-auto"><Table>
+        <TableHeader><TableRow><TableHead>{col}</TableHead><TableHead className="text-right">{a}</TableHead><TableHead className="text-right">{b}</TableHead><TableHead className="text-right">Variação</TableHead></TableRow></TableHeader>
+        <TableBody>{lista.map((v) => (
+          <TableRow key={v.chave}>
+            <TableCell className="text-xs"><b>{v.chave}</b>{sub && <div className="text-muted-foreground">{v.modelo}</div>}</TableCell>
+            <TableCell className="text-right text-xs">{v.kmlA == null ? "—" : num(v.kmlA, 2)}</TableCell>
+            <TableCell className="text-right text-xs">{v.kmlB == null ? "—" : num(v.kmlB, 2)}</TableCell>
+            <TableCell className="text-right text-xs">{v.pct == null ? <span className="text-muted-foreground">Sem base</span> : <Badge variant={cor(v.pct)} className={v.pct >= -10 && v.pct < 0 ? "border-warning text-warning" : ""}>{v.pct > 0 ? "+" : ""}{num(v.pct, 1)}%</Badge>}</TableCell>
+          </TableRow>))}
+        </TableBody>
+      </Table></div>
+      {itens.length > 15 && <Button variant="link" size="sm" onClick={() => setTodos(!todos)}>{todos ? "Mostrar menos" : `Mostrar todos (${itens.length})`}</Button>}
+    </div>
+  );
 }

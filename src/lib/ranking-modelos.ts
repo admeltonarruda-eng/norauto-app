@@ -47,3 +47,39 @@ export function rankingPorModelo(lista: Lanc[], modeloDe: (veiculoId: string | n
     return { modelo, veiculos: g.v, abastecimentos: qtd.get(modelo) ?? 0, litros: g.litros, valor: g.valor, km: g.km, kml: g.litrosKm > 0 ? g.km / g.litrosKm : null, meses: n, litrosMes: g.litros / n };
   }).sort((a, b) => (b.kml ?? -1) - (a.kml ?? -1) || b.litros - a.litros);
 }
+
+export type Variacao = { chave: string; modelo: string; kmlA: number | null; kmlB: number | null; delta: number | null; pct: number | null; litrosA: number; litrosB: number };
+
+const mediaKml = (l: { rodado: number | null; kml: number | null; litros: number }[]) => {
+  const r = l.filter((x) => x.kml != null); const km = r.reduce((s, x) => s + (x.rodado ?? 0), 0); const lt = r.reduce((s, x) => s + Number(x.litros), 0);
+  return lt > 0 ? km / lt : null;
+};
+const dentro = (d: string, p: { ini: string; fim: string }) => d >= p.ini && d <= p.fim;
+const variar = (a: number | null, b: number | null) => (a != null && b != null ? { delta: b - a, pct: a > 0 ? ((b - a) / a) * 100 : null } : { delta: null, pct: null });
+
+/**
+ * Compara a média km/l entre o período A (anterior) e B (atual), por veículo e por modelo.
+ * O km/l de cada abastecimento usa o anterior mesmo fora do período, para o primeiro do período não se perder.
+ * Ordem: maiores quedas primeiro.
+ */
+export function compararPeriodos(lista: Lanc[], a: { ini: string; fim: string }, b: { ini: string; fim: string }, modeloDe: (veiculoId: string | null, placa: string) => string) {
+  const porPlaca = new Map<string, Lanc[]>();
+  for (const x of lista) { const g = porPlaca.get(x.placa) ?? []; g.push(x); porPlaca.set(x.placa, g); }
+  const veiculos: Variacao[] = [];
+  const porModelo = new Map<string, { A: ReturnType<typeof linhaDoTempoPlaca>; B: ReturnType<typeof linhaDoTempoPlaca> }>();
+  for (const [placa, g] of porPlaca) {
+    const t = linhaDoTempoPlaca(g);
+    const A = t.filter((x) => dentro(x.data, a)), B = t.filter((x) => dentro(x.data, b));
+    if (!A.length && !B.length) continue;
+    const modelo = modeloDe(g[0]!.veiculo_id, placa);
+    const kmlA = mediaKml(A), kmlB = mediaKml(B);
+    veiculos.push({ chave: placa, modelo, kmlA, kmlB, ...variar(kmlA, kmlB), litrosA: A.reduce((s, x) => s + Number(x.litros), 0), litrosB: B.reduce((s, x) => s + Number(x.litros), 0) });
+    const m = porModelo.get(modelo) ?? { A: [], B: [] }; m.A.push(...A); m.B.push(...B); porModelo.set(modelo, m);
+  }
+  const modelos: Variacao[] = [...porModelo].map(([modelo, m]) => {
+    const kmlA = mediaKml(m.A), kmlB = mediaKml(m.B);
+    return { chave: modelo, modelo, kmlA, kmlB, ...variar(kmlA, kmlB), litrosA: m.A.reduce((s, x) => s + Number(x.litros), 0), litrosB: m.B.reduce((s, x) => s + Number(x.litros), 0) };
+  });
+  const ord = (x: Variacao, y: Variacao) => (x.pct ?? Infinity) - (y.pct ?? Infinity);
+  return { veiculos: veiculos.sort(ord), modelos: modelos.sort(ord) };
+}

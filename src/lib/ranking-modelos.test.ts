@@ -17,3 +17,14 @@ describe("ranking por modelo", () => {
     expect(t[1]!.kml).toBe(10);
   });
 });
+
+import { compararPeriodos as cp } from "./ranking-modelos";
+describe("compararPeriodos", () => {
+  it("usa o abastecimento anterior ao período e calcula a variação", () => {
+    const l = (data: string, km: number, litros: number) => ({ placa: "ABC1234", veiculo_id: "v", data, km, litros, valor_total: 1, combustivel: "DIESEL" });
+    const r = cp([l("2026-09-30", 1000, 10), l("2026-10-10", 1100, 10), l("2026-11-10", 1180, 10)], { ini: "2026-10-01", fim: "2026-10-31" }, { ini: "2026-11-01", fim: "2026-11-30" }, () => "Hilux");
+    expect(r.modelos[0]!.kmlA).toBe(10);
+    expect(r.modelos[0]!.kmlB).toBe(8);
+    expect(r.modelos[0]!.pct).toBe(-20);
+  });
+});
