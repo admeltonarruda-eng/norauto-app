@@ -14543,6 +14543,306 @@ export type Database = {
           },
         ]
       }
+      sgq_analises: {
+        Row: {
+          criado_em: string
+          documento_id: string
+          id: string
+          modelo: string
+          resultado: Json
+          solicitado_por: string
+          versoes: string[]
+        }
+        Insert: {
+          criado_em?: string
+          documento_id: string
+          id?: string
+          modelo: string
+          resultado: Json
+          solicitado_por: string
+          versoes: string[]
+        }
+        Update: {
+          criado_em?: string
+          documento_id?: string
+          id?: string
+          modelo?: string
+          resultado?: Json
+          solicitado_por?: string
+          versoes?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_analises_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgq_auditoria: {
+        Row: {
+          detalhes: Json
+          documento_id: string | null
+          evento: string
+          id: string
+          ocorrido_em: string
+          usuario_id: string | null
+          versao_id: string | null
+        }
+        Insert: {
+          detalhes?: Json
+          documento_id?: string | null
+          evento: string
+          id?: string
+          ocorrido_em?: string
+          usuario_id?: string | null
+          versao_id?: string | null
+        }
+        Update: {
+          detalhes?: Json
+          documento_id?: string | null
+          evento?: string
+          id?: string
+          ocorrido_em?: string
+          usuario_id?: string | null
+          versao_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_auditoria_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgq_auditoria_versao_id_fkey"
+            columns: ["versao_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_versoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgq_decisoes: {
+        Row: {
+          decidido_em: string
+          decisao: string
+          id: string
+          observacao: string
+          responsavel_id: string
+          versao_id: string
+          vigencia: string | null
+        }
+        Insert: {
+          decidido_em?: string
+          decisao: string
+          id?: string
+          observacao: string
+          responsavel_id: string
+          versao_id: string
+          vigencia?: string | null
+        }
+        Update: {
+          decidido_em?: string
+          decisao?: string
+          id?: string
+          observacao?: string
+          responsavel_id?: string
+          versao_id?: string
+          vigencia?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_decisoes_versao_id_fkey"
+            columns: ["versao_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_versoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgq_documentos: {
+        Row: {
+          categoria: string
+          codigo: string | null
+          criado_em: string
+          criado_por: string | null
+          filial_id: string | null
+          id: string
+          importacao_id: string | null
+          linha_fonte: number | null
+          metadados: Json
+          titulo: string
+          versao_fonte: string | null
+        }
+        Insert: {
+          categoria: string
+          codigo?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          filial_id?: string | null
+          id?: string
+          importacao_id?: string | null
+          linha_fonte?: number | null
+          metadados?: Json
+          titulo: string
+          versao_fonte?: string | null
+        }
+        Update: {
+          categoria?: string
+          codigo?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          filial_id?: string | null
+          id?: string
+          importacao_id?: string | null
+          linha_fonte?: number | null
+          metadados?: Json
+          titulo?: string
+          versao_fonte?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_documentos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgq_documentos_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_importacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgq_importacoes: {
+        Row: {
+          arquivo_base64: string
+          criado_em: string
+          id: string
+          importado_por: string | null
+          linhas: Json
+          nome_arquivo: string
+          sha256: string
+        }
+        Insert: {
+          arquivo_base64: string
+          criado_em?: string
+          id?: string
+          importado_por?: string | null
+          linhas: Json
+          nome_arquivo: string
+          sha256: string
+        }
+        Update: {
+          arquivo_base64?: string
+          criado_em?: string
+          id?: string
+          importado_por?: string | null
+          linhas?: Json
+          nome_arquivo?: string
+          sha256?: string
+        }
+        Relationships: []
+      }
+      sgq_relacoes: {
+        Row: {
+          criado_em: string
+          criado_por: string
+          descricao: string
+          destino_id: string
+          id: string
+          origem_id: string
+        }
+        Insert: {
+          criado_em?: string
+          criado_por: string
+          descricao: string
+          destino_id: string
+          id?: string
+          origem_id: string
+        }
+        Update: {
+          criado_em?: string
+          criado_por?: string
+          descricao?: string
+          destino_id?: string
+          id?: string
+          origem_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_relacoes_destino_id_fkey"
+            columns: ["destino_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgq_relacoes_origem_id_fkey"
+            columns: ["origem_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgq_versoes: {
+        Row: {
+          arquivo_nome: string
+          arquivo_path: string
+          documento_id: string
+          enviado_em: string
+          enviado_por: string
+          id: string
+          numero: number
+          observacao: string
+          revisao: string
+          sha256: string
+          texto: string
+        }
+        Insert: {
+          arquivo_nome: string
+          arquivo_path: string
+          documento_id: string
+          enviado_em?: string
+          enviado_por: string
+          id?: string
+          numero: number
+          observacao?: string
+          revisao: string
+          sha256: string
+          texto?: string
+        }
+        Update: {
+          arquivo_nome?: string
+          arquivo_path?: string
+          documento_id?: string
+          enviado_em?: string
+          enviado_por?: string
+          id?: string
+          numero?: number
+          observacao?: string
+          revisao?: string
+          sha256?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_versoes_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sla_evaluations: {
         Row: {
           avaliado_por: string | null
@@ -16139,6 +16439,45 @@ export type Database = {
       sgg_treinamento_revogar_dispensa: {
         Args: { _dispensa: string; _motivo: string }
         Returns: undefined
+      }
+      sgq_acesso: {
+        Args: { _acao: string; _filial?: string }
+        Returns: boolean
+      }
+      sgq_criar: {
+        Args: { _categoria: string; _codigo: string; _titulo: string }
+        Returns: string
+      }
+      sgq_decidir: {
+        Args: {
+          _decisao: string
+          _observacao: string
+          _versao: string
+          _vigencia?: string
+        }
+        Returns: string
+      }
+      sgq_enviar: {
+        Args: {
+          _documento: string
+          _nome: string
+          _observacao: string
+          _path: string
+          _revisao: string
+          _sha: string
+          _texto: string
+        }
+        Returns: string
+      }
+      sgq_importar: {
+        Args: { _base64: string; _linhas: Json; _nome: string; _sha: string }
+        Returns: number
+      }
+      sgq_listar: { Args: never; Returns: Json }
+      sgq_registrar_acesso: { Args: { _versao: string }; Returns: string }
+      sgq_relacionar: {
+        Args: { _descricao: string; _destino: string; _origem: string }
+        Returns: string
       }
       subir_km_veiculo: {
         Args: { _km: number; _origem: string; _veiculo: string }

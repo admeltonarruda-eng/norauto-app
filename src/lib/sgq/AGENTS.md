@@ -1,0 +1,5 @@
+# SGQ
+- Imported master lists are re-read server-side and stored with original bytes and every source cell; duplicate codes never overwrite catalog entries — provenance stays immutable.
+- Files and review decisions are append-only; approvals go through the SGQ RPC and require human permission and effective date — imported approval labels never approve an unseen file.
+- Corporate documents follow SGQ module permissions; branch documents also follow filial RLS, including signed file URLs — no cross-module or anonymous access.
+- The monitoring engine only reports missing files, review gaps and possible relationships; AI analyses one document's selected versions through the authenticated Gateway, validates literal excerpts and stores immutable suggestions/interactive flow proposals, never approves or changes other modules — suggestions are not policies.

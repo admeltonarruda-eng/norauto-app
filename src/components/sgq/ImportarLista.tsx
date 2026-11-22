@@ -1,0 +1,16 @@
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DataTable } from '@/components/dados/DataTable';
+import { lerLista } from '@/lib/sgq/leitura';
+import { importarListaSgq } from '@/lib/sgq/sgq.functions';
+export function base64(bytes:Uint8Array) { let s=''; for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s); }
+export function ImportarLista({open,onClose,onSaved}:{open:boolean;onClose:()=>void;onSaved:()=>Promise<void>}) {
+ const [file,setFile]=useState<File|null>(null),[rows,setRows]=useState<Awaited<ReturnType<typeof lerLista>>>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[ok,setOk]=useState(false);
+ async function ler(f:File|undefined) { setFile(null);setRows([]);setError('');setOk(false);if(!f)return;setBusy(true);try{if(!/\.xlsx$/i.test(f.name)||f.size>5*1024*1024)throw new Error('Selecione uma lista mestre .xlsx de até 5 MB.');const r=await lerLista(new Uint8Array(await f.arrayBuffer()));setFile(f);setRows(r);}catch(e){setError(e instanceof Error?e.message:'Não foi possível ler a lista.');}finally{setBusy(false);} }
+ async function salvar(){if(!file||!ok)return;setBusy(true);try{const r=await importarListaSgq({data:{nome:file.name,base64:base64(new Uint8Array(await file.arrayBuffer()))}});toast.success(`${r.cadastrados} documentos cadastrados; ${r.total-r.cadastrados} já existentes preservados.`);await onSaved();onClose();}catch(e){setError(e instanceof Error?e.message:'Falha ao cadastrar a lista.');}finally{setBusy(false);} }
+ return <Dialog open={open} onOpenChange={v=>!v&&!busy&&onClose()}><DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl"><DialogHeader><DialogTitle>Importar lista mestre do SGQ</DialogTitle><DialogDescription>Originais e revisões existentes serão preservados.</DialogDescription></DialogHeader><Input aria-label="Lista mestre Excel" type="file" accept=".xlsx" disabled={busy} onChange={e=>void ler(e.target.files?.[0])}/>{error&&<p role="alert" className="text-sm text-destructive">{error}</p>}{rows.length>0&&<><DataTable linhas={rows} chave={r=>r.codigo} colunas={[{id:'codigo',titulo:'Código',valor:r=>r.codigo,celula:r=>r.codigo},{id:'titulo',titulo:'Documento',valor:r=>r.titulo,celula:r=>r.titulo},{id:'versao',titulo:'Revisão da fonte',valor:r=>r.versao_fonte,celula:r=>r.versao_fonte},{id:'linha',titulo:'Linha LMD',valor:r=>r.linha,celula:r=>r.linha}]} /><label className="flex items-start gap-2 text-sm"><Checkbox checked={ok} onCheckedChange={v=>setOk(v===true)}/>Conferi os {rows.length} documentos. “Atualizado” na lista não aprova um PDF ainda não recebido.</label></>}<Button onClick={()=>void salvar()} disabled={busy||!ok||!file}>{busy?'Processando…':'Cadastrar lista mestre'}</Button></DialogContent></Dialog>;
+}

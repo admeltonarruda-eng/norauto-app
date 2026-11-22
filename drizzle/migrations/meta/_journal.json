@@ -1247,6 +1247,27 @@
       "when": 1795307896652,
       "tag": "0177_locacao_periodos_tipo_adicional",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1795314199188,
+      "tag": "0178_sgq_documentos_versionados",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1795314625245,
+      "tag": "0179_sgq_vigencia_e_preservacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1795314701618,
+      "tag": "0180_sgq_analises_assistidas",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,12 @@
 # Roadmap
 
+## SGQ ISO 9001 — Controladoria
+- [x] Importar os 63 documentos da lista mestre preservando código, revisão, células e arquivo original; LM-0001 recebido como documento adicional.
+- [x] Documentos, anexos privados, revisões, decisões auditadas, comparação de metadados e relações confirmadas disponíveis.
+- [x] 28 testes passaram; importação real, envio/revisão/download da lista (SHA-256 idêntico), auditoria, IA com fontes e filtros conferidos; celular sem overflow; anônimo e usuário sem permissão recusados; papel temporário removido.
+- [x] IA por versões selecionadas com fontes literais, histórico e sugestões de fluxos interativos; análise real da lista registrada, sem aprovações automáticas.
+- [ ] PDFs/planilhas dos 63 processos e conteúdo de objetivos estratégicos: aguardando envio; não inventar documentação ou declarar certificação.
+
 ## Análise geral — melhorias de qualidade (21/11/2026)
 - [x] Diagnóstico confirmado de estados do sino/QR e completude Financeiro/Frota/RH; 40 testes existentes passaram, entrada em 384×681 sem erros; scan existente resumido sem correções.
 - [ ] Aprovação do plano: sino → classificações financeiras → transferências → recuperação QR → leitores RH/Frota; uma melhoria por vez, sem alterações funcionais antes da aprovação.

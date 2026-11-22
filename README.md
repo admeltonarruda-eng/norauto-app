@@ -7,6 +7,9 @@
 
 ## 1. Visão geral
 
+### SGQ — informação documentada
+`/controladoria/sgq` mantém lista mestre com origem/células/bytes imutáveis (`sgq_importacoes`, `sgq_documentos`), versões em bucket privado `sgq-documentos`, decisões humanas append-only (`sgq_decisoes`), relações confirmadas e auditoria. Permissão própria `controladoria_sgq`; documentos de filial também seguem RLS. “Atualizado” na planilha não aprova arquivo ainda ausente. Revisões nunca sobrescrevem originais; aprovação futura preserva a base atual até sua vigência. Monitor estrutural aponta arquivos/decisões ausentes e rótulos repetidos. IA via Gateway analisa até duas versões selecionadas do mesmo documento, valida trechos literais e guarda `sgq_analises` imutáveis com propostas de fluxos interativos; nenhuma aprovação automática ou escrita em outros módulos. Foram importados 63 documentos; a própria lista LM-0001 soma o 64º e tem uma versão recebida/em revisão, não aprovada. Objetivos estratégicos não têm linha própria e aguardam cadastro/conteúdo. Verificação: 28 testes, importação/arquivo/revisão/auditoria/IA reais na tela, hash do download idêntico, celular sem overflow, anônimo sem RPC e usuário sem permissão sem leitura/escrita; papel temporário removido. PDFs dos processos ainda aguardam envio.
+
 ### Agent integrations (MCP)
 OAuth gerenciado ativo, com consentimento em `/.lovable/oauth/consent` e MCP SDK em `/mcp`. Catálogo inicial somente de leitura: `list_robots` (50 por página, status/inativos, `offset`), verificando `tem_permissao` como o chamador e mantendo a RLS da filial ativa. Não expõe gravações, pagamentos, envios, execução de robôs, arquivos RH ou dados financeiros. SDK exige tokens OAuth com `client_id`; sessões copiadas não são mecanismo de integração. Login/senha, confirmação de cadastro e Google preservam o retorno ao consentimento. Endereços publicados/preview já cobertos pelo allow-list de autenticação.
 

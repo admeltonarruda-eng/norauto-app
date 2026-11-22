@@ -21,6 +21,7 @@ export const MODULOS: { key: string; label: string; path: string }[] = [
   { key: "controladoria_mobilizacao", label: "Controladoria — Mobilização", path: "/controladoria/mobilizacao" },
   { key: "controladoria_mensal", label: "Controladoria — Custo mensal", path: "/controladoria/mensal" },
   { key: "controladoria_dre", label: "Controladoria — DRE por contrato", path: "/controladoria/dre" },
+  { key: "controladoria_sgq", label: "Controladoria — SGQ ISO 9001", path: "/controladoria/sgq" },
   { key: "folha", label: "Folha por tomador (RH)", path: "/folha" },
   { key: "gestao_frota", label: "Gestão da frota", path: "/gestao-frota" },
   { key: "pneus", label: "Gestão de pneus", path: "/pneus" },

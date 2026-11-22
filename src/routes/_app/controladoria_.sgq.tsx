@@ -1,0 +1,4 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { SgqPainel,sgqOptions } from '@/components/sgq/Painel';
+import { ControladoriaErro } from '@/components/controladoria/Painel';
+export const Route=createFileRoute('/_app/controladoria_/sgq')({loader:({context})=>context.queryClient.ensureQueryData(sgqOptions),component:SgqPainel,errorComponent:ControladoriaErro,head:()=>({meta:[{title:'SGQ ISO 9001 | Controladoria Norauto'},{name:'description',content:'Lista mestre, processos, versões e revisão da documentação SGQ Norauto.'},{property:'og:title',content:'SGQ ISO 9001 | Controladoria Norauto'},{property:'og:description',content:'Controle auditável de documentos, revisões e processos da qualidade Norauto.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'}]})});

@@ -69,6 +69,7 @@ import { Route as AppContratosRepactuacaoRouteImport } from './routes/_app/contr
 import { Route as AppControladoriaDreRouteImport } from './routes/_app/controladoria_.dre'
 import { Route as AppControladoriaMensalRouteImport } from './routes/_app/controladoria_.mensal'
 import { Route as AppControladoriaMobilizacaoRouteImport } from './routes/_app/controladoria_.mobilizacao'
+import { Route as AppControladoriaSgqRouteImport } from './routes/_app/controladoria_.sgq'
 import { Route as AppEpiIndexRouteImport } from './routes/_app/epi/index'
 import { Route as AppEpiCustosRouteImport } from './routes/_app/epi/custos'
 import { Route as AppEpiEstoqueRouteImport } from './routes/_app/epi/estoque'
@@ -498,6 +499,11 @@ const AppControladoriaMobilizacaoRoute =
     path: '/controladoria/mobilizacao',
     getParentRoute: () => AppRoute,
   } as any)
+const AppControladoriaSgqRoute = AppControladoriaSgqRouteImport.update({
+  id: '/controladoria_/sgq',
+  path: '/controladoria/sgq',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEpiIndexRoute = AppEpiIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1211,6 +1217,7 @@ export interface FileRoutesByFullPath {
   '/controladoria/dre': typeof AppControladoriaDreRoute
   '/controladoria/mensal': typeof AppControladoriaMensalRoute
   '/controladoria/mobilizacao': typeof AppControladoriaMobilizacaoRoute
+  '/controladoria/sgq': typeof AppControladoriaSgqRoute
   '/epi/custos': typeof AppEpiCustosRoute
   '/epi/estoque': typeof AppEpiEstoqueRoute
   '/epi/fichas': typeof AppEpiFichasRoute
@@ -1387,6 +1394,7 @@ export interface FileRoutesByTo {
   '/controladoria/dre': typeof AppControladoriaDreRoute
   '/controladoria/mensal': typeof AppControladoriaMensalRoute
   '/controladoria/mobilizacao': typeof AppControladoriaMobilizacaoRoute
+  '/controladoria/sgq': typeof AppControladoriaSgqRoute
   '/epi/custos': typeof AppEpiCustosRoute
   '/epi/estoque': typeof AppEpiEstoqueRoute
   '/epi/fichas': typeof AppEpiFichasRoute
@@ -1575,6 +1583,7 @@ export interface FileRoutesById {
   '/_app/controladoria_/dre': typeof AppControladoriaDreRoute
   '/_app/controladoria_/mensal': typeof AppControladoriaMensalRoute
   '/_app/controladoria_/mobilizacao': typeof AppControladoriaMobilizacaoRoute
+  '/_app/controladoria_/sgq': typeof AppControladoriaSgqRoute
   '/_app/epi/custos': typeof AppEpiCustosRoute
   '/_app/epi/estoque': typeof AppEpiEstoqueRoute
   '/_app/epi/fichas': typeof AppEpiFichasRoute
@@ -1763,6 +1772,7 @@ export interface FileRouteTypes {
     | '/controladoria/dre'
     | '/controladoria/mensal'
     | '/controladoria/mobilizacao'
+    | '/controladoria/sgq'
     | '/epi/custos'
     | '/epi/estoque'
     | '/epi/fichas'
@@ -1939,6 +1949,7 @@ export interface FileRouteTypes {
     | '/controladoria/dre'
     | '/controladoria/mensal'
     | '/controladoria/mobilizacao'
+    | '/controladoria/sgq'
     | '/epi/custos'
     | '/epi/estoque'
     | '/epi/fichas'
@@ -2126,6 +2137,7 @@ export interface FileRouteTypes {
     | '/_app/controladoria_/dre'
     | '/_app/controladoria_/mensal'
     | '/_app/controladoria_/mobilizacao'
+    | '/_app/controladoria_/sgq'
     | '/_app/epi/custos'
     | '/_app/epi/estoque'
     | '/_app/epi/fichas'
@@ -2711,6 +2723,13 @@ declare module '@tanstack/react-router' {
       path: '/controladoria/mobilizacao'
       fullPath: '/controladoria/mobilizacao'
       preLoaderRoute: typeof AppControladoriaMobilizacaoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/controladoria_/sgq': {
+      id: '/_app/controladoria_/sgq'
+      path: '/controladoria/sgq'
+      fullPath: '/controladoria/sgq'
+      preLoaderRoute: typeof AppControladoriaSgqRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/epi/': {
@@ -3914,6 +3933,7 @@ interface AppRouteChildren {
   AppControladoriaDreRoute: typeof AppControladoriaDreRoute
   AppControladoriaMensalRoute: typeof AppControladoriaMensalRoute
   AppControladoriaMobilizacaoRoute: typeof AppControladoriaMobilizacaoRoute
+  AppControladoriaSgqRoute: typeof AppControladoriaSgqRoute
   AppMedicoesIdRoute: typeof AppMedicoesIdRoute
   AppMedicoesAndamentoRoute: typeof AppMedicoesAndamentoRoute
   AppMedicoesAutomacaoRoute: typeof AppMedicoesAutomacaoRoute
@@ -3978,6 +3998,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppControladoriaDreRoute: AppControladoriaDreRoute,
   AppControladoriaMensalRoute: AppControladoriaMensalRoute,
   AppControladoriaMobilizacaoRoute: AppControladoriaMobilizacaoRoute,
+  AppControladoriaSgqRoute: AppControladoriaSgqRoute,
   AppMedicoesIdRoute: AppMedicoesIdRoute,
   AppMedicoesAndamentoRoute: AppMedicoesAndamentoRoute,
   AppMedicoesAutomacaoRoute: AppMedicoesAutomacaoRoute,

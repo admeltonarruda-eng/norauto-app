@@ -75,6 +75,7 @@ export const NAV: NavGroup[] = [
       { to: "/controladoria/mobilizacao", label: "Mobilização contratual — NRT e LOG", icon: Building2 },
       { to: "/controladoria/mensal", label: "Custo mensal por contrato — NRT e LOG", icon: Receipt },
       { to: "/controladoria/dre", label: "DRE 2026 — Contrato", icon: BarChart3 },
+      { to: "/controladoria/sgq", label: "SGQ — Documentação ISO 9001", icon: ShieldCheck },
     ],
   },
   {
