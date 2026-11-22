@@ -239,7 +239,7 @@ function Assinaturas() {
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{q.data!.length} motorista(s) assinaram a política de consequências.</span>
-        <a className="underline" href="/docs/politica-consequencias-telemetria.pdf" target="_blank" rel="noreferrer">Ver política</a></div>
+        <a className="underline" href="/docs/politica-consequencias-telemetria-v2.pdf" target="_blank" rel="noreferrer">Ver política</a></div>
       {!q.data!.length ? <EstadoVazio texto="Nenhuma assinatura ainda." /> : (
         <Table><TableHeader><TableRow><TableHead>Motorista</TableHead><TableHead>CPF</TableHead><TableHead>Versão</TableHead><TableHead>Assinado em</TableHead></TableRow></TableHeader>
           <TableBody>{q.data!.map((a) => (<TableRow key={a.id}><TableCell>{a.nome}</TableCell><TableCell>{a.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")}</TableCell><TableCell>{a.versao}</TableCell><TableCell>{new Date(a.aceito_em).toLocaleString("pt-BR")}</TableCell></TableRow>))}</TableBody></Table>

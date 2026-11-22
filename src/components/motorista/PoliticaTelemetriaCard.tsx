@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 
-export const POLITICA_VERSAO = "POL-OPE-TEL-001 v1.0";
-export const POLITICA_PDF = "/docs/politica-consequencias-telemetria.pdf";
+export const POLITICA_VERSAO = "POL-OPE-TEL-001 v2.0";
+export const POLITICA_PDF = "/docs/politica-consequencias-telemetria-v2.pdf";
 
 export function PoliticaTelemetriaCard({ userId }: { userId: string }) {
   const qc = useQueryClient();
@@ -37,11 +37,11 @@ export function PoliticaTelemetriaCard({ userId }: { userId: string }) {
   return (
     <Card className="space-y-3 border-primary p-4">
       <div className="flex items-center gap-2 font-semibold"><FileSignature className="h-5 w-5 text-primary" />Assinatura pendente: Política de consequências</div>
-      <p className="text-sm">Leia a política de telemetria e assine que está ciente e se responsabiliza pelas regras.</p>
+      <p className="text-sm">Leia a política (telemetria, fadiga e videomonitoramento) e assine que está ciente e se responsabiliza pelas regras.</p>
       <Button asChild variant="outline" className="h-12 w-full"><a href={POLITICA_PDF} target="_blank" rel="noreferrer">Ler a política (PDF)</a></Button>
       <Input className="h-12" placeholder="Nome completo" value={nome} onChange={(e) => setNome(e.target.value)} />
       <Input className="h-12" placeholder="CPF" inputMode="numeric" value={cpf} onChange={(e) => setCpf(e.target.value)} />
-      <label className="flex items-start gap-2 text-sm"><Checkbox checked={li} onCheckedChange={(v) => setLi(v === true)} />Li e compreendi a política, estou ciente do monitoramento por telemetria e me responsabilizo por cumprir as regras.</label>
+      <label className="flex items-start gap-2 text-sm"><Checkbox checked={li} onCheckedChange={(v) => setLi(v === true)} />Li e compreendi a Política POL-OPE-TEL-001 versão 2.0. Estou ciente do monitoramento por telemetria e câmeras (frontal e interna), do uso dos dados conforme a LGPD e do protocolo de fadiga (parar em local seguro ao ser alertado, sem prejuízo). Comprometo-me a não violar os equipamentos e a cumprir a política.</label>
       <Button className="h-12 w-full" disabled={!li || env || nome.trim().length < 5 || cpf.replace(/\D/g, "").length !== 11} onClick={assinar}>Assinar</Button>
     </Card>
   );
