@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Fuel } from "lucide-react";
-import { EmConstrucao } from "@/components/revisao-preco/EmConstrucao";
+import { PaginaInterna } from "@/components/PaginaInterna";
+import { LancamentoForm } from "@/components/revisao-preco/LancamentoForm";
 
 export const Route = createFileRoute("/_app/revisao-preco/lancamento")({
   head: () => ({ meta: [
@@ -10,5 +11,9 @@ export const Route = createFileRoute("/_app/revisao-preco/lancamento")({
     { property: "og:description", content: "Registro de abastecimentos para revisão de preço por litro." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
-  component: () => <EmConstrucao titulo="Lançamento de abastecimento" descricao="Registro de abastecimentos para revisão de preço por litro." icone={Fuel} />,
+  component: LancamentoPage,
 });
+
+function LancamentoPage() {
+  return <PaginaInterna titulo="Lançamento de abastecimento" descricao="A prévia mostra a decisão da IA antes de salvar; o servidor reavalia no momento do save." icone={Fuel}><LancamentoForm /></PaginaInterna>;
+}

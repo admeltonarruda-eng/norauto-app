@@ -13778,6 +13778,75 @@ export type Database = {
           },
         ]
       }
+      rp_abastecimento_detalhes: {
+        Row: {
+          abastecimento_id: string
+          chave_acesso: string | null
+          created_at: string
+          cupom_path: string | null
+          cupom_sha256: string | null
+          desconto: number
+          filial_id: string | null
+          forma_pagamento: string | null
+          hora: string | null
+          horimetro: number | null
+          lancado_por: string
+          nota_serie: string | null
+          observacao: string | null
+          preco_litro: number | null
+          tipo: string | null
+        }
+        Insert: {
+          abastecimento_id: string
+          chave_acesso?: string | null
+          created_at?: string
+          cupom_path?: string | null
+          cupom_sha256?: string | null
+          desconto?: number
+          filial_id?: string | null
+          forma_pagamento?: string | null
+          hora?: string | null
+          horimetro?: number | null
+          lancado_por?: string
+          nota_serie?: string | null
+          observacao?: string | null
+          preco_litro?: number | null
+          tipo?: string | null
+        }
+        Update: {
+          abastecimento_id?: string
+          chave_acesso?: string | null
+          created_at?: string
+          cupom_path?: string | null
+          cupom_sha256?: string | null
+          desconto?: number
+          filial_id?: string | null
+          forma_pagamento?: string | null
+          hora?: string | null
+          horimetro?: number | null
+          lancado_por?: string
+          nota_serie?: string | null
+          observacao?: string | null
+          preco_litro?: number | null
+          tipo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_abastecimento_detalhes_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: true
+            referencedRelation: "frota_abastecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_abastecimento_detalhes_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: true
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["abastecimento_id"]
+          },
+        ]
+      }
       rp_achados_catalogo: {
         Row: {
           bloqueio_duro: boolean

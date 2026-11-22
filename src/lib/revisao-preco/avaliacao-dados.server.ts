@@ -11,11 +11,15 @@ const mesmoPosto = (x: { posto: string | null; posto_id: string | null }, a: { p
   a.posto_id ? x.posto_id === a.posto_id : !!a.posto && normProduto(x.posto) === normProduto(a.posto);
 
 /** Dados dos detectores de duplicidade. A fonte não guarda hora, série, chave de acesso nem tipo parcial/completo: ficam nulos. */
-async function montarDuplicidade(sb: SupabaseClient, a: Base, h: { id: string; data: string; km: number | null; litros: number | null; valor_total: number | null; posto: string | null; posto_id: string | null }[]): Promise<DuplicidadeFeatures> {
+async function montarDuplicidade(sb: SupabaseClient, a: Linha, h: { id: string; data: string; km: number | null; litros: number | null; valor_total: number | null; posto: string | null; posto_id: string | null }[]): Promise<DuplicidadeFeatures> {
   let documental: DuplicidadeFeatures["documental"] = null;
-  if (a.nf_numero) {
+  if (a.det?.chave_acesso) {
+    const outros = ((ok(await sb.from("rp_abastecimento_detalhes").select("abastecimento_id,created_at").eq("chave_acesso", a.det.chave_acesso).neq("abastecimento_id", a.id).order("created_at").limit(20)) ?? []) as { abastecimento_id: string }[]);
+    documental = { chave: chaveDocumental(null, null, null, a.det.chave_acesso)!, originais: outros.map((x) => x.abastecimento_id) };
+  }
+  if (!documental?.originais.length && a.nf_numero) {
     const cnpj = a.posto_id ? ((ok(await sb.from("frota_postos").select("cnpj").eq("id", a.posto_id).maybeSingle()) as { cnpj: string | null } | null)?.cnpj ?? null) : null;
-    const chave = chaveDocumental(cnpj, null, a.nf_numero);
+    const chave = chaveDocumental(cnpj, a.det?.nota_serie ?? null, a.nf_numero);
     if (chave) {
       const mesmos = ((ok(await sb.from("frota_abastecimentos").select("id,posto,posto_id,nf_numero,created_at").eq("nf_numero", a.nf_numero).neq("id", a.id).limit(50)) ?? []) as Base[])
         .filter((x) => mesmoPosto(x, a) && x.created_at <= a.created_at).sort((x, y) => x.created_at.localeCompare(y.created_at));
@@ -30,21 +34,40 @@ async function montarDuplicidade(sb: SupabaseClient, a: Base, h: { id: string; d
     const rows = ((ok(await (a.posto_id ? q.eq("posto_id", a.posto_id) : q.eq("posto", a.posto!))) ?? []) as { id: string; veiculo_id: string | null; litros: number | null; valor_total: number | null }[]);
     posto_dia = rows.map((x) => ({ ...x, hora: null, tipo: null }));
   }
+  const ids = [...new Set([...candidatos, ...posto_dia].map((x) => x.id))];
+  if (ids.length) {
+    const ds = (ok(await sb.from("rp_abastecimento_detalhes").select("abastecimento_id,hora,tipo").in("abastecimento_id", ids.slice(0, 300))) ?? []) as { abastecimento_id: string; hora: string | null; tipo: "completo" | "parcial" | null }[];
+    const m = new Map(ds.map((x) => [x.abastecimento_id, x]));
+    for (const l of [...candidatos, ...posto_dia]) { const x = m.get(l.id); if (x) Object.assign(l, { hora: x.hora?.slice(0, 5) ?? null, tipo: x.tipo }); }
+  }
   const ini = menos(a.data, 6);
   const jan = [...h.filter((x) => x.id !== a.id && x.data >= ini && x.data <= a.data), { id: a.id, data: a.data, km: a.km, litros: a.litros }];
   const kms = jan.map((x) => x.km).filter((k): k is number => k != null);
   const janela7 = a.veiculo_id ? { litros_total: jan.reduce((t, x) => t + Number(x.litros ?? 0), 0), km_rodados: kms.length >= 2 ? Math.max(...kms) - Math.min(...kms) : null } : null;
-  const cupom_reuso = a.foto_cupom ? (((ok(await sb.from("frota_abastecimentos").select("id").eq("foto_cupom", a.foto_cupom).neq("id", a.id).limit(20)) ?? []) as { id: string }[]).map((x) => x.id)) : null;
-  return { documental, candidatos, posto_dia, janela7, cupom_reuso, tipo: null };
+  let cupom_reuso: string[] | null = null;
+  if (a.foto_cupom) cupom_reuso = ((ok(await sb.from("frota_abastecimentos").select("id").eq("foto_cupom", a.foto_cupom).neq("id", a.id).limit(20)) ?? []) as { id: string }[]).map((x) => x.id);
+  if (a.det?.cupom_sha256) cupom_reuso = [...new Set([...(cupom_reuso ?? []), ...((ok(await sb.from("rp_abastecimento_detalhes").select("abastecimento_id").eq("cupom_sha256", a.det.cupom_sha256).neq("abastecimento_id", a.id).limit(20)) ?? []) as { abastecimento_id: string }[]).map((x) => x.abastecimento_id)])];
+  return { documental, candidatos, posto_dia, janela7, cupom_reuso, tipo: a.det?.tipo ?? null };
 }
 
 const menos = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - n); return x.toISOString().slice(0, 10); };
 const ok = <T,>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
 
+export interface Detalhe { hora: string | null; preco_litro: number | null; desconto: number; tipo: "completo" | "parcial" | null; horimetro: number | null; nota_serie: string | null; chave_acesso: string | null; cupom_sha256: string | null }
+export type Linha = Base & { filial_id: string | null; placa: string; combustivel: string | null; motorista: string | null; det: Detalhe | null };
+export const ID_PREVIA = "00000000-0000-0000-0000-000000000000";
+
 export async function montarFeatures(sb: SupabaseClient, id: string): Promise<{ features: Features; filial_id: string | null }> {
-  const a = ok(await sb.from("frota_abastecimentos").select("id,filial_id,veiculo_id,placa,data,litros,valor_total,km,combustivel,posto_id,posto,motorista,nf_numero,foto_cupom,created_at").eq("id", id).maybeSingle());
-  if (!a) throw new Error("Abastecimento não encontrado");
-  const preco = precoLitro(a.valor_total, a.litros);
+  const row = ok(await sb.from("frota_abastecimentos").select("id,filial_id,veiculo_id,placa,data,litros,valor_total,km,combustivel,posto_id,posto,motorista,nf_numero,foto_cupom,created_at").eq("id", id).maybeSingle());
+  if (!row) throw new Error("Abastecimento não encontrado");
+  const det = ok(await sb.from("rp_abastecimento_detalhes").select("hora,preco_litro,desconto,tipo,horimetro,nota_serie,chave_acesso,cupom_sha256").eq("abastecimento_id", id).maybeSingle()) as Detalhe | null;
+  return montarFeaturesLinha(sb, { ...(row as Base & Linha), det });
+}
+
+/** Mesmo cálculo para um lançamento gravado ou para a prévia (rascunho ainda não salvo). */
+export async function montarFeaturesLinha(sb: SupabaseClient, a: Linha): Promise<{ features: Features; filial_id: string | null }> {
+  const det = a.det;
+  const preco = det?.preco_litro != null ? Number(det.preco_litro) : precoLitro(a.valor_total, a.litros);
   const [veic, params, hist, limites, postoDados] = await Promise.all([
     a.veiculo_id ? sb.from("manut_veiculos").select("ativo").eq("id", a.veiculo_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     a.veiculo_id ? sb.from("rp_veiculo_parametros").select("status,capacidade_tanque_l,consumo_homologado_km_l,combustivel_padrao").eq("veiculo_id", a.veiculo_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
@@ -93,7 +116,7 @@ export async function montarFeatures(sb: SupabaseClient, id: string): Promise<{ 
   const duplicidade = await montarDuplicidade(sb, a, h);
   const excecoes = (ok(await sb.from("rp_excecoes_aprendidas").select("id,codigo,chave").eq("ativo", true).limit(5000)) ?? []) as { id: string; codigo: string; chave: string }[];
   const features: Features = {
-    abastecimento: { id: a.id, data: a.data, hora: null, litros: a.litros, valor_total: a.valor_total, preco_litro: preco, preco_informado: false, desconto: 0, produto: a.combustivel, km: a.km, horimetro: null, posto_id: a.posto_id, veiculo_id: a.veiculo_id, motorista: a.motorista, autorizado_fora_janela: false, lat: null, lng: null },
+    abastecimento: { id: a.id, data: a.data, hora: det?.hora ? det.hora.slice(0, 5) : null, litros: a.litros, valor_total: a.valor_total, preco_litro: preco, preco_informado: det?.preco_litro != null, desconto: Number(det?.desconto ?? 0), produto: a.combustivel, km: a.km, horimetro: det?.horimetro != null ? Number(det.horimetro) : null, posto_id: a.posto_id, veiculo_id: a.veiculo_id, motorista: a.motorista, autorizado_fora_janela: false, lat: null, lng: null },
     veiculo: a.veiculo_id ? { status: (pr?.["status"] as string) ?? (v ? (v.ativo ? "ativo" : "inativo") : null), capacidade_tanque_l: (pr?.["capacidade_tanque_l"] as number) ?? null, consumo_homologado_km_l: (pr?.["consumo_homologado_km_l"] as number) ?? null, combustivel_padrao: (pr?.["combustivel_padrao"] as string) ?? null, kml_mediana_historica: kmls.length >= 5 ? estatistica(kmls)!.mediana : null } : null,
     anterior: anterior ? { data: anterior.data, km: anterior.km, horimetro: null } : null,
     mesmo_dia: h.filter((x) => x.data === a.data).map((x) => ({ id: x.id, km: x.km, valor_total: x.valor_total })),
