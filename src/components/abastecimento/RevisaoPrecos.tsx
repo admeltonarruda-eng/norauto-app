@@ -89,9 +89,10 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
   const corrigirAuto = async (silencioso = false) => {
     setOcupado("auto");
     try {
-      const r = await autoFn();
-      if (r.corrigidos) { toast.success(`${r.corrigidos} lançamento(s) corrigido(s) automaticamente. Veja o motivo de cada um em "Correções feitas".`); atualizar(); }
-      else if (!silencioso) toast.info("Nada novo para corrigir sozinho. O que sobrou precisa da sua conferência.");
+      const r = await autoFn({ data: { completo: !silencioso } });
+      const partes = [r.placas_corrigidas ? `${r.placas_corrigidas} placa(s) em ${r.placas_lancamentos} lançamento(s)` : "", r.corrigidos ? `${r.corrigidos} preço(s)/litro` : "", r.produtos_preenchidos ? `${r.produtos_preenchidos} produto(s) preenchido(s)` : ""].filter(Boolean);
+      if (partes.length) { toast.success(`Corrigido automaticamente: ${partes.join(" · ")}. Veja o motivo de cada um em "Correções feitas".`); atualizar(); qc.invalidateQueries({ queryKey: ["sugestoes-produto"] }); }
+      else if (!silencioso) toast.info(`Nada novo para corrigir sozinho. O que sobrou precisa da sua conferência${r.produtos_pendentes ? ` (inclui ${r.produtos_pendentes} produto(s) em "Produto não informado")` : ""}.`);
       if (r.falhas.length && !silencioso) toast.error(`Algumas correções falharam: ${r.falhas[0]}`);
     } catch (e) { if (!silencioso) toast.error(e instanceof Error ? e.message : "Falha na correção automática."); }
     finally { setOcupado(null); }
@@ -192,7 +193,7 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" disabled={ocupado === "auto"} onClick={() => corrigirAuto(false)}>{ocupado === "auto" ? "Corrigindo…" : "Corrigir automaticamente"}</Button>
+            <Button variant="outline" size="sm" disabled={ocupado === "auto"} onClick={() => corrigirAuto(false)}>{ocupado === "auto" ? "Corrigindo placas, preços e produtos…" : "Corrigir automaticamente"}</Button>
             <Button variant="outline" size="sm" onClick={exportar} disabled={!achados.length && !feitas.length}>Exportar Excel</Button>
           </div>
         </div>
