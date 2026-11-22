@@ -1,0 +1,2 @@
+ALTER TABLE public.abastecimento_alertas DROP CONSTRAINT abastecimento_alertas_tipo_check;
+ALTER TABLE public.abastecimento_alertas ADD CONSTRAINT abastecimento_alertas_tipo_check CHECK (tipo = ANY (ARRAY['duplicidade','valor','litros','km','preco','data','placa','combustivel']));

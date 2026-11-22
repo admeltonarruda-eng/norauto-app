@@ -9,7 +9,7 @@ import { finalizarRobo } from "./robo-execucao.server";
 type Db = SupabaseClient<Database>;
 export const ROBO_CUPOM = "cupom-ia";
 const MODEL = "openai/gpt-6-astra" as const;
-const TIPO: Record<string, "placa" | "data" | "litros" | "valor"> = { Placa: "placa", Data: "data", Litros: "litros", "Valor total (R$)": "valor" };
+const TIPO: Record<string, "placa" | "data" | "litros" | "valor" | "preco" | "km" | "combustivel"> = { Placa: "placa", Data: "data", Litros: "litros", "Valor total (R$)": "valor", "Preço por litro (R$)": "preco", "Km / hodômetro": "km", Combustível: "combustivel" };
 const mime = (p: string) => (/\.png$/i.test(p) ? "image/png" : /\.webp$/i.test(p) ? "image/webp" : "image/jpeg");
 
 export type ResultadoCupomRobo = { status: "ok" | "pausado" | "ocupado"; lidos: number; confere: number; divergentes: number; alertas: number; motivo?: string };
@@ -31,7 +31,7 @@ export async function lerCuponsPendentes(db: Db, lote = 12): Promise<ResultadoCu
       const path = reg.foto_cupom!;
       const marcar = (v: Partial<Database["public"]["Tables"]["abastecimento_cupom_leituras"]["Insert"]>) =>
         db.from("abastecimento_cupom_leituras").upsert({ abastecimento_id: reg.id, foto_path: path, status: "erro", ...v }, { onConflict: "abastecimento_id" });
-      if (/\.pdf$/i.test(path) || /\.heic$/i.test(path)) { await marcar({ status: "sem_leitura" }); continue; }
+      if (/\.heic$/i.test(path)) { await marcar({ status: "sem_leitura" }); continue; }
       const file = await db.storage.from("frota-evidencias").download(path);
       if (file.error || !file.data) { await marcar({ status: "erro", observacoes: ["arquivo não encontrado"] }); continue; }
       const buf = Buffer.from(await file.data.arrayBuffer());
@@ -41,7 +41,9 @@ export async function lerCuponsPendentes(db: Db, lote = 12): Promise<ResultadoCu
         const r = await generateResponse({
           model: MODEL,
           instructions: "Extraia fielmente os dados de um cupom fiscal/comprovante de abastecimento de posto de combustível: data (AAAA-MM-DD), hora (HH:MM), placa do veículo, litros, preço por litro, valor total em reais, km/hodômetro, combustível, nome e CNPJ do posto, número do cupom/NFC-e. Use null para o que não aparecer; nunca invente nem complete. 'legivel' = false se o documento estiver ilegível ou não for um cupom de abastecimento. 'observacoes' = sinais de rasura, emenda, valores escritos à mão ou outro ponto de atenção.",
-          input: [{ role: "user", content: [{ type: "input_image", image_url: `data:${mime(path)};base64,${buf.toString("base64")}`, detail: "high" }] }],
+          input: [{ role: "user", content: [/\.pdf$/i.test(path)
+            ? { type: "input_file", filename: "cupom.pdf", file_data: `data:application/pdf;base64,${buf.toString("base64")}` }
+            : { type: "input_image", image_url: `data:${mime(path)};base64,${buf.toString("base64")}`, detail: "high" }] }],
           reasoning: { effort: "low" },
           text: { format: { type: "json_schema", name: "cupom_posto", strict: true, schema: CUPOM_SCHEMA as unknown as Record<string, unknown> } },
         });

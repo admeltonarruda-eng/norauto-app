@@ -15,6 +15,7 @@ import { AJUSTES_KEY, useAjustesPrecos } from "./RevisaoPrecos";
 import { useServerFn } from "@tanstack/react-start";
 import { importarCuponsMondayAgora } from "@/lib/abastecimento-precos.functions";
 import { atualizarTotaisAbastecimento } from "./atualizar-totais";
+import { ConferenciaCupons } from "./ConferenciaCupons";
 
 type Linha = { id: string; data: string; placa: string; motorista: string | null; litros: number; valor_total: number; combustivel: string | null; filial_id: string | null };
 const MONDAY_KEY = ["abastecimento-monday-revisao"];
@@ -68,6 +69,7 @@ export function RevisaoMonday() {
 
   return (<div className="space-y-4">
     <CuponsMonday />
+    <ConferenciaCupons />
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
