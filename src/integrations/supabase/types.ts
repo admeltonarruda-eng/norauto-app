@@ -9140,6 +9140,60 @@ export type Database = {
           },
         ]
       }
+      manut_os_duplicidades: {
+        Row: {
+          decidido_em: string
+          decidido_por: string | null
+          decisao: string
+          desfeito_em: string | null
+          desfeito_por: string | null
+          id: string
+          mantida_id: string | null
+          motivo: string
+          os_id: string
+          status_anterior: string | null
+        }
+        Insert: {
+          decidido_em?: string
+          decidido_por?: string | null
+          decisao: string
+          desfeito_em?: string | null
+          desfeito_por?: string | null
+          id?: string
+          mantida_id?: string | null
+          motivo: string
+          os_id: string
+          status_anterior?: string | null
+        }
+        Update: {
+          decidido_em?: string
+          decidido_por?: string | null
+          decisao?: string
+          desfeito_em?: string | null
+          desfeito_por?: string | null
+          id?: string
+          mantida_id?: string | null
+          motivo?: string
+          os_id?: string
+          status_anterior?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_os_duplicidades_mantida_id_fkey"
+            columns: ["mantida_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_os_duplicidades_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os_fiscal: {
         Row: {
           cnpj: string | null
@@ -17544,6 +17598,19 @@ export type Database = {
         Returns: string
       }
       manut_os_cadastro_aprender: { Args: { _itens: Json }; Returns: number }
+      manut_os_decidir_duplicada: {
+        Args: {
+          _cancelar: boolean
+          _mantida: string
+          _motivo: string
+          _os: string
+        }
+        Returns: string
+      }
+      manut_os_desfazer_duplicada: {
+        Args: { _registro: string }
+        Returns: undefined
+      }
       manut_os_escolher_orcamento: {
         Args: {
           _copiar_itens?: boolean

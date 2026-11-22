@@ -123,6 +123,7 @@ import { Route as AppManutencaoIndexRouteImport } from './routes/_app/manutencao
 import { Route as AppManutencaoAgendaRouteImport } from './routes/_app/manutencao/agenda'
 import { Route as AppManutencaoAvisosClientesRouteImport } from './routes/_app/manutencao/avisos-clientes'
 import { Route as AppManutencaoConsumoRouteImport } from './routes/_app/manutencao/consumo'
+import { Route as AppManutencaoDuplicidadesRouteImport } from './routes/_app/manutencao/duplicidades'
 import { Route as AppManutencaoEsteiraRouteImport } from './routes/_app/manutencao/esteira'
 import { Route as AppManutencaoKmOsRouteImport } from './routes/_app/manutencao/km-os'
 import { Route as AppManutencaoManuaisRouteImport } from './routes/_app/manutencao/manuais'
@@ -802,6 +803,12 @@ const AppManutencaoConsumoRoute = AppManutencaoConsumoRouteImport.update({
   path: '/consumo',
   getParentRoute: () => AppManutencaoRoute,
 } as any)
+const AppManutencaoDuplicidadesRoute =
+  AppManutencaoDuplicidadesRouteImport.update({
+    id: '/duplicidades',
+    path: '/duplicidades',
+    getParentRoute: () => AppManutencaoRoute,
+  } as any)
 const AppManutencaoEsteiraRoute = AppManutencaoEsteiraRouteImport.update({
   id: '/esteira',
   path: '/esteira',
@@ -1396,6 +1403,7 @@ export interface FileRoutesByFullPath {
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/manutencao/avisos-clientes': typeof AppManutencaoAvisosClientesRoute
   '/manutencao/consumo': typeof AppManutencaoConsumoRoute
+  '/manutencao/duplicidades': typeof AppManutencaoDuplicidadesRoute
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/km-os': typeof AppManutencaoKmOsRoute
   '/manutencao/manuais': typeof AppManutencaoManuaisRoute
@@ -1593,6 +1601,7 @@ export interface FileRoutesByTo {
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/manutencao/avisos-clientes': typeof AppManutencaoAvisosClientesRoute
   '/manutencao/consumo': typeof AppManutencaoConsumoRoute
+  '/manutencao/duplicidades': typeof AppManutencaoDuplicidadesRoute
   '/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/manutencao/km-os': typeof AppManutencaoKmOsRoute
   '/manutencao/manuais': typeof AppManutencaoManuaisRoute
@@ -1802,6 +1811,7 @@ export interface FileRoutesById {
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/_app/manutencao/avisos-clientes': typeof AppManutencaoAvisosClientesRoute
   '/_app/manutencao/consumo': typeof AppManutencaoConsumoRoute
+  '/_app/manutencao/duplicidades': typeof AppManutencaoDuplicidadesRoute
   '/_app/manutencao/esteira': typeof AppManutencaoEsteiraRoute
   '/_app/manutencao/km-os': typeof AppManutencaoKmOsRoute
   '/_app/manutencao/manuais': typeof AppManutencaoManuaisRoute
@@ -2011,6 +2021,7 @@ export interface FileRouteTypes {
     | '/manutencao/agenda'
     | '/manutencao/avisos-clientes'
     | '/manutencao/consumo'
+    | '/manutencao/duplicidades'
     | '/manutencao/esteira'
     | '/manutencao/km-os'
     | '/manutencao/manuais'
@@ -2208,6 +2219,7 @@ export interface FileRouteTypes {
     | '/manutencao/agenda'
     | '/manutencao/avisos-clientes'
     | '/manutencao/consumo'
+    | '/manutencao/duplicidades'
     | '/manutencao/esteira'
     | '/manutencao/km-os'
     | '/manutencao/manuais'
@@ -2416,6 +2428,7 @@ export interface FileRouteTypes {
     | '/_app/manutencao/agenda'
     | '/_app/manutencao/avisos-clientes'
     | '/_app/manutencao/consumo'
+    | '/_app/manutencao/duplicidades'
     | '/_app/manutencao/esteira'
     | '/_app/manutencao/km-os'
     | '/_app/manutencao/manuais'
@@ -3359,6 +3372,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppManutencaoConsumoRouteImport
       parentRoute: typeof AppManutencaoRoute
     }
+    '/_app/manutencao/duplicidades': {
+      id: '/_app/manutencao/duplicidades'
+      path: '/duplicidades'
+      fullPath: '/manutencao/duplicidades'
+      preLoaderRoute: typeof AppManutencaoDuplicidadesRouteImport
+      parentRoute: typeof AppManutencaoRoute
+    }
     '/_app/manutencao/esteira': {
       id: '/_app/manutencao/esteira'
       path: '/esteira'
@@ -4186,6 +4206,7 @@ interface AppManutencaoRouteChildren {
   AppManutencaoAgendaRoute: typeof AppManutencaoAgendaRoute
   AppManutencaoAvisosClientesRoute: typeof AppManutencaoAvisosClientesRoute
   AppManutencaoConsumoRoute: typeof AppManutencaoConsumoRoute
+  AppManutencaoDuplicidadesRoute: typeof AppManutencaoDuplicidadesRoute
   AppManutencaoEsteiraRoute: typeof AppManutencaoEsteiraRoute
   AppManutencaoKmOsRoute: typeof AppManutencaoKmOsRoute
   AppManutencaoManuaisRoute: typeof AppManutencaoManuaisRoute
@@ -4204,6 +4225,7 @@ const AppManutencaoRouteChildren: AppManutencaoRouteChildren = {
   AppManutencaoAgendaRoute: AppManutencaoAgendaRoute,
   AppManutencaoAvisosClientesRoute: AppManutencaoAvisosClientesRoute,
   AppManutencaoConsumoRoute: AppManutencaoConsumoRoute,
+  AppManutencaoDuplicidadesRoute: AppManutencaoDuplicidadesRoute,
   AppManutencaoEsteiraRoute: AppManutencaoEsteiraRoute,
   AppManutencaoKmOsRoute: AppManutencaoKmOsRoute,
   AppManutencaoManuaisRoute: AppManutencaoManuaisRoute,
