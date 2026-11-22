@@ -1,0 +1,4 @@
+# RH attendance
+- Attendance imports are immutable per-file/per-person snapshots; parse with `importacao`, resolve identity using multiple explicit criteria or human confirmation, and compare only through `regras` delegating to the existing schedule engine — source punches and schedules never change.
+- Adjustment terms freeze original/day schedule/proposed punches/reason, remain separate from payroll decisions, and sign only through guarded server functions; portal access requires an explicitly audited account/staff link — a signature never calculates pay or authorizes another employee.
+- WhatsApp here is manual link sharing, not automatic messaging; private batch bytes and mapping remain service-only, and tokens are personal with finite validity — neither a click nor a generated link proves delivery or signature.

@@ -16,6 +16,7 @@ const TABS: PageTab[] = [
   { to: "/folha/extratos", label: "Extratos por tomador" },
   { to: "/folha/tomadores", label: "Tomadores" },
   { to: "/folha/assinaturas", label: "Envio para assinatura" },
+  { to: "/folha/ponto", label: "Ponto e ajustes" },
   { to: "/folha/rubricas", label: "Rubricas" },
 ];
 

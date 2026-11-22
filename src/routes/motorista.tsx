@@ -47,6 +47,7 @@ function AreaMotorista() {
   return (
     <MotoristaShell titulo="Minha área">
       {user && <PoliticaTelemetriaCard userId={user.id} />}
+      <Button variant="outline" className="w-full" onClick={()=>nav({to:"/colaborador"})}>Meu ponto e assinaturas</Button>
       <Card className="space-y-3 p-4">
         <div className="flex items-center gap-2 font-semibold"><QrCode className="h-5 w-5 text-primary" />Como lançar</div>
         <ol className="list-decimal space-y-1 pl-5 text-sm">

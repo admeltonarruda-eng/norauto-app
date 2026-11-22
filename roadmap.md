@@ -1,5 +1,12 @@
 # Roadmap
 
+## RH/DP — ponto × escala e termos de ajuste (22/11/2026)
+- [x] Importação revisável CSV/Excel com fonte preservada, releitura no servidor e cruzamento com escalas/ajustes existentes, sem sobrescrever ponto ou escala.
+- [x] Conferência de inconsistências, proposta justificada, termo individual PDF, cancelamento justificado e histórico imutável.
+- [x] Portal individual com vínculo explícito ao cadastro existente; assinatura por portal/link pessoal compartilhado manualmente no WhatsApp; solicitação de revisão sem alterar o termo.
+- [x] 21 testes passaram; importação → conferência → emissão → assinatura no componente comum conferidas em contexto isolado 384/1440px, sem registros de teste no banco. Permissões consultadas; build OK. Não equivale a gravação ou assinatura real autenticada.
+- [ ] Validar arquivo real e gravação/releitura/assinatura com sessão real: marcações ainda não anexadas; conta solicitante não encontrada pelo login de teste. Aguardam arquivo e entrada na prévia. PDF/AFD não aceitos como planilha; WhatsApp manual.
+
 ## Divergência de revisão SGQ — imagem 94 (22/11/2026)
 - [x] Todos os caminhos SGQ lidos; /conferir mostra avisos existentes de divergência, fonte visual distingue texto de cabeçalho e orientação IA distingue extração de confirmação. 91 regressões e navegador isolado 384/1440px; banco/rotinas consultados só leitura, registros intactos. Cobertura/limitações em `.lovable/reviews/sgq-revisao-imagem94.md`.
 - [x] Prévia local da primeira página no lote e envio individual; concordância com texto extraído não é validação do original. 50 testes passaram; prévia/fechar/reabrir conferidos em 384/1440px com PDFs isolados, zero escritas/erros. Build OK. Valores, confirmações, envio e permissões mantidos; sessão real e PDF do usuário ainda não conferidos.

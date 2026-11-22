@@ -7,6 +7,10 @@
 
 ## 1. Visão geral
 
+### RH/DP — ponto, conferência e assinatura
+O colaborador vinculado pode solicitar revisão de termo pendente com justificativa no histórico sem mudar conteúdo ou assinatura. Consultas autorizadas de pessoas usam uma chamada; alterações diretas nas novas tabelas são vedadas, inclusive esvaziamento.
+`/folha/ponto` importa Excel/CSV com aba/cabeçalho/colunas revisáveis e cruzamento de identidade (nome/CPF/matrícula/empresa/contrato); o servidor relê bytes e compara cada dia com `escalas` e `escala_ajustes` pelo motor existente. Marcações e escalas não são alteradas: faltas de linha, pares incompletos, diferenças e ambiguidades ficam como pendências, sem calcular descontos/horas extras. `rh_ponto_importacoes` guarda fonte e snapshot imutáveis; o arquivo consolidado não é legível por usuários de escopo parcial. Termos em `rh_ponto_termos` congelam original/proposta/motivo/hash e exigem revisão humana. Assinatura no `/colaborador` (vínculo explícito e auditado de conta existente ao colaborador) ou `/assinar/ponto/$token` (link pessoal de 7 dias); PDF com marcas originais, escala, proposta, motivo e assinatura. WhatsApp abre compartilhamento manual, não promete envio automático ou entrega. Histórico por gatilhos em `rh_ponto_historico`, termos assinados/cancelados imutáveis. Não há banco de horas, fechamento da folha ou atualização do relógio-ponto. Formato real ainda aguarda arquivo solicitado.
+
 ### Evolução financeira — índices e completude
 Na cobertura financeira das visões DRE e Custo mensal, a evolução por empresa/competência reutiliza o cálculo aprovado e aponta bases ausentes, duplicadas, inválidas ou denominador zero. Filtro de bases completas/pendentes e detalhe com valores/coordenadas, sem gravar ou corrigir snapshots. O catálogo dos dez índices das imagens declara fórmulas e bases necessárias; métricas societárias e FCFE/FCFF permanecem referências, não resultados inferidos do caixa. Cobertura de juros = EBIT/despesas de juros, não EBIT/dívida total.
 

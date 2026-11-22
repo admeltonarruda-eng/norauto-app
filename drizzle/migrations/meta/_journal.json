@@ -1268,6 +1268,41 @@
       "when": 1795314701618,
       "tag": "0180_sgq_analises_assistidas",
       "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1795324463851,
+      "tag": "0181_rh_ponto_conferencia_termos",
+      "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1795324540415,
+      "tag": "0182_rh_ponto_links_cancelamento",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1795324713846,
+      "tag": "0183_rh_ponto_proteger_origem",
+      "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1795324841346,
+      "tag": "0184_rh_ponto_consulta_e_solicitacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1795325179083,
+      "tag": "0185_rh_ponto_grants_minimos",
+      "breakpoints": true
     }
   ]
 }

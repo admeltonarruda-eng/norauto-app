@@ -13030,6 +13030,217 @@ export type Database = {
           },
         ]
       }
+      rh_ponto_historico: {
+        Row: {
+          colaborador_id: string
+          detalhes: Json
+          evento: string
+          id: string
+          ocorrido_em: string
+          termo_id: string | null
+          usuario_id: string | null
+        }
+        Insert: {
+          colaborador_id: string
+          detalhes?: Json
+          evento: string
+          id?: string
+          ocorrido_em?: string
+          termo_id?: string | null
+          usuario_id?: string | null
+        }
+        Update: {
+          colaborador_id?: string
+          detalhes?: Json
+          evento?: string
+          id?: string
+          ocorrido_em?: string
+          termo_id?: string | null
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rh_ponto_historico_termo_id_fkey"
+            columns: ["termo_id"]
+            isOneToOne: false
+            referencedRelation: "rh_ponto_termos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rh_ponto_importacoes: {
+        Row: {
+          arquivo_base64: string
+          colaborador_id: string
+          criado_em: string
+          criado_por: string
+          dias: Json
+          fim: string
+          hash: string
+          id: string
+          inicio: string
+          mapeamento: Json
+          nome: string
+        }
+        Insert: {
+          arquivo_base64: string
+          colaborador_id: string
+          criado_em?: string
+          criado_por: string
+          dias: Json
+          fim: string
+          hash: string
+          id?: string
+          inicio: string
+          mapeamento: Json
+          nome: string
+        }
+        Update: {
+          arquivo_base64?: string
+          colaborador_id?: string
+          criado_em?: string
+          criado_por?: string
+          dias?: Json
+          fim?: string
+          hash?: string
+          id?: string
+          inicio?: string
+          mapeamento?: Json
+          nome?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rh_ponto_importacoes_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rh_ponto_termos: {
+        Row: {
+          assinado_em: string | null
+          assinante: string | null
+          assinatura: string | null
+          assinatura_hash: string | null
+          assinatura_usuario: string | null
+          cancelado_em: string | null
+          colaborador_id: string
+          criado_em: string
+          criado_por: string
+          data: string
+          expira_em: string | null
+          hash: string
+          id: string
+          importacao_id: string
+          ip: string | null
+          motivo: string
+          nome: string
+          original: Json
+          proposta: Json
+          token: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          assinado_em?: string | null
+          assinante?: string | null
+          assinatura?: string | null
+          assinatura_hash?: string | null
+          assinatura_usuario?: string | null
+          cancelado_em?: string | null
+          colaborador_id: string
+          criado_em?: string
+          criado_por: string
+          data: string
+          expira_em?: string | null
+          hash: string
+          id?: string
+          importacao_id: string
+          ip?: string | null
+          motivo: string
+          nome: string
+          original: Json
+          proposta: Json
+          token?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          assinado_em?: string | null
+          assinante?: string | null
+          assinatura?: string | null
+          assinatura_hash?: string | null
+          assinatura_usuario?: string | null
+          cancelado_em?: string | null
+          colaborador_id?: string
+          criado_em?: string
+          criado_por?: string
+          data?: string
+          expira_em?: string | null
+          hash?: string
+          id?: string
+          importacao_id?: string
+          ip?: string | null
+          motivo?: string
+          nome?: string
+          original?: Json
+          proposta?: Json
+          token?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rh_ponto_termos_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rh_ponto_termos_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "rh_ponto_importacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rh_ponto_vinculos: {
+        Row: {
+          colaborador_id: string
+          criado_em: string
+          criado_por: string
+          usuario_id: string
+        }
+        Insert: {
+          colaborador_id: string
+          criado_em?: string
+          criado_por: string
+          usuario_id: string
+        }
+        Update: {
+          colaborador_id?: string
+          criado_em?: string
+          criado_por?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rh_ponto_vinculos_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: true
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rh_ponto_vinculos_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rh_vagas: {
         Row: {
           colaborador_id: string | null
@@ -16410,6 +16621,46 @@ export type Database = {
       rh_folha_tomador: {
         Args: { _acao: string; _tomador: string }
         Returns: boolean
+      }
+      rh_ponto_cancelar: {
+        Args: { _id: string; _motivo: string }
+        Returns: undefined
+      }
+      rh_ponto_colaboradores: { Args: never; Returns: Json }
+      rh_ponto_criar_termo: {
+        Args: {
+          _data: string
+          _hash: string
+          _importacao: string
+          _motivo: string
+          _proposta: Json
+        }
+        Returns: string
+      }
+      rh_ponto_importar: {
+        Args: {
+          _base64: string
+          _fim: string
+          _grupos: Json
+          _hash: string
+          _inicio: string
+          _mapa: Json
+          _nome: string
+        }
+        Returns: undefined
+      }
+      rh_ponto_link: {
+        Args: { _expira: string; _id: string; _token: string }
+        Returns: string
+      }
+      rh_ponto_proprio: { Args: { _colaborador: string }; Returns: boolean }
+      rh_ponto_solicitar_revisao: {
+        Args: { _motivo: string; _termo: string }
+        Returns: undefined
+      }
+      rh_ponto_vincular: {
+        Args: { _colaborador: string; _usuario: string }
+        Returns: undefined
       }
       rh_sgg_arquivo_enviar: { Args: { _path: string }; Returns: boolean }
       rh_sgg_arquivo_ler: { Args: { _path: string }; Returns: boolean }

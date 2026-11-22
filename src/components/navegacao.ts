@@ -102,6 +102,8 @@ export const NAV: NavGroup[] = [
     label: "Pessoas e segurança",
     items: [
       { to: "/folha", label: "Folha por tomador", icon: Users },
+      { to: "/folha/ponto", label: "RH/DP · Ponto e ajustes", icon: CalendarClock },
+      { to: "/colaborador", label: "Portal do colaborador", icon: FileText },
       { to: "/escalas", label: "Escalas de motoristas", icon: CalendarClock, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/epi", label: "EPI e uniformes", icon: Shirt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/rh-academy", label: "RH Academy", icon: GraduationCap, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },

@@ -1,0 +1,10 @@
+import { z } from 'zod';
+export const horaSchema=z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+export const segmentoSchema=z.object({inicio:horaSchema,fim:horaSchema});
+export const linhaSchema=z.object({linha:z.number().int().positive(),nome:z.string(),cpf:z.string(),matricula:z.string(),empresa:z.string(),contrato:z.string(),data:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),batidas:z.array(horaSchema).max(16),erros:z.array(z.string())});
+export type LinhaPonto=z.infer<typeof linhaSchema>;
+export const diaSchema=z.object({data:z.string(),batidas:z.array(horaSchema),previsto:z.array(segmentoSchema),status:z.string().nullable(),escala:z.string().nullable(),achados:z.array(z.string()),minutos:z.number().nullable(),minutosPrevistos:z.number().nullable(),linha:z.number()});
+export type DiaPonto=z.infer<typeof diaSchema>;
+export const termoSchema=z.object({id:z.string(),importacao_id:z.string(),colaborador_id:z.string(),nome:z.string(),data:z.string(),motivo:z.string(),original:diaSchema,proposta:z.array(segmentoSchema),criado_em:z.string(),criado_por:z.string(),assinado_em:z.string().nullable(),cancelado_em:z.string().nullable(),assinatura:z.string().nullable(),assinante:z.string().nullable(),hash:z.string(),token:z.string().nullable(),expira_em:z.string().nullable()});
+export type TermoPonto=z.infer<typeof termoSchema>;
+export const contextoSchema=z.object({colaboradores:z.array(z.object({id:z.string(),nome:z.string(),cpf:z.string().nullable(),matricula:z.string().nullable(),empresa:z.string().nullable(),contract_id:z.string().nullable(),filial_id:z.string().nullable()})),contratos:z.array(z.object({id:z.string(),numero_contrato:z.string()})),importacoes:z.array(z.object({id:z.string(),nome:z.string(),inicio:z.string(),fim:z.string(),criado_em:z.string(),dias:z.array(diaSchema),colaborador_id:z.string(),hash:z.string()})),termos:z.array(termoSchema),vinculos:z.array(z.object({usuario_id:z.string(),colaborador_id:z.string(),nome:z.string()}))});

@@ -1,0 +1,8 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { Termo } from '@/components/rh-ponto/Termo';
+import { lerTermoPublico,assinarPorLink } from '@/lib/rh-ponto/functions';
+import logo from '@/assets/logo_norauto.png.asset.json';
+export const Route=createFileRoute('/assinar/ponto/$token')({ssr:false,component:Assinar,head:()=>({meta:[{title:'Assinar ajuste de ponto | Norauto RH'},{name:'description',content:'Conferência e assinatura individual de termo de ajuste de ponto.'},{property:'og:title',content:'Assinar ajuste de ponto | Norauto RH'},{property:'og:description',content:'Termo individual protegido por link pessoal de assinatura.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'},{name:'robots',content:'noindex,nofollow'}]})});
+function Assinar(){const {token}=Route.useParams(),ler=useServerFn(lerTermoPublico),assinar=useServerFn(assinarPorLink);const q=useQuery({queryKey:['termo-ponto-link',token],enabled:/^[a-f0-9]{64}$/.test(token),retry:false,queryFn:()=>ler({data:{token}})});return <main className="mx-auto min-h-screen max-w-2xl space-y-4 px-4 py-6"><img src={logo.url} alt="Norauto" className="h-10 w-auto"/><h1 className="text-xl font-semibold">Termo de ajuste de ponto</h1>{q.isLoading?<p>Carregando documento…</p>:q.error||!q.data?<p role="alert" className="text-destructive">Link inválido, vencido ou cancelado. Peça um novo ao RH.</p>:<Termo termo={q.data} assinar={png=>assinar({data:{token,assinatura:png,aceite:true}})} onSaved={async()=>{await q.refetch();}}/>}</main>;}

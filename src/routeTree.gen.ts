@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ColaboradorRouteImport } from './routes/colaborador'
 import { Route as DefinirSenhaRouteImport } from './routes/definir-senha'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
@@ -111,6 +112,7 @@ import { Route as AppFolhaColaboradoresRouteImport } from './routes/_app/folha/c
 import { Route as AppFolhaConferenciaRouteImport } from './routes/_app/folha/conferencia'
 import { Route as AppFolhaExtratosRouteImport } from './routes/_app/folha/extratos'
 import { Route as AppFolhaImportarRouteImport } from './routes/_app/folha/importar'
+import { Route as AppFolhaPontoRouteImport } from './routes/_app/folha/ponto'
 import { Route as AppFolhaRubricasRouteImport } from './routes/_app/folha/rubricas'
 import { Route as AppFolhaTomadoresRouteImport } from './routes/_app/folha/tomadores'
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
@@ -174,6 +176,7 @@ import { Route as AprovarLavagemTokenRouteImport } from './routes/aprovar.lavage
 import { Route as AssinarEpiTokenRouteImport } from './routes/assinar.epi.$token'
 import { Route as AssinarOsTokenRouteImport } from './routes/assinar.os.$token'
 import { Route as AssinarPoliticaTokenRouteImport } from './routes/assinar.politica.$token'
+import { Route as AssinarPontoTokenRouteImport } from './routes/assinar.ponto.$token'
 import { Route as AssinarRhTokenRouteImport } from './routes/assinar.rh.$token'
 import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
@@ -203,6 +206,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ColaboradorRoute = ColaboradorRouteImport.update({
+  id: '/colaborador',
+  path: '/colaborador',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DefinirSenhaRoute = DefinirSenhaRouteImport.update({
@@ -720,6 +728,11 @@ const AppFolhaImportarRoute = AppFolhaImportarRouteImport.update({
   path: '/importar',
   getParentRoute: () => AppFolhaRoute,
 } as any)
+const AppFolhaPontoRoute = AppFolhaPontoRouteImport.update({
+  id: '/ponto',
+  path: '/ponto',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
 const AppFolhaRubricasRoute = AppFolhaRubricasRouteImport.update({
   id: '/rubricas',
   path: '/rubricas',
@@ -1039,6 +1052,11 @@ const AssinarPoliticaTokenRoute = AssinarPoliticaTokenRouteImport.update({
   path: '/assinar/politica/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssinarPontoTokenRoute = AssinarPontoTokenRouteImport.update({
+  id: '/assinar/ponto/$token',
+  path: '/assinar/ponto/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssinarRhTokenRoute = AssinarRhTokenRouteImport.update({
   id: '/assinar/rh/$token',
   path: '/assinar/rh/$token',
@@ -1161,6 +1179,7 @@ const ApiPublicN8nMeasurementsPendingRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/colaborador': typeof ColaboradorRoute
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
@@ -1254,6 +1273,7 @@ export interface FileRoutesByFullPath {
   '/folha/conferencia': typeof AppFolhaConferenciaRoute
   '/folha/extratos': typeof AppFolhaExtratosRoute
   '/folha/importar': typeof AppFolhaImportarRoute
+  '/folha/ponto': typeof AppFolhaPontoRoute
   '/folha/rubricas': typeof AppFolhaRubricasRoute
   '/folha/tomadores': typeof AppFolhaTomadoresRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
@@ -1311,6 +1331,7 @@ export interface FileRoutesByFullPath {
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/assinar/politica/$token': typeof AssinarPoliticaTokenRoute
+  '/assinar/ponto/$token': typeof AssinarPontoTokenRoute
   '/assinar/rh/$token': typeof AssinarRhTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
@@ -1348,6 +1369,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/colaborador': typeof ColaboradorRoute
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
@@ -1431,6 +1453,7 @@ export interface FileRoutesByTo {
   '/folha/conferencia': typeof AppFolhaConferenciaRoute
   '/folha/extratos': typeof AppFolhaExtratosRoute
   '/folha/importar': typeof AppFolhaImportarRoute
+  '/folha/ponto': typeof AppFolhaPontoRoute
   '/folha/rubricas': typeof AppFolhaRubricasRoute
   '/folha/tomadores': typeof AppFolhaTomadoresRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
@@ -1488,6 +1511,7 @@ export interface FileRoutesByTo {
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/assinar/politica/$token': typeof AssinarPoliticaTokenRoute
+  '/assinar/ponto/$token': typeof AssinarPontoTokenRoute
   '/assinar/rh/$token': typeof AssinarRhTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
@@ -1527,6 +1551,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/colaborador': typeof ColaboradorRoute
   '/definir-senha': typeof DefinirSenhaRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
@@ -1620,6 +1645,7 @@ export interface FileRoutesById {
   '/_app/folha/conferencia': typeof AppFolhaConferenciaRoute
   '/_app/folha/extratos': typeof AppFolhaExtratosRoute
   '/_app/folha/importar': typeof AppFolhaImportarRoute
+  '/_app/folha/ponto': typeof AppFolhaPontoRoute
   '/_app/folha/rubricas': typeof AppFolhaRubricasRoute
   '/_app/folha/tomadores': typeof AppFolhaTomadoresRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
@@ -1677,6 +1703,7 @@ export interface FileRoutesById {
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
   '/assinar/politica/$token': typeof AssinarPoliticaTokenRoute
+  '/assinar/ponto/$token': typeof AssinarPontoTokenRoute
   '/assinar/rh/$token': typeof AssinarRhTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
@@ -1716,6 +1743,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/colaborador'
     | '/definir-senha'
     | '/login'
     | '/mcp'
@@ -1809,6 +1837,7 @@ export interface FileRouteTypes {
     | '/folha/conferencia'
     | '/folha/extratos'
     | '/folha/importar'
+    | '/folha/ponto'
     | '/folha/rubricas'
     | '/folha/tomadores'
     | '/frota/contratos'
@@ -1866,6 +1895,7 @@ export interface FileRouteTypes {
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
     | '/assinar/politica/$token'
+    | '/assinar/ponto/$token'
     | '/assinar/rh/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
@@ -1903,6 +1933,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/colaborador'
     | '/definir-senha'
     | '/login'
     | '/mcp'
@@ -1986,6 +2017,7 @@ export interface FileRouteTypes {
     | '/folha/conferencia'
     | '/folha/extratos'
     | '/folha/importar'
+    | '/folha/ponto'
     | '/folha/rubricas'
     | '/folha/tomadores'
     | '/frota/contratos'
@@ -2043,6 +2075,7 @@ export interface FileRouteTypes {
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
     | '/assinar/politica/$token'
+    | '/assinar/ponto/$token'
     | '/assinar/rh/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
@@ -2081,6 +2114,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_app'
+    | '/colaborador'
     | '/definir-senha'
     | '/login'
     | '/mcp'
@@ -2174,6 +2208,7 @@ export interface FileRouteTypes {
     | '/_app/folha/conferencia'
     | '/_app/folha/extratos'
     | '/_app/folha/importar'
+    | '/_app/folha/ponto'
     | '/_app/folha/rubricas'
     | '/_app/folha/tomadores'
     | '/_app/frota/contratos'
@@ -2231,6 +2266,7 @@ export interface FileRouteTypes {
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
     | '/assinar/politica/$token'
+    | '/assinar/ponto/$token'
     | '/assinar/rh/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
@@ -2270,6 +2306,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  ColaboradorRoute: typeof ColaboradorRoute
   DefinirSenhaRoute: typeof DefinirSenhaRoute
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
@@ -2283,6 +2320,7 @@ export interface RootRouteChildren {
   AssinarEpiTokenRoute: typeof AssinarEpiTokenRoute
   AssinarOsTokenRoute: typeof AssinarOsTokenRoute
   AssinarPoliticaTokenRoute: typeof AssinarPoliticaTokenRoute
+  AssinarPontoTokenRoute: typeof AssinarPontoTokenRoute
   AssinarRhTokenRoute: typeof AssinarRhTokenRoute
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
@@ -2317,6 +2355,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/colaborador': {
+      id: '/colaborador'
+      path: '/colaborador'
+      fullPath: '/colaborador'
+      preLoaderRoute: typeof ColaboradorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/definir-senha': {
@@ -3019,6 +3064,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFolhaImportarRouteImport
       parentRoute: typeof AppFolhaRoute
     }
+    '/_app/folha/ponto': {
+      id: '/_app/folha/ponto'
+      path: '/ponto'
+      fullPath: '/folha/ponto'
+      preLoaderRoute: typeof AppFolhaPontoRouteImport
+      parentRoute: typeof AppFolhaRoute
+    }
     '/_app/folha/rubricas': {
       id: '/_app/folha/rubricas'
       path: '/rubricas'
@@ -3460,6 +3512,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssinarPoliticaTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assinar/ponto/$token': {
+      id: '/assinar/ponto/$token'
+      path: '/assinar/ponto/$token'
+      fullPath: '/assinar/ponto/$token'
+      preLoaderRoute: typeof AssinarPontoTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/assinar/rh/$token': {
       id: '/assinar/rh/$token'
       path: '/assinar/rh/$token'
@@ -3746,6 +3805,7 @@ interface AppFolhaRouteChildren {
   AppFolhaConferenciaRoute: typeof AppFolhaConferenciaRoute
   AppFolhaExtratosRoute: typeof AppFolhaExtratosRoute
   AppFolhaImportarRoute: typeof AppFolhaImportarRoute
+  AppFolhaPontoRoute: typeof AppFolhaPontoRoute
   AppFolhaRubricasRoute: typeof AppFolhaRubricasRoute
   AppFolhaTomadoresRoute: typeof AppFolhaTomadoresRoute
   AppFolhaIndexRoute: typeof AppFolhaIndexRoute
@@ -3757,6 +3817,7 @@ const AppFolhaRouteChildren: AppFolhaRouteChildren = {
   AppFolhaConferenciaRoute: AppFolhaConferenciaRoute,
   AppFolhaExtratosRoute: AppFolhaExtratosRoute,
   AppFolhaImportarRoute: AppFolhaImportarRoute,
+  AppFolhaPontoRoute: AppFolhaPontoRoute,
   AppFolhaRubricasRoute: AppFolhaRubricasRoute,
   AppFolhaTomadoresRoute: AppFolhaTomadoresRoute,
   AppFolhaIndexRoute: AppFolhaIndexRoute,
@@ -4024,6 +4085,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  ColaboradorRoute: ColaboradorRoute,
   DefinirSenhaRoute: DefinirSenhaRoute,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
@@ -4038,6 +4100,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssinarEpiTokenRoute: AssinarEpiTokenRoute,
   AssinarOsTokenRoute: AssinarOsTokenRoute,
   AssinarPoliticaTokenRoute: AssinarPoliticaTokenRoute,
+  AssinarPontoTokenRoute: AssinarPontoTokenRoute,
   AssinarRhTokenRoute: AssinarRhTokenRoute,
   QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,
   QrManutencaoPlacaRoute: QrManutencaoPlacaRoute,

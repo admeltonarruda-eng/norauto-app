@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { PontoPainel,pontoOptions } from '@/components/rh-ponto/Painel';
+export const Route=createFileRoute('/_app/folha/ponto')({loader:({context})=>context.queryClient.ensureQueryData(pontoOptions),component:PontoPainel,head:()=>({meta:[{title:'Conferência de ponto e ajustes | RH Norauto'},{name:'description',content:'Importação de marcações, comparação com escalas e termos individuais de ajuste de ponto.'},{property:'og:title',content:'Conferência de ponto e ajustes | RH Norauto'},{property:'og:description',content:'Conferência RH/DP com histórico e assinatura dos ajustes de ponto.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'}]})});
