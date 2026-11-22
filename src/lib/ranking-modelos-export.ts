@@ -26,9 +26,9 @@ const fd = (d: string) => d.slice(0, 10).split("-").reverse().join("/");
 
 export type HistoricoPdf = { placa: string; modelo: string; mediaPlaca: number | null; mediaModelo: number | null; linhas: { data: string; combustivel: string | null; litros: number; valor_total: number; km: number | null; rodado: number | null; kml: number | null; posto: string | null }[] };
 
-export async function gerarPdfMedias(o: { periodo: string; ranking?: ModeloRank[]; alertas?: AlertaConsumo[]; historico?: HistoricoPdf }): Promise<Blob> {
+export async function gerarPdfMedias(o: { periodo: string; contractId?: string | null; ranking?: ModeloRank[]; alertas?: AlertaConsumo[]; historico?: HistoricoPdf }): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
-  const faixa = await faixaEmbutida(logos);
+  const faixa = await faixaEmbutida(logos, o.contractId ? { contractId: o.contractId } : null);
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
   const lastY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
   let y = 76;

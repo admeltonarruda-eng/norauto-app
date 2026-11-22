@@ -82,7 +82,8 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
   const baixar = async (comRanking: boolean, comHist: boolean) => {
     setGerando(true);
     try {
-      const blob = await gerarPdfMedias({ periodo, ...(comRanking ? { ranking: rank, alertas } : {}), ...(comHist && sel ? { historico: { placa: sel, modelo: modeloSel, mediaPlaca, mediaModelo, linhas: linha } } : {}) });
+      const vSel = comHist && sel ? lancs.find((a) => a.placa === sel)?.veiculo_id : null;
+      const blob = await gerarPdfMedias({ periodo, contractId: (vSel && veic.get(vSel)?.contract_id) || null, ...(comRanking ? { ranking: rank, alertas } : {}), ...(comHist && sel ? { historico: { placa: sel, modelo: modeloSel, mediaPlaca, mediaModelo, linhas: linha } } : {}) });
       const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url;
       a.download = comHist && !comRanking ? `historico-${sel}.pdf` : "ranking-modelos.pdf"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
