@@ -2,7 +2,8 @@
 
 ## Conferência dos caminhos SGQ — complemento (22/11/2026)
 - [x] Ler atalhos, monitor, relações, lista mestre, IA, funções servidor/banco e helper legado; reproduzir divergências sem escrita e reexecutar 74 testes. Cobertura em `.lovable/reviews/sgq-cobertura.md`.
-- [ ] Harmonizar `/conferir`, rótulos de `/comparar`/pendências e helper legado: fora dos cinco incrementos aprovados; aguarda aprovação específica, sem alterar registros já decididos ou ampliar mudanças a outros módulos.
+- [x] Correção adicional aprovada: `/conferir`/helper legado usam reconhecimento compartilhado; `/comparar`/pendências normalizam revisões preservando rótulos. Incrementos conferidos (33, 19 e 88 testes); build OK, botões reais com respostas isoladas em 384/1440px sem erros/overflow, nenhum registro gravado ou permissão alterada.
+- [ ] Conferir este complemento com documentos reais em sessão autenticada — bloqueado pela ausência de conta correspondente à sessão solicitante; aguarda entrada na prévia, sem criar usuário/gravar dados para testar.
 
 ## Avaliação aprofundada — reconhecimento SGQ (22/11/2026)
 - [x] Revisar reconhecimento, leitura, lote/ficha e modelo de versões; 38 testes iniciais passaram e cinco casos isolados reproduziram falhas.

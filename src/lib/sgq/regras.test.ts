@@ -12,6 +12,12 @@ describe('SGQ versões e pendências',()=>{
  it('uma nova aprovação futura preserva a versão anterior vigente',()=>expect(estadoDocumento(d,[v,{...v,id:'v2',numero:2}],[{...x,vigencia:'2026-11-01'},{...x,id:'z',versao_id:'v2',vigencia:'2026-12-01'}],'2026-11-22')).toBe('vigente'));
  it('decisão mais recente rejeitada deixa de vigorar',()=>expect(estadoDocumento(d,[v],[x,{...x,id:'y',decisao:'rejeitado',decidido_em:'2026-11-24'}],'2026-11-24')).toBe('rejeitado'));
  it('mesmo rótulo com dois arquivos gera pendência',()=>expect(apontamentos(d,[v,{...v,id:'v2',numero:2,sha256:'other'}],[],'2026-11-22').some(s=>s.includes('mesmo rótulo'))).toBe(true));
+ it('REV02 e 2.0 geram pendência de revisão repetida sem alterar valores originais',()=>{
+  const arquivos=[{...v,revisao:'REV02'},{...v,id:'v2',numero:2,revisao:'2.0',sha256:'other'}];
+  expect(apontamentos(d,arquivos,[],'2026-11-22').some(s=>s.includes('mesmo rótulo'))).toBe(true);
+  expect(arquivos.map(a=>a.revisao)).toEqual(['REV02','2.0']);
+ });
+ it('revisões realmente distintas não geram pendência de repetição',()=>expect(apontamentos(d,[{...v,revisao:'REV02'},{...v,id:'v2',revisao:'3.0'}],[],'2026-11-22').some(s=>s.includes('mesmo rótulo'))).toBe(false));
  it('um único termo em comum não cria sugestão de relação',()=>expect(sugerirRelacoes(d,[d,{...d,id:'b',titulo:'Indicador qualidade'}],[])).toHaveLength(0));
  it('duas evidências textuais geram sugestão, não relação automática',()=>{const base={...d,titulo:'Gestão de contratos locação'};expect(sugerirRelacoes(base,[base,{...d,id:'b',titulo:'Controle contratos locação'}],[])).toHaveLength(1);});
 });

@@ -26,6 +26,6 @@
 - `src/lib/bm-padrao.test.js` não carrega no vitest (arquivo antigo em .js) — avaliar remoção.
 
 ## SGQ — divergências fora dos cinco incrementos aprovados (22/11/2026)
-- `/conferir` em `AtalhosSgq.tsx:30–35` usa `includes` literal para código/título; pode aceitar título apenas citado de outro cargo e diverge do reconhecedor compartilhado. Propor reaproveitamento de reconhecimento com fontes; aprovação adicional pendente, sem escrita em registros.
-- `/comparar` e pendências (`AtalhosSgq.tsx:21`, `regras.ts:23`) comparam rótulos literalmente: `REV02` e `2.0` não recebem a mesma normalização usada no reconhecimento. Propor avisos coerentes, preservando rótulos/decisões originais; aprovação pendente.
-- `sugerirDocumento` em `lote.ts` é helper legado usado só pelos testes e não distingue anexo/cargo como o caminho ativo. Propor delegação preservando assinatura, sem remoção de contrato exportado.
+- ✅ Complemento aprovado/corrigido em 22/11: `/conferir` delega ao reconhecimento compartilhado com fontes; cargo divergente/anexo/empate exigem conferência. Sem escrita em registros.
+- ✅ `/comparar` e pendências normalizam rótulos equivalentes (`REV02` e `2.0`), preservando rótulos/decisões originais.
+- ✅ `sugerirDocumento` delega ao reconhecedor compartilhado, preservando assinatura; 88 testes passaram. Conferência visual com respostas isoladas, sem dados privados; consulta autenticada real aguarda sessão da conta solicitante.

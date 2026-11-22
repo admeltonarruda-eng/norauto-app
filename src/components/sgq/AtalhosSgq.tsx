@@ -5,6 +5,7 @@ import { AtalhosEvidencia } from '@/components/evidencias/Atalhos';
 import { diferencasTexto, type Evidencia } from '@/lib/evidencias-atalhos';
 import { fontesAtalhosSgq } from '@/lib/sgq/atalhos.functions';
 import { apontamentos, ultimaDecisao } from '@/lib/sgq/regras';
+import { conferirIdentidade, compararRotulosRevisao } from '@/lib/sgq/atalhos';
 import type { Documento, Painel, Versao } from '@/lib/sgq/modelo';
 export function AtalhosSgq({ documento:d, painel:p, versoes:vs }: { documento:Documento; painel:Painel; versoes:Versao[] }) {
  const [a,setA]=useState(vs[1]?.id??vs[0]?.id??''),[b,setB]=useState(vs[0]?.id??'');
@@ -18,7 +19,9 @@ export function AtalhosSgq({ documento:d, painel:p, versoes:vs }: { documento:Do
   if(comando==='/comparar'){
    if(!vA||!vB)throw new Error('Versões indisponíveis.');
    const fonte=`${vA.arquivo_nome} (${vA.id}) × ${vB.arquivo_nome} (${vB.id})`;
-   return [{id:'revisao',criterio:'Revisão declarada',base:vA.revisao,encontrado:vB.revisao,diferenca:vA.revisao===vB.revisao?'Mesmo rótulo':'Rótulo diferente',fonte},{id:'hash',criterio:'Integridade do arquivo',base:vA.sha256,encontrado:vB.sha256,diferenca:vA.sha256===vB.sha256?'Mesmos bytes':'Arquivos diferentes; não comprova mudança técnica',fonte},...diferencasTexto({id:vA.id,nome:vA.arquivo_nome,texto:vA.texto},{id:vB.id,nome:vB.arquivo_nome,texto:vB.texto})];
+   const rotulo=compararRotulosRevisao(vA.revisao,vB.revisao);
+   const diferenca=rotulo==='ausente'?'Revisão ausente; conferir original':rotulo==='igual'?'Mesmo rótulo':rotulo==='equivalente'?'Rótulos equivalentes; conferir conteúdo':'Rótulo diferente';
+   return [{id:'revisao',criterio:'Revisão declarada',base:vA.revisao,encontrado:vB.revisao,diferenca,fonte},{id:'hash',criterio:'Integridade do arquivo',base:vA.sha256,encontrado:vB.sha256,diferenca:vA.sha256===vB.sha256?'Mesmos bytes':'Arquivos diferentes; não comprova mudança técnica',fonte},...diferencasTexto({id:vA.id,nome:vA.arquivo_nome,texto:vA.texto},{id:vB.id,nome:vB.arquivo_nome,texto:vB.texto})];
   }
   if(comando==='/rastrear'){
    const rows:Evidencia[]=[{id:'origem',criterio:'Lista mestre',base:d.codigo??'—',encontrado:d.titulo,diferenca:`Revisão de origem: ${d.versao_fonte??'—'}`,fonte:`${fonteMestre} · SHA-256 ${origem?.sha256??'—'}`}];
@@ -30,9 +33,11 @@ export function AtalhosSgq({ documento:d, painel:p, versoes:vs }: { documento:Do
   for(const v of dados.versoes){
    const meta=vs.find(x=>x.id===v.id);if(!meta)continue;
    const dec=ultimaDecisao(meta,p.decisoes);
-   const codigo=d.codigo?`${v.arquivo_nome} ${v.texto}`.toLocaleLowerCase().includes(d.codigo.toLocaleLowerCase()):false;
-   const titulo=v.texto.toLocaleLowerCase().includes(d.titulo.toLocaleLowerCase());
-   rows.push({id:`identidade-${v.id}`,criterio:'Código + título + revisão',base:`${d.codigo??'—'} · ${d.titulo} · ${d.versao_fonte??'—'}`,encontrado:`Código ${codigo?'localizado':'não localizado'}; título ${titulo?'localizado':'não localizado'}; revisão declarada ${v.revisao}`,diferenca:!v.texto.trim()?'Sem texto legível; conferência manual necessária':codigo&&titulo?'Identificação localizada; não comprova validade técnica':'Confirmar identificação no arquivo original',fonte:`${v.arquivo_nome} · versão ${v.id} × ${fonteMestre}`});
+   const {reconhecimento:r,identificado}=conferirIdentidade(d,v,p.documentos,p.versoes);
+   const candidato=r.candidatos.find(c=>c.id===d.id);
+   rows.push({id:`identidade-${v.id}`,criterio:'Código + título/cargo + conteúdo + histórico',base:`${d.codigo??'—'} · ${d.titulo} · referência da lista mestre ${d.versao_fonte??'—'}`,encontrado:`${candidato?.criterios.join('; ')||'Sem critérios suficientes'}; revisão registrada ${v.revisao}; revisão extraída ${r.revisao||'não encontrada'}`,diferenca:identificado?'Identificação cruzada; não comprova validade técnica':r.tipo==='anexo'?'Anexo: confirmar destino; não comprova identidade do principal':'Confirmar identificação no arquivo original',fonte:`${v.arquivo_nome} · versão ${v.id} × ${fonteMestre}`});
+   for(const [i,alerta] of r.alertas.entries())rows.push({id:`identidade-alerta-${v.id}-${i}`,criterio:'Conferência de identificação/revisão',base:'—',encontrado:alerta,diferenca:'Conferência humana necessária',fonte:`${v.arquivo_nome} · versão ${v.id}`});
+   for(const [i,f] of r.fontes.entries())rows.push({id:`identidade-fonte-${v.id}-${i}`,criterio:f.campo,base:'—',encontrado:f.valor,diferenca:f.trecho,fonte:`${v.arquivo_nome} · versão ${v.id} · ${f.fonte}`});
    rows.push({id:`decisao-${v.id}`,criterio:'Decisão humana e vigência',base:'Revisão registrada',encontrado:dec?.decisao??'Sem decisão',diferenca:dec?.vigencia??'Sem vigência registrada',fonte:`${v.arquivo_nome} · versão ${v.id} · decisão ${dec?.id??'ausente'} · ${dec?.decidido_em??'—'}`});
   }
   return rows;

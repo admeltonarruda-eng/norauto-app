@@ -1,5 +1,17 @@
 # Conferência dos caminhos SGQ — complemento da revisão de código
 
+## Complemento aprovado e aplicado em 22/11/2026
+
+Os achados marcados abaixo como pendentes representam a revisão anterior. Após aprovação explícita “Corrigir esses caminhos”, foram corrigidos em incrementos:
+
+1. `AtalhosSgq.tsx`/`atalhos.ts`: conferência usa o reconhecedor compartilhado sobre o catálogo visível, com critérios, alertas e trechos/fontes; cargo divergente, anexo, fonte ausente e empate não confirmam identidade. Comparação normaliza rótulos sem reescrevê-los; bytes e diferenças textuais continuam separados. 33 testes passaram antes do próximo incremento.
+2. `regras.ts`: monitor detecta revisões equivalentes, preservando estado/vigência e rótulos armazenados. 19 testes de regras/revisão passaram antes do próximo incremento.
+3. `lote.ts`: helper legado delega ao reconhecedor preservando assinatura. Regressão final: 88 testes (81 SGQ + sete evidências), todos aprovados; build OK.
+
+Botões reais `/conferir` e `/comparar` testados em 384/1440px usando respostas locais isoladas, sem autenticação ou acesso privado: cargo Assistente Operacional não confirma Auxiliar de RH, fontes/alertas aparecem, REV02/2.0 são equivalentes e seleção da mesma versão é recusada. Sem erros de execução ou deslocamento horizontal da página; capturas inspecionadas. O ensaio substituiu apenas as respostas de leitura e o contexto de ações da tabela no navegador, não código do aplicativo nem permissões reais.
+
+Não houve migração, upload, importação, decisão, análise IA, download privado, cadastro ou alteração de permissões; tabelas, assinaturas, regras de aprovação e outros módulos intactos. Consulta autenticada real deste complemento **não verificada**: tentativa de sessão da conta solicitante não encontrou conta correspondente; nenhum usuário foi criado ou papel concedido para contornar. Gravação/releitura continua fora da validação por escolha “Verificar sem gravar”. Cabeçalho/revisão reais do Anexo D continuam aguardando PDF original.
+
 ## Regra em linguagem do usuário
 
 O mesmo arquivo deve ter a mesma identificação e revisão em todas as telas SGQ. Código, cargo/título, conteúdo e histórico precisam ser cruzados; referências não identificam o próprio arquivo, anexos não viram automaticamente revisão do principal e nenhuma revisão/aprovação pode ser inventada.

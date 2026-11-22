@@ -1,4 +1,5 @@
 import type { Documento, Versao, Decisao, Relacao } from './modelo';
+import { normalizarRevisao } from './revisao';
 export function ultimaDecisao(v: Versao, ds: readonly Decisao[]) {
   return ds.filter(d => d.versao_id === v.id).sort((a,b) => b.decidido_em.localeCompare(a.decidido_em) || b.id.localeCompare(a.id))[0];
 }
@@ -20,7 +21,7 @@ export function apontamentos(d: Documento, vs: readonly Versao[], ds: readonly D
   const arquivos=vs.filter(v=>v.documento_id===d.id);
   if (!arquivos.length) out.push('Aguardando envio do PDF ou planilha do processo.');
   if (arquivos.some(v=>!ultimaDecisao(v,ds))) out.push('Arquivo recebido sem decisão de revisão.');
-  if (new Set(arquivos.map(v=>v.revisao)).size<arquivos.length) out.push('Há arquivos diferentes com o mesmo rótulo de revisão; conferir conteúdo e identificação.');
+  if (new Set(arquivos.map(v=>normalizarRevisao(v.revisao))).size<arquivos.length) out.push('Há arquivos diferentes com o mesmo rótulo de revisão; conferir conteúdo e identificação.');
   const m=d.metadados;
   if (m && typeof m==='object' && !Array.isArray(m)) {
     if (!m['aprovacao']) out.push('A lista mestre não informa data de aprovação da versão de origem.');
