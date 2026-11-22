@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { brl, num } from "@/components/frota/data";
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
 import { toast } from "sonner";
-import { evolucaoPorContrato, mediasPorContrato, evolucaoMensalMotorista, rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
+import { type PontoEvolucao, evolucaoPorContrato, mediasPorContrato, evolucaoMensalMotorista, rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
 import { gerarPdfContratos, gerarPdfMedias, gerarPdfMotoristas } from "@/lib/ranking-modelos-export";
 import { buscaTemPlaca } from "@/lib/placa";
 const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
@@ -54,6 +54,13 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
   const evolucao = useMemo(() => (motAtual ? evolucaoMensalMotorista(motAtual) : []), [motAtual]);
   const rotuloMot = `${motIni || motFim ? `Período: ${motIni ? rotMesG(motIni) : "início"} a ${motFim ? rotMesG(motFim) : "hoje"}` : periodo}${motBusca ? ` · Busca: "${motBusca}"` : ""}`;
   const [gerando, setGerando] = useState(false);
+  const [gIni, setGIni] = useState(""); const [gFim, setGFim] = useState(""); const [gContrato, setGContrato] = useState("");
+  const [nomesContratos, setNomesContratos] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    import("@/integrations/supabase/client").then(({ supabase }) => supabase.from("contracts").select("id,numero_contrato,contratada")).then(({ data }) =>
+      setNomesContratos(new Map((data ?? []).map((c) => [c.id, [c.contratada, c.numero_contrato].filter(Boolean).join(" · ")]))));
+  }, []);
+  const contratosFrota = useMemo(() => [...new Set(veiculos.map((v) => v.contract_id).filter((c): c is string => !!c))].sort((a, b) => (nomesContratos.get(a) ?? "").localeCompare(nomesContratos.get(b) ?? "")), [veiculos, nomesContratos]);
   const baixarMot = async (detalhado: boolean) => {
     setGerando(true);
     try {
@@ -66,14 +73,16 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
   const baixarContratos = async () => {
     setGerando(true);
     try {
-      const { supabase } = await import("@/integrations/supabase/client");
-      const { data } = await supabase.from("contracts").select("id,numero_contrato,contratada");
-      const nomes = new Map((data ?? []).map((c) => [c.id, [c.contratada, c.numero_contrato].filter(Boolean).join(" · ")]));
+      const nomes = nomesContratos;
       const lista = motPeriodo ? lancs.filter((a) => a.data >= motPeriodo.ini && a.data <= motPeriodo.fim) : lancs;
       const contratoDe = (id: string | null) => (id && veic.get(id)?.contract_id) || null;
-      const grupos = mediasPorContrato(lista, modeloDe, contratoDe);
-      const blob = await gerarPdfContratos({ periodo: rotuloMot.split(" · Busca")[0]!, grupos,
-        evolucaoMes: evolucaoPorContrato(lista, modeloDe, contratoDe, "mes"), evolucaoAno: evolucaoPorContrato(lista, modeloDe, contratoDe, "ano"), nomeContrato: (id) => (id ? nomes.get(id) ?? "Contrato" : "Sem contrato") });
+      const grupos = mediasPorContrato(lista, modeloDe, contratoDe).filter((g) => !gContrato || g.contractId === gContrato);
+      // Gráficos: período próprio (De/até dos gráficos) e, com contrato escolhido, só ele (sem a página da frota toda)
+      const listaG = gIni || gFim ? lancs.filter((a) => a.data >= (gIni ? `${gIni}-01` : "0000") && a.data <= (gFim ? `${gFim}-31` : "9999")) : lista;
+      const so = (m: Map<string, PontoEvolucao[]>) => { if (gContrato) for (const k of [...m.keys()]) if (k !== gContrato) m.delete(k); return m; };
+      const periodoGraficos = gIni || gFim ? `Gráficos de ${gIni ? rotMesG(gIni) : "início"} a ${gFim ? rotMesG(gFim) : "hoje"}` : undefined;
+      const blob = await gerarPdfContratos({ periodo: rotuloMot.split(" · Busca")[0]!, grupos, ...(periodoGraficos ? { periodoGraficos } : {}),
+        evolucaoMes: so(evolucaoPorContrato(listaG, modeloDe, contratoDe, "mes")), evolucaoAno: so(evolucaoPorContrato(listaG, modeloDe, contratoDe, "ano")), nomeContrato: (id) => (id ? nomes.get(id) ?? "Contrato" : "Sem contrato") });
       const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "medias-por-contrato.pdf"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
     } catch (e) { toast.error(`Não foi possível gerar o PDF: ${(e as Error).message}`); } finally { setGerando(false); }
@@ -98,6 +107,13 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
         <Button size="sm" variant="outline" disabled={gerando || !sel} onClick={() => baixar(false, true)}><FileDown className="mr-1 h-4 w-4" />PDF do veículo</Button>
         <Button size="sm" disabled={gerando || !rank.length} onClick={() => baixar(true, true)}><FileDown className="mr-1 h-4 w-4" />PDF completo</Button>
         <Button size="sm" disabled={gerando || !lancs.length} onClick={baixarContratos}><FileDown className="mr-1 h-4 w-4" />PDF por contrato</Button>
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground">
+        <span>PDF por contrato — gráficos de</span>
+        <NativeSelect className="w-32" value={gIni} onChange={(e) => setGIni(e.target.value)} aria-label="Mês inicial dos gráficos"><option value="">Início</option>{meses.map((m) => <option key={m} value={m}>{rotMesG(m)}</option>)}</NativeSelect>
+        <span>até</span>
+        <NativeSelect className="w-32" value={gFim} onChange={(e) => setGFim(e.target.value)} aria-label="Mês final dos gráficos"><option value="">Hoje</option>{meses.map((m) => <option key={m} value={m}>{rotMesG(m)}</option>)}</NativeSelect>
+        <NativeSelect className="w-56" value={gContrato} onChange={(e) => setGContrato(e.target.value)} aria-label="Contrato"><option value="">Todos os contratos</option>{contratosFrota.map((c) => <option key={c} value={c}>{nomesContratos.get(c) ?? "Contrato"}</option>)}</NativeSelect>
       </div>
       <Card className="space-y-3 p-4">
         <div>

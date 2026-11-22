@@ -210,7 +210,7 @@ function paginaLegenda(doc: DocG) {
  * Relatório de médias por contrato: capa com o ranking dos contratos e, para cada contrato, uma seção com a logo
  * da Norauto à esquerda e a do cliente à direita, veículos e motoristas da melhor para a pior média (índice 100 = média do modelo).
  */
-export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContrato[]; nomeContrato: (id: string | null) => string; evolucaoMes?: Map<string, PontoEvolucao[]>; evolucaoAno?: Map<string, PontoEvolucao[]> }): Promise<Blob> {
+export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContrato[]; nomeContrato: (id: string | null) => string; evolucaoMes?: Map<string, PontoEvolucao[]>; evolucaoAno?: Map<string, PontoEvolucao[]>; periodoGraficos?: string }): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
@@ -241,9 +241,9 @@ export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContr
     didDrawPage: () => { if (!faixaPorPagina.has(pag())) faixaPorPagina.set(pag(), faixaPorPagina.get(1)!); } });
 
   const paginaEvolucao = (chave: string, nome: string, faixa: Awaited<ReturnType<typeof faixaEmbutida>>) => {
-    if (!o.evolucaoMes && !o.evolucaoAno) return;
+    if (!o.evolucaoMes?.has(chave) && !o.evolucaoAno?.has(chave)) return;
     doc.addPage(); faixaPorPagina.set(pag(), faixa);
-    titulo(`Evolução — ${nome}`, "Barras: índice (100 = média do modelo) · Linha azul: km/l · Últimos 24 meses e todos os anos com lançamento.", null);
+    titulo(`Evolução — ${nome}`, `Barras: índice (100 = média do modelo) · Linha azul: km/l · ${o.periodoGraficos ?? "Últimos 24 meses e todos os anos com lançamento"}.`, null);
     graficoEvolucao(doc, M, 116, W - 2 * M, 210, "Evolução mensal", (o.evolucaoMes?.get(chave) ?? []).slice(-24));
     graficoEvolucao(doc, M, 346, W - 2 * M, 190, "Evolução anual", o.evolucaoAno?.get(chave) ?? []);
   };
