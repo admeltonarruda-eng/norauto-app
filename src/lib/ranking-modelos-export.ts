@@ -97,6 +97,27 @@ export async function gerarPdfMotoristas(o: { periodo: string; ranking: Motorist
       doc.setFont("helvetica", "normal"); doc.setFontSize(9);
       doc.text(`${x.abastecimentos} abastecimento(s) · ${x.veiculos} veículo(s) · ${n(x.litros)} L · ${brl(x.valor)} · ${x.km ? n(x.km) : "—"} km · ${n(x.kml, 2)} km/l`, M, y); y += 8;
       const ev = evolucaoMensalMotorista(x);
+      if (ev.length) {
+        // Gráfico: barras = índice (cor pela faixa, linha tracejada em 100); linha azul = km/l (escala à direita)
+        const W = doc.internal.pageSize.getWidth(); const gx = M + 30, gw = W - 2 * M - 70, gh = 110, gy = y + 14;
+        const maxI = Math.max(150, ...ev.map((e) => e.indice ?? 0)); const kmls = ev.map((e) => e.kml).filter((k): k is number => k != null);
+        const maxK = Math.max(1, ...kmls) * 1.15; const slot = gw / ev.length; const bw = Math.min(28, slot * 0.6);
+        doc.setFontSize(8); doc.setTextColor(20); doc.text("Evolução mensal — barras: índice · linha: km/l", M, y + 8);
+        doc.setDrawColor(200); doc.line(gx, gy + gh, gx + gw, gy + gh); doc.line(gx, gy, gx, gy + gh);
+        const y100 = gy + gh - (100 / maxI) * gh; doc.setLineDashPattern([3, 3], 0); doc.setDrawColor(120); doc.line(gx, y100, gx + gw, y100); doc.setLineDashPattern([], 0);
+        doc.setFontSize(6.5); doc.text("100", gx - 4, y100 + 2, { align: "right" }); doc.text(`${n(maxK, 1)} km/l`, gx + gw + 4, gy + 4);
+        const pts: [number, number][] = [];
+        ev.forEach((e, i) => {
+          const cx = gx + slot * i + slot / 2;
+          if (e.indice != null) { const h = (e.indice / maxI) * gh; doc.setFillColor(...cor(e.indice)); doc.rect(cx - bw / 2, gy + gh - h, bw, h, "F"); doc.setTextColor(255); doc.text(n(e.indice, 0), cx, gy + gh - h + 9, { align: "center" }); }
+          doc.setTextColor(90); doc.text(e.mes.slice(5) + "/" + e.mes.slice(2, 4), cx, gy + gh + 9, { align: "center" });
+          if (e.kml != null) { const py = gy + gh - (e.kml / maxK) * gh; pts.push([cx, py]); doc.setTextColor(37, 38, 122); doc.text(n(e.kml, 1), cx + 4, py - 4); }
+        });
+        doc.setDrawColor(37, 38, 122); doc.setLineWidth(1.2);
+        pts.forEach((p, i) => { if (i) doc.line(pts[i - 1]![0], pts[i - 1]![1], p[0], p[1]); });
+        doc.setFillColor(37, 38, 122); pts.forEach((p) => doc.circle(p[0], p[1], 2, "F"));
+        doc.setLineWidth(0.5); doc.setTextColor(20); y = gy + gh + 18;
+      }
       autoTable(doc, { startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 7.5 }, headStyles: { fillColor: [90, 90, 140] },
         head: [["Mês", "Abast.", "Litros", "km/l", "Índice", "Vs mês anterior"]],
         body: ev.map((e) => [e.mes.split("-").reverse().join("/"), e.abastecimentos, n(e.litros), n(e.kml, 2), n(e.indice, 0), e.variacao == null ? "—" : `${e.variacao >= 0 ? "+" : ""}${n(e.variacao, 0)}`]),
