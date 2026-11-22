@@ -8,13 +8,13 @@ import { brl, num } from "@/components/frota/data";
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
 import { toast } from "sonner";
-import { evolucaoMensalMotorista, rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
-import { gerarPdfMedias, gerarPdfMotoristas } from "@/lib/ranking-modelos-export";
+import { mediasPorContrato, evolucaoMensalMotorista, rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
+import { gerarPdfContratos, gerarPdfMedias, gerarPdfMotoristas } from "@/lib/ranking-modelos-export";
 import { buscaTemPlaca } from "@/lib/placa";
 const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
 
 type Lanc = { id: string; placa: string; veiculo_id: string | null; data: string; litros: number; valor_total: number; km: number | null; combustivel: string | null; posto: string | null; motorista: string | null };
-type Veic = { id: string; placa: string; modelo: string | null };
+type Veic = { id: string; placa: string; modelo: string | null; contract_id?: string | null };
 
 const medalha = ["🥇", "🥈", "🥉"];
 
@@ -63,6 +63,19 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
     } catch (e) { toast.error(`Não foi possível gerar o PDF: ${(e as Error).message}`); } finally { setGerando(false); }
   };
+  const baixarContratos = async () => {
+    setGerando(true);
+    try {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data } = await supabase.from("contracts").select("id,numero_contrato,contratada");
+      const nomes = new Map((data ?? []).map((c) => [c.id, [c.contratada, c.numero_contrato].filter(Boolean).join(" · ")]));
+      const lista = motPeriodo ? lancs.filter((a) => a.data >= motPeriodo.ini && a.data <= motPeriodo.fim) : lancs;
+      const grupos = mediasPorContrato(lista, modeloDe, (id) => (id && veic.get(id)?.contract_id) || null);
+      const blob = await gerarPdfContratos({ periodo: rotuloMot.split(" · Busca")[0]!, grupos, nomeContrato: (id) => (id ? nomes.get(id) ?? "Contrato" : "Sem contrato") });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "medias-por-contrato.pdf"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch (e) { toast.error(`Não foi possível gerar o PDF: ${(e as Error).message}`); } finally { setGerando(false); }
+  };
   const corInd = (i: number | null) => (i == null ? "bg-muted" : i >= 100 ? "bg-success" : i >= 85 ? "bg-warning" : "bg-destructive");
   const baixar = async (comRanking: boolean, comHist: boolean) => {
     setGerando(true);
@@ -81,6 +94,7 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
         <Button size="sm" variant="outline" disabled={gerando || !rank.length} onClick={() => baixar(true, false)}><FileDown className="mr-1 h-4 w-4" />PDF do ranking</Button>
         <Button size="sm" variant="outline" disabled={gerando || !sel} onClick={() => baixar(false, true)}><FileDown className="mr-1 h-4 w-4" />PDF do veículo</Button>
         <Button size="sm" disabled={gerando || !rank.length} onClick={() => baixar(true, true)}><FileDown className="mr-1 h-4 w-4" />PDF completo</Button>
+        <Button size="sm" disabled={gerando || !lancs.length} onClick={baixarContratos}><FileDown className="mr-1 h-4 w-4" />PDF por contrato</Button>
       </div>
       <Card className="space-y-3 p-4">
         <div>

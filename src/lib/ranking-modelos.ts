@@ -113,8 +113,8 @@ export type MotoristaRank = { motorista: string; abastecimentos: number; veiculo
  * Ranking por motorista: km/l de cada abastecimento (km desde o anterior da placa ÷ litros) é atribuído a quem abasteceu.
  * Índice = km/l do motorista ÷ média dos modelos que ele dirigiu (100 = na média), para não punir quem dirige veículo mais pesado.
  */
-export function rankingPorMotorista<T extends Lanc & { motorista?: string | null }>(lista: T[], modeloDe: (veiculoId: string | null, placa: string) => string, periodo?: { ini: string; fim: string }): MotoristaRank[] {
-  const modelos = new Map(rankingPorModelo(lista, modeloDe).map((r) => [r.modelo, r.kml]));
+export function rankingPorMotorista<T extends Lanc & { motorista?: string | null }>(lista: T[], modeloDe: (veiculoId: string | null, placa: string) => string, periodo?: { ini: string; fim: string }, refModelos?: Map<string, number | null>): MotoristaRank[] {
+  const modelos = refModelos ?? new Map(rankingPorModelo(lista, modeloDe).map((r) => [r.modelo, r.kml]));
   const porPlaca = new Map<string, T[]>();
   for (const x of lista) { const g = porPlaca.get(x.placa) ?? []; g.push(x); porPlaca.set(x.placa, g); }
   const agg = new Map<string, { placas: Set<string>; litros: number; valor: number; km: number; lt: number; ref: number; linhas: MotoristaRank["linhas"] }>();
@@ -155,4 +155,37 @@ export function evolucaoMensalMotorista(m: MotoristaRank): MesMotorista[] {
     if (indice != null) ant = indice;
     return { mes, abastecimentos: a.n, litros: a.litros, kml: a.lt ? a.km / a.lt : null, indice, variacao };
   });
+}
+
+export type VeiculoContrato = { placa: string; modelo: string; abastecimentos: number; litros: number; valor: number; km: number; kml: number | null; kmlModelo: number | null; indice: number | null };
+export type GrupoContrato = { contractId: string | null; veiculos: VeiculoContrato[]; motoristas: MotoristaRank[]; litros: number; valor: number; km: number; kml: number | null; indice: number | null };
+
+/**
+ * Médias por contrato do veículo: veículos e motoristas de cada contrato, da melhor para a pior média.
+ * Índice (100 = média do modelo) usa a média de cada modelo na frota inteira, para comparar contratos de forma justa.
+ */
+export function mediasPorContrato<T extends Lanc & { motorista?: string | null }>(lista: T[], modeloDe: (veiculoId: string | null, placa: string) => string, contratoDe: (veiculoId: string | null) => string | null): GrupoContrato[] {
+  const ref = new Map(rankingPorModelo(lista, modeloDe).map((r) => [r.modelo, r.kml]));
+  const porContrato = new Map<string, T[]>();
+  for (const a of lista) { const k = contratoDe(a.veiculo_id) ?? ""; const g = porContrato.get(k) ?? []; g.push(a); porContrato.set(k, g); }
+  const out: GrupoContrato[] = [];
+  for (const [k, g] of porContrato) {
+    const porPlaca = new Map<string, T[]>();
+    for (const a of g) { const x = porPlaca.get(a.placa) ?? []; x.push(a); porPlaca.set(a.placa, x); }
+    const veiculos: VeiculoContrato[] = [];
+    let km = 0, lt = 0, esp = 0, ltEsp = 0;
+    for (const [placa, ls] of porPlaca) {
+      const modelo = modeloDe(ls[0]!.veiculo_id, placa); const kmlModelo = ref.get(modelo) ?? null;
+      const t = linhaDoTempoPlaca(ls).filter((x) => x.combustivelReal);
+      const c = t.filter((x) => x.kml != null && x.rodado);
+      const vkm = c.reduce((s, x) => s + (x.rodado ?? 0), 0), vlt = c.reduce((s, x) => s + Number(x.litros), 0);
+      const kml = vlt ? vkm / vlt : null;
+      km += vkm; lt += vlt; if (kmlModelo && vlt) { esp += vkm / kmlModelo; ltEsp += vlt; }
+      veiculos.push({ placa, modelo, abastecimentos: t.length, litros: t.reduce((s, x) => s + Number(x.litros), 0), valor: t.reduce((s, x) => s + Number(x.valor_total), 0), km: vkm, kml, kmlModelo, indice: kml != null && kmlModelo ? (kml / kmlModelo) * 100 : null });
+    }
+    veiculos.sort((a, b) => (b.indice ?? -1) - (a.indice ?? -1) || (b.kml ?? -1) - (a.kml ?? -1));
+    out.push({ contractId: k || null, veiculos, motoristas: rankingPorMotorista(g, modeloDe, undefined, ref),
+      litros: veiculos.reduce((s, v) => s + v.litros, 0), valor: veiculos.reduce((s, v) => s + v.valor, 0), km, kml: lt ? km / lt : null, indice: ltEsp ? (esp / ltEsp) * 100 : null });
+  }
+  return out.sort((a, b) => (b.indice ?? -1) - (a.indice ?? -1));
 }

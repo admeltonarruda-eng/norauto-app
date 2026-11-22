@@ -68,3 +68,15 @@ describe("evolucaoMensalMotorista e período", () => {
     expect(ev[1]!.variacao).toBeLessThan(0);
   });
 });
+
+import { mediasPorContrato } from "./ranking-modelos";
+describe("mediasPorContrato", () => {
+  it("separa por contrato e ordena da melhor para a pior média", () => {
+    const l = (placa: string, data: string, km: number) => ({ placa, veiculo_id: placa, data, km, litros: 10, valor_total: 60, combustivel: "DIESEL", motorista: placa === "AAA1111" ? "Ana" : "Beto" });
+    const lista = [l("AAA1111", "2026-10-01", 1000), l("AAA1111", "2026-10-05", 1120), l("BBB2222", "2026-10-01", 1000), l("BBB2222", "2026-10-05", 1080)];
+    const r = mediasPorContrato(lista, () => "Hilux", (v) => (v === "AAA1111" ? "C1" : "C2"));
+    expect(r.map((g) => g.contractId)).toEqual(["C1", "C2"]);
+    expect(r[0]!.indice).toBe(120);
+    expect(r[1]!.motoristas[0]!.motorista).toBe("Beto");
+  });
+});

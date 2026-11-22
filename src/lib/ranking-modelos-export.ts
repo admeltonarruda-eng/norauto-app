@@ -1,6 +1,6 @@
 // PDF do ranking por modelo e do histórico de abastecimentos de um veículo (dados já calculados por ranking-modelos).
 import { evolucaoMensalMotorista } from "./ranking-modelos";
-import type { AlertaConsumo, ModeloRank, MotoristaRank } from "./ranking-modelos";
+import type { AlertaConsumo, GrupoContrato, ModeloRank, MotoristaRank } from "./ranking-modelos";
 
 const NAVY: [number, number, number] = [37, 38, 122];
 const M = 32;
@@ -10,8 +10,8 @@ const n = (v: number | null | undefined, d = 0) => (v == null ? "—" : v.toLoca
  * Logos embutidas no próprio PDF (data URL), para aparecerem em qualquer leitor, fora do app.
  * Se o carregamento pelo navegador falhar, baixa o PNG da Norauto e lê largura/altura do cabeçalho do arquivo.
  */
-async function faixaEmbutida(logos: typeof import("./client-logo")) {
-  const faixa = await logos.prepararFaixaLogos(null).catch(() => ({ norauto: null, cliente: null, clienteNome: null }));
+async function faixaEmbutida(logos: typeof import("./client-logo"), ref: import("./client-logo").ClienteRef | null = null) {
+  const faixa = await logos.prepararFaixaLogos(ref).catch(() => ({ norauto: null, cliente: null, clienteNome: null }));
   if (faixa.norauto) return faixa;
   try {
     const base = typeof window !== "undefined" ? window.location.origin : "http://localhost:8080";
@@ -89,7 +89,7 @@ export async function gerarPdfMotoristas(o: { periodo: string; ranking: Motorist
   doc.text(`Ranking por motorista — ${o.detalhado ? "relatório detalhado" : "resumo"}`, M, y); y += 16;
   doc.setFont("helvetica", "normal"); doc.setFontSize(9);
   doc.text(`${o.periodo} · Emitido em ${new Date().toLocaleString("pt-BR")}`, M, y); y += 12;
-  doc.text("Índice = consumo do motorista comparado à média dos modelos que dirigiu (100 = na média; verde ≥100, amarelo 85–99, vermelho <85).", M, y); y += 10;
+  doc.text("Índice = consumo do motorista comparado à média dos modelos que dirigiu (100 = na média; verde 100 ou mais, amarelo 85–99, vermelho <85).", M, y); y += 10;
   const tot = { lt: r.reduce((s, x) => s + x.litros, 0), v: r.reduce((s, x) => s + x.valor, 0), a: r.reduce((s, x) => s + x.abastecimentos, 0) };
   autoTable(doc, { startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 9 }, headStyles: { fillColor: NAVY },
     head: [["Motoristas", "Abastecimentos", "Litros", "Gasto", "Acima da média", "Abaixo de 85"]],
@@ -148,6 +148,66 @@ export async function gerarPdfMotoristas(o: { periodo: string; ranking: Motorist
   for (let p = 1; p <= total; p++) {
     doc.setPage(p); logos.desenharFaixaLogos(doc as never, faixa, { top: 14, margin: M });
     doc.setFontSize(8); doc.text(`Página ${p} de ${total}`, doc.internal.pageSize.getWidth() - M, H - 16, { align: "right" });
+  }
+  return doc.output("blob");
+}
+
+/**
+ * Relatório de médias por contrato: capa com o ranking dos contratos e, para cada contrato, uma seção com a logo
+ * da Norauto à esquerda e a do cliente à direita, veículos e motoristas da melhor para a pior média (índice 100 = média do modelo).
+ */
+export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContrato[]; nomeContrato: (id: string | null) => string }): Promise<Blob> {
+  const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
+  const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const lastY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+  const cor = (i: number | null): [number, number, number] => (i == null ? [170, 170, 170] : i >= 100 ? [30, 140, 70] : i >= 85 ? [210, 150, 0] : [190, 30, 30]);
+  const faixaPorPagina = new Map<number, Awaited<ReturnType<typeof faixaEmbutida>>>();
+  const pag = () => doc.getNumberOfPages();
+  const barra = (indice: number | null) => (d: { section: string; column: { index: number }; row: { index: number }; cell: { x: number; y: number; width: number; height: number } }, col: number, val: (i: number) => number | null) => {
+    if (d.section !== "body" || d.column.index !== col) return; const v = val(d.row.index); if (v == null) return;
+    doc.setFillColor(...cor(v)); doc.rect(d.cell.x + 4, d.cell.y + d.cell.height / 2 - 3, Math.min(1, v / 150) * (d.cell.width - 8), 6, "F"); void indice;
+  };
+  const titulo = (t: string, sub: string, i: number | null) => {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(20); doc.text(t, M, 76);
+    if (i != null) { doc.setFillColor(...cor(i)); doc.roundedRect(W - M - 110, 62, 110, 20, 4, 4, "F"); doc.setTextColor(255); doc.setFontSize(10); doc.text(`Índice ${n(i, 0)}`, W - M - 55, 76, { align: "center" }); }
+    doc.setTextColor(20); doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text(sub, M, 92);
+  };
+  const legenda = "Índice 100 = consumo na média do modelo na frota. Verde 100 ou mais · amarelo 85–99 · vermelho < 85. Só combustível (sem Arla, aditivos e óleo).";
+
+  // Capa: ranking dos contratos
+  faixaPorPagina.set(1, await faixaEmbutida(logos, null));
+  titulo("Médias de veículos e motoristas por contrato", `${o.periodo} · Emitido em ${new Date().toLocaleString("pt-BR")}`, null);
+  doc.setFontSize(8); doc.text(legenda, M, 106);
+  const g = o.grupos;
+  autoTable(doc, { startY: 114, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 8.5 }, headStyles: { fillColor: NAVY },
+    head: [["#", "Contrato", "Veículos", "Motoristas", "Litros", "Gasto", "Km rodado", "km/l", "Índice", ""]], columnStyles: { 9: { cellWidth: 140 } },
+    body: g.map((x, i) => [`${i + 1}º`, o.nomeContrato(x.contractId), x.veiculos.length, x.motoristas.length, n(x.litros), brl(x.valor), x.km ? n(x.km) : "—", n(x.kml, 2), n(x.indice, 0), ""]),
+    didDrawCell: (d) => barra(null)(d, 9, (i) => g[i]!.indice),
+    didDrawPage: () => { if (!faixaPorPagina.has(pag())) faixaPorPagina.set(pag(), faixaPorPagina.get(1)!); } });
+
+  for (const x of g) {
+    doc.addPage();
+    const faixa = await faixaEmbutida(logos, x.contractId ? { contractId: x.contractId } : null);
+    faixaPorPagina.set(pag(), faixa);
+    titulo(o.nomeContrato(x.contractId), `${x.veiculos.length} veículo(s) · ${x.motoristas.length} motorista(s) · ${n(x.litros)} L · ${brl(x.valor)} · ${x.km ? n(x.km) : "—"} km · ${n(x.kml, 2)} km/l · ${o.periodo}`, x.indice);
+    const fim = () => { if (!faixaPorPagina.has(pag())) faixaPorPagina.set(pag(), faixa); };
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text("Veículos — da melhor para a pior média", M, 112);
+    autoTable(doc, { startY: 118, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 8 }, headStyles: { fillColor: NAVY },
+      head: [["#", "Placa", "Modelo", "Abast.", "Litros", "Gasto", "Km", "km/l", "Média modelo", "Índice", ""]], columnStyles: { 10: { cellWidth: 120 } },
+      body: x.veiculos.map((v, i) => [`${i + 1}º`, v.placa, v.modelo, v.abastecimentos, n(v.litros), brl(v.valor), v.km ? n(v.km) : "—", n(v.kml, 2), n(v.kmlModelo, 2), n(v.indice, 0), ""]),
+      didDrawCell: (d) => barra(null)(d, 10, (i) => x.veiculos[i]!.indice), didDrawPage: fim });
+    let y = lastY() + 22; if (y > H - 120) { doc.addPage(); fim(); y = 80; }
+    doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(20); doc.text("Motoristas — da melhor para a pior média", M, y);
+    autoTable(doc, { startY: y + 6, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 8 }, headStyles: { fillColor: NAVY },
+      head: [["#", "Motorista", "Veículos", "Abast.", "Litros", "Gasto", "Km", "km/l", "Índice", ""]], columnStyles: { 9: { cellWidth: 140 } },
+      body: x.motoristas.map((m, i) => [`${i + 1}º`, m.motorista, m.veiculos, m.abastecimentos, n(m.litros), brl(m.valor), m.km ? n(m.km) : "—", n(m.kml, 2), n(m.indice, 0), ""]),
+      didDrawCell: (d) => barra(null)(d, 9, (i) => x.motoristas[i]!.indice), didDrawPage: fim });
+  }
+  const total = pag();
+  for (let p = 1; p <= total; p++) {
+    doc.setPage(p); const f = faixaPorPagina.get(p) ?? faixaPorPagina.get(1)!; logos.desenharFaixaLogos(doc as never, f, { top: 14, margin: M });
+    doc.setFontSize(8); doc.setTextColor(90); doc.text(legenda, M, H - 16); doc.text(`Página ${p} de ${total}`, W - M, H - 16, { align: "right" });
   }
   return doc.output("blob");
 }
