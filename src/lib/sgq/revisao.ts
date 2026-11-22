@@ -9,7 +9,7 @@ const coluna=(s:string)=>[...s].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0);
 export function extrairRevisoes(texto:string,fonte:string,planilha=false):RevisaoEncontrada[]{
  const out:RevisaoEncontrada[]=[];
  const base=planilha?texto:texto.slice(0,2000);
- const regex=/\b(?:revisao|rev(?:isao)?\.?|versao|version|v)[\s_:.-]*(\d{1,3}(?:[.,]\d{1,2})?)(?![\d/]|[.,-]\d)/gi;
+ const regex=/\b(?:revisao|rev(?:isao)?\.?|versao|version|v)(?:\s+atual)?[\s_:.-]*(\d{1,3}(?:[.,]\d{1,2})?)(?![\d/]|[.,-]\d)/gi;
  for(const m of limpar(base).replace(/_/g,' ').matchAll(regex)){
   const antes=limpar(base.slice(Math.max(0,m.index-100),m.index));
   if(/(?:substitui|anterior|anteriores|revogad[ao]|historico)[^.;)]{0,95}$/i.test(antes))continue;
