@@ -280,11 +280,6 @@ const CRUMB_LABELS: Record<string, string> = {
   config: "Configuração", fila: "Fila", novo: "Novo", emissao: "Emissão oficial", "faturamento-mensal": "Faturamento por contrato",
 };
 
-const QUICK_NAV: { to: string; label: string }[] = [
-  { to: "/contratos", label: "Contratos" },
-  { to: "/sla", label: "SLA" },
-];
-
 function buildCrumbs(pathname: string) {
   // Norauto / Setor / Tela / (telas internas)
   const ativo = itemAtivo(pathname);
@@ -353,25 +348,6 @@ function TopBar() {
       >
         <Search className="h-4 w-4" />
       </button>
-      <nav className="hidden items-center gap-1 md:flex">
-        {QUICK_NAV.map((n) => {
-          const active = pathname === n.to || pathname.startsWith(n.to + "/");
-          return (
-            <Link
-              key={n.to}
-              to={n.to}
-              className={
-                "rounded-md px-3 py-1.5 text-xs font-medium transition-colors " +
-                (active
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground")
-              }
-            >
-              {n.label}
-            </Link>
-          );
-        })}
-      </nav>
       <FilialSwitcher />
       <AlternarTema />
       {pathname !== "/melhorias" && <Link to="/melhorias" search={{ tela: pathname, novo: true }} aria-label="Pedir melhoria ou relatar erro nesta tela" title="Pedir melhoria nesta tela" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted"><MessageSquarePlus className="h-5 w-5" /></Link>}
