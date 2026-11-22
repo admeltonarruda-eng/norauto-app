@@ -1,5 +1,10 @@
 # Roadmap
 
+## Avaliação aprofundada — reconhecimento SGQ (22/11/2026)
+- [x] Revisar reconhecimento, leitura, lote/ficha e modelo de versões; 38 testes atuais passaram e cinco casos isolados reproduziram falhas, sem mudanças de código ou dados.
+- [ ] Aplicar correções incrementais de identidade/cargo, natureza, revisão com fontes, preservação manual e envio individual: aguarda aprovação do plano.
+- [ ] Conferir revisão/cabeçalho reais do Anexo D — Assistente Operacional: aguarda PDF solicitado; imagem não permite determinar a revisão.
+
 ## Reconhecimento documental — SGQ
 - [x] Sugerir cadastro e revisão por código/título/conteúdo/histórico; distinguir anexos, revisões substituídas, rótulos equivalentes e ambiguidades.
 - [x] Mostrar metadados e relações citadas com fontes; armazenar informações conferidas na observação existente, sem aprovar ou substituir documentos.
