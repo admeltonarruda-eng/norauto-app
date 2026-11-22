@@ -56,3 +56,15 @@ describe("relatório mensal por veículo", () => {
     expect(r[0].situacao).toBe("confere");
   });
 });
+
+import { evolucaoCustoMensal } from "./relatorio-veiculo";
+describe("evolucaoCustoMensal", () => {
+  it("mostra custo de combustível e R$/km mês a mês, sem Arla", () => {
+    const a = (data, km, valor_total, combustivel = "DIESEL") => ({ placa: "ABC1234", veiculo_id: "v", data, km, litros: 50, valor_total, combustivel, posto_id: null, posto: null });
+    const ev = evolucaoCustoMensal("2026-10", 2, [a("2026-08-30", 1000, 300), a("2026-09-20", 1500, 300), a("2026-10-20", 2000, 450), a("2026-10-21", null, 80, "ARLA")]);
+    expect(ev.map((e) => e.mes)).toEqual(["2026-09", "2026-10"]);
+    expect(ev[1].custo).toBe(450);
+    expect(ev[1].custoKm).toBe(0.9);
+    expect(ev[1].varCusto).toBe(50);
+  });
+});

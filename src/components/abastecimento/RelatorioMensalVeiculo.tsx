@@ -12,7 +12,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useFilial } from "@/hooks/use-filial";
 import { buscaTemPlaca } from "@/lib/placa";
 import { brl, num } from "@/components/frota/data";
-import { SITUACAO_VEICULO, relatorioMensalVeiculos, totaisRelatorioVeiculos, type FaturaMes, type ItemFaturaMes, type LancVeiculo, type SituacaoVeiculo } from "@/lib/relatorio-veiculo";
+import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { NativeSelect } from "@/components/ui/native-select";
+import { SITUACAO_VEICULO, evolucaoCustoMensal, relatorioMensalVeiculos, totaisRelatorioVeiculos, type FaturaMes, type ItemFaturaMes, type LancVeiculo, type SituacaoVeiculo } from "@/lib/relatorio-veiculo";
 
 type Veic = { id: string; placa: string; modelo: string | null; contract_id: string | null };
 const fimDoMes = (mes: string) => { const [y, m] = mes.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
@@ -83,6 +85,18 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
   const visiveis = linhas.filter((l) => (!busca || buscaTemPlaca(l.placa, busca) || (l.modelo ?? "").toLowerCase().includes(busca.toLowerCase()))
     && (so === "todos" || (so === "km" ? l.kmAConferir : l.situacao === "divergente" || l.situacao === "so_posto" || l.situacao === "so_sistema")));
   const t = totaisRelatorioVeiculos(linhas);
+  const [nMeses, setNMeses] = useState(6);
+  const evolucao = useMemo(() => {
+    const lancs = abast.map((a) => ({ ...a, litros: Number(a.litros), valor_total: Number(a.valor_total) }));
+    const filtro = (l: { placa: string; veiculo_id: string | null }) => {
+      if (!busca) return true;
+      const v = l.veiculo_id ? veic.get(l.veiculo_id) : undefined;
+      return buscaTemPlaca(l.placa, busca) || (v?.modelo ?? "").toLowerCase().includes(busca.toLowerCase());
+    };
+    return evolucaoCustoMensal(mes, nMeses, lancs, filtro).map((e) => ({ ...e, rotulo: new Date(`${e.mes}-15T12:00`).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }) }));
+  }, [abast, mes, nMeses, busca, veic]);
+  const seta = (v: number | null, menorMelhor = true) => v == null ? <span className="text-muted-foreground">—</span>
+    : <span className={(menorMelhor ? v <= 0 : v >= 0) ? "text-success" : "text-destructive"}>{v > 0 ? "▲ +" : "▼ "}{num(v, 1)}%</span>;
 
   const exportar = async (tipo: "pdf" | "xlsx") => {
     setGerando(tipo);
@@ -113,6 +127,46 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
         <Kpi l="Média km/l" v={t.kml == null ? "—" : num(t.kml, 2)} />
         <Kpi l="Veículos com diferença no posto" v={num(t.divergentes)} alerta={t.divergentes > 0} />
       </FaixaKpis>
+      <Card className="space-y-2 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-sm font-semibold">Evolução do custo de combustível e do R$/km</div>
+            <p className="text-xs text-muted-foreground">Barras: custo só de combustível no mês. Linha: R$ por km rodado. {busca ? `Filtrado por "${busca}".` : "Toda a frota (use a busca abaixo para ver uma placa ou modelo)."}</p>
+          </div>
+          <NativeSelect className="w-36" value={String(nMeses)} onChange={(e) => setNMeses(Number(e.target.value))} aria-label="Meses no gráfico">
+            {[3, 6, 12, 24].map((n) => <option key={n} value={n}>Últimos {n} meses</option>)}
+          </NativeSelect>
+        </div>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={evolucao} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="rotulo" tick={{ fontSize: 11 }} />
+              <YAxis yAxisId="c" tick={{ fontSize: 11 }} tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} width={40} />
+              <YAxis yAxisId="k" orientation="right" tick={{ fontSize: 11 }} tickFormatter={(v: number) => v.toFixed(2)} width={40} />
+              <Tooltip formatter={(v: number, nome: string) => (nome === "R$/km" ? `R$ ${num(v, 2)}` : brl(v))} />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Bar yAxisId="c" dataKey="custo" name="Custo combustível" fill="var(--primary)" radius={[3, 3, 0, 0]} />
+              <Line yAxisId="k" dataKey="custoKm" name="R$/km" stroke="var(--destructive)" strokeWidth={2} dot={{ r: 3 }} connectNulls />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader><TableRow><TableHead>Mês</TableHead><TableHead className="text-right">Custo</TableHead><TableHead className="text-right">Vs anterior</TableHead><TableHead className="text-right">Km</TableHead><TableHead className="text-right">R$/km</TableHead><TableHead className="text-right">Vs anterior</TableHead></TableRow></TableHeader>
+            <TableBody>{evolucao.map((e) => (
+              <TableRow key={e.mes}>
+                <TableCell className="text-xs">{e.rotulo}</TableCell>
+                <TableCell className="text-right text-xs">{brl(e.custo)}</TableCell>
+                <TableCell className="text-right text-xs">{seta(e.varCusto)}</TableCell>
+                <TableCell className="text-right text-xs">{e.km ? num(e.km) : "—"}</TableCell>
+                <TableCell className="text-right text-xs">{e.custoKm == null ? "—" : `R$ ${num(e.custoKm, 2)}`}</TableCell>
+                <TableCell className="text-right text-xs">{seta(e.varCustoKm)}</TableCell>
+              </TableRow>))}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
       <Card className="space-y-1 p-3 text-sm">
         <div><b>Fechamento do posto no mês:</b> {fech.isLoading ? "carregando…" : fech.data?.faturas.length ? fech.data.faturas.map((f) => f.rotulo).join(" · ") : "nenhuma fatura importada com período neste mês."}</div>
         <div className="text-muted-foreground">Sistema nos postos com fatura: <b>{brl(t.sistemaNoPosto)}</b> × fechamento do posto: <b>{brl(t.posto)}</b> · diferença <b className={Math.abs(t.difValor) > 1 ? "text-destructive" : ""}>{brl(t.difValor)}</b></div>

@@ -145,3 +145,18 @@ export function totaisRelatorioVeiculos(linhas: LinhaVeiculo[]) {
 export const SITUACAO_VEICULO: Record<SituacaoVeiculo, string> = {
   confere: "Confere com o posto", divergente: "Diferente do posto", so_sistema: "Lançado e não faturado", so_posto: "Faturado e não lançado", sem_fatura: "Sem fatura no mês",
 };
+
+export type MesCusto = { mes: string; custo: number; km: number; custoKm: number | null; varCusto: number | null; varCustoKm: number | null };
+
+/** Evolução dos últimos `n` meses até `mesFinal` (custo só de combustível e R$/km), pela mesma regra do relatório; `filtro` restringe veículos. */
+export function evolucaoCustoMensal(mesFinal: string, n: number, lancs: LancVeiculo[], filtro: (l: LinhaVeiculo) => boolean = () => true): MesCusto[] {
+  const [y, m] = mesFinal.split("-").map(Number);
+  const meses = Array.from({ length: n }, (_, i) => { const d = new Date(Date.UTC(y!, m! - 1 - (n - 1 - i), 1)); return d.toISOString().slice(0, 7); });
+  const pct = (a: number | null, b: number | null) => (a && b != null ? ((b - a) / a) * 100 : null);
+  let ant: MesCusto | null = null;
+  return meses.map((mes) => {
+    const t = totaisRelatorioVeiculos(relatorioMensalVeiculos(mes, lancs, [], []).filter(filtro));
+    const r: MesCusto = { mes, custo: t.valor, km: t.km, custoKm: t.custoKm, varCusto: ant ? pct(ant.custo, t.valor) : null, varCustoKm: ant ? pct(ant.custoKm, t.custoKm) : null };
+    ant = r; return r;
+  });
+}
