@@ -17,10 +17,11 @@ describe("relatório mensal por veículo", () => {
     expect(l.kmRodado).toBe(400);
     expect(l.kml).toBe(10);
   });
-  it("ARLA entra no custo, mas não nos litros nem no km/l", () => {
+  it("ARLA fica fora do custo, dos litros e do km/l", () => {
     const [l] = relatorioMensalVeiculos("2026-10", [L({ data: "2026-09-30", km: 1000 }), L({ data: "2026-10-05", km: 1500 }), L({ data: "2026-10-05", litros: 10, valor_total: 50, combustivel: "ARLA" })], [], []);
     expect(l.litros).toBe(50);
-    expect(l.valor).toBe(350);
+    expect(l.valor).toBe(300);
+    expect(l.abastecimentos).toBe(1);
     expect(l.kml).toBe(10);
   });
   it("compara com o fechamento do posto: placa com '-' na fatura cai no mesmo veículo e confere", () => {

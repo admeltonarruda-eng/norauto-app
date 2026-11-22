@@ -71,8 +71,9 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
     const ord = [...g.mes].sort((a, b) => a.data.localeCompare(b.data) || (a.km ?? 0) - (b.km ?? 0));
     const comb = ord.filter((a) => ehComb(a.combustivel));
     const litros = comb.reduce((s, a) => s + Number(a.litros), 0);
-    const valor = ord.reduce((s, a) => s + Number(a.valor_total), 0);
+    // Custo do veículo = só combustível (Arla, aditivos e óleo ficam fora); a conferência com o posto abaixo continua com todos os itens.
     const valorCombustivel = comb.reduce((s, a) => s + Number(a.valor_total), 0);
+    const valor = valorCombustivel;
     const { kmInicial, kmFinal, kmRodado, kml, kmAConferir, kmDescartados } = kmDoPeriodo(comb, g.antes, litros);
     const noPosto = ord.filter((a) => faturas.some((f) => lancNaFatura(a, f)));
     const sistemaNoPosto = { litros: r2(noPosto.filter((a) => ehComb(a.combustivel)).reduce((s, a) => s + Number(a.litros), 0)), valor: r2(noPosto.reduce((s, a) => s + Number(a.valor_total), 0)) };
@@ -85,7 +86,7 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
       : !g.itens.length ? "so_sistema" : !noPosto.length ? "so_posto"
       : Math.abs(difValor) <= TOLERANCIA_VALOR && Math.abs(difLitros) <= TOLERANCIA_LITROS ? "confere" : "divergente";
     out.push({
-      chave, placa: g.placa, veiculo_id: g.veiculo_id, abastecimentos: ord.length, kmInicial, kmFinal, kmRodado,
+      chave, placa: g.placa, veiculo_id: g.veiculo_id, abastecimentos: comb.length, kmInicial, kmFinal, kmRodado,
       litros: r2(litros), valor: r2(valor), valorCombustivel: r2(valorCombustivel), precoMedio: litros > 0 ? valorCombustivel / litros : null,
       kml, custoKm: kmRodado && kmRodado > 0 ? valor / kmRodado : null, sistemaNoPosto, posto, difLitros, difValor, situacao, kmDescartados, kmAConferir,
     });

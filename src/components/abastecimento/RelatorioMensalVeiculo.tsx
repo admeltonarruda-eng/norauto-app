@@ -159,7 +159,7 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
             {!visiveis.length && <TableRow><TableCell colSpan={13} className="text-sm text-muted-foreground">Nenhum veículo com abastecimento neste mês.</TableCell></TableRow>}
           </TableBody>
         </Table>
-        <p className="mt-2 text-xs text-muted-foreground">Km rodados = último km do mês menos o último km do mês anterior (sem ele, o primeiro do mês). Leituras de hodômetro muito fora da sequência (provável digitação) são descartadas e marcadas "km a conferir". ARLA e aditivos entram no custo, não nos litros nem no km/l. "Sistema no posto" soma só os lançamentos do mesmo posto e dentro do período da nota.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Km rodados = último km do mês menos o último km do mês anterior (sem ele, o primeiro do mês). Leituras de hodômetro muito fora da sequência (provável digitação) são descartadas e marcadas "km a conferir". Custo, litros, km/l e R$/km contam só combustível (Arla, aditivos e óleo ficam fora); a coluna do posto compara todos os itens da nota. "Sistema no posto" soma só os lançamentos do mesmo posto e dentro do período da nota.</p>
       </Card>
     </div>
   );
