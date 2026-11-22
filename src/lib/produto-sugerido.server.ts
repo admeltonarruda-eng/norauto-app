@@ -17,7 +17,7 @@ async function todos<T>(q: (from: number) => PromiseLike<{ data: T[] | null; err
   }
 }
 
-export async function calcularSugestoesProduto(db: Db): Promise<{ sugestoes: (SugestaoProduto & { placa: string; data: string; litros: number | null; valor_total: number | null })[]; semProduto: number }> {
+export async function calcularSugestoesProduto(db: Db): Promise<{ sugestoes: (SugestaoProduto & { filial_id: string | null; placa: string; data: string; litros: number | null; valor_total: number | null })[]; semProduto: number }> {
   const [lancs, veics, params, fichas, ajustes] = await Promise.all([
     todos<LancProduto & { placa: string; data: string }>((f) => db.from("frota_abastecimentos").select("id,veiculo_id,filial_id,litros,valor_total,combustivel,placa,data").order("id").range(f, f + 999)),
     todos<{ id: string; modelo: string | null }>((f) => db.from("manut_veiculos").select("id,modelo").order("id").range(f, f + 999)),
@@ -32,7 +32,7 @@ export async function calcularSugestoesProduto(db: Db): Promise<{ sugestoes: (Su
   for (const l of lancs) if (l.veiculo_id && l.combustivel) (hist.get(l.veiculo_id) ?? hist.set(l.veiculo_id, []).get(l.veiculo_id)!).push(l.combustivel);
   const sem = lancs.filter((l) => !l.combustivel && !bloqueados.has(l.id));
   const porId = new Map(sem.map((l) => [l.id, l]));
-  const sugestoes = sugerirProdutos(sem, tipo, hist, medianasPreco(lancs)).map((s) => { const l = porId.get(s.id)!; return { ...s, placa: l.placa, data: l.data, litros: l.litros, valor_total: l.valor_total }; });
+  const sugestoes = sugerirProdutos(sem, tipo, hist, medianasPreco(lancs)).map((s) => { const l = porId.get(s.id)!; return { ...s, filial_id: l.filial_id, placa: l.placa, data: l.data, litros: l.litros, valor_total: l.valor_total }; });
   return { sugestoes, semProduto: sem.length };
 }
 
