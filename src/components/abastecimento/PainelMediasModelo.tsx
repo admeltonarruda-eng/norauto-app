@@ -8,7 +8,7 @@ import { brl, num } from "@/components/frota/data";
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
 import { toast } from "sonner";
-import { compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
+import { alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
 import { gerarPdfMedias } from "@/lib/ranking-modelos-export";
 import { buscaTemPlaca } from "@/lib/placa";
 const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
@@ -45,11 +45,12 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
   const [mesA, setMesA] = useState(""); const [mesB, setMesB] = useState("");
   const mA = mesA || meses[meses.length - 2] || meses[0] || ""; const mB = mesB || meses[meses.length - 1] || "";
   const comp = useMemo(() => (mA && mB ? compararPeriodos(lancs, { ini: `${mA}-01`, fim: `${mA}-31` }, { ini: `${mB}-01`, fim: `${mB}-31` }, modeloDe) : null), [lancs, mA, mB, veic]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alertas = useMemo(() => alertasConsumoModelo(lancs, modeloDe), [lancs, veic]); // eslint-disable-line react-hooks/exhaustive-deps
   const [gerando, setGerando] = useState(false);
   const baixar = async (comRanking: boolean, comHist: boolean) => {
     setGerando(true);
     try {
-      const blob = await gerarPdfMedias({ periodo, ...(comRanking ? { ranking: rank } : {}), ...(comHist && sel ? { historico: { placa: sel, modelo: modeloSel, mediaPlaca, mediaModelo, linhas: linha } } : {}) });
+      const blob = await gerarPdfMedias({ periodo, ...(comRanking ? { ranking: rank, alertas } : {}), ...(comHist && sel ? { historico: { placa: sel, modelo: modeloSel, mediaPlaca, mediaModelo, linhas: linha } } : {}) });
       const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url;
       a.download = comHist && !comRanking ? `historico-${sel}.pdf` : "ranking-modelos.pdf"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
@@ -64,6 +65,22 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
         <Button size="sm" variant="outline" disabled={gerando || !sel} onClick={() => baixar(false, true)}><FileDown className="mr-1 h-4 w-4" />PDF do veículo</Button>
         <Button size="sm" disabled={gerando || !rank.length} onClick={() => baixar(true, true)}><FileDown className="mr-1 h-4 w-4" />PDF completo</Button>
       </div>
+      <Card className="space-y-3 p-4">
+        <div>
+          <div className="font-semibold">Alertas de consumo fora da média do modelo</div>
+          <p className="text-xs text-muted-foreground">Veículos com km/l mais de {LIMITE_DESVIO_MODELO}% abaixo (vermelho) ou acima (amarelo, possível erro de km ou litros) da média do próprio modelo. Só modelos com 2 ou mais veículos.</p>
+        </div>
+        {!alertas.length ? <p className="text-sm text-muted-foreground">Nenhum veículo fora da faixa no período.</p> : (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {alertas.map((a) => (
+              <button key={a.placa} type="button" onClick={() => { setBusca(""); setPlaca(a.placa); }} className={`rounded-md border-l-4 border p-2 text-left text-sm ${a.tipo === "abaixo" ? "border-l-destructive bg-destructive/5" : "border-l-warning bg-warning/5"}`}>
+                <div className="flex items-center justify-between gap-2"><b>{a.placa}</b><Badge variant={a.tipo === "abaixo" ? "destructive" : "outline"} className={a.tipo === "acima" ? "border-warning text-warning" : ""}>{a.pct > 0 ? "+" : ""}{num(a.pct, 1)}%</Badge></div>
+                <div className="text-xs text-muted-foreground">{a.modelo}</div>
+                <div className="text-xs">{num(a.kml, 2)} km/l × modelo {num(a.kmlModelo, 2)} km/l · {a.tipo === "abaixo" ? "consumo muito alto" : "consumo muito baixo"}</div>
+              </button>))}
+          </div>)}
+      </Card>
+
       <Card className="space-y-3 p-4">
         <div>
           <div className="font-semibold">Ranking por modelo — da melhor para a pior média</div>

@@ -83,3 +83,25 @@ export function compararPeriodos(lista: Lanc[], a: { ini: string; fim: string },
   const ord = (x: Variacao, y: Variacao) => (x.pct ?? Infinity) - (y.pct ?? Infinity);
   return { veiculos: veiculos.sort(ord), modelos: modelos.sort(ord) };
 }
+
+export const LIMITE_DESVIO_MODELO = 20; // % acima/abaixo da média do modelo que vira alerta
+
+export type AlertaConsumo = { placa: string; modelo: string; kml: number; kmlModelo: number; pct: number; tipo: "abaixo" | "acima" };
+
+/** Veículos cuja média km/l fica mais de LIMITE_DESVIO_MODELO% abaixo ou acima da média do próprio modelo (modelo com 2+ veículos). */
+export function alertasConsumoModelo(lista: Lanc[], modeloDe: (veiculoId: string | null, placa: string) => string, limite = LIMITE_DESVIO_MODELO): AlertaConsumo[] {
+  const rank = new Map(rankingPorModelo(lista, modeloDe).map((r) => [r.modelo, r]));
+  const porPlaca = new Map<string, Lanc[]>();
+  for (const x of lista) { const g = porPlaca.get(x.placa) ?? []; g.push(x); porPlaca.set(x.placa, g); }
+  const out: AlertaConsumo[] = [];
+  for (const [placa, g] of porPlaca) {
+    const modelo = modeloDe(g[0]!.veiculo_id, placa); const r = rank.get(modelo);
+    if (!r?.kml || r.veiculos < 2) continue;
+    const t = linhaDoTempoPlaca(g).filter((x) => x.kml != null);
+    const lt = t.reduce((s, x) => s + Number(x.litros), 0); if (!lt) continue;
+    const kml = t.reduce((s, x) => s + (x.rodado ?? 0), 0) / lt;
+    const pct = ((kml - r.kml) / r.kml) * 100;
+    if (Math.abs(pct) > limite) out.push({ placa, modelo, kml, kmlModelo: r.kml, pct, tipo: pct < 0 ? "abaixo" : "acima" });
+  }
+  return out.sort((a, b) => a.pct - b.pct);
+}

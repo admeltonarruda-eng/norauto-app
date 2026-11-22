@@ -1,5 +1,5 @@
 // PDF do ranking por modelo e do histórico de abastecimentos de um veículo (dados já calculados por ranking-modelos).
-import type { ModeloRank } from "./ranking-modelos";
+import type { AlertaConsumo, ModeloRank } from "./ranking-modelos";
 
 const NAVY: [number, number, number] = [37, 38, 122];
 const M = 32;
@@ -9,7 +9,7 @@ const fd = (d: string) => d.slice(0, 10).split("-").reverse().join("/");
 
 export type HistoricoPdf = { placa: string; modelo: string; mediaPlaca: number | null; mediaModelo: number | null; linhas: { data: string; combustivel: string | null; litros: number; valor_total: number; km: number | null; rodado: number | null; kml: number | null; posto: string | null }[] };
 
-export async function gerarPdfMedias(o: { periodo: string; ranking?: ModeloRank[]; historico?: HistoricoPdf }): Promise<Blob> {
+export async function gerarPdfMedias(o: { periodo: string; ranking?: ModeloRank[]; alertas?: AlertaConsumo[]; historico?: HistoricoPdf }): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
   const faixa = await logos.prepararFaixaLogos(null);
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
@@ -20,6 +20,15 @@ export async function gerarPdfMedias(o: { periodo: string; ranking?: ModeloRank[
   doc.setFont("helvetica", "normal"); doc.setFontSize(9);
   doc.text(`${o.periodo} · Emitido em ${new Date().toLocaleString("pt-BR")}`, M, y); y += 14;
 
+  if (o.alertas?.length) {
+    autoTable(doc, {
+      startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 8 }, headStyles: { fillColor: [180, 30, 30] },
+      head: [["Alerta", "Placa", "Modelo", "km/l veículo", "km/l modelo", "Diferença"]],
+      body: o.alertas.map((a) => [a.tipo === "abaixo" ? "Consumo muito alto" : "Consumo muito baixo", a.placa, a.modelo, n(a.kml, 2), n(a.kmlModelo, 2), `${a.pct > 0 ? "+" : ""}${n(a.pct, 1)}%`]),
+      didParseCell: (d) => { if (d.section === "body" && d.column.index === 5) d.cell.styles.textColor = o.alertas![d.row.index]!.tipo === "abaixo" ? [190, 0, 0] : [180, 120, 0]; },
+    });
+    y = lastY() + 14;
+  }
   if (o.ranking) {
     autoTable(doc, {
       startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 8 }, headStyles: { fillColor: NAVY },

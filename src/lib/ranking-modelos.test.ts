@@ -28,3 +28,15 @@ describe("compararPeriodos", () => {
     expect(r.modelos[0]!.pct).toBe(-20);
   });
 });
+
+import { alertasConsumoModelo } from "./ranking-modelos";
+describe("alertasConsumoModelo", () => {
+  it("alerta veículo mais de 20% abaixo da média do modelo", () => {
+    const l = (placa: string, data: string, km: number, litros: number) => ({ placa, veiculo_id: placa, data, km, litros, valor_total: 1, combustivel: "DIESEL" });
+    const base = ["AAA1111", "BBB2222", "CCC3333"].flatMap((p) => [l(p, "2026-10-01", 1000, 10), l(p, "2026-10-10", 1100, 10)]);
+    const ruim = [l("DDD4444", "2026-10-01", 1000, 10), l("DDD4444", "2026-10-10", 1050, 10)];
+    const r = alertasConsumoModelo([...base, ...ruim], () => "Hilux");
+    expect(r.map((x) => x.placa)).toEqual(["DDD4444"]);
+    expect(r[0]!.tipo).toBe("abaixo");
+  });
+});
