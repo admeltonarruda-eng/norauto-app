@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Award, BookOpen, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, GraduationCap, Radio, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, ListOrdered, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, SlidersHorizontal, FlaskConical, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
+import { Award, BookOpen, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, GraduationCap, Radio, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, ListOrdered, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, FileUp, SlidersHorizontal, FlaskConical, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
 import type { AppRole } from "@/hooks/use-auth";
 
 /** Menu por setor: só apresentação — os endereços das telas não mudam. */
@@ -97,6 +97,7 @@ export const NAV: NavGroup[] = [
     items: [
       { to: "/revisao-preco", label: "Painel de indicadores", icon: LayoutDashboard, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/lancamento", label: "Lançamento de abastecimento", icon: Fuel, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/importacao", label: "Importação de abastecimentos", icon: FileUp, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/fila", label: "Fila de revisão", icon: ListChecks, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/cadastros/veiculos", label: "Cadastro de veículos", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/cadastros/motoristas", label: "Cadastro de motoristas", icon: Users, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },

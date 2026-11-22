@@ -155,6 +155,7 @@ import { Route as AppRevisaoPrecoIdRouteImport } from './routes/_app/revisao-pre
 import { Route as AppRevisaoPrecoAuditoriaRouteImport } from './routes/_app/revisao-preco/auditoria'
 import { Route as AppRevisaoPrecoCalibracaoRouteImport } from './routes/_app/revisao-preco/calibracao'
 import { Route as AppRevisaoPrecoFilaRouteImport } from './routes/_app/revisao-preco/fila'
+import { Route as AppRevisaoPrecoImportacaoRouteImport } from './routes/_app/revisao-preco/importacao'
 import { Route as AppRevisaoPrecoLancamentoRouteImport } from './routes/_app/revisao-preco/lancamento'
 import { Route as AppRevisaoPrecoRegrasRouteImport } from './routes/_app/revisao-preco/regras'
 import { Route as AppRevisaoPrecoRegressaoRouteImport } from './routes/_app/revisao-preco/regressao'
@@ -961,6 +962,12 @@ const AppRevisaoPrecoFilaRoute = AppRevisaoPrecoFilaRouteImport.update({
   path: '/revisao-preco/fila',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRevisaoPrecoImportacaoRoute =
+  AppRevisaoPrecoImportacaoRouteImport.update({
+    id: '/revisao-preco/importacao',
+    path: '/revisao-preco/importacao',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppRevisaoPrecoLancamentoRoute =
   AppRevisaoPrecoLancamentoRouteImport.update({
     id: '/revisao-preco/lancamento',
@@ -1405,6 +1412,7 @@ export interface FileRoutesByFullPath {
   '/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
   '/revisao-preco/calibracao': typeof AppRevisaoPrecoCalibracaoRoute
   '/revisao-preco/fila': typeof AppRevisaoPrecoFilaRoute
+  '/revisao-preco/importacao': typeof AppRevisaoPrecoImportacaoRoute
   '/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
   '/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
   '/revisao-preco/regressao': typeof AppRevisaoPrecoRegressaoRoute
@@ -1599,6 +1607,7 @@ export interface FileRoutesByTo {
   '/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
   '/revisao-preco/calibracao': typeof AppRevisaoPrecoCalibracaoRoute
   '/revisao-preco/fila': typeof AppRevisaoPrecoFilaRoute
+  '/revisao-preco/importacao': typeof AppRevisaoPrecoImportacaoRoute
   '/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
   '/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
   '/revisao-preco/regressao': typeof AppRevisaoPrecoRegressaoRoute
@@ -1805,6 +1814,7 @@ export interface FileRoutesById {
   '/_app/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
   '/_app/revisao-preco/calibracao': typeof AppRevisaoPrecoCalibracaoRoute
   '/_app/revisao-preco/fila': typeof AppRevisaoPrecoFilaRoute
+  '/_app/revisao-preco/importacao': typeof AppRevisaoPrecoImportacaoRoute
   '/_app/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
   '/_app/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
   '/_app/revisao-preco/regressao': typeof AppRevisaoPrecoRegressaoRoute
@@ -2011,6 +2021,7 @@ export interface FileRouteTypes {
     | '/revisao-preco/auditoria'
     | '/revisao-preco/calibracao'
     | '/revisao-preco/fila'
+    | '/revisao-preco/importacao'
     | '/revisao-preco/lancamento'
     | '/revisao-preco/regras'
     | '/revisao-preco/regressao'
@@ -2205,6 +2216,7 @@ export interface FileRouteTypes {
     | '/revisao-preco/auditoria'
     | '/revisao-preco/calibracao'
     | '/revisao-preco/fila'
+    | '/revisao-preco/importacao'
     | '/revisao-preco/lancamento'
     | '/revisao-preco/regras'
     | '/revisao-preco/regressao'
@@ -2410,6 +2422,7 @@ export interface FileRouteTypes {
     | '/_app/revisao-preco/auditoria'
     | '/_app/revisao-preco/calibracao'
     | '/_app/revisao-preco/fila'
+    | '/_app/revisao-preco/importacao'
     | '/_app/revisao-preco/lancamento'
     | '/_app/revisao-preco/regras'
     | '/_app/revisao-preco/regressao'
@@ -3545,6 +3558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRevisaoPrecoFilaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/revisao-preco/importacao': {
+      id: '/_app/revisao-preco/importacao'
+      path: '/revisao-preco/importacao'
+      fullPath: '/revisao-preco/importacao'
+      preLoaderRoute: typeof AppRevisaoPrecoImportacaoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/revisao-preco/lancamento': {
       id: '/_app/revisao-preco/lancamento'
       path: '/revisao-preco/lancamento'
@@ -4292,6 +4312,7 @@ interface AppRouteChildren {
   AppRevisaoPrecoAuditoriaRoute: typeof AppRevisaoPrecoAuditoriaRoute
   AppRevisaoPrecoCalibracaoRoute: typeof AppRevisaoPrecoCalibracaoRoute
   AppRevisaoPrecoFilaRoute: typeof AppRevisaoPrecoFilaRoute
+  AppRevisaoPrecoImportacaoRoute: typeof AppRevisaoPrecoImportacaoRoute
   AppRevisaoPrecoLancamentoRoute: typeof AppRevisaoPrecoLancamentoRoute
   AppRevisaoPrecoRegrasRoute: typeof AppRevisaoPrecoRegrasRoute
   AppRevisaoPrecoRegressaoRoute: typeof AppRevisaoPrecoRegressaoRoute
@@ -4369,6 +4390,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRevisaoPrecoAuditoriaRoute: AppRevisaoPrecoAuditoriaRoute,
   AppRevisaoPrecoCalibracaoRoute: AppRevisaoPrecoCalibracaoRoute,
   AppRevisaoPrecoFilaRoute: AppRevisaoPrecoFilaRoute,
+  AppRevisaoPrecoImportacaoRoute: AppRevisaoPrecoImportacaoRoute,
   AppRevisaoPrecoLancamentoRoute: AppRevisaoPrecoLancamentoRoute,
   AppRevisaoPrecoRegrasRoute: AppRevisaoPrecoRegrasRoute,
   AppRevisaoPrecoRegressaoRoute: AppRevisaoPrecoRegressaoRoute,
