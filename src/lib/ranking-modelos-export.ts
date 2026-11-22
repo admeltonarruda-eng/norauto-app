@@ -1,5 +1,6 @@
 // PDF do ranking por modelo e do histórico de abastecimentos de um veículo (dados já calculados por ranking-modelos).
 import { evolucaoMensalMotorista } from "./ranking-modelos";
+import { variacaoContratos } from "./ranking-modelos";
 import type { PontoEvolucao, AlertaConsumo, GrupoContrato, ModeloRank, MotoristaRank } from "./ranking-modelos";
 
 const NAVY: [number, number, number] = [37, 38, 122];
@@ -247,6 +248,28 @@ export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContr
     graficoEvolucao(doc, M, 116, W - 2 * M, 210, "Evolução mensal", (o.evolucaoMes?.get(chave) ?? []).slice(-24));
     graficoEvolucao(doc, M, 346, W - 2 * M, 190, "Evolução anual", o.evolucaoAno?.get(chave) ?? []);
   };
+  const vars = o.evolucaoMes ? variacaoContratos(o.evolucaoMes) : [];
+  if (vars.length) {
+    doc.addPage(); faixaPorPagina.set(pag(), faixaPorPagina.get(1)!);
+    titulo("Resumo — maiores altas e quedas", "Compara o primeiro e o último mês com km/l de cada contrato no período dos gráficos. Verde = melhorou · vermelho = piorou.", null);
+    const sinal = (v: number | null, d: number, suf = "") => (v == null ? "—" : `${v >= 0 ? "+" : ""}${n(v, d)}${suf}`);
+    const bloco = (t: string, lista: typeof vars, y: number) => {
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(20); doc.text(t, M, y);
+      if (!lista.length) { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(90); doc.text("Nenhum contrato nesta situação no período.", M, y + 14); return y + 34; }
+      autoTable(doc, { startY: y + 6, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 8 }, headStyles: { fillColor: NAVY },
+        head: [["Contrato", "De", "Até", "Índice de", "Índice até", "Var. índice", "km/l de", "km/l até", "Var. km/l"]],
+        body: lista.map((v) => [o.nomeContrato(v.contractId || null), rotPeriodo(v.de), rotPeriodo(v.ate), n(v.indiceDe, 0), n(v.indiceAte, 0), sinal(v.dIndice, 0), n(v.kmlDe, 2), n(v.kmlAte, 2), sinal(v.dKmlPct, 1, "%")]),
+        didParseCell: (d) => { if (d.section === "body" && (d.column.index === 5 || d.column.index === 8)) { const v = lista[d.row.index]!; const x = d.column.index === 5 ? v.dIndice : v.dKmlPct; if (x != null) { d.cell.styles.textColor = x >= 0 ? [30, 140, 70] : [190, 30, 30]; d.cell.styles.fontStyle = "bold"; } } },
+        didDrawPage: () => { if (!faixaPorPagina.has(pag())) faixaPorPagina.set(pag(), faixaPorPagina.get(1)!); } });
+      return lastY() + 22;
+    };
+    const altas = vars.filter((v) => (v.dIndice ?? 0) > 0).slice(0, 5);
+    const quedas = vars.filter((v) => (v.dIndice ?? 0) < 0).reverse().slice(0, 5);
+    let y = bloco(`Maiores altas no índice (${altas.length})`, altas, 116);
+    y = bloco(`Maiores quedas no índice (${quedas.length})`, quedas, y);
+    const kml = [...vars].filter((v) => v.dKmlPct != null).sort((a, b) => Math.abs(b.dKmlPct!) - Math.abs(a.dKmlPct!)).slice(0, 5);
+    bloco("Maiores variações de km/l (alta ou queda)", kml, y);
+  }
   paginaEvolucao("*", "frota toda", faixaPorPagina.get(1)!);
 
   for (const x of g) {

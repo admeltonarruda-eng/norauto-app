@@ -93,3 +93,13 @@ describe("evolucaoPorContrato", () => {
     expect(ano.get("*")!.map((p) => p.periodo)).toEqual(["2025", "2026"]);
   });
 });
+
+import { variacaoContratos } from "./ranking-modelos";
+describe("variacaoContratos", () => {
+  it("compara primeiro e último mês, maior alta primeiro, ignora a frota", () => {
+    const p = (periodo: string, kml: number, indice: number) => ({ periodo, litros: 1, valor: 1, km: 1, kml, indice });
+    const r = variacaoContratos(new Map([["*", [p("2026-01", 8, 100), p("2026-03", 9, 110)]], ["A", [p("2026-01", 10, 100), p("2026-03", 8, 80)]], ["B", [p("2026-01", 8, 90), p("2026-02", 9, 99)]]]));
+    expect(r.map((x) => x.contractId)).toEqual(["B", "A"]);
+    expect(r[1]!.dIndice).toBe(-20); expect(r[1]!.dKmlPct).toBe(-20);
+  });
+});
