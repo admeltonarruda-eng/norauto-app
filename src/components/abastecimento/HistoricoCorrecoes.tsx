@@ -11,7 +11,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Paginacao, usePaginacao } from '@/components/Paginacao';
 import { QueryErrorCard } from '@/components/QueryErrorCard';
 import { confirmar } from '@/components/Confirmar';
-import { consolidarCorrecoes, podeDesfazerCorrecao, type AjusteHistorico, type PlacaHistorico } from './historico-correcoes';
+import { KpiCard } from '@/components/dados/KpiCard';
+import { useServerFn } from '@tanstack/react-start';
+import { listarSugestoesProduto } from '@/lib/abastecimento-precos.functions';
+import { consolidarCorrecoes, metricasCorrecoes, podeDesfazerCorrecao, type AjusteHistorico, type PlacaHistorico } from './historico-correcoes';
 
 const STATUS: Record<string, string> = { aplicada: 'Corrigido', mantido: 'Conferido — está certo', desfeita: 'Desfeita — não repete', superada: 'Planilha corrigida na origem', substituida: 'Substituída' };
 const valor = (n: number | null) => n == null ? '—' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 3 });
@@ -22,8 +25,10 @@ function evidencias(e: unknown) {
   return e.evidencias.filter((v): v is string => typeof v === 'string').join(' · ');
 }
 
-export function HistoricoCorrecoes({ ajustes, carregando, atualizar }: { ajustes: AjusteHistorico[]; carregando: boolean; atualizar: () => void }) {
+export function HistoricoCorrecoes({ ajustes, carregando, atualizar, pendentesPreco = [] }: { ajustes: AjusteHistorico[]; carregando: boolean; atualizar: () => void; pendentesPreco?: string[] }) {
   const qc = useQueryClient();
+  const listar = useServerFn(listarSugestoesProduto);
+  const produtos = useQuery({ queryKey: ['sugestoes-produto'], queryFn: () => listar() });
   const [origem, setOrigem] = useState('automatica');
   const [busca, setBusca] = useState('');
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -37,6 +42,9 @@ export function HistoricoCorrecoes({ ajustes, carregando, atualizar }: { ajustes
     }
   } });
   const todos = useMemo(() => consolidarCorrecoes(ajustes, placas.data ?? []), [ajustes, placas.data]);
+  const metricas = metricasCorrecoes(ajustes, placas.data ?? [], pendentesPreco, (produtos.data?.sugestoes ?? []).filter(s => s.confianca === 'media').map(s => s.id));
+  const historicoPronto = !carregando && placas.isSuccess;
+  const pendenciasProntas = !carregando && produtos.isSuccess;
   const lista = useMemo(() => todos.filter(i => (origem === 'todas' || (origem === 'automatica' ? i.automatica : !i.automatica)) && (!busca || texto(i.tipo === 'placa' ? `${i.registro.placa_origem} ${i.registro.placa_correta ?? ''}` : i.registro.placa ?? '').includes(texto(busca)))), [todos, origem, busca]);
   const pag = usePaginacao(lista);
   const desfazer = async (item: typeof todos[number]) => {
@@ -55,6 +63,11 @@ export function HistoricoCorrecoes({ ajustes, carregando, atualizar }: { ajustes
     finally { setOcupado(null); }
   };
   return <section className="space-y-3 border-t pt-4" aria-label="Histórico consolidado das correções">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Métricas de correções automáticas">
+      <KpiCard titulo="Automáticas aplicadas e ativas" valor={historicoPronto ? metricas.aplicadas.toLocaleString('pt-BR') : '—'} fonte="Histórico autorizado" dica="Ajustes ativos + vínculos de placa ativos" />
+      <KpiCard titulo="Automáticas desfeitas" valor={historicoPronto ? metricas.desfeitas.toLocaleString('pt-BR') : '—'} fonte="Histórico autorizado" dica="Ajustes e vínculos de placa revertidos" />
+      <KpiCard titulo="Aguardando validação" valor={pendenciasProntas ? metricas.aguardando.toLocaleString('pt-BR') : '—'} fonte="Filas de revisão" dica="Preços para conferir + produtos de média confiança" />
+    </div>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 className="flex items-center gap-2 font-semibold"><History className="size-4" />Histórico de correções ({lista.length})</h3>
       <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -63,6 +76,7 @@ export function HistoricoCorrecoes({ ajustes, carregando, atualizar }: { ajustes
       </div>
     </div>
     {placas.error && <QueryErrorCard error={placas.error} onRetry={() => void placas.refetch()} title="Não foi possível carregar as correções de placas" />}
+    {produtos.error && <QueryErrorCard error={produtos.error} onRetry={() => void produtos.refetch()} title="Não foi possível contar os produtos aguardando validação" />}
     <div className="overflow-x-auto"><Table>
       <TableHeader><TableRow><TableHead>Quando</TableHead><TableHead>Placa / alteração</TableHead><TableHead>Antes</TableHead><TableHead>Depois</TableHead><TableHead>Motivo e evidências</TableHead><TableHead>Origem / confiança</TableHead><TableHead>Situação</TableHead><TableHead>Ação</TableHead></TableRow></TableHeader>
       <TableBody>{pag.itens.map(item => {

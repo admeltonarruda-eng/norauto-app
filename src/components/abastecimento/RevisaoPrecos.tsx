@@ -249,7 +249,7 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
         </div>
       </Card>
 
-      <HistoricoCorrecoes ajustes={ajustes} carregando={carregando} atualizar={atualizar} />
+      <HistoricoCorrecoes ajustes={ajustes} carregando={carregando} atualizar={atualizar} pendentesPreco={achados.filter(x => !x.automatica).map(x => x.id)} />
 
       <Dialog open={!!editar} onOpenChange={(o) => !o && setEditar(null)}>
         <PainelLateralContent>

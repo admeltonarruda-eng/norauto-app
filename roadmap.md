@@ -1,5 +1,9 @@
 # Roadmap
 
+## Métricas de correções automáticas
+- [x] Contar ajustes/vínculos automáticos ativos e desfeitos, e lançamentos aguardando revisão de preço/produto sem duplicação; preservar regras e gravações.
+- [x] Seis testes passaram; indicadores conferidos com 55 ativas, 1 desfeita e 3 pendentes únicos em 384/1440px; regressão de busca/paginação/desfazer preservada, build OK. Dados isolados, sem gravações reais; números reais em sessão autenticada permanecem não verificados.
+
 ## Histórico consolidado de correções automáticas
 - [x] Reunir placas e ajustes existentes, motivos, antes/depois, data, confiança, situação e reversão pelas RPCs atuais; sem alterar regras ou dados existentes.
 - [x] Três testes passaram; busca, paginação, cancelamento e as duas RPCs de desfazer conferidos com exemplos isolados em 384/1440px, sem erros/overflow ou alterações nos dados reais; build OK.

@@ -16,3 +16,13 @@ export function consolidarCorrecoes(ajustes: readonly AjusteHistorico[], placas:
 export function podeDesfazerCorrecao(item: ReturnType<typeof consolidarCorrecoes>[number]) {
   return item.tipo === 'placa' ? !item.registro.rejeitada : ['aplicada', 'mantido'].includes(item.registro.status);
 }
+
+export function metricasCorrecoes(ajustes: readonly AjusteHistorico[], placas: readonly PlacaHistorico[], pendentesPreco: readonly string[], pendentesProduto: readonly string[]) {
+  const automaticas = ajustes.filter(a => a.automatica);
+  const placasAuto = placas.filter(p => p.origem === 'automatica');
+  return {
+    aplicadas: automaticas.filter(a => a.status === 'aplicada').length + placasAuto.filter(p => !p.rejeitada).length,
+    desfeitas: automaticas.filter(a => a.status === 'desfeita').length + placasAuto.filter(p => p.rejeitada).length,
+    aguardando: new Set([...pendentesPreco, ...pendentesProduto]).size,
+  };
+}
