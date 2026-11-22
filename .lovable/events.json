@@ -783,6 +783,26 @@
         }
       }
     },
+    "project.politica_lembrete_enviado": {
+      "event_schema_version": 1,
+      "description": "Gestor enviou lembrete por WhatsApp a motorista que não assinou a versão atual da política.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "link_renovado"
+        ],
+        "properties": {
+          "link_renovado": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
     "project.politica_link_enviado": {
       "event_schema_version": 1,
       "description": "Gestor gerou e enviou o link de assinatura da política por WhatsApp.",

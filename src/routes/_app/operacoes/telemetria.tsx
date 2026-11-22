@@ -236,20 +236,37 @@ function Assinaturas() {
     queryFn: async () => {
       const [a, l] = await Promise.all([
         supabase.from("telemetria_politica_aceites").select("id,nome,cpf,versao,aceito_em").order("aceito_em", { ascending: false }).limit(1000),
-        supabase.from("telemetria_politica_links").select("id,motorista_nome,telefone,versao,created_at,expira_em,revogado_em,assinado_em,assinado_nome,assinado_cpf").order("created_at", { ascending: false }).limit(1000),
+        supabase.from("telemetria_politica_links").select("id,token,motorista_nome,telefone,versao,created_at,expira_em,revogado_em,assinado_em,assinado_nome,assinado_cpf").order("created_at", { ascending: false }).limit(1000),
       ]);
       if (a.error) throw a.error;
       if (l.error) throw l.error;
       return { aceites: a.data, links: l.data };
     },
   });
+  function abrirWhats(token: string, nomeM: string, tel: string | null, lembrete: boolean) {
+    const link = `${URL_PUBLICA}/assinar/politica/${token}`;
+    const msg = lembrete
+      ? `Olá, ${nomeM}! Lembrete: sua assinatura da Política de Consequências de Telemetria, Fadiga e Videomonitoramento (${POLITICA_VERSAO}) ainda está pendente. A assinatura é condição para dirigir os veículos da frota. Assine pelo link: ${link}`
+      : `Olá, ${nomeM}! A Norauto atualizou a Política de Consequências de Telemetria, Fadiga e Videomonitoramento (${POLITICA_VERSAO}). Leia e assine pelo link: ${link}`;
+    const t = tel ?? "";
+    const num = t.length >= 10 ? (t.startsWith("55") ? t : "55" + t) : "";
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, "_blank");
+  }
+  async function lembrar(l: { token: string; motorista_nome: string; telefone: string | null; expira_em: string }) {
+    let token = l.token;
+    if (new Date(l.expira_em) < new Date()) {
+      const { data, error } = await supabase.rpc("telemetria_politica_criar_link", { _versao: POLITICA_VERSAO, _nome: l.motorista_nome, _telefone: l.telefone ?? "", _dias: 7 });
+      if (error) return toast.error(error.message);
+      token = data.token;
+    }
+    abrirWhats(token, l.motorista_nome, l.telefone, true);
+    window.__lovableEvents?.track?.("project.politica_lembrete_enviado", { link_renovado: token !== l.token });
+    qc.invalidateQueries({ queryKey: ["telemetria-aceites"] });
+  }
   async function enviar() {
     const { data, error } = await supabase.rpc("telemetria_politica_criar_link", { _versao: POLITICA_VERSAO, _nome: nome, _telefone: fone, _dias: 7 });
     if (error) return toast.error(error.message);
-    const link = `${URL_PUBLICA}/assinar/politica/${data.token}`;
-    const msg = `Olá, ${data.motorista_nome}! A Norauto atualizou a Política de Consequências de Telemetria, Fadiga e Videomonitoramento (${POLITICA_VERSAO}). Leia e assine pelo link: ${link}`;
-    const num = (data.telefone ?? "").length >= 10 ? (data.telefone!.startsWith("55") ? data.telefone : "55" + data.telefone) : "";
-    window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, "_blank");
+    abrirWhats(data.token, data.motorista_nome, data.telefone, false);
     window.__lovableEvents?.track?.("project.politica_link_enviado", { canal: "whatsapp" });
     setNome(""); setFone("");
     qc.invalidateQueries({ queryKey: ["telemetria-aceites"] });
@@ -261,6 +278,14 @@ function Assinaturas() {
   if (q.error) return <QueryErrorCard error={q.error} onRetry={() => q.refetch()} />;
   const { aceites, links } = q.data!;
   const pend = links.filter((l) => sit(l) === "Pendente").length;
+  // Pendentes da versão atual: último link de cada motorista (nome + telefone) sem assinatura e não cancelado.
+  const assinados = new Set(links.filter((l) => l.versao === POLITICA_VERSAO && l.assinado_em).map((l) => `${l.motorista_nome.toLowerCase()}|${l.telefone ?? ""}`));
+  const vistos = new Set<string>();
+  const aLembrar = links.filter((l) => {
+    const k = `${l.motorista_nome.toLowerCase()}|${l.telefone ?? ""}`;
+    if (l.versao !== POLITICA_VERSAO || l.revogado_em || assinados.has(k) || vistos.has(k)) return false;
+    vistos.add(k); return true;
+  });
   const linhas = [
     ...aceites.map((a) => ({ id: a.id, nome: a.nome, cpf: a.cpf, versao: a.versao, canal: "Celular (login)", situacao: "Assinado", data: a.aceito_em })),
     ...links.map((l) => ({ id: l.id, nome: l.assinado_nome ?? l.motorista_nome, cpf: l.assinado_cpf, versao: l.versao, canal: "WhatsApp", situacao: sit(l), data: l.assinado_em ?? l.created_at })),
@@ -275,6 +300,14 @@ function Assinaturas() {
           <Button disabled={nome.trim().length < 3} onClick={enviar}>Gerar link e abrir WhatsApp</Button>
         </div>
         <p className="text-xs text-muted-foreground">O link vale 7 dias. O motorista lê o PDF e assina com nome e CPF, sem precisar de login.</p>
+      </Card>
+      <Card className="space-y-3 p-4">
+        <div className="font-semibold">Lembretes: ainda não assinaram a {POLITICA_VERSAO} ({aLembrar.length})</div>
+        {!aLembrar.length ? <EstadoVazio texto="Nenhum motorista pendente." /> : (
+          <Table><TableHeader><TableRow><TableHead>Motorista</TableHead><TableHead>WhatsApp</TableHead><TableHead>Enviado em</TableHead><TableHead>Link</TableHead><TableHead /></TableRow></TableHeader>
+            <TableBody>{aLembrar.map((l) => (<TableRow key={l.id}><TableCell>{l.motorista_nome}</TableCell><TableCell>{l.telefone ?? "—"}</TableCell><TableCell>{new Date(l.created_at).toLocaleDateString("pt-BR")}</TableCell><TableCell>{sit(l) === "Vencido" ? "Vencido (gera novo)" : `Vale até ${new Date(l.expira_em).toLocaleDateString("pt-BR")}`}</TableCell>
+              <TableCell><Button size="sm" variant="outline" onClick={() => lembrar(l)}>Lembrar no WhatsApp</Button></TableCell></TableRow>))}</TableBody></Table>
+        )}
       </Card>
       <Card className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
