@@ -12,7 +12,7 @@ export function ConferenciaRevisao({r,valor}:{r:ReconhecimentoDocumento;valor:st
   <p>Revisão a enviar: <strong>{valor||'Ausente'}</strong>{!r.revisao&&' · sugestão para primeiro envio'}</p>
   {fontes.map((f,i)=><p key={i} className="break-words text-xs text-muted-foreground">{f.fonte}: “{f.trecho}” → {f.valor}</p>)}
   {avisos.map(a=><p key={a} role="alert" className="flex items-start gap-2 text-attention"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0"/><span>{a}</span></p>)}
-  {!avisos.length&&<p className="flex items-center gap-2 text-success"><CheckCheck className="h-4 w-4"/>Valor preenchido compatível com a revisão extraída.</p>}
+  {!avisos.length&&<p className="flex items-start gap-2 text-attention"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0"/><span>O campo repete o texto extraído; a revisão ainda não foi validada no documento original. Confira o cabeçalho antes de confirmar.</span></p>}
  </div>;
 }
 

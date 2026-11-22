@@ -14,6 +14,7 @@ import { diferencasSugestao,preencherConferencia,conferirRevisaoPreenchida } fro
 import { normalizarRevisao } from '@/lib/sgq/revisao';
 import type { Documento,Painel } from '@/lib/sgq/modelo';
 import { ReconhecimentoArquivo,ConferenciaRevisao } from './ReconhecimentoArquivo';
+import { PreviaOriginal } from './PreviaOriginal';
 type Leitura=Awaited<ReturnType<typeof prepararArquivoSgq>>;
 
 export function EnviarArquivoSgq({d,p,busy,onBusyChange,onSaved}:{d:Documento;p:Painel;busy:boolean;onBusyChange:(v:boolean)=>void;onSaved:()=>Promise<void>}){
@@ -56,6 +57,7 @@ export function EnviarArquivoSgq({d,p,busy,onBusyChange,onSaved}:{d:Documento;p:
   <label className="block text-sm">Revisão do arquivo<Input value={revisao} placeholder="Revisão declarada no arquivo" disabled={busy||!leitura} onChange={e=>{const valor=e.target.value;setRevisao(valor);if(normalizarRevisao(valor)!==normalizarRevisao(revisao)){setConfirmado(false);setAnexoConfirmado(false);}}} aria-label="Revisão declarada"/></label>
   {r&&diferencasSugestao(d.id,revisao,r).map(x=><p key={x} className="text-sm text-attention">{x}</p>)}
   {r&&<ConferenciaRevisao r={r} valor={revisao}/>}
+  {file&&<PreviaOriginal file={file}/>}
   <label className="block text-sm">Resumo das alterações<Textarea value={observacao} disabled={busy} onChange={e=>setObservacao(e.target.value)} /></label>
   {leitura?.texto&&<details className="text-sm"><summary className="cursor-pointer text-primary">Conteúdo para conferência</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">{leitura.texto.slice(0,5000)}</pre></details>}
   {r?.tipo==='anexo'&&<label className="flex items-start gap-2 text-sm"><Checkbox aria-label="Confirmar destino do anexo" disabled={busy||!leitura} checked={anexoConfirmado} onCheckedChange={v=>{setAnexoConfirmado(v===true);setConfirmado(false);}}/>Conferi o destino do anexo e autorizo sua inclusão no histórico deste cadastro; não há aprovação automática do principal.</label>}

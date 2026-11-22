@@ -13,6 +13,7 @@ import { reconhecerDocumento,anexoLiberado,type ReconhecimentoDocumento } from '
 import { reavaliarConferencia,diferencasSugestao,preencherConferencia,conferirRevisaoPreenchida,type EscolhasManuais } from '@/lib/sgq/conferencia-arquivo';
 import { normalizarRevisao } from '@/lib/sgq/revisao';
 import { ReconhecimentoArquivo,ConferenciaRevisao } from './ReconhecimentoArquivo';
+import { PreviaOriginal } from './PreviaOriginal';
 import { registrarVersaoSgq } from '@/lib/sgq/sgq.functions';
 import type { Painel } from '@/lib/sgq/modelo';
 type Linha={id:string;file:File;texto:string;sha:string;documento:string;revisao:string;confirmado:boolean;erro:string;salvo:boolean;path:string;reconhecimento:ReconhecimentoDocumento|null;anexoConfirmado:boolean};
@@ -66,6 +67,7 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
  {!l.salvo&&!l.documento&&(()=>{const c=l.reconhecimento?.candidatos[0]??l.reconhecimento?.relacoes[0];return c?<Button size="sm" variant="outline" disabled={busy} onClick={()=>destino(l,'id' in c?c.id:c.documento)}>Usar {c.codigo} como destino (conferir)</Button>:null;})()}
  {l.reconhecimento&&diferencasSugestao(l.documento,l.revisao,l.reconhecimento).map(x=><p key={x} className="text-sm text-attention">{x}</p>)}
  {l.reconhecimento&&<ConferenciaRevisao r={l.reconhecimento} valor={l.revisao}/>}
+ <PreviaOriginal file={l.file}/>
  {!l.texto&&!l.erro&&<p className="text-sm text-attention">Sem texto pesquisável: confira o arquivo original antes de confirmar.</p>}
  {!!l.texto&&<details className="text-sm"><summary className="cursor-pointer text-primary">Conteúdo para conferência</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">{l.texto.slice(0,5000)}</pre></details>}
  {l.salvo?<p className="text-sm text-success">Recebido · aguardando revisão</p>:<>{l.reconhecimento?.tipo==='anexo'&&<label className="flex items-start gap-2 text-sm"><Checkbox aria-label={`Incluir anexo ${l.file.name}`} disabled={busy||!l.documento} checked={l.anexoConfirmado} onCheckedChange={v=>alterar(l.id,{anexoConfirmado:v===true,confirmado:false})}/>Conferi o destino do anexo e autorizo sua inclusão no histórico deste cadastro; não há aprovação automática do principal.</label>}<label className="flex items-start gap-2 text-sm"><Checkbox aria-label={`Conferir ${l.file.name}`} disabled={busy} checked={l.confirmado} onCheckedChange={v=>alterar(l.id,{confirmado:v===true})}/>Conferi código, título, revisão e conteúdo; o arquivo pertence ao documento selecionado.</label>{faltas(l).length>0&&<p className="text-sm text-muted-foreground">Para liberar o envio: {faltas(l).join(' · ')}.</p>}{duplicado(l)&&<p className="text-sm text-attention">Arquivo já recebido neste documento; não será duplicado.</p>}{l.erro&&<div role="alert" className="text-sm text-destructive">{l.erro}{l.sha&&<Button variant="link" disabled={busy} onClick={()=>alterar(l.id,{erro:''})}>Tentar novamente</Button>}</div>}</>}

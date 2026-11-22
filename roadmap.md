@@ -1,5 +1,9 @@
 # Roadmap
 
+## Divergência de revisão SGQ — imagem 94 (22/11/2026)
+- [x] Prévia local da primeira página no lote e envio individual; concordância com texto extraído não é validação do original. 50 testes passaram; prévia/fechar/reabrir conferidos em 384/1440px com PDFs isolados, zero escritas/erros. Build OK. Valores, confirmações, envio e permissões mantidos; sessão real e PDF do usuário ainda não conferidos.
+- [ ] Comparar a leitura “Rev. Atual: 00” com o PDF real do Anexo A — Auxiliar de RH e corrigir eventual falha comprovada de extração; usuário confirmou que anexará o PDF, ainda não recebido.
+
 ## Evolução financeira a partir das imagens (22/11/2026)
 - [x] Comparar serviços e dez índices: tesouraria e cobertura de juros/encargos já existem; balanço, índices societários, precificação, emissão fiscal e atas não equivalem às ferramentas atuais. Lacunas/dependências em backlog.md, sem criar módulos duplicados.
 - [x] Primeiro incremento: evolução mensal da cobertura por empresa/competência, diagnóstico de bases ausentes/duplicadas/inválidas/denominador zero, filtro completas/pendentes e detalhe com origens; catálogo dos dez índices com fórmulas e bases exigidas, sem calcular métricas sem fonte. Cálculos anteriores, dados e permissões preservados.
