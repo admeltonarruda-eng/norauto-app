@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest';
-import { contextualizarRevisaoInicial,revisaoParaRecebimento } from './revisao-inicial';
+import { contextualizarRevisaoInicial,revisaoParaRecebimento,formatarRevisao } from './revisao-inicial';
 import { preencherConferencia,conferirRevisaoPreenchida,diferencasSugestao } from './conferencia-arquivo';
 import type { ReconhecimentoDocumento } from './reconhecimento';
 const r:ReconhecimentoDocumento={documento:'rh',revisao:'00',tipo:'anexo',candidatos:[],fontes:[{campo:'Revisão / versão',valor:'00',fonte:'Cabeçalho do texto extraído',trecho:'Rev. Atual: 00'}],alertas:[],relacoes:[]};
@@ -10,7 +10,10 @@ it('padrão inicial não modifica a revisão e o trecho extraídos',()=>{const c
 it('001 inicial não é apresentada como divergência de 00 do cabeçalho',()=>{const c=contextualizarRevisaoInicial(r,'rh',[]);expect(conferirRevisaoPreenchida(c,'001')).toEqual([]);expect(diferencasSugestao('rh','001',c)).toEqual([]);});
 it('revisões posteriores não são reiniciadas em 001',()=>expect(preencherConferencia(contextualizarRevisaoInicial({...r,revisao:'002'},'rh',[{documento_id:'rh'}])).revisao).toBe('002'));
 it('histórico de outro documento não impede o padrão inicial',()=>expect(preencherConferencia(contextualizarRevisaoInicial(r,'rh',[{documento_id:'outro'}])).revisao).toBe('001'));
-it('mudança de destino recalcula o padrão sem duplicar as fontes',()=>{const a=contextualizarRevisaoInicial(r,'rh',[]);const b=contextualizarRevisaoInicial(a,'outro',[{documento_id:'outro'}]);expect(preencherConferencia(b).revisao).toBe('00');expect(b.fontes.filter(f=>f.campo==='Padrão de revisão de recebimento')).toHaveLength(1);});
+it('mudança de destino recalcula o padrão sem duplicar as fontes',()=>{const a=contextualizarRevisaoInicial(r,'rh',[]);const b=contextualizarRevisaoInicial(a,'outro',[{documento_id:'outro'}]);expect(preencherConferencia(b).revisao).toBe('000');expect(b.fontes.filter(f=>f.campo==='Padrão de revisão de recebimento')).toHaveLength(1);});
 it('revisão ausente após primeiro recebimento fica pendente, sem inventar outra 001',()=>expect(preencherConferencia(contextualizarRevisaoInicial({...r,revisao:''},'rh',[{documento_id:'rh'}])).revisao).toBe(''));
 it('registro aplica 001 para a revisão inicial mesmo com valor informado 00',()=>expect(revisaoParaRecebimento('00',true)).toBe('001'));
-it('registro preserva revisão posterior 002',()=>expect(revisaoParaRecebimento('002',false)).toBe('002'));
+it('registro preserva revisão posterior 002',()=>expect(revisaoParaRecebimento('002',false)).toBe('002'));it('código de revisão sempre com 3 dígitos',()=>{expect(formatarRevisao('1')).toBe('001');expect(formatarRevisao('02')).toBe('002');expect(formatarRevisao('2.0')).toBe('002');expect(formatarRevisao('Rev. 3')).toBe('003');expect(formatarRevisao('1 (lista mestre recebida)')).toBe('001');expect(formatarRevisao('012')).toBe('012');});
+it('revisão posterior declarada 2 vira 002',()=>expect(preencherConferencia(contextualizarRevisaoInicial({...r,revisao:'2'},'rh',[{documento_id:'rh',revisao:'001'}])).revisao).toBe('002'));
+it('cabeçalho 00 com histórico 2.0 sugere 003',()=>{const c=contextualizarRevisaoInicial(r,'rh',[{documento_id:'rh',revisao:'2.0'}]);expect(preencherConferencia(c).revisao).toBe('003');expect(conferirRevisaoPreenchida(c,'003')[0]).toContain('003');});
+it('registro formata revisão posterior com 3 dígitos',()=>expect(revisaoParaRecebimento('4',false)).toBe('004'));

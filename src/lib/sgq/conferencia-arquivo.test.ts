@@ -26,9 +26,9 @@ it('preenche 001 quando revisão não foi extraída, sem declarar evidência fal
  expect(preencherConferencia(r).observacao).toContain('não extraída do arquivo');
  expect(conferirRevisaoPreenchida(r,'001')).toHaveLength(2);
 });
-it('preserva revisão explícita 00 do print e não troca por 001',()=>{
+it('revisão explícita 00 sem histórico de cadastro vira 000 de 3 dígitos',()=>{
  const x={...r,revisao:'00',fontes:[{campo:'Revisão / versão',valor:'00',fonte:'Cabeçalho do texto extraído',trecho:'Rev. Atual: 00'}]};
- expect(preencherConferencia(x).revisao).toBe('00');expect(conferirRevisaoPreenchida(x,'00')).toEqual([]);
+ expect(preencherConferencia(x).revisao).toBe('000');expect(conferirRevisaoPreenchida(x,'000')).toEqual([]);
  expect(conferirRevisaoPreenchida(x,'001')).toHaveLength(1);
 });
 it('destino do anexo é preenchido apenas com candidato seguro único',()=>{
