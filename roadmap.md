@@ -1,6 +1,9 @@
 # Roadmap
 
 ## Diagnóstico do lote SGQ — imagem 97 (22/11/2026)
+- [x] Varredura: lote/individual, lista mestre, leitor/reconhecimento, painel/monitor/ficha/atalhos/IA, funções servidor e sgq_enviar/importar/listar/decidir lidos; nenhuma rotina automática de recebimento SGQ encontrada nos jobs/robôs pesquisados.
+- [x] Histórico agora expõe todas as versões retornadas pela consulta autorizada, separado das listas mestre; falha de atualização após lista cadastrada não é apresentada como falha de recebimento. Nenhuma alteração em gravação/regras/permissões/registros existentes.
+- [x] 109 testes SGQ passaram; histórico e erro de atualização após recebimento conferidos em 384/687/1440px com respostas isoladas, sem escritas/erros de execução; build OK. Importação autenticada real continua pendente dos arquivos originais.
 - [x] Consultar somente leitura: 64 cadastros, 3 versões em 3 documentos, 61 sem arquivo e uma lista mestre importada; a imagem mostra 31 selecionados, 18 reconhecidos e nenhum recebido, sem evidência de falha de gravação.
 - [x] Expor indicadores e motivos reais da conferência existente, com filtro por situação; não mudar reconhecimento, envio, revisão, duplicidade ou aprovação.
 - [x] 61 testes passaram; indicadores/filtros e confirmação individual conferidos em 384/687/1440px com PDFs isolados, sem erros/overflow ou escritas; build OK. Não equivale a importação real autenticada.
