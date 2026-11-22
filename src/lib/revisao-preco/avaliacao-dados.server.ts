@@ -131,7 +131,9 @@ export async function montarFeaturesLinha(sb: SupabaseClient, a: Linha): Promise
 export async function avaliarEGravar(sb: SupabaseClient, id: string) {
   const { features, filial_id } = await montarFeatures(sb, id);
   const cat = (ok(await sb.from("rp_achados_catalogo").select("codigo,nome,camada,severidade,pontos,bloqueio_duro,descricao_template")) ?? []) as ItemCatalogo[];
-  const r = avaliar(features, cat.length ? cat : CATALOGO_PADRAO);
+  const r0 = avaliar(features, cat.length ? cat : CATALOGO_PADRAO);
+  const ev = ok(await sb.from("rp_engine_versoes").select("versao").order("numero", { ascending: false }).limit(1).maybeSingle()) as { versao: string } | null;
+  const r = { ...r0, engine_version: ev?.versao ?? r0.engine_version };
   const snap = ok(await sb.from("rp_features_snapshot").insert({ abastecimento_id: id, filial_id, engine_version: r.engine_version, payload: { features, nao_avaliados: r.nao_avaliados, bandas: r.bandas, suprimidos: r.suprimidos } as never }).select("id").single());
   const valor = features.abastecimento.valor_total ?? 0;
   const lim = (ok(await sb.from("rp_limites_aprovacao").select("filial_id,valor_min,valor_max,perfil_aprovador")) ?? []) as { filial_id: string | null; valor_min: number; valor_max: number | null; perfil_aprovador: string }[];

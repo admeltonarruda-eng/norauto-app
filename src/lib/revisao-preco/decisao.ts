@@ -5,8 +5,18 @@ import type { Achado, Decisao } from "./avaliacao";
 export const ACOES = ["aprovar", "aprovar_com_ressalva", "rejeitar", "solicitar_ajuste", "encaminhar_gestor"] as const;
 export type Acao = (typeof ACOES)[number];
 export const ROTULO_ACAO: Record<Acao, string> = { aprovar: "Aprovar", aprovar_com_ressalva: "Aprovar com ressalva", rejeitar: "Rejeitar", solicitar_ajuste: "Solicitar ajuste", encaminhar_gestor: "Encaminhar para gestor" };
-/** Comentário é opcional; o motivo da taxonomia é obrigatório. */
-export const entradaDecisao = z.object({ avaliacao_id: z.string().uuid(), acao: z.enum(ACOES), motivo_codigo: z.string().min(2).max(60), comentario: z.string().trim().max(2000).default(""), anexo_path: z.string().max(500).nullable().optional() });
+/** Rótulo de aprendizado: toda decisão humana grava um (vira caso de regressão). */
+export const ROTULOS = ["fraude_confirmada", "erro_de_lancamento", "legitimo", "dado_incompleto"] as const;
+export type Rotulo = (typeof ROTULOS)[number];
+export const NOME_ROTULO: Record<Rotulo, string> = { fraude_confirmada: "Fraude confirmada", erro_de_lancamento: "Erro de lançamento", legitimo: "Legítimo", dado_incompleto: "Dado incompleto" };
+/** Decisão que o motor deveria ter dado, segundo o rótulo humano. */
+export function decisaoEsperada(rotulo: Rotulo, acao: Acao): Decisao {
+  if (rotulo === "fraude_confirmada") return "bloqueado";
+  if (rotulo === "legitimo") return acao === "aprovar_com_ressalva" ? "ressalva" : "aprovado";
+  return "retido";
+}
+/** Comentário é opcional; o motivo da taxonomia e o rótulo são obrigatórios. */
+export const entradaDecisao = z.object({ avaliacao_id: z.string().uuid(), acao: z.enum(ACOES), motivo_codigo: z.string().min(2).max(60), rotulo: z.enum(ROTULOS), comentario: z.string().trim().max(2000).default(""), anexo_path: z.string().max(500).nullable().optional() });
 export type EntradaDecisao = z.infer<typeof entradaDecisao>;
 export interface Limite { filial_id: string | null; valor_min: number; valor_max: number | null; perfil_aprovador: string }
 export interface Motivo { codigo: string; ativo: boolean; exige_anexo: boolean; exige_segundo_aprovador: boolean }

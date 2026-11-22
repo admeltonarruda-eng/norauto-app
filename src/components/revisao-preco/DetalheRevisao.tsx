@@ -1,3 +1,4 @@
+import { NOME_ROTULO, ROTULOS, type Rotulo } from "@/lib/revisao-preco/decisao";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -26,7 +27,7 @@ const v = (x: unknown) => (x == null || x === "" ? "—" : String(x));
 export function DetalheRevisao({ id }: { id: string }) {
   const fn = useServerFn(detalheRevisaoFn), fnDecidir = useServerFn(decidirFluxoAbastecimento);
   const q = useQuery({ queryKey: ["rp-detalhe", id], queryFn: async () => JSON.parse(await fn({ data: { avaliacao_id: id } })) as unknown });
-  const [acao, setAcao] = useState<Acao>("aprovar"); const [motivo, setMotivo] = useState(""); const [coment, setComent] = useState("");
+  const [acao, setAcao] = useState<Acao>("aprovar"); const [motivo, setMotivo] = useState(""); const [rotulo, setRotulo] = useState<Rotulo | "">(""); const [coment, setComent] = useState("");
   const [anexo, setAnexo] = useState<File | null>(null); const [ocupado, setOcupado] = useState(false);
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   if (q.error || !q.data) return <p className="text-sm text-destructive">{(q.error as Error)?.message ?? "Não encontrado"}</p>;
@@ -39,14 +40,14 @@ export function DetalheRevisao({ id }: { id: string }) {
   const pontoKml = d.veiculo.find((x) => x.id === ab["id"]);
   const m = d.motivos.find((x) => x.codigo === motivo);
   const decidir = async () => {
-    if (!motivo) return toast.error("Escolha o motivo.");
+    if (!motivo) return toast.error("Escolha o motivo."); if (!rotulo) return toast.error("Escolha o rótulo.");
     setOcupado(true);
     try {
       let anexo_path: string | null = null;
       if (anexo) { const { data: u } = await supabase.auth.getUser(); anexo_path = `${u.user!.id}/anexos/${Date.now()}-${anexo.name.replace(/[^\w.-]/g, "_")}`; const up = await supabase.storage.from("rp-cupons").upload(anexo_path, anexo); if (up.error) throw new Error(up.error.message); }
-      const r = await fnDecidir({ data: { avaliacao_id: id, acao, motivo_codigo: motivo, comentario: coment, anexo_path } });
+      const r = await fnDecidir({ data: { avaliacao_id: id, acao, motivo_codigo: motivo, rotulo, comentario: coment, anexo_path } });
       toast.success(r.etapa === "primeira" ? "Primeira aprovação registrada; falta o segundo aprovador." : "Decisão registrada.");
-      setMotivo(""); setComent(""); setAnexo(null); q.refetch();
+      setMotivo(""); setRotulo(""); setComent(""); setAnexo(null); q.refetch();
     } catch (e) { toast.error((e as Error).message); } finally { setOcupado(false); }
   };
 
@@ -114,10 +115,11 @@ export function DetalheRevisao({ id }: { id: string }) {
               <Button key={x} size="sm" variant={acao === x ? "default" : "outline"} onClick={() => setAcao(x)} disabled={d.eu_lancador}>{ROTULO_ACAO[x]}</Button>
             ))}</div>
             <div className="space-y-1"><Label htmlFor="motivo">Motivo (obrigatório)</Label><NativeSelect id="motivo" className="w-full" value={motivo} onChange={(e) => setMotivo(e.target.value)} disabled={d.eu_lancador}><option value="">Escolha…</option>{d.motivos.map((x) => <option key={x.codigo} value={x.codigo}>{x.descricao}</option>)}</NativeSelect></div>
+            <div className="space-y-1"><Label htmlFor="rotulo">Rótulo (obrigatório)</Label><NativeSelect id="rotulo" className="w-full" value={rotulo} onChange={(e) => setRotulo(e.target.value as Rotulo)} disabled={d.eu_lancador}><option value="">Escolha…</option>{ROTULOS.map((r) => <option key={r} value={r}>{NOME_ROTULO[r]}</option>)}</NativeSelect></div>
             {m?.exige_anexo && <div className="space-y-1"><Label htmlFor="anexo">Anexo (exigido pelo motivo)</Label><Input id="anexo" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setAnexo(e.target.files?.[0] ?? null)} /></div>}
             {m?.exige_segundo_aprovador && <p className="text-xs text-muted-foreground">Este motivo exige um segundo aprovador.</p>}
             <div className="space-y-1"><Label htmlFor="coment">Comentário (opcional)</Label><Textarea id="coment" value={coment} onChange={(e) => setComent(e.target.value)} maxLength={2000} disabled={d.eu_lancador} /></div>
-            <Button className="w-full" onClick={decidir} disabled={d.eu_lancador || ocupado || !motivo || (m?.exige_anexo && !anexo)}>{ocupado && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Registrar: {ROTULO_ACAO[acao]}</Button>
+            <Button className="w-full" onClick={decidir} disabled={d.eu_lancador || ocupado || !motivo || !rotulo || (m?.exige_anexo && !anexo)}>{ocupado && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Registrar: {ROTULO_ACAO[acao]}</Button>
           </Card>
           <Card className="p-4">
             <h3 className="mb-2 text-sm font-medium text-foreground">Cupom</h3>

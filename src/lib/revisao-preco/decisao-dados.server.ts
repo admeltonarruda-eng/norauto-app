@@ -1,6 +1,6 @@
 // Grava uma decisão humana revalidando tudo no servidor (cliente do usuário: RLS e trigger também conferem).
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { decidirFluxo, type EntradaDecisao } from "./decisao";
+import { decidirFluxo, decisaoEsperada, type EntradaDecisao } from "./decisao";
 
 const chk = <T,>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
 
@@ -23,6 +23,13 @@ export async function decidirUm(sb: SupabaseClient, userId: string, data: Entrad
     anteriores: (chk(anteriores) ?? []) as never, limites: (chk(limites) ?? []) as never,
   });
   if (!r.permitido) throw new Error(r.erros.join(" "));
-  const ins = chk(await sb.from("rp_decisoes_humanas").insert({ avaliacao_id: av.id, filial_id: av.filial_id, usuario_id: userId, acao: data.acao, motivo_codigo: data.motivo_codigo, comentario: data.comentario || null, anexo_path: data.anexo_path ?? null } as never).select("id,etapa").single()) as { id: string; etapa: string };
+  const ins = chk(await sb.from("rp_decisoes_humanas").insert({ avaliacao_id: av.id, filial_id: av.filial_id, usuario_id: userId, acao: data.acao, motivo_codigo: data.motivo_codigo, rotulo: data.rotulo, comentario: data.comentario || null, anexo_path: data.anexo_path ?? null } as never).select("id,etapa").single()) as { id: string; etapa: string };
+  // Decisão rotulada vira caso de regressão (features da própria avaliação; escrita só pelo serviço).
+  if (data.acao !== "encaminhar_gestor") {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const s = chk(await supabaseAdmin.from("rp_avaliacoes").select("features_snapshot_id, rp_features_snapshot(payload)").eq("id", av.id).maybeSingle()) as { rp_features_snapshot: { payload: { features?: unknown } } | null } | null;
+    const features = s?.rp_features_snapshot?.payload?.features;
+    if (features) chk(await supabaseAdmin.from("rp_casos_regressao").insert({ abastecimento_id: av.abastecimento_id, avaliacao_id: av.id, decisao_humana_id: ins.id, filial_id: av.filial_id, rotulo: data.rotulo, decisao_esperada: decisaoEsperada(data.rotulo, data.acao), features: features as never }));
+  }
   return { decisao_id: ins.id, etapa: ins.etapa, liberado: r.liberado, tipo_bloqueio: r.tipo_bloqueio };
 }

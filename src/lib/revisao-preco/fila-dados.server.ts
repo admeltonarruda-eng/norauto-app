@@ -95,10 +95,13 @@ export async function calibrarAutomatico(admin: SupabaseClient) {
   const padrao = new Map(CATALOGO_PADRAO.map((c) => [c.codigo, c.pontos]));
   const amostras: AmostraCodigo[] = cat.map((c) => ({ codigo: c.codigo, pontos_atual: c.pontos, pontos_padrao: padrao.get(c.codigo) ?? c.pontos, bloqueio_duro: c.bloqueio_duro, aprovados: cont.get(c.codigo)?.a ?? 0, reprovados: cont.get(c.codigo)?.r ?? 0, ultima_calibracao: (ult.find((u) => u["codigo"] === c.codigo)?.["created_at"] as string) ?? null }));
   const ajustes = calibrar(amostras);
-  const { ENGINE_AVALIACAO } = await import("./avaliacao");
+  // Mesmo caminho das alterações humanas: proposta → suíte de regressão → ativação (nova engine_version, auditada).
+  const { executarSuite } = await import("./aprendizado-dados.server");
   for (const a of ajustes) {
-    chk(await admin.from("rp_achados_catalogo").update({ pontos: a.pontos_depois }).eq("codigo", a.codigo));
-    chk(await admin.from("rp_calibracoes").insert({ ...a, engine_version: ENGINE_AVALIACAO }));
+    const p = chk(await admin.from("rp_regra_propostas").insert({ codigo: a.codigo, pontos_antes: a.pontos_antes, pontos_depois: a.pontos_depois, motivo: `Calibração automática: ${a.motivo}`, origem: "calibracao" }).select("id").single()) as { id: string };
+    await executarSuite(admin, p.id, null);
+    const v = chk(await admin.rpc("rp_ativar_proposta", { _id: p.id })) as string;
+    chk(await admin.from("rp_calibracoes").insert({ ...a, engine_version: v }));
   }
   return { ajustes, analisados: avs.length };
 }

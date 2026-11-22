@@ -14048,6 +14048,45 @@ export type Database = {
           },
         ]
       }
+      rp_casos_regressao: {
+        Row: {
+          abastecimento_id: string
+          ativo: boolean
+          avaliacao_id: string
+          created_at: string
+          decisao_esperada: string
+          decisao_humana_id: string
+          features: Json
+          filial_id: string | null
+          id: string
+          rotulo: string
+        }
+        Insert: {
+          abastecimento_id: string
+          ativo?: boolean
+          avaliacao_id: string
+          created_at?: string
+          decisao_esperada: string
+          decisao_humana_id: string
+          features: Json
+          filial_id?: string | null
+          id?: string
+          rotulo: string
+        }
+        Update: {
+          abastecimento_id?: string
+          ativo?: boolean
+          avaliacao_id?: string
+          created_at?: string
+          decisao_esperada?: string
+          decisao_humana_id?: string
+          features?: Json
+          filial_id?: string | null
+          id?: string
+          rotulo?: string
+        }
+        Relationships: []
+      }
       rp_contratos_preco: {
         Row: {
           ativo: boolean
@@ -14109,6 +14148,7 @@ export type Database = {
           filial_id: string | null
           id: string
           motivo_codigo: string
+          rotulo: string | null
           usuario_id: string
         }
         Insert: {
@@ -14121,6 +14161,7 @@ export type Database = {
           filial_id?: string | null
           id?: string
           motivo_codigo: string
+          rotulo?: string | null
           usuario_id?: string
         }
         Update: {
@@ -14133,6 +14174,7 @@ export type Database = {
           filial_id?: string | null
           id?: string
           motivo_codigo?: string
+          rotulo?: string | null
           usuario_id?: string
         }
         Relationships: [
@@ -14158,6 +14200,42 @@ export type Database = {
             referencedColumns: ["codigo"]
           },
         ]
+      }
+      rp_engine_versoes: {
+        Row: {
+          catalogo: Json
+          created_at: string
+          criado_por: string | null
+          execucao_id: string | null
+          id: string
+          motivo: string
+          numero: number
+          proposta_id: string | null
+          versao: string
+        }
+        Insert: {
+          catalogo: Json
+          created_at?: string
+          criado_por?: string | null
+          execucao_id?: string | null
+          id?: string
+          motivo: string
+          numero: number
+          proposta_id?: string | null
+          versao: string
+        }
+        Update: {
+          catalogo?: Json
+          created_at?: string
+          criado_por?: string | null
+          execucao_id?: string | null
+          id?: string
+          motivo?: string
+          numero?: number
+          proposta_id?: string | null
+          versao?: string
+        }
+        Relationships: []
       }
       rp_excecoes_aprendidas: {
         Row: {
@@ -14495,6 +14573,59 @@ export type Database = {
           },
         ]
       }
+      rp_regra_propostas: {
+        Row: {
+          ativada_em: string | null
+          ativada_por: string | null
+          codigo: string
+          created_at: string
+          criado_por: string | null
+          engine_versao: string | null
+          id: string
+          motivo: string
+          origem: string
+          pontos_antes: number
+          pontos_depois: number
+          status: string
+        }
+        Insert: {
+          ativada_em?: string | null
+          ativada_por?: string | null
+          codigo: string
+          created_at?: string
+          criado_por?: string | null
+          engine_versao?: string | null
+          id?: string
+          motivo: string
+          origem?: string
+          pontos_antes: number
+          pontos_depois: number
+          status?: string
+        }
+        Update: {
+          ativada_em?: string | null
+          ativada_por?: string | null
+          codigo?: string
+          created_at?: string
+          criado_por?: string | null
+          engine_versao?: string | null
+          id?: string
+          motivo?: string
+          origem?: string
+          pontos_antes?: number
+          pontos_depois?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_regra_propostas_codigo_fkey"
+            columns: ["codigo"]
+            isOneToOne: false
+            referencedRelation: "rp_achados_catalogo"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
       rp_regras_config: {
         Row: {
           chave: string
@@ -14527,6 +14658,53 @@ export type Database = {
           vigencia_inicio?: string
         }
         Relationships: []
+      }
+      rp_regressao_execucoes: {
+        Row: {
+          acertos_atual: number
+          acertos_proposta: number | null
+          created_at: string
+          engine_versao: string
+          executado_por: string | null
+          id: string
+          mudaram: number
+          proposta_id: string | null
+          resultados: Json
+          total: number
+        }
+        Insert: {
+          acertos_atual: number
+          acertos_proposta?: number | null
+          created_at?: string
+          engine_versao: string
+          executado_por?: string | null
+          id?: string
+          mudaram: number
+          proposta_id?: string | null
+          resultados: Json
+          total: number
+        }
+        Update: {
+          acertos_atual?: number
+          acertos_proposta?: number | null
+          created_at?: string
+          engine_versao?: string
+          executado_por?: string | null
+          id?: string
+          mudaram?: number
+          proposta_id?: string | null
+          resultados?: Json
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_regressao_execucoes_proposta_id_fkey"
+            columns: ["proposta_id"]
+            isOneToOne: false
+            referencedRelation: "rp_regra_propostas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rp_veiculo_parametros: {
         Row: {
@@ -17565,8 +17743,10 @@ export type Database = {
       robo_feature_da_tabela: { Args: { _t: string }; Returns: string }
       robo_mascarar: { Args: { _v: string }; Returns: string }
       robo_registrar_eventos: { Args: { _eventos: Json }; Returns: number }
+      rp_ativar_proposta: { Args: { _id: string }; Returns: string }
       rp_calibracao_desfazer: { Args: { _id: string }; Returns: undefined }
       rp_cnpj_valido: { Args: { _c: string }; Returns: boolean }
+      rp_descartar_proposta: { Args: { _id: string }; Returns: undefined }
       rp_filial_ve: { Args: { _f: string; _u: string }; Returns: boolean }
       rp_gestor: { Args: { _u: string }; Returns: boolean }
       rp_nivel_exigido: {
@@ -17575,6 +17755,10 @@ export type Database = {
       }
       rp_nivel_perfil: { Args: { _p: string }; Returns: number }
       rp_nivel_usuario: { Args: { _u: string }; Returns: number }
+      rp_nova_engine: {
+        Args: { _execucao: string; _motivo: string; _proposta: string }
+        Returns: string
+      }
       rp_posto_definir_cnpj: {
         Args: { _cnpj: string; _posto: string }
         Returns: string

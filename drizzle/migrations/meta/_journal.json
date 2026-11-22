@@ -1366,6 +1366,13 @@
       "when": 1795349803949,
       "tag": "0194_rp_calibracoes",
       "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1795350559194,
+      "tag": "0195_rp_ciclo_aprendizado",
+      "breakpoints": true
     }
   ]
 }

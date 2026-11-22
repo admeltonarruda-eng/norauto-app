@@ -1,3 +1,4 @@
+import { NOME_ROTULO, ROTULOS, type Rotulo } from "@/lib/revisao-preco/decisao";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,7 +31,7 @@ export function FilaRevisao() {
   const [f, setF] = useState<FiltrosFila>({ de: iso(new Date(hoje.getTime() - 30 * 86_400_000)), ate: iso(hoje), abertos: true });
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [lote, setLote] = useState<null | "aprovar_com_ressalva" | "encaminhar_gestor">(null);
-  const [motivo, setMotivo] = useState(""); const [coment, setComent] = useState(""); const [ocupado, setOcupado] = useState(false);
+  const [motivo, setMotivo] = useState(""); const [rotulo, setRotulo] = useState<Rotulo | "">(""); const [coment, setComent] = useState(""); const [ocupado, setOcupado] = useState(false);
   const qc = useQueryClient();
   const fnListar = useServerFn(listarFilaRevisao), fnLote = useServerFn(decidirEmLote), fnAuto = useServerFn(autorizarAgora), fnCal = useServerFn(listarCalibracoes), fnDesfazer = useServerFn(desfazerCalibracao);
   const filiais = useQuery({ queryKey: ["rp-fila-filiais"], queryFn: async () => (await supabase.from("filiais").select("id,nome").order("nome")).data ?? [] });
@@ -50,7 +51,7 @@ export function FilaRevisao() {
   const executarLote = async () => {
     if (!lote || !motivo) return toast.error("Escolha o motivo.");
     setOcupado(true);
-    try { const r = await fnLote({ data: { ids: [...sel], acao: lote, motivo_codigo: motivo, comentario: coment } }); toast.success(`${r.ok} itens registrados.`); r.falhas.slice(0, 3).forEach((x) => toast.error(x.erro)); setSel(new Set()); setLote(null); qc.invalidateQueries({ queryKey: ["rp-fila"] }); }
+    try { const r = await fnLote({ data: { ids: [...sel], acao: lote, motivo_codigo: motivo, rotulo: rotulo as Rotulo, comentario: coment } }); toast.success(`${r.ok} itens registrados.`); r.falhas.slice(0, 3).forEach((x) => toast.error(x.erro)); setSel(new Set()); setLote(null); qc.invalidateQueries({ queryKey: ["rp-fila"] }); }
     catch (e) { toast.error((e as Error).message); } finally { setOcupado(false); }
   };
   const autorizar = async () => {
@@ -133,10 +134,11 @@ export function FilaRevisao() {
           <DialogHeader><DialogTitle>{lote === "encaminhar_gestor" ? "Encaminhar para gestor" : "Aprovar com ressalva"} — {sel.size} itens</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="lmotivo">Motivo</Label><NativeSelect id="lmotivo" className="w-full" value={motivo} onChange={(e) => setMotivo(e.target.value)}><option value="">Escolha…</option>{(motivos.data ?? []).map((m) => <option key={m.codigo} value={m.codigo}>{m.descricao}</option>)}</NativeSelect></div>
+            <div className="space-y-1"><Label htmlFor="lrot">Rótulo</Label><NativeSelect id="lrot" className="w-full" value={rotulo} onChange={(e) => setRotulo(e.target.value as Rotulo)}><option value="">Escolha…</option>{ROTULOS.map((r) => <option key={r} value={r}>{NOME_ROTULO[r]}</option>)}</NativeSelect></div>
             <div className="space-y-1"><Label htmlFor="lcom">Comentário (opcional)</Label><Input id="lcom" value={coment} onChange={(e) => setComent(e.target.value)} maxLength={2000} /></div>
             <p className="text-xs text-muted-foreground">Cada item é revalidado: alçada, quem lançou e anexo exigido. Itens recusados aparecem como aviso.</p>
           </div>
-          <DialogFooter><Button onClick={executarLote} disabled={ocupado || !motivo}>{ocupado && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmar</Button></DialogFooter>
+          <DialogFooter><Button onClick={executarLote} disabled={ocupado || !motivo || !rotulo}>{ocupado && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmar</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

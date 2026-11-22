@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Award, BookOpen, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, GraduationCap, Radio, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, ListOrdered, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
+import { Award, BookOpen, BadgeDollarSign, BarChart3, Bot, Brain, Building2, CalendarClock, CalendarRange, CircleDot, Cog, FileText, FolderUp, Fuel, Gauge, GraduationCap, Radio, HardHat, KanbanSquare, Landmark, LayoutDashboard, LifeBuoy, ListChecks, ListOrdered, MailCheck, Receipt, SearchCheck, Settings2, ShieldCheck, SlidersHorizontal, FlaskConical, Shirt, Sparkles, TrendingUp, Truck, Users, Wrench } from "lucide-react";
 import type { AppRole } from "@/hooks/use-auth";
 
 /** Menu por setor: só apresentação — os endereços das telas não mudam. */
@@ -103,6 +103,8 @@ export const NAV: NavGroup[] = [
       { to: "/revisao-preco/cadastros/postos", label: "Cadastro de postos", icon: Building2, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/cadastros/contratos", label: "Contratos de preço", icon: Receipt, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/regras", label: "Regras e limites", icon: Settings2, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/calibracao", label: "Calibração", icon: SlidersHorizontal, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/revisao-preco/regressao", label: "Suíte de regressão", icon: FlaskConical, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/revisao-preco/auditoria", label: "Auditoria", icon: ShieldCheck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },

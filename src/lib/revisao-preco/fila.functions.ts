@@ -1,3 +1,4 @@
+import { ROTULOS } from "./decisao";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -19,11 +20,11 @@ export const detalheRevisaoFn = createServerFn({ method: "POST" }).middleware([r
 
 /** Ação em lote: cada item passa pela mesma revalidação da decisão individual. */
 export const decidirEmLote = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).min(1).max(200), acao: z.enum(["aprovar_com_ressalva", "encaminhar_gestor"]), motivo_codigo: z.string().min(2).max(60), comentario: z.string().trim().max(2000).default("") }).parse(d))
+  .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).min(1).max(200), acao: z.enum(["aprovar_com_ressalva", "encaminhar_gestor"]), motivo_codigo: z.string().min(2).max(60), rotulo: z.enum(ROTULOS), comentario: z.string().trim().max(2000).default("") }).parse(d))
   .handler(async ({ data, context }) => {
     const { decidirUm } = await import("./decisao-dados.server");
     const falhas: { id: string; erro: string }[] = []; let ok = 0;
-    for (const id of data.ids) { try { await decidirUm(context.supabase, context.userId, { avaliacao_id: id, acao: data.acao, motivo_codigo: data.motivo_codigo, comentario: data.comentario }); ok++; } catch (e) { falhas.push({ id, erro: (e as Error).message }); } }
+    for (const id of data.ids) { try { await decidirUm(context.supabase, context.userId, { avaliacao_id: id, acao: data.acao, motivo_codigo: data.motivo_codigo, rotulo: data.rotulo, comentario: data.comentario }); ok++; } catch (e) { falhas.push({ id, erro: (e as Error).message }); } }
     return { ok, falhas };
   });
 

@@ -153,9 +153,11 @@ import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
 import { Route as AppRevisaoPrecoIndexRouteImport } from './routes/_app/revisao-preco/index'
 import { Route as AppRevisaoPrecoIdRouteImport } from './routes/_app/revisao-preco/$id'
 import { Route as AppRevisaoPrecoAuditoriaRouteImport } from './routes/_app/revisao-preco/auditoria'
+import { Route as AppRevisaoPrecoCalibracaoRouteImport } from './routes/_app/revisao-preco/calibracao'
 import { Route as AppRevisaoPrecoFilaRouteImport } from './routes/_app/revisao-preco/fila'
 import { Route as AppRevisaoPrecoLancamentoRouteImport } from './routes/_app/revisao-preco/lancamento'
 import { Route as AppRevisaoPrecoRegrasRouteImport } from './routes/_app/revisao-preco/regras'
+import { Route as AppRevisaoPrecoRegressaoRouteImport } from './routes/_app/revisao-preco/regressao'
 import { Route as AppRhAcademyIndexRouteImport } from './routes/_app/rh-academy/index'
 import { Route as AppRhAcademyAvaliacoesRouteImport } from './routes/_app/rh-academy/avaliacoes'
 import { Route as AppRhAcademyCargosRouteImport } from './routes/_app/rh-academy/cargos'
@@ -948,6 +950,12 @@ const AppRevisaoPrecoAuditoriaRoute =
     path: '/revisao-preco/auditoria',
     getParentRoute: () => AppRoute,
   } as any)
+const AppRevisaoPrecoCalibracaoRoute =
+  AppRevisaoPrecoCalibracaoRouteImport.update({
+    id: '/revisao-preco/calibracao',
+    path: '/revisao-preco/calibracao',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppRevisaoPrecoFilaRoute = AppRevisaoPrecoFilaRouteImport.update({
   id: '/revisao-preco/fila',
   path: '/revisao-preco/fila',
@@ -964,6 +972,12 @@ const AppRevisaoPrecoRegrasRoute = AppRevisaoPrecoRegrasRouteImport.update({
   path: '/revisao-preco/regras',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRevisaoPrecoRegressaoRoute =
+  AppRevisaoPrecoRegressaoRouteImport.update({
+    id: '/revisao-preco/regressao',
+    path: '/revisao-preco/regressao',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppRhAcademyIndexRoute = AppRhAcademyIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1389,9 +1403,11 @@ export interface FileRoutesByFullPath {
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/revisao-preco/$id': typeof AppRevisaoPrecoIdRoute
   '/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
+  '/revisao-preco/calibracao': typeof AppRevisaoPrecoCalibracaoRoute
   '/revisao-preco/fila': typeof AppRevisaoPrecoFilaRoute
   '/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
   '/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
+  '/revisao-preco/regressao': typeof AppRevisaoPrecoRegressaoRoute
   '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
   '/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
@@ -1581,9 +1597,11 @@ export interface FileRoutesByTo {
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/revisao-preco/$id': typeof AppRevisaoPrecoIdRoute
   '/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
+  '/revisao-preco/calibracao': typeof AppRevisaoPrecoCalibracaoRoute
   '/revisao-preco/fila': typeof AppRevisaoPrecoFilaRoute
   '/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
   '/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
+  '/revisao-preco/regressao': typeof AppRevisaoPrecoRegressaoRoute
   '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
   '/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
@@ -1785,9 +1803,11 @@ export interface FileRoutesById {
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
   '/_app/revisao-preco/$id': typeof AppRevisaoPrecoIdRoute
   '/_app/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
+  '/_app/revisao-preco/calibracao': typeof AppRevisaoPrecoCalibracaoRoute
   '/_app/revisao-preco/fila': typeof AppRevisaoPrecoFilaRoute
   '/_app/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
   '/_app/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
+  '/_app/revisao-preco/regressao': typeof AppRevisaoPrecoRegressaoRoute
   '/_app/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/_app/rh-academy/cargos': typeof AppRhAcademyCargosRoute
   '/_app/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
@@ -1989,9 +2009,11 @@ export interface FileRouteTypes {
     | '/orcamento/$id'
     | '/revisao-preco/$id'
     | '/revisao-preco/auditoria'
+    | '/revisao-preco/calibracao'
     | '/revisao-preco/fila'
     | '/revisao-preco/lancamento'
     | '/revisao-preco/regras'
+    | '/revisao-preco/regressao'
     | '/rh-academy/avaliacoes'
     | '/rh-academy/cargos'
     | '/rh-academy/desempenho'
@@ -2181,9 +2203,11 @@ export interface FileRouteTypes {
     | '/orcamento/$id'
     | '/revisao-preco/$id'
     | '/revisao-preco/auditoria'
+    | '/revisao-preco/calibracao'
     | '/revisao-preco/fila'
     | '/revisao-preco/lancamento'
     | '/revisao-preco/regras'
+    | '/revisao-preco/regressao'
     | '/rh-academy/avaliacoes'
     | '/rh-academy/cargos'
     | '/rh-academy/desempenho'
@@ -2384,9 +2408,11 @@ export interface FileRouteTypes {
     | '/_app/orcamento/$id'
     | '/_app/revisao-preco/$id'
     | '/_app/revisao-preco/auditoria'
+    | '/_app/revisao-preco/calibracao'
     | '/_app/revisao-preco/fila'
     | '/_app/revisao-preco/lancamento'
     | '/_app/revisao-preco/regras'
+    | '/_app/revisao-preco/regressao'
     | '/_app/rh-academy/avaliacoes'
     | '/_app/rh-academy/cargos'
     | '/_app/rh-academy/desempenho'
@@ -3505,6 +3531,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRevisaoPrecoAuditoriaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/revisao-preco/calibracao': {
+      id: '/_app/revisao-preco/calibracao'
+      path: '/revisao-preco/calibracao'
+      fullPath: '/revisao-preco/calibracao'
+      preLoaderRoute: typeof AppRevisaoPrecoCalibracaoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/revisao-preco/fila': {
       id: '/_app/revisao-preco/fila'
       path: '/revisao-preco/fila'
@@ -3524,6 +3557,13 @@ declare module '@tanstack/react-router' {
       path: '/revisao-preco/regras'
       fullPath: '/revisao-preco/regras'
       preLoaderRoute: typeof AppRevisaoPrecoRegrasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/revisao-preco/regressao': {
+      id: '/_app/revisao-preco/regressao'
+      path: '/revisao-preco/regressao'
+      fullPath: '/revisao-preco/regressao'
+      preLoaderRoute: typeof AppRevisaoPrecoRegressaoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/rh-academy/': {
@@ -4250,9 +4290,11 @@ interface AppRouteChildren {
   AppOrcamentoIdRoute: typeof AppOrcamentoIdRoute
   AppRevisaoPrecoIdRoute: typeof AppRevisaoPrecoIdRoute
   AppRevisaoPrecoAuditoriaRoute: typeof AppRevisaoPrecoAuditoriaRoute
+  AppRevisaoPrecoCalibracaoRoute: typeof AppRevisaoPrecoCalibracaoRoute
   AppRevisaoPrecoFilaRoute: typeof AppRevisaoPrecoFilaRoute
   AppRevisaoPrecoLancamentoRoute: typeof AppRevisaoPrecoLancamentoRoute
   AppRevisaoPrecoRegrasRoute: typeof AppRevisaoPrecoRegrasRoute
+  AppRevisaoPrecoRegressaoRoute: typeof AppRevisaoPrecoRegressaoRoute
   AppContratosIndexRoute: typeof AppContratosIndexRoute
   AppMedicoesIndexRoute: typeof AppMedicoesIndexRoute
   AppOrcamentoIndexRoute: typeof AppOrcamentoIndexRoute
@@ -4325,9 +4367,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppOrcamentoIdRoute: AppOrcamentoIdRoute,
   AppRevisaoPrecoIdRoute: AppRevisaoPrecoIdRoute,
   AppRevisaoPrecoAuditoriaRoute: AppRevisaoPrecoAuditoriaRoute,
+  AppRevisaoPrecoCalibracaoRoute: AppRevisaoPrecoCalibracaoRoute,
   AppRevisaoPrecoFilaRoute: AppRevisaoPrecoFilaRoute,
   AppRevisaoPrecoLancamentoRoute: AppRevisaoPrecoLancamentoRoute,
   AppRevisaoPrecoRegrasRoute: AppRevisaoPrecoRegrasRoute,
+  AppRevisaoPrecoRegressaoRoute: AppRevisaoPrecoRegressaoRoute,
   AppContratosIndexRoute: AppContratosIndexRoute,
   AppMedicoesIndexRoute: AppMedicoesIndexRoute,
   AppOrcamentoIndexRoute: AppOrcamentoIndexRoute,
