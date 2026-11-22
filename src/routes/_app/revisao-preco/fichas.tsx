@@ -69,11 +69,20 @@ function Pagina() {
     try { await decidir({ data: { id, situacao } }); qc.invalidateQueries({ queryKey: ["frota-fichas"] }); } catch (e) { toast.error((e as Error).message); }
   }
 
+  async function aprovarTodas() {
+    const ids = (dados.data?.fichas ?? []).filter((f) => f.situacao === "sugerido" && f.tanque_l != null).map((f) => f.id);
+    if (!ids.length) return;
+    setOcupado(true);
+    try { for (const id of ids) await decidir({ data: { id, situacao: "aprovado" } }); toast.success(`${ids.length} fichas aprovadas.`); }
+    catch (e) { toast.error((e as Error).message); } finally { setOcupado(false); qc.invalidateQueries({ queryKey: ["frota-fichas"] }); }
+  }
+  const pendAprov = (dados.data?.fichas ?? []).filter((f) => f.situacao === "sugerido" && f.tanque_l != null).length;
   return (
     <PaginaInterna titulo="Ficha técnica da frota" icone={BookOpenCheck}
       descricao="Tanque e consumo Inmetro por modelo (pesquisa por IA, vale só após aprovação) comparados ao consumo real do histórico. Verde ≥ 95% do Inmetro, amarelo 80–95%, vermelho < 80%.">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Button onClick={pesquisar} disabled={ocupado}><Sparkles className="mr-2 h-4 w-4" />{ocupado ? "Pesquisando…" : "Pesquisar próximos 10 modelos"}</Button>
+        {pendAprov > 0 && <Button variant="outline" onClick={aprovarTodas} disabled={ocupado}><Check className="mr-2 h-4 w-4" />Aprovar {pendAprov} sugeridas com tanque</Button>}
         <span className="text-sm text-muted-foreground">{dados.data ? `${dados.data.semFicha} modelos ainda sem ficha` : "Carregando…"}</span>
       </div>
       {dados.error && <p className="text-destructive text-sm">Não foi possível carregar as fichas.</p>}
