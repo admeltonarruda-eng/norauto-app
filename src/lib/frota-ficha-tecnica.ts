@@ -38,3 +38,25 @@ export function classificarConsumo(real: number | null, inmetro: number | null):
 export function modeloChave(modelo: string | null | undefined): string {
   return (modelo ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
 }
+
+export interface FichaModelo { tanque_l: number | null; consumo_cidade_km_l: number | null; consumo_estrada_km_l: number | null; combustivel: string | null; situacao: string }
+/** Consumo de referência da ficha = média de cidade e estrada (ou o único informado). */
+export function consumoFicha(f: Pick<FichaModelo, "consumo_cidade_km_l" | "consumo_estrada_km_l">): number | null {
+  const c = f.consumo_cidade_km_l, e = f.consumo_estrada_km_l;
+  return c != null && e != null ? (Number(c) + Number(e)) / 2 : c ?? e ?? null;
+}
+/** Valor da placa vence; sem valor próprio, herda da ficha APROVADA do modelo. Sugerida/rejeitada nunca vale. */
+export function parametrosEfetivos(
+  placa: { capacidade_tanque_l?: number | null; consumo_homologado_km_l?: number | null; combustivel_padrao?: string | null } | null,
+  ficha: FichaModelo | null,
+): { capacidade_tanque_l: number | null; consumo_homologado_km_l: number | null; combustivel_padrao: string | null; origem_tanque: "placa" | "modelo" | null; origem_consumo: "placa" | "modelo" | null } {
+  const f = ficha?.situacao === "aprovado" ? ficha : null;
+  const tq = placa?.capacidade_tanque_l ?? null, cs = placa?.consumo_homologado_km_l ?? null;
+  const ftq = f?.tanque_l != null ? Number(f.tanque_l) : null, fcs = f ? consumoFicha(f) : null;
+  return {
+    capacidade_tanque_l: tq ?? ftq, consumo_homologado_km_l: cs ?? fcs,
+    combustivel_padrao: placa?.combustivel_padrao ?? f?.combustivel ?? null,
+    origem_tanque: tq != null ? "placa" : ftq != null ? "modelo" : null,
+    origem_consumo: cs != null ? "placa" : fcs != null ? "modelo" : null,
+  };
+}

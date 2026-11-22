@@ -27,3 +27,16 @@ describe("modeloChave", () => {
   it("liga variações de espaço e acento ao mesmo modelo", () =>
     expect(modeloChave("toyota hilux  2.8 diesel aut. ")).toBe(modeloChave("TOYOTA HILUX 2.8 DIESEL AUT.")));
 });
+
+import { parametrosEfetivos } from "./frota-ficha-tecnica";
+describe("parametrosEfetivos", () => {
+  const ficha = { tanque_l: 80, consumo_cidade_km_l: 9, consumo_estrada_km_l: 11, combustivel: "Diesel", situacao: "aprovado" };
+  it("placa sem valor herda tanque e consumo (média cidade/estrada) do modelo aprovado", () => {
+    const r = parametrosEfetivos(null, ficha);
+    expect(r.capacidade_tanque_l).toBe(80); expect(r.consumo_homologado_km_l).toBe(10); expect(r.origem_tanque).toBe("modelo");
+  });
+  it("valor da placa vence o do modelo", () =>
+    expect(parametrosEfetivos({ capacidade_tanque_l: 70, consumo_homologado_km_l: null }, ficha).capacidade_tanque_l).toBe(70));
+  it("ficha só sugerida não vale", () =>
+    expect(parametrosEfetivos(null, { ...ficha, situacao: "sugerido" }).capacidade_tanque_l).toBeNull());
+});

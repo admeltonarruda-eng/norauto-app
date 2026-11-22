@@ -6,8 +6,9 @@ import { Truck } from "lucide-react";
 import { salvarVeiculoRp } from "@/lib/revisao-preco/cadastros.functions";
 import { STATUS_VEICULO } from "@/lib/revisao-preco/cadastros";
 import { formatNumber } from "@/lib/format";
+import { modeloChave, parametrosEfetivos, type FichaModelo } from "@/lib/frota-ficha-tecnica";
 
-type L = { id: string; placa: string; modelo: string | null; p: { capacidade_tanque_l: number; consumo_homologado_km_l: number; combustivel_padrao: string | null; categoria: string | null; status: string } | null };
+type L = { id: string; placa: string; modelo: string | null; ef: ReturnType<typeof parametrosEfetivos>; p: { capacidade_tanque_l: number; consumo_homologado_km_l: number; combustivel_padrao: string | null; categoria: string | null; status: string } | null };
 
 export const Route = createFileRoute("/_app/revisao-preco/cadastros/veiculos")({
   head: () => ({ meta: [
@@ -23,21 +24,23 @@ export const Route = createFileRoute("/_app/revisao-preco/cadastros/veiculos")({
 function Pagina() {
   const salvar = useServerFn(salvarVeiculoRp);
   return <Cadastro<L> titulo="Cadastro de veículos" icone={Truck} podeNovo={false} chave={["rp", "veiculos"]}
-    descricao="Veículos da frota (placa única no sistema). Complete tanque e consumo homologado para a revisão de preço."
+    descricao="Sem valor próprio, a placa usa o tanque e o consumo da ficha técnica aprovada do modelo (marcado como “modelo”). Preencher aqui vale só para esta placa."
     carregar={async () => {
-      const [v, p] = await Promise.all([
+      const [v, p, f] = await Promise.all([
         supabase.from("manut_veiculos").select("id,placa,modelo").eq("ativo", true).order("placa"),
         supabase.from("rp_veiculo_parametros").select("veiculo_id,capacidade_tanque_l,consumo_homologado_km_l,combustivel_padrao,categoria,status"),
+        supabase.from("frota_ficha_tecnica").select("modelo_chave,tanque_l,consumo_cidade_km_l,consumo_estrada_km_l,combustivel,situacao").eq("situacao", "aprovado"),
       ]);
-      if (v.error) throw v.error; if (p.error) throw p.error;
+      if (v.error) throw v.error; if (p.error) throw p.error; if (f.error) throw f.error;
       const m = new Map((p.data ?? []).map((x) => [x.veiculo_id, x]));
-      return (v.data ?? []).map((x) => ({ ...x, p: m.get(x.id) ?? null }));
+      const fm = new Map((f.data ?? []).map((x) => [x.modelo_chave, x as FichaModelo]));
+      return (v.data ?? []).map((x) => { const pp = m.get(x.id) ?? null; return { ...x, p: pp, ef: parametrosEfetivos(pp, fm.get(modeloChave(x.modelo)) ?? null) }; });
     }}
     colunas={[
       { titulo: "Placa", celula: (l) => <span className="font-medium">{l.placa}</span> },
       { titulo: "Modelo", celula: (l) => l.modelo ?? "—" },
-      { titulo: "Tanque (L)", className: "text-right", celula: (l) => l.p ? formatNumber(l.p.capacidade_tanque_l, 0) : <span className="text-attention">Pendente</span> },
-      { titulo: "Consumo (km/l)", className: "text-right", celula: (l) => l.p ? formatNumber(l.p.consumo_homologado_km_l, 2) : <span className="text-attention">Pendente</span> },
+      { titulo: "Tanque (L)", className: "text-right", celula: (l) => l.ef.capacidade_tanque_l != null ? <span>{formatNumber(l.ef.capacidade_tanque_l, 0)}{l.ef.origem_tanque === "modelo" && <span className="ml-1 text-xs text-muted-foreground">(modelo)</span>}</span> : <span className="text-attention">Pendente</span> },
+      { titulo: "Consumo (km/l)", className: "text-right", celula: (l) => l.ef.consumo_homologado_km_l != null ? <span>{formatNumber(l.ef.consumo_homologado_km_l, 2)}{l.ef.origem_consumo === "modelo" && <span className="ml-1 text-xs text-muted-foreground">(modelo)</span>}</span> : <span className="text-attention">Pendente</span> },
       { titulo: "Combustível", celula: (l) => l.p?.combustivel_padrao ?? "—" },
       { titulo: "Status", celula: (l) => l.p?.status ?? "—" },
     ]}

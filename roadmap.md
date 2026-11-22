@@ -311,5 +311,5 @@
 - [x] Etapa A: regra de consumo real e cores (verde ≥95%, amarelo 80–95%, vermelho <80%) — `src/lib/frota-ficha-tecnica.ts`, 6 testes
 - [x] Etapa B (tela /revisao-preco/fichas; pesquisa IA não testada com login real): colunas de ficha (tanque, consumo Inmetro, fonte, status) por modelo + pesquisa por IA com aprovação admin/gerente geral
 - [x] Etapa C (consumo real por modelo com cores na mesma tela): consumo real por placa na tela de veículos com cores
-- [ ] Etapa D: placa herda ficha do modelo aprovado (Revisão de Preço usa a mesma base)
+- [x] Etapa D (motor e tela de veículos herdam da ficha aprovada): placa herda ficha do modelo aprovado (Revisão de Preço usa a mesma base)
 - [ ] Etapa E: relatório de pendências de cadastro

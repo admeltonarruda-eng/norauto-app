@@ -1,3 +1,4 @@
+import { modeloChave, parametrosEfetivos, type FichaModelo } from "@/lib/frota-ficha-tecnica";
 // Monta as features de um abastecimento, avalia e grava snapshot + nova versão da avaliação (somente servidor, service role).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { avaliar, CATALOGO_PADRAO, type Features, type ItemCatalogo } from "./avaliacao";
@@ -69,13 +70,18 @@ export async function montarFeaturesLinha(sb: SupabaseClient, a: Linha): Promise
   const det = a.det;
   const preco = det?.preco_litro != null ? Number(det.preco_litro) : precoLitro(a.valor_total, a.litros);
   const [veic, params, hist, limites, postoDados] = await Promise.all([
-    a.veiculo_id ? sb.from("manut_veiculos").select("ativo").eq("id", a.veiculo_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    a.veiculo_id ? sb.from("manut_veiculos").select("ativo,modelo").eq("id", a.veiculo_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     a.veiculo_id ? sb.from("rp_veiculo_parametros").select("status,capacidade_tanque_l,consumo_homologado_km_l,combustivel_padrao").eq("veiculo_id", a.veiculo_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     a.veiculo_id ? sb.from("frota_abastecimentos").select("id,data,km,litros,valor_total,posto,posto_id").eq("veiculo_id", a.veiculo_id).gte("data", menos(a.data, 365)).lte("data", a.data).order("data").order("km").limit(2000) : Promise.resolve({ data: [], error: null }),
     sb.from("rp_limites_aprovacao").select("filial_id,valor_max").not("valor_max", "is", null),
     a.posto_id ? sb.from("rp_posto_dados").select("lat,lng").eq("posto_id", a.posto_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
-  const v = ok(veic) as { ativo: boolean } | null, pr = ok(params) as Record<string, unknown> | null;
+  const v = ok(veic) as { ativo: boolean; modelo: string | null } | null, pr0 = ok(params) as Record<string, unknown> | null;
+  // Placa sem tanque/consumo próprio herda da ficha técnica APROVADA do modelo (base única da frota).
+  const chaveModelo = modeloChave(v?.modelo);
+  const ficha = chaveModelo ? (ok(await sb.from("frota_ficha_tecnica").select("tanque_l,consumo_cidade_km_l,consumo_estrada_km_l,combustivel,situacao").eq("modelo_chave", chaveModelo).maybeSingle()) as FichaModelo | null) : null;
+  const ef = parametrosEfetivos(pr0 as never, ficha);
+  const pr: Record<string, unknown> | null = pr0 || ef.capacidade_tanque_l != null || ef.consumo_homologado_km_l != null ? { ...(pr0 ?? {}), capacidade_tanque_l: ef.capacidade_tanque_l, consumo_homologado_km_l: ef.consumo_homologado_km_l, combustivel_padrao: ef.combustivel_padrao } : null;
   const h = (ok(hist) ?? []) as { id: string; data: string; km: number | null; litros: number | null; valor_total: number | null; posto: string | null; posto_id: string | null }[];
   const anteriores = h.filter((x) => x.id !== a.id && x.km != null && (x.data < a.data || (x.data === a.data && (x.km ?? 0) < (a.km ?? 0))));
   const anterior = anteriores.at(-1) ?? null;
