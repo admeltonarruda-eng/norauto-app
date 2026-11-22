@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Divergência de revisão SGQ — imagem 94 (22/11/2026)
+- [x] Todos os caminhos SGQ lidos; /conferir mostra avisos existentes de divergência, fonte visual distingue texto de cabeçalho e orientação IA distingue extração de confirmação. 91 regressões e navegador isolado 384/1440px; banco/rotinas consultados só leitura, registros intactos. Cobertura/limitações em `.lovable/reviews/sgq-revisao-imagem94.md`.
 - [x] Prévia local da primeira página no lote e envio individual; concordância com texto extraído não é validação do original. 50 testes passaram; prévia/fechar/reabrir conferidos em 384/1440px com PDFs isolados, zero escritas/erros. Build OK. Valores, confirmações, envio e permissões mantidos; sessão real e PDF do usuário ainda não conferidos.
 - [ ] Comparar a leitura “Rev. Atual: 00” com o PDF real do Anexo A — Auxiliar de RH e corrigir eventual falha comprovada de extração; usuário confirmou que anexará o PDF, ainda não recebido.
 

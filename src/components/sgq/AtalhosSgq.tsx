@@ -6,6 +6,7 @@ import { diferencasTexto, type Evidencia } from '@/lib/evidencias-atalhos';
 import { fontesAtalhosSgq } from '@/lib/sgq/atalhos.functions';
 import { apontamentos, ultimaDecisao } from '@/lib/sgq/regras';
 import { conferirIdentidade, compararRotulosRevisao } from '@/lib/sgq/atalhos';
+import { conferirRevisaoPreenchida } from '@/lib/sgq/conferencia-arquivo';
 import type { Documento, Painel, Versao } from '@/lib/sgq/modelo';
 export function AtalhosSgq({ documento:d, painel:p, versoes:vs }: { documento:Documento; painel:Painel; versoes:Versao[] }) {
  const [a,setA]=useState(vs[1]?.id??vs[0]?.id??''),[b,setB]=useState(vs[0]?.id??'');
@@ -37,6 +38,7 @@ export function AtalhosSgq({ documento:d, painel:p, versoes:vs }: { documento:Do
    const candidato=r.candidatos.find(c=>c.id===d.id);
    rows.push({id:`identidade-${v.id}`,criterio:'Código + título/cargo + conteúdo + histórico',base:`${d.codigo??'—'} · ${d.titulo} · referência da lista mestre ${d.versao_fonte??'—'}`,encontrado:`${candidato?.criterios.join('; ')||'Sem critérios suficientes'}; revisão registrada ${v.revisao}; revisão extraída ${r.revisao||'não encontrada'}`,diferenca:identificado?'Identificação cruzada; não comprova validade técnica':r.tipo==='anexo'?'Anexo: confirmar destino; não comprova identidade do principal':'Confirmar identificação no arquivo original',fonte:`${v.arquivo_nome} · versão ${v.id} × ${fonteMestre}`});
    for(const [i,alerta] of r.alertas.entries())rows.push({id:`identidade-alerta-${v.id}-${i}`,criterio:'Conferência de identificação/revisão',base:'—',encontrado:alerta,diferenca:'Conferência humana necessária',fonte:`${v.arquivo_nome} · versão ${v.id}`});
+   for(const [i,aviso] of conferirRevisaoPreenchida(r,v.revisao).entries())rows.push({id:`revisao-aviso-${v.id}-${i}`,criterio:'Revisão registrada × texto extraído',base:v.revisao,encontrado:aviso,diferenca:'Conferir original; registro preservado',fonte:`${v.arquivo_nome} · versão ${v.id}`});
    for(const [i,f] of r.fontes.entries())rows.push({id:`identidade-fonte-${v.id}-${i}`,criterio:f.campo,base:'—',encontrado:f.valor,diferenca:f.trecho,fonte:`${v.arquivo_nome} · versão ${v.id} · ${f.fonte}`});
    rows.push({id:`decisao-${v.id}`,criterio:'Decisão humana e vigência',base:'Revisão registrada',encontrado:dec?.decisao??'Sem decisão',diferenca:dec?.vigencia??'Sem vigência registrada',fonte:`${v.arquivo_nome} · versão ${v.id} · decisão ${dec?.id??'ausente'} · ${dec?.decidido_em??'—'}`});
   }
