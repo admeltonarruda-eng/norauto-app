@@ -14231,13 +14231,16 @@ export type Database = {
       rp_precos_referencia: {
         Row: {
           amostra_n: number | null
+          bandeira: string | null
           cidade: string | null
           created_at: string
           data_referencia: string
           escopo: string
           fonte: string
           id: string
+          janela_dias: number | null
           posto_id: string | null
+          preco_mad: number | null
           preco_mediana: number
           preco_p10: number | null
           preco_p90: number | null
@@ -14247,13 +14250,16 @@ export type Database = {
         }
         Insert: {
           amostra_n?: number | null
+          bandeira?: string | null
           cidade?: string | null
           created_at?: string
           data_referencia: string
           escopo: string
           fonte: string
           id?: string
+          janela_dias?: number | null
           posto_id?: string | null
+          preco_mad?: number | null
           preco_mediana: number
           preco_p10?: number | null
           preco_p90?: number | null
@@ -14263,13 +14269,16 @@ export type Database = {
         }
         Update: {
           amostra_n?: number | null
+          bandeira?: string | null
           cidade?: string | null
           created_at?: string
           data_referencia?: string
           escopo?: string
           fonte?: string
           id?: string
+          janela_dias?: number | null
           posto_id?: string | null
+          preco_mad?: number | null
           preco_mediana?: number
           preco_p10?: number | null
           preco_p90?: number | null

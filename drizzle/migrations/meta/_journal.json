@@ -1324,6 +1324,13 @@
       "when": 1795348185795,
       "tag": "0188_revisao_preco_cadastros",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1795348568031,
+      "tag": "0189_rp_precos_referencia_historico",
+      "breakpoints": true
     }
   ]
 }

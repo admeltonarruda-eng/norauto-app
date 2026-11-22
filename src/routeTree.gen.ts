@@ -201,6 +201,7 @@ import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/ap
 import { Route as ApiPublicJobsLembretesSatisfacaoRouteImport } from './routes/api/public/jobs/lembretes-satisfacao'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
 import { Route as ApiPublicJobsMondaySyncRouteImport } from './routes/api/public/jobs/monday-sync'
+import { Route as ApiPublicJobsRecalcularReferenciasRouteImport } from './routes/api/public/jobs/recalcular-referencias'
 import { Route as ApiPublicJobsRoboAvaliadorRouteImport } from './routes/api/public/jobs/robo-avaliador'
 import { Route as ApiPublicJobsVigiaRobosRouteImport } from './routes/api/public/jobs/vigia-robos'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
@@ -1201,6 +1202,12 @@ const ApiPublicJobsMondaySyncRoute = ApiPublicJobsMondaySyncRouteImport.update({
   path: '/api/public/jobs/monday-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsRecalcularReferenciasRoute =
+  ApiPublicJobsRecalcularReferenciasRouteImport.update({
+    id: '/api/public/jobs/recalcular-referencias',
+    path: '/api/public/jobs/recalcular-referencias',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsRoboAvaliadorRoute =
   ApiPublicJobsRoboAvaliadorRouteImport.update({
     id: '/api/public/jobs/robo-avaliador',
@@ -1435,6 +1442,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/lembretes-satisfacao': typeof ApiPublicJobsLembretesSatisfacaoRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
+  '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -1625,6 +1633,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/lembretes-satisfacao': typeof ApiPublicJobsLembretesSatisfacaoRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
+  '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -1827,6 +1836,7 @@ export interface FileRoutesById {
   '/api/public/jobs/lembretes-satisfacao': typeof ApiPublicJobsLembretesSatisfacaoRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
+  '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -2029,6 +2039,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/lembretes-satisfacao'
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
+    | '/api/public/jobs/recalcular-referencias'
     | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/vigia-robos'
     | '/api/public/whatsapp/webhook'
@@ -2219,6 +2230,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/lembretes-satisfacao'
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
+    | '/api/public/jobs/recalcular-referencias'
     | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/vigia-robos'
     | '/api/public/whatsapp/webhook'
@@ -2420,6 +2432,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/lembretes-satisfacao'
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
+    | '/api/public/jobs/recalcular-referencias'
     | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/vigia-robos'
     | '/api/public/whatsapp/webhook'
@@ -2458,6 +2471,7 @@ export interface RootRouteChildren {
   ApiPublicJobsLembretesSatisfacaoRoute: typeof ApiPublicJobsLembretesSatisfacaoRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   ApiPublicJobsMondaySyncRoute: typeof ApiPublicJobsMondaySyncRoute
+  ApiPublicJobsRecalcularReferenciasRoute: typeof ApiPublicJobsRecalcularReferenciasRoute
   ApiPublicJobsRoboAvaliadorRoute: typeof ApiPublicJobsRoboAvaliadorRoute
   ApiPublicJobsVigiaRobosRoute: typeof ApiPublicJobsVigiaRobosRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
@@ -3813,6 +3827,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsMondaySyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/recalcular-referencias': {
+      id: '/api/public/jobs/recalcular-referencias'
+      path: '/api/public/jobs/recalcular-referencias'
+      fullPath: '/api/public/jobs/recalcular-referencias'
+      preLoaderRoute: typeof ApiPublicJobsRecalcularReferenciasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/robo-avaliador': {
       id: '/api/public/jobs/robo-avaliador'
       path: '/api/public/jobs/robo-avaliador'
@@ -4332,6 +4353,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsLembretesSatisfacaoRoute: ApiPublicJobsLembretesSatisfacaoRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
   ApiPublicJobsMondaySyncRoute: ApiPublicJobsMondaySyncRoute,
+  ApiPublicJobsRecalcularReferenciasRoute:
+    ApiPublicJobsRecalcularReferenciasRoute,
   ApiPublicJobsRoboAvaliadorRoute: ApiPublicJobsRoboAvaliadorRoute,
   ApiPublicJobsVigiaRobosRoute: ApiPublicJobsVigiaRobosRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
