@@ -56,5 +56,5 @@ export const decidirFluxoAbastecimento = createServerFn({ method: "POST" }).midd
     });
     if (!r.permitido) throw new Error(r.erros.join(" "));
     const ins = chk(await sb.from("rp_decisoes_humanas").insert({ avaliacao_id: av.id, filial_id: av.filial_id, usuario_id: context.userId, acao: data.acao, motivo_codigo: data.motivo_codigo, comentario: data.comentario, anexo_path: data.anexo_path ?? null }).select("id,etapa").single());
-    return { decisao_id: ins.id, etapa: ins.etapa, liberado: r.liberado, tipo_bloqueio: r.tipo_bloqueio };
+    return { decisao_id: ins!.id, etapa: ins!.etapa, liberado: r.liberado, tipo_bloqueio: r.tipo_bloqueio };
   });
