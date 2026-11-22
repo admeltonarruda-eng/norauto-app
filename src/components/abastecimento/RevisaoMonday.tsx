@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -136,7 +136,13 @@ function HistoricoMonday({ aoMudar }: { aoMudar: () => void }) {
       const ids = [...new Set(regs.flatMap((r) => [r.criado_por, r.decidido_por]).filter((x): x is string => !!x))];
       const nomes = new Map<string, string>();
       if (ids.length) { const { data: p } = await supabase.from("profiles").select("id,full_name,email").in("id", ids); (p ?? []).forEach((x) => nomes.set(x.id, x.full_name || x.email || "Usuário")); }
-      return { regs, nomes };
+      const abIds = [...new Set(regs.map((r) => r.abastecimento_id).filter((x): x is string => !!x))];
+      const motoristas = new Map<string, string | null>();
+      for (let i = 0; i < abIds.length; i += 200) {
+        const { data: a } = await supabase.from("frota_abastecimentos").select("id,motorista").in("id", abIds.slice(i, i + 200));
+        (a ?? []).forEach((x) => motoristas.set(x.id, x.motorista));
+      }
+      return { regs, nomes, motoristas };
     },
   });
   const [busca, setBusca] = useState("");
@@ -154,6 +160,7 @@ function HistoricoMonday({ aoMudar }: { aoMudar: () => void }) {
   const lista = filtro === "todos" ? regsBusca : regsBusca.filter((r) => r.status === filtro);
   const pag = usePaginacao(lista);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null);
   const nome = (id: string | null) => (id ? q.data?.nomes.get(id) ?? "Usuário" : "Robô");
   const desfazer = async (r: Reg) => {
     if (!await confirmar(`Desfazer esta ${r.status === "mantido" ? "confirmação" : "correção"} da placa ${r.placa}?\n\nO lançamento volta para ${L(Number(r.litros_orig))} e ${R(Number(r.valor_orig))} e retorna à revisão. O histórico é preservado.`)) return;
@@ -194,15 +201,26 @@ function HistoricoMonday({ aoMudar }: { aoMudar: () => void }) {
                 const ln = r.status === "mantido" ? lo : Number(r.litros_novo ?? lo), vn = r.status === "mantido" ? vo : Number(r.valor_novo ?? vo);
                 const st = ST[r.status] ?? { t: r.status, c: "" };
                 return (
-                  <TableRow key={r.id}>
+                  <Fragment key={r.id}><TableRow>
                     <TableCell className="text-xs">{dh(r.criado_em)}</TableCell>
                     <TableCell><span className="font-medium">{r.placa ?? "—"}</span><br /><span className="text-xs text-muted-foreground">{r.data ? fd(r.data) : "—"}</span></TableCell>
                     <TableCell className="text-xs">{L(lo)}<br />{R(vo)}<br />{PL(lo, vo)}</TableCell>
                     <TableCell className="text-xs">{r.status === "mantido" ? <span className="text-muted-foreground">sem alteração</span> : <>{L(ln)}<br />{R(vn)}<br />{PL(ln, vn)}</>}</TableCell>
                     <TableCell className="text-xs">{nome(r.criado_por)}{r.status === "desfeita" && <><br /><span className="text-muted-foreground">desfeito por {nome(r.decidido_por)} em {dh(r.decidido_em)}</span></>}</TableCell>
                     <TableCell className={`text-xs font-medium ${st.c}`}>{st.t}</TableCell>
-                    <TableCell className="text-right">{(r.status === "aplicada" || r.status === "mantido") && <Button size="sm" variant="outline" disabled={ocupado === r.id} onClick={() => desfazer(r)}>Desfazer</Button>}</TableCell>
+                    <TableCell className="space-x-1 whitespace-nowrap text-right"><Button size="sm" variant="ghost" aria-expanded={aberto === r.id} onClick={() => setAberto(aberto === r.id ? null : r.id)}>{aberto === r.id ? "Ocultar" : "Detalhes"}</Button>{(r.status === "aplicada" || r.status === "mantido") && <Button size="sm" variant="outline" disabled={ocupado === r.id} onClick={() => desfazer(r)}>Desfazer</Button>}</TableCell>
                   </TableRow>
+                  {aberto === r.id && (
+                    <TableRow className="bg-muted/40"><TableCell colSpan={7}>
+                      <dl className="grid gap-2 text-sm sm:grid-cols-3">
+                        <div><dt className="text-xs text-muted-foreground">Motorista</dt><dd className="font-medium">{q.data?.motoristas.get(r.abastecimento_id ?? "") || "—"}</dd></div>
+                        <div><dt className="text-xs text-muted-foreground">Data do abastecimento</dt><dd className="font-medium">{r.data ? fd(r.data) : "—"}</dd></div>
+                        <div><dt className="text-xs text-muted-foreground">Registrado em</dt><dd>{dh(r.criado_em)} por {nome(r.criado_por)}</dd></div>
+                        <div className="sm:col-span-3"><dt className="text-xs text-muted-foreground">Motivo da correção</dt><dd>{(r.motivo ?? "").replace(/^Monday:\s*/, "") || "—"}</dd></div>
+                      </dl>
+                    </TableCell></TableRow>
+                  )}
+                  </Fragment>
                 );
               })}
             </TableBody>
