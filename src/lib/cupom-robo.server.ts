@@ -7,6 +7,7 @@ import { CUPOM_SCHEMA } from "./abastecimento-auditoria.functions";
 import { finalizarRobo } from "./robo-execucao.server";
 import { correcaoPeloCupom } from "./cupom-correcao";
 import { lerChave, conferirChave } from "./chave-nfce";
+import { prepararFoto } from "./foto-cupom.server";
 
 type Db = SupabaseClient<Database>;
 export const ROBO_CUPOM = "cupom-ia";
@@ -16,7 +17,7 @@ const mime = (p: string) => (/\.png$/i.test(p) ? "image/png" : /\.webp$/i.test(p
 
 export type ResultadoCupomRobo = { status: "ok" | "pausado" | "ocupado"; lidos: number; corrigidos: number; confere: number; divergentes: number; alertas: number; motivo?: string };
 
-export async function lerCuponsPendentes(db: Db, lote = 12): Promise<ResultadoCupomRobo> {
+export async function lerCuponsPendentes(db: Db, lote = 6): Promise<ResultadoCupomRobo> {
   const res: ResultadoCupomRobo = { status: "ok", lidos: 0, corrigidos: 0, confere: 0, divergentes: 0, alertas: 0 };
   const { data: pausa } = await db.from("robo_pausas").select("motivo").eq("nome", ROBO_CUPOM).maybeSingle();
   if (pausa) return { ...res, status: "pausado", motivo: pausa.motivo };
@@ -37,15 +38,20 @@ export async function lerCuponsPendentes(db: Db, lote = 12): Promise<ResultadoCu
       const file = await db.storage.from("frota-evidencias").download(path);
       if (file.error || !file.data) { await marcar({ status: "erro", observacoes: ["arquivo não encontrado"] }); continue; }
       const buf = Buffer.from(await file.data.arrayBuffer());
-      if (buf.length > 5_000_000) { await marcar({ status: "sem_leitura", observacoes: ["arquivo grande demais"] }); continue; }
+      if (buf.length > 15_000_000) { await marcar({ status: "sem_leitura", observacoes: ["arquivo grande demais"] }); continue; }
+      const ehPdf = /\.pdf$/i.test(path);
+      const prep = !ehPdf && /\.jpe?g$/i.test(path) ? prepararFoto(buf) : null;
+      if (!ehPdf && !prep && buf.length > 5_000_000) { await marcar({ status: "sem_leitura", observacoes: ["arquivo grande demais"] }); continue; }
+      const imagens = prep?.imagens ?? [`data:${mime(path)};base64,${buf.toString("base64")}`];
       let lido: CupomPosto & { legivel: boolean; observacoes: string[] };
       try {
         const r = await generateResponse({
           model: MODEL,
           instructions: "Extraia fielmente os dados de um cupom fiscal/comprovante de abastecimento de posto de combustível: data (AAAA-MM-DD), hora (HH:MM), placa do veículo, litros, preço por litro, valor total em reais, km/hodômetro, combustível, nome e CNPJ do posto, número do cupom/NFC-e, chave de acesso da NFC-e (44 dígitos), forma de pagamento, endereço/cidade do posto, número da bomba e nome do frentista. Use null para o que não aparecer; nunca invente nem complete. 'legivel' = false se o documento estiver ilegível ou não for um cupom de abastecimento. 'observacoes' = sinais de rasura, emenda, valores escritos à mão ou outro ponto de atenção.",
-          input: [{ role: "user", content: [/\.pdf$/i.test(path)
-            ? { type: "input_file", filename: "cupom.pdf", file_data: `data:application/pdf;base64,${buf.toString("base64")}` }
-            : { type: "input_image", image_url: `data:${mime(path)};base64,${buf.toString("base64")}`, detail: "high" }] }],
+          input: [{ role: "user", content: ehPdf
+            ? [{ type: "input_file", filename: "cupom.pdf", file_data: `data:application/pdf;base64,${buf.toString("base64")}` }]
+            : [{ type: "input_text", text: imagens.length > 1 ? "Imagem 1 = foto inteira; imagens 2 e 3 = metades ampliadas da mesma foto, para ler números pequenos (chave de acesso, valores)." : "Foto do cupom." },
+               ...imagens.map((u) => ({ type: "input_image" as const, image_url: u, detail: "high" as const }))] }],
           reasoning: { effort: "low" },
           text: { format: { type: "json_schema", name: "cupom_posto", strict: true, schema: CUPOM_SCHEMA as unknown as Record<string, unknown> } },
         });
@@ -60,10 +66,13 @@ export async function lerCuponsPendentes(db: Db, lote = 12): Promise<ResultadoCu
         await marcar({ status: "erro", observacoes: ["falha na leitura"] }); continue;
       }
       const { legivel, ...cupom } = lido;
-      const k = lerChave((lido as { chave_acesso?: string | null }).chave_acesso);
+      // QR code lido na foto vale mais que a chave lida pela IA (é o dado gravado no próprio documento)
+      const kQr = lerChave(prep?.qr);
+      const k = kQr?.valida ? kQr : lerChave((lido as { chave_acesso?: string | null }).chave_acesso) ?? kQr;
+      if (kQr?.valida) (lido as { chave_acesso?: string | null }).chave_acesso = kQr.chave;
       const probChave = k ? conferirChave(k, { cnpj: (lido as { cnpj_posto?: string | null }).cnpj_posto, numero: (lido as { numero_cupom?: string | null }).numero_cupom, data: reg.data }) : [];
       const chave_status = !k ? "sem_chave" : !k.valida ? "invalida" : probChave.length ? "divergente" : "valida";
-      const observacoes = [...(lido.observacoes ?? []), ...probChave.map((x) => `Chave: ${x}`)];
+      const observacoes = [...(lido.observacoes ?? []), ...probChave.map((x) => `Chave: ${x}`), ...(kQr?.valida ? [`Chave confirmada pelo QR code (${prep?.tentativa})`] : [])];
       const comp = compararCupom(cupom, { data: reg.data, placa: reg.placa, litros: Number(reg.litros), valor_total: Number(reg.valor_total), km: reg.km, combustivel: reg.combustivel, posto: reg.posto });
       const div = comp.filter((c) => c.status === "divergente" && TIPO[c.campo]);
       await marcar({ status: !legivel ? "ilegivel" : div.length ? "divergente" : "confere", divergencias: div.length, lido: cupom as unknown as Json, comparacao: comp as unknown as Json, observacoes, chave_status });
