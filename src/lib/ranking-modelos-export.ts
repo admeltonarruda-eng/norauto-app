@@ -1,6 +1,6 @@
 // PDF do ranking por modelo e do histórico de abastecimentos de um veículo (dados já calculados por ranking-modelos).
 import { evolucaoMensalMotorista } from "./ranking-modelos";
-import { variacaoContratos } from "./ranking-modelos";
+import { alertasVariacaoContratos, type LimitesVariacao, variacaoContratos } from "./ranking-modelos";
 import type { PontoEvolucao, AlertaConsumo, GrupoContrato, ModeloRank, MotoristaRank } from "./ranking-modelos";
 
 const NAVY: [number, number, number] = [37, 38, 122];
@@ -211,7 +211,7 @@ function paginaLegenda(doc: DocG) {
  * Relatório de médias por contrato: capa com o ranking dos contratos e, para cada contrato, uma seção com a logo
  * da Norauto à esquerda e a do cliente à direita, veículos e motoristas da melhor para a pior média (índice 100 = média do modelo).
  */
-export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContrato[]; nomeContrato: (id: string | null) => string; evolucaoMes?: Map<string, PontoEvolucao[]>; evolucaoAno?: Map<string, PontoEvolucao[]>; periodoGraficos?: string; comparacao?: "periodo" | "mesAnterior" | "ambos" }): Promise<Blob> {
+export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContrato[]; nomeContrato: (id: string | null) => string; evolucaoMes?: Map<string, PontoEvolucao[]>; evolucaoAno?: Map<string, PontoEvolucao[]>; periodoGraficos?: string; comparacao?: "periodo" | "mesAnterior" | "ambos"; limites?: LimitesVariacao }): Promise<Blob> {
   const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
   const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
@@ -266,7 +266,12 @@ export async function gerarPdfContratos(o: { periodo: string; grupos: GrupoContr
     };
     const altas = vars.filter((v) => (v.dIndice ?? 0) > 0).slice(0, 5);
     const quedas = vars.filter((v) => (v.dIndice ?? 0) < 0).reverse().slice(0, 5);
-    let y = bloco(`Maiores altas no índice (${altas.length})`, altas, 116);
+    let y = 116;
+    if (o.limites) {
+      const al = alertasVariacaoContratos(vars, o.limites);
+      y = bloco(`Alertas — variação acima de ${o.limites.indicePontos} pts no índice ou ${n(o.limites.kmlPct, 0)}% no km/l (${al.length})`, al, y);
+    }
+    y = bloco(`Maiores altas no índice (${altas.length})`, altas, y);
     y = bloco(`Maiores quedas no índice (${quedas.length})`, quedas, y);
     const kml = [...vars].filter((v) => v.dKmlPct != null).sort((a, b) => Math.abs(b.dKmlPct!) - Math.abs(a.dKmlPct!)).slice(0, 5);
     bloco("Maiores variações de km/l (alta ou queda)", kml, y);

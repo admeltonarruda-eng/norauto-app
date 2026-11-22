@@ -111,3 +111,13 @@ describe("variacaoContratos mês anterior", () => {
     expect(r[0]!.de).toBe("2026-02"); expect(r[0]!.dIndice).toBe(9);
   });
 });
+
+import { alertasVariacaoContratos } from "./ranking-modelos";
+describe("alertasVariacaoContratos", () => {
+  it("alerta só acima do limite, quedas primeiro", () => {
+    const v = (contractId: string, dIndice: number, dKmlPct: number) => ({ contractId, de: "a", ate: "b", indiceDe: 0, indiceAte: 0, dIndice, kmlDe: 0, kmlAte: 0, dKmlPct });
+    const r = alertasVariacaoContratos([v("A", 12, 3), v("B", -5, -15), v("C", 10, 10)], { indicePontos: 10, kmlPct: 10 });
+    expect(r.map((x) => x.contractId)).toEqual(["B", "A"]);
+    expect(r[0]!.motivos).toEqual(["km/l -15,0%"]);
+  });
+});

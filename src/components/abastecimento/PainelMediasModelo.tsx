@@ -8,7 +8,7 @@ import { brl, num } from "@/components/frota/data";
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
 import { toast } from "sonner";
-import { type PontoEvolucao, evolucaoPorContrato, mediasPorContrato, evolucaoMensalMotorista, rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
+import { alertasVariacaoContratos, LIMITES_VARIACAO_PADRAO, type LimitesVariacao, variacaoContratos, type PontoEvolucao, evolucaoPorContrato, mediasPorContrato, evolucaoMensalMotorista, rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
 import { gerarPdfContratos, gerarPdfMedias, gerarPdfMotoristas } from "@/lib/ranking-modelos-export";
 import { buscaTemPlaca } from "@/lib/placa";
 const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
@@ -60,6 +60,18 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
     import("@/integrations/supabase/client").then(({ supabase }) => supabase.from("contracts").select("id,numero_contrato,contratada")).then(({ data }) =>
       setNomesContratos(new Map((data ?? []).map((c) => [c.id, [c.contratada, c.numero_contrato].filter(Boolean).join(" · ")]))));
   }, []);
+  const [limites, setLimites] = useState<LimitesVariacao>(LIMITES_VARIACAO_PADRAO);
+  useEffect(() => { try { const v = JSON.parse(localStorage.getItem("limites-variacao-contrato") ?? "null"); if (v) setLimites({ ...LIMITES_VARIACAO_PADRAO, ...v }); } catch { /* padrão */ } }, []);
+  const mudarLimite = (k: keyof LimitesVariacao, v: string) => { const x = { ...limites, [k]: Math.max(0, Number(v.replace(",", ".")) || 0) }; setLimites(x); localStorage.setItem("limites-variacao-contrato", JSON.stringify(x)); };
+  const alertasContrato = useMemo(() => {
+    const contratoDe = (id: string | null) => (id && veic.get(id)?.contract_id) || null;
+    const base = gIni || gFim ? lancs.filter((a) => a.data >= (gIni ? `${gIni}-01` : "0000") && a.data <= (gFim ? `${gFim}-31` : "9999")) : motPeriodo ? lancs.filter((a) => a.data >= motPeriodo.ini && a.data <= motPeriodo.fim) : lancs;
+    const ev = evolucaoPorContrato(base, modeloDe, contratoDe, "mes");
+    const modos: ("periodo" | "mesAnterior")[] = gComp === "ambos" ? ["mesAnterior", "periodo"] : [gComp];
+    const vistos = new Set<string>();
+    return modos.flatMap((m) => alertasVariacaoContratos(variacaoContratos(ev, m), limites).map((a) => ({ ...a, modo: m })))
+      .filter((a) => (!gContrato || a.contractId === gContrato) && !vistos.has(a.contractId) && !!vistos.add(a.contractId));
+  }, [lancs, veic, gIni, gFim, motIni, motFim, gComp, gContrato, limites]); // eslint-disable-line react-hooks/exhaustive-deps
   const contratosFrota = useMemo(() => [...new Set(veiculos.map((v) => v.contract_id).filter((c): c is string => !!c))].sort((a, b) => (nomesContratos.get(a) ?? "").localeCompare(nomesContratos.get(b) ?? "")), [veiculos, nomesContratos]);
   const baixarMot = async (detalhado: boolean) => {
     setGerando(true);
@@ -81,7 +93,7 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
       const listaG = gIni || gFim ? lancs.filter((a) => a.data >= (gIni ? `${gIni}-01` : "0000") && a.data <= (gFim ? `${gFim}-31` : "9999")) : lista;
       const so = (m: Map<string, PontoEvolucao[]>) => { if (gContrato) for (const k of [...m.keys()]) if (k !== gContrato) m.delete(k); return m; };
       const periodoGraficos = gIni || gFim ? `Gráficos de ${gIni ? rotMesG(gIni) : "início"} a ${gFim ? rotMesG(gFim) : "hoje"}` : undefined;
-      const blob = await gerarPdfContratos({ periodo: rotuloMot.split(" · Busca")[0]!, grupos, comparacao: gComp, ...(periodoGraficos ? { periodoGraficos } : {}),
+      const blob = await gerarPdfContratos({ periodo: rotuloMot.split(" · Busca")[0]!, grupos, comparacao: gComp, limites, ...(periodoGraficos ? { periodoGraficos } : {}),
         evolucaoMes: so(evolucaoPorContrato(listaG, modeloDe, contratoDe, "mes")), evolucaoAno: so(evolucaoPorContrato(listaG, modeloDe, contratoDe, "ano")), nomeContrato: (id) => (id ? nomes.get(id) ?? "Contrato" : "Sem contrato") });
       const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "medias-por-contrato.pdf"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
@@ -116,6 +128,29 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
         <NativeSelect className="w-56" value={gContrato} onChange={(e) => setGContrato(e.target.value)} aria-label="Contrato"><option value="">Todos os contratos</option>{contratosFrota.map((c) => <option key={c} value={c}>{nomesContratos.get(c) ?? "Contrato"}</option>)}</NativeSelect>
         <NativeSelect className="w-60" value={gComp} onChange={(e) => setGComp(e.target.value as typeof gComp)} aria-label="Comparação do resumo"><option value="periodo">Resumo: primeiro × último mês</option><option value="mesAnterior">Resumo: último × mês anterior</option><option value="ambos">Resumo: as duas comparações</option></NativeSelect>
       </div>
+      <Card className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-semibold">Alertas de variação por contrato</h3>
+            <p className="text-xs text-muted-foreground">Usa o período, o contrato e a comparação escolhidos acima. Também vão para o PDF por contrato.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <label className="flex items-center gap-1">Índice acima de <Input className="h-8 w-16" inputMode="decimal" value={String(limites.indicePontos)} onChange={(e) => mudarLimite("indicePontos", e.target.value)} aria-label="Limite do índice em pontos" /> pts</label>
+            <label className="flex items-center gap-1">km/l acima de <Input className="h-8 w-16" inputMode="decimal" value={String(limites.kmlPct)} onChange={(e) => mudarLimite("kmlPct", e.target.value)} aria-label="Limite do km/l em %" /> %</label>
+          </div>
+        </div>
+        {alertasContrato.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum contrato passou dos limites.</p> : (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {alertasContrato.map((a) => (
+              <div key={a.contractId} className={`rounded-md border-l-4 p-3 text-sm ${a.queda ? "border-destructive bg-destructive/10" : "border-success bg-success/10"}`}>
+                <div className="font-medium">{nomesContratos.get(a.contractId) ?? (a.contractId ? "Contrato" : "Sem contrato")}</div>
+                <div className={a.queda ? "text-destructive" : "text-success"}>{a.queda ? "▼ Queda" : "▲ Alta"}: {a.motivos.join(" · ")}</div>
+                <div className="text-xs text-muted-foreground">{a.modo === "mesAnterior" ? "Último × mês anterior" : "Primeiro × último mês"} · {rotMesG(a.de)} → {rotMesG(a.ate)}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
       <Card className="space-y-3 p-4">
         <div>
           <div className="font-semibold">Alertas de consumo fora da média do modelo</div>

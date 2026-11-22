@@ -224,3 +224,19 @@ export function variacaoContratos(evMes: Map<string, PontoEvolucao[]>, modo: "pe
   }
   return out.sort((x, y) => (y.dIndice ?? -1e9) - (x.dIndice ?? -1e9));
 }
+
+export type LimitesVariacao = { indicePontos: number; kmlPct: number };
+export const LIMITES_VARIACAO_PADRAO: LimitesVariacao = { indicePontos: 10, kmlPct: 10 };
+export type AlertaVariacao = VariacaoContrato & { motivos: string[]; queda: boolean };
+
+/** Contratos cuja variação de índice (pontos) ou km/l (%) passa do limite, em módulo; quedas primeiro. */
+export function alertasVariacaoContratos(vars: VariacaoContrato[], lim: LimitesVariacao): AlertaVariacao[] {
+  const out: AlertaVariacao[] = [];
+  for (const v of vars) {
+    const m: string[] = [];
+    if (v.dIndice != null && Math.abs(v.dIndice) > lim.indicePontos) m.push(`índice ${v.dIndice > 0 ? "+" : ""}${Math.round(v.dIndice)} pts`);
+    if (v.dKmlPct != null && Math.abs(v.dKmlPct) > lim.kmlPct) m.push(`km/l ${v.dKmlPct > 0 ? "+" : ""}${v.dKmlPct.toFixed(1).replace(".", ",")}%`);
+    if (m.length) out.push({ ...v, motivos: m, queda: (v.dIndice ?? 0) < 0 || (v.dKmlPct ?? 0) < 0 });
+  }
+  return out.sort((a, b) => Number(b.queda) - Number(a.queda) || Math.abs(b.dIndice ?? 0) - Math.abs(a.dIndice ?? 0));
+}
