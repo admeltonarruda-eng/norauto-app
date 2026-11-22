@@ -24,3 +24,8 @@
 - `components/folha/shared.tsx:15-17`: permissão de editar do módulo pode mostrar ações consolidadas que a proteção de filial recusa; ajustar visibilidade sem ampliar RLS em incremento próprio.
 - `components/folha/importar.ts:38-44,63-85`: gravações separadas e consultas de identidade/matrícula sem o paginador podem limitar comprovação de completude da origem; revisar transação/paginação sem mudar identidade ou deduplicação.
 - `src/lib/bm-padrao.test.js` não carrega no vitest (arquivo antigo em .js) — avaliar remoção.
+
+## SGQ — divergências fora dos cinco incrementos aprovados (22/11/2026)
+- `/conferir` em `AtalhosSgq.tsx:30–35` usa `includes` literal para código/título; pode aceitar título apenas citado de outro cargo e diverge do reconhecedor compartilhado. Propor reaproveitamento de reconhecimento com fontes; aprovação adicional pendente, sem escrita em registros.
+- `/comparar` e pendências (`AtalhosSgq.tsx:21`, `regras.ts:23`) comparam rótulos literalmente: `REV02` e `2.0` não recebem a mesma normalização usada no reconhecimento. Propor avisos coerentes, preservando rótulos/decisões originais; aprovação pendente.
+- `sugerirDocumento` em `lote.ts` é helper legado usado só pelos testes e não distingue anexo/cargo como o caminho ativo. Propor delegação preservando assinatura, sem remoção de contrato exportado.

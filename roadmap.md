@@ -1,5 +1,9 @@
 # Roadmap
 
+## Conferência dos caminhos SGQ — complemento (22/11/2026)
+- [x] Ler atalhos, monitor, relações, lista mestre, IA, funções servidor/banco e helper legado; reproduzir divergências sem escrita e reexecutar 74 testes. Cobertura em `.lovable/reviews/sgq-cobertura.md`.
+- [ ] Harmonizar `/conferir`, rótulos de `/comparar`/pendências e helper legado: fora dos cinco incrementos aprovados; aguarda aprovação específica, sem alterar registros já decididos ou ampliar mudanças a outros módulos.
+
 ## Avaliação aprofundada — reconhecimento SGQ (22/11/2026)
 - [x] Revisar reconhecimento, leitura, lote/ficha e modelo de versões; 38 testes iniciais passaram e cinco casos isolados reproduziram falhas.
 - [x] Plano aprovado; identidade/cargo, natureza, revisão com fontes, preservação manual e envio individual corrigidos e conferidos em incrementos, sem modificar documentos existentes.
