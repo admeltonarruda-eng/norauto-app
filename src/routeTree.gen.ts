@@ -203,6 +203,7 @@ import { Route as ApiPublicJobsAbastecimentoManutencaoRouteImport } from './rout
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
 import { Route as ApiPublicJobsAvisosManutencaoRouteImport } from './routes/api/public/jobs/avisos-manutencao'
 import { Route as ApiPublicJobsConsistenciaDiariaRouteImport } from './routes/api/public/jobs/consistencia-diaria'
+import { Route as ApiPublicJobsCupomIaRouteImport } from './routes/api/public/jobs/cupom-ia'
 import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/api/public/jobs/fluxo-caixa-planilha'
 import { Route as ApiPublicJobsLembretesSatisfacaoRouteImport } from './routes/api/public/jobs/lembretes-satisfacao'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
@@ -1221,6 +1222,11 @@ const ApiPublicJobsConsistenciaDiariaRoute =
     path: '/api/public/jobs/consistencia-diaria',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsCupomIaRoute = ApiPublicJobsCupomIaRouteImport.update({
+  id: '/api/public/jobs/cupom-ia',
+  path: '/api/public/jobs/cupom-ia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsFluxoCaixaPlanilhaRoute =
   ApiPublicJobsFluxoCaixaPlanilhaRouteImport.update({
     id: '/api/public/jobs/fluxo-caixa-planilha',
@@ -1492,6 +1498,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
+  '/api/public/jobs/cupom-ia': typeof ApiPublicJobsCupomIaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/lembretes-satisfacao': typeof ApiPublicJobsLembretesSatisfacaoRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
@@ -1690,6 +1697,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
+  '/api/public/jobs/cupom-ia': typeof ApiPublicJobsCupomIaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/lembretes-satisfacao': typeof ApiPublicJobsLembretesSatisfacaoRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
@@ -1900,6 +1908,7 @@ export interface FileRoutesById {
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
+  '/api/public/jobs/cupom-ia': typeof ApiPublicJobsCupomIaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   '/api/public/jobs/lembretes-satisfacao': typeof ApiPublicJobsLembretesSatisfacaoRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
@@ -2110,6 +2119,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/avisos-manutencao'
     | '/api/public/jobs/consistencia-diaria'
+    | '/api/public/jobs/cupom-ia'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/lembretes-satisfacao'
     | '/api/public/jobs/medicoes-automaticas'
@@ -2308,6 +2318,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/avisos-manutencao'
     | '/api/public/jobs/consistencia-diaria'
+    | '/api/public/jobs/cupom-ia'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/lembretes-satisfacao'
     | '/api/public/jobs/medicoes-automaticas'
@@ -2517,6 +2528,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/avisos-manutencao'
     | '/api/public/jobs/consistencia-diaria'
+    | '/api/public/jobs/cupom-ia'
     | '/api/public/jobs/fluxo-caixa-planilha'
     | '/api/public/jobs/lembretes-satisfacao'
     | '/api/public/jobs/medicoes-automaticas'
@@ -2557,6 +2569,7 @@ export interface RootRouteChildren {
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   ApiPublicJobsAvisosManutencaoRoute: typeof ApiPublicJobsAvisosManutencaoRoute
   ApiPublicJobsConsistenciaDiariaRoute: typeof ApiPublicJobsConsistenciaDiariaRoute
+  ApiPublicJobsCupomIaRoute: typeof ApiPublicJobsCupomIaRoute
   ApiPublicJobsFluxoCaixaPlanilhaRoute: typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
   ApiPublicJobsLembretesSatisfacaoRoute: typeof ApiPublicJobsLembretesSatisfacaoRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
@@ -3932,6 +3945,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsConsistenciaDiariaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/cupom-ia': {
+      id: '/api/public/jobs/cupom-ia'
+      path: '/api/public/jobs/cupom-ia'
+      fullPath: '/api/public/jobs/cupom-ia'
+      preLoaderRoute: typeof ApiPublicJobsCupomIaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/fluxo-caixa-planilha': {
       id: '/api/public/jobs/fluxo-caixa-planilha'
       path: '/api/public/jobs/fluxo-caixa-planilha'
@@ -4501,6 +4521,7 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicJobsAbastecimentoPlanilhaRoute,
   ApiPublicJobsAvisosManutencaoRoute: ApiPublicJobsAvisosManutencaoRoute,
   ApiPublicJobsConsistenciaDiariaRoute: ApiPublicJobsConsistenciaDiariaRoute,
+  ApiPublicJobsCupomIaRoute: ApiPublicJobsCupomIaRoute,
   ApiPublicJobsFluxoCaixaPlanilhaRoute: ApiPublicJobsFluxoCaixaPlanilhaRoute,
   ApiPublicJobsLembretesSatisfacaoRoute: ApiPublicJobsLembretesSatisfacaoRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,

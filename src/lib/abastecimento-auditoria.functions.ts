@@ -126,7 +126,7 @@ export const explicarAlertaAbastecimento = createServerFn({ method: "POST" })
     }
   });
 
-const CUPOM_SCHEMA = {
+export const CUPOM_SCHEMA = {
   type: "object", additionalProperties: false,
   required: ["data", "hora", "placa", "litros", "preco_litro", "valor_total", "km", "combustivel", "posto", "cnpj_posto", "numero_cupom", "legivel", "observacoes"],
   properties: {

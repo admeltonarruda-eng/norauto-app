@@ -160,6 +160,57 @@ export type Database = {
           },
         ]
       }
+      abastecimento_cupom_leituras: {
+        Row: {
+          abastecimento_id: string
+          comparacao: Json | null
+          divergencias: number
+          foto_path: string
+          id: string
+          lido: Json | null
+          lido_em: string
+          observacoes: string[] | null
+          status: string
+        }
+        Insert: {
+          abastecimento_id: string
+          comparacao?: Json | null
+          divergencias?: number
+          foto_path: string
+          id?: string
+          lido?: Json | null
+          lido_em?: string
+          observacoes?: string[] | null
+          status: string
+        }
+        Update: {
+          abastecimento_id?: string
+          comparacao?: Json | null
+          divergencias?: number
+          foto_path?: string
+          id?: string
+          lido?: Json | null
+          lido_em?: string
+          observacoes?: string[] | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "abastecimento_cupom_leituras_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: true
+            referencedRelation: "frota_abastecimentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "abastecimento_cupom_leituras_abastecimento_id_fkey"
+            columns: ["abastecimento_id"]
+            isOneToOne: true
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["abastecimento_id"]
+          },
+        ]
+      }
       abastecimento_sync_execucoes: {
         Row: {
           aba_extra_ignoradas: number
@@ -13825,6 +13876,24 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           usar_placa?: boolean
+        }
+        Relationships: []
+      }
+      robo_pausas: {
+        Row: {
+          motivo: string
+          nome: string
+          pausado_em: string
+        }
+        Insert: {
+          motivo: string
+          nome: string
+          pausado_em?: string
+        }
+        Update: {
+          motivo?: string
+          nome?: string
+          pausado_em?: string
         }
         Relationships: []
       }
