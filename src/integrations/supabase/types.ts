@@ -165,6 +165,7 @@ export type Database = {
           abastecimento_id: string
           bomba: string | null
           chave_acesso: string | null
+          chave_status: string | null
           comparacao: Json | null
           divergencias: number
           endereco_posto: string | null
@@ -185,6 +186,7 @@ export type Database = {
           abastecimento_id: string
           bomba?: string | null
           chave_acesso?: string | null
+          chave_status?: string | null
           comparacao?: Json | null
           divergencias?: number
           endereco_posto?: string | null
@@ -205,6 +207,7 @@ export type Database = {
           abastecimento_id?: string
           bomba?: string | null
           chave_acesso?: string | null
+          chave_status?: string | null
           comparacao?: Json | null
           divergencias?: number
           endereco_posto?: string | null

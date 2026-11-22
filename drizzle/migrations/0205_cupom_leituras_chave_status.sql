@@ -1,0 +1,1 @@
+ALTER TABLE public.abastecimento_cupom_leituras ADD COLUMN chave_status text CHECK (chave_status IN ('valida','invalida','divergente','sem_chave'));

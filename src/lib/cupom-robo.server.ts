@@ -6,6 +6,7 @@ import { compararCupom, type CupomPosto } from "./alerta-abastecimento";
 import { CUPOM_SCHEMA } from "./abastecimento-auditoria.functions";
 import { finalizarRobo } from "./robo-execucao.server";
 import { correcaoPeloCupom } from "./cupom-correcao";
+import { lerChave, conferirChave } from "./chave-nfce";
 
 type Db = SupabaseClient<Database>;
 export const ROBO_CUPOM = "cupom-ia";
@@ -58,18 +59,22 @@ export async function lerCuponsPendentes(db: Db, lote = 12): Promise<ResultadoCu
         }
         await marcar({ status: "erro", observacoes: ["falha na leitura"] }); continue;
       }
-      const { legivel, observacoes, ...cupom } = lido;
+      const { legivel, ...cupom } = lido;
+      const k = lerChave((lido as { chave_acesso?: string | null }).chave_acesso);
+      const probChave = k ? conferirChave(k, { cnpj: (lido as { cnpj_posto?: string | null }).cnpj_posto, numero: (lido as { numero_cupom?: string | null }).numero_cupom, data: reg.data }) : [];
+      const chave_status = !k ? "sem_chave" : !k.valida ? "invalida" : probChave.length ? "divergente" : "valida";
+      const observacoes = [...(lido.observacoes ?? []), ...probChave.map((x) => `Chave: ${x}`)];
       const comp = compararCupom(cupom, { data: reg.data, placa: reg.placa, litros: Number(reg.litros), valor_total: Number(reg.valor_total), km: reg.km, combustivel: reg.combustivel, posto: reg.posto });
       const div = comp.filter((c) => c.status === "divergente" && TIPO[c.campo]);
-      await marcar({ status: !legivel ? "ilegivel" : div.length ? "divergente" : "confere", divergencias: div.length, lido: cupom as unknown as Json, comparacao: comp as unknown as Json, observacoes });
+      await marcar({ status: !legivel ? "ilegivel" : div.length ? "divergente" : "confere", divergencias: div.length, lido: cupom as unknown as Json, comparacao: comp as unknown as Json, observacoes, chave_status });
       res.lidos++;
-      const cor = correcaoPeloCupom(comp, legivel, observacoes ?? []);
+      const cor = chave_status === "invalida" || chave_status === "divergente" ? null : correcaoPeloCupom(comp, legivel, observacoes);
       if (cor) {
         const { data: ok } = await db.rpc("abastecimento_aplicar_ajuste_interno", {
           _id: reg.id, _litros: cor.litros as unknown as number, _valor: cor.valor as unknown as number, _combustivel: cor.combustivel as unknown as string,
           _excluir: false, _regra: "cupom_ia", _motivo: cor.motivo, _confianca: "alta", _automatica: true, _usuario: null as unknown as string,
         });
-        if (ok) { res.corrigidos++; await marcar({ status: "confere", divergencias: 0, lido: cupom as unknown as Json, comparacao: comp as unknown as Json, observacoes: [...(observacoes ?? []), cor.motivo] }); continue; }
+        if (ok) { res.corrigidos++; await marcar({ status: "confere", divergencias: 0, lido: cupom as unknown as Json, comparacao: comp as unknown as Json, observacoes: [...observacoes, cor.motivo], chave_status }); continue; }
       }
       if (legivel && div.length) {
         res.divergentes++;
