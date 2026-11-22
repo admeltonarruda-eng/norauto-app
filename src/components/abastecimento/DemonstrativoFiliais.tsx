@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Building2, ChevronDown, ChevronUp, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -18,7 +19,7 @@ export function DemonstrativoFiliais({ lancamentos, filiais, turnos, periodo }: 
       <div><h2 className="flex items-center gap-2 text-lg font-bold"><Building2 className="h-5 w-5 text-primary" />Demonstrativo por filial</h2><p className="text-xs text-muted-foreground">{periodo}</p></div>
       <span className="text-sm text-muted-foreground">{grupos.length} filiais · {num(lancamentos.length)} lançamentos</span>
     </div>
-    {totalSemProduto > 0 && <div className="flex items-start gap-2 border-l-4 border-attention bg-attention-subtle p-3 text-sm"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-attention" /><p><b>{num(totalSemProduto)} lançamentos sem produto informado.</b> As médias incluem esses registros conforme o cálculo atual; confira o detalhamento antes de comparar preços.</p></div>}
+    {totalSemProduto > 0 && <div className="flex items-start gap-2 border-l-4 border-attention bg-attention-subtle p-3 text-sm"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-attention" /><p><Link to="/abastecimento" search={{ aba: "revisao-precos" }} hash="abas" className="font-bold underline underline-offset-2">{num(totalSemProduto)} lançamentos sem produto informado.</Link> As médias incluem esses registros conforme o cálculo atual. <Link to="/abastecimento" search={{ aba: "revisao-precos" }} hash="abas" className="font-medium text-primary underline">Analisar e corrigir →</Link></p></div>}
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {grupos.map((f) => <article key={f.id ?? "sem-filial"} className="min-w-0 rounded-lg border bg-card p-4">
         <h3 className="min-h-12 text-base font-bold leading-6">{f.nome}</h3>
@@ -32,7 +33,7 @@ export function DemonstrativoFiliais({ lancamentos, filiais, turnos, periodo }: 
           <div><dt className="text-xs text-muted-foreground">Média km/l</dt><dd className="font-semibold">{f.kml == null ? "—" : num(f.kml, 2)}</dd></div>
         </dl>
         {f.turnos > 0 && <p className="mt-3 text-xs font-semibold text-destructive">{f.turnos} turno(s) sem fechamento</p>}
-        {f.semProduto > 0 && <p className="mt-3 text-xs text-attention">{num(f.semProduto)} lançamento(s) sem produto</p>}
+        {f.semProduto > 0 && <Link to="/abastecimento" search={f.id ? { aba: "revisao-precos", filial: f.id } : { aba: "revisao-precos" }} hash="abas" className="mt-3 block text-xs text-attention underline underline-offset-2">{num(f.semProduto)} lançamento(s) sem produto — analisar e corrigir →</Link>}
         <Button variant="ghost" size="sm" className="mt-3 w-full justify-between" aria-expanded={abertos.has(f.id)} onClick={() => setAbertos((atual) => { const novo = new Set(atual); if (novo.has(f.id)) novo.delete(f.id); else novo.add(f.id); return novo; })}>Produtos da filial{abertos.has(f.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button>
         {abertos.has(f.id) && <div className="mt-2 space-y-3 border-t pt-3">{f.produtos.length === 0 ? <p className="text-sm text-muted-foreground">Sem lançamentos no período.</p> : f.produtos.map((p) => <div key={p.produto} className="space-y-1 border-b pb-3 last:border-0"><div className="flex flex-wrap justify-between gap-1 text-sm"><b>{p.produto}</b><b>{preco(p.media)}</b></div><div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground"><span>{num(p.litros, 1)} L · {p.lancamentos} lançamentos</span><span>{brl(p.valor)}</span></div><p className="text-xs text-muted-foreground">Menor {preco(p.menor)} · Maior {preco(p.maior)}</p></div>)}</div>}
       </article>)}

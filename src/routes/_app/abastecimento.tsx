@@ -1,6 +1,6 @@
 import { SugestoesProduto } from "@/components/abastecimento/SugestoesProduto";
 import { ColaboradorNome } from "@/components/ColaboradorNome";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { mascaraCnpj } from "@/lib/mascaras";
 import { CabecalhoModulo } from "@/components/dados";
 import { EstadoVazio } from "@/components/EstadosLista";
@@ -47,10 +47,12 @@ import { RevisaoPrecos, usePrecosParaRevisar } from "@/components/abastecimento/
 import { DemonstrativoFiliais } from "@/components/abastecimento/DemonstrativoFiliais";
 import { PainelMediasModelo } from "@/components/abastecimento/PainelMediasModelo";
 
-const ABAS = ["interno", "externo", "medias", "relatorio-veiculo", "lancamentos", "revisao-precos", "alertas", "aprovacao"] as const;
+const ABAS = ["interno", "externo", "medias", "relatorio-veiculo", "lancamentos", "revisao-precos", "revisao-monday", "alertas", "aprovacao"] as const;
 export const Route = createFileRoute("/_app/abastecimento")({
-  validateSearch: (s: Record<string, unknown>): { aba?: (typeof ABAS)[number] } =>
-    typeof s.aba === "string" && (ABAS as readonly string[]).includes(s.aba) ? { aba: s.aba as (typeof ABAS)[number] } : {},
+  validateSearch: (s: Record<string, unknown>): { aba?: (typeof ABAS)[number]; filial?: string } => ({
+    ...(typeof s.aba === "string" && (ABAS as readonly string[]).includes(s.aba) ? { aba: s.aba as (typeof ABAS)[number] } : {}),
+    ...(typeof s.filial === "string" && s.filial ? { filial: s.filial } : {}),
+  }),
   component: Page,
   head: () => ({
     meta: [
@@ -95,7 +97,7 @@ async function uid() { return (await supabase.auth.getUser()).data.user?.id ?? n
 function Page() {
   const { isAnyRole, rolesLoading } = useAuth();
   const filial = useFilial();
-  const { aba } = Route.useSearch();
+  const { aba, filial: filialAlerta } = Route.useSearch();
   const postos = usePostos();
   const veiculos = useFrotaVeiculos();
   const d60 = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
@@ -147,7 +149,7 @@ function Page() {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        {abast.isLoading ? "Carregando todos os lançamentos…" : <>Análise de <b>{num(base.length)}</b> lançamento(s) — {rotuloEscopo}. Postos externos e relatório mensal por veículo usam o mês escolhido.{foraDaBase > 0 && <> Só combustível: {num(foraDaBase)} lançamento(s) de Arla, aditivo, óleo e outros itens ficaram fora das médias, KPIs e rankings (continuam na conferência e no pagamento do posto).</>}{emRevisaoN > 0 && <> <b className="text-warning">{num(emRevisaoN)} lançamento(s) com litros ou valor em formato duvidoso</b> (ex.: 1.090 lido como 1,09) estão fora das médias até serem corrigidos ou confirmados na aba "Revisão Monday".</>}</>}
+        {abast.isLoading ? "Carregando todos os lançamentos…" : <>Análise de <b>{num(base.length)}</b> lançamento(s) — {rotuloEscopo}. Postos externos e relatório mensal por veículo usam o mês escolhido.{foraDaBase > 0 && <> Só combustível: {num(foraDaBase)} lançamento(s) de Arla, aditivo, óleo e outros itens ficaram fora das médias, KPIs e rankings (continuam na conferência e no pagamento do posto).</>}{emRevisaoN > 0 && <> <Link to="/abastecimento" search={{ aba: "revisao-monday" }} hash="abas" className="font-bold text-warning underline underline-offset-2">{num(emRevisaoN)} lançamento(s) com litros ou valor em formato duvidoso</Link> (ex.: 1.090 lido como 1,09) estão fora das médias até serem corrigidos ou confirmados na aba "Revisão Monday".</>}</>}
       </p>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
@@ -160,7 +162,7 @@ function Page() {
       {!filial.carregando && !filial.ativa && !abast.isLoading && <DemonstrativoFiliais lancamentos={base} filiais={filial.permitidas} turnos={turnosAbertosAtrasados} periodo={rotuloEscopo} />}
       <PrecosPorProduto titulo={`Preço médio por produto ${filial.ativa ? `— ${filial.ativa.nome}` : "— consolidado"} — ${rotuloEscopo}`} lancs={base} />
 
-      <Tabs key={aba ?? "inicio"} defaultValue={aba ?? "interno"}>
+      <Tabs id="abas" className="scroll-mt-4" key={aba ?? "inicio"} defaultValue={aba ?? "interno"}>
         <TabsList className="flex h-auto flex-wrap">
           <TabsTrigger value="interno">Posto interno (diário)</TabsTrigger>
           <TabsTrigger value="externo">Postos externos (medição)</TabsTrigger>
@@ -237,7 +239,7 @@ function Page() {
         <TabsContent value="revisao-monday"><RevisaoMonday /></TabsContent>
         <TabsContent value="duplicidades"><Duplicidades /></TabsContent>
         <TabsContent value="revisao-precos">
-          <div className="space-y-4"><SugestoesProduto /><RevisaoPrecos abast={todosAbast} /></div>
+          <div className="space-y-4"><SugestoesProduto key={filialAlerta ?? "todas"} filialInicial={filialAlerta} /><RevisaoPrecos abast={todosAbast} /></div>
         </TabsContent>
 
         <TabsContent value="alertas">

@@ -14,14 +14,14 @@ import { formatNumber } from "@/lib/format";
 import { NativeSelect } from "@/components/ui/native-select";
 
 /** Abastecimentos sem produto: o sistema preenche sozinho os de alta confiança; os demais ficam aqui para uma pessoa aplicar. */
-export function SugestoesProduto() {
+export function SugestoesProduto({ filialInicial }: { filialInicial?: string | undefined } = {}) {
   const qc = useQueryClient();
   const listar = useServerFn(listarSugestoesProduto), aplicarAuto = useServerFn(preencherProdutosAgora);
   const q = useQuery({ queryKey: ["sugestoes-produto"], queryFn: () => listar() });
   const [ocupado, setOcupado] = useState<string | null>(null);
   const filiaisQ = useQuery({ queryKey: ["filiais-nomes"], queryFn: async () => { const { data, error } = await supabase.from("filiais").select("id,nome").order("nome"); if (error) throw error; return data ?? []; } });
   const [busca, setBusca] = useState(""), [aberto, setAberto] = useState<string | null>(null);
-  const [fFilial, setFFilial] = useState(""), [fProduto, setFProduto] = useState(""), [fConf, setFConf] = useState("media");
+  const [fFilial, setFFilial] = useState(filialInicial ?? ""), [fProduto, setFProduto] = useState(""), [fConf, setFConf] = useState(filialInicial ? "" : "media");
   const todas = q.data?.sugestoes ?? [];
   const pendentes = todas.filter((s) => s.confianca === "media");
   const altas = todas.length - pendentes.length;
