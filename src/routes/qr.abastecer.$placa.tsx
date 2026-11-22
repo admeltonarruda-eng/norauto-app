@@ -154,7 +154,24 @@ function Abastecer() {
             <p className="text-sm text-muted-foreground">{fotoAtual.dica}</p>
             <Card className="overflow-hidden">
               {f ? <img src={f.dataUrl} alt={fotoAtual.titulo} className="max-h-80 w-full object-contain bg-muted" />
-                : <div className="flex h-56 items-center justify-center bg-muted text-muted-foreground"><Camera className="h-16 w-16" /></div>}
+                : fotoAtual.key === "cupom" ? (
+                <div className="bg-muted p-4">
+                  <div className="relative mx-auto flex h-64 w-40 flex-col items-center justify-end rounded-md border-2 border-dashed border-primary bg-background p-2">
+                    <span className="absolute left-1 top-1 h-4 w-4 border-l-4 border-t-4 border-primary" />
+                    <span className="absolute right-1 top-1 h-4 w-4 border-r-4 border-t-4 border-primary" />
+                    <span className="absolute bottom-1 left-1 h-4 w-4 border-b-4 border-l-4 border-primary" />
+                    <span className="absolute bottom-1 right-1 h-4 w-4 border-b-4 border-r-4 border-primary" />
+                    <div className="mb-auto mt-3 w-full space-y-1 px-2">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-1.5 rounded bg-muted-foreground/30" />)}</div>
+                    <div className="mb-2 grid h-14 w-14 place-items-center rounded border-2 border-foreground text-xs font-bold">QR</div>
+                  </div>
+                  <ul className="mt-3 space-y-1 text-sm">
+                    <li>📄 Pegue o cupom inteiro, do topo ao rodapé, dentro da tela.</li>
+                    <li>🔳 O QR code (no fim do cupom) precisa aparecer inteiro.</li>
+                    <li>💡 Lugar claro, sem sombra nem reflexo do flash.</li>
+                    <li>✋ Celular parado e reto sobre o cupom, sem dobras.</li>
+                  </ul>
+                </div>
+              ) : <div className="flex h-56 items-center justify-center bg-muted text-muted-foreground"><Camera className="h-16 w-16" /></div>}
             </Card>
             {fotoAtual.key === "cupom" && f && (avisosCupom.length ? (
               <Card className="border-warning/60 bg-warning/10 p-3 text-sm" role="alert">
