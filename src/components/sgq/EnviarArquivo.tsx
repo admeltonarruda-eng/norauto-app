@@ -11,6 +11,7 @@ import { prepararArquivoSgq,mensagemErroSgq as mensagem } from '@/lib/sgq/arquiv
 import { registrarVersaoSgq } from '@/lib/sgq/sgq.functions';
 import { anexoLiberado } from '@/lib/sgq/reconhecimento';
 import { diferencasSugestao,preencherConferencia,conferirRevisaoPreenchida } from '@/lib/sgq/conferencia-arquivo';
+import { contextualizarRevisaoInicial,temPadraoInicial } from '@/lib/sgq/revisao-inicial';
 import { normalizarRevisao } from '@/lib/sgq/revisao';
 import type { Documento,Painel } from '@/lib/sgq/modelo';
 import { ReconhecimentoArquivo,ConferenciaRevisao } from './ReconhecimentoArquivo';
@@ -26,7 +27,7 @@ export function EnviarArquivoSgq({d,p,busy,onBusyChange,onSaved}:{d:Documento;p:
   onBusyChange(true);
   try{
    if(!arquivo.size||arquivo.size>20*1024*1024||! /\.(pdf|xlsx|png|jpe?g|webp)$/i.test(arquivo.name))throw new Error('Envie PDF, Excel ou imagem não vazia de até 20 MB.');
-   const l=await prepararArquivoSgq(arquivo,p);const preenchido=preencherConferencia(l.reconhecimento);setLeitura(l);setRevisao(preenchido.revisao);setObservacao(preenchido.observacao);
+   const original=await prepararArquivoSgq(arquivo,p);const l={...original,reconhecimento:contextualizarRevisaoInicial(original.reconhecimento,d.id,p.versoes)};const preenchido=preencherConferencia(l.reconhecimento);setLeitura(l);setRevisao(preenchido.revisao);setObservacao(preenchido.observacao);
   }catch(e){setErro(mensagem(e));}finally{onBusyChange(false);}
  }
  const r=leitura?.reconhecimento;
@@ -54,7 +55,7 @@ export function EnviarArquivoSgq({d,p,busy,onBusyChange,onSaved}:{d:Documento;p:
   {busy&&!leitura&&file&&<p role="status" className="text-sm text-muted-foreground">Conferindo {file.name}…</p>}
   {r&&file&&<ReconhecimentoArquivo r={r} nome={file.name} disabled={busy} onEscolher={id=>{if(id!==d.id)setErro('Este candidato pertence a outro cadastro. Confira o destino e abra a ficha correspondente antes do envio.');}}/>}
   <p className="break-words text-sm">Destino da ficha: {d.codigo??'Sem código'} · {d.titulo}</p>
-  <label className="block text-sm">Revisão do arquivo<Input value={revisao} placeholder="Revisão declarada no arquivo" disabled={busy||!leitura} onChange={e=>{const valor=e.target.value;setRevisao(valor);if(normalizarRevisao(valor)!==normalizarRevisao(revisao)){setConfirmado(false);setAnexoConfirmado(false);}}} aria-label="Revisão declarada"/></label>
+  <label className="block text-sm">Revisão do arquivo<Input value={revisao} placeholder="Revisão declarada no arquivo" disabled={busy||!leitura} readOnly={!!r&&temPadraoInicial(r)} onChange={e=>{const valor=e.target.value;setRevisao(valor);if(normalizarRevisao(valor)!==normalizarRevisao(revisao)){setConfirmado(false);setAnexoConfirmado(false);}}} aria-label="Revisão declarada"/></label>
   {r&&diferencasSugestao(d.id,revisao,r).map(x=><p key={x} className="text-sm text-attention">{x}</p>)}
   {r&&<ConferenciaRevisao r={r} valor={revisao}/>}
   {file&&<PreviaOriginal file={file}/>}

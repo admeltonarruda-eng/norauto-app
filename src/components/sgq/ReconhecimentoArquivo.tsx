@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/dados/DataTable';
 import type { ReconhecimentoDocumento } from '@/lib/sgq/reconhecimento';
 import { conferirRevisaoPreenchida } from '@/lib/sgq/conferencia-arquivo';
+import { temPadraoInicial } from '@/lib/sgq/revisao-inicial';
 const rotuloFonte=(fonte:string)=>fonte==='Cabeçalho do texto extraído'?'Trecho inicial do texto extraído · conferir cabeçalho original':fonte;
 
 export function ConferenciaRevisao({r,valor}:{r:ReconhecimentoDocumento;valor:string}){
@@ -10,10 +11,11 @@ export function ConferenciaRevisao({r,valor}:{r:ReconhecimentoDocumento;valor:st
  const avisos=conferirRevisaoPreenchida(r,valor);
  return <div className="space-y-2 border-l-2 border-primary pl-3 text-sm" aria-label="Conferência da revisão antes do envio">
   <p className="font-semibold">Conferência da revisão</p>
-  <p>Revisão a enviar: <strong>{valor||'Ausente'}</strong>{!r.revisao&&' · sugestão, não extraída'}</p>
+  <p>Revisão a cadastrar: <strong>{valor||'Ausente'}</strong>{temPadraoInicial(r)?' · padrão inicial do sistema':!r.revisao?' · informar após conferência':''}</p>
+  {temPadraoInicial(r)&&<p className="text-success">Recebimento inicial · revisão 001. O cabeçalho original permanece registrado como origem; este documento será a base das próximas revisões.</p>}
   {fontes.map((f,i)=><p key={i} className="break-words text-xs text-muted-foreground">{rotuloFonte(f.fonte)}: “{f.trecho}” → {f.valor}</p>)}
   {avisos.map(a=><p key={a} role="alert" className="flex items-start gap-2 text-attention"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0"/><span>{a}</span></p>)}
-  {!avisos.length&&<p className="flex items-start gap-2 text-attention"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0"/><span>O campo repete o texto extraído; a revisão ainda não foi validada no documento original. Confira o cabeçalho antes de confirmar.</span></p>}
+  {!avisos.length&&!temPadraoInicial(r)&&<p className="flex items-start gap-2 text-attention"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0"/><span>O campo repete o texto extraído; a revisão ainda não foi validada no documento original. Confira o cabeçalho antes de confirmar.</span></p>}
  </div>;
 }
 
@@ -26,7 +28,7 @@ export function ReconhecimentoArquivo({r,nome,disabled,onEscolher}:{r:Reconhecim
   <div className="flex flex-wrap items-center gap-2 text-sm font-semibold"><ScanSearch className="h-4 w-4 text-primary"/>{r.tipo==='anexo'?'Anexo identificado · vínculo a conferir':escolhido?'Documento reconhecido':'Conferir identificação'}{escolhido&&<CheckCheck className="h-4 w-4 text-success"/>}</div>
   {principal&&<p className="break-words text-sm"><span className="text-muted-foreground">{escolhido?'Cadastro sugerido':r.tipo==='anexo'?'Possível principal relacionado':'Candidato a conferir'}: </span>{principal.codigo} · {principal.titulo}</p>}
   {empate&&!escolhido&&<p className="text-sm text-attention">Cadastros empatados; nenhum candidato principal foi definido.</p>}
-  <dl className="grid gap-2 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">Revisão encontrada no arquivo</dt><dd className="font-medium">{r.revisao||'Não identificada; informar após conferência'}</dd></div><div><dt className="text-muted-foreground">Natureza identificada</dt><dd>{r.tipo==='anexo'?'Anexo; destino e revisão exigem conferência':'Documento do processo'}</dd></div></dl>
+  <dl className="grid gap-2 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">{temPadraoInicial(r)?'Revisão inicial no sistema':'Revisão encontrada no arquivo'}</dt><dd className="font-medium">{temPadraoInicial(r)?'001':r.revisao||'Não identificada; informar após conferência'}</dd>{temPadraoInicial(r)&&<dd className="mt-1 text-xs text-muted-foreground">Cabeçalho original: {r.revisao||'não identificado'} · referência preservada</dd>}</div><div><dt className="text-muted-foreground">Natureza identificada</dt><dd>{r.tipo==='anexo'?'Anexo; destino e revisão exigem conferência':'Documento do processo'}</dd></div></dl>
   {r.alertas.map((a,i)=><p key={i} className="flex items-start gap-2 text-sm text-attention"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0"/><span>{a}</span></p>)}
   {escolhido&&<p className="text-xs text-muted-foreground">Critérios cruzados: {escolhido.criterios.join(' · ')}</p>}
   <details className="text-sm"><summary className="cursor-pointer text-primary">Fontes e informações reconhecidas · {r.fontes.length}</summary><DataTable linhas={r.fontes.map((f,i)=>({...f,id:String(i)}))} chave={f=>f.id} textoVazio="Nenhum metadado explícito encontrado." colunas={[{id:'campo',titulo:'Informação',celula:f=>f.campo},{id:'valor',titulo:'Valor extraído',className:'min-w-32 max-w-64 whitespace-normal',celula:f=>f.valor},{id:'fonte',titulo:'Fonte / trecho',className:'min-w-48 max-w-80 whitespace-normal',celula:f=><span className="break-words text-xs">{rotuloFonte(f.fonte)}<br/>“{f.trecho}”</span>}]}/></details>

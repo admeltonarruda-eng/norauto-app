@@ -1,5 +1,10 @@
 # Roadmap
 
+## Padrão inicial SGQ — imagem 95 (22/11/2026)
+- [x] Separar revisão de recebimento inicial da extração do cabeçalho: padrão 001, inclusive cabeçalho 00; reavaliar pelo destino e preservar revisões posteriores, originais, confirmações e permissões.
+- [x] 102 testes SGQ passaram; lote/ficha com PDFs isolados e cabeçalho 00 conferidos em 1440/687/384px: revisão inicial 001, destino histórico não reiniciado, retorno ao destino inicial/reconhecimento preservam 001, confirmações continuam humanas; nenhum upload ou registro de teste. Build OK.
+- [ ] Gravação/releitura autenticada real do novo padrão aguarda entrada na prévia; conta solicitante não disponível no teste. PDFs originais não foram reescritos e registros históricos permanecem intactos; IA/monitor já existentes continuam propondo, não aprovando.
+
 ## RH/DP — ponto × escala e termos de ajuste (22/11/2026)
 - [x] Importação revisável CSV/Excel com fonte preservada, releitura no servidor e cruzamento com escalas/ajustes existentes, sem sobrescrever ponto ou escala.
 - [x] Conferência de inconsistências, proposta justificada, termo individual PDF, cancelamento justificado e histórico imutável.
