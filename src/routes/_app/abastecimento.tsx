@@ -40,6 +40,7 @@ import { ALERTAS_KEY, AlertaDialog, ListaAlertas, PainelAlertas, useAlertas } fr
 import { ColaboradoresDatalist } from "@/components/sgg/ColaboradoresDatalist";
 import { RelatorioMensalVeiculo } from "@/components/abastecimento/RelatorioMensalVeiculo";
 import { RevisaoPrecos, usePrecosParaRevisar } from "@/components/abastecimento/RevisaoPrecos";
+import { DemonstrativoFiliais } from "@/components/abastecimento/DemonstrativoFiliais";
 
 const ABAS = ["interno", "externo", "medias", "relatorio-veiculo", "lancamentos", "revisao-precos", "alertas", "aprovacao"] as const;
 export const Route = createFileRoute("/_app/abastecimento")({
@@ -88,6 +89,7 @@ async function uid() { return (await supabase.auth.getUser()).data.user?.id ?? n
 
 function Page() {
   const { isAnyRole, rolesLoading } = useAuth();
+  const filial = useFilial();
   const { aba } = Route.useSearch();
   const postos = usePostos();
   const veiculos = useFrotaVeiculos();
@@ -146,7 +148,8 @@ function Page() {
         <Kpi l="Média geral km/l" v={kmlMedio == null ? "—" : num(kmlMedio, 2)} />
         <Kpi l="Turnos sem fechamento" v={num(turnosAbertosAtrasados.length)} alerta={turnosAbertosAtrasados.length > 0} />
       </div>
-      <PrecosPorProduto titulo={`Preço médio por produto — ${rotuloEscopo}`} lancs={base} />
+      {!filial.carregando && !filial.ativa && !abast.isLoading && <DemonstrativoFiliais lancamentos={base} filiais={filial.permitidas} turnos={turnosAbertosAtrasados} periodo={rotuloEscopo} />}
+      <PrecosPorProduto titulo={`Preço médio por produto ${filial.ativa ? `— ${filial.ativa.nome}` : "— consolidado"} — ${rotuloEscopo}`} lancs={base} />
 
       <Tabs key={aba ?? "inicio"} defaultValue={aba ?? "interno"}>
         <TabsList className="flex h-auto flex-wrap">

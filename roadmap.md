@@ -1,5 +1,10 @@
 # Roadmap
 
+## Demonstrativo de abastecimento por filial — imagem 99 (22/11/2026)
+- [x] Consultar novembro e apresentar gastos, participação, litros, rendimento e preços por produto separados pela filial gravada quando todas estiverem selecionadas; manter consolidado, períodos e cálculos existentes.
+- [x] 12 testes passaram; comparação/detalhamento abrir e fechar conferidos com dados isolados em 384/687/1440px, sem erros ou deslocamento horizontal; build OK. Sem gravações ou alterações de permissões.
+- [ ] Conferir a seleção global de filial e os resultados reais na tela autenticada: conta solicitante não encontrada; aguarda entrada na prévia, sem criar usuário ou conceder permissões para teste.
+
 ## Diagnóstico do lote SGQ — imagem 97 (22/11/2026)
 - [x] Varredura: lote/individual, lista mestre, leitor/reconhecimento, painel/monitor/ficha/atalhos/IA, funções servidor e sgq_enviar/importar/listar/decidir lidos; nenhuma rotina automática de recebimento SGQ encontrada nos jobs/robôs pesquisados.
 - [x] Histórico agora expõe todas as versões retornadas pela consulta autorizada, separado das listas mestre; falha de atualização após lista cadastrada não é apresentada como falha de recebimento. Nenhuma alteração em gravação/regras/permissões/registros existentes.
