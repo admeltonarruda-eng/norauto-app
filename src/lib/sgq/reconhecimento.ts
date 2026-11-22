@@ -19,8 +19,8 @@ const codigoBase = (s: string) => codigos(s)[0]?.chave ?? normalizar(s);
 const ignoradas = new Set(['para','como','pela','pelo','entre','politica','procedimento','norauto','recursos','humanos','gestao','controle','processo','anexo','revisao','versao','descricao','cargos','cargo','documento','dos','das','com','que','de','do','da']);
 const palavras = (s: string) => [...new Set(semAcentos(s).toLowerCase().split(/[^a-z0-9]+/).filter(p => p.length > 2 && !ignoradas.has(p) && !/^\d+$/.test(p)))];
 function cargoIdentificado(s: string): string[] {
- const t=semAcentos(s).replace(/_/g,' ').toLowerCase();
- const m=t.match(/descricao\s+de\s+cargos?\s*[-:]*\s*([^\n|]{1,160})/);
+ const t=semAcentos(s).replace(/_/g,' ').toLowerCase().replace(/recursos\s+humanos/g,'rh');
+ const m=t.match(/descricao\s+de\s+cargos?[ \t]*[-:–—]*[ \t]*([^\n|]{1,160})/)??t.match(/\bcargo[ \t]*:[ \t]*([^\n|]{1,160})/);
  const cargo=(m?.[1]??'').split(/\.pdf|\.xlsx|\b(?:revisao|rev\.?|versao|emissao|pagina|data|objetivo|responsabilidades|elaborador|documentos relacionados)\b/)[0]??'';
  return [...new Set(cargo.split(/[^a-z0-9]+/).filter(p=>p.length>=2&&!ignoradas.has(p)&&!/^\d+$/.test(p)))];
 }
