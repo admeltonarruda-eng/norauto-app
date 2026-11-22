@@ -28,6 +28,7 @@ import { BmmHistoricoLote } from "@/components/medicoes/BmmHistoricoLote";
 import { ConferenciaPlanilhaLote } from "@/components/medicoes/ConferenciaPlanilhaLote";
 import { retirarArquivoBmm } from "@/lib/bm-arquivo-pendente";
 import { PreviaBmmDialog } from "@/components/medicoes/PreviaBmmDialog";
+import { mensagemErroPdfBmm } from "@/components/medicoes/bmm-pdf-mensagem";
 import { contarDivergencias, registrarEventoLote, sha256Arquivo, type EventoLote } from "@/lib/bm-lote-historico";
 
 /** Traduz erros do banco/servidor em motivo claro para o usuário. */
@@ -317,7 +318,7 @@ function Page() {
         <Card className="space-y-1 border-warning p-4 text-xs">
           <div className="text-sm font-semibold">Reprocessar {falhas.data!.length} BMM com falha</div>
           <div className="text-muted-foreground">Depois de resolver o motivo, envie o mesmo arquivo de novo acima. Ele é reconhecido, conferido outra vez e, se já tiver sido lançado na medição, não é lançado de novo.</div>
-          <ul className="space-y-0.5">{falhas.data!.slice(0, 6).map((f) => <li key={f.arquivo_sha256}><strong>{f.arquivo_nome}</strong> · {f.competencia ?? "—"} · <span className="text-destructive">{f.detalhe ?? "falha"}</span></li>)}</ul>
+          <ul className="space-y-2">{falhas.data!.slice(0, 6).map((f) => <li key={f.arquivo_sha256} className="break-words"><strong>{f.arquivo_nome}</strong> · {f.competencia ?? "—"} · <span className="text-destructive">{mensagemErroPdfBmm(f.detalhe ?? "falha")}</span></li>)}</ul>
         </Card>
       )}
 
@@ -350,10 +351,10 @@ function Page() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Arquivo</TableHead>
+                  <TableHead>Situação</TableHead>
                   <TableHead>Contrato</TableHead>
                   <TableHead>Medição</TableHead>
                   <TableHead className="text-right">Valor</TableHead>
-                  <TableHead>Situação</TableHead>
                   <TableHead className="w-10" />
                 </TableRow>
               </TableHeader>
@@ -508,38 +509,8 @@ function LinhaLote(props: {
           </div>
         </div>
       </TableCell>
-      <TableCell className="min-w-[220px]">
-        {l.estado === "lendo" ? <span className="text-xs text-muted-foreground">Lendo…</span> : l.estado === "erro" ? null : (
-          <div className="space-y-1">
-            <Select value={l.contractId ?? ""} onValueChange={props.onContrato} disabled={travado}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Escolha o contrato" /></SelectTrigger>
-              <SelectContent>
-                {contratos.map((c) => (
-                  <SelectItem key={c.id} value={c.id} className="text-xs">
-                    {c.numero_contrato ?? "s/ nº"} · {c.contratada ?? "—"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {l.motivoContrato && <div className="text-2xs text-muted-foreground">{l.motivoContrato}</div>}
-          </div>
-        )}
-      </TableCell>
-      <TableCell className="min-w-[170px]">
-        {l.contractId && l.estado !== "erro" && (
-          <Select value={r.medicao?.id ?? ""} onValueChange={props.onMedicao} disabled={travado || meds.isLoading}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder={meds.isLoading ? <CarregandoInline /> : "Escolha o mês"} /></SelectTrigger>
-            <SelectContent>
-              {(meds.data ?? []).map((m) => (
-                <SelectItem key={m.id} value={m.id} className="text-xs">{m.competencia ?? m.periodo_fim} · {m.status.replace(/_/g, " ")}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </TableCell>
-      <TableCell className="text-right text-sm font-medium tabular-nums">{valor != null ? brl(valor) : "—"}</TableCell>
       <TableCell className="min-w-[240px] text-xs">
-        {l.estado === "erro" && <span className="flex items-start gap-1 text-destructive"><XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{l.erro}</span>}
+        {l.estado === "erro" && <div role="alert" className="max-w-lg space-y-2 break-words"><span className="flex items-start gap-1 text-destructive"><XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{mensagemErroPdfBmm(l.erro)}</span></span><Link to="/medicoes/conferencia-ia" className="inline-flex min-h-10 items-center font-medium text-primary underline">Abrir Conferência de BM (IA)</Link></div>}
         {l.estado === "lancando" && <span className="flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" />Lançando…</span>}
         {l.estado === "lancado" && (
           <span className="flex items-center gap-1 font-medium text-success"><CheckCircle2 className="h-3.5 w-3.5" />Lançado
@@ -589,6 +560,36 @@ function LinhaLote(props: {
           </div>
         )}
       </TableCell>
+      <TableCell className="min-w-[220px]">
+        {l.estado === "lendo" ? <span className="text-xs text-muted-foreground">Lendo…</span> : l.estado === "erro" ? null : (
+          <div className="space-y-1">
+            <Select value={l.contractId ?? ""} onValueChange={props.onContrato} disabled={travado}>
+              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Escolha o contrato" /></SelectTrigger>
+              <SelectContent>
+                {contratos.map((c) => (
+                  <SelectItem key={c.id} value={c.id} className="text-xs">
+                    {c.numero_contrato ?? "s/ nº"} · {c.contratada ?? "—"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {l.motivoContrato && <div className="text-2xs text-muted-foreground">{l.motivoContrato}</div>}
+          </div>
+        )}
+      </TableCell>
+      <TableCell className="min-w-[170px]">
+        {l.contractId && l.estado !== "erro" && (
+          <Select value={r.medicao?.id ?? ""} onValueChange={props.onMedicao} disabled={travado || meds.isLoading}>
+            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder={meds.isLoading ? <CarregandoInline /> : "Escolha o mês"} /></SelectTrigger>
+            <SelectContent>
+              {(meds.data ?? []).map((m) => (
+                <SelectItem key={m.id} value={m.id} className="text-xs">{m.competencia ?? m.periodo_fim} · {m.status.replace(/_/g, " ")}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </TableCell>
+      <TableCell className="text-right text-sm font-medium tabular-nums">{valor != null ? brl(valor) : "—"}</TableCell>
       <TableCell>
         <Button size="icon" variant="ghost" className="h-7 w-7" disabled={l.estado === "lancando"} onClick={props.onRemover} aria-label="Remover da lista">
           <Trash2 className="h-4 w-4" />

@@ -28,6 +28,7 @@ import { isQqpVigente } from "@/lib/qqp-vigencia";
 import { analyzeMeasurementImport } from "@/lib/measurement-import-review.functions";
 import { applyBmmPdfToMeasurement } from "@/lib/measurement-automation.functions";
 import { conferirBmm, groupPdfLines, parseNorautoBmm, valorDoBmm, type BmmFinding, type NorautoBmm } from "@/lib/norauto-bmm-pdf";
+import { mensagemErroPdfBmm } from "@/components/medicoes/bmm-pdf-mensagem";
 
 type Props = {
   measurementId: string;
@@ -534,7 +535,7 @@ export function MedicaoCompletaImportDialog({
     const { readPdfTextItems } = await import("@/lib/bm-file-reader");
     const textItems = await readPdfTextItems(file);
     if (textItems.length < 10) {
-      setErros(["Este PDF não tem texto legível (parece escaneado). Envie o PDF gerado pelo sistema/Excel ou use a Conferência de BM (IA), que lê imagens."]);
+      setErros([mensagemErroPdfBmm("PDF sem texto legível")]);
       setProgress(0);
       setProgressLabel("");
       return;
@@ -543,7 +544,7 @@ export function MedicaoCompletaImportDialog({
     setProgressLabel("Conferindo com o contrato e a medição");
     const bmm = parseNorautoBmm(groupPdfLines(textItems));
     if (!bmm) {
-      setErros(["O PDF não segue o modelo do Boletim de Medição Mensal (BMM) Norauto. Para planilhas detalhadas use .xlsx/.xlsm; para outros modelos, use a Conferência de BM (IA)."]);
+      setErros([mensagemErroPdfBmm("O PDF não segue o modelo do BMM Norauto")]);
       setProgress(0);
       setProgressLabel("");
       return;
@@ -592,7 +593,7 @@ export function MedicaoCompletaImportDialog({
       try {
         await onPdf(file);
       } catch (e) {
-        setErros([e instanceof Error ? e.message : "Não foi possível ler o PDF."]);
+        setErros([mensagemErroPdfBmm(e)]);
         setProgress(0);
         setProgressLabel("");
       } finally {
