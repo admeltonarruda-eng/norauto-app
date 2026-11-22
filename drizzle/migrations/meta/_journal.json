@@ -1331,6 +1331,13 @@
       "when": 1795348568031,
       "tag": "0189_rp_precos_referencia_historico",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1795348992932,
+      "tag": "0190_rp_excecoes_aprendidas",
+      "breakpoints": true
     }
   ]
 }

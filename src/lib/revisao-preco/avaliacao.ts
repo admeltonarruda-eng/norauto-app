@@ -1,7 +1,8 @@
 // Motor de regras e score da Revisão de Preço por Litro (browser-safe; o servidor monta as features e grava).
 import type { Referencia } from "./referencia-preco";
 
-export const ENGINE_AVALIACAO = "aval-1.0.0";
+import { detectarDuplicidade, type DuplicidadeFeatures } from "./duplicidade";
+export const ENGINE_AVALIACAO = "aval-1.1.0";
 export type Camada = "integridade" | "fisica" | "economica" | "temporal" | "comportamental";
 export type Severidade = "baixa" | "media" | "alta" | "critica";
 export type Decisao = "aprovado" | "ressalva" | "retido" | "bloqueado";
@@ -34,9 +35,15 @@ export const CATALOGO_PADRAO: ItemCatalogo[] = [
   c("CMP_POSTO_DESVIO", "Fora do padrão do posto", "comportamental", "media", 15, "Escore robusto {observado} (limite {esperado})"),
   c("CMP_FREQ_MOTORISTA_POSTO", "Frequência motorista-posto atípica", "comportamental", "media", 15, "{observado} no mês; p95 histórico {esperado}"),
   c("CMP_LITROS_REDONDOS", "Litragens redondas improváveis", "comportamental", "media", 15, "{observado} redondos; esperado ≈ {esperado}"),
+  c("DUP_DOCUMENTAL", "Nota fiscal já lançada", "integridade", "critica", 100, "Nota {observado} já existe: {esperado}", true),
+  c("DUP_APROXIMADA", "Provável lançamento duplicado", "temporal", "alta", 60, "Similaridade {observado} com outro lançamento (limite {esperado})"),
+  c("SOBREABASTECIMENTO_FISICO", "Sobreabastecimento físico em 7 dias", "fisica", "critica", 100, "{observado} L em 7 dias acima do limite físico {esperado} L", true),
+  c("DUP_PARCIAL_COMPLETO", "Parcial seguido de completo", "temporal", "media", 20, "Parcial e completo no mesmo posto com {observado} (esperado {esperado})"),
+  c("DUP_VOLUME_IDENTICO", "Volume idêntico em outro veículo", "temporal", "media", 25, "{observado} igual a {esperado} no mesmo posto"),
+  c("DUP_CUPOM_REUSO", "Cupom reutilizado", "integridade", "alta", 40, "{observado} usado em outro abastecimento"),
 ];
 
-export interface Achado { codigo: string; camada: Camada; severidade: Severidade; pontos: number; bloqueio_duro: boolean; mensagem: string; observado: string | number | null; esperado: string | number | null; referencia: string }
+export interface Achado { codigo: string; camada: Camada; severidade: Severidade; pontos: number; bloqueio_duro: boolean; mensagem: string; observado: string | number | null; esperado: string | number | null; referencia: string; chave_excecao?: string }
 
 export interface Parametros {
   tolerancia_valor: number; fator_tanque: number; km_dia_max: number; kml_desvio_max: number;
@@ -61,11 +68,14 @@ export interface Features {
   volatilidade_semana: number | null;
   motorista: { kml_mediana: number | null; n: number; freq_mes_posto: number | null; freq_p95: number | null; litros_redondos: number; litros_n: number } | null;
   posto_precos: { mediana: number; mad: number; n: number } | null;
+  duplicidade?: DuplicidadeFeatures;
+  /** Exceções aprendidas ativas (codigo + chave) que não pontuam de novo. */
+  excecoes?: { id: string; codigo: string; chave: string }[];
 }
 
 export interface Resultado {
   engine_version: string; decisao: Decisao; score: number; classe_risco: string; confianca: number; acao_requerida: string; prazo_sla_horas: number | null;
-  bloqueia_custo: boolean; achados: Achado[]; nao_avaliados: { regra: string; motivo: string }[]; bandas: { k: number; teto_alerta: number; teto_bloqueio: number; piso_alerta: number; desvio_pct: number } | null;
+  bloqueia_custo: boolean; achados: Achado[]; suprimidos: (Achado & { excecao_id: string })[]; nao_avaliados: { regra: string; motivo: string }[]; bandas: { k: number; teto_alerta: number; teto_bloqueio: number; piso_alerta: number; desvio_pct: number } | null;
 }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -93,10 +103,14 @@ export function avaliar(f: Features, catalogo: readonly ItemCatalogo[] = CATALOG
   const cat = new Map(CATALOGO_PADRAO.map((x) => [x.codigo, x]));
   for (const x of catalogo) cat.set(x.codigo, x);
   const achados: Achado[] = [], nao: { regra: string; motivo: string }[] = [];
-  const add = (codigo: string, observado: string | number | null, esperado: string | number | null, referencia: string) => {
+  const suprimidos: Resultado["suprimidos"] = [];
+  const add = (codigo: string, observado: string | number | null, esperado: string | number | null, referencia: string, chave_excecao?: string) => {
     const it = cat.get(codigo)!;
-    achados.push({ codigo, camada: it.camada, severidade: it.severidade, pontos: it.pontos, bloqueio_duro: it.bloqueio_duro, referencia, observado, esperado,
-      mensagem: it.descricao_template.replace("{observado}", String(observado)).replace("{esperado}", String(esperado)) });
+    const x: Achado = { codigo, camada: it.camada, severidade: it.severidade, pontos: it.pontos, bloqueio_duro: it.bloqueio_duro, referencia, observado, esperado,
+      mensagem: it.descricao_template.replace("{observado}", String(observado)).replace("{esperado}", String(esperado)), ...(chave_excecao ? { chave_excecao } : {}) };
+    // Exceção aprendida: nunca vale para bloqueio duro.
+    const ex = !it.bloqueio_duro && chave_excecao ? f.excecoes?.find((e) => e.codigo === codigo && e.chave === chave_excecao) : undefined;
+    if (ex) suprimidos.push({ ...x, pontos: 0, excecao_id: ex.id }); else achados.push(x);
   };
   const a = f.abastecimento, v = f.veiculo;
 
@@ -180,12 +194,17 @@ export function avaliar(f: Features, catalogo: readonly ItemCatalogo[] = CATALOG
     if (pval < p.redondos_p_max && a.litros != null && Number.isInteger(a.litros)) add("CMP_LITROS_REDONDOS", `${m.litros_redondos}/${m.litros_n}`, `${Math.round(m.litros_n * p.redondos_base)}/${m.litros_n}`, "litragens do motorista");
   } else nao.push({ regra: "CMP_LITROS_REDONDOS", motivo: "Menos de 10 abastecimentos do motorista" });
 
+  // 6 — Duplicidade e sobreabastecimento
+  detectarDuplicidade({ id: a.id, veiculo_id: a.veiculo_id, litros: a.litros, valor_total: a.valor_total, hora: a.hora, tipo: f.duplicidade?.tipo ?? null }, f.duplicidade, v, add, (regra, motivo) => nao.push({ regra, motivo }));
+  // Maior severidade primeiro (sobreabastecimento físico no topo).
+  const peso = (x: Achado) => (x.codigo === "SOBREABASTECIMENTO_FISICO" ? 1000 : 0) + (x.bloqueio_duro ? 500 : 0) + x.pontos;
+  achados.sort((x, y) => peso(y) - peso(x));
   const score = Math.min(100, achados.reduce((s, x) => s + x.pontos, 0));
   const duro = achados.some((x) => x.bloqueio_duro);
   const decisao: Decisao = duro ? "bloqueado" : score >= 60 ? "retido" : score >= 25 ? "ressalva" : "aprovado";
   const total = achados.length + nao.length;
   return {
-    engine_version: ENGINE_AVALIACAO, decisao, score, achados, nao_avaliados: nao, bandas,
+    engine_version: ENGINE_AVALIACAO, decisao, score, achados, suprimidos, nao_avaliados: nao, bandas,
     classe_risco: score >= 80 || duro ? "critico" : score >= 60 ? "alto" : score >= 25 ? "medio" : "baixo",
     confianca: total ? r3(1 - nao.length / (total + 10)) : 1,
     acao_requerida: { bloqueado: "Bloquear custo e investigar", retido: "Revisão humana obrigatória", ressalva: "Conferir e aprovar com ressalva", aprovado: "Nenhuma" }[decisao],

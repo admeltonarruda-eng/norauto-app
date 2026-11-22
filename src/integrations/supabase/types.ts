@@ -14034,6 +14034,80 @@ export type Database = {
           },
         ]
       }
+      rp_excecoes_aprendidas: {
+        Row: {
+          aprovado_por: string
+          ativo: boolean
+          avaliacao_id: string
+          chave: string
+          codigo: string
+          comentario: string
+          created_at: string
+          desativado_em: string | null
+          desativado_por: string | null
+          filial_id: string | null
+          id: string
+          motivo_codigo: string
+        }
+        Insert: {
+          aprovado_por?: string
+          ativo?: boolean
+          avaliacao_id: string
+          chave: string
+          codigo: string
+          comentario: string
+          created_at?: string
+          desativado_em?: string | null
+          desativado_por?: string | null
+          filial_id?: string | null
+          id?: string
+          motivo_codigo: string
+        }
+        Update: {
+          aprovado_por?: string
+          ativo?: boolean
+          avaliacao_id?: string
+          chave?: string
+          codigo?: string
+          comentario?: string
+          created_at?: string
+          desativado_em?: string | null
+          desativado_por?: string | null
+          filial_id?: string | null
+          id?: string
+          motivo_codigo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rp_excecoes_aprendidas_avaliacao_id_fkey"
+            columns: ["avaliacao_id"]
+            isOneToOne: false
+            referencedRelation: "rp_avaliacoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rp_excecoes_aprendidas_avaliacao_id_fkey"
+            columns: ["avaliacao_id"]
+            isOneToOne: false
+            referencedRelation: "vw_rp_abastecimento_avaliacao"
+            referencedColumns: ["avaliacao_id"]
+          },
+          {
+            foreignKeyName: "rp_excecoes_aprendidas_codigo_fkey"
+            columns: ["codigo"]
+            isOneToOne: false
+            referencedRelation: "rp_achados_catalogo"
+            referencedColumns: ["codigo"]
+          },
+          {
+            foreignKeyName: "rp_excecoes_aprendidas_motivo_codigo_fkey"
+            columns: ["motivo_codigo"]
+            isOneToOne: false
+            referencedRelation: "rp_motivos_taxonomia"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
       rp_features_snapshot: {
         Row: {
           abastecimento_id: string
