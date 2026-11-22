@@ -30,7 +30,7 @@ import { useFilial } from "@/hooks/use-filial";
 import { brl, hojeISO, inicioMes, num, useAbastecimentos, useFrotaVeiculos } from "@/components/frota/data";
 import { compararMedicao, conciliarTurno, consumoForaDaMedia, mediasPorVeiculo } from "@/lib/abastecimento";
 import { mesmoPosto } from "@/lib/fatura-posto";
-import { soCombustivel } from "@/lib/base-consumo";
+import { emRevisao, soCombustivel } from "@/lib/base-consumo";
 import { PERIODICIDADES, noPeriodo, periodoDe, precoMedioDe, precosMedios, produtoPreco as produtoPrecoDe, type Periodicidade } from "@/lib/preco-medio";
 import { useServerFn } from "@tanstack/react-start";
 import { analisarAbastecimentos, type ResultadoAuditoria } from "@/lib/abastecimento-auditoria.functions";
@@ -113,7 +113,8 @@ function Page() {
   // Gestão (KPIs, médias, ranking, demonstrativo): só combustível — Arla, aditivos e óleo ficam fora.
   const baseTudo = escopo === "tudo" ? (abast.data ?? []) : doMes;
   const base = soCombustivel(baseTudo);
-  const foraDaBase = baseTudo.length - base.length;
+  const emRevisaoN = baseTudo.filter(emRevisao).length;
+  const foraDaBase = baseTudo.length - base.length - emRevisaoN;
   const datas = base.map((a) => a.data).sort();
   const rotuloEscopo = escopo === "tudo"
     ? (datas.length ? `todo o sistema · ${dataBR(datas[0])} a ${dataBR(datas[datas.length - 1])}` : "todo o sistema")
@@ -143,7 +144,7 @@ function Page() {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        {abast.isLoading ? "Carregando todos os lançamentos…" : <>Análise de <b>{num(base.length)}</b> lançamento(s) — {rotuloEscopo}. Postos externos e relatório mensal por veículo usam o mês escolhido.{foraDaBase > 0 && <> Só combustível: {num(foraDaBase)} lançamento(s) de Arla, aditivo, óleo e outros itens ficaram fora das médias, KPIs e rankings (continuam na conferência e no pagamento do posto).</>}</>}
+        {abast.isLoading ? "Carregando todos os lançamentos…" : <>Análise de <b>{num(base.length)}</b> lançamento(s) — {rotuloEscopo}. Postos externos e relatório mensal por veículo usam o mês escolhido.{foraDaBase > 0 && <> Só combustível: {num(foraDaBase)} lançamento(s) de Arla, aditivo, óleo e outros itens ficaram fora das médias, KPIs e rankings (continuam na conferência e no pagamento do posto).</>}{emRevisaoN > 0 && <> <b className="text-warning">{num(emRevisaoN)} lançamento(s) com litros ou valor em formato duvidoso</b> (ex.: 1.090 lido como 1,09) estão fora das médias até serem corrigidos — veja em Alertas.</>}</>}
       </p>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">

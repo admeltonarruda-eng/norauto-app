@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { chaveSemKm, chaveUnica, lerBaseAbastecimento, mesmoConteudo, placaNorm } from "./abastecimento-planilha";
 import { placaCorrigida } from "./placa";
 import { ORIGEM_MONDAY, QUADROS, gradeAbastecimento, linhasGestao, linhasRetroativo, manutControle, manutServico, type ItemMonday } from "./monday";
+import { formatoAmbiguo } from "./formato-ambiguo";
 import { finalizarRobo } from "./robo-execucao.server";
 
 type Db = SupabaseClient<Database>;
@@ -54,7 +55,7 @@ async function todas<T>(q: (from: number, to: number) => PromiseLike<{ data: T[]
 }
 
 export type ResultadoMonday = { status: "ok" | "parcial" | "erro" | "ignorado"; elementos_lidos: number; inseridos: number; atualizados: number; sem_mudanca: number;
-  ja_lancados: number; ignorados: number; sem_veiculo: number; manutencoes: number; erro?: string };
+  ja_lancados: number; ignorados: number; sem_veiculo: number; manutencoes: number; formato_ambiguo?: number; erro?: string };
 
 export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
   const res: ResultadoMonday = { status: "ok", elementos_lidos: 0, inseridos: 0, atualizados: 0, sem_mudanca: 0, ja_lancados: 0, ignorados: 0, sem_veiculo: 0, manutencoes: 0 };
@@ -112,6 +113,15 @@ export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
       const { error } = await db.from("frota_abastecimentos").upsert(gravar.slice(i, i + 500), { onConflict: "origem,origem_id" });
       if (error) throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
     }
+    // Formato ambíguo de litros/valor: vira alerta para revisão (o lançamento não é alterado e fica fora das médias até ser corrigido).
+    const desde = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10);
+    const recentes = await todas((a, b) => db.from("frota_abastecimentos").select("id,filial_id,litros,valor_total,combustivel").eq("origem", ORIGEM_MONDAY).gte("data", desde).order("id").range(a, b), "Falha ao ler abastecimentos do monday");
+    const alertas = recentes.flatMap((r) => { const f = formatoAmbiguo(r); return f ? [{ abastecimento_id: r.id, filial_id: r.filial_id, tipo: f.campo, severidade: "alta", fonte: "regra", motivo: `[Monday] ${f.motivo}` }] : []; });
+    for (let i = 0; i < alertas.length; i += 500) {
+      const { error } = await db.from("abastecimento_alertas").upsert(alertas.slice(i, i + 500), { onConflict: "abastecimento_id,tipo,fonte", ignoreDuplicates: true });
+      if (error) avisos.push(`Alertas de formato não gravados: ${error.message}`);
+    }
+    res.formato_ambiguo = alertas.length;
     for (const [id, km] of kmMax) {
       const { error } = await db.rpc("subir_km_veiculo", { _veiculo: id, _km: Math.round(km), _origem: "monday" });
       if (error) avisos.push(`Hodômetro não atualizado: ${error.message}`);
