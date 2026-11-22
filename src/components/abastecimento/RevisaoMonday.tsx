@@ -141,7 +141,15 @@ function HistoricoMonday({ aoMudar }: { aoMudar: () => void }) {
   });
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todos");
-  const regsBusca = (q.data?.regs ?? []).filter((r) => !busca || buscaTemPlaca(r.placa ?? "", busca));
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
+  const regsBusca = (q.data?.regs ?? []).filter((r) => {
+    if (busca && !buscaTemPlaca(r.placa ?? "", busca)) return false;
+    const dia = r.criado_em ? new Date(r.criado_em).toLocaleDateString("sv-SE") : "";
+    if (de && dia < de) return false;
+    if (ate && dia > ate) return false;
+    return true;
+  });
   const conta = (st: string) => regsBusca.filter((r) => r.status === st).length;
   const lista = filtro === "todos" ? regsBusca : regsBusca.filter((r) => r.status === filtro);
   const pag = usePaginacao(lista);
@@ -162,7 +170,12 @@ function HistoricoMonday({ aoMudar }: { aoMudar: () => void }) {
           <h3 className="font-semibold">Histórico das correções do Monday ({lista.length})</h3>
           <p className="text-xs text-muted-foreground">Valores anteriores e novos, quem fez e quando. Desfazer devolve o valor original e o lançamento volta para a revisão.</p>
         </div>
-        <Input className="h-9 w-48" placeholder="Buscar placa" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-xs text-muted-foreground">De<Input type="date" className="h-9 w-40" value={de} onChange={(e) => setDe(e.target.value)} /></label>
+          <label className="text-xs text-muted-foreground">Até<Input type="date" className="h-9 w-40" value={ate} onChange={(e) => setAte(e.target.value)} /></label>
+          {(de || ate) && <Button size="sm" variant="ghost" onClick={() => { setDe(""); setAte(""); }}>Limpar datas</Button>}
+          <Input className="h-9 w-48" placeholder="Buscar placa" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
         {([["todos", "Todos", regsBusca.length], ["aplicada", "Correções", conta("aplicada")], ["mantido", "Confirmações", conta("mantido")], ["desfeita", "Desfeitos", conta("desfeita")], ["superada", "Corrigidos no Monday", conta("superada")]] as const).map(([k, t, n]) => (
