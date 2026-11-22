@@ -13,7 +13,7 @@ export function anexoLiberado(r: Pick<ReconhecimentoDocumento,'tipo'> | null, co
 }
 const semAcentos = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '');
 const normalizar = (s: string) => semAcentos(s).toLowerCase().replace(/[^a-z0-9]/g, '');
-const codigoRegex = () => /\b(?:POL|POP|PES|ATA|MAN|IT|FOR|FORM|REG|LM)[.\s_–—-]*(?:[A-Z]{2,8}[.\s_–—-]*)?\d{3,4}\b/gi;
+const codigoRegex = () => /\b(?:POL|POP|PES|ATA|REL|MAN|IT|FOR|FORM|REG|LM)[.\s_–—-]*(?:[A-Z]{2,8}[.\s_–—-]*)?\d{3,4}\b/gi;
 const codigos = (s: string) => [...semAcentos(s).replace(/_/g,' ').matchAll(codigoRegex())].map(m => ({ valor: s.slice(m.index,m.index+m[0].length), chave: normalizar(m[0]), index: m.index }));
 const codigoBase = (s: string) => codigos(s)[0]?.chave ?? normalizar(s);
 const ignoradas = new Set(['para','como','pela','pelo','entre','politica','procedimento','norauto','recursos','humanos','gestao','controle','processo','anexo','revisao','versao','descricao','cargos','cargo','documento','dos','das','com','que','de','do','da']);

@@ -53,4 +53,11 @@ it('anexo D de Assistente Operacional só sugere relação com o principal, sem 
  const r=reconhecerDocumento('POL-RH-001_-_ANEXO_D_-_DESCRICAO_DE_CARGOS_-_ASSISTENTE_OPERACIONAL.pdf','POL-RH-001 Descrição de Cargos Assistente Operacional',[rh]);
  expect(r.documento).toBe('');expect(r.candidatos[0]?.seguro).toBe(false);expect(r.relacoes[0]?.documento).toBe('rh');
 });
-it('distingue Auxiliar de RH de Auxiliar Administrativo',()=>expect(reconhecerDocumento('POL-RH-001 - Descrição de Cargos - Auxiliar Administrativo.pdf','POL-RH-001 Descrição de Cargos Auxiliar Administrativo Revisão 1',[rh]).documento).toBe(''));
+it('distingue Auxiliar de RH de Auxiliar Administrativo',()=>expect(reconhecerDocumento('POL-RH-001 - Descrição de Cargos - Auxiliar Administrativo.pdf','POL-RH-001 Descrição de Cargos Auxiliar Administrativo Revisão 1',[rh]).documento).toBe(''));it('reconhece relatórios REL da lista mestre pelo código e título',()=>{
+ const rel:Documento={...rh,id:'rel',codigo:'REL.QUA-001',titulo:'Relatório de Análise Crítica',categoria:'registros'};
+ expect(reconhecerDocumento('REL.QUA-001 Relatório de Análise Crítica.pdf','REL.QUA-001 Relatório de Análise Crítica',[rh,rel]).documento).toBe('rel');
+});
+it('código da pesquisa com revisão e data colados é reconhecido',()=>{
+ const pes:Documento={...rh,id:'pes',codigo:'PES – QUA-002-REV1-23/01/26',titulo:'Pesquisa Clientes',categoria:'registros'};
+ expect(reconhecerDocumento('PES-QUA-002 Pesquisa Clientes.pdf','PES – QUA-002 Pesquisa Clientes',[rh,pes]).documento).toBe('pes');
+});
