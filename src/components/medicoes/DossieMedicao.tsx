@@ -12,6 +12,7 @@ import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { confirmar } from "@/components/Confirmar";
 import { brlValor } from "@/lib/format";
+import { AtalhosMedicao } from "./AtalhosMedicao";
 
 export const TIPO_DOC: Record<string, string> = { bm: "Boletim (BM)", release: "Release / OC parcelada", fatura: "Fatura de locação", nf: "Nota fiscal", declaracao: "Declaração", outro: "Outro" };
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
@@ -56,6 +57,7 @@ export function DossieMedicao({ measurementId, contractId, competencia }: { meas
 
   return (
     <div className="space-y-4">
+      <AtalhosMedicao medicao={measurementId} />
       <Card className="p-4">
         <h3 className="mb-3 font-semibold">Documentos da medição</h3>
         {docs.error ? <QueryErrorCard error={docs.error} onRetry={() => docs.refetch()} /> : docs.isLoading ? <Carregando linhas={3} /> : !docs.data?.length ? <EstadoVazio texto="Nenhum documento no dossiê desta medição." dica="Anexe o BM, a release, a fatura ou NF e as declarações abaixo." /> : (

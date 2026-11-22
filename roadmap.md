@@ -1,5 +1,9 @@
 # Roadmap
 
+## Atalhos de evidência — SGQ e medições
+- [x] Integrar /conferir, /comparar e /rastrear às fichas SGQ e aos dossiês, com diferenças, fontes literais/arquivos/histórico e consulta somente leitura.
+- [x] 23 testes passaram; SGQ conferir/rastrear e medição CTR007.2025 (mensal/retroativo), BM CTR007.2026 e comparação OUT/NOV reais conferidos em 384/1440px; comando digitado funciona, sem erros e sem deslocamento horizontal da página. Acesso temporário removido; documentos, valores, aprovações e permissões reais intactos. SGQ tem apenas uma versão por documento: comparação textual testada localmente e aviso de segunda versão validado, não conferida com duas versões reais.
+
 ## SGQ ISO 9001 — Controladoria
 - [x] Envio em massa PDF/Excel com vínculo e revisão confirmados por arquivo; 18 testes passaram, PDF v2 fornecido recebido na POL.QUA-005 e relido na ficha sem aprovação; Excel/PDF duplicados barrados, lote misto e celular/computador conferidos, acesso temporário removido.
 - [x] Importar os 63 documentos da lista mestre preservando código, revisão, células e arquivo original; LM-0001 recebido como documento adicional.
