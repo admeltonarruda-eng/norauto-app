@@ -61,6 +61,7 @@ export function EnviarArquivoSgq({d,p,busy,onBusyChange,onSaved}:{d:Documento;p:
   <label className="flex items-start gap-2 text-sm"><Checkbox aria-label="Conferir arquivo individual" disabled={busy||!leitura} checked={confirmado} onCheckedChange={v=>setConfirmado(v===true)}/>Conferi código, título, revisão e conteúdo do arquivo; ele pertence a este processo.</label>
   {duplicado&&<p className="text-sm text-attention">Este arquivo já foi recebido neste documento. Nenhuma nova versão será criada.</p>}
   {erro&&<p role="alert" className="text-sm text-destructive">{erro}</p>}
+  {file&&leitura&&!pronto&&<p className="text-sm text-muted-foreground">Para liberar o envio: {[!revisao.trim()&&'informar a revisão do arquivo',r?.tipo==='anexo'&&!anexoConfirmado&&'autorizar a inclusão do anexo',!confirmado&&'marcar a conferência',duplicado&&'arquivo já recebido'].filter(Boolean).join(' · ')}.</p>}
   <Button onClick={()=>void enviar()} disabled={busy||!pronto}><Upload className="h-4 w-4"/>{busy?'Processando…':'Registrar nova versão'}</Button>
  </section>;
 }
