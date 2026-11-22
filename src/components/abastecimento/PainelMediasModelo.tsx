@@ -8,8 +8,8 @@ import { brl, num } from "@/components/frota/data";
 import { Button } from "@/components/ui/button";
 import { FileDown } from "lucide-react";
 import { toast } from "sonner";
-import { alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
-import { gerarPdfMedias } from "@/lib/ranking-modelos-export";
+import { rankingPorMotorista, alertasConsumoModelo, LIMITE_DESVIO_MODELO, compararPeriodos, linhaDoTempoPlaca, rankingPorModelo, type Variacao } from "@/lib/ranking-modelos";
+import { gerarPdfMedias, gerarPdfMotoristas } from "@/lib/ranking-modelos-export";
 import { buscaTemPlaca } from "@/lib/placa";
 const dataBR = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR");
 
@@ -46,7 +46,18 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
   const mA = mesA || meses[meses.length - 2] || meses[0] || ""; const mB = mesB || meses[meses.length - 1] || "";
   const comp = useMemo(() => (mA && mB ? compararPeriodos(lancs, { ini: `${mA}-01`, fim: `${mA}-31` }, { ini: `${mB}-01`, fim: `${mB}-31` }, modeloDe) : null), [lancs, mA, mB, veic]); // eslint-disable-line react-hooks/exhaustive-deps
   const alertas = useMemo(() => alertasConsumoModelo(lancs, modeloDe), [lancs, veic]); // eslint-disable-line react-hooks/exhaustive-deps
+  const motoristas = useMemo(() => rankingPorMotorista(lancs, modeloDe), [lancs, veic]); // eslint-disable-line react-hooks/exhaustive-deps
   const [gerando, setGerando] = useState(false);
+  const baixarMot = async (detalhado: boolean) => {
+    setGerando(true);
+    try {
+      const blob = await gerarPdfMotoristas({ periodo, ranking: motoristas, detalhado });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url;
+      a.download = detalhado ? "motoristas-detalhado.pdf" : "motoristas-resumo.pdf"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch (e) { toast.error(`Não foi possível gerar o PDF: ${(e as Error).message}`); } finally { setGerando(false); }
+  };
+  const corInd = (i: number | null) => (i == null ? "bg-muted" : i >= 100 ? "bg-success" : i >= 85 ? "bg-warning" : "bg-destructive");
   const baixar = async (comRanking: boolean, comHist: boolean) => {
     setGerando(true);
     try {
@@ -108,6 +119,30 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
               </div>
             </div>
           ))}
+        </div>
+      </Card>
+
+      <Card className="space-y-3 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div className="font-semibold">Ranking por motorista</div>
+            <p className="text-xs text-muted-foreground">Índice 100 = consumo na média dos modelos que o motorista dirigiu. Verde ≥100, amarelo 85–99, vermelho abaixo de 85.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" disabled={gerando || !motoristas.length} onClick={() => baixarMot(false)}><FileDown className="mr-1 h-4 w-4" />PDF resumo</Button>
+            <Button size="sm" variant="outline" disabled={gerando || !motoristas.length} onClick={() => baixarMot(true)}><FileDown className="mr-1 h-4 w-4" />PDF detalhado</Button>
+          </div>
+        </div>
+        <div className="space-y-1">
+          {motoristas.slice(0, 10).map((m, i) => (
+            <div key={m.motorista} className="flex items-center gap-2 text-sm">
+              <span className="w-8 text-center">{m.indice != null && i < 3 ? medalha[i] : `${i + 1}º`}</span>
+              <span className="w-40 truncate sm:w-56">{m.motorista}</span>
+              <div className="h-2 flex-1 rounded bg-muted"><div className={`h-2 rounded ${corInd(m.indice)}`} style={{ width: `${Math.min(100, ((m.indice ?? 0) / 150) * 100)}%` }} /></div>
+              <b className="w-10 text-right">{m.indice == null ? "—" : num(m.indice, 0)}</b>
+              <span className="hidden w-32 text-right text-xs text-muted-foreground sm:block">{m.kml == null ? "—" : `${num(m.kml, 2)} km/l`} · {m.abastecimentos} abast.</span>
+            </div>))}
+          {motoristas.length > 10 && <p className="text-xs text-muted-foreground">Mais {motoristas.length - 10} motorista(s) nos PDFs.</p>}
         </div>
       </Card>
 

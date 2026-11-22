@@ -40,3 +40,14 @@ describe("alertasConsumoModelo", () => {
     expect(r[0]!.tipo).toBe("abaixo");
   });
 });
+
+import { rankingPorMotorista } from "./ranking-modelos";
+describe("rankingPorMotorista", () => {
+  it("atribui o km/l a quem abasteceu e compara com a média do modelo", () => {
+    const l = (data: string, km: number, litros: number, motorista: string) => ({ placa: "ABC1234", veiculo_id: "v", data, km, litros, valor_total: 1, combustivel: "DIESEL", motorista });
+    const r = rankingPorMotorista([l("2026-10-01", 1000, 10, "Ana"), l("2026-10-02", 1120, 10, "Ana"), l("2026-10-03", 1200, 10, "Beto")], () => "Hilux");
+    expect(r[0]!.motorista).toBe("Ana");
+    expect(r[0]!.kml).toBe(12);
+    expect(r.find((x) => x.motorista === "Beto")!.indice).toBe(80);
+  });
+});

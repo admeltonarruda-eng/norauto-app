@@ -1,5 +1,5 @@
 // PDF do ranking por modelo e do histórico de abastecimentos de um veículo (dados já calculados por ranking-modelos).
-import type { AlertaConsumo, ModeloRank } from "./ranking-modelos";
+import type { AlertaConsumo, ModeloRank, MotoristaRank } from "./ranking-modelos";
 
 const NAVY: [number, number, number] = [37, 38, 122];
 const M = 32;
@@ -54,6 +54,56 @@ export async function gerarPdfMedias(o: { periodo: string; ranking?: ModeloRank[
   for (let p = 1; p <= total; p++) {
     doc.setPage(p); logos.desenharFaixaLogos(doc as never, faixa, { top: 14, margin: M });
     doc.setFontSize(8); doc.text(`Página ${p} de ${total}`, doc.internal.pageSize.getWidth() - M, doc.internal.pageSize.getHeight() - 16, { align: "right" });
+  }
+  return doc.output("blob");
+}
+
+/** Ranking por motorista em PDF: resumo visual (barras do índice) ou detalhado (todos os lançamentos de cada motorista). */
+export async function gerarPdfMotoristas(o: { periodo: string; ranking: MotoristaRank[]; detalhado: boolean }): Promise<Blob> {
+  const [{ default: jsPDF }, { default: autoTable }, logos] = await Promise.all([import("jspdf"), import("jspdf-autotable"), import("./client-logo")]);
+  const faixa = await logos.prepararFaixaLogos(null);
+  const doc = new jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
+  const lastY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+  const H = doc.internal.pageSize.getHeight();
+  const r = o.ranking;
+  const cor = (i: number | null): [number, number, number] => (i == null ? [170, 170, 170] : i >= 100 ? [30, 140, 70] : i >= 85 ? [210, 150, 0] : [190, 30, 30]);
+  let y = 76;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(14);
+  doc.text(`Ranking por motorista — ${o.detalhado ? "relatório detalhado" : "resumo"}`, M, y); y += 16;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+  doc.text(`${o.periodo} · Emitido em ${new Date().toLocaleString("pt-BR")}`, M, y); y += 12;
+  doc.text("Índice = consumo do motorista comparado à média dos modelos que dirigiu (100 = na média; verde ≥100, amarelo 85–99, vermelho <85).", M, y); y += 10;
+  const tot = { lt: r.reduce((s, x) => s + x.litros, 0), v: r.reduce((s, x) => s + x.valor, 0), a: r.reduce((s, x) => s + x.abastecimentos, 0) };
+  autoTable(doc, { startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 9 }, headStyles: { fillColor: NAVY },
+    head: [["Motoristas", "Abastecimentos", "Litros", "Gasto", "Acima da média", "Abaixo de 85"]],
+    body: [[r.length, tot.a, n(tot.lt), brl(tot.v), r.filter((x) => (x.indice ?? 0) >= 100).length, r.filter((x) => x.indice != null && x.indice < 85).length]] });
+  y = lastY() + 10;
+  autoTable(doc, { startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 8 }, headStyles: { fillColor: NAVY },
+    head: [["#", "Motorista", "Veículos", "Abast.", "Litros", "Gasto", "Km rodado", "km/l", "Índice", ""]],
+    columnStyles: { 9: { cellWidth: 150 } },
+    body: r.map((x, i) => [`${i + 1}º`, x.motorista, x.veiculos, x.abastecimentos, n(x.litros), brl(x.valor), x.km ? n(x.km) : "—", n(x.kml, 2), n(x.indice, 0), ""]),
+    didDrawCell: (d) => {
+      if (d.section !== "body" || d.column.index !== 9) return;
+      const x = r[d.row.index]!; if (x.indice == null) return;
+      const w = Math.min(1, x.indice / 150) * (d.cell.width - 8);
+      doc.setFillColor(...cor(x.indice)); doc.rect(d.cell.x + 4, d.cell.y + d.cell.height / 2 - 3, w, 6, "F");
+    } });
+  if (o.detalhado) {
+    for (const x of r) {
+      doc.addPage(); y = 76;
+      doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...cor(x.indice));
+      doc.text(`${x.motorista} — índice ${n(x.indice, 0)}`, M, y); doc.setTextColor(20); y += 14;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+      doc.text(`${x.abastecimentos} abastecimento(s) · ${x.veiculos} veículo(s) · ${n(x.litros)} L · ${brl(x.valor)} · ${x.km ? n(x.km) : "—"} km · ${n(x.kml, 2)} km/l`, M, y); y += 8;
+      autoTable(doc, { startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 7.5 }, headStyles: { fillColor: NAVY },
+        head: [["Data", "Placa", "Modelo", "Produto", "Litros", "Valor", "Km", "Rodado", "km/l", "Posto"]],
+        body: x.linhas.map((l) => [fd(l.data), l.placa, l.modelo, l.combustivel ?? "—", n(Number(l.litros), 1), brl(Number(l.valor_total)), n(l.km), n(l.rodado), n(l.kml, 2), l.posto ?? "—"]) });
+    }
+  }
+  const total = doc.getNumberOfPages();
+  for (let p = 1; p <= total; p++) {
+    doc.setPage(p); logos.desenharFaixaLogos(doc as never, faixa, { top: 14, margin: M });
+    doc.setFontSize(8); doc.text(`Página ${p} de ${total}`, doc.internal.pageSize.getWidth() - M, H - 16, { align: "right" });
   }
   return doc.output("blob");
 }
