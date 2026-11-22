@@ -17387,6 +17387,7 @@ export type Database = {
           status: Database["public"]["Enums"]["measurement_status"]
         }[]
       }
+      flag_ligada: { Args: { _chave: string }; Returns: boolean }
       folha_mudar_etapa: {
         Args: { _competencia: string; _etapa: string; _motivo?: string }
         Returns: undefined
