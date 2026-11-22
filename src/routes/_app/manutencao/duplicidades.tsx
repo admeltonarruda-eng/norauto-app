@@ -80,6 +80,7 @@ function Page() {
       _motivo: cancelar ? `Repetida da O.S. ${p.manter.numero} (${p.pontos} pontos; iguais: ${iguais || "—"}).` : `Não é duplicada da O.S. ${p.manter.numero} (conferido).` });
     setOcupado(null);
     if (error) return toast.error(error.message);
+    window.__lovableEvents?.track?.(cancelar ? "project.os_repetida_cancelada" : "project.os_marcada_nao_repetida", { certeza: p.certeza, pontos: p.pontos });
     toast.success(cancelar ? `O.S. ${p.repetida.numero} cancelada como repetida.` : "Marcadas como O.S. diferentes."); atualizar();
   };
   const desfazer = async (d: Dec) => {
@@ -88,6 +89,7 @@ function Page() {
     const { error } = await supabase.rpc("manut_os_desfazer_duplicada", { _registro: d.id });
     setOcupado(null);
     if (error) return toast.error(error.message);
+    window.__lovableEvents?.track?.("project.os_repetida_desfeita", { decisao: d.decisao });
     toast.success("Desfeito."); atualizar();
   };
 
@@ -121,7 +123,7 @@ function Page() {
                       <TableCell className="text-xs text-destructive">O.S. {p.repetida.numero}<br />{STATUS_OS[p.repetida.status] ?? p.repetida.status} · {p.repetida.itens} item(ns)</TableCell>
                       <TableCell className={`text-xs font-medium ${p.certeza === "alta" ? "text-destructive" : "text-warning"}`}>{p.pontos}/100<br />{p.certeza === "alta" ? "Muito parecidas" : "Parecidas"}</TableCell>
                       <TableCell className="space-x-1 whitespace-nowrap text-right">
-                        {pode(M, "ver") && <Button size="sm" variant="ghost" aria-expanded={aberto === p.repetida.id} onClick={() => setAberto(aberto === p.repetida.id ? null : p.repetida.id)}>{aberto === p.repetida.id ? "Ocultar" : "Comparar"}</Button>}
+                        {pode(M, "ver") && <Button size="sm" variant="ghost" aria-expanded={aberto === p.repetida.id} onClick={() => { if (aberto !== p.repetida.id) window.__lovableEvents?.track?.("project.os_repetida_comparada", { certeza: p.certeza, pontos: p.pontos }); setAberto(aberto === p.repetida.id ? null : p.repetida.id); }}>{aberto === p.repetida.id ? "Ocultar" : "Comparar"}</Button>}
                         {pode(M, "excluir") && <Button size="sm" variant="outline" disabled={ocupado === p.repetida.id} onClick={() => decidir(p, true)}>Cancelar repetida</Button>}
                         {pode(M, "editar") && <Button size="sm" variant="ghost" disabled={ocupado === p.repetida.id} onClick={() => decidir(p, false)}>Não é repetida</Button>}
                       </TableCell>

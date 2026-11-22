@@ -759,6 +759,98 @@
         }
       }
     },
+    "project.os_marcada_nao_repetida": {
+      "event_schema_version": 1,
+      "description": "Um par de O.S. foi marcado como não repetido com sucesso.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "certeza",
+          "pontos"
+        ],
+        "properties": {
+          "certeza": {
+            "type": "string"
+          },
+          "pontos": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.os_repetida_cancelada": {
+      "event_schema_version": 1,
+      "description": "Uma O.S. foi cancelada como repetida com sucesso.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "certeza",
+          "pontos"
+        ],
+        "properties": {
+          "certeza": {
+            "type": "string"
+          },
+          "pontos": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.os_repetida_comparada": {
+      "event_schema_version": 1,
+      "description": "Usuário abriu a comparação de um par de O.S. possivelmente repetidas.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "certeza",
+          "pontos"
+        ],
+        "properties": {
+          "certeza": {
+            "type": "string"
+          },
+          "pontos": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.os_repetida_desfeita": {
+      "event_schema_version": 1,
+      "description": "Uma decisão sobre O.S. repetida foi desfeita com sucesso.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decisao"
+        ],
+        "properties": {
+          "decisao": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "project.politica_assinada": {
       "event_schema_version": 1,
       "description": "Motorista concluiu a assinatura da política de consequências.",
