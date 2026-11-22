@@ -10,6 +10,7 @@ import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { formatoAmbiguo } from "@/lib/formato-ambiguo";
 import { buscaTemPlaca } from "@/lib/placa";
+import { confirmar } from "@/components/Confirmar";
 import { AJUSTES_KEY, useAjustesPrecos } from "./RevisaoPrecos";
 
 type Linha = { id: string; data: string; placa: string; motorista: string | null; litros: number; valor_total: number; combustivel: string | null; filial_id: string | null };
@@ -62,7 +63,7 @@ export function RevisaoMonday() {
     toast.success("Confirmado como certo. Passa a contar nas médias."); atualizar();
   };
 
-  return (
+  return (<div className="space-y-4">
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
@@ -107,6 +108,82 @@ export function RevisaoMonday() {
                   </TableCell>
                 </TableRow>
               ))}
+            </TableBody>
+          </Table>
+        </div>
+        <Paginacao {...(pag as ReturnType<typeof usePaginacao<unknown>>)} />
+      </>)}
+    </Card>
+    <HistoricoMonday aoMudar={atualizar} />
+  </div>);
+}
+
+type Reg = { id: string; abastecimento_id: string | null; placa: string | null; data: string | null; litros_orig: number | null; valor_orig: number | null; litros_novo: number | null; valor_novo: number | null;
+  status: string; motivo: string; criado_por: string | null; criado_em: string; decidido_por: string | null; decidido_em: string | null };
+const ST: Record<string, { t: string; c: string }> = { aplicada: { t: "Corrigido", c: "text-success" }, mantido: { t: "Confirmado — está certo", c: "text-success" }, desfeita: { t: "Desfeito", c: "text-muted-foreground" }, superada: { t: "Corrigido no Monday", c: "text-muted-foreground" }, substituida: { t: "Substituído", c: "text-muted-foreground" } };
+const dh = (s: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
+
+/** Histórico das correções/confirmações dos lançamentos do Monday (lido do registro de correções; desfazer usa a mesma função auditada). */
+function HistoricoMonday({ aoMudar }: { aoMudar: () => void }) {
+  const q = useQuery({
+    queryKey: [...AJUSTES_KEY, "monday-historico"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("frota_abastecimento_ajustes")
+        .select("id,abastecimento_id,placa,data,litros_orig,valor_orig,litros_novo,valor_novo,status,motivo,criado_por,criado_em,decidido_por,decidido_em")
+        .eq("origem", "monday").ilike("motivo", "Monday:%").order("criado_em", { ascending: false }).limit(2000);
+      if (error) throw error;
+      const regs = (data ?? []) as Reg[];
+      const ids = [...new Set(regs.flatMap((r) => [r.criado_por, r.decidido_por]).filter((x): x is string => !!x))];
+      const nomes = new Map<string, string>();
+      if (ids.length) { const { data: p } = await supabase.from("profiles").select("id,full_name,email").in("id", ids); (p ?? []).forEach((x) => nomes.set(x.id, x.full_name || x.email || "Usuário")); }
+      return { regs, nomes };
+    },
+  });
+  const [busca, setBusca] = useState("");
+  const lista = (q.data?.regs ?? []).filter((r) => !busca || buscaTemPlaca(r.placa ?? "", busca));
+  const pag = usePaginacao(lista);
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const nome = (id: string | null) => (id ? q.data?.nomes.get(id) ?? "Usuário" : "Robô");
+  const desfazer = async (r: Reg) => {
+    if (!await confirmar(`Desfazer esta ${r.status === "mantido" ? "confirmação" : "correção"} da placa ${r.placa}?\n\nO lançamento volta para ${L(Number(r.litros_orig))} e ${R(Number(r.valor_orig))} e retorna à revisão. O histórico é preservado.`)) return;
+    setOcupado(r.id);
+    const { error } = await supabase.rpc("abastecimento_desfazer_ajuste", { _ajuste: r.id });
+    setOcupado(null);
+    if (error) return toast.error(error.message);
+    toast.success("Desfeito. O lançamento voltou para a revisão."); void q.refetch(); aoMudar();
+  };
+  return (
+    <Card className="space-y-3 p-4">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h3 className="font-semibold">Histórico das correções do Monday ({lista.length})</h3>
+          <p className="text-xs text-muted-foreground">Valores anteriores e novos, quem fez e quando. Desfazer devolve o valor original e o lançamento volta para a revisão.</p>
+        </div>
+        <Input className="h-9 w-48" placeholder="Buscar placa" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      </div>
+      {q.isLoading ? <Carregando /> : !lista.length ? <EstadoVazio texto="Nenhuma correção feita ainda." dica="As correções e confirmações da revisão acima aparecem aqui." /> : (<>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader><TableRow>
+              <TableHead>Quando</TableHead><TableHead>Placa / data</TableHead><TableHead>Antes</TableHead><TableHead>Depois</TableHead><TableHead>Quem</TableHead><TableHead>Situação</TableHead><TableHead className="text-right">Ação</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>
+              {pag.itens.map((r) => {
+                const lo = Number(r.litros_orig), vo = Number(r.valor_orig);
+                const ln = r.status === "mantido" ? lo : Number(r.litros_novo ?? lo), vn = r.status === "mantido" ? vo : Number(r.valor_novo ?? vo);
+                const st = ST[r.status] ?? { t: r.status, c: "" };
+                return (
+                  <TableRow key={r.id}>
+                    <TableCell className="text-xs">{dh(r.criado_em)}</TableCell>
+                    <TableCell><span className="font-medium">{r.placa ?? "—"}</span><br /><span className="text-xs text-muted-foreground">{r.data ? fd(r.data) : "—"}</span></TableCell>
+                    <TableCell className="text-xs">{L(lo)}<br />{R(vo)}<br />{PL(lo, vo)}</TableCell>
+                    <TableCell className="text-xs">{r.status === "mantido" ? <span className="text-muted-foreground">sem alteração</span> : <>{L(ln)}<br />{R(vn)}<br />{PL(ln, vn)}</>}</TableCell>
+                    <TableCell className="text-xs">{nome(r.criado_por)}{r.status === "desfeita" && <><br /><span className="text-muted-foreground">desfeito por {nome(r.decidido_por)} em {dh(r.decidido_em)}</span></>}</TableCell>
+                    <TableCell className={`text-xs font-medium ${st.c}`}>{st.t}</TableCell>
+                    <TableCell className="text-right">{(r.status === "aplicada" || r.status === "mantido") && <Button size="sm" variant="outline" disabled={ocupado === r.id} onClick={() => desfazer(r)}>Desfazer</Button>}</TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
