@@ -6,6 +6,8 @@ import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { brl, num } from "@/components/frota/data";
 import { demonstrativoFiliais } from "./demonstrativo-filiais";
+import { produtoPreco } from "@/lib/preco-medio";
+import { LancamentosProdutoDialog, type LancProduto } from "./LancamentosProdutoDialog";
 
 type Props = { lancamentos: Parameters<typeof demonstrativoFiliais>[0]; filiais: Parameters<typeof demonstrativoFiliais>[1]; turnos: Parameters<typeof demonstrativoFiliais>[2]; periodo: string };
 const preco = (v: number | null) => v == null ? "—" : `R$ ${num(v, 3)}`;
@@ -13,6 +15,7 @@ const preco = (v: number | null) => v == null ? "—" : `R$ ${num(v, 3)}`;
 export function DemonstrativoFiliais({ lancamentos, filiais, turnos, periodo }: Props) {
   const grupos = useMemo(() => demonstrativoFiliais(lancamentos, filiais, turnos), [lancamentos, filiais, turnos]);
   const [abertos, setAbertos] = useState<Set<string | null>>(new Set());
+  const [ver, setVer] = useState<{ filial: string | null; nome: string; produto: string } | null>(null);
   const totalSemProduto = grupos.reduce((s, f) => s + f.semProduto, 0);
   return <section className="space-y-4 border-y py-5" aria-label="Demonstrativo por filial">
     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -35,9 +38,10 @@ export function DemonstrativoFiliais({ lancamentos, filiais, turnos, periodo }: 
         {f.turnos > 0 && <p className="mt-3 text-xs font-semibold text-destructive">{f.turnos} turno(s) sem fechamento</p>}
         {f.semProduto > 0 && <Link to="/abastecimento" search={f.id ? { aba: "revisao-precos", filial: f.id } : { aba: "revisao-precos" }} hash="abas" className="mt-3 block text-xs text-attention underline underline-offset-2">{num(f.semProduto)} lançamento(s) sem produto — analisar e corrigir →</Link>}
         <Button variant="ghost" size="sm" className="mt-3 w-full justify-between" aria-expanded={abertos.has(f.id)} onClick={() => setAbertos((atual) => { const novo = new Set(atual); if (novo.has(f.id)) novo.delete(f.id); else novo.add(f.id); return novo; })}>Produtos da filial{abertos.has(f.id) ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button>
-        {abertos.has(f.id) && <div className="mt-2 space-y-3 border-t pt-3">{f.produtos.length === 0 ? <p className="text-sm text-muted-foreground">Sem lançamentos no período.</p> : f.produtos.map((p) => <div key={p.produto} className="space-y-1 border-b pb-3 last:border-0"><div className="flex flex-wrap justify-between gap-1 text-sm"><b>{p.produto}</b><b>{preco(p.media)}</b></div><div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground"><span>{num(p.litros, 1)} L · {p.lancamentos} lançamentos</span><span>{brl(p.valor)}</span></div><p className="text-xs text-muted-foreground">Menor {preco(p.menor)} · Maior {preco(p.maior)}</p></div>)}</div>}
+        {abertos.has(f.id) && <div className="mt-2 space-y-3 border-t pt-3">{f.produtos.length === 0 ? <p className="text-sm text-muted-foreground">Sem lançamentos no período.</p> : f.produtos.map((p) => <button type="button" key={p.produto} onClick={() => setVer({ filial: f.id, nome: f.nome, produto: p.produto })} className="block w-full space-y-1 rounded-md border-b p-1 pb-3 text-left last:border-0 hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" aria-label={`Ver e corrigir os ${p.lancamentos} lançamentos de ${p.produto}`}><div className="flex flex-wrap justify-between gap-1 text-sm"><b>{p.produto}</b><b>{preco(p.media)}</b></div><div className="flex flex-wrap justify-between gap-1 text-xs text-muted-foreground"><span>{num(p.litros, 1)} L · {p.lancamentos} lançamentos</span><span>{brl(p.valor)}</span></div><p className="text-xs text-muted-foreground">Menor {preco(p.menor)} · Maior {preco(p.maior)} · <span className="text-primary underline">ver lançamentos →</span></p></button>)}</div>}
       </article>)}
     </div>
     <div><h3 className="mb-2 text-sm font-semibold">Comparativo de preço por produto e filial</h3><div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Produto</TableHead>{grupos.map((f) => <TableHead key={f.id ?? "sem-filial"} className="min-w-40 text-right">{f.nome}</TableHead>)}</TableRow></TableHeader><TableBody>{[...new Set(grupos.flatMap((f) => f.produtos.map((p) => p.produto)))].map((produto) => <TableRow key={produto}><TableCell className="whitespace-nowrap font-medium">{produto}</TableCell>{grupos.map((f) => { const p = f.produtos.find((p) => p.produto === produto); return <TableCell key={f.id ?? "sem-filial"} className="text-right"><b className="whitespace-nowrap">{preco(p?.media ?? null)}</b>{p && <div className="whitespace-nowrap text-xs text-muted-foreground">{num(p.litros, 1)} L</div>}</TableCell>; })}</TableRow>)}</TableBody></Table></div></div>
+    {ver && <LancamentosProdutoDialog titulo={`${ver.nome} — ${ver.produto}`} lancamentos={lancamentos.filter((l) => l.filial_id === ver.filial && Number(l.litros) > 0 && produtoPreco(l.combustivel) === ver.produto) as unknown as LancProduto[]} onClose={() => setVer(null)} />}
   </section>;
 }
