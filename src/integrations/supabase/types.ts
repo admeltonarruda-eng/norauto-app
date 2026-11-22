@@ -14900,6 +14900,57 @@ export type Database = {
         }
         Relationships: []
       }
+      telemetria_politica_links: {
+        Row: {
+          assinado_cpf: string | null
+          assinado_em: string | null
+          assinado_ip: string | null
+          assinado_nome: string | null
+          created_at: string
+          criado_por: string | null
+          expira_em: string
+          filial_id: string | null
+          id: string
+          motorista_nome: string
+          revogado_em: string | null
+          telefone: string | null
+          token: string
+          versao: string
+        }
+        Insert: {
+          assinado_cpf?: string | null
+          assinado_em?: string | null
+          assinado_ip?: string | null
+          assinado_nome?: string | null
+          created_at?: string
+          criado_por?: string | null
+          expira_em: string
+          filial_id?: string | null
+          id?: string
+          motorista_nome: string
+          revogado_em?: string | null
+          telefone?: string | null
+          token: string
+          versao: string
+        }
+        Update: {
+          assinado_cpf?: string | null
+          assinado_em?: string | null
+          assinado_ip?: string | null
+          assinado_nome?: string | null
+          created_at?: string
+          criado_por?: string | null
+          expira_em?: string
+          filial_id?: string | null
+          id?: string
+          motorista_nome?: string
+          revogado_em?: string | null
+          telefone?: string | null
+          token?: string
+          versao?: string
+        }
+        Relationships: []
+      }
       telemetria_tratativas: {
         Row: {
           autor: string
@@ -16099,6 +16150,36 @@ export type Database = {
       }
       telemetria_pode_configurar: { Args: { _u: string }; Returns: boolean }
       telemetria_pode_ver: { Args: { _u: string }; Returns: boolean }
+      telemetria_politica_criar_link: {
+        Args: {
+          _dias?: number
+          _nome: string
+          _telefone: string
+          _versao: string
+        }
+        Returns: {
+          assinado_cpf: string | null
+          assinado_em: string | null
+          assinado_ip: string | null
+          assinado_nome: string | null
+          created_at: string
+          criado_por: string | null
+          expira_em: string
+          filial_id: string | null
+          id: string
+          motorista_nome: string
+          revogado_em: string | null
+          telefone: string | null
+          token: string
+          versao: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "telemetria_politica_links"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       tem_permissao: {
         Args: { _acao: string; _modulo: string; _uid: string }
         Returns: boolean

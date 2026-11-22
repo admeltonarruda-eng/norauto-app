@@ -17,6 +17,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
+import { URL_PUBLICA } from "@/lib/url-publica";
+import { POLITICA_PDF, POLITICA_VERSAO } from "@/components/motorista/PoliticaTelemetriaCard";
 import { GRAVIDADES, GRAVIDADE_LABEL, medidaSugerida, prazoVencido, reincidencia, type Gravidade } from "@/lib/telemetria";
 
 export const Route = createFileRoute("/_app/operacoes/telemetria")({
@@ -226,24 +228,64 @@ function Alertas({ d }: { d: D }) {
 }
 
 function Assinaturas() {
+  const qc = useQueryClient();
+  const [nome, setNome] = useState("");
+  const [fone, setFone] = useState("");
   const q = useQuery({
     queryKey: ["telemetria-aceites"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("telemetria_politica_aceites").select("id,nome,cpf,versao,aceito_em").order("aceito_em", { ascending: false }).limit(1000);
-      if (error) throw error;
-      return data;
+      const [a, l] = await Promise.all([
+        supabase.from("telemetria_politica_aceites").select("id,nome,cpf,versao,aceito_em").order("aceito_em", { ascending: false }).limit(1000),
+        supabase.from("telemetria_politica_links").select("id,motorista_nome,telefone,versao,created_at,expira_em,revogado_em,assinado_em,assinado_nome,assinado_cpf").order("created_at", { ascending: false }).limit(1000),
+      ]);
+      if (a.error) throw a.error;
+      if (l.error) throw l.error;
+      return { aceites: a.data, links: l.data };
     },
   });
+  async function enviar() {
+    const { data, error } = await supabase.rpc("telemetria_politica_criar_link", { _versao: POLITICA_VERSAO, _nome: nome, _telefone: fone, _dias: 7 });
+    if (error) return toast.error(error.message);
+    const link = `${URL_PUBLICA}/assinar/politica/${data.token}`;
+    const msg = `Olá, ${data.motorista_nome}! A Norauto atualizou a Política de Consequências de Telemetria, Fadiga e Videomonitoramento (${POLITICA_VERSAO}). Leia e assine pelo link: ${link}`;
+    const num = (data.telefone ?? "").length >= 10 ? (data.telefone!.startsWith("55") ? data.telefone : "55" + data.telefone) : "";
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, "_blank");
+    window.__lovableEvents?.track?.("project.politica_link_enviado", { canal: "whatsapp" });
+    setNome(""); setFone("");
+    qc.invalidateQueries({ queryKey: ["telemetria-aceites"] });
+  }
+  const sit = (l: { assinado_em: string | null; revogado_em: string | null; expira_em: string }) =>
+    l.assinado_em ? "Assinado" : l.revogado_em ? "Cancelado" : new Date(l.expira_em) < new Date() ? "Vencido" : "Pendente";
+  const cpfFmt = (c: string | null) => (c ? c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4") : "—");
   if (q.isLoading) return <Carregando />;
   if (q.error) return <QueryErrorCard error={q.error} onRetry={() => q.refetch()} />;
+  const { aceites, links } = q.data!;
+  const pend = links.filter((l) => sit(l) === "Pendente").length;
+  const linhas = [
+    ...aceites.map((a) => ({ id: a.id, nome: a.nome, cpf: a.cpf, versao: a.versao, canal: "Celular (login)", situacao: "Assinado", data: a.aceito_em })),
+    ...links.map((l) => ({ id: l.id, nome: l.assinado_nome ?? l.motorista_nome, cpf: l.assinado_cpf, versao: l.versao, canal: "WhatsApp", situacao: sit(l), data: l.assinado_em ?? l.created_at })),
+  ].sort((a, b) => b.data.localeCompare(a.data));
   return (
-    <Card className="space-y-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{q.data!.length} motorista(s) assinaram a política de consequências.</span>
-        <a className="underline" href="/docs/politica-consequencias-telemetria-v2.pdf" target="_blank" rel="noreferrer">Ver política</a></div>
-      {!q.data!.length ? <EstadoVazio texto="Nenhuma assinatura ainda." /> : (
-        <Table><TableHeader><TableRow><TableHead>Motorista</TableHead><TableHead>CPF</TableHead><TableHead>Versão</TableHead><TableHead>Assinado em</TableHead></TableRow></TableHeader>
-          <TableBody>{q.data!.map((a) => (<TableRow key={a.id}><TableCell>{a.nome}</TableCell><TableCell>{a.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")}</TableCell><TableCell>{a.versao}</TableCell><TableCell>{new Date(a.aceito_em).toLocaleString("pt-BR")}</TableCell></TableRow>))}</TableBody></Table>
-      )}
-    </Card>
+    <div className="space-y-4">
+      <Card className="space-y-3 p-4">
+        <div className="font-semibold">Enviar a política por WhatsApp</div>
+        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+          <Input placeholder="Nome do motorista" value={nome} onChange={(e) => setNome(e.target.value)} />
+          <Input placeholder="WhatsApp com DDD" inputMode="tel" value={fone} onChange={(e) => setFone(e.target.value)} />
+          <Button disabled={nome.trim().length < 3} onClick={enviar}>Gerar link e abrir WhatsApp</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">O link vale 7 dias. O motorista lê o PDF e assina com nome e CPF, sem precisar de login.</p>
+      </Card>
+      <Card className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>{linhas.filter((l) => l.situacao === "Assinado").length} assinatura(s) · {pend} pendente(s) por WhatsApp</span>
+          <a className="underline" href={POLITICA_PDF} target="_blank" rel="noreferrer">Ver política</a>
+        </div>
+        {!linhas.length ? <EstadoVazio texto="Nenhuma assinatura ainda." /> : (
+          <Table><TableHeader><TableRow><TableHead>Motorista</TableHead><TableHead>CPF</TableHead><TableHead>Versão</TableHead><TableHead>Canal</TableHead><TableHead>Situação</TableHead><TableHead>Data</TableHead></TableRow></TableHeader>
+            <TableBody>{linhas.map((a) => (<TableRow key={a.id}><TableCell>{a.nome}</TableCell><TableCell>{cpfFmt(a.cpf)}</TableCell><TableCell>{a.versao}</TableCell><TableCell>{a.canal}</TableCell><TableCell>{a.situacao}</TableCell><TableCell>{new Date(a.data).toLocaleString("pt-BR")}</TableCell></TableRow>))}</TableBody></Table>
+        )}
+      </Card>
+    </div>
   );
 }

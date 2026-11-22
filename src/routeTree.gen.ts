@@ -172,6 +172,7 @@ import { Route as AppSggVeiculosRouteImport } from './routes/_app/sgg/veiculos'
 import { Route as AprovarLavagemTokenRouteImport } from './routes/aprovar.lavagem.$token'
 import { Route as AssinarEpiTokenRouteImport } from './routes/assinar.epi.$token'
 import { Route as AssinarOsTokenRouteImport } from './routes/assinar.os.$token'
+import { Route as AssinarPoliticaTokenRouteImport } from './routes/assinar.politica.$token'
 import { Route as AssinarRhTokenRouteImport } from './routes/assinar.rh.$token'
 import { Route as QrAbastecerPlacaRouteImport } from './routes/qr.abastecer.$placa'
 import { Route as QrManutencaoPlacaRouteImport } from './routes/qr.manutencao.$placa'
@@ -1027,6 +1028,11 @@ const AssinarOsTokenRoute = AssinarOsTokenRouteImport.update({
   path: '/assinar/os/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssinarPoliticaTokenRoute = AssinarPoliticaTokenRouteImport.update({
+  id: '/assinar/politica/$token',
+  path: '/assinar/politica/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssinarRhTokenRoute = AssinarRhTokenRouteImport.update({
   id: '/assinar/rh/$token',
   path: '/assinar/rh/$token',
@@ -1297,6 +1303,7 @@ export interface FileRoutesByFullPath {
   '/aprovar/lavagem/$token': typeof AprovarLavagemTokenRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
+  '/assinar/politica/$token': typeof AssinarPoliticaTokenRoute
   '/assinar/rh/$token': typeof AssinarRhTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
@@ -1472,6 +1479,7 @@ export interface FileRoutesByTo {
   '/aprovar/lavagem/$token': typeof AprovarLavagemTokenRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
+  '/assinar/politica/$token': typeof AssinarPoliticaTokenRoute
   '/assinar/rh/$token': typeof AssinarRhTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
@@ -1659,6 +1667,7 @@ export interface FileRoutesById {
   '/aprovar/lavagem/$token': typeof AprovarLavagemTokenRoute
   '/assinar/epi/$token': typeof AssinarEpiTokenRoute
   '/assinar/os/$token': typeof AssinarOsTokenRoute
+  '/assinar/politica/$token': typeof AssinarPoliticaTokenRoute
   '/assinar/rh/$token': typeof AssinarRhTokenRoute
   '/qr/abastecer/$placa': typeof QrAbastecerPlacaRoute
   '/qr/manutencao/$placa': typeof QrManutencaoPlacaRoute
@@ -1846,6 +1855,7 @@ export interface FileRouteTypes {
     | '/aprovar/lavagem/$token'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
+    | '/assinar/politica/$token'
     | '/assinar/rh/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
@@ -2021,6 +2031,7 @@ export interface FileRouteTypes {
     | '/aprovar/lavagem/$token'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
+    | '/assinar/politica/$token'
     | '/assinar/rh/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
@@ -2207,6 +2218,7 @@ export interface FileRouteTypes {
     | '/aprovar/lavagem/$token'
     | '/assinar/epi/$token'
     | '/assinar/os/$token'
+    | '/assinar/politica/$token'
     | '/assinar/rh/$token'
     | '/qr/abastecer/$placa'
     | '/qr/manutencao/$placa'
@@ -2258,6 +2270,7 @@ export interface RootRouteChildren {
   AprovarLavagemTokenRoute: typeof AprovarLavagemTokenRoute
   AssinarEpiTokenRoute: typeof AssinarEpiTokenRoute
   AssinarOsTokenRoute: typeof AssinarOsTokenRoute
+  AssinarPoliticaTokenRoute: typeof AssinarPoliticaTokenRoute
   AssinarRhTokenRoute: typeof AssinarRhTokenRoute
   QrAbastecerPlacaRoute: typeof QrAbastecerPlacaRoute
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
@@ -3421,6 +3434,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssinarOsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assinar/politica/$token': {
+      id: '/assinar/politica/$token'
+      path: '/assinar/politica/$token'
+      fullPath: '/assinar/politica/$token'
+      preLoaderRoute: typeof AssinarPoliticaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/assinar/rh/$token': {
       id: '/assinar/rh/$token'
       path: '/assinar/rh/$token'
@@ -3996,6 +4016,7 @@ const rootRouteChildren: RootRouteChildren = {
   AprovarLavagemTokenRoute: AprovarLavagemTokenRoute,
   AssinarEpiTokenRoute: AssinarEpiTokenRoute,
   AssinarOsTokenRoute: AssinarOsTokenRoute,
+  AssinarPoliticaTokenRoute: AssinarPoliticaTokenRoute,
   AssinarRhTokenRoute: AssinarRhTokenRoute,
   QrAbastecerPlacaRoute: QrAbastecerPlacaRoute,
   QrManutencaoPlacaRoute: QrManutencaoPlacaRoute,

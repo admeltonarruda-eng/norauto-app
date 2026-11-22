@@ -1233,6 +1233,13 @@
       "when": 1795292460135,
       "tag": "0175_telemetria_politica_aceites",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1795307073427,
+      "tag": "0176_telemetria_politica_links",
+      "breakpoints": true
     }
   ]
 }

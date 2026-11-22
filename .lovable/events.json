@@ -759,6 +759,101 @@
         }
       }
     },
+    "project.politica_assinada": {
+      "event_schema_version": 1,
+      "description": "Motorista concluiu a assinatura da política de consequências.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "origem"
+        ],
+        "properties": {
+          "origem": {
+            "type": "string",
+            "enum": [
+              "app",
+              "whatsapp"
+            ]
+          }
+        }
+      }
+    },
+    "project.politica_link_enviado": {
+      "event_schema_version": 1,
+      "description": "Gestor gerou e enviou o link de assinatura da política por WhatsApp.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "canal"
+        ],
+        "properties": {
+          "canal": {
+            "type": "string",
+            "enum": [
+              "whatsapp"
+            ]
+          }
+        }
+      }
+    },
+    "project.politica_pendente_exibida": {
+      "event_schema_version": 1,
+      "description": "Motorista viu a política com assinatura pendente.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "origem"
+        ],
+        "properties": {
+          "origem": {
+            "type": "string",
+            "enum": [
+              "app",
+              "whatsapp"
+            ]
+          }
+        }
+      }
+    },
+    "project.politica_visualizada": {
+      "event_schema_version": 1,
+      "description": "Motorista abriu o PDF da política de consequências.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "origem"
+        ],
+        "properties": {
+          "origem": {
+            "type": "string",
+            "enum": [
+              "app",
+              "whatsapp"
+            ]
+          }
+        }
+      }
+    },
     "project.rh_assinatura_concluida": {
       "event_schema_version": 1,
       "description": "O colaborador concluiu a assinatura de um documento do RH.",
