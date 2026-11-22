@@ -128,12 +128,14 @@ export const explicarAlertaAbastecimento = createServerFn({ method: "POST" })
 
 export const CUPOM_SCHEMA = {
   type: "object", additionalProperties: false,
-  required: ["data", "hora", "placa", "litros", "preco_litro", "valor_total", "km", "combustivel", "posto", "cnpj_posto", "numero_cupom", "legivel", "observacoes"],
+  required: ["data", "hora", "placa", "litros", "preco_litro", "valor_total", "km", "combustivel", "posto", "cnpj_posto", "numero_cupom", "chave_acesso", "forma_pagamento", "endereco", "bomba", "frentista", "legivel", "observacoes"],
   properties: {
     data: { type: ["string", "null"] }, hora: { type: ["string", "null"] }, placa: { type: ["string", "null"] },
     litros: { type: ["number", "null"] }, preco_litro: { type: ["number", "null"] }, valor_total: { type: ["number", "null"] },
     km: { type: ["number", "null"] }, combustivel: { type: ["string", "null"] }, posto: { type: ["string", "null"] },
     cnpj_posto: { type: ["string", "null"] }, numero_cupom: { type: ["string", "null"] },
+    chave_acesso: { type: ["string", "null"] }, forma_pagamento: { type: ["string", "null"] }, endereco: { type: ["string", "null"] },
+    bomba: { type: ["string", "null"] }, frentista: { type: ["string", "null"] },
     legivel: { type: "boolean" }, observacoes: { type: "array", items: { type: "string" } },
   },
 };

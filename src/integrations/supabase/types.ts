@@ -163,34 +163,61 @@ export type Database = {
       abastecimento_cupom_leituras: {
         Row: {
           abastecimento_id: string
+          bomba: string | null
+          chave_acesso: string | null
           comparacao: Json | null
           divergencias: number
+          endereco_posto: string | null
+          forma_pagamento: string | null
+          fornecedor_cnpj: string | null
+          fornecedor_nome: string | null
           foto_path: string
+          frentista: string | null
+          hora: string | null
           id: string
           lido: Json | null
           lido_em: string
+          numero_cupom: string | null
           observacoes: string[] | null
           status: string
         }
         Insert: {
           abastecimento_id: string
+          bomba?: string | null
+          chave_acesso?: string | null
           comparacao?: Json | null
           divergencias?: number
+          endereco_posto?: string | null
+          forma_pagamento?: string | null
+          fornecedor_cnpj?: string | null
+          fornecedor_nome?: string | null
           foto_path: string
+          frentista?: string | null
+          hora?: string | null
           id?: string
           lido?: Json | null
           lido_em?: string
+          numero_cupom?: string | null
           observacoes?: string[] | null
           status: string
         }
         Update: {
           abastecimento_id?: string
+          bomba?: string | null
+          chave_acesso?: string | null
           comparacao?: Json | null
           divergencias?: number
+          endereco_posto?: string | null
+          forma_pagamento?: string | null
+          fornecedor_cnpj?: string | null
+          fornecedor_nome?: string | null
           foto_path?: string
+          frentista?: string | null
+          hora?: string | null
           id?: string
           lido?: Json | null
           lido_em?: string
+          numero_cupom?: string | null
           observacoes?: string[] | null
           status?: string
         }

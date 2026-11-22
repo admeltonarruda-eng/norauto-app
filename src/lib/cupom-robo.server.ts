@@ -41,7 +41,7 @@ export async function lerCuponsPendentes(db: Db, lote = 12): Promise<ResultadoCu
       try {
         const r = await generateResponse({
           model: MODEL,
-          instructions: "Extraia fielmente os dados de um cupom fiscal/comprovante de abastecimento de posto de combustível: data (AAAA-MM-DD), hora (HH:MM), placa do veículo, litros, preço por litro, valor total em reais, km/hodômetro, combustível, nome e CNPJ do posto, número do cupom/NFC-e. Use null para o que não aparecer; nunca invente nem complete. 'legivel' = false se o documento estiver ilegível ou não for um cupom de abastecimento. 'observacoes' = sinais de rasura, emenda, valores escritos à mão ou outro ponto de atenção.",
+          instructions: "Extraia fielmente os dados de um cupom fiscal/comprovante de abastecimento de posto de combustível: data (AAAA-MM-DD), hora (HH:MM), placa do veículo, litros, preço por litro, valor total em reais, km/hodômetro, combustível, nome e CNPJ do posto, número do cupom/NFC-e, chave de acesso da NFC-e (44 dígitos), forma de pagamento, endereço/cidade do posto, número da bomba e nome do frentista. Use null para o que não aparecer; nunca invente nem complete. 'legivel' = false se o documento estiver ilegível ou não for um cupom de abastecimento. 'observacoes' = sinais de rasura, emenda, valores escritos à mão ou outro ponto de atenção.",
           input: [{ role: "user", content: [/\.pdf$/i.test(path)
             ? { type: "input_file", filename: "cupom.pdf", file_data: `data:application/pdf;base64,${buf.toString("base64")}` }
             : { type: "input_image", image_url: `data:${mime(path)};base64,${buf.toString("base64")}`, detail: "high" }] }],
