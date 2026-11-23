@@ -14,6 +14,7 @@ const TABS: PageTab[] = [
   { to: "/epi", label: "Painel" },
   { to: "/epi/fichas", label: "Fichas de EPI" },
   { to: "/epi/pedidos", label: "Pedidos e devoluções" },
+  { to: "/epi/obrigatorios", label: "Obrigatórios por função" },
   { to: "/epi/uniformes", label: "Uniformes" },
   { to: "/epi/estoque", label: "Estoque e reposição" },
   { to: "/epi/itens", label: "Itens e prazos" },

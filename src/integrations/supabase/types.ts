@@ -3499,6 +3499,44 @@ export type Database = {
           },
         ]
       }
+      epi_exigencias: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          criado_por: string | null
+          funcao: string
+          id: string
+          item_id: string
+          risco: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          criado_por?: string | null
+          funcao: string
+          id?: string
+          item_id: string
+          risco?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          criado_por?: string | null
+          funcao?: string
+          id?: string
+          item_id?: string
+          risco?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_exigencias_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "epi_itens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       epi_fichas_importadas: {
         Row: {
           arquivo_nome: string
