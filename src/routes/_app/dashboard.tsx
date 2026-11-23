@@ -15,6 +15,7 @@ import { isEmAprovacao } from "@/lib/measurement-finance";
 import { PageTabs, PAINEIS_TABS } from "@/components/PageTabs";
 import { VisaoGeralSistema } from "@/components/VisaoGeralSistema";
 import { AlertaRobos } from "@/components/SaudeRobos";
+import { BmEntreguesMes } from "@/components/medicoes/BmEntreguesMes";
 import { CustoMotoristaPainel } from "@/components/frota/CustoMotoristaPainel";
 import { CustoVeiculoPainel } from "@/components/frota/CustoVeiculoPainel";
 
@@ -375,6 +376,7 @@ function Page() {
       </section>
 
       <AlertaRobos />
+      <BmEntreguesMes />
       <CustoVeiculoPainel />
       <CustoMotoristaPainel />
 
