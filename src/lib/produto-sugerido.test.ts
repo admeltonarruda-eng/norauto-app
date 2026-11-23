@@ -24,3 +24,14 @@ describe("sugestão de produto", () => {
     expect(sugerirProdutos([L("n5", "z", 50, 372, null)], new Map(), new Map(), med)).toHaveLength(0);
   });
 });
+
+describe("tanque do cadastro", () => {
+  it("litros acima do tanque +10% ficam para uma pessoa", () => {
+    const s = sugerirProdutos([L("t1", "v", 90, 670.5, null)], new Map([["v", "Diesel S10"]]), new Map(), med, new Map([["v", 80]]));
+    expect(s[0]?.confianca).toBe("media");
+  });
+  it("dentro do tanque segue alta", () => {
+    const s = sugerirProdutos([L("t2", "v", 50, 372.5, null)], new Map([["v", "Diesel S10"]]), new Map(), med, new Map([["v", 80]]));
+    expect(s[0]?.confianca).toBe("alta");
+  });
+});

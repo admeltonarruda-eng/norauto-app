@@ -34,7 +34,7 @@ function candidatos(tipo: TipoCombustivel, hist: (string | null)[]): string[] {
  * Alta = tipo conhecido e o R$/L cabe (±15%) em exatamente um produto possível → aplicada sozinha (registrada, com desfazer).
  * Média = só um palpite (cabe em mais de um, ou tipo só pelo histórico sem preço) → fica para uma pessoa.
  */
-export function sugerirProdutos(semProduto: LancProduto[], tipoCadastro: Map<string, string | null>, historico: Map<string, (string | null)[]>, med: Map<string, number>): SugestaoProduto[] {
+export function sugerirProdutos(semProduto: LancProduto[], tipoCadastro: Map<string, string | null>, historico: Map<string, (string | null)[]>, med: Map<string, number>, tanque: Map<string, number | null> = new Map()): SugestaoProduto[] {
   const out: SugestaoProduto[] = [];
   for (const l of semProduto) {
     if (l.combustivel || !l.veiculo_id) continue;
@@ -46,6 +46,9 @@ export function sugerirProdutos(semProduto: LancProduto[], tipoCadastro: Map<str
     const cands = candidatos(tipo, hist); if (!cands.length) continue;
     const p = pl(l);
     const cabem = p == null ? [] : cands.filter((c) => { const m = med.get(`${l.filial_id ?? ""}|${c}`); return m != null && Math.abs(p - m) / m <= TOL; });
+    // Litros acima do tanque do cadastro (+10%) nunca viram "alta": pode ser lançamento errado ou outro veículo.
+    const tq = tanque.get(l.veiculo_id) ?? null;
+    if (cabem.length === 1 && cabem[0] !== "ARLA" && tq && l.litros && Number(l.litros) > tq * 1.1) { out.push({ id: l.id, produto: cabem[0]!, confianca: "media", motivo: `${origem}; ${Number(l.litros)} L acima do tanque de ${tq} L — conferir` }); continue; }
     if (cabem.length === 1) out.push({ id: l.id, produto: cabem[0]!, confianca: "alta", motivo: `${origem}; R$/L ${p!.toFixed(3)} dentro de ±15% da mediana de ${cabem[0]} na filial` });
     else if (cabem.length > 1) out.push({ id: l.id, produto: cabem[0]!, confianca: "media", motivo: `${origem}; preço serve para ${cabem.join(" ou ")}` });
     else if (cands[0] !== "ARLA") out.push({ id: l.id, produto: cands[0]!, confianca: "media", motivo: `${origem}; preço fora do padrão — conferir` });

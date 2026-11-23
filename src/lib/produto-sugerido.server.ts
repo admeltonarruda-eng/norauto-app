@@ -21,18 +21,19 @@ export async function calcularSugestoesProduto(db: Db): Promise<{ sugestoes: (Su
   const [lancs, veics, params, fichas, ajustes] = await Promise.all([
     todos<LancProduto & { placa: string; data: string; posto: string | null }>((f) => db.from("frota_abastecimentos").select("id,veiculo_id,filial_id,litros,valor_total,combustivel,placa,data,posto").order("id").range(f, f + 999)),
     todos<{ id: string; modelo: string | null }>((f) => db.from("manut_veiculos").select("id,modelo").order("id").range(f, f + 999)),
-    todos<{ veiculo_id: string; combustivel_padrao: string | null }>((f) => db.from("rp_veiculo_parametros").select("veiculo_id,combustivel_padrao").order("veiculo_id").range(f, f + 999)),
+    todos<{ veiculo_id: string; combustivel_padrao: string | null; capacidade_tanque_l: number | null }>((f) => db.from("rp_veiculo_parametros").select("veiculo_id,combustivel_padrao,capacidade_tanque_l").order("veiculo_id").range(f, f + 999)),
     todos<FichaModelo & { modelo_chave: string }>((f) => db.from("frota_ficha_tecnica").select("modelo_chave,tanque_l,consumo_cidade_km_l,consumo_estrada_km_l,combustivel,situacao").order("modelo_chave").range(f, f + 999)),
     todos<{ abastecimento_id: string | null }>((f) => db.from("frota_abastecimento_ajustes").select("abastecimento_id").eq("regra", REGRA_PRODUTO).in("status", ["desfeita", "mantido"]).order("id").range(f, f + 999)),
   ]);
   const bloqueados = new Set(ajustes.map((a) => a.abastecimento_id));
   const pm = new Map(params.map((p) => [p.veiculo_id, p])), fm = new Map(fichas.map((f) => [f.modelo_chave, f]));
   const tipo = new Map(veics.map((v) => [v.id, parametrosEfetivos(pm.get(v.id) ?? null, fm.get(modeloChave(v.modelo)) ?? null).combustivel_padrao]));
+  const tanque = new Map(veics.map((v) => [v.id, parametrosEfetivos(pm.get(v.id) ?? null, fm.get(modeloChave(v.modelo)) ?? null).capacidade_tanque_l]));
   const hist = new Map<string, (string | null)[]>();
   for (const l of lancs) if (l.veiculo_id && l.combustivel) (hist.get(l.veiculo_id) ?? hist.set(l.veiculo_id, []).get(l.veiculo_id)!).push(l.combustivel);
   const sem = lancs.filter((l) => !l.combustivel && !bloqueados.has(l.id));
   const porId = new Map(sem.map((l) => [l.id, l]));
-  const sugestoes = sugerirProdutos(sem, tipo, hist, medianasPreco(lancs)).map((s) => { const l = porId.get(s.id)!; return { ...s, filial_id: l.filial_id, posto: l.posto, placa: l.placa, data: l.data, litros: l.litros, valor_total: l.valor_total }; });
+  const sugestoes = sugerirProdutos(sem, tipo, hist, medianasPreco(lancs), tanque).map((s) => { const l = porId.get(s.id)!; return { ...s, filial_id: l.filial_id, posto: l.posto, placa: l.placa, data: l.data, litros: l.litros, valor_total: l.valor_total }; });
   return { sugestoes, semProduto: sem.length };
 }
 
