@@ -327,5 +327,5 @@
 - [x] Item 1 backup: usuário escolheu só o backup diário do Lovable Cloud; nada criado.
 - [x] Item 2: linha do tempo única de auditoria (só leitura) em /auditoria/linha-do-tempo.
 - [x] Item 3: conferido no banco — 0 placas/chassis/CPFs repetidos e 0 veículos SGG fora da frota; tela dispensada.
-- [ ] Item 4: catálogo de KPIs (fórmula, fonte, meta, responsável) — próximo.
+- [x] Item 4: catálogo de KPIs no painel executivo (responsáveis "A definir" até a Norauto indicar).
 - [ ] Itens 5–12: aguardam aprovação explícita de cada regra.

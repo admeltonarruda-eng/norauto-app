@@ -1,4 +1,5 @@
 import { ChartScroller } from "@/components/ChartScroller";
+import { KpiCatalogoCard } from "@/components/KpiCatalogoCard";
 import { ClienteNome } from "@/components/ClientLogo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
@@ -184,6 +185,7 @@ function Page() {
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
       <PageTabs tabs={PAINEIS_TABS} />
       <CabecalhoModulo titulo="Painel executivo" descricao={<>Do contratado ao recebido: carteira, resultados, concentração e reajustes</>} />
+      <KpiCatalogoCard />
 
       {d && (
         <PanelFilterBar
