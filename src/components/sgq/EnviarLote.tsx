@@ -37,6 +37,7 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
    let falha=validarArquivoLote(file.name,file.size),texto='',sha='',documento='';
    let reconhecimento:ReconhecimentoDocumento|null=null;
    if(!falha)try{const lida=await prepararArquivoSgq(file,p);texto=lida.texto;sha=lida.sha;documento=preencherConferencia(lida.reconhecimento).documento;reconhecimento=contextualizarRevisaoInicial(lida.reconhecimento,documento,p.versoes);}catch(e){falha=mensagemErroSgq(e);}
+   window.__lovableEvents?.track?.('project.sgq_documento_recebido',{natureza:reconhecimento?.tipo??'desconhecida',reconhecido:!!reconhecimento?.documento,falha_leitura:!!falha});
    setLinhas(xs=>[...xs,{id:crypto.randomUUID(),file,texto,sha,documento,revisao:reconhecimento?preencherConferencia(reconhecimento).revisao:'',confirmado:false,erro:falha,salvo:false,path:'',reconhecimento,anexoConfirmado:false}]);
   }}finally{setBusy(false);setProgresso(null);setAutoPendente(true);}
  }
@@ -47,7 +48,7 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
  const semPendencia=(l:Linha)=>!l.salvo&&!l.erro&&!!l.texto&&!!l.reconhecimento&&l.reconhecimento.tipo!=='anexo'&&!!l.reconhecimento.documento&&l.reconhecimento.documento===l.documento&&l.reconhecimento.alertas.length===0&&!!l.revisao.trim()&&!duplicado(l)&&diferencasSugestao(l.documento,l.revisao,l.reconhecimento).length===0;
  const visiveis=linhas.filter(l=>filtro==='todos'||(filtro==='recebidos'?l.salvo:filtro==='falhas'?!l.salvo&&!!l.erro:filtro==='prontos'?pronto(l):!l.salvo&&!l.erro&&!pronto(l)));
  function reavaliar(){setLinhas(xs=>xs.map(l=>{if(l.salvo||!l.sha)return l;const encontrado=reconhecerDocumento(l.file.name,l.texto,p.documentos,p.versoes,l.sha);const id=manuais[l.id]?.documento?l.documento:preencherConferencia(encontrado).documento;const r=contextualizarRevisaoInicial(encontrado,id,p.versoes);return {...l,...reavaliarConferencia(l,r,manuais[l.id]??{documento:false,revisao:false})};}));}
- useEffect(()=>{if(!autoPendente||busy)return;setAutoPendente(false);if(linhas.some(semPendencia))void enviar(true);},[autoPendente,busy,linhas]);
+ useEffect(()=>{if(!autoPendente||busy)return;setAutoPendente(false);for(const l of linhas)if(!l.salvo&&!semPendencia(l))window.__lovableEvents?.track?.('project.sgq_documento_retido',{motivo:l.erro?'falha':!l.reconhecimento?.documento?'nao_reconhecido':l.reconhecimento.tipo==='anexo'?'anexo':l.reconhecimento.alertas.length?'alerta':duplicado(l)?'duplicado':'divergencia'});if(linhas.some(semPendencia))void enviar(true);},[autoPendente,busy,linhas]);
  async function enviar(automatico=false){
   if(!user)return;setBusy(true);setErro('');const recebidos=new Set<string>();const fila=automatico?linhas.filter(semPendencia):linhas.filter(pronto);let ok=0,falhas=0;setResumo(null);
   try{for(const [i,l] of fila.entries()){setProgresso({atual:i+1,total:fila.length,nome:l.file.name,fase:'envio'});setEnviandoId(l.id);
@@ -60,6 +61,8 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
     const relacoes=r?.relacoes.map(x=>`${x.codigo}: ${x.motivo}`).join('; ')??'';
     await registrarVersaoSgq({data:{documento:l.documento,revisao:l.revisao.trim(),path,nome:l.file.name,sha:l.sha,texto:l.texto,observacao:`${automatico&&semPendencia(l)?'Envio em massa; lançado direto sem pendências (reconhecimento seguro, sem alertas ou divergências) por':'Envio em massa; vínculo e revisão conferidos pelo'} responsável.\nNatureza: ${r?.tipo??'documento'}${r?.tipo==='anexo'?'; inclusão como arquivo desta revisão confirmada explicitamente':''}.\nCritérios: ${criterios}\nInformações extraídas (não são aprovação):\n${metadados}\nRelações sugeridas, não confirmadas: ${relacoes}`.slice(0,5000)}});
     recebidos.add(chave);ok++;alterar(l.id,{salvo:true});
+    if(automatico)window.__lovableEvents?.track?.('project.sgq_documento_validado_auto',{natureza:r?.tipo??'documento'});
+    window.__lovableEvents?.track?.('project.sgq_documento_lancado_aprovacao',{modo:automatico?'automatico':'conferido'});
    }catch(e){falhas++;alterar(l.id,{erro:mensagemErroSgq(e)});}
   }setResumo({ok,falhas});if(automatico)setFiltro('pendentes');await onSaved();}catch(e){setErro(`Falha ao atualizar os resultados: ${mensagemErroSgq(e)}`);}finally{setBusy(false);setProgresso(null);setEnviandoId('');}
  }

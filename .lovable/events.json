@@ -1088,6 +1088,106 @@
         }
       }
     },
+    "project.sgq_documento_lancado_aprovacao": {
+      "event_schema_version": 1,
+      "description": "Arquivo SGQ registrado como versão aguardando aprovação.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modo"
+        ],
+        "properties": {
+          "modo": {
+            "type": "string",
+            "enum": [
+              "automatico",
+              "conferido"
+            ]
+          }
+        }
+      }
+    },
+    "project.sgq_documento_recebido": {
+      "event_schema_version": 1,
+      "description": "Um arquivo do lote SGQ terminou de ser lido.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "natureza",
+          "reconhecido",
+          "falha_leitura"
+        ],
+        "properties": {
+          "natureza": {
+            "type": "string"
+          },
+          "reconhecido": {
+            "type": "boolean"
+          },
+          "falha_leitura": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "project.sgq_documento_retido": {
+      "event_schema_version": 1,
+      "description": "Arquivo SGQ ficou retido para tratativa após a leitura do lote.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "motivo"
+        ],
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "enum": [
+              "falha",
+              "nao_reconhecido",
+              "anexo",
+              "alerta",
+              "duplicado",
+              "divergencia"
+            ]
+          }
+        }
+      }
+    },
+    "project.sgq_documento_validado_auto": {
+      "event_schema_version": 1,
+      "description": "Arquivo SGQ sem pendência validado e lançado automaticamente.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "natureza"
+        ],
+        "properties": {
+          "natureza": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "project.treinamento_concluido": {
       "event_schema_version": 1,
       "description": "O colaborador registrou a conclusão de um treinamento do guia.",
