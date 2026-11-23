@@ -148,7 +148,7 @@ export const ROTULO_ACAO: Record<AcaoReuso, string> = {
 
 /** Regras em uso, para o bloco de aprendizado mostrar exatamente o que o sistema considera. */
 export const REGRAS_TEXTO = [
-  `Reusa sozinho e já aprova quando a origem é do mesmo modelo + mesmo plano, aprovada há até ${REUSO.janelaDias} dias, orçamento dentro da validade e fornecedor ativo.`,
+  `Copia sozinho o orçamento como rascunho (a OC só sai após nova conferência e aprovação) quando a origem é do mesmo modelo + mesmo plano, aprovada há até ${REUSO.janelaDias} dias, orçamento dentro da validade e fornecedor ativo.`,
   `Pede confirmação quando esta O.S. já tem cotação própria, a origem teve NF diferente da OC, o total passa da alçada ou o reuso já foi descartado aqui.`,
   `Aprende: se ${REUSO.excecoesParaConfirmar} das últimas ${REUSO.ultimasDecisoes} decisões do mesmo modelo/plano/fornecedor forem descartes ou desfeitos, o automático vira confirmação; volta sozinho quando as exceções saem dessa janela.`,
   `Para de sugerir uma origem descartada ${REUSO.descartesParaParar} vezes seguidas, até existir nova cotação aprovada.`,

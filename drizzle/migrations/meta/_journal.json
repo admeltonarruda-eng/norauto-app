@@ -1583,6 +1583,13 @@
       "when": 1795405023609,
       "tag": "0225_abastecimento_sync_snapshot",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1795426514326,
+      "tag": "0226_reuso_os_aguarda_aprovacao",
+      "breakpoints": true
     }
   ]
 }
