@@ -355,6 +355,21 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
 export function FaturasImportadas() {
   const [ver, setVer] = useState<string | null>(null);
   const [nf, setNf] = useState<string | null>(null);
+  const [corrigidos, setCorrigidos] = useState<Set<string>>(new Set());
+  const qcF = useQueryClient();
+  const considerarSalva = async (i: { id: string; abastecimento_id: string | null; placa: string | null; data: string | null; km: number | null; litros: number | null; valor: number | null; linha: number }, difs: string) => {
+    if (!i.abastecimento_id) return;
+    if (!(await pedirConfirmacao(`Corrigir o lançamento do sistema (${i.placa ?? ""} · ${fd(i.data)}) com os dados da fatura: ${difs}? A correção fica registrada e pode ser desfeita.`))) return;
+    const { error } = await supabase.rpc("abastecimento_corrigir_pela_fatura", {
+      _id: i.abastecimento_id, _km: i.km != null ? Math.round(Number(i.km)) : null as unknown as number,
+      _litros: i.litros != null ? Number(i.litros) : null as unknown as number, _valor: i.valor != null ? Number(i.valor) : null as unknown as number,
+      _motivo: `Considerado correto pela fatura do posto ${atual?.nota_fiscal ? `NF ${atual.nota_fiscal} ` : ""}(linha ${i.linha}).`,
+    });
+    if (error) return toast.error(error.message);
+    setCorrigidos((c) => new Set(c).add(i.id));
+    toast.success("Lançamento corrigido pela fatura. Para desfazer, use o histórico de correções.");
+    invalidarVeiculos(qcF);
+  };
   const lista = useQuery({
     queryKey: ["faturas-posto"],
     queryFn: async () => {
@@ -410,7 +425,10 @@ export function FaturasImportadas() {
                   <TableCell className="text-xs">{fd(i.data)}</TableCell><TableCell className="text-xs font-semibold">{i.placa}</TableCell><TableCell className="text-xs">{i.cupom ?? "—"}</TableCell>
                   <TableCell className="text-xs">{i.categoria}</TableCell><TableCell className="text-right text-xs">{i.litros != null ? num(Number(i.litros), 2) : "—"}</TableCell>
                   <TableCell className="text-right text-xs">{i.valor != null ? brl(Number(i.valor)) : "—"}</TableCell><TableCell className="text-right text-xs">{i.km != null ? num(i.km) : "—"}</TableCell>
-                  <TableCell><Badge variant={s.v}>{s.label}</Badge>{difs.map((d, k) => <div key={k} className="mt-1 text-xs text-destructive">{(d.motivo ?? "").split(": ").slice(1).join(": ")}</div>)}</TableCell>
+                  <TableCell><Badge variant={s.v}>{s.label}</Badge>{difs.map((d, k) => <div key={k} className="mt-1 text-xs text-destructive">{(d.motivo ?? "").split(": ").slice(1).join(": ")}</div>)}
+                    {i.situacao === "divergente" && i.abastecimento_id && (corrigidos.has(i.id)
+                      ? <div className="mt-1 text-xs text-muted-foreground">Corrigido pela fatura</div>
+                      : <Button size="sm" variant="outline" className="mt-1 h-7 text-xs" onClick={() => considerarSalva(i, difs.map((d) => (d.motivo ?? "").split(": ").slice(1).join(": ")).join("; "))}>Considerar fatura correta</Button>)}</TableCell>
                 </TableRow>
               );
             })}</TableBody>
