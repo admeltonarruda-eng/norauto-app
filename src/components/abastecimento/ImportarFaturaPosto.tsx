@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FileUp } from "lucide-react";
 import { toast } from "sonner";
+import { confirmar as pedirConfirmacao } from "@/components/Confirmar";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,6 +89,24 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
   const [criarAlertas, setCriarAlertas] = useState(true);
 
   const posto = postos.find((p) => p.id === postoId) ?? null;
+  const [corrigindo, setCorrigindo] = useState<number | null>(null);
+  const considerarFatura = async (i: ItemConciliado) => {
+    if (!i.abastecimento_id || !ext) return;
+    const ok = await pedirConfirmacao(`Corrigir o lançamento do sistema (${i.placa ?? ""} · ${fd(i.data)}) com os dados da fatura: ${i.diferencas.map((d) => d.motivo.split(": ").slice(1).join(": ")).join("; ")}? A correção fica registrada e pode ser desfeita.`);
+    if (!ok) return;
+    setCorrigindo(i.linha);
+    const { error } = await supabase.rpc("abastecimento_corrigir_pela_fatura", {
+      _id: i.abastecimento_id, _km: i.km != null ? Math.round(i.km) : null as unknown as number,
+      _litros: i.litros ?? null as unknown as number, _valor: i.valor ?? null as unknown as number,
+      _motivo: `Considerado correto pela fatura do posto${ext.nota_fiscal ? ` NF ${ext.nota_fiscal}` : ""} (linha ${i.linha}).`,
+    });
+    setCorrigindo(null);
+    if (error) return toast.error(error.message);
+    toast.success("Lançamento corrigido pela fatura. Para desfazer, use o histórico de correções.");
+    const datas = ext.linhas.map((l) => l.data).filter((d): d is string => !!d).sort();
+    if (datas.length) setExistentes(await carregarExistentes(datas[0]!, datas[datas.length - 1]!));
+    invalidarVeiculos(qc);
+  };
   const itens = useMemo(() => (ext ? conciliarFatura(ext, veiculos, existentes, posto?.nome) : []), [ext, veiculos, existentes, posto?.nome]);
   const resumo = useMemo(() => resumoConciliacao(itens, ext?.total_valor ?? null), [itens, ext]);
   const soSistema = useMemo(() => (ext ? soNoSistema(itens, existentes, { ...ext, posto_id: postoId || null }) : []), [ext, itens, existentes, postoId]);
@@ -298,6 +317,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
                         <TableCell className="min-w-48">
                           <Badge variant={SITUACAO[i.situacao].v}>{SITUACAO[i.situacao].label}</Badge>
                           {i.diferencas.map((d, k) => <div key={k} className="mt-1 text-xs text-destructive">{d.motivo.split(": ").slice(1).join(": ")}</div>)}
+                          {i.situacao === "divergente" && i.abastecimento_id && <Button size="sm" variant="outline" className="mt-1 h-7 text-xs" disabled={corrigindo === i.linha} onClick={() => considerarFatura(i)}>{corrigindo === i.linha ? "Corrigindo…" : "Considerar fatura correta"}</Button>}
                         </TableCell>
                       </TableRow>
                     ))}</TableBody>

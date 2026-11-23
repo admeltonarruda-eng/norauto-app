@@ -6386,6 +6386,8 @@ export type Database = {
           excluido: boolean
           filial_id: string | null
           id: string
+          km_novo: number | null
+          km_orig: number | null
           litros_novo: number | null
           litros_orig: number | null
           motivo: string
@@ -6412,6 +6414,8 @@ export type Database = {
           excluido?: boolean
           filial_id?: string | null
           id?: string
+          km_novo?: number | null
+          km_orig?: number | null
           litros_novo?: number | null
           litros_orig?: number | null
           motivo: string
@@ -6438,6 +6442,8 @@ export type Database = {
           excluido?: boolean
           filial_id?: string | null
           id?: string
+          km_novo?: number | null
+          km_orig?: number | null
           litros_novo?: number | null
           litros_orig?: number | null
           motivo?: string
@@ -18434,6 +18440,16 @@ export type Database = {
           _motivo: string
           _regra: string
           _usuario: string
+          _valor: number
+        }
+        Returns: string
+      }
+      abastecimento_corrigir_pela_fatura: {
+        Args: {
+          _id: string
+          _km: number
+          _litros: number
+          _motivo: string
           _valor: number
         }
         Returns: string
