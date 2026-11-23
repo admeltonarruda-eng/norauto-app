@@ -233,6 +233,20 @@ export function conciliar<F extends { id: string; nome: string; liquido: number 
     }
     if (achados.length === 1) for (const f of achados[0]) pares.push({ funcId: f.id, compId: c.id, status: "validado" });
   }
+  // conferência por pessoa: um comprovante paga todas as linhas da mesma matrícula (vários tomadores, inclusive
+  // linha negativa/zerada); vale quando a soma de todas as linhas bate com o valor pago
+  for (const c of comps) {
+    if (usadoC(c)) continue;
+    const pessoas = new Map<string, F[]>();
+    for (const f of funcs) {
+      const m = (f as { matricula?: string }).matricula;
+      if (!m || usadoF(f) || !(mesmoNome(f, c) || parecido(f, c))) continue;
+      pessoas.set(m, [...(pessoas.get(m) ?? []), f]);
+    }
+    const ok = [...pessoas.values()].map((g) => { const m = (g[0] as { matricula?: string }).matricula; return funcs.filter((f) => !usadoF(f) && (f as { matricula?: string }).matricula === m); })
+      .filter((g) => g.length >= 2 && igual(g.reduce((s, f) => s + f.liquido, 0), c.valor));
+    if (ok.length === 1) for (const f of [...ok[0]].sort((a, b) => b.liquido - a.liquido)) pares.push({ funcId: f.id, compId: c.id, status: "validado" });
+  }
   tentar((f, c) => mesmoNome(f, c) || parecido(f, c), "divergente");
   return pares;
 }

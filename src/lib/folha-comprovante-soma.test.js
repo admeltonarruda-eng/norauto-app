@@ -27,3 +27,15 @@ describe("comprovante pagando mais de uma linha da folha", () => {
     expect(pend.map((x) => x.chave).sort()).toEqual(["valor:a", "valor:b"]);
   });
 });
+
+describe("conferência por pessoa", () => {
+  it("soma linha negativa de outro tomador da mesma matrícula", () => {
+    const funcs = [
+      { id: "a", nome: "Antonio Sandro Meireles da Trindade", matricula: "82", liquido: 1945.36 },
+      { id: "b", nome: "Antonio Sandro Meireles da Trindade", matricula: "82", liquido: -18.69 },
+    ];
+    const p = conciliar(funcs, [{ id: "c1", favorecido: "Antonio Sandro Meireles da Tri", valor: 1926.67 }]);
+    expect(p.map((x) => x.funcId).sort()).toEqual(["a", "b"]);
+    expect(p.every((x) => x.status === "validado")).toBe(true);
+  });
+});

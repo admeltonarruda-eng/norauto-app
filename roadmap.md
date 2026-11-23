@@ -10,3 +10,7 @@
 - [x] 9. Listas cortadas (viagens da medição, linhas do orçamento)
 - [x] 10. Títulos das 7 telas
 - [ ] 11. Financeiro (depende de fonte contábil — bloqueado)
+- [x] Folha: conferir por pessoa
+- [ ] Folha: ligar ao cadastro
+- [ ] Folha: PDF por tomador
+- [ ] Folha: importar férias/rescisão
