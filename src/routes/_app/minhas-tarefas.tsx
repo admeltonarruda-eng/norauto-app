@@ -10,7 +10,8 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { STATUS_LABEL as ROT_MEDICAO } from "@/lib/measurement-flow";
 import { STATUS_FINAIS, STATUS_PAUSA } from "@/lib/chamados";
-import { avaliacoesPendentes, etapasMedicaoDaPessoa } from "@/lib/minhas-tarefas/regras";
+import { avaliacoesPendentes, devolucoesComAvariaNova, docsVencidosEmContrato, etapasMedicaoDaPessoa, multasNoPrazo } from "@/lib/minhas-tarefas/regras";
+import { hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/lib/panel-filters";
 
 export const Route = createFileRoute("/_app/minhas-tarefas")({
@@ -86,14 +87,61 @@ function Page() {
       return grupos.filter((g) => g.total > 0);
     },
   });
+  const av = useQuery({
+    queryKey: ["minhas-tarefas-avisos", user?.id],
+    enabled: !!user,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<Grupo[]> => {
+      const hoje = hojeIso();
+      const d120 = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+      const d30 = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+      const [vei, docs, tipos, vis, mul] = await Promise.all([
+        supabase.from("manut_veiculos").select("id,placa,contract_id").eq("ativo", true).not("contract_id", "is", null).limit(5000),
+        supabase.from("frota_veiculo_documentos").select("id,veiculo_id,tipo_id,validade,emissao,created_at").limit(10000),
+        supabase.from("frota_doc_tipos").select("id,nome").limit(500),
+        supabase.from("frota_vistorias").select("id,veiculo_id,tipo,realizada_em,avarias").gte("realizada_em", d120).limit(5000),
+        supabase.from("frota_multas").select("id,veiculo_id,auto_infracao,condutor_nome,prazo_indicacao,situacao").eq("situacao", "aberta").limit(2000),
+      ]);
+      const veiculos = (chk(vei) ?? []) as { id: string; placa: string }[];
+      const placa = new Map(veiculos.map((v) => [v.id, v.placa]));
+      const tipoNome = new Map(((chk(tipos) ?? []) as { id: string; nome: string }[]).map((t) => [t.id, t.nome]));
+      const vencidos = docsVencidosEmContrato((chk(docs) ?? []) as never[], new Set(veiculos.map((v) => v.id)), hoje) as { id: string; veiculo_id: string; tipo_id: string; validade: string }[];
+      const devol = devolucoesComAvariaNova((chk(vis) ?? []) as never, d30);
+      const multas = multasNoPrazo((chk(mul) ?? []) as { id: string; veiculo_id: string; auto_infracao: string | null; condutor_nome: string | null; prazo_indicacao: string | null; situacao: string }[], hoje);
+      return [
+        { chave: "doc", nome: "Frota → Contratos: veículo em contrato com documento vencido", to: "/gestao-frota", total: vencidos.length,
+          itens: vencidos.map((d) => ({ id: d.id, titulo: placa.get(d.veiculo_id) ?? "Veículo", detalhe: `${tipoNome.get(d.tipo_id) ?? "Documento"} venceu em ${fmtData(d.validade)}` })) },
+        { chave: "avaria", nome: "Vistoria → Manutenção: avaria nova na devolução (avaliar O.S. corretiva)", to: "/gestao-frota", total: devol.length,
+          itens: devol.map(({ retorno, novas }) => ({ id: retorno.id, titulo: placa.get(retorno.veiculo_id) ?? "Veículo", detalhe: `${novas.length} avaria(s) nova(s): ${novas.map((a) => a.local).join(", ")}`, quando: retorno.realizada_em })) },
+        { chave: "multa", nome: "Multas → RH e condutor: prazo de indicação perto", to: "/gestao-frota", total: multas.length,
+          itens: multas.map(({ m, p }) => ({ id: m.id, titulo: `${placa.get(m.veiculo_id) ?? "Veículo"} · ${m.auto_infracao ?? "Auto"}`, detalhe: `${p.marco === "vencido" ? "Prazo vencido" : p.marco} · condutor ${m.condutor_nome ?? "não identificado"}` })) },
+      ].filter((g) => g.total > 0);
+    },
+  });
   const total = (q.data ?? []).reduce((s, g) => s + g.total, 0);
   return (
     <PaginaInterna titulo="Minhas tarefas" icone={ClipboardList}
       descricao={q.data ? `${total} pendência(s) esperando por você. A lista se atualiza sozinha.` : "Tudo o que espera por você, de todos os módulos."}>
       {q.isLoading ? <Carregando /> : q.error ? <QueryErrorCard error={q.error} onRetry={() => q.refetch()} /> :
         !q.data?.length ? <EstadoVazio texto="Você não tem nenhuma pendência agora." dica="Quando algo esperar por você em qualquer módulo, aparece aqui." /> : (
+        <ListaGrupos grupos={q.data} />
+      )}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Avisos de outros módulos</h2>
+          <p className="text-sm text-muted-foreground">Só informam. Nenhuma ação é feita sozinha: quem decide abre a tela e age.</p>
+        </div>
+        {av.isLoading ? <Carregando /> : av.error ? <QueryErrorCard error={av.error} onRetry={() => av.refetch()} /> :
+          !av.data?.length ? <EstadoVazio texto="Nenhum aviso entre módulos agora." dica="Documentos vencidos, avarias novas e prazos de multa aparecem aqui." /> : <ListaGrupos grupos={av.data} />}
+      </section>
+    </PaginaInterna>
+  );
+}
+
+function ListaGrupos({ grupos }: { grupos: Grupo[] }) {
+  return (
         <div className="grid gap-4 md:grid-cols-2">
-          {q.data.map((g) => (
+          {grupos.map((g) => (
             <Card key={g.chave} className="p-4">
               <Link to={g.to} className="flex min-w-0 items-center justify-between gap-2 hover:underline">
                 <span className="truncate font-semibold">{g.nome}</span>
@@ -111,7 +159,5 @@ function Page() {
             </Card>
           ))}
         </div>
-      )}
-    </PaginaInterna>
   );
 }

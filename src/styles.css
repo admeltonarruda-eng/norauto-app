@@ -227,6 +227,17 @@
     [role="dialog"] { max-height: calc(100dvh - 1rem); overflow-y: auto; width: calc(100vw - 1rem); max-width: calc(100vw - 1rem); }
     td, th { white-space: nowrap; }
     main img, main video { max-width: 100%; height: auto; }
+    /* Campos com 16px: o celular não dá zoom ao tocar no campo */
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 1rem; }
+    /* Botões de salvar/cancelar das janelas ficam sempre à vista no rodapé, um embaixo do outro */
+    [role="dialog"] > div:last-child:has(> button) { position: sticky; bottom: -1.5rem; z-index: 5; background: var(--background); padding-block: 0.75rem; flex-direction: column-reverse; gap: 0.5rem; }
+    [role="dialog"] > div:last-child:has(> button) > button { width: 100%; }
+    /* Abas: rolam de lado em vez de espremer ou quebrar */
+    [role="tablist"] { max-width: 100%; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+    [role="tablist"] > [role="tab"] { flex-shrink: 0; }
+    /* Painéis: números grandes não estouram o cartão; gráficos com altura mínima legível */
+    main .recharts-responsive-container { min-height: 14rem; }
+    main [class*="text-3xl"], main [class*="text-2xl"] { overflow-wrap: anywhere; }
   }
 
   h1, h2, h3, h4 { 
