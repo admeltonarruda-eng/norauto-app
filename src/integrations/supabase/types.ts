@@ -3751,6 +3751,38 @@ export type Database = {
         }
         Relationships: []
       }
+      epi_pedido_links: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          criado_por: string | null
+          filial_id: string
+          token: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          criado_por?: string | null
+          filial_id: string
+          token?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          criado_por?: string | null
+          filial_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_pedido_links_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: true
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       epi_prazo_historico: {
         Row: {
           criado_em: string
@@ -3807,6 +3839,7 @@ export type Database = {
           itens: Json
           justificativa: string
           motivo: string
+          origem: string
           status: string
         }
         Insert: {
@@ -3822,6 +3855,7 @@ export type Database = {
           itens: Json
           justificativa?: string
           motivo: string
+          origem?: string
           status?: string
         }
         Update: {
@@ -3837,6 +3871,7 @@ export type Database = {
           itens?: Json
           justificativa?: string
           motivo?: string
+          origem?: string
           status?: string
         }
         Relationships: [

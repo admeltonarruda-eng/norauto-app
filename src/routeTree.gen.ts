@@ -53,6 +53,7 @@ import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as CTokenRouteImport } from './routes/c.$token'
 import { Route as DdsTokenRouteImport } from './routes/dds.$token'
+import { Route as PedirEpiTokenRouteImport } from './routes/pedir-epi.$token'
 import { Route as VerificarCodigoRouteImport } from './routes/verificar.$codigo'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AppAdminRoboAvaliadorRouteImport } from './routes/_app/admin_.robo-avaliador'
@@ -443,6 +444,11 @@ const CTokenRoute = CTokenRouteImport.update({
 const DdsTokenRoute = DdsTokenRouteImport.update({
   id: '/dds/$token',
   path: '/dds/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PedirEpiTokenRoute = PedirEpiTokenRouteImport.update({
+  id: '/pedir-epi/$token',
+  path: '/pedir-epi/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerificarCodigoRoute = VerificarCodigoRouteImport.update({
@@ -1392,6 +1398,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
   '/dds/$token': typeof DdsTokenRoute
+  '/pedir-epi/$token': typeof PedirEpiTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
@@ -1598,6 +1605,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
   '/dds/$token': typeof DdsTokenRoute
+  '/pedir-epi/$token': typeof PedirEpiTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
@@ -1816,6 +1824,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
   '/dds/$token': typeof DdsTokenRoute
+  '/pedir-epi/$token': typeof PedirEpiTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_app/admin_/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
@@ -2034,6 +2043,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/c/$token'
     | '/dds/$token'
+    | '/pedir-epi/$token'
     | '/verificar/$codigo'
     | '/.lovable/oauth/consent'
     | '/admin/robo-avaliador'
@@ -2240,6 +2250,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/c/$token'
     | '/dds/$token'
+    | '/pedir-epi/$token'
     | '/verificar/$codigo'
     | '/.lovable/oauth/consent'
     | '/admin/robo-avaliador'
@@ -2457,6 +2468,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/c/$token'
     | '/dds/$token'
+    | '/pedir-epi/$token'
     | '/verificar/$codigo'
     | '/.lovable/oauth/consent'
     | '/_app/admin_/robo-avaliador'
@@ -2642,6 +2654,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   CTokenRoute: typeof CTokenRoute
   DdsTokenRoute: typeof DdsTokenRoute
+  PedirEpiTokenRoute: typeof PedirEpiTokenRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   AprovarLavagemTokenRoute: typeof AprovarLavagemTokenRoute
@@ -2981,6 +2994,13 @@ declare module '@tanstack/react-router' {
       path: '/dds/$token'
       fullPath: '/dds/$token'
       preLoaderRoute: typeof DdsTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pedir-epi/$token': {
+      id: '/pedir-epi/$token'
+      path: '/pedir-epi/$token'
+      fullPath: '/pedir-epi/$token'
+      preLoaderRoute: typeof PedirEpiTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verificar/$codigo': {
@@ -4653,6 +4673,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   CTokenRoute: CTokenRoute,
   DdsTokenRoute: DdsTokenRoute,
+  PedirEpiTokenRoute: PedirEpiTokenRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   AprovarLavagemTokenRoute: AprovarLavagemTokenRoute,

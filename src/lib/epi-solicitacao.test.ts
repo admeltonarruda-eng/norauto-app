@@ -25,3 +25,14 @@ describe("devolução de EPI", () => {
     expect(validarDevolucao(e, "2026-11-01", "desligamento", "2026-11-22")).toEqual([]);
   });
 });
+
+import { reutilizavelPorEstado, motivoComEstado } from "./epi-solicitacao";
+describe("estado da devolução", () => {
+  it("só bom estado volta ao estoque", () => {
+    expect(reutilizavelPorEstado("bom")).toBe(true);
+    for (const e of ["desgastado", "danificado", "contaminado", "incompleto", ""] as const) expect(reutilizavelPorEstado(e)).toBe(false);
+  });
+  it("estado vai junto do motivo", () => {
+    expect(motivoComEstado(" desligamento ", "danificado")).toBe("desligamento · Estado: Danificado / quebrado");
+  });
+});

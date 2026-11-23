@@ -36,3 +36,15 @@ export function validarDevolucao(e: { entregue_em: string; devolvido_em: string 
   if (motivo.trim().length < 3) out.push("Informe o motivo da devolução.");
   return out;
 }
+
+/** Estado do item devolvido: só "bom" volta ao estoque (reutilizável). */
+export type EstadoDevolucao = "bom" | "desgastado" | "danificado" | "contaminado" | "incompleto";
+export const ESTADO_DEVOLUCAO_LABEL: Record<EstadoDevolucao, string> = {
+  bom: "Bom estado · pode ser usado de novo", desgastado: "Desgastado", danificado: "Danificado / quebrado",
+  contaminado: "Contaminado / sem higienização possível", incompleto: "Incompleto / faltando peça",
+};
+export function reutilizavelPorEstado(estado: EstadoDevolucao | ""): boolean { return estado === "bom"; }
+/** Motivo gravado na devolução: motivo + estado avaliado (fica na ficha e na auditoria). */
+export function motivoComEstado(motivo: string, estado: EstadoDevolucao): string {
+  return `${motivo.trim()} · Estado: ${ESTADO_DEVOLUCAO_LABEL[estado]}`;
+}

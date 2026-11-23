@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
@@ -18,6 +17,9 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { hojeIso } from "@/lib/billing-status";
 import { MOTIVO_LABEL, type Motivo } from "@/lib/epi";
+import { ESTADO_DEVOLUCAO_LABEL, motivoComEstado, reutilizavelPorEstado, type EstadoDevolucao } from "@/lib/epi-solicitacao";
+import { mensagemConviteEpi, urlAssinaturaEpi } from "@/lib/epi";
+import { LinkPedidoCelular } from "@/components/epi/LinkPedidoCelular";
 import { STATUS_PEDIDO_LABEL, mudarQuantidade, validarDevolucao, validarPedido, type ItemPedido, type StatusPedido } from "@/lib/epi-solicitacao";
 import { fmtData } from "@/components/sgg/shared";
 import { useColabsEpi, useEntregasEpi, useInvalidarEpi, useItensEpi, type EntregaRow } from "@/components/epi/dados";
@@ -58,6 +60,7 @@ function PedidosEpi() {
         <Button variant={aba === "aprovar" ? "default" : "outline"} onClick={() => setAba("aprovar")}><Check className="h-4 w-4" />Aprovar {pend > 0 && <Badge variant="secondary" className="ml-1">{pend}</Badge>}</Button>
         <Button variant={aba === "devolver" ? "default" : "outline"} onClick={() => setAba("devolver")}><Undo2 className="h-4 w-4" />Devolução</Button>
       </div>
+      {aba === "aprovar" && <LinkPedidoCelular />}
       {aba === "pedir" && <NovoPedido onEnviado={() => setAba("aprovar")} />}
       {aba === "aprovar" && <ListaPedidos q={pedidos} />}
       {aba === "devolver" && <Devolucao />}
@@ -112,6 +115,7 @@ function NovoPedido({ onEnviado }: { onEnviado: () => void }) {
 
 function ListaPedidos({ q }: { q: ReturnType<typeof usePedidos> }) {
   const colabs = useColabsEpi(), itens = useItensEpi(), invalidar = useInvalidarEpi(), qc = useQueryClient();
+  const [convite, setConvite] = useState<{ nome: string; telefone: string; msg: string; url: string } | null>(null);
   const [filtro, setFiltro] = useState<StatusPedido | "todos">("pendente"), [recusar, setRecusar] = useState<Pedido | null>(null), [motivoR, setMotivoR] = useState(""), [busy, setBusy] = useState("");
   const nome = (id: string) => colabs.data?.find((c) => c.id === id)?.nome ?? "—";
   const item = (id: string) => itens.data?.find((i) => i.id === id)?.nome ?? "Item";
@@ -122,7 +126,13 @@ function ListaPedidos({ q }: { q: ReturnType<typeof usePedidos> }) {
     const { error } = await supabase.rpc("epi_decidir_solicitacao", { _id: p.id, _aprovar: aprovar, _motivo: motivo ?? undefined });
     setBusy("");
     if (error) { toast.error(erroMsg(error)); return; }
-    toast.success(aprovar ? "Aprovado: entrega lançada na ficha e estoque baixado. Envie o link de assinatura pela ficha." : "Pedido recusado.");
+    toast.success(aprovar ? "Aprovado: entrega lançada na ficha e estoque baixado." : "Pedido recusado.");
+    if (aprovar) {
+      const c = colabs.data?.find((x) => x.id === p.colaborador_id);
+      const { data: a, error: e2 } = await supabase.rpc("epi_link_assinatura", { _colaborador_id: p.colaborador_id, _contato: c?.telefone ?? undefined, _dias: 7 });
+      if (e2 || !a) toast.error("Entrega lançada, mas o link de assinatura não foi gerado. Gere pela ficha.");
+      else { const url = urlAssinaturaEpi(a.token); setConvite({ nome: c?.nome ?? "", telefone: (c?.telefone ?? "").replace(/\D/g, ""), url, msg: mensagemConviteEpi({ nome: c?.nome ?? "", url, expira_em: a.expira_em, itens: a.entregas.length }) }); }
+    }
     setRecusar(null); setMotivoR("");
     await qc.invalidateQueries({ queryKey: ["epi-pedidos"] }); invalidar();
   }
@@ -150,6 +160,15 @@ function ListaPedidos({ q }: { q: ReturnType<typeof usePedidos> }) {
           </div>}
         </Card>))}
       <Paginacao {...pag} />
+      <Dialog open={!!convite} onOpenChange={(o) => !o && setConvite(null)}>
+        <DialogContent><DialogHeader><DialogTitle>Entrega pronta para assinatura</DialogTitle><DialogDescription>Envie o link para {convite?.nome.split(" ")[0]} assinar a ficha no celular.</DialogDescription></DialogHeader>
+          <Input readOnly value={convite?.url ?? ""} onFocus={(e) => e.currentTarget.select()} />
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => { void navigator.clipboard.writeText(convite?.url ?? "").then(() => toast.success("Link copiado.")); }}>Copiar link</Button>
+            <Button asChild><a target="_blank" rel="noreferrer" href={`https://wa.me/${convite?.telefone && convite.telefone.length >= 10 ? (convite.telefone.length <= 11 ? "55" + convite.telefone : convite.telefone) : ""}?text=${encodeURIComponent(convite?.msg ?? "")}`}>Enviar pelo WhatsApp</a></Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!recusar} onOpenChange={(o) => !o && setRecusar(null)}>
         <DialogContent><DialogHeader><DialogTitle>Recusar pedido</DialogTitle><DialogDescription>O motivo fica registrado no pedido.</DialogDescription></DialogHeader>
           <Textarea value={motivoR} onChange={(e) => setMotivoR(e.target.value)} placeholder="Ex.: troca ainda no prazo, EPI em bom estado." />
@@ -163,17 +182,18 @@ function ListaPedidos({ q }: { q: ReturnType<typeof usePedidos> }) {
 function Devolucao() {
   const colabs = useColabsEpi(), entregas = useEntregasEpi(), invalidar = useInvalidarEpi();
   const [colab, setColab] = useState(""), [alvo, setAlvo] = useState<EntregaRow | null>(null);
-  const [data, setData] = useState(hojeIso()), [motivo, setMotivo] = useState(""), [reuso, setReuso] = useState(false), [busy, setBusy] = useState(false);
+  const [data, setData] = useState(hojeIso()), [motivo, setMotivo] = useState(""), [estado, setEstado] = useState<EstadoDevolucao | "">(""), [busy, setBusy] = useState(false);
   const emUso = (entregas.data ?? []).filter((e) => e.colaborador_id === colab && !e.devolvido_em && !(e as EntregaRow & { anulada_em?: string | null }).anulada_em).sort((a, b) => b.entregue_em.localeCompare(a.entregue_em));
   const erros = alvo ? validarDevolucao(alvo as EntregaRow & { anulada_em?: string | null }, data, motivo, hojeIso()) : [];
+  const reuso = reutilizavelPorEstado(estado);
   async function salvar() {
-    if (!alvo || erros.length) return;
+    if (!alvo || erros.length || !estado) return;
     setBusy(true);
-    const { error } = await supabase.rpc("epi_registrar_devolucao", { _entrega: alvo.id, _data: data, _motivo: motivo.trim(), _reutilizavel: reuso });
+    const { error } = await supabase.rpc("epi_registrar_devolucao", { _entrega: alvo.id, _data: data, _motivo: motivoComEstado(motivo, estado), _reutilizavel: reuso });
     setBusy(false);
     if (error) { toast.error(erroMsg(error)); return; }
     toast.success(reuso ? "Devolução registrada · item voltou ao estoque." : "Devolução registrada · item descartado.");
-    setAlvo(null); setMotivo(""); setReuso(false); invalidar();
+    setAlvo(null); setMotivo(""); setEstado(""); invalidar();
   }
   return (
     <Card className="space-y-3 p-4">
@@ -189,10 +209,11 @@ function Devolucao() {
           <div className="space-y-3">
             <div className="space-y-1"><Label>Data</Label><Input type="date" value={data} max={hojeIso()} onChange={(e) => setData(e.target.value)} /></div>
             <div className="space-y-1"><Label>Motivo</Label><Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: desligamento, troca de função" /></div>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={reuso} onCheckedChange={(v) => setReuso(v === true)} />Item em bom estado · volta ao estoque</label>
+            <div className="space-y-1"><Label>Estado do item</Label><NativeSelect className="w-full" value={estado} onChange={(e) => setEstado(e.target.value as EstadoDevolucao)}><option value="">Avalie o item…</option>{(Object.keys(ESTADO_DEVOLUCAO_LABEL) as EstadoDevolucao[]).map((k) => <option key={k} value={k}>{ESTADO_DEVOLUCAO_LABEL[k]}</option>)}</NativeSelect>
+              {estado && <p className={`text-xs ${reuso ? "text-primary" : "text-muted-foreground"}`}>{reuso ? "Volta ao estoque da filial." : "Não volta ao estoque: será descartado."}</p>}</div>
             {erros.length > 0 && <ul className="text-xs text-muted-foreground">{erros.map((x) => <li key={x}>• {x}</li>)}</ul>}
           </div>
-          <DialogFooter><Button disabled={!!erros.length || busy} onClick={() => void salvar()}>Registrar devolução</Button></DialogFooter>
+          <DialogFooter><Button disabled={!!erros.length || !estado || busy} onClick={() => void salvar()}>Registrar devolução</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </Card>
