@@ -41,7 +41,8 @@ export function historicoMensalIso(docs: readonly Documento[], versoes: readonly
   for (let i = meses - 1; i >= 0; i--) {
     const fim = new Date(Date.UTC(h.getUTCFullYear(), h.getUTCMonth() - i + 1, 0)).toISOString().slice(0, 10), ref = fim > hoje.slice(0, 10) ? hoje.slice(0, 10) : fim;
     const ds = docs.filter((d) => d.criado_em.slice(0, 10) <= ref), dec = decisoes.filter((d) => d.decidido_em.slice(0, 10) <= ref), e = ev.filter((x) => x.data <= ref);
-    out.push({ mes: fim.slice(0, 7), ...resumoIso(linhasSituacaoIso(ds, versoes, dec, hist ? controlesNaData(ctrl, hist, ds, ref) : ctrl, e, ref)) });
+    const linhas = linhasSituacaoIso(ds, versoes, dec, hist ? controlesNaData(ctrl, hist, ds, ref) : ctrl, e, ref);
+    out.push({ mes: fim.slice(0, 7), ref, linhas, ...resumoIso(linhas) });
   }
   return out;
 }

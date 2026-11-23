@@ -60,6 +60,21 @@ async function paginarParalelo<T>(contar: PromiseLike<{ count: number | null; er
   return pags.flat();
 }
 
+const SNAP_ID = "base_abastecimento";
+/** Impressão digital curta (FNV-1a) da linha já com placa corrigida e veículo resolvido. */
+function hashLinha(x: unknown): string { const t = JSON.stringify(x); let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
+async function lerSnapshot(db: Db): Promise<Record<string, string> | null> {
+  const { data } = await db.from("abastecimento_sync_snapshot").select("hashes").eq("id", SNAP_ID).maybeSingle();
+  const h = data?.hashes as Record<string, string> | null | undefined;
+  return h && Object.keys(h).length ? h : null;
+}
+/** Lê em blocos de 100 valores do filtro `in` (URL curta). */
+async function lerPorBlocos<T>(valores: string[], ler: (bloco: string[], from: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, erro: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; i < valores.length; i += 100) { const b = valores.slice(i, i + 100); out.push(...(await paginar((f) => ler(b, f), erro))); }
+  return out;
+}
+
 async function paginar<T>(ler: (from: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, erro: string): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
@@ -91,6 +106,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
   if (eExec) avisos.push(`Registro da execução não gravado: ${eExec.message}`);
   let amostra: Ignorada[] = [];
   let versao: string | null = null;
+  let novoSnap: Record<string, string> | null = null;
   try {
     await reg.etapa("versão do arquivo");
     versao = await versaoArquivo(DRIVE, ITEM).catch(() => null);
@@ -99,9 +115,11 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
       await reg.etapa("sem alterações na origem");
       return res;
     }
-    // Leituras independentes saem juntas (6 conexões no máximo por execução): duas abas do Graph + quatro tabelas.
-    await reg.etapa("leitura (planilha + base)");
-    const [valores, valoresExtra, veicRows, corrRows, ajRows, abast] = await Promise.all([
+    // Automático = incremental: compara cada linha com a impressão digital da última leitura com sucesso e só confere/grava o que mudou.
+    // Manual (ou sem impressão anterior) = leitura completa da base. A planilha inteira é sempre lida (a chave de cada linha depende das repetições).
+    const snap = gatilho === "automatico" ? await lerSnapshot(db) : null;
+    await reg.etapa(snap ? "leitura incremental (planilha)" : "leitura (planilha + base)");
+    const [valores, valoresExtra, veicRows, corrRows] = await Promise.all([
       lerAba(),
       // Aba extra: se não existir mais (ou falhar), a aba principal segue normalmente.
       lerAba(ABA_EXTRA).catch((e) => { avisos.push(`Aba ${ABA_EXTRA} não lida: ${e instanceof Error ? e.message : e}`); return [] as unknown[][]; }),
@@ -112,16 +130,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
         if (error) throw new Error(`Falha ao ler correções de placa: ${error.message}`);
         return data ?? [];
       })(),
-      // Correções de litros/valor/produto feitas no sistema (revisão de preços): valem enquanto a planilha mantiver o valor original.
-      paginar((f) => db.from("frota_abastecimento_ajustes")
-        .select("id,origem_id,excluido,litros_orig,valor_orig,combustivel_orig,litros_novo,valor_novo,combustivel_novo")
-        .eq("status", "aplicada").eq("origem", ORIGEM_PLANILHA).order("id").range(f, f + 999), "Falha ao ler correções de abastecimento: "),
-      // Uma única leitura de todos os lançamentos (qualquer fonte); os três mapas saem dela.
-      paginarParalelo(db.from("frota_abastecimentos").select("id", { count: "exact", head: true }), (f) => db.from("frota_abastecimentos")
-        .select("id,origem,origem_id,data,placa,motorista,km,litros,valor_total,combustivel,posto,contrato_ref,nf_numero,local_ref,veiculo_id")
-        .order("id").range(f, f + 999), ""),
     ]);
-    await reg.etapa("conferência");
     const { linhas, ignoradas, faltando } = lerBaseAbastecimento(valores);
     if (faltando.length) throw new Error(`A aba ${ABA} não tem a(s) coluna(s): ${faltando.join(", ")}.`);
     res.linhas_lidas = Math.max(0, valores.length - 1);
@@ -134,6 +143,32 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     veicRows.forEach((v) => veiculos.set(placaNorm(v.placa), { id: v.id, filial_id: v.filial_id, km_atual: v.km_atual }));
     const correcoes = new Map<string, string | null>();
     corrRows.forEach((c) => correcoes.set(c.placa_origem, c.placa_correta));
+    const assinatura = (l: typeof linhas[number]) => { const pc = placaCorrigida(l.placa, correcoes); const { linha: _l, ...resto } = l; return hashLinha([resto, pc, veiculos.get(placaNorm(pc))?.id ?? null]); };
+    novoSnap = {};
+    for (const l of linhas) novoSnap[l.chave] = assinatura(l);
+    for (const l of extra.linhas) novoSnap[`${PREFIXO_ABA_EXTRA}${l.chave}`] = assinatura(l);
+    const alvoPrincipal = snap ? linhas.filter((l) => snap[l.chave] !== novoSnap![l.chave]) : linhas;
+    const alvoExtra = snap ? extra.linhas.filter((l) => snap[`${PREFIXO_ABA_EXTRA}${l.chave}`] !== novoSnap![`${PREFIXO_ABA_EXTRA}${l.chave}`]) : extra.linhas;
+    if (snap) res.sem_mudanca += linhas.length - alvoPrincipal.length;
+    const datas = [...new Set([...alvoPrincipal, ...alvoExtra].map((l) => l.data))];
+    const chavesAlvo = [...alvoPrincipal.map((l) => l.chave), ...alvoExtra.map((l) => `${PREFIXO_ABA_EXTRA}${l.chave}`)];
+
+    await reg.etapa(snap ? `conferência (${chavesAlvo.length} linha(s) nova(s)/alterada(s))` : "leitura da base");
+    const COLS_AJ = "id,origem_id,excluido,litros_orig,valor_orig,combustivel_orig,litros_novo,valor_novo,combustivel_novo";
+    const COLS_AB = "id,origem,origem_id,data,placa,motorista,km,litros,valor_total,combustivel,posto,contrato_ref,nf_numero,local_ref,veiculo_id";
+    // Incremental: só os lançamentos dos mesmos dias das linhas alteradas (a identidade única inclui o dia, então a conferência de duplicidade é a mesma).
+    const [ajRows, abast] = snap
+      ? (chavesAlvo.length ? await Promise.all([
+          lerPorBlocos(chavesAlvo, (b, f) => db.from("frota_abastecimento_ajustes").select(COLS_AJ).eq("status", "aplicada").eq("origem", ORIGEM_PLANILHA).in("origem_id", b).order("id").range(f, f + 999), "Falha ao ler correções de abastecimento: "),
+          lerPorBlocos(datas, (b, f) => db.from("frota_abastecimentos").select(COLS_AB).in("data", b).order("id").range(f, f + 999), "Falha ao ler abastecimentos: "),
+        ]) : [[], []])
+      : await Promise.all([
+          // Correções de litros/valor/produto feitas no sistema (revisão de preços): valem enquanto a planilha mantiver o valor original.
+          paginar((f) => db.from("frota_abastecimento_ajustes").select(COLS_AJ).eq("status", "aplicada").eq("origem", ORIGEM_PLANILHA).order("id").range(f, f + 999), "Falha ao ler correções de abastecimento: "),
+          // Uma única leitura de todos os lançamentos (qualquer fonte); os três mapas saem dela.
+          paginarParalelo(db.from("frota_abastecimentos").select("id", { count: "exact", head: true }), (f) => db.from("frota_abastecimentos").select(COLS_AB).order("id").range(f, f + 999), ""),
+        ]);
+    await reg.etapa("conferência");
     const ajustes = new Map<string, { id: string; excluido: boolean; lo: number; vo: number; co: string | null; ln: number | null; vn: number | null; cn: string | null }>();
     ajRows.forEach((a) => a.origem_id && ajustes.set(a.origem_id, {
       id: a.id, excluido: a.excluido, lo: Number(a.litros_orig), vo: Number(a.valor_orig), co: a.combustivel_orig,
@@ -160,10 +195,10 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     const adotarExtra: { id: string; row: Database["public"]["Tables"]["frota_abastecimentos"]["Update"] }[] = [];
     // Da aba extra só entra o que não está na aba principal nem em outra fonte (o hodômetro de uma cópia pode estar deslocado).
     const corrigir = (l: typeof linhas[number]) => ({ ...l, placa: placaCorrigida(l.placa, correcoes) });
-    const soExtra = linhasSoNaAbaExtra(linhas.map(corrigir), extra.linhas.map(corrigir), outrasFontes);
-    res.aba_extra_ignoradas = soExtra.jaLancadas + extra.ignoradas.length;
-    const brutaExtra = new Map(extra.linhas.map((l) => [`${PREFIXO_ABA_EXTRA}${l.chave}`, l]));
-    const entradas = [...linhas, ...soExtra.novas.map((n) => ({ ...brutaExtra.get(n.chave)!, chave: n.chave }))];
+    const soExtra = linhasSoNaAbaExtra(linhas.map(corrigir), alvoExtra.map(corrigir), outrasFontes);
+    res.aba_extra_ignoradas = soExtra.jaLancadas + extra.ignoradas.length + (extra.linhas.length - alvoExtra.length);
+    const brutaExtra = new Map(alvoExtra.map((l) => [`${PREFIXO_ABA_EXTRA}${l.chave}`, l]));
+    const entradas = [...alvoPrincipal, ...soExtra.novas.map((n) => ({ ...brutaExtra.get(n.chave)!, chave: n.chave }))];
 
     const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
     const kmMax = new Map<string, number>();
@@ -215,7 +250,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     }
     amostra = [...duplicadas, ...amostra].slice(0, 50);
     await reg.etapa("gravação");
-    res.fora_da_planilha = [...existentes.keys()].filter((k) => !chaves.has(k)).length;
+    res.fora_da_planilha = snap ? Object.keys(snap).filter((k) => !(k in novoSnap!)).length : [...existentes.keys()].filter((k) => !chaves.has(k)).length;
     for (const m of mesclar) {
       const { error } = await db.from("frota_abastecimentos").update(m.row).eq("id", m.id).eq("origem", ORIGEM_FATURA);
       if (error) throw new Error(`Falha ao unir lançamento da fatura com a planilha: ${error.message}`);
@@ -245,6 +280,11 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     console.error("sincronizarPlanilhaAbastecimento", e);
   } finally {
     if (res.status === "ok" && avisos.length) { res.status = "parcial"; res.erro = avisos.join(" · "); }
+    // Só guarda a impressão digital quando tudo foi gravado: na próxima rodada automática, só o que mudar depois daqui é conferido.
+    if (res.status !== "erro" && novoSnap) {
+      const { error: eSnap } = await db.from("abastecimento_sync_snapshot").upsert({ id: SNAP_ID, hashes: novoSnap, linhas: Object.keys(novoSnap).length, atualizado_em: new Date().toISOString() });
+      if (eSnap) console.error("abastecimento_sync_snapshot", eSnap.message);
+    }
     const { status, erro, placas_corrigidas: _pc, precos_corrigidos: _pr, sem_alteracoes: _sa, ...cont } = res;
     if (exec) {
       const etapas = reg.fim();

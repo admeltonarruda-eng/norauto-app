@@ -43,4 +43,3 @@
 - Produto do abastecimento: 1.391 lançamentos sem combustível ("Não informado") — sugerir pelo tipo do veículo.
 - Robô da planilha do SharePoint (abastecimento) sem rodada concluída desde 19/11/2026; Monday sem sucesso há 2+ dias — investigar (rodadas cortadas, status 0).
 - Km suspeito: pedir conferência do hodômetro ao motorista pelo celular (precisa definir motorista responsável por placa).
-- Robôs atrasados: rodadas automáticas da planilha de abastecimento (e às vezes placas/preços, cupons, monday) são cortadas em ~30 s no segundo plano; deixar a leitura incremental para caber no tempo (precisa aprovação — muda a lógica de sincronização).

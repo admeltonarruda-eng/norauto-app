@@ -313,6 +313,27 @@ export type Database = {
         }
         Relationships: []
       }
+      abastecimento_sync_snapshot: {
+        Row: {
+          atualizado_em: string
+          hashes: Json
+          id: string
+          linhas: number
+        }
+        Insert: {
+          atualizado_em?: string
+          hashes?: Json
+          id: string
+          linhas?: number
+        }
+        Update: {
+          atualizado_em?: string
+          hashes?: Json
+          id?: string
+          linhas?: number
+        }
+        Relationships: []
+      }
       allocations: {
         Row: {
           aprovado_fiscal_em: string | null

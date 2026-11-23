@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { FileDown } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/dados/DataTable';
 import { KpiCard } from '@/components/dados/KpiCard';
@@ -30,6 +32,7 @@ async function gerarPdf(l: LinhaIso[], hist: Mes[]) {
 
 /** Situação dos controles ISO 9001 por documento, com indicadores e relatório PDF. */
 export function SituacaoIso({ p, onAbrir }: { p: Painel; onAbrir: (d: Documento) => void }) {
+  const [mesAberto, setMesAberto] = useState<string | null>(null);
   const c = useControlesSgq(), e = useEvidenciasSgq(), hc = useHistoricoControlesSgq();
   const l = linhasSituacaoIso(p.documentos, p.versoes, p.decisoes, c.data ?? [], e.data ?? [], new Date().toISOString()), r = resumoIso(l), hist = historicoMensalIso(p.documentos, p.versoes, p.decisoes, c.data ?? [], e.data ?? [], new Date().toISOString(), 12, hc.data ?? []);
   return (
@@ -47,7 +50,7 @@ export function SituacaoIso({ p, onAbrir }: { p: Painel; onAbrir: (d: Documento)
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Histórico mensal (últimos 12 meses)</h3>
         <DataTable linhas={hist} chave={(m) => m.mes} exportar={{ arquivo: 'sgq-iso-historico', titulo: 'Histórico mensal ISO 9001' }} textoVazio="Sem histórico" colunas={[
-          { id: 'mes', titulo: 'Mês', valor: (m) => m.mes, celula: (m) => mesLabel(m.mes) },
+          { id: 'mes', titulo: 'Mês', valor: (m) => m.mes, celula: (m) => <Button variant="link" className="h-auto p-0" onClick={() => setMesAberto(m.mes)}>{mesLabel(m.mes)} — ver documentos</Button> },
           { id: 'conf', titulo: 'Conformidade', valor: (m) => m.pctConformidade, celula: (m) => { const i = hist.indexOf(m), ant = i > 0 ? hist[i - 1]?.pctConformidade : null, dif = m.pctConformidade != null && ant != null ? Math.round((m.pctConformidade - ant) * 100) : null; return <span><b>{pct(m.pctConformidade)}</b> <span className="text-xs text-muted-foreground">({m.conformes}/{m.ativos}){dif ? ` ${dif > 0 ? '▲' : '▼'} ${Math.abs(dif)} p.p.` : ''}</span></span>; } },
           { id: 'venc', titulo: 'Vencidas', valor: (m) => m.vencidas, celula: (m) => m.vencidas },
           { id: 'sap', titulo: 'Sem aprovação', valor: (m) => m.semAprovacao, celula: (m) => m.semAprovacao },
@@ -56,6 +59,21 @@ export function SituacaoIso({ p, onAbrir }: { p: Painel; onAbrir: (d: Documento)
         ]} />
         <p className="text-xs text-muted-foreground">Cada mês é recalculado com as aprovações, evidências, responsáveis e obsoletos vigentes no último dia dele. Mudanças anteriores a 23/11/2026 não têm data registrada e contam a partir desse dia.</p>
       </div>
+      <Dialog open={!!mesAberto} onOpenChange={(o) => !o && setMesAberto(null)}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+          {(() => { const m = hist.find((x) => x.mes === mesAberto); if (!m) return null;
+            const grupos: [string, string][] = [['Revisão periódica vencida', 'Revisão vencida'], ['Sem versão aprovada', 'Sem aprovação'], ['Sem responsável', 'Sem responsável'], ['Sem análise crítica em 12 meses', 'Sem análise crítica (12 meses)']];
+            return <>
+              <DialogHeader><DialogTitle>Pendências ISO 9001 · {mesLabel(m.mes)}</DialogTitle></DialogHeader>
+              <p className="text-xs text-muted-foreground">Situação em {dt(m.ref)} · conformidade {pct(m.pctConformidade)} ({m.conformes}/{m.ativos})</p>
+              {grupos.map(([chave, titulo]) => { const docs = m.linhas.filter((x) => x.pendencias.includes(chave)); return (
+                <section key={chave} className="space-y-1">
+                  <h3 className="text-sm font-semibold">{titulo} · {docs.length}</h3>
+                  {!docs.length ? <p className="text-xs text-muted-foreground">Nenhum documento.</p> : <ul className="space-y-0.5">{docs.map((x) => { const d = p.documentos.find((y) => y.id === x.id); return <li key={x.id} className="text-sm"><span className="font-mono text-xs text-muted-foreground">{x.codigo}</span>{' '}{d ? <Button variant="link" className="h-auto whitespace-normal p-0 text-left" onClick={() => { setMesAberto(null); onAbrir(d); }}>{x.titulo}</Button> : x.titulo}</li>; })}</ul>}
+                </section>); })}
+            </>; })()}
+        </DialogContent>
+      </Dialog>
       <DataTable linhas={l} carregando={c.isLoading || e.isLoading} chave={(x) => x.id} exportar={{ arquivo: 'sgq-controles-iso', titulo: 'Controles ISO 9001' }} textoVazio="Nenhum documento cadastrado" colunas={[
         { id: 'codigo', titulo: 'Código', valor: (x) => x.codigo, celula: (x) => <span className="font-mono text-xs">{x.codigo}</span> },
         { id: 'titulo', titulo: 'Documento', valor: (x) => x.titulo, celula: (x) => { const d = p.documentos.find((y) => y.id === x.id); return d ? <Button variant="link" className="h-auto whitespace-normal p-0 text-left" onClick={() => onAbrir(d)}>{x.titulo}</Button> : x.titulo; } },
