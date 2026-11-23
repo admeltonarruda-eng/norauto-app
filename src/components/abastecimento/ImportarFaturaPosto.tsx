@@ -25,6 +25,7 @@ import {
 } from "@/lib/fatura-posto";
 import { invalidarVeiculos, kmMaximoPorVeiculo, subirKmVeiculo } from "@/lib/veiculos-cache";
 import { ALERTAS_KEY } from "@/components/abastecimento/Alertas";
+import { NotaFiscalBadge, NotaFiscalDialog } from "@/components/abastecimento/NotaFiscalFatura";
 
 export type PostoRef = { id: string; nome: string; tipo: string; filial_id: string | null; cnpj: string | null; combustivel: string; preco_litro: number | null };
 type VeiculoRef = { id: string; placa: string; filial_id: string | null };
@@ -333,6 +334,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
 /** Histórico das faturas importadas, com as linhas de cada conferência. */
 export function FaturasImportadas() {
   const [ver, setVer] = useState<string | null>(null);
+  const [nf, setNf] = useState<string | null>(null);
   const lista = useQuery({
     queryKey: ["faturas-posto"],
     queryFn: async () => {
@@ -352,11 +354,13 @@ export function FaturasImportadas() {
   });
   if (!lista.data?.length) return null;
   const atual = lista.data.find((f) => f.id === ver);
+  const faturaNf = lista.data.find((f) => f.id === nf);
   return (
     <>
+      {faturaNf && <NotaFiscalDialog f={faturaNf} onClose={() => setNf(null)} />}
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader><TableRow><TableHead>Importada em</TableHead><TableHead>Posto</TableHead><TableHead>Período</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="text-right">Conferem</TableHead><TableHead className="text-right">Divergentes</TableHead><TableHead className="text-right">Lançados</TableHead><TableHead className="text-right">Ignorados</TableHead><TableHead /></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Importada em</TableHead><TableHead>Posto</TableHead><TableHead>Período</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="text-right">Conferem</TableHead><TableHead className="text-right">Divergentes</TableHead><TableHead className="text-right">Lançados</TableHead><TableHead className="text-right">Ignorados</TableHead><TableHead>Nota fiscal</TableHead><TableHead /></TableRow></TableHeader>
           <TableBody>{lista.data.map((f) => (
             <TableRow key={f.id}>
               <TableCell className="text-xs">{new Date(f.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</TableCell>
@@ -367,6 +371,7 @@ export function FaturasImportadas() {
               <TableCell className={`text-right text-xs ${f.qtd_divergente ? "font-semibold text-destructive" : ""}`}>{f.qtd_divergente}</TableCell>
               <TableCell className="text-right text-xs">{f.qtd_novos}</TableCell>
               <TableCell className="text-right text-xs">{f.qtd_ignorados}</TableCell>
+              <TableCell><NotaFiscalBadge f={f} onClick={() => setNf(f.id)} /></TableCell>
               <TableCell><Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setVer(f.id)}>Ver linhas</Button></TableCell>
             </TableRow>
           ))}</TableBody>

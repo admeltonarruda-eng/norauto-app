@@ -57,6 +57,9 @@ export const aprovarPagamentoPosto = createServerFn({ method: "POST" })
     const analise = montarAnalise({ ...fat, ...fontes });
     if (Math.abs(analise.totais.sugeridoAprovar - data.sugeridoVisto) > 0.005)
       throw new Error("A conferência mudou desde que a tela foi aberta (novos lançamentos ou correções). Atualize a tela e confira de novo.");
+    const { nfLiberaAprovacao } = await import("@/lib/nf-posto");
+    if (!nfLiberaAprovacao(fat.fatura.nf_situacao, data.decisao))
+      throw new Error("Anexe e confira a nota fiscal do posto antes de aprovar o pagamento (só a reprovação dispensa a nota).");
     const erro = validarDecisao({ decisao: data.decisao, valorAprovado: data.valorAprovado, justificativa: data.justificativa }, analise.totais);
     if (erro) throw new Error(erro);
 

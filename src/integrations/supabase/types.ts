@@ -6901,6 +6901,14 @@ export type Database = {
           importado_por: string | null
           leitura: string
           litros_combustivel: number | null
+          nf_arquivo: string | null
+          nf_cnpj: string | null
+          nf_motivos: string[] | null
+          nf_numero_doc: string | null
+          nf_registrada_em: string | null
+          nf_registrada_por: string | null
+          nf_situacao: string | null
+          nf_valor: number | null
           nota_fiscal: string | null
           periodo_fim: string | null
           periodo_inicio: string | null
@@ -6923,6 +6931,14 @@ export type Database = {
           importado_por?: string | null
           leitura?: string
           litros_combustivel?: number | null
+          nf_arquivo?: string | null
+          nf_cnpj?: string | null
+          nf_motivos?: string[] | null
+          nf_numero_doc?: string | null
+          nf_registrada_em?: string | null
+          nf_registrada_por?: string | null
+          nf_situacao?: string | null
+          nf_valor?: number | null
           nota_fiscal?: string | null
           periodo_fim?: string | null
           periodo_inicio?: string | null
@@ -6945,6 +6961,14 @@ export type Database = {
           importado_por?: string | null
           leitura?: string
           litros_combustivel?: number | null
+          nf_arquivo?: string | null
+          nf_cnpj?: string | null
+          nf_motivos?: string[] | null
+          nf_numero_doc?: string | null
+          nf_registrada_em?: string | null
+          nf_registrada_por?: string | null
+          nf_situacao?: string | null
+          nf_valor?: number | null
           nota_fiscal?: string | null
           periodo_fim?: string | null
           periodo_inicio?: string | null
@@ -19054,6 +19078,16 @@ export type Database = {
       }
       recalc_budget_total: { Args: { _budget: string }; Returns: undefined }
       recalc_measurement_totals: { Args: { _m: string }; Returns: undefined }
+      registrar_nf_fatura_posto: {
+        Args: {
+          _arquivo: string
+          _cnpj: string
+          _fatura: string
+          _numero: string
+          _valor: number
+        }
+        Returns: string
+      }
       rh_documento_vinculo: {
         Args: {
           _acao: string

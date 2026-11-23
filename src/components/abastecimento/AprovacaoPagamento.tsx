@@ -22,6 +22,7 @@ import { useFilial } from "@/hooks/use-filial";
 import { DECISAO_LABEL, ORIGEM_LABEL, STATUS_LABEL, validarDecisao, type Decisao, type StatusLinha } from "@/lib/aprovacao-posto";
 import { BotoesRelatorioDivergencias, useConferenciaFatura } from "@/components/abastecimento/RelatorioDivergencias";
 import { aprovarPagamentoPosto } from "@/lib/aprovacao-posto.functions";
+import { nfLiberaAprovacao } from "@/lib/nf-posto";
 import { gerarPdfAprovacao, type ConteudoAprovacao } from "@/lib/aprovacao-posto-pdf";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -118,7 +119,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
     setValor(d === "reprovado" ? "0" : d === "aprovado" ? a.totais.fatura.toFixed(2) : a.totais.sugeridoAprovar.toFixed(2));
   };
   const v = Number(valor.replace(",", "."));
-  const erroDecisao = decisao && a ? validarDecisao({ decisao, valorAprovado: v, justificativa: just }, a.totais) : null;
+  const erroDecisao = decisao && a ? (!nfLiberaAprovacao(q.data?.fat.fatura.nf_situacao, decisao) ? "Anexe e confira a nota fiscal do posto (lista de faturas importadas › Nota fiscal) antes de aprovar. Só a reprovação dispensa a nota." : validarDecisao({ decisao, valorAprovado: v, justificativa: just }, a.totais)) : null;
 
   const enviar = async () => {
     if (!a || !q.data || !decisao) return;
@@ -164,7 +165,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
         {mostrar && q.data && (
           <div className="space-y-4">
             <p className="text-xs text-muted-foreground">
-              Período {fd(q.data.fat.fatura.periodo_inicio)} a {fd(q.data.fat.fatura.periodo_fim)} · NF {q.data.fat.fatura.nota_fiscal ?? "—"} · {q.data.fat.fatura.arquivo_nome}
+              Período {fd(q.data.fat.fatura.periodo_inicio)} a {fd(q.data.fat.fatura.periodo_fim)} · NF {q.data.fat.fatura.nota_fiscal ?? "—"} {q.data.fat.fatura.nf_situacao === "confere" ? "(conferida)" : q.data.fat.fatura.nf_situacao === "divergente" ? "(divergente)" : "(sem arquivo)"} · {q.data.fat.fatura.arquivo_nome}
               {conteudoAssinado && " · valores congelados no momento da assinatura"}
             </p>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
