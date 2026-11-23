@@ -7,7 +7,7 @@ import { csvAuditoriaRevisao, linhasAuditoriaRevisao } from '@/lib/sgq/auditoria
 import type { Documento, Versao } from '@/lib/sgq/modelo';
 
 /** Relatório exportável das mudanças de revisão (original, normalizado, notas, usuário, data/hora). */
-export function RelatorioRevisoes({ documentos, versoes }: { documentos: Documento[]; versoes: Versao[] }) {
+export function RelatorioRevisoes({ documentos, versoes, onAbrir }: { documentos: Documento[]; versoes: Versao[]; onAbrir: (d: Documento) => void }) {
   const q = useQuery({
     queryKey: ['sgq-auditoria-revisoes'],
     queryFn: async () => {
@@ -32,7 +32,7 @@ export function RelatorioRevisoes({ documentos, versoes }: { documentos: Documen
       </div>
       <DataTable linhas={linhas} carregando={q.isLoading} error={q.error} onRetry={() => void q.refetch()} chave={(l) => `${l.origem}-${l.versao}-${l.documento}-${l.quando}`} textoVazio="Nenhuma mudança de revisão registrada" colunas={[
         { id: 'quando', titulo: 'Data/hora', valor: (l) => l.quando, celula: (l) => new Date(l.quando).toLocaleString('pt-BR') },
-        { id: 'doc', titulo: 'Documento', valor: (l) => l.documento, celula: (l) => `${l.documento} · ${l.versao}` },
+        { id: 'doc', titulo: 'Documento', valor: (l) => l.documento, celula: (l) => { const d = documentos.find((x) => x.id === l.documentoId); return d ? <Button variant="link" className="h-auto whitespace-normal p-0 text-left" aria-label={`Abrir histórico de ${l.documento} ${l.versao}`} onClick={() => onAbrir(d)}>{l.documento} · {l.versao} — ver histórico</Button> : `${l.documento} · ${l.versao}`; } },
         { id: 'orig', titulo: 'Valor original', valor: (l) => l.original, celula: (l) => l.original },
         { id: 'norm', titulo: 'Valor normalizado', valor: (l) => l.normalizada, celula: (l) => <b>{l.normalizada}</b> },
         { id: 'notas', titulo: 'Notas', valor: (l) => l.notas, celula: (l) => l.notas },
