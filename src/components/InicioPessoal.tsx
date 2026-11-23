@@ -38,6 +38,11 @@ export function InicioPessoal() {
           <span className="flex items-center gap-2"><ClipboardList className="h-5 w-5" />Minhas pendências</span>
           <span className="flex items-center gap-1">{q.data ? total : q.error ? "!" : <span className="h-4 w-6 animate-pulse rounded bg-primary/20" aria-label="Carregando" />}<ChevronRight className="h-4 w-4" /></span>
         </Link>
+        {q.dataUpdatedAt > 0 && (
+          <p className="text-xs text-muted-foreground">
+            Atualizado às {new Date(q.dataUpdatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}{q.isFetching ? " · atualizando…" : ""}
+          </p>
+        )}
         {q.data && (q.data.length ? (
           <ul className="space-y-1 text-sm">
             {q.data.slice().sort((a, b) => b.total - a.total).map((g) => (
