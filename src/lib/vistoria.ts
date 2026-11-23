@@ -45,3 +45,13 @@ export function historicoAvarias<T extends { id: string; tipo: string; realizada
   }
   return out.reverse();
 }
+
+/** Entrega × retorno: novas (só no retorno), já existiam (nas duas) e não constam no retorno (só na entrega). */
+export function compararAvarias(entrega: Avaria[], retorno: Avaria[]) {
+  const e = new Set(entrega.map(chave)), r = new Set(retorno.map(chave));
+  return {
+    novas: retorno.filter((a) => !e.has(chave(a))),
+    existentes: retorno.filter((a) => e.has(chave(a))),
+    naoConstam: entrega.filter((a) => !r.has(chave(a))),
+  };
+}

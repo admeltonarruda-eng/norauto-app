@@ -30,3 +30,13 @@ describe("histórico de avarias", () => {
     ]);
   });
 });
+
+import { compararAvarias } from "./vistoria";
+describe("comparação entrega × retorno", () => {
+  it("separa novas, já existentes e que não constam no retorno", () => {
+    const c = compararAvarias([{ local: "Frente", descricao: "Risco" }, { local: "Interior", descricao: "Banco rasgado" }], [{ local: "frente", descricao: "risco" }, { local: "Traseira", descricao: "Amassado" }]);
+    expect(c.novas.map((a) => a.local)).toEqual(["Traseira"]);
+    expect(c.existentes.map((a) => a.local)).toEqual(["frente"]);
+    expect(c.naoConstam.map((a) => a.local)).toEqual(["Interior"]);
+  });
+});

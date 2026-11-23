@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
-import { avariasNovas, entregaDoRetorno, pendenciasVistoria, POSICOES, type Avaria } from "@/lib/vistoria";
+import { avariasNovas, compararAvarias, entregaDoRetorno, pendenciasVistoria, POSICOES, type Avaria } from "@/lib/vistoria";
 import { normPlaca } from "@/lib/multas";
 import { HistoricoAvarias } from "@/components/frota/HistoricoAvarias";
 
@@ -40,6 +40,13 @@ async function laudoPdf(v: V, atual: Vist, base: Vist | null, ctrNome: (id: stri
   const novas = base ? avariasNovas(base.avarias, atual.avarias) : atual.avarias;
   y += 2; doc.setFontSize(11); doc.text(base ? "Avarias novas no retorno" : "Avarias registradas", 14, y); y += 5; doc.setFontSize(10);
   if (!novas.length) { doc.text("Nenhuma.", 14, y); y += 5; } else for (const a of novas) { doc.text(doc.splitTextToSize(`• ${a.local}: ${a.descricao}`, 180), 14, y); y += 5; }
+  if (base) {
+    const c = compararAvarias(base.avarias, atual.avarias);
+    for (const [tit, itens] of [["Já existiam na entrega", c.existentes], ["Na entrega, não constam no retorno", c.naoConstam]] as const) {
+      y += 2; doc.setFontSize(11); doc.text(tit, 14, y); y += 5; doc.setFontSize(10);
+      if (!itens.length) { doc.text("Nenhuma.", 14, y); y += 5; } else for (const a of itens) { doc.text(doc.splitTextToSize(`• ${a.local}: ${a.descricao}`, 180), 14, y); y += 5; }
+    }
+  }
   if (atual.observacoes) { doc.text(doc.splitTextToSize(`Observações: ${atual.observacoes}`, 180), 14, y); y += 8; }
   const caminhos = [...Object.values(atual.fotos), ...(base ? Object.values(base.fotos) : [])];
   const u = await urls(caminhos);
@@ -178,7 +185,7 @@ export function Vistorias({ veiculos, ctrNome }: { veiculos: V[]; ctrNome: (id: 
       {atual && (
         <Card className="space-y-3 p-4">
           <h3 className="font-semibold">{base ? `Comparação: entrega ${dt(base.realizada_em)} × retorno ${dt(atual.realizada_em)}` : `Fotos da ${atual.tipo} de ${dt(atual.realizada_em)}`}</h3>
-          {base && <div className="text-sm">{avariasNovas(base.avarias, atual.avarias).map((a, i) => <div key={i} className="text-destructive">• Nova: {a.local}: {a.descricao}</div>)}</div>}
+          {base && <ComparacaoAvarias entrega={base.avarias} retorno={atual.avarias} />}
           <div className="space-y-3">
             {POSICOES.map((p) => (
               <div key={p.id}>
@@ -197,4 +204,21 @@ export function Vistorias({ veiculos, ctrNome }: { veiculos: V[]; ctrNome: (id: 
 }
 function Foto({ url, rot }: { url?: string | null; rot: string }) {
   return <figure className="rounded border p-1">{url ? <img src={url ?? undefined} alt={rot} className="h-48 w-full rounded object-contain" /> : <div className="flex h-48 items-center justify-center text-xs text-muted-foreground">sem foto</div>}<figcaption className="text-xs text-muted-foreground">{rot}</figcaption></figure>;
+}
+
+function ComparacaoAvarias({ entrega, retorno }: { entrega: Avaria[]; retorno: Avaria[] }) {
+  const c = compararAvarias(entrega, retorno);
+  const grupo = (titulo: string, itens: Avaria[], cls: string, vazio: string) => (
+    <div className={`rounded border p-3 ${cls}`}>
+      <p className="mb-1 text-sm font-semibold">{titulo} <Badge variant="outline" className="ml-1">{itens.length}</Badge></p>
+      {itens.length ? itens.map((a, i) => <div key={i} className="text-sm">• {a.local}: {a.descricao}</div>) : <p className="text-xs text-muted-foreground">{vazio}</p>}
+    </div>
+  );
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      {grupo("Avarias novas no retorno", c.novas, "border-destructive/50 bg-destructive/10", "Nenhuma avaria nova.")}
+      {grupo("Já existiam na entrega", c.existentes, "border-border bg-muted/40", "Nenhuma avaria repetida.")}
+      {grupo("Na entrega, não constam no retorno", c.naoConstam, "border-warning/50 bg-warning/10", "Todas as avarias da entrega continuam.")}
+    </div>
+  );
 }
