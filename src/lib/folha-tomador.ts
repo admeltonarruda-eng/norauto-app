@@ -180,9 +180,32 @@ export function lerComprovantesItau(paginas: Linha[][]): Comprovante[] {
       } else if (t.startsWith("Autenticação")) c.autenticacao = (l[1] ?? s[k + 1]?.[0] ?? "").trim() || null;
       else if (t.startsWith("Informações fornecidas")) c.info = s[k + 1]?.join(" ") ?? null;
     }
+    if (!c.favorecido) lerPixItau(s, c);
     if (c.favorecido && typeof c.valor === "number" && !isNaN(c.valor)) out.push(c as Comprovante);
   });
   return out;
+}
+
+/** Layout Itaú do Pix ("dados do pagador/recebedor", rótulos em minúsculas). Só roda quando o layout SISPAG não achou o favorecido. */
+function lerPixItau(s: string[][], c: Partial<Comprovante>) {
+  let bloco: "pag" | "rec" | null = null;
+  const depois = (t: string, r: string) => t.slice(t.indexOf(r) + r.length).trim();
+  for (let k = 0; k < s.length; k++) {
+    const t = s[k].join(" ").replace(/\s+/g, " ").trim(); const low = t.toLowerCase();
+    const prox = () => (s[k + 1]?.join(" ") ?? "").trim() || null;
+    if (low.startsWith("dados do pagador")) bloco = "pag";
+    else if (low.startsWith("dados do recebedor")) bloco = "rec";
+    else if (low.startsWith("dados da transação")) bloco = null;
+    else if (low.startsWith("nome do pagador:")) c.empresaPagadora = depois(t, ":") || null;
+    else if (low.startsWith("nome do recebedor:")) c.favorecido = depois(t, ":");
+    else if (low.startsWith("agência/conta:") && bloco === "rec") { const [a, b] = depois(t, ":").split("/"); c.agencia = a?.trim() || null; c.conta = b?.replace(/\s/g, "") || null; }
+    else if (low.startsWith("valor:")) c.valor = num(depois(t, ":").replace("R$", ""));
+    else if (low.startsWith("autenticação no comprovante:")) c.autenticacao = depois(t, ":") || prox();
+    else if (low.startsWith("controle:")) c.ctrl = depois(t, ":") || prox();
+    else if (low.startsWith("transação efetuada em")) { const m = t.match(/em (\d{2}\/\d{2}\/\d{4}) às (\d{2}:\d{2}:\d{2})/); if (m) c.pagoEm = `${dataBr(m[1])}T${m[2]}-03:00`; }
+    else if (low.startsWith("data da transferência:") && !c.pagoEm) { const m = t.match(/(\d{2}\/\d{2}\/\d{4})/); if (m) c.pagoEm = `${dataBr(m[1])}T12:00:00-03:00`; }
+    else if (low.startsWith("tipo de pagamento:")) c.info = depois(t, ":") || null;
+  }
 }
 
 /** Nome comparável (sem acento, caixa, espaços). */

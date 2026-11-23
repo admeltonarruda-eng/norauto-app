@@ -151,7 +151,7 @@ function ImportarFolha() {
           return;
         }
         const r = await lerArquivoFolha(it.file);
-        if (!r.folha.funcionarios.length) throw new Error("Não reconheci o PDF: não é uma folha analítica (Nasajon/Persona) nem comprovantes Itaú SISPAG.");
+        if (!r.folha.funcionarios.length) throw new Error("Não reconheci o PDF: não é uma folha analítica (Nasajon/Persona) nem comprovantes Itaú (transferência SISPAG ou Pix).");
         atualizar(it.id, { tipo: "folha", folha: r.folha, conf: r.conferencia, status: "pronta" });
       } catch (e) { atualizar(it.id, { status: "erro", erro: (e as Error).message }); }
   }
