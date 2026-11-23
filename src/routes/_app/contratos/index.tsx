@@ -150,7 +150,8 @@ function Page() {
             const elapsed = today.getTime() - start.getTime();
             const progress = total > 0 ? Math.max(0, Math.min(1, elapsed / total)) : 0;
             return { id: c.id, label: `${c.numero_contrato} · ${c.contratada}`, start, end, progress, status, href: `/contratos/${c.id}` };
-          });
+          })
+          .sort((a, b) => a.end.getTime() - b.end.getTime());
         return (
           <GanttChart
             title="Vigência dos contratos"
