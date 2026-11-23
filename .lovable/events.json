@@ -782,6 +782,125 @@
         }
       }
     },
+    "project.fatura_posto_aprovada": {
+      "event_schema_version": 1,
+      "description": "Pagamento da fatura de posto assinado (aprovado total, parcial ou reprovado).",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decisao",
+          "divergentes"
+        ],
+        "properties": {
+          "decisao": {
+            "type": "string"
+          },
+          "divergentes": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.fatura_posto_divergencias": {
+      "event_schema_version": 1,
+      "description": "Fatura de posto importada, com a quantidade de linhas divergentes encontradas.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "linhas",
+          "divergentes",
+          "alertas"
+        ],
+        "properties": {
+          "linhas": {
+            "type": "number"
+          },
+          "divergentes": {
+            "type": "number"
+          },
+          "alertas": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.fatura_posto_fechamento": {
+      "event_schema_version": 1,
+      "description": "Fechamento do período do posto gravado como conferido, aprovado ou contestado.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "comparacao",
+          "com_fatura_importada"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "conferida",
+              "aprovada",
+              "contestada"
+            ]
+          },
+          "comparacao": {
+            "type": "string"
+          },
+          "com_fatura_importada": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "project.fatura_posto_nf_anexada": {
+      "event_schema_version": 1,
+      "description": "Nota fiscal anexada e conferida numa fatura de posto.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "situacao",
+          "formato"
+        ],
+        "properties": {
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "confere",
+              "divergente"
+            ]
+          },
+          "formato": {
+            "type": "string",
+            "enum": [
+              "xml",
+              "imagem",
+              "pdf",
+              "existente"
+            ]
+          }
+        }
+      }
+    },
     "project.guia_aberto": {
       "event_schema_version": 1,
       "description": "Um guia do Guia do sistema foi exibido ao colaborador.",

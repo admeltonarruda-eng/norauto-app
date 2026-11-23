@@ -203,6 +203,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
       let falhasKm = 0;
       const kms = kmMaximoPorVeiculo(itens.filter((i) => ehCombustivel(i.categoria) && (i.situacao === "confere" || i.situacao === "divergente" || (i.situacao === "novo" && lancarNovos))));
       for (const [id, km] of kms) if (await subirKmVeiculo(id, km, "fatura_posto")) falhasKm++;
+      window.__lovableEvents?.track?.("project.fatura_posto_divergencias", { linhas: itens.length, divergentes: resumo.divergente, alertas: r.alertas });
       toast.success(`Fatura importada: ${resumo.confere} conferem, ${r.inseridos} lançamento(s) novo(s), ${r.alertas} alerta(s) aberto(s).`);
       if (falhasKm) toast.warning(`Hodômetro não atualizado em ${falhasKm} veículo(s).`);
       if (resumo.sem_veiculo) {

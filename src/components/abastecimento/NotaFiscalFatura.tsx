@@ -66,6 +66,7 @@ export function NotaFiscalDialog({ f, onClose }: { f: Fatura; onClose: () => voi
       }
       const { data, error } = await supabase.rpc("registrar_nf_fatura_posto", { _fatura: f.id, _numero: numero, _cnpj: cnpj, _valor: v, _arquivo: path! });
       if (error) throw error;
+      window.__lovableEvents?.track?.("project.fatura_posto_nf_anexada", { situacao: data === "confere" ? "confere" : "divergente", formato: arquivo ? (arquivo.name.toLowerCase().endsWith(".xml") ? "xml" : arquivo.type.startsWith("image/") ? "imagem" : "pdf") : "existente" });
       if (data === "confere") toast.success("Nota fiscal conferida. A aprovação do pagamento está liberada.");
       else toast.warning("Nota registrada com divergência. A aprovação continua bloqueada.");
       qc.invalidateQueries({ queryKey: ["faturas-posto"] });

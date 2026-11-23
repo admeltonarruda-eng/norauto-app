@@ -132,6 +132,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
         faturaId: q.data.fat.fatura.id, decisao, valorAprovado: v, sugeridoVisto: a.totais.sugeridoAprovar, justificativa: just.trim(),
         nome: nome.trim(), cargo: cargo.trim(), assinatura, senha, declaracao: true,
       } });
+      window.__lovableEvents?.track?.("project.fatura_posto_aprovada", { decisao, divergentes: a.totais.qtd - a.totais.qtdConfere });
       toast.success(`Aprovação assinada. Código ${r.codigo}.`);
       setSenha("");
       qc.invalidateQueries({ queryKey: ["aprovacao-posto", faturaId] });

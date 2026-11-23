@@ -693,6 +693,7 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
     };
     const { error } = await supabase.from("frota_posto_medicoes").upsert(payload, { onConflict: "posto_id,competencia" });
     if (error) return toast.error(error.message);
+    window.__lovableEvents?.track?.("project.fatura_posto_fechamento", { status, comparacao: comp.status ?? "sem_fatura", com_fatura_importada: !!periodo.faturaId });
     toast.success(`Fechamento ${status}.`);
     qc.invalidateQueries({ queryKey: ["frota-posto-medicao", posto.id, competencia] });
   };
