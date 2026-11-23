@@ -182,7 +182,7 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
                   <span>{r.modelo}</span>
                   <Badge variant="outline">{r.veiculos} veículo(s)</Badge>
                 </div>
-                <div className="text-lg font-bold">{r.kml == null ? "—" : `${num(r.kml, 2)} km/l`}</div>
+                <div className="text-right"><div className="text-lg font-bold">{r.kml == null ? "—" : `${num(r.kml, 2)} km/l`}</div><div className="text-xs text-muted-foreground">Arla {r.kmlArla == null ? "—" : `${num(r.kmlArla, 0)} km/L`}</div></div>
               </div>
               <div className="mt-1 h-2 rounded bg-muted"><div className={`h-2 rounded ${cor(r.kml)}`} style={{ width: `${r.kml && melhor ? (r.kml / melhor) * 100 : 0}%` }} /></div>
               <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">

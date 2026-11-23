@@ -16,3 +16,5 @@
 - [ ] Folha: importar férias/rescisão
 - [x] Cupons: comparar por item (diesel × Arla) e acelerar robô (lote 3×)
 - [x] Robô de cupons: excluir sozinho lançamento antigo duplicado (com registro)
+- [x] Média km/L de Arla: relatório mensal por veículo (tela/PDF/Excel), ranking por modelo (painel/PDF), demonstrativo por filial
+- [ ] Média km/L de Arla: custo por veículo, custo por motorista, consumo da manutenção, repactuação de combustível, fichas da Revisão de Preço

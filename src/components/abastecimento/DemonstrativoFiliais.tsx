@@ -34,6 +34,7 @@ export function DemonstrativoFiliais({ lancamentos, filiais, turnos, periodo }: 
           <div><dt className="text-xs text-muted-foreground">Preço médio / L</dt><dd className="font-semibold tabular-nums">{preco(f.preco)}</dd></div>
           <div><dt className="text-xs text-muted-foreground">Lançamentos</dt><dd className="font-semibold">{num(f.lancamentos)}</dd></div>
           <div><dt className="text-xs text-muted-foreground">Média km/l</dt><dd className="font-semibold">{f.kml == null ? "—" : num(f.kml, 2)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Média km/L Arla</dt><dd className="font-semibold">{f.kmlArla == null ? "—" : num(f.kmlArla, 0)}</dd></div>
         </dl>
         {f.turnos > 0 && <p className="mt-3 text-xs font-semibold text-destructive">{f.turnos} turno(s) sem fechamento</p>}
         {f.semProduto > 0 && <Link to="/abastecimento" search={f.id ? { aba: "revisao-precos", filial: f.id } : { aba: "revisao-precos" }} hash="abas" className="mt-3 block text-xs text-attention underline underline-offset-2">{num(f.semProduto)} lançamento(s) sem produto — analisar e corrigir →</Link>}

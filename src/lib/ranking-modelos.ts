@@ -1,5 +1,6 @@
 import { mediasPorVeiculo } from "@/lib/abastecimento";
 import { contaNaGestao } from "@/lib/base-consumo";
+import { ehArla, kmPorLitroArla } from "@/lib/media-arla";
 
 type Lanc = { placa: string; veiculo_id: string | null; data: string; litros: number; valor_total: number; km: number | null; combustivel: string | null; posto?: string | null };
 
@@ -20,7 +21,9 @@ export function linhaDoTempoPlaca<T extends Lanc>(lista: T[]) {
   });
 }
 
-export type ModeloRank = { modelo: string; veiculos: number; abastecimentos: number; litros: number; valor: number; km: number; kml: number | null; meses: number; litrosMes: number };
+export type ModeloRank = { modelo: string; veiculos: number; abastecimentos: number; litros: number; valor: number; km: number; kml: number | null; meses: number; litrosMes: number;
+  /** Arla independente: litros de Arla do modelo e km rodados ÷ esses litros. */
+  litrosArla: number; kmlArla: number | null };
 
 /** Ranking por modelo: km/l = km somado ÷ litros consumidos nesses km; ordem da melhor para a pior média. */
 export function rankingPorModelo(lista: Lanc[], modeloDe: (veiculoId: string | null, placa: string) => string): ModeloRank[] {
@@ -35,6 +38,8 @@ export function rankingPorModelo(lista: Lanc[], modeloDe: (veiculoId: string | n
     meses.get(m)!.add(a.data.slice(0, 7));
     qtd.set(m, (qtd.get(m) ?? 0) + 1);
   }
+  const arla = new Map<string, number>();
+  for (const a of lista) if (ehArla(a.combustivel)) { const m = porPlacaModelo.get(a.placa) ?? "Sem modelo"; arla.set(m, (arla.get(m) ?? 0) + Number(a.litros)); }
   const agg = new Map<string, { v: number; litros: number; valor: number; km: number; litrosKm: number }>();
   for (const x of medias) {
     const m = porPlacaModelo.get(x.placa) ?? "Sem modelo";
@@ -45,7 +50,7 @@ export function rankingPorModelo(lista: Lanc[], modeloDe: (veiculoId: string | n
   }
   return [...agg].map(([modelo, g]) => {
     const n = meses.get(modelo)?.size ?? 1;
-    return { modelo, veiculos: g.v, abastecimentos: qtd.get(modelo) ?? 0, litros: g.litros, valor: g.valor, km: g.km, kml: g.litrosKm > 0 ? g.km / g.litrosKm : null, meses: n, litrosMes: g.litros / n };
+    return { modelo, veiculos: g.v, abastecimentos: qtd.get(modelo) ?? 0, litros: g.litros, valor: g.valor, km: g.km, kml: g.litrosKm > 0 ? g.km / g.litrosKm : null, meses: n, litrosMes: g.litros / n, litrosArla: arla.get(modelo) ?? 0, kmlArla: kmPorLitroArla(g.km, arla.get(modelo) ?? 0) };
   }).sort((a, b) => (b.kml ?? -1) - (a.kml ?? -1) || b.litros - a.litros);
 }
 

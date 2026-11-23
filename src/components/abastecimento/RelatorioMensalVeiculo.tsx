@@ -125,6 +125,7 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
         <Kpi l="Litros de combustível" v={num(t.litros, 1)} />
         <Kpi l="Custo por km" v={t.custoKm == null ? "—" : `R$ ${t.custoKm.toFixed(2)}`} />
         <Kpi l="Média km/l" v={t.kml == null ? "—" : num(t.kml, 2)} />
+        <Kpi l="Média km/L Arla" v={t.kmlArla == null ? "—" : num(t.kmlArla, 0)} />
         <Kpi l="Veículos com diferença no posto" v={num(t.divergentes)} alerta={t.divergentes > 0} />
       </FaixaKpis>
       <Card className="space-y-2 p-3">
@@ -186,7 +187,7 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
           <TableHeader><TableRow>
             <TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead className="text-right">Km inicial</TableHead><TableHead className="text-right">Km final</TableHead>
             <TableHead className="text-right">Km rodados</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead>
-            <TableHead className="text-right">km/l</TableHead><TableHead className="text-right">R$/km</TableHead>
+            <TableHead className="text-right">km/l</TableHead><TableHead className="text-right">km/L Arla</TableHead><TableHead className="text-right">R$/km</TableHead>
             <TableHead className="text-right">Sistema no posto</TableHead><TableHead className="text-right">Fechamento do posto</TableHead><TableHead className="text-right">Dif. R$</TableHead><TableHead>Situação</TableHead>
           </TableRow></TableHeader>
           <TableBody>
@@ -203,6 +204,7 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
                 <TableCell className="text-right text-xs">{num(l.litros, 1)}</TableCell>
                 <TableCell className="text-right text-xs">{brl(l.valor)}</TableCell>
                 <TableCell className="text-right text-xs">{l.kml == null ? "—" : num(l.kml, 2)}</TableCell>
+                <TableCell className="text-right text-xs">{l.kmlArla == null ? "—" : num(l.kmlArla, 0)}</TableCell>
                 <TableCell className="text-right text-xs">{l.custoKm == null ? "—" : `R$ ${l.custoKm.toFixed(2)}`}</TableCell>
                 <TableCell className="text-right text-xs">{l.sistemaNoPosto.valor ? `${num(l.sistemaNoPosto.litros, 1)} L · ${brl(l.sistemaNoPosto.valor)}` : "—"}</TableCell>
                 <TableCell className="text-right text-xs">{l.posto.valor ? `${num(l.posto.litros, 1)} L · ${brl(l.posto.valor)}` : "—"}</TableCell>
@@ -210,7 +212,7 @@ export function RelatorioMensalVeiculo({ mes, abast, veiculos }: { mes: string; 
                 <TableCell><Badge variant={COR[l.situacao]} className="whitespace-nowrap text-3xs">{SITUACAO_VEICULO[l.situacao]}</Badge></TableCell>
               </TableRow>
             ))}
-            {!visiveis.length && <TableRow><TableCell colSpan={13} className="text-sm text-muted-foreground">Nenhum veículo com abastecimento neste mês.</TableCell></TableRow>}
+            {!visiveis.length && <TableRow><TableCell colSpan={14} className="text-sm text-muted-foreground">Nenhum veículo com abastecimento neste mês.</TableCell></TableRow>}
           </TableBody>
         </Table>
         <p className="mt-2 text-xs text-muted-foreground">Km rodados = último km do mês menos o último km do mês anterior (sem ele, o primeiro do mês). Leituras de hodômetro muito fora da sequência (provável digitação) são descartadas e marcadas "km a conferir". Custo, litros, km/l e R$/km contam só combustível (Arla, aditivos e óleo ficam fora); a coluna do posto compara todos os itens da nota. "Sistema no posto" soma só os lançamentos do mesmo posto e dentro do período da nota.</p>

@@ -50,8 +50,8 @@ export async function gerarPdfMedias(o: { periodo: string; contractId?: string |
   if (o.ranking) {
     autoTable(doc, {
       startY: y, margin: { left: M, right: M, top: 70 }, styles: { fontSize: 8 }, headStyles: { fillColor: NAVY },
-      head: [["#", "Modelo", "Veículos", "km/l", "Volume (L)", "Média/mês (L)", "Meses", "Km rodado", "Gasto", "Abast."]],
-      body: o.ranking.map((r, i) => [`${i + 1}º`, r.modelo, r.veiculos, n(r.kml, 2), n(r.litros), n(r.litrosMes), r.meses, r.km ? n(r.km) : "—", brl(r.valor), r.abastecimentos]),
+      head: [["#", "Modelo", "Veículos", "km/l", "km/L Arla", "Volume (L)", "Média/mês (L)", "Meses", "Km rodado", "Gasto", "Abast."]],
+      body: o.ranking.map((r, i) => [`${i + 1}º`, r.modelo, r.veiculos, n(r.kml, 2), n(r.kmlArla, 0), n(r.litros), n(r.litrosMes), r.meses, r.km ? n(r.km) : "—", brl(r.valor), r.abastecimentos]),
     });
     y = lastY() + 18;
   }

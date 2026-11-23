@@ -1,3 +1,4 @@
+import { ehArla, kmPorLitroArla } from "@/lib/media-arla";
 import { mediasPorVeiculo, type Abast } from "@/lib/abastecimento";
 import { ehCombustivel } from "@/lib/fatura-posto";
 import { precosMedios } from "@/lib/preco-medio";
@@ -25,6 +26,7 @@ export function demonstrativoFiliais(lancamentos: Lancamento[], filiais: { id: s
       id, nome: id == null ? "Sem filial informada" : filiais.find((f) => f.id === id)?.nome ?? "Filial não identificada",
       lancamentos: base.length, litros, valor,
       preco: litros ? valorCombustivel / litros : null,
+      kmlArla: kmPorLitroArla(comKml.reduce((s, m) => s + (m.km ?? 0), 0), base.filter((a) => ehArla(a.combustivel)).reduce((s, a) => s + Number(a.litros), 0)),
       kml: comKml.length ? comKml.reduce((s, m) => s + (m.kml ?? 0), 0) / comKml.length : null,
       participacao: total > 0 ? valor / total * 100 : null,
       turnos: turnos.filter((t) => t.filial_id === id).length,

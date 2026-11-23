@@ -2,6 +2,7 @@
 // Browser-safe e testado — a tela, o PDF e o Excel usam só este módulo.
 import { ehCombustivel, mesmoPosto } from "./fatura-posto";
 import { normPlaca, placaCorrigida } from "./placa";
+import { ehArla, kmPorLitroArla } from "./media-arla";
 
 export type LancVeiculo = {
   veiculo_id: string | null; placa: string; data: string; litros: number; valor_total: number; km: number | null;
@@ -14,7 +15,9 @@ export type SituacaoVeiculo = "confere" | "divergente" | "so_sistema" | "so_post
 export type LinhaVeiculo = {
   chave: string; placa: string; veiculo_id: string | null; abastecimentos: number;
   kmInicial: number | null; kmFinal: number | null; kmRodado: number | null;
-  litros: number; valor: number; valorCombustivel: number; precoMedio: number | null; kml: number | null; custoKm: number | null;
+  litros: number; valor: number; valorCombustivel: number; precoMedio: number | null; kml: number | null;
+  /** Arla: litros do mês e média independente (km rodados ÷ litros de Arla). */
+  litrosArla: number; kmlArla: number | null; custoKm: number | null;
   sistemaNoPosto: { litros: number; valor: number }; posto: { litros: number; valor: number };
   difLitros: number; difValor: number; situacao: SituacaoVeiculo;
   /** Leituras de hodômetro descartadas por estarem fora da realidade (provável digitação errada). */
@@ -75,6 +78,7 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
     const valorCombustivel = comb.reduce((s, a) => s + Number(a.valor_total), 0);
     const valor = valorCombustivel;
     const { kmInicial, kmFinal, kmRodado, kml, kmAConferir, kmDescartados } = kmDoPeriodo(comb, g.antes, litros);
+    const litrosArla = ord.filter((a) => ehArla(a.combustivel)).reduce((s, a) => s + Number(a.litros), 0);
     const noPosto = ord.filter((a) => faturas.some((f) => lancNaFatura(a, f)));
     const sistemaNoPosto = { litros: r2(noPosto.filter((a) => ehComb(a.combustivel)).reduce((s, a) => s + Number(a.litros), 0)), valor: r2(noPosto.reduce((s, a) => s + Number(a.valor_total), 0)) };
     const posto = {
@@ -88,7 +92,7 @@ export function relatorioMensalVeiculos(mes: string, lancs: LancVeiculo[], fatur
     out.push({
       chave, placa: g.placa, veiculo_id: g.veiculo_id, abastecimentos: comb.length, kmInicial, kmFinal, kmRodado,
       litros: r2(litros), valor: r2(valor), valorCombustivel: r2(valorCombustivel), precoMedio: litros > 0 ? valorCombustivel / litros : null,
-      kml, custoKm: kmRodado && kmRodado > 0 ? valor / kmRodado : null, sistemaNoPosto, posto, difLitros, difValor, situacao, kmDescartados, kmAConferir,
+      kml, litrosArla: r2(litrosArla), kmlArla: kmPorLitroArla(kmRodado, litrosArla), custoKm: kmRodado && kmRodado > 0 ? valor / kmRodado : null, sistemaNoPosto, posto, difLitros, difValor, situacao, kmDescartados, kmAConferir,
     });
   }
   return out.sort((a, b) => b.valor - a.valor || a.placa.localeCompare(b.placa));
@@ -134,7 +138,9 @@ export function totaisRelatorioVeiculos(linhas: LinhaVeiculo[]) {
   const s = (f: (l: LinhaVeiculo) => number) => r2(linhas.reduce((t, l) => t + f(l), 0));
   const km = s((l) => l.kmRodado ?? 0), valor = s((l) => l.valor), litros = s((l) => l.litros);
   const litrosComKm = s((l) => (l.kml ? l.litros : 0)), kmComKml = s((l) => (l.kml ? (l.kmRodado ?? 0) : 0));
+  const litrosArla = s((l) => (l.kmlArla ? l.litrosArla : 0)), kmComArla = s((l) => (l.kmlArla ? (l.kmRodado ?? 0) : 0));
   return {
+    kmlArla: kmPorLitroArla(kmComArla, litrosArla),
     veiculos: linhas.length, km, litros, valor, kml: litrosComKm > 0 ? kmComKml / litrosComKm : null, custoKm: km > 0 ? s((l) => (l.kmRodado ? l.valor : 0)) / km : null,
     sistemaNoPosto: s((l) => l.sistemaNoPosto.valor), posto: s((l) => l.posto.valor), difValor: s((l) => l.difValor),
     kmAConferir: linhas.filter((l) => l.kmAConferir).length,

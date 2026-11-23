@@ -24,16 +24,16 @@ export async function gerarPdfRelatorioVeiculos(d: DadosRelatorioVeiculos): Prom
   };
   topo();
   doc.setFontSize(9); doc.setTextColor(0);
-  doc.text(`${t.veiculos} veículos · ${n(t.km)} km rodados · ${n(t.litros, 1)} L · ${brl(t.valor)} · km/l ${n(t.kml, 2)} · R$/km ${t.custoKm == null ? "—" : n(t.custoKm, 2)} · Sistema nos postos ${brl(t.sistemaNoPosto)} × Posto ${brl(t.posto)} (dif. ${brl(t.difValor)})`, 28, 62);
+  doc.text(`${t.veiculos} veículos · ${n(t.km)} km rodados · ${n(t.litros, 1)} L · ${brl(t.valor)} · km/l ${n(t.kml, 2)} · km/L Arla ${n(t.kmlArla, 0)} · R$/km ${t.custoKm == null ? "—" : n(t.custoKm, 2)} · Sistema nos postos ${brl(t.sistemaNoPosto)} × Posto ${brl(t.posto)} (dif. ${brl(t.difValor)})`, 28, 62);
   autoTable(doc, {
     startY: 70, margin: { left: 28, right: 28, top: 56 },
-    head: [["Placa", "Modelo", "Contrato", "Abast.", "Km inicial", "Km final", "Km rodados", "Litros", "Valor", "R$/L", "km/l", "R$/km", "Sistema no posto", "Fechamento do posto", "Dif. R$", "Situação"]],
+    head: [["Placa", "Modelo", "Contrato", "Abast.", "Km inicial", "Km final", "Km rodados", "Litros", "Valor", "R$/L", "km/l", "km/L Arla", "R$/km", "Sistema no posto", "Fechamento do posto", "Dif. R$", "Situação"]],
     body: d.linhas.map((l) => [l.placa, l.modelo ?? "—", l.contrato ?? "—", l.abastecimentos, n(l.kmInicial), n(l.kmFinal), `${n(l.kmRodado)}${l.kmAConferir ? " *" : ""}`, n(l.litros, 1), brl(l.valor),
-      l.precoMedio == null ? "—" : n(l.precoMedio, 3), n(l.kml, 2), l.custoKm == null ? "—" : n(l.custoKm, 2),
+      l.precoMedio == null ? "—" : n(l.precoMedio, 3), n(l.kml, 2), n(l.kmlArla, 0), l.custoKm == null ? "—" : n(l.custoKm, 2),
       l.sistemaNoPosto.valor ? `${n(l.sistemaNoPosto.litros, 1)} L · ${brl(l.sistemaNoPosto.valor)}` : "—",
       l.posto.valor ? `${n(l.posto.litros, 1)} L · ${brl(l.posto.valor)}` : "—", l.difValor ? brl(l.difValor) : "—", SITUACAO_VEICULO[l.situacao]]),
     styles: { fontSize: 6.5, cellPadding: 2 }, headStyles: { fillColor: NAVY, fontSize: 6.5 },
-    columnStyles: { 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" }, 7: { halign: "right" }, 8: { halign: "right" }, 9: { halign: "right" }, 10: { halign: "right" }, 11: { halign: "right" }, 14: { halign: "right" } },
+    columnStyles: { 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" }, 7: { halign: "right" }, 8: { halign: "right" }, 9: { halign: "right" }, 10: { halign: "right" }, 11: { halign: "right" }, 12: { halign: "right" }, 15: { halign: "right" } },
     didParseCell: (c) => { if (c.section === "body") { const l = d.linhas[c.row.index]; if (l && l.situacao !== "confere" && l.situacao !== "sem_fatura") c.cell.styles.fillColor = ROSA; } },
     didDrawPage: () => { topo(); doc.setFontSize(7); doc.setTextColor(120); doc.text(`Norauto Gestão · gerado em ${new Date().toLocaleString("pt-BR")} · página ${doc.getNumberOfPages()}`, 28, doc.internal.pageSize.getHeight() - 16); },
   });
@@ -49,19 +49,19 @@ export async function gerarExcelRelatorioVeiculos(d: DadosRelatorioVeiculos): Pr
   ws.getCell("A1").value = `Relatório mensal por veículo · ${mesBr(d.mes)} · ${d.filial ?? "Todas as filiais"}`;
   ws.getCell("A1").font = { bold: true, size: 12 };
   ws.getCell("A2").value = `Fechamentos do posto: ${d.faturas.join("; ") || "nenhuma fatura importada no mês"}`;
-  const cab = ["Placa", "Modelo", "Contrato", "Abastecimentos", "Km inicial", "Km final", "Km rodados", "Litros", "Valor (R$)", "R$/litro", "km/l", "R$/km",
+  const cab = ["Placa", "Modelo", "Contrato", "Abastecimentos", "Km inicial", "Km final", "Km rodados", "Litros", "Valor (R$)", "R$/litro", "km/l", "km/L Arla", "R$/km",
     "Sistema no posto (L)", "Sistema no posto (R$)", "Fechamento do posto (L)", "Fechamento do posto (R$)", "Dif. litros", "Dif. R$", "Situação", "Hodômetro"];
   const hr = ws.getRow(3);
   cab.forEach((c, i) => { const cell = hr.getCell(i + 1); cell.value = c; cell.font = { bold: true, color: { argb: "FFFFFFFF" } }; cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF25267A" } }; });
-  [10, 22, 18, 8, 11, 11, 11, 10, 13, 9, 8, 8, 12, 14, 12, 14, 10, 11, 24, 30].forEach((w, i) => (ws.getColumn(i + 1).width = w));
+  [10, 22, 18, 8, 11, 11, 11, 10, 13, 9, 8, 10, 8, 12, 14, 12, 14, 10, 11, 24, 30].forEach((w, i) => (ws.getColumn(i + 1).width = w));
   d.linhas.forEach((l, i) => {
     const r = ws.getRow(4 + i);
-    r.values = [l.placa, l.modelo ?? "", l.contrato ?? "", l.abastecimentos, l.kmInicial, l.kmFinal, l.kmRodado, l.litros, l.valor, l.precoMedio, l.kml, l.custoKm,
+    r.values = [l.placa, l.modelo ?? "", l.contrato ?? "", l.abastecimentos, l.kmInicial, l.kmFinal, l.kmRodado, l.litros, l.valor, l.precoMedio, l.kml, l.kmlArla, l.custoKm,
       l.sistemaNoPosto.litros, l.sistemaNoPosto.valor, l.posto.litros, l.posto.valor, l.difLitros, l.difValor, SITUACAO_VEICULO[l.situacao], l.kmAConferir ? `a conferir (${l.kmDescartados} leitura(s) descartada(s))` : "ok"];
     [5, 6, 7].forEach((c) => (r.getCell(c).numFmt = "#,##0"));
-    [8, 13, 15, 17].forEach((c) => (r.getCell(c).numFmt = "#,##0.00"));
-    [9, 14, 16, 18].forEach((c) => (r.getCell(c).numFmt = "#,##0.00;(#,##0.00);-"));
-    r.getCell(10).numFmt = "#,##0.000"; r.getCell(11).numFmt = "#,##0.00"; r.getCell(12).numFmt = "#,##0.00";
+    [8, 14, 16, 18].forEach((c) => (r.getCell(c).numFmt = "#,##0.00"));
+    [9, 15, 17, 19].forEach((c) => (r.getCell(c).numFmt = "#,##0.00;(#,##0.00);-"));
+    r.getCell(10).numFmt = "#,##0.000"; r.getCell(11).numFmt = "#,##0.00"; r.getCell(12).numFmt = "#,##0"; r.getCell(13).numFmt = "#,##0.00";
     if (l.situacao !== "confere" && l.situacao !== "sem_fatura") for (let c = 1; c <= cab.length; c++) r.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDE2E2" } };
   });
   ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + d.linhas.length, column: cab.length } };
