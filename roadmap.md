@@ -3,7 +3,7 @@
 - [x] 2. Novas tentativas automáticas em todos os robôs
 - [x] 3. Combustível não informado — sugestão pelo tipo do veículo
 - [ ] 4. Postos sem cadastro/CNPJ (depende do CNPJ — usuário)
-- [ ] 5. Alerta "combustível incompatível" (nova engine_version)
+- [x] 5. Alerta "combustível incompatível" (nova engine_version)
 - [ ] 6. Km suspeito ao motorista (depende de motorista por placa — usuário)
 - [ ] 7. RH: segregação salarial + auditoria salário/cargo/desligamento
 - [ ] 8. Máscaras de formulário

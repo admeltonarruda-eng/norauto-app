@@ -17,7 +17,7 @@ async function todos<T>(q: (from: number) => PromiseLike<{ data: T[] | null; err
   }
 }
 
-export async function calcularSugestoesProduto(db: Db): Promise<{ sugestoes: (SugestaoProduto & { filial_id: string | null; posto: string | null; placa: string; data: string; litros: number | null; valor_total: number | null })[]; semProduto: number }> {
+export async function calcularSugestoesProduto(db: Db): Promise<{ sugestoes: (SugestaoProduto & { filial_id: string | null; posto: string | null; placa: string; data: string; litros: number | null; valor_total: number | null; tipo: string | null; tanque: number | null })[]; semProduto: number; incompativeis: (import("./combustivel-incompativel").AlertaIncompativel & { filial_id: string | null; posto: string | null; placa: string; data: string; litros: number | null; valor_total: number | null })[] }> {
   const [lancs, veics, params, fichas, ajustes] = await Promise.all([
     todos<LancProduto & { placa: string; data: string; posto: string | null }>((f) => db.from("frota_abastecimentos").select("id,veiculo_id,filial_id,litros,valor_total,combustivel,placa,data,posto").order("id").range(f, f + 999)),
     todos<{ id: string; modelo: string | null }>((f) => db.from("manut_veiculos").select("id,modelo").order("id").range(f, f + 999)),
@@ -31,10 +31,15 @@ export async function calcularSugestoesProduto(db: Db): Promise<{ sugestoes: (Su
   const tanque = new Map(veics.map((v) => [v.id, parametrosEfetivos(pm.get(v.id) ?? null, fm.get(modeloChave(v.modelo)) ?? null).capacidade_tanque_l]));
   const hist = new Map<string, (string | null)[]>();
   for (const l of lancs) if (l.veiculo_id && l.combustivel) (hist.get(l.veiculo_id) ?? hist.set(l.veiculo_id, []).get(l.veiculo_id)!).push(l.combustivel);
+  const med = medianasPreco(lancs);
   const sem = lancs.filter((l) => !l.combustivel && !bloqueados.has(l.id));
   const porId = new Map(sem.map((l) => [l.id, l]));
-  const sugestoes = sugerirProdutos(sem, tipo, hist, medianasPreco(lancs), tanque).map((s) => { const l = porId.get(s.id)!; return { ...s, filial_id: l.filial_id, posto: l.posto, placa: l.placa, data: l.data, litros: l.litros, valor_total: l.valor_total }; });
-  return { sugestoes, semProduto: sem.length };
+  const sugestoes = sugerirProdutos(sem, tipo, hist, med, tanque).map((s) => { const l = porId.get(s.id)!; return { ...s, filial_id: l.filial_id, posto: l.posto, placa: l.placa, data: l.data, litros: l.litros, valor_total: l.valor_total, tipo: l.veiculo_id ? tipo.get(l.veiculo_id) ?? null : null, tanque: l.veiculo_id ? tanque.get(l.veiculo_id) ?? null : null }; });
+  const { alertasIncompativeis } = await import("./combustivel-incompativel");
+  const porIdT = new Map(lancs.map((l) => [l.id, l]));
+  const desde = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10);
+  const incompativeis = alertasIncompativeis(lancs.filter((l) => l.data >= desde), tipo, hist, med).map((a) => { const l = porIdT.get(a.id)!; return { ...a, filial_id: l.filial_id, posto: l.posto, placa: l.placa, data: l.data, litros: l.litros, valor_total: l.valor_total }; });
+  return { sugestoes, semProduto: sem.length, incompativeis };
 }
 
 /** Aplica sozinho as sugestões de alta confiança. */
