@@ -1,3 +1,4 @@
+import { produtoPadrao } from "@/lib/produto-padrao";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -291,7 +292,7 @@ export function PainelMediasModelo({ lancs, veiculos, periodo }: { lancs: Lanc[]
                   {[...linha].reverse().map((l) => (
                     <TableRow key={l.id}>
                       <TableCell className="text-xs">{dataBR(l.data)}</TableCell>
-                      <TableCell className="text-xs">{l.combustivel ?? "—"}</TableCell>
+                      <TableCell className="text-xs">{produtoPadrao(l.combustivel) ?? "—"}</TableCell>
                       <TableCell className="text-right text-xs">{num(Number(l.litros), 1)}</TableCell>
                       <TableCell className="text-right text-xs">{brl(Number(l.valor_total))}</TableCell>
                       <TableCell className="text-right text-xs">{l.km == null ? "—" : num(l.km)}</TableCell>

@@ -1,3 +1,4 @@
+import { produtoPadrao } from "@/lib/produto-padrao";
 import { nomeRh } from "@/lib/nome-rh";
 import { useMemo, useState } from "react";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
@@ -197,14 +198,14 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
               </div>
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader><TableRow><TableHead>#</TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Produto</TableHead><TableHead className="text-right">Fatura</TableHead><TableHead className="text-right">Planilha</TableHead><TableHead className="text-right">Motorista</TableHead><TableHead>Situação</TableHead><TableHead className="text-right">Contestar</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>#</TableHead><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Produto (fornecedor → padrão)</TableHead><TableHead className="text-right">Fatura</TableHead><TableHead className="text-right">Planilha</TableHead><TableHead className="text-right">Motorista</TableHead><TableHead>Situação</TableHead><TableHead className="text-right">Contestar</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {linhas.map((l) => (
                       <TableRow key={l.linha}>
                         <TableCell className="text-xs">{l.linha}</TableCell>
                         <TableCell className="text-xs">{fd(l.data)}</TableCell>
                         <TableCell className="font-semibold">{l.placa}</TableCell>
-                        <TableCell className="text-xs">{l.produto ?? "—"}</TableCell>
+                        <TableCell className="text-xs"><div className="text-muted-foreground">{l.produto ?? "—"}</div><div className="font-semibold">→ {produtoPadrao(l.produto) ?? "—"}</div></TableCell>
                         <TableCell className="text-right text-xs">{l.litros.toFixed(2)} L<div>{brl(l.valor)}</div></TableCell>
                         <TableCell className="text-right text-xs">{l.planilha ? <>{l.planilha.litros.toFixed(2)} L<div>{brl(l.planilha.valor_total)}</div></> : "—"}</TableCell>
                         <TableCell className="text-right text-xs">{l.motorista ? <>{l.motorista.litros.toFixed(2)} L<div>{brl(l.motorista.valor_total)}</div></> : "—"}</TableCell>

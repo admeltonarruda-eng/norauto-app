@@ -1,3 +1,4 @@
+import { produtoPadrao } from "@/lib/produto-padrao";
 import { atualizarTotaisAbastecimento } from "@/components/abastecimento/atualizar-totais";
 import { Fragment, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -136,7 +137,7 @@ function HistoricoPlaca({ placa, atual }: { placa: string; atual: string }) {
         <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Produto</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">R$/L</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Posto</TableHead></TableRow></TableHeader>
         <TableBody>{(q.data ?? []).map((r) => (
           <TableRow key={r.id} className={r.id === atual ? "font-semibold" : undefined}>
-            <TableCell>{r.data}{r.id === atual ? " (este)" : ""}</TableCell><TableCell>{r.combustivel ?? "—"}</TableCell>
+            <TableCell>{r.data}{r.id === atual ? " (este)" : ""}</TableCell><TableCell>{produtoPadrao(r.combustivel) ?? "—"}</TableCell>
             <TableCell className="text-right">{formatNumber(r.litros, 2)}</TableCell>
             <TableCell className="text-right">{r.litros ? formatNumber(r.valor_total / r.litros, 3) : "—"}</TableCell>
             <TableCell className="text-right">{r.km != null ? formatNumber(r.km, 0) : "—"}</TableCell><TableCell className="text-xs">{r.posto ?? "—"}</TableCell>

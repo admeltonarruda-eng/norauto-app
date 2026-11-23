@@ -1,3 +1,4 @@
+import { produtoPadrao } from "@/lib/produto-padrao";
 import { useMemo, useState } from "react";
 import { criteriosFatura } from "@/lib/fatura-posto-criterios";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
@@ -300,7 +301,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
                     <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Combustível</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Posto</TableHead></TableRow></TableHeader>
                     <TableBody>{soSistema.map((e) => (
                       <TableRow key={e.id}>
-                        <TableCell className="text-xs">{fd(e.data)}</TableCell><TableCell className="text-xs font-semibold">{e.placa}</TableCell><TableCell className="text-xs">{e.combustivel ?? "—"}</TableCell>
+                        <TableCell className="text-xs">{fd(e.data)}</TableCell><TableCell className="text-xs font-semibold">{e.placa}</TableCell><TableCell className="text-xs">{produtoPadrao(e.combustivel) ?? "—"}</TableCell>
                         <TableCell className="text-right text-xs">{num(e.litros, 2)}</TableCell><TableCell className="text-right text-xs">{brl(e.valor_total)}</TableCell>
                         <TableCell className="text-right text-xs">{e.km == null ? "—" : num(e.km)}</TableCell><TableCell className="text-xs">{e.posto ?? "—"}</TableCell>
                       </TableRow>
