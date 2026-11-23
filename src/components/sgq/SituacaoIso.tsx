@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { FileDown } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
 import { DataTable } from '@/components/dados/DataTable';
 import { KpiCard } from '@/components/dados/KpiCard';
 import type { Documento, Painel } from '@/lib/sgq/modelo';
-import { historicoMensalIso, linhasSituacaoIso, resumoIso, type LinhaIso } from '@/lib/sgq/situacao-iso';
+import { compararMesesIso, historicoMensalIso, linhasSituacaoIso, resumoIso, type LinhaIso } from '@/lib/sgq/situacao-iso';
 import { useControlesSgq, useEvidenciasSgq, useHistoricoControlesSgq } from './useControlesSgq';
 
 const dt = (d: string | null) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '—');
@@ -33,6 +34,7 @@ async function gerarPdf(l: LinhaIso[], hist: Mes[]) {
 /** Situação dos controles ISO 9001 por documento, com indicadores e relatório PDF. */
 export function SituacaoIso({ p, onAbrir }: { p: Painel; onAbrir: (d: Documento) => void }) {
   const [mesAberto, setMesAberto] = useState<string | null>(null);
+  const [cmpA, setCmpA] = useState(''), [cmpB, setCmpB] = useState('');
   const c = useControlesSgq(), e = useEvidenciasSgq(), hc = useHistoricoControlesSgq();
   const l = linhasSituacaoIso(p.documentos, p.versoes, p.decisoes, c.data ?? [], e.data ?? [], new Date().toISOString()), r = resumoIso(l), hist = historicoMensalIso(p.documentos, p.versoes, p.decisoes, c.data ?? [], e.data ?? [], new Date().toISOString(), 12, hc.data ?? []);
   return (
@@ -59,6 +61,34 @@ export function SituacaoIso({ p, onAbrir }: { p: Painel; onAbrir: (d: Documento)
         ]} />
         <p className="text-xs text-muted-foreground">Cada mês é recalculado com as aprovações, evidências, responsáveis e obsoletos vigentes no último dia dele. Mudanças anteriores a 23/11/2026 não têm data registrada e contam a partir desse dia.</p>
       </div>
+      {hist.length > 1 && (() => {
+        const b = hist.find((x) => x.mes === cmpB) ?? hist[hist.length - 1]!, a = hist.find((x) => x.mes === cmpA) ?? hist[hist.length - 2]!, c = compararMesesIso(a, b);
+        const sinal = (n: number | null, bomSobe: boolean, suf = '') => n == null ? '—' : n === 0 ? 'sem mudança' : <span className={(n > 0) === bomSobe ? 'text-success' : 'text-destructive'}>{n > 0 ? '▲ +' : '▼ '}{n}{suf}</span>;
+        const grupos: [string, typeof c.novos][] = [['Ficaram conformes', c.ficaramConformes], ['Deixaram de ser conformes', c.deixaramConformes], ['Revisão venceu', c.revisaoVenceu], ['Revisão regularizada', c.revisaoRegularizada], ['Viraram obsoletos', c.viraramObsoletos], ['Voltaram a ficar ativos', c.reativados], ['Documentos novos', c.novos]];
+        return (
+          <div className="space-y-3 rounded-lg border p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold">Comparação mensal</h3>
+              <NativeSelect aria-label="Mês de base" value={a.mes} onChange={(e) => setCmpA(e.target.value)}>{hist.map((m) => <option key={m.mes} value={m.mes}>{mesLabel(m.mes)}</option>)}</NativeSelect>
+              <span className="text-sm text-muted-foreground">×</span>
+              <NativeSelect aria-label="Mês comparado" value={b.mes} onChange={(e) => setCmpB(e.target.value)}>{hist.map((m) => <option key={m.mes} value={m.mes}>{mesLabel(m.mes)}</option>)}</NativeSelect>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-sm lg:grid-cols-4">
+              <div><div className="text-xs text-muted-foreground">Conformidade</div><b>{pct(a.pctConformidade)} → {pct(b.pctConformidade)}</b> <span className="text-xs">{sinal(c.deltaConformidadePp, true, ' p.p.')}</span></div>
+              <div><div className="text-xs text-muted-foreground">Revisões em dia</div><b>{a.emDia} → {b.emDia}</b> <span className="text-xs">{sinal(c.deltaEmDia, true)}</span></div>
+              <div><div className="text-xs text-muted-foreground">Revisões vencidas</div><b>{a.vencidas} → {b.vencidas}</b> <span className="text-xs">{sinal(c.deltaVencidas, false)}</span></div>
+              <div><div className="text-xs text-muted-foreground">Obsoletos</div><b>{a.obsoletos} → {b.obsoletos}</b> <span className="text-xs">{sinal(c.deltaObsoletos, false)}</span></div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {grupos.filter(([, l]) => l.length).map(([t, l]) => (
+                <div key={t}><div className="text-xs font-medium">{t} ({l.length})</div>
+                  <ul className="text-sm">{l.map((x) => { const doc = p.documentos.find((y) => y.id === x.id); return <li key={x.id}>{doc ? <Button variant="link" className="h-auto p-0 text-left" onClick={() => onAbrir(doc)}>{x.codigo} · {x.titulo}</Button> : `${x.codigo} · ${x.titulo}`}</li>; })}</ul></div>
+              ))}
+              {!grupos.some(([, l]) => l.length) && <p className="text-sm text-muted-foreground">Nenhum documento mudou de situação entre os dois meses.</p>}
+            </div>
+          </div>
+        );
+      })()}
       <Dialog open={!!mesAberto} onOpenChange={(o) => !o && setMesAberto(null)}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           {(() => { const m = hist.find((x) => x.mes === mesAberto); if (!m) return null;

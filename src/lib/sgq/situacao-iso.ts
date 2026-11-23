@@ -46,3 +46,24 @@ export function historicoMensalIso(docs: readonly Documento[], versoes: readonly
   }
   return out;
 }
+
+type MesIso = { mes: string; linhas: LinhaIso[] } & ReturnType<typeof resumoIso>;
+export type DocMudanca = { id: string; codigo: string; titulo: string };
+/** Compara dois meses do histórico: variação dos indicadores e documentos que mudaram de situação (conformidade, revisão, obsoleto). */
+export function compararMesesIso(antes: MesIso, depois: MesIso) {
+  const ma = new Map(antes.linhas.map((l) => [l.id, l])), d = (l: LinhaIso): DocMudanca => ({ id: l.id, codigo: l.codigo, titulo: l.titulo });
+  const pp = antes.pctConformidade != null && depois.pctConformidade != null ? Math.round((depois.pctConformidade - antes.pctConformidade) * 1000) / 10 : null;
+  const ficaramConformes: DocMudanca[] = [], deixaramConformes: DocMudanca[] = [], revisaoVenceu: DocMudanca[] = [], revisaoRegularizada: DocMudanca[] = [], viraramObsoletos: DocMudanca[] = [], reativados: DocMudanca[] = [], novos: DocMudanca[] = [];
+  for (const l of depois.linhas) {
+    const a = ma.get(l.id);
+    if (!a) { novos.push(d(l)); continue; }
+    if (l.situacao === 'obsoleto' && a.situacao !== 'obsoleto') viraramObsoletos.push(d(l));
+    else if (a.situacao === 'obsoleto' && l.situacao !== 'obsoleto') reativados.push(d(l));
+    if (l.conforme && !a.conforme && l.situacao !== 'obsoleto') ficaramConformes.push(d(l));
+    if (!l.conforme && a.conforme && l.situacao !== 'obsoleto') deixaramConformes.push(d(l));
+    if (l.situacao === 'vencida' && a.situacao !== 'vencida') revisaoVenceu.push(d(l));
+    if (a.situacao === 'vencida' && l.situacao !== 'vencida' && l.situacao !== 'obsoleto') revisaoRegularizada.push(d(l));
+  }
+  return { deltaConformidadePp: pp, deltaConformes: depois.conformes - antes.conformes, deltaEmDia: depois.emDia - antes.emDia, deltaVencidas: depois.vencidas - antes.vencidas, deltaAVencer: depois.aVencer - antes.aVencer, deltaObsoletos: depois.obsoletos - antes.obsoletos,
+    ficaramConformes, deixaramConformes, revisaoVenceu, revisaoRegularizada, viraramObsoletos, reativados, novos };
+}
