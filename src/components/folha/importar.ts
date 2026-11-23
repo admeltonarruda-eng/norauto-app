@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { readPdfPagesCells } from "@/lib/bm-file-reader";
-import { classePadrao, conciliar, funcsDoComprovante, conferirFolha, lerComprovantesItau, lerFolhaNasajon, motivoNaoLido, normNomeFolha, type Comprovante, type Empresa, type FolhaLida, type Pendencia } from "@/lib/folha-tomador";
+import { classePadrao, conciliar, funcsDoComprovante, conferirFolha, lerComprovantesItau, lerFolhaNasajon, motivoNaoLido, chaveComprovante, normNomeFolha, type Comprovante, type Empresa, type FolhaLida, type Pendencia } from "@/lib/folha-tomador";
 
 export async function sha256(file: Blob) {
   const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -96,6 +96,20 @@ export async function gravarFolha(file: File, f0: FolhaLida, padrao?: { empresa?
   return { competenciaId: comp.id, gravados: novos.length, repetidos: f.funcionarios.length - novos.length, semTomador: linhas.filter((l) => !l.tomador_id).length };
 }
 
+/** Comprovantes já importados: mesma autenticação, ou mesmo favorecido + valor + dia. Só consulta. */
+export async function comprovantesJaImportados(comps: Comprovante[]) {
+  const auts = new Set<string>(); const chaves = new Set<string>();
+  for (const parte of chunk(comps.map((c) => c.autenticacao).filter(Boolean) as string[], 200)) { const { data } = await supabase.from("folha_comprovantes").select("autenticacao").in("autenticacao", parte); for (const d of data ?? []) auts.add(d.autenticacao!); }
+  const datas = comps.map((c) => c.pagoEm?.slice(0, 10)).filter(Boolean).sort() as string[];
+  if (datas.length) {
+    const fim = new Date(`${datas[datas.length - 1]}T00:00:00Z`); fim.setUTCDate(fim.getUTCDate() + 2);
+    const { data } = await supabase.from("folha_comprovantes").select("favorecido,valor,pago_em").gte("pago_em", `${datas[0]}T00:00:00-03:00`).lt("pago_em", fim.toISOString().slice(0, 10)).limit(10000);
+    for (const d of data ?? []) { const k = chaveComprovante({ favorecido: d.favorecido ?? "", valor: Number(d.valor), pagoEm: d.pago_em ? new Date(new Date(d.pago_em).getTime() - 3 * 3600e3).toISOString() : null }); if (k) chaves.add(k); }
+  }
+  const repetido = (c: Comprovante) => (c.autenticacao && auts.has(c.autenticacao)) ? "mesma autenticação" : (chaves.has(chaveComprovante(c) ?? "-") ? "mesmo favorecido, valor e data" : null);
+  return comps.map((c) => ({ c, motivo: repetido(c) })).filter((x) => x.motivo) as { c: Comprovante; motivo: string }[];
+}
+
 /** Grava os comprovantes (sem repetir autenticação) e casa com os colaboradores da folha do mês. */
 export async function gravarComprovantes(file: File, empresa: Empresa, mes: string, lidos?: Comprovante[]) {
   const comps = lidos ?? await lerArquivoComprovantes(file);
@@ -109,10 +123,9 @@ export async function gravarComprovantes(file: File, empresa: Empresa, mes: stri
   const total = comps.reduce((s, c) => s + c.valor, 0);
   const imp = await supabase.from("folha_importacoes").insert({ competencia_id: comp.id, tipo: "comprovantes", arquivo_nome: file.name, arquivo_path: path, sha256: hash, total_lido: Math.round(total * 100) / 100, registros: comps.length }).select("id").single();
   if (imp.error) throw new Error(imp.error.code === "23505" ? "Este arquivo já foi importado nesta competência." : imp.error.message);
-  const auts = comps.map((c) => c.autenticacao).filter(Boolean) as string[];
-  const existentes = new Set<string>();
-  for (const parte of chunk(auts, 200)) { const { data } = await supabase.from("folha_comprovantes").select("autenticacao").in("autenticacao", parte); for (const d of data ?? []) existentes.add(d.autenticacao!); }
-  const novos = comps.filter((c) => !c.autenticacao || !existentes.has(c.autenticacao));
+  const jaTem = new Set((await comprovantesJaImportados(comps)).map((x) => x.c));
+  const vistos = new Set<string>();
+  const novos = comps.filter((c) => { if (jaTem.has(c)) return false; const k = c.autenticacao ?? chaveComprovante(c); if (k && vistos.has(k)) return false; if (k) vistos.add(k); return true; });
   const outraEmpresa = novos.filter((c) => c.empresaPagadora && !normNomeFolha(c.empresaPagadora).includes(empresa === "LOG" ? "LOGISTICA" : "RENT A CAR")).length;
   for (const parte of chunk(novos)) {
     const r = await supabase.from("folha_comprovantes").insert(parte.map((c) => ({ competencia_id: comp.id, importacao_id: imp.data.id, pagina: c.pagina, arquivo_path: path, empresa_pagadora: c.empresaPagadora, favorecido: c.favorecido, agencia: c.agencia, conta: c.conta, valor: c.valor, pago_em: c.pagoEm, ctrl: c.ctrl, autenticacao: c.autenticacao, status: "recebido" as const })));

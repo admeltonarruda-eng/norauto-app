@@ -15,7 +15,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { fmtBRL, fmtMes, useInvalidarFolha, useMesFolha } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
 import { criteriosFolha, bloqueia, type HistoricoFolha } from "@/lib/folha-criterios";
-import { gravarComprovantes, gravarFolha, lerArquivoComprovantes, lerArquivoFolha, motivoArquivoNaoLido } from "@/components/folha/importar";
+import { gravarComprovantes, gravarFolha, lerArquivoComprovantes, lerArquivoFolha, motivoArquivoNaoLido, comprovantesJaImportados } from "@/components/folha/importar";
 import { chaveCorrecao, competenciaPorPagamento, empresaDoPagador, FONTE_LABEL, resolverEnvio, type Fonte } from "@/lib/folha-envio";
 import { normNomeFolha, type Comprovante, type Empresa, type FolhaLida } from "@/lib/folha-tomador";
 
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_app/folha/importar")({
 type Grupo = { empresa: Empresa | null; fonte: Fonte | null; comps: Comprovante[] };
 type Item = {
   id: number; file: File; tipo?: "folha" | "comprovantes"; status: "lendo" | "pronta" | "gravando" | "gravada" | "erro";
-  folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; grupos?: Grupo[]; manual?: Empresa; corr?: Record<string, Empresa>; editar?: Record<string, boolean>; confirmados?: Record<string, boolean>; erro?: string; corrigir?: string; msg?: string;
+  folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; grupos?: Grupo[]; manual?: Empresa; corr?: Record<string, Empresa>; editar?: Record<string, boolean>; confirmados?: Record<string, boolean>; erro?: string; corrigir?: string; msg?: string; repetidos?: { nome: string; valor: number; data: string | null; motivo: string }[];
 };
 
 function ImportarFolha() {
@@ -147,7 +147,8 @@ function ImportarFolha() {
           const m = aprendido.data ?? new Map();
           const porEmp = new Map<string, Grupo>();
           for (const c of comps) { const r = empresaDoPagador(c.empresaPagadora, m, correcoes.data ?? new Map()); const k = r.empresa ?? "?"; const g = porEmp.get(k) ?? { empresa: r.empresa, fonte: r.fonte, comps: [] }; g.comps.push(c); porEmp.set(k, g); }
-          atualizar(it.id, { tipo: "comprovantes", grupos: [...porEmp.values()], status: "pronta" });
+          const rep = await comprovantesJaImportados(comps).catch(() => []);
+          atualizar(it.id, { tipo: "comprovantes", grupos: [...porEmp.values()], status: "pronta", repetidos: rep.map((x) => ({ nome: x.c.favorecido, valor: x.c.valor, data: x.c.pagoEm, motivo: x.motivo })) });
           return;
         }
         const r = await lerArquivoFolha(it.file);
@@ -314,6 +315,12 @@ function ImportarFolha() {
                 <div className="flex gap-2 pt-1">
                   <Button size="sm" variant="outline" className="h-7" onClick={() => reprocessar(it)}><RotateCcw className="mr-1 h-3 w-3" />Reprocessar este arquivo</Button>
                   <Button size="sm" variant="ghost" className="h-7" onClick={() => setItens((a) => a.filter((x) => x.id !== it.id))}><XCircle className="mr-1 h-3 w-3" />Descartar</Button>
+                </div>
+              )}
+              {!!it.repetidos?.length && it.status !== "gravada" && (
+                <div className="rounded border border-warning/40 bg-warning/10 p-2">
+                  <p className="font-medium">{it.repetidos.length} pagamento(s) já importado(s) antes: não serão lançados de novo.</p>
+                  <ul className="mt-1 list-disc pl-4">{it.repetidos.slice(0, 20).map((r, k) => <li key={k}>{r.nome} · {fmtBRL(r.valor)}{r.data ? ` · ${r.data.slice(8, 10)}/${r.data.slice(5, 7)}/${r.data.slice(0, 4)}` : ""} ({r.motivo})</li>)}{it.repetidos.length > 20 && <li>e mais {it.repetidos.length - 20}…</li>}</ul>
                 </div>
               )}
               {it.msg && <p className="flex items-center gap-1 text-success"><CheckCircle2 className="h-3.5 w-3.5" />{it.msg}</p>}

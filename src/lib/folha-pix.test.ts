@@ -42,3 +42,9 @@ describe("comprovante de outros bancos", () => {
   it("sem nome único não lê", () => expect(lerComprovanteGenerico(pg("Comprovante Pix", "Valor: R$ 10,00"), 1)).toBeNull());
   it("motivo boleto", () => expect(motivoNaoLido([[L("Comprovante de pagamento de boleto")]]).motivo).toMatch(/não de Pix/));
 });
+
+import { chaveComprovante } from "./folha-tomador";
+describe("comprovante repetido", () => {
+  it("mesmo favorecido, valor e dia = mesma chave", () => expect(chaveComprovante({ favorecido: "João de Assunção", valor: 3990.66, pagoEm: "2026-11-06T20:30:16-03:00" })).toBe(chaveComprovante({ favorecido: "JOAO DE ASSUNCAO", valor: 3990.66, pagoEm: "2026-11-06T09:00:00-03:00" })));
+  it("valor diferente = outra chave", () => expect(chaveComprovante({ favorecido: "JOAO", valor: 10, pagoEm: "2026-11-06" })).not.toBe(chaveComprovante({ favorecido: "JOAO", valor: 10.01, pagoEm: "2026-11-06" })));
+});

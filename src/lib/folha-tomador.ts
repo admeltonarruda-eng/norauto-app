@@ -257,6 +257,11 @@ export function motivoNaoLido(paginas: Linha[][]): { motivo: string; corrigir: s
     : { motivo: itau ? "O comprovante foi reconhecido, mas os campos estão num formato diferente do esperado." : "Comprovante de outro banco com mais de um nome possível de quem recebeu, ou com rótulos que não reconheci.", corrigir: "Mande este PDF para ajustarmos a leitura. Enquanto isso, lance o pagamento à mão na conferência." };
 }
 
+/** Identidade do pagamento quando não há autenticação igual: favorecido + valor + dia do pagamento. */
+export function chaveComprovante(c: { favorecido: string; valor: number; pagoEm: string | null }) {
+  return c.pagoEm ? `${sem(c.favorecido).slice(0, 30)}|${Math.round(c.valor * 100)}|${c.pagoEm.slice(0, 10)}` : null;
+}
+
 /** Nome comparável (sem acento, caixa, espaços). */
 export const normNomeFolha = sem;
 
