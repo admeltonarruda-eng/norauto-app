@@ -16247,6 +16247,54 @@ export type Database = {
           },
         ]
       }
+      sgq_revisao_correcoes: {
+        Row: {
+          criado_em: string
+          documento_id: string
+          id: string
+          motivo: string
+          revisao_anterior: string
+          revisao_nova: string
+          usuario_id: string | null
+          versao_id: string
+        }
+        Insert: {
+          criado_em?: string
+          documento_id: string
+          id?: string
+          motivo: string
+          revisao_anterior: string
+          revisao_nova: string
+          usuario_id?: string | null
+          versao_id: string
+        }
+        Update: {
+          criado_em?: string
+          documento_id?: string
+          id?: string
+          motivo?: string
+          revisao_anterior?: string
+          revisao_nova?: string
+          usuario_id?: string | null
+          versao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_revisao_correcoes_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgq_revisao_correcoes_versao_id_fkey"
+            columns: ["versao_id"]
+            isOneToOne: true
+            referencedRelation: "sgq_versoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sgq_versoes: {
         Row: {
           arquivo_nome: string
@@ -18076,6 +18124,10 @@ export type Database = {
         Returns: number
       }
       sgq_listar: { Args: never; Returns: Json }
+      sgq_recadastrar_base: {
+        Args: { _documento: string; _motivo: string }
+        Returns: string
+      }
       sgq_registrar_acesso: { Args: { _versao: string }; Returns: string }
       sgq_relacionar: {
         Args: { _descricao: string; _destino: string; _origem: string }

@@ -1443,6 +1443,27 @@
       "when": 1795377114702,
       "tag": "0205_cupom_leituras_chave_status",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1795395451816,
+      "tag": "0206_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1795395501510,
+      "tag": "0207_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1795395577689,
+      "tag": "0208_migration",
+      "breakpoints": true
     }
   ]
 }
