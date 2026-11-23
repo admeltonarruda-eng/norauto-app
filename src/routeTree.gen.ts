@@ -41,6 +41,7 @@ import { Route as AppInconsistenciasRouteImport } from './routes/_app/inconsiste
 import { Route as AppLucroVeiculosRouteImport } from './routes/_app/lucro-veiculos'
 import { Route as AppManutencaoRouteImport } from './routes/_app/manutencao'
 import { Route as AppMelhoriasRouteImport } from './routes/_app/melhorias'
+import { Route as AppMinhasTarefasRouteImport } from './routes/_app/minhas-tarefas'
 import { Route as AppPainelManutencaoRouteImport } from './routes/_app/painel-manutencao'
 import { Route as AppPneusRouteImport } from './routes/_app/pneus'
 import { Route as AppPorFilialRouteImport } from './routes/_app/por-filial'
@@ -385,6 +386,11 @@ const AppManutencaoRoute = AppManutencaoRouteImport.update({
 const AppMelhoriasRoute = AppMelhoriasRouteImport.update({
   id: '/melhorias',
   path: '/melhorias',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMinhasTarefasRoute = AppMinhasTarefasRouteImport.update({
+  id: '/minhas-tarefas',
+  path: '/minhas-tarefas',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPainelManutencaoRoute = AppPainelManutencaoRouteImport.update({
@@ -1392,6 +1398,7 @@ export interface FileRoutesByFullPath {
   '/lucro-veiculos': typeof AppLucroVeiculosRoute
   '/manutencao': typeof AppManutencaoRouteWithChildren
   '/melhorias': typeof AppMelhoriasRoute
+  '/minhas-tarefas': typeof AppMinhasTarefasRoute
   '/painel-manutencao': typeof AppPainelManutencaoRoute
   '/pneus': typeof AppPneusRoute
   '/por-filial': typeof AppPorFilialRoute
@@ -1602,6 +1609,7 @@ export interface FileRoutesByTo {
   '/inconsistencias': typeof AppInconsistenciasRoute
   '/lucro-veiculos': typeof AppLucroVeiculosRoute
   '/melhorias': typeof AppMelhoriasRoute
+  '/minhas-tarefas': typeof AppMinhasTarefasRoute
   '/painel-manutencao': typeof AppPainelManutencaoRoute
   '/pneus': typeof AppPneusRoute
   '/por-filial': typeof AppPorFilialRoute
@@ -1820,6 +1828,7 @@ export interface FileRoutesById {
   '/_app/lucro-veiculos': typeof AppLucroVeiculosRoute
   '/_app/manutencao': typeof AppManutencaoRouteWithChildren
   '/_app/melhorias': typeof AppMelhoriasRoute
+  '/_app/minhas-tarefas': typeof AppMinhasTarefasRoute
   '/_app/painel-manutencao': typeof AppPainelManutencaoRoute
   '/_app/pneus': typeof AppPneusRoute
   '/_app/por-filial': typeof AppPorFilialRoute
@@ -2040,6 +2049,7 @@ export interface FileRouteTypes {
     | '/lucro-veiculos'
     | '/manutencao'
     | '/melhorias'
+    | '/minhas-tarefas'
     | '/painel-manutencao'
     | '/pneus'
     | '/por-filial'
@@ -2250,6 +2260,7 @@ export interface FileRouteTypes {
     | '/inconsistencias'
     | '/lucro-veiculos'
     | '/melhorias'
+    | '/minhas-tarefas'
     | '/painel-manutencao'
     | '/pneus'
     | '/por-filial'
@@ -2467,6 +2478,7 @@ export interface FileRouteTypes {
     | '/_app/lucro-veiculos'
     | '/_app/manutencao'
     | '/_app/melhorias'
+    | '/_app/minhas-tarefas'
     | '/_app/painel-manutencao'
     | '/_app/pneus'
     | '/_app/por-filial'
@@ -2922,6 +2934,13 @@ declare module '@tanstack/react-router' {
       path: '/melhorias'
       fullPath: '/melhorias'
       preLoaderRoute: typeof AppMelhoriasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/minhas-tarefas': {
+      id: '/_app/minhas-tarefas'
+      path: '/minhas-tarefas'
+      fullPath: '/minhas-tarefas'
+      preLoaderRoute: typeof AppMinhasTarefasRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/painel-manutencao': {
@@ -4542,6 +4561,7 @@ interface AppRouteChildren {
   AppLucroVeiculosRoute: typeof AppLucroVeiculosRoute
   AppManutencaoRoute: typeof AppManutencaoRouteWithChildren
   AppMelhoriasRoute: typeof AppMelhoriasRoute
+  AppMinhasTarefasRoute: typeof AppMinhasTarefasRoute
   AppPainelManutencaoRoute: typeof AppPainelManutencaoRoute
   AppPneusRoute: typeof AppPneusRoute
   AppPorFilialRoute: typeof AppPorFilialRoute
@@ -4622,6 +4642,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLucroVeiculosRoute: AppLucroVeiculosRoute,
   AppManutencaoRoute: AppManutencaoRouteWithChildren,
   AppMelhoriasRoute: AppMelhoriasRoute,
+  AppMinhasTarefasRoute: AppMinhasTarefasRoute,
   AppPainelManutencaoRoute: AppPainelManutencaoRoute,
   AppPneusRoute: AppPneusRoute,
   AppPorFilialRoute: AppPorFilialRoute,

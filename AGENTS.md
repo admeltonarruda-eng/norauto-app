@@ -45,3 +45,4 @@
 - Nora rules: `src/components/nora/AGENTS.md`.
 - RH Academy: `src/components/rh-academy/AGENTS.md`.
 - "Forçar agora" on the robots screen (`forcarRobo`, admin/gerente geral only) releases the robot's `automation_locks` lease and runs the same job route handler in-request (no waitUntil), so heavy jobs finish without the ~30 s background cut — no second copy of any job logic.
+- "Minhas tarefas" (`/minhas-tarefas`) only reads each module's existing queues under the user's RLS; who acts on which measurement step comes from `NEXT_STEP` via browser-safe `minhas-tarefas/regras` — no second definition of pending.

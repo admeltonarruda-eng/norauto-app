@@ -21,6 +21,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Visão geral",
     items: [
+      { to: "/minhas-tarefas", label: "Minhas tarefas", icon: ListChecks },
       { to: "/dashboard", label: "Painéis", icon: LayoutDashboard, also: ["/executivo", "/receita", "/por-filial"] },
       { to: "/relatorios", label: "Relatórios executivos", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/assistente", label: "Nora (atendente IA)", icon: Brain },
