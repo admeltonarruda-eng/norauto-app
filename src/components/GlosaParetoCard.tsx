@@ -1,3 +1,4 @@
+import { brlValor } from "@/lib/format";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,8 +20,8 @@ import { ChartScroller } from "@/components/ChartScroller";
 
 type Dim = "linha" | "cost_center" | "contrato";
 
-const brl = (n: number) =>
-  (n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brl = (n: number | null | undefined) =>
+  brlValor(n);
 
 export function GlosaParetoCard({ dim = "linha" as Dim }: { dim?: Dim }) {
   const { data: items = [] } = useQuery({

@@ -1,3 +1,4 @@
+import { brlValor } from "@/lib/format";
 import { alertasConferencia, type BmIssue } from "@/lib/bm-ai-checks";
 import { alertasEventoLote } from "@/lib/bm-lote";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { situacaoLiberacao } from "@/lib/auto-measurement";
 import { ALERTA_LABEL, precisaAtencao, saldosDaCarteira } from "@/lib/contract-balance";
 
-const brlNotif = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const brlNotif = (v: number | null | undefined) => brlValor(v);
 import { billingStatus, hojeIso } from "@/lib/billing-status";
 import { fmtData } from "@/lib/panel-filters";
 import { situacaoGuias } from "@/lib/guia-sistema";

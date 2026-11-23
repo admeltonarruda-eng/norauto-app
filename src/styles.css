@@ -431,6 +431,13 @@
   }
   .tabela-rolavel > table > thead > tr > :first-child,
   .overflow-x-auto > table > thead > tr > :first-child { background: var(--muted); }
+  /* Coluna de ações (última, com botões) também fica fixa, à direita, e com toque maior */
+  .tabela-rolavel > table > * > tr > :last-child:has(button, a[href]) {
+    position: sticky; right: 0; z-index: 10;
+    background: var(--card);
+    box-shadow: -1px 0 0 var(--border);
+  }
+  .tabela-rolavel > table > tbody > tr > td button { min-height: 2.25rem; min-width: 2.25rem; }
 }
 @media (min-width: 48rem) { .tabela-dica { display: none; } }
 
