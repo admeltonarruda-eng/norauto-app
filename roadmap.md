@@ -329,3 +329,7 @@
 - [x] Item 3: conferido no banco — 0 placas/chassis/CPFs repetidos e 0 veículos SGG fora da frota; tela dispensada.
 - [x] Item 4: catálogo de KPIs no painel executivo (responsáveis "A definir" até a Norauto indicar).
 - [ ] Itens 5–12: aguardam aprovação explícita de cada regra.
+- [x] Veículo parado (alerta no painel de manutenção)
+- [ ] Régua 60/30/7 de documentos
+- [ ] Módulo de multas
+- [ ] Vistoria e avarias

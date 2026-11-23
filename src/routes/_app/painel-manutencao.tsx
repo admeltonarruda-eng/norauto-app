@@ -18,6 +18,7 @@ import { SemPermissao, useContratos } from "@/components/sgg/shared";
 import { PODE_VER, useVeiculos } from "@/components/manutencao/shared";
 import { PainelDesempenho } from "@/components/manutencao/PainelDesempenho";
 import { PainelCompras } from "@/components/manutencao/PainelCompras";
+import { VeiculosParados } from "@/components/manutencao/VeiculosParados";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/use-auth";
 import { indicadoresPorVeiculo, mesesEntre, seriePorMes, totaisPainel, type CustoExtra, type OsPainel } from "@/lib/painel-manutencao";
@@ -130,6 +131,8 @@ function Page() {
           </NativeSelect>
         </div>
       </Card>
+
+      <VeiculosParados />
 
       <Tabs defaultValue="desempenho" className="space-y-4">
         <TabsList>
