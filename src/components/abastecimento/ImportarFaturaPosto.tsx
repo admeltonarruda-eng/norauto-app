@@ -6,6 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar as pedirConfirmacao } from "@/components/Confirmar";
+import { baixarComprovante, type FaturaRef } from "@/lib/comprovante-validacao";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -95,14 +96,17 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
     const ok = await pedirConfirmacao(`Corrigir o lançamento do sistema (${i.placa ?? ""} · ${fd(i.data)}) com os dados da fatura: ${i.diferencas.map((d) => d.motivo.split(": ").slice(1).join(": ")).join("; ")}? Fica só 1 lançamento (o que confere com a fatura do fornecedor); os lançamentos errados ou repetidos desse abastecimento são excluídos. Depois de validado, ninguém pode alterar nem excluir — não dá para desfazer.`);
     if (!ok) return;
     setCorrigindo(i.linha);
-    const { error } = await supabase.rpc("abastecimento_validar_pela_fatura", {
+    const { data: mantidoId, error } = await supabase.rpc("abastecimento_validar_pela_fatura", {
       _id: i.abastecimento_id, _km: i.km != null ? Math.round(i.km) : null as unknown as number,
       _litros: i.litros ?? null as unknown as number, _valor: i.valor ?? null as unknown as number,
       _motivo: `Considerado correto pela fatura do posto${ext.nota_fiscal ? ` NF ${ext.nota_fiscal}` : ""} (linha ${i.linha}).`,
     });
     setCorrigindo(null);
     if (error) return toast.error(error.message);
-    toast.success("Validado pela fatura do fornecedor: ficou 1 lançamento correto e travado.");
+    const fat: FaturaRef = { emitente_nome: ext.emitente_nome, emitente_cnpj: ext.emitente_cnpj, nota_fiscal: ext.nota_fiscal, periodo_inicio: ext.periodo_inicio, periodo_fim: ext.periodo_fim, total_valor: ext.total_valor };
+    const lin = { linha: i.linha, data: i.data, placa: i.placa, cupom: i.cupom ?? null, categoria: i.categoria ?? null, litros: i.litros ?? null, valor: i.valor ?? null, km: i.km ?? null };
+    toast.success("Validado pela fatura do fornecedor: ficou 1 lançamento correto e travado.", { duration: 15000,
+      action: { label: "Baixar comprovante", onClick: () => { baixarComprovante(fat, lin, mantidoId ?? undefined).catch((e) => toast.error(String(e instanceof Error ? e.message : e))); } } });
     const datas = ext.linhas.map((l) => l.data).filter((d): d is string => !!d).sort();
     if (datas.length) setExistentes(await carregarExistentes(datas[0]!, datas[datas.length - 1]!));
     invalidarVeiculos(qc);
@@ -361,15 +365,23 @@ export function FaturasImportadas() {
   const considerarSalva = async (i: { id: string; abastecimento_id: string | null; placa: string | null; data: string | null; km: number | null; litros: number | null; valor: number | null; linha: number }, difs: string) => {
     if (!i.abastecimento_id) return;
     if (!(await pedirConfirmacao(`Corrigir o lançamento do sistema (${i.placa ?? ""} · ${fd(i.data)}) com os dados da fatura: ${difs}? Fica só 1 lançamento (o que confere com a fatura do fornecedor); os lançamentos errados ou repetidos desse abastecimento são excluídos. Depois de validado, ninguém pode alterar nem excluir — não dá para desfazer.`))) return;
-    const { error } = await supabase.rpc("abastecimento_validar_pela_fatura", {
+    const { data: mantidoId, error } = await supabase.rpc("abastecimento_validar_pela_fatura", {
       _id: i.abastecimento_id, _km: i.km != null ? Math.round(Number(i.km)) : null as unknown as number,
       _litros: i.litros != null ? Number(i.litros) : null as unknown as number, _valor: i.valor != null ? Number(i.valor) : null as unknown as number,
       _motivo: `Considerado correto pela fatura do posto ${atual?.nota_fiscal ? `NF ${atual.nota_fiscal} ` : ""}(linha ${i.linha}).`,
     });
     if (error) return toast.error(error.message);
     setCorrigidos((c) => new Set(c).add(i.id));
-    toast.success("Validado pela fatura do fornecedor: ficou 1 lançamento correto e travado.");
+    toast.success("Validado pela fatura do fornecedor: ficou 1 lançamento correto e travado.", { duration: 15000,
+      action: { label: "Baixar comprovante", onClick: () => { comprovante(i, mantidoId ?? undefined); } } });
     invalidarVeiculos(qcF);
+  };
+  const comprovante = (i: { linha: number; data: string | null; placa: string | null; cupom?: string | null; categoria?: string | null; litros: number | null; valor: number | null; km: number | null }, mantidoId?: string) => {
+    const f = lista.data?.find((x) => x.id === ver);
+    if (!f) return;
+    const fat: FaturaRef = { emitente_nome: f.emitente_nome, emitente_cnpj: f.emitente_cnpj, nota_fiscal: f.nota_fiscal, periodo_inicio: f.periodo_inicio, periodo_fim: f.periodo_fim, total_valor: f.total_valor != null ? Number(f.total_valor) : null };
+    baixarComprovante(fat, { linha: i.linha, data: i.data, placa: i.placa, cupom: i.cupom ?? null, categoria: i.categoria ?? null, litros: i.litros != null ? Number(i.litros) : null, valor: i.valor != null ? Number(i.valor) : null, km: i.km }, mantidoId)
+      .catch((e) => toast.error(e instanceof Error ? e.message : String(e)));
   };
   const lista = useQuery({
     queryKey: ["faturas-posto"],
@@ -428,8 +440,9 @@ export function FaturasImportadas() {
                   <TableCell className="text-right text-xs">{i.valor != null ? brl(Number(i.valor)) : "—"}</TableCell><TableCell className="text-right text-xs">{i.km != null ? num(i.km) : "—"}</TableCell>
                   <TableCell><Badge variant={s.v}>{s.label}</Badge>{difs.map((d, k) => <div key={k} className="mt-1 text-xs text-destructive">{(d.motivo ?? "").split(": ").slice(1).join(": ")}</div>)}
                     {i.situacao === "divergente" && i.abastecimento_id && (corrigidos.has(i.id)
-                      ? <div className="mt-1 text-xs text-muted-foreground">Corrigido pela fatura</div>
-                      : <Button size="sm" variant="outline" className="mt-1 h-7 text-xs" onClick={() => considerarSalva(i, difs.map((d) => (d.motivo ?? "").split(": ").slice(1).join(": ")).join("; "))}>Validar pela fatura (fornecedor)</Button>)}</TableCell>
+                      ? <div className="mt-1 text-xs text-muted-foreground">Validado pela fatura</div>
+                      : <Button size="sm" variant="outline" className="mt-1 h-7 text-xs" onClick={() => considerarSalva(i, difs.map((d) => (d.motivo ?? "").split(": ").slice(1).join(": ")).join("; "))}>Validar pela fatura (fornecedor)</Button>)}
+                    {i.abastecimento_id && <Button size="sm" variant="ghost" className="mt-1 h-7 text-xs" onClick={() => comprovante(i)}>Comprovante</Button>}</TableCell>
                 </TableRow>
               );
             })}</TableBody>
