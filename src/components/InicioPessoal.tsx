@@ -26,8 +26,8 @@ function Atalhos({ titulo, icone: Icone, lista }: { titulo: string; icone: typeo
 
 /** Início pessoal: atalho para as pendências e para as telas que a pessoa mais usa. Só apresentação. */
 export function InicioPessoal() {
-  const { user, roles } = useAuth();
-  const q = useQuery(minhasTarefasQuery(user?.id, roles));
+  const { user, roles, rolesLoading } = useAuth();
+  const q = useQuery(minhasTarefasQuery(user?.id, roles, !rolesLoading));
   const total = (q.data ?? []).reduce((n, g) => n + g.total, 0);
   const fav = useFavoritos();
   const rec = useRecentes().filter((r) => !fav.includes(r) && r !== "/dashboard");
@@ -36,7 +36,7 @@ export function InicioPessoal() {
       <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-primary-subtle p-4">
         <Link to="/minhas-tarefas" className="flex items-center justify-between gap-2 font-semibold text-primary hover:underline">
           <span className="flex items-center gap-2"><ClipboardList className="h-5 w-5" />Minhas pendências</span>
-          <span className="flex items-center gap-1">{q.data ? total : "…"}<ChevronRight className="h-4 w-4" /></span>
+          <span className="flex items-center gap-1">{q.data ? total : q.error ? "!" : <span className="h-4 w-6 animate-pulse rounded bg-primary/20" aria-label="Carregando" />}<ChevronRight className="h-4 w-4" /></span>
         </Link>
         {q.data && (q.data.length ? (
           <ul className="space-y-1 text-sm">

@@ -10,9 +10,9 @@ export type Grupo = { chave: string; nome: string; to: string; total: number; it
 export const chk = <T,>(r: { data: T | null; error: unknown }) => { if (r.error) throw r.error; return r.data; };
 
 /** Pendências da pessoa (mesma consulta para Minhas tarefas e o início). Só lê, sob a RLS do usuário. */
-export const minhasTarefasQuery = (uid: string | undefined, roles: string[]) => queryOptions({
+export const minhasTarefasQuery = (uid: string | undefined, roles: string[], pronto = true) => queryOptions({
   queryKey: ["minhas-tarefas", uid, roles.join(",")],
-  enabled: !!uid,
+  enabled: !!uid && pronto,
   staleTime: 60_000,
   queryFn: async (): Promise<Grupo[]> => {
     const id = uid ?? "";
@@ -32,10 +32,10 @@ export const minhasTarefasQuery = (uid: string | undefined, roles: string[]) => 
       ]);
       const rpRows = (chk(rp) ?? []) as { id: string; decisao: string; created_at: string }[];
       const decididas: string[] = [];
-      for (let i = 0; i < rpRows.length; i += 300) {
-        const d = chk(await supabase.from("rp_decisoes_humanas").select("avaliacao_id").in("avaliacao_id", rpRows.slice(i, i + 300).map((r) => r.id)));
-        decididas.push(...(d ?? []).map((x) => x.avaliacao_id as string));
-      }
+      const lotes: string[][] = [];
+      for (let i = 0; i < rpRows.length; i += 300) lotes.push(rpRows.slice(i, i + 300).map((r) => r.id));
+      const respostas = await Promise.all(lotes.map((ids) => supabase.from("rp_decisoes_humanas").select("avaliacao_id").in("avaliacao_id", ids)));
+      for (const r of respostas) decididas.push(...(chk(r) ?? []).map((x) => x.avaliacao_id as string));
       const rpPend = avaliacoesPendentes(rpRows, decididas);
       const medRows = (chk(med) ?? []) as { id: string; status: string; competencia: string | null; updated_at: string; contracts: { contratada?: string } | null }[];
       const jRows = chk(just) ?? [];

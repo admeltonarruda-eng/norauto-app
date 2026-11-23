@@ -30,8 +30,8 @@ import { minhasTarefasQuery, chk, type Grupo } from "@/lib/minhas-tarefas/consul
 const MOSTRAR = 5;
 
 function Page() {
-  const { user, roles } = useAuth();
-  const q = useQuery(minhasTarefasQuery(user?.id, roles));
+  const { user, roles, rolesLoading } = useAuth();
+  const q = useQuery(minhasTarefasQuery(user?.id, roles, !rolesLoading));
   const av = useQuery({
     queryKey: ["minhas-tarefas-avisos", user?.id],
     enabled: !!user,
