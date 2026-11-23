@@ -43,6 +43,10 @@ function Conferencia() {
   const [ocupado, setOcupado] = useState(false);
   const [just, setJust] = useState<Record<string, string>>({});
   const [resp, setResp] = useState<Record<string, string>>({});
+  const [fSit, setFSit] = useState("todas");
+  const [fResp, setFResp] = useState("");
+  const [fDe, setFDe] = useState("");
+  const [fAte, setFAte] = useState("");
   const [aberta, setAberta] = useState<{ comp: string; p: Pendencia } | null>(null);
   const porComp = useMemo(() => {
     if (!d) return [];
@@ -129,6 +133,20 @@ function Conferencia() {
                           <Button size="sm" variant="outline" className="h-7" onClick={() => tratar(o.id, "justificada", o)}>Justificar</Button>
                           <Button size="sm" className="h-7" onClick={() => tratar(o.id, "resolvida", o)}>Resolvida</Button></div></div>
                     ) : <span className="text-xs">Aberta{o.responsavel ? ` · ${o.responsavel}` : ""}</span>}</>);
+        const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const visiveis = pend.filter((p) => {
+          const o = est.get(p.chave);
+          const sit = o ? o.status : "nao_registrada";
+          if (fSit !== "todas" && sit !== fSit) return false;
+          if (fResp.trim() && !norm(o?.responsavel ?? "").includes(norm(fResp.trim()))) return false;
+          if (fDe || fAte) {
+            if (!o) return false;
+            const dia = new Date(o.atualizado_em).toLocaleDateString("sv-SE");
+            if (fDe && dia < fDe) return false;
+            if (fAte && dia > fAte) return false;
+          }
+          return true;
+        });
         const abertasCrit = crit.filter((p) => !["justificada", "resolvida"].includes(est.get(p.chave)?.status ?? "")).length;
         return (
           <div key={c.id} className="space-y-3">
@@ -144,9 +162,20 @@ function Conferencia() {
               <p className="mb-2 flex items-center gap-1 text-sm font-semibold"><Lightbulb className="h-4 w-4 text-primary" />Sugestões ao auditor</p>
               <ul className="space-y-1.5 text-sm">{sug.map((s) => <li key={s.titulo} className="flex gap-2"><Badge variant={PRIO[s.prioridade] as "destructive"} className="h-5 shrink-0">{s.prioridade}</Badge><span><b>{s.titulo}.</b> <span className="text-muted-foreground">{s.detalhe}</span></span></li>)}</ul>
             </Card>
+            <Card className="flex flex-wrap items-end gap-2 p-3 text-xs">
+              <label className="space-y-1"><span className="block text-muted-foreground">Situação</span>
+                <select className="h-8 rounded-md border bg-background px-2" value={fSit} onChange={(e) => setFSit(e.target.value)}>
+                  <option value="todas">Todas</option><option value="nao_registrada">Não registrada</option><option value="aberta">Aberta</option><option value="justificada">Justificada</option><option value="resolvida">Resolvida</option>
+                </select></label>
+              <label className="space-y-1"><span className="block text-muted-foreground">Responsável</span><Input className="h-8 w-44 text-xs" placeholder="Nome" value={fResp} onChange={(e) => setFResp(e.target.value)} /></label>
+              <label className="space-y-1"><span className="block text-muted-foreground">Atualizada de</span><Input type="date" className="h-8 text-xs" value={fDe} onChange={(e) => setFDe(e.target.value)} /></label>
+              <label className="space-y-1"><span className="block text-muted-foreground">até</span><Input type="date" className="h-8 text-xs" value={fAte} onChange={(e) => setFAte(e.target.value)} /></label>
+              {(fSit !== "todas" || fResp || fDe || fAte) && <Button size="sm" variant="ghost" className="h-8" onClick={() => { setFSit("todas"); setFResp(""); setFDe(""); setFAte(""); }}>Limpar filtros</Button>}
+              <span className="ml-auto text-muted-foreground">{visiveis.length} de {pend.length} pendência(s)</span>
+            </Card>
             <Card className="p-0"><div className="overflow-x-auto"><Table>
               <TableHeader><TableRow><TableHead>Gravidade</TableHead><TableHead>Tipo</TableHead><TableHead>Detalhe</TableHead><TableHead className="text-right">Esperado</TableHead><TableHead className="text-right">Apurado</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
-              <TableBody>{[...pend].sort((a, b) => (a.gravidade === b.gravidade ? a.tipo.localeCompare(b.tipo) : a.gravidade === "critica" ? -1 : 1)).map((p) => {
+              <TableBody>{visiveis.length === 0 && <TableRow><TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground">Nenhuma pendência com esses filtros.</TableCell></TableRow>}{[...visiveis].sort((a, b) => (a.gravidade === b.gravidade ? a.tipo.localeCompare(b.tipo) : a.gravidade === "critica" ? -1 : 1)).map((p) => {
                 const o = est.get(p.chave);
                 return (
                   <TableRow key={p.chave} className="cursor-pointer" title="Clique para abrir a relação e tratar" onClick={(e) => { if ((e.target as HTMLElement).closest("input,button")) return; setAberta({ comp: c.id, p }); }}>
