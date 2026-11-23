@@ -34,7 +34,26 @@ export const Route = createFileRoute("/api/public/jobs/vigia-robos")({
           for (const al of alertasFilaCupons({ naFila: Math.max(0, (comFoto ?? 0) - (leit?.length ?? 0)), ultimaLeitura, erros: erros.length, erros24h: erros.filter((l) => Date.parse(l.lido_em) > dia).length, ultimaExecucao: lockCupom?.last_run_at ?? null })) {
             atencao.push({ robo: "Fila de cupons", status: al.tipo === "erros" ? "erro" : "atrasado", motivo: al.motivo });
           }
-          const resultado = { presas_encerradas: (a.data?.length ?? 0) + (f.data?.length ?? 0), atencao };
+          // Sem cupom novo há 24 h (robô OK, mas nada chega dos motoristas)
+          const { data: ult } = await db.from("frota_abastecimentos").select("created_at").not("foto_cupom", "is", null).order("created_at", { ascending: false }).limit(1);
+          const ultCupom = ult?.[0]?.created_at;
+          if (!ultCupom || Date.parse(ultCupom) < dia) atencao.push({ robo: "Entrada de cupons", status: "atrasado", motivo: `nenhum cupom novo enviado há mais de 24 h${ultCupom ? ` (último em ${new Date(ultCupom).toLocaleString("pt-BR", { timeZone: "America/Belem" })})` : ""}` });
+          const { count: kmSusp } = await db.from("frota_abastecimentos").select("id", { count: "exact", head: true }).eq("km_suspeito", true);
+          if ((kmSusp ?? 0) > 0) atencao.push({ robo: "Km suspeito", status: "atrasado", motivo: `${kmSusp} abastecimento(s) com km suspeito aguardando conferência do hodômetro` });
+          // Avisa TI/admin/gerente geral por e-mail — 1 por robô por dia
+          let avisados = 0;
+          if (atencao.length) {
+            const { data: papeis } = await db.from("user_roles").select("user_id").in("role", ["admin", "ti", "gerente_geral"]);
+            const ids = [...new Set((papeis ?? []).map((p) => p.user_id))];
+            const { data: perfis } = ids.length ? await db.from("profiles").select("email").in("id", ids) : { data: [] };
+            const emails = [...new Set((perfis ?? []).map((p) => p.email).filter((e): e is string => !!e))];
+            const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+            const hoje = new Date().toISOString().slice(0, 10);
+            for (const a of atencao) for (const to of emails) {
+              try { await sendTemplateEmail("robo-alerta", to, { templateData: { robo: a.robo, motivo: a.motivo, link: `${(await import("@/lib/url-publica")).URL_PUBLICA}/admin` }, idempotencyKey: `robo-alerta-${a.robo}-${hoje}-${to}` }); avisados++; } catch (e) { console.error("robo-alerta", e); }
+            }
+          }
+          const resultado = { avisados, presas_encerradas: (a.data?.length ?? 0) + (f.data?.length ?? 0), atencao };
           await db.from("automation_locks").upsert({ name: "vigia-robos", locked_until: new Date().toISOString() }, { onConflict: "name", ignoreDuplicates: true });
           await finalizarRobo(db, "vigia-robos", "ok", null, resultado);
           return Response.json({ ok: true, ...resultado });

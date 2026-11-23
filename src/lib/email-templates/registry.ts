@@ -4,6 +4,7 @@ import { template as clienteVerificacao } from './cliente-verificacao'
 import { template as lavagemAutorizacao } from './lavagem-autorizacao'
 import { template as manutencaoAviso } from './manutencao-aviso'
 import { template as satisfacaoLembrete } from './satisfacao-lembrete'
+import { template as roboAlerta } from './robo-alerta'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -26,6 +27,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'cliente-verificacao': clienteVerificacao,
   'manutencao-aviso': manutencaoAviso,
   'satisfacao-lembrete': satisfacaoLembrete,
+  'robo-alerta': roboAlerta,
   'medicao-fechamento': medicaoFechamento,
   'lavagem-autorizacao': lavagemAutorizacao,
 }

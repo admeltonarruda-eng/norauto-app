@@ -42,3 +42,4 @@
 - Proposta (aguarda aprovação): achado novo no motor da Revisão de Preço "produto incompatível com o veículo" usando produtoCompativel (ex.: gasolina em veículo diesel) — exige nova engine_version + suíte de regressão.
 - Produto do abastecimento: 1.391 lançamentos sem combustível ("Não informado") — sugerir pelo tipo do veículo.
 - Robô da planilha do SharePoint (abastecimento) sem rodada concluída desde 19/11/2026; Monday sem sucesso há 2+ dias — investigar (rodadas cortadas, status 0).
+- Km suspeito: pedir conferência do hodômetro ao motorista pelo celular (precisa definir motorista responsável por placa).
