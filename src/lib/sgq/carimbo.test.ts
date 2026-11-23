@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { camposCabecalho, proximaRevisao } from './carimbo';
 describe('carimbo', () => {
-  it('próxima revisão = maior + 1 com 3 dígitos', () => { expect(proximaRevisao(['001'])).toBe('002'); expect(proximaRevisao(['001', '009'])).toBe('010'); });
+  it('próxima revisão = maior + 1 com 3 dígitos', () => { expect(proximaRevisao(['000'])).toBe('001'); expect(proximaRevisao(['001', '009'])).toBe('010'); });
   it('acha Rev. Atual e a data após Última Revisão só no cabeçalho', () => {
     const c = camposCabecalho([
       { str: 'Rev. Atual: 01', x: 497, y: 796, w: 61, h: 10 },

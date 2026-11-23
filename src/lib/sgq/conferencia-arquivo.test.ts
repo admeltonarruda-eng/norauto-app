@@ -22,9 +22,9 @@ it('revisões equivalentes não geram diferença falsa',()=>expect(diferencasSug
 it('valor manual vazio não é preenchido sem autorização',()=>expect(reavaliarConferencia({...l,revisao:''},{...r,revisao:'03'},{documento:true,revisao:true}).revisao).toBe(''));
 it('retentativa mantém caminho recebido no mesmo destino',()=>expect(reavaliarConferencia(l,r,{documento:true,revisao:true}).path).toBe('principal/arquivo.pdf'));
 it('preenche 001 quando revisão não foi extraída, sem declarar evidência falsa',()=>{
- expect(preencherConferencia(r).revisao).toBe('001');expect(r.revisao).toBe('');
+ expect(preencherConferencia(r).revisao).toBe('000');expect(r.revisao).toBe('');
  expect(preencherConferencia(r).observacao).toContain('não extraída do arquivo');
- expect(conferirRevisaoPreenchida(r,'001')).toHaveLength(2);
+ expect(conferirRevisaoPreenchida(r,'000')).toHaveLength(2);
 });
 it('revisão explícita 00 sem histórico de cadastro vira 000 de 3 dígitos',()=>{
  const x={...r,revisao:'00',fontes:[{campo:'Revisão / versão',valor:'00',fonte:'Cabeçalho do texto extraído',trecho:'Rev. Atual: 00'}]};
@@ -39,9 +39,9 @@ it('destino do anexo é preenchido apenas com candidato seguro único',()=>{
 });
 it('valores conflitantes continuam destacados apesar do preenchimento 001',()=>{
  const x={...r,fontes:['00','02'].map(valor=>({campo:'Revisão / versão',valor,fonte:'Cabeçalho do texto extraído',trecho:`Rev ${valor}`}))};
- expect(preencherConferencia(x).revisao).toBe('001');expect(conferirRevisaoPreenchida(x,'001')[0]).toContain('ambígua');
+ expect(preencherConferencia(x).revisao).toBe('000');expect(conferirRevisaoPreenchida(x,'000')[0]).toContain('ambígua');
 });
-it('reavaliação mantém 001 e não confirma automaticamente',()=>{
- const x=reavaliarConferencia({...l,revisao:'001',documento:'',confirmado:false},r,{documento:false,revisao:false});
- expect(x.revisao).toBe('001');expect(x.confirmado).toBe(false);
+it('reavaliação mantém 000 e não confirma automaticamente',()=>{
+ const x=reavaliarConferencia({...l,revisao:'000',documento:'',confirmado:false},r,{documento:false,revisao:false});
+ expect(x.revisao).toBe('000');expect(x.confirmado).toBe(false);
 });

@@ -12,7 +12,7 @@ export function contextualizarRevisaoInicial(r:ReconhecimentoDocumento,documento
  const historico=documento?versoes.filter(v=>v.documento_id===documento):[];
  const inicial=!historico.length;
  const fontes=r.fontes.filter(f=>f.campo!==CAMPO&&f.campo!==PROXIMA);
- fontes.push({campo:CAMPO,valor:inicial?'001':'posterior',fonte:'Histórico do cadastro de destino',trecho:inicial?'Recebimento inicial: revisão 001 por padrão do sistema; cabeçalho preservado como origem.':'Cadastro já possui arquivos recebidos: preservar a revisão posterior declarada.'});
+ fontes.push({campo:CAMPO,valor:inicial?REVISAO_INICIAL:'posterior',fonte:'Histórico do cadastro de destino',trecho:inicial?'Recebimento inicial: revisão 000 por padrão do sistema; cabeçalho preservado como origem.':'Cadastro já possui arquivos recebidos: preservar a revisão posterior declarada.'});
  if(!inicial){
   const ultima=Math.max(0,...historico.map(v=>numero(v.revisao??'')??0));
   const lida=r.revisao?numero(r.revisao):null;
@@ -20,6 +20,7 @@ export function contextualizarRevisaoInicial(r:ReconhecimentoDocumento,documento
  }
  return {...r,fontes};
 }
-export function temPadraoInicial(r:ReconhecimentoDocumento):boolean {return r.fontes.some(f=>f.campo===CAMPO&&f.valor==='001');}
+export const REVISAO_INICIAL='000';
+export function temPadraoInicial(r:ReconhecimentoDocumento):boolean {return r.fontes.some(f=>f.campo===CAMPO&&f.valor===REVISAO_INICIAL);}
 export function proximaRevisaoSugerida(r:ReconhecimentoDocumento):string {return r.fontes.find(f=>f.campo===PROXIMA)?.valor??'';}
-export function revisaoParaRecebimento(valor:string,inicial:boolean):string {return inicial?'001':formatarRevisao(valor);}
+export function revisaoParaRecebimento(valor:string,inicial:boolean):string {return inicial?REVISAO_INICIAL:formatarRevisao(valor);}
