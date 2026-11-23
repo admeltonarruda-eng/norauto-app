@@ -2,6 +2,8 @@ import { SugestoesProduto, AlertasCombustivelIncompativel } from "@/components/a
 import { ColaboradorNome } from "@/components/ColaboradorNome";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { mascaraCnpj } from "@/lib/mascaras";
+import { cnpjPostoValido, camposIncompletos, ROTULO_CAMPO } from "@/lib/posto-cadastro";
+import { confirmar } from "@/components/Confirmar";
 import { CabecalhoModulo } from "@/components/dados";
 import { EstadoVazio } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
@@ -394,12 +396,24 @@ function PostoDialog({ tipo, onClose, editar }: { tipo: "interno" | "externo" | 
     fornecedor: editar.fornecedor ?? "", cnpj: editar.cnpj ?? "", contrato: editar.contrato_numero ?? "", preco: editar.preco_litro?.toString() ?? "",
     inicio: editar.vigencia_inicio ?? "", fim: editar.vigencia_fim ?? "", dia: editar.dia_fechamento?.toString() ?? "", periodicidade: editar.periodicidade_fechamento ?? "mensal",
   } : vazio);
+  const [tentou, setTentou] = useState(Boolean(editar));
+  const incompletos = tipo === "externo" ? camposIncompletos(f) : [];
+  const cnpjRuim = Boolean(f.cnpj.trim()) && !cnpjPostoValido(f.cnpj);
+  const marca = (c: "fornecedor" | "cnpj" | "contrato" | "inicio" | "fim") => (tentou && incompletos.includes(c)) || (c === "cnpj" && cnpjRuim && f.cnpj.replace(/\D/g, "").length >= 14) ? "border-destructive" : "";
   if (!tipo) return null;
   const salvar = async () => {
     if (f.nome.trim().length < 2) return toast.error("Informe o nome do posto.");
     const filial = f.filial_id || ativa?.id || permitidas[0]?.id;
     if (!filial) return toast.error("Escolha a filial.");
     if (f.dia && (Number(f.dia) < 1 || Number(f.dia) > 31)) return toast.error("Dia de fechamento entre 1 e 31.");
+    if (tipo === "externo") {
+      if (f.cnpj.trim() && !cnpjPostoValido(f.cnpj)) { setTentou(true); return toast.error("CNPJ inválido: confira os 14 números (os dois últimos são dígitos de verificação)."); }
+      if (incompletos.length) {
+        setTentou(true);
+        const ok = await confirmar(`Campos incompletos: ${incompletos.map((c) => ROTULO_CAMPO[c]).join(", ")}. Salvar mesmo assim?`);
+        if (!ok) return;
+      }
+    }
     const dados = {
       nome: f.nome.trim(), tipo, filial_id: filial, combustivel: f.combustivel,
       capacidade_litros: f.capacidade ? Number(f.capacidade) : null, fornecedor: f.fornecedor || null, cnpj: f.cnpj || null,
@@ -436,9 +450,9 @@ function PostoDialog({ tipo, onClose, editar }: { tipo: "interno" | "externo" | 
             <div><Label>Capacidade do tanque (L)</Label><Input type="number" value={f.capacidade} onChange={(e) => setF({ ...f, capacidade: e.target.value })} /></div>
           ) : (
             <>
-              <div><Label>Fornecedor</Label><Input value={f.fornecedor} onChange={(e) => setF({ ...f, fornecedor: e.target.value })} /></div>
-              <div><Label>CNPJ</Label><Input value={f.cnpj} onChange={(e) => setF({ ...f, cnpj: mascaraCnpj(e.target.value) })} /></div>
-              <div><Label>Nº do contrato</Label><Input value={f.contrato} onChange={(e) => setF({ ...f, contrato: e.target.value })} /></div>
+              <div><Label>Fornecedor</Label><Input className={marca("fornecedor")} aria-invalid={marca("fornecedor") ? true : undefined} value={f.fornecedor} onChange={(e) => setF({ ...f, fornecedor: e.target.value })} /></div>
+              <div><Label>CNPJ</Label><Input className={marca("cnpj")} aria-invalid={marca("cnpj") ? true : undefined} value={f.cnpj} onChange={(e) => setF({ ...f, cnpj: mascaraCnpj(e.target.value) })} />{cnpjRuim && f.cnpj.replace(/\D/g, "").length >= 14 && <p className="mt-1 text-xs text-destructive">CNPJ inválido.</p>}</div>
+              <div><Label>Nº do contrato</Label><Input className={marca("contrato")} aria-invalid={marca("contrato") ? true : undefined} value={f.contrato} onChange={(e) => setF({ ...f, contrato: e.target.value })} /></div>
               <div><Label>Fechamento</Label>
                 <Select value={f.periodicidade} onValueChange={(v) => setF({ ...f, periodicidade: v as Periodicidade })}><SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{PERIODICIDADES.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}</SelectContent></Select></div>
@@ -446,9 +460,10 @@ function PostoDialog({ tipo, onClose, editar }: { tipo: "interno" | "externo" | 
                 <div><Label>Dia de fechamento (opcional)</Label><Input type="number" min={1} max={31} placeholder="Fim do mês" value={f.dia} onChange={(e) => setF({ ...f, dia: e.target.value })} /></div>
               ) : <div />}
               <div><Label>Preço de referência do contrato (opcional)</Label><Input type="number" step="0.001" placeholder="Só para comparar" value={f.preco} onChange={(e) => setF({ ...f, preco: e.target.value })} /></div>
+              {tentou && incompletos.length > 0 && <p className="col-span-2 text-xs text-destructive">Incompleto: {incompletos.map((c) => ROTULO_CAMPO[c]).join(", ")}.</p>}
               <p className="col-span-2 text-xs text-muted-foreground">O preço usado no fechamento é a média dos lançamentos do sistema em cada produto (Diesel S10, Gasolina, Arla 32…), calculada para cada período.</p>
-              <div><Label>Vigência início</Label><Input type="date" value={f.inicio} onChange={(e) => setF({ ...f, inicio: e.target.value })} /></div>
-              <div><Label>Vigência fim</Label><Input type="date" value={f.fim} onChange={(e) => setF({ ...f, fim: e.target.value })} /></div>
+              <div><Label>Vigência início</Label><Input className={marca("inicio")} aria-invalid={marca("inicio") ? true : undefined} type="date" value={f.inicio} onChange={(e) => setF({ ...f, inicio: e.target.value })} /></div>
+              <div><Label>Vigência fim</Label><Input className={marca("fim")} aria-invalid={marca("fim") ? true : undefined} type="date" value={f.fim} onChange={(e) => setF({ ...f, fim: e.target.value })} /></div>
             </>
           )}
         </div>
