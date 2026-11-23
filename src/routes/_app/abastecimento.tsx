@@ -2,6 +2,7 @@ import { SugestoesProduto, AlertasCombustivelIncompativel } from "@/components/a
 import { ColaboradorNome } from "@/components/ColaboradorNome";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { mascaraCnpj } from "@/lib/mascaras";
+import { NotaFiscalBadge, NotaFiscalDialog } from "@/components/abastecimento/NotaFiscalFatura";
 import { cnpjPostoValido, camposIncompletos, ROTULO_CAMPO } from "@/lib/posto-cadastro";
 import { confirmar } from "@/components/Confirmar";
 import { CabecalhoModulo } from "@/components/dados";
@@ -653,6 +654,12 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
   const competencia = periodo.inicio;
   const conf = useConferenciaFatura(periodo.faturaId);
   const [abrirConf, setAbrirConf] = useState<string | null>(null);
+  const [abrirNf, setAbrirNf] = useState(false);
+  const faturaRow = useQuery({ queryKey: ["faturas-posto", "row", periodo.faturaId], enabled: !!periodo.faturaId, queryFn: async () => {
+    const { data, error } = await supabase.from("frota_faturas_posto").select("*").eq("id", periodo.faturaId!).maybeSingle();
+    if (error) throw error;
+    return data;
+  } });
   const med = useQuery({ queryKey: ["frota-posto-medicao", posto.id, competencia], queryFn: async () => {
     const { data } = await supabase.from("frota_posto_medicoes").select("*").eq("posto_id", posto.id).eq("competencia", competencia).maybeSingle();
     return data;
@@ -718,7 +725,11 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
               <b>Fatura do posto{periodo.nf ? ` NF ${periodo.nf}` : ""} — período completo de {new Date(periodo.inicio + "T12:00").toLocaleDateString("pt-BR")} a {new Date(periodo.fim + "T12:00").toLocaleDateString("pt-BR")}</b>
               <div className="text-xs text-muted-foreground">{fat ? `${fat.qtd_linhas} linhas · ${fat.arquivo_nome}` : "Carregando a conferência…"}</div>
             </div>
-            <Button size="sm" variant="outline" onClick={() => setAbrirConf(periodo.faturaId)}>Abrir conferência e aprovação</Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {faturaRow.data && <span className="flex items-center gap-1 text-xs">Nota fiscal: <NotaFiscalBadge f={faturaRow.data} onClick={() => setAbrirNf(true)} /></span>}
+              <Button size="sm" variant="outline" onClick={() => setAbrirConf(periodo.faturaId)}>Abrir conferência e aprovação</Button>
+            </div>
+            {abrirNf && faturaRow.data && <NotaFiscalDialog f={faturaRow.data} onClose={() => setAbrirNf(false)} />}
           </div>
           {aviso && <p className="text-xs">{aviso}</p>}
           {ativa && <p className="text-xs text-destructive">Com a filial <b>{ativa.nome}</b> no topo, lançamentos de veículos de outras filiais ficam de fora. <button className="underline" onClick={() => trocar(null)}>Mostrar todas as filiais</button></p>}
@@ -732,7 +743,10 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
               <MiniKpi l="Sugerido para pagar" v={brl(analise.totais.sugeridoAprovar)} />
             </div>
           )}
-          <BotoesRelatorioDivergencias conferencia={conf.data} nf={nfFatura} />
+          <div className="space-y-1 border-t pt-2">
+            <p className="text-xs font-semibold">{conf.data?.aprovacao ? "Processo fechado — relatório final com todas as linhas, conferência, nota fiscal e assinatura" : "Relatório do processo (todas as linhas da fatura × sistema)"}</p>
+            <BotoesRelatorioDivergencias conferencia={conf.data} nf={(() => { const r = faturaRow.data; const n = r?.nf_numero_doc ?? nfFatura; if (!n) return nfFatura; const sit = r?.nf_situacao === "confere" ? "conferida" : r?.nf_situacao === "divergente" ? "divergente" : r?.nf_arquivo ? "anexada" : "sem arquivo"; return `${n} (${sit})`; })()} />
+          </div>
         </div>
       )}
       <PrecosPorProduto titulo={`Preço médio por produto — ${periodo.rotulo}`} lancs={doPeriodo} referencia={posto.preco_litro ? { produto: produtoPrecoDe(posto.combustivel), preco: Number(posto.preco_litro) } : null} />
