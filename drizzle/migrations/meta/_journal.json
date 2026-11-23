@@ -1562,6 +1562,13 @@
       "when": 1795403935090,
       "tag": "0222_sgq_controles_iso",
       "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1795404061192,
+      "tag": "0223_sgq_responsaveis_evidencias",
+      "breakpoints": true
     }
   ]
 }

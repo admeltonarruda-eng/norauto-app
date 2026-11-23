@@ -16550,6 +16550,8 @@ export type Database = {
           obsoleto_em: string | null
           obsoleto_motivo: string | null
           periodicidade_meses: number
+          responsavel_id: string | null
+          responsavel_nome: string | null
         }
         Insert: {
           atualizado_em?: string
@@ -16559,6 +16561,8 @@ export type Database = {
           obsoleto_em?: string | null
           obsoleto_motivo?: string | null
           periodicidade_meses?: number
+          responsavel_id?: string | null
+          responsavel_nome?: string | null
         }
         Update: {
           atualizado_em?: string
@@ -16568,6 +16572,8 @@ export type Database = {
           obsoleto_em?: string | null
           obsoleto_motivo?: string | null
           periodicidade_meses?: number
+          responsavel_id?: string | null
+          responsavel_nome?: string | null
         }
         Relationships: [
           {
@@ -16670,6 +16676,60 @@ export type Database = {
             columns: ["importacao_id"]
             isOneToOne: false
             referencedRelation: "sgq_importacoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sgq_evidencias: {
+        Row: {
+          arquivo_nome: string | null
+          arquivo_path: string | null
+          data: string
+          descricao: string
+          documento_id: string
+          enviado_em: string
+          enviado_por: string
+          id: string
+          tipo: string
+          versao_id: string | null
+        }
+        Insert: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          data: string
+          descricao: string
+          documento_id: string
+          enviado_em?: string
+          enviado_por?: string
+          id?: string
+          tipo: string
+          versao_id?: string | null
+        }
+        Update: {
+          arquivo_nome?: string | null
+          arquivo_path?: string | null
+          data?: string
+          descricao?: string
+          documento_id?: string
+          enviado_em?: string
+          enviado_por?: string
+          id?: string
+          tipo?: string
+          versao_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_evidencias_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sgq_evidencias_versao_id_fkey"
+            columns: ["versao_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_versoes"
             referencedColumns: ["id"]
           },
         ]

@@ -12,3 +12,11 @@ describe('revisão periódica ISO', () => {
     expect(situacaoRevisao('a', vs, ap, { documento_id: 'a', periodicidade_meses: 24, obsoleto: true, obsoleto_motivo: 'substituído' }, '2026-11-23').situacao).toBe('obsoleto');
   });
 });
+import { semAnaliseCritica } from './controle-iso';
+describe('evidência de análise crítica', () => {
+  it('vale por 12 meses', () => {
+    const ev = [{ documento_id: 'a', tipo: 'analise_critica', data: '2026-01-10' }];
+    expect(semAnaliseCritica('a', ev, '2026-11-23')).toBe(false);
+    expect(semAnaliseCritica('a', ev, '2027-02-01')).toBe(true);
+  });
+});
