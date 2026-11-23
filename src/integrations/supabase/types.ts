@@ -16452,6 +16452,50 @@ export type Database = {
           },
         ]
       }
+      sgq_aprendizados: {
+        Row: {
+          arquivo_nome: string
+          chave: string
+          criado_em: string
+          criado_por: string
+          desfeito_em: string | null
+          desfeito_por: string | null
+          documento_id: string
+          id: string
+          sha256: string | null
+        }
+        Insert: {
+          arquivo_nome: string
+          chave: string
+          criado_em?: string
+          criado_por?: string
+          desfeito_em?: string | null
+          desfeito_por?: string | null
+          documento_id: string
+          id?: string
+          sha256?: string | null
+        }
+        Update: {
+          arquivo_nome?: string
+          chave?: string
+          criado_em?: string
+          criado_por?: string
+          desfeito_em?: string | null
+          desfeito_por?: string | null
+          documento_id?: string
+          id?: string
+          sha256?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_aprendizados_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sgq_auditoria: {
         Row: {
           detalhes: Json
