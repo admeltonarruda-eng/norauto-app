@@ -1,7 +1,5 @@
-# Roadmap SST
-- [x] Solicitação e devolução de EPI
-- [x] EPI obrigatório por função
-- [x] Acidentes e incidentes
-- [x] CIPA e DDS
-
-- [x] Justificativa de ponto: colaborador → gestor da filial → RH, prazo 3 dias
+# Roadmap
+- [x] Telas ao vivo (atualização a cada 2 min e ao voltar à aba)
+- [ ] Minhas tarefas — aguarda confirmação para iniciar
+- [ ] Avisos entre módulos — aguarda aprovação (muda regras)
+- [ ] Robôs e celular — aguarda aprovação

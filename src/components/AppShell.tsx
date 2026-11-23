@@ -35,6 +35,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { NoraFlutuante } from "@/components/nora/NoraFlutuante";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { AlternarTema } from "@/components/AlternarTema";
+import { AoVivo } from "@/hooks/use-ao-vivo";
 import { useAuth, type AppRole } from "@/hooks/use-auth";
 import { usePermissoes } from "@/hooks/use-permissoes";
 import { MODULOS, moduloDoCaminho } from "@/lib/permissoes";
@@ -416,6 +417,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div id="conteudo" tabIndex={-1} className="flex-1 overflow-x-hidden outline-none"><AreaConteudo><GuardaModulo>{children}</GuardaModulo></AreaConteudo></div>
         </SidebarInset>
         <CommandPalette />
+        <AoVivo />
         <AreaSegura area="nora-flutuante"><NoraFlutuante /></AreaSegura>
       </div>
     </SidebarProvider>
