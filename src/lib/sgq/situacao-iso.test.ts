@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest';
+import { linhasSituacaoIso, resumoIso } from './situacao-iso';
+const doc = (id: string) => ({ id, codigo: id, titulo: id, categoria: 'procedimentos', filial_id: null, importacao_id: null, linha_fonte: null, versao_fonte: null, metadados: {}, criado_por: null, criado_em: '2026-01-01' }) as never;
+describe('situação ISO', () => {
+  it('conforme só com aprovação em dia, responsável e análise crítica em 12 meses; obsoleto fora da conta', () => {
+    const versoes = [{ id: 'v1', documento_id: 'a' }, { id: 'v2', documento_id: 'b' }] as never;
+    const decisoes = [{ versao_id: 'v1', decisao: 'aprovado', vigencia: '2026-01-01', decidido_em: '2026-01-01' }, { versao_id: 'v2', decisao: 'aprovado', vigencia: '2026-01-01', decidido_em: '2026-01-01' }] as never;
+    const ctrl = [{ documento_id: 'a', periodicidade_meses: 24, obsoleto: false, obsoleto_motivo: null, responsavel_id: 'u', responsavel_nome: 'Ana' }, { documento_id: 'c', periodicidade_meses: 24, obsoleto: true, obsoleto_motivo: 'x' }];
+    const l = linhasSituacaoIso([doc('a'), doc('b'), doc('c')], versoes, decisoes, ctrl, [{ documento_id: 'a', tipo: 'analise_critica', data: '2026-06-01' }], '2026-11-23');
+    expect(l.map((x) => x.conforme)).toEqual([true, false, false]);
+    expect(l[1]?.pendencias).toEqual(['Sem responsável', 'Sem análise crítica em 12 meses']);
+    const r = resumoIso(l);
+    expect([r.ativos, r.conformes, r.pctConformidade, r.obsoletos]).toEqual([2, 1, 0.5, 1]);
+  });
+});
