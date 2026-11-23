@@ -26,9 +26,14 @@ export function VincularPagamentos({ open, onOpenChange }: { open: boolean; onOp
     };
   }, [d]);
 
-  async function vincular(compId: string, funcId: string, status: "validado" | "divergente") {
+  const contasConhecidas = useMemo(() => {
+    const porId = new Map((d?.funcionarios ?? []).map((x) => [x.id, x.matricula]));
+    return (d?.comprovantes ?? []).filter((c) => c.funcionario_id).map((c) => ({ agencia: c.agencia, conta: c.conta, matricula: porId.get(c.funcionario_id!) ?? null }));
+  }, [d]);
+
+  async function vincular(compId: string, funcId: string, status: "validado" | "divergente", extras: string[] = []) {
     setOcupado(compId);
-    const { error } = await supabase.from("folha_comprovantes").update({ funcionario_id: funcId, status }).eq("id", compId);
+    const { error } = await supabase.from("folha_comprovantes").update({ funcionario_id: funcId, status, funcionarios_extra: extras.filter((x) => x !== funcId) }).eq("id", compId);
     setOcupado(null);
     if (error) return toast.error(error.message);
     toast.success(status === "validado" ? "Pagamento vinculado e validado." : "Pagamento vinculado como divergente (valor diferente do líquido).");
@@ -49,8 +54,8 @@ export function VincularPagamentos({ open, onOpenChange }: { open: boolean; onOp
             const q = normNomeFolha(busca[c.id] ?? "");
             const base = livres.filter((x) => x.competencia_id === c.competencia_id);
             const lista = q.length >= 3
-              ? base.filter((x) => normNomeFolha(x.nome).includes(q)).slice(0, 6).map((x) => ({ f: x, motivo: "busca", status: (Math.abs(x.liquido - Number(c.valor)) < 0.01 ? "validado" : "divergente") as "validado" | "divergente" }))
-              : sugerirFuncionarios({ favorecido: c.favorecido, valor: Number(c.valor) }, base);
+              ? base.filter((x) => normNomeFolha(x.nome).includes(q)).slice(0, 6).map((x) => ({ f: x, linhas: [x.id], soma: x.liquido, motivo: "busca", status: (Math.abs(x.liquido - Number(c.valor)) < 0.01 ? "validado" : "divergente") as "validado" | "divergente" }))
+              : sugerirFuncionarios({ favorecido: c.favorecido, valor: Number(c.valor), agencia: c.agencia, conta: c.conta }, base, 5, contasConhecidas);
             return (
               <div key={c.id} className="space-y-2 rounded-md border p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -62,10 +67,10 @@ export function VincularPagamentos({ open, onOpenChange }: { open: boolean; onOp
                 {lista.length ? (
                   <ul className="space-y-1">{lista.map((s) => (
                     <li key={s.f.id} className="flex items-center justify-between gap-2 rounded bg-muted/40 px-2 py-1.5 text-sm">
-                      <span className="min-w-0"><span className="block truncate">{s.f.nome}</span><span className="block text-2xs text-muted-foreground">líquido {fmtBRL(s.f.liquido)}{s.motivo ? ` · ${s.motivo}` : ""}</span></span>
+                      <span className="min-w-0"><span className="block truncate">{s.f.nome}</span><span className="block text-2xs text-muted-foreground">líquido {fmtBRL(s.soma)}{s.motivo ? ` · ${s.motivo}` : ""}</span></span>
                       <span className="flex shrink-0 items-center gap-2">
                         <Badge variant="outline" className={s.status === "validado" ? "text-success" : "text-warning-foreground"}>{s.status === "validado" ? "valor confere" : "valor diferente"}</Badge>
-                        <Button size="sm" disabled={!f.podeEditar || ocupado === c.id} onClick={() => vincular(c.id, s.f.id, s.status)}>
+                        <Button size="sm" disabled={!f.podeEditar || ocupado === c.id} onClick={() => vincular(c.id, s.f.id, s.status, s.linhas)}>
                           {ocupado === c.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}<span className="ml-1">Vincular</span>
                         </Button>
                       </span>

@@ -96,4 +96,18 @@ describe("vincular comprovante manualmente", () => {
     const s = sugerirFuncionarios({ favorecido: "JOAO PEREIRA", valor: 1000 }, funcs);
     expect(s[0].f.id).toBe("c"); expect(s[0].status).toBe("divergente");
   });
+  it("só um sobrenome em comum, com primeiro nome diferente, não sugere", () => {
+    const s = sugerirFuncionarios({ favorecido: "JOSE MENDES MIRANDA", valor: 925.31 }, [{ id: "x", nome: "Allan Miranda Silva", liquido: 0 }]);
+    expect(s.length).toBe(0);
+  });
+  it("linhas da mesma matrícula viram uma sugestão com o líquido somado", () => {
+    const s = sugerirFuncionarios({ favorecido: "Antonio Sandro Meireles da Tri", valor: 1926.67 }, [
+      { id: "s1", nome: "Antonio Sandro Meireles da Trindade", liquido: 1945.36, matricula: "82" },
+      { id: "s2", nome: "Antonio Sandro Meireles da Trindade", liquido: -18.69, matricula: "82" }]);
+    expect(s.length).toBe(1); expect(s[0].linhas.length).toBe(2); expect(s[0].status).toBe("validado");
+  });
+  it("mesma conta bancária de outro comprovante da pessoa sugere mesmo com nome diferente", () => {
+    const s = sugerirFuncionarios({ favorecido: "FULANO", valor: 10, agencia: "0123", conta: "45678-9" }, [{ id: "z", nome: "Beltrano Souza", liquido: 10, matricula: "7" }], 5, [{ agencia: "123", conta: "456789", matricula: "007" }]);
+    expect(s[0]?.f.id).toBe("z");
+  });
 });

@@ -329,22 +329,47 @@ export function conciliar<F extends { id: string; nome: string; liquido: number 
 }
 
 /**
- * Sugestões para vincular manualmente um comprovante sem colaborador: nomes em comum (começo do nome, palavras) e valor.
- * Status ao vincular segue a mesma regra do casamento automático: valor igual ao líquido = validado, senão divergente.
+ * Sugestões para vincular manualmente um comprovante sem colaborador. Cruza: primeiro nome + sobrenomes (ignora DA/DE/DOS),
+ * matrícula (linhas da mesma matrícula viram uma só sugestão e o líquido é somado), conta bancária já usada pela mesma pessoa
+ * em outro comprovante e valor. Sem o primeiro nome e pelo menos um sobrenome em comum, não sugere (evita "1 palavra do nome").
+ * Status ao vincular segue a regra do casamento automático: soma dos líquidos igual ao valor = validado, senão divergente.
  */
-export function sugerirFuncionarios<F extends { id: string; nome: string; liquido: number }>(c: { favorecido: string; valor: number }, funcs: F[], max = 5) {
-  const tk = (x: string) => sem(x).split(" ").filter((t) => t.length > 2);
+export function sugerirFuncionarios<F extends { id: string; nome: string; liquido: number; matricula?: string | null }>(
+  c: { favorecido: string; valor: number; agencia?: string | null; conta?: string | null }, funcs: F[], max = 5,
+  outros: { agencia?: string | null; conta?: string | null; matricula?: string | null }[] = [],
+) {
+  const LIGA = new Set(["DA", "DE", "DO", "DAS", "DOS", "E"]);
+  const tk = (x: string) => sem(x).split(" ").filter((t) => t.length > 1 && !LIGA.has(t));
   const b = tk(c.favorecido);
-  return funcs.map((f) => {
+  const contaN = (x?: string | null) => (x ?? "").replace(/\D/g, "").replace(/^0+/, "");
+  const minhaConta = contaN(c.agencia) + "/" + contaN(c.conta);
+  const contaMat = new Set(outros.filter((o) => contaN(o.conta) && contaN(o.agencia) + "/" + contaN(o.conta) === minhaConta && o.matricula).map((o) => String(o.matricula).replace(/^0+/, "")));
+  const grupos = new Map<string, F[]>();
+  for (const f of funcs) { const k = f.matricula ? `m:${String(f.matricula).replace(/^0+/, "")}` : `i:${f.id}`; grupos.set(k, [...(grupos.get(k) ?? []), f]); }
+  return [...grupos.entries()].map(([k, linhas]) => {
+    const f = [...linhas].sort((x, y) => y.liquido - x.liquido)[0]!;
     const a = tk(f.nome);
-    const comuns = b.filter((t) => a.includes(t)).length;
-    const valorIgual = Math.abs(f.liquido - c.valor) < 0.01;
+    const primeiro = !!a[0] && a[0] === b[0];
+    const sobrenomes = b.slice(1).filter((t) => a.slice(1).includes(t)).length;
+    // Nome truncado no comprovante ("MEIRELES DA TRI"): última palavra do comprovante como começo de um sobrenome.
+    const ult = b[b.length - 1] ?? "";
+    const truncado = b.length > 2 && ult.length >= 2 && a.slice(1).some((t) => t !== ult && t.startsWith(ult));
     const n = Math.min(sem(f.nome).length, sem(c.favorecido).length, 30);
     const inicio = n >= 8 && sem(f.nome).slice(0, n) === sem(c.favorecido).slice(0, n);
-    const pontos = (inicio ? 5 : 0) + comuns * 2 + (a[0] && a[0] === b[0] ? 2 : 0) + (valorIgual ? 4 : 0);
-    const motivo = [inicio ? "nome igual" : comuns ? `${comuns} palavra(s) do nome` : "", valorIgual ? "valor igual ao líquido" : ""].filter(Boolean).join(" · ");
-    return { f, pontos, valorIgual, motivo, status: (valorIgual ? "validado" : "divergente") as "validado" | "divergente" };
-  }).filter((x) => x.pontos > 0).sort((x, y) => y.pontos - x.pontos).slice(0, max);
+    const conta = k.startsWith("m:") && contaMat.has(k.slice(2));
+    const soma = linhas.reduce((s2, x) => s2 + x.liquido, 0);
+    const valorIgual = Math.abs(soma - c.valor) < 0.01;
+    const nomeOk = inicio || (primeiro && sobrenomes + (truncado ? 1 : 0) >= 1);
+    if (!nomeOk && !conta) return null;
+    const pontos = (inicio ? 6 : 0) + (primeiro ? 3 : 0) + sobrenomes * 2 + (truncado ? 1 : 0) + (conta ? 8 : 0) + (valorIgual ? 4 : 0);
+    const motivo = [
+      inicio ? "nome igual" : nomeOk ? `primeiro nome + ${sobrenomes + (truncado ? 1 : 0)} sobrenome(s)` : "",
+      conta ? "mesma conta bancária" : "",
+      linhas.length > 1 ? `${linhas.length} linhas da matrícula ${f.matricula}, soma ${soma.toFixed(2).replace(".", ",")}` : f.matricula ? `matrícula ${f.matricula}` : "",
+      valorIgual ? "valor igual ao líquido" : "",
+    ].filter(Boolean).join(" · ");
+    return { f, linhas: linhas.map((x) => x.id), soma, pontos, valorIgual, motivo, status: (valorIgual ? "validado" : "divergente") as "validado" | "divergente" };
+  }).filter((x): x is NonNullable<typeof x> => !!x).sort((x, y) => y.pontos - x.pontos).slice(0, max);
 }
 
 /** Linhas da folha pagas por um comprovante (principal + extras da mesma pessoa). */
