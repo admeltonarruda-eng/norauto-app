@@ -324,8 +324,8 @@ function Page() {
   const allContracts = data?.contracts ?? [];
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo titulo="Auditoria de Medições" descricao={<>Cruzamento de dados, detecção de duplicidades, falhas e divergências por contrato e em todo o sistema.</>} />
         <div className="col-span-2 flex flex-col gap-1 sm:col-span-1 sm:flex-row sm:items-center sm:gap-2">
           <label className="text-3xs font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">Contrato</label>

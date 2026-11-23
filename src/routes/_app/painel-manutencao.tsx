@@ -118,7 +118,7 @@ function Page() {
   const erro = veiculos.error || lancQ.error || osQ.error || extrasQ.error;
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
       <CabecalhoModulo titulo="Painel de manutenção e custos" descricao={<>Desempenho (tempo parado, tempo em cada etapa, disponibilidade, MTTR, MTBF), custos (O.S. por mês, custo por km, litros por km, custo por veículo) e descontos e fretes aprovados nas compras.</>} />
 
       <Card className="grid gap-3 p-4 sm:grid-cols-3">

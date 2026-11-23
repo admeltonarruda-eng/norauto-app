@@ -1,3 +1,4 @@
+import { usePaginacao, Paginacao } from "@/components/Paginacao";
 import { brlValor } from "@/lib/format";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Carregando } from "@/components/EstadosLista";
@@ -189,6 +190,8 @@ function Page() {
     }
   }
 
+  const pagPivot = usePaginacao(pivot);
+  const pagLines = usePaginacao(lines);
   if (!budget) return <Carregando cartao />;
 
   return (
@@ -336,7 +339,7 @@ function Page() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pivot.slice(0, 200).map((p, i) => {
+                {pagPivot.itens.map((p, i) => {
                   const pct = p.total > 0 ? ((p.realizado - p.total) / p.total) * 100 : null;
                   return (
                     <TableRow key={i}>
@@ -355,11 +358,7 @@ function Page() {
                 })}
               </TableBody>
             </Table>
-            {pivot.length > 200 && (
-              <div className="text-xs text-muted-foreground text-center py-2">
-                Mostrando 200 de {pivot.length} combinações.
-              </div>
-            )}
+            <Paginacao {...pagPivot} />
           </Card>
         </TabsContent>
 
@@ -379,7 +378,7 @@ function Page() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {lines.slice(0, 500).map((l: any) => (
+                {pagLines.itens.map((l: any) => (
                   <TableRow key={l.id}>
                     <TableCell className="text-xs">{l.row_index}</TableCell>
                     <TableCell className="font-mono text-xs">{l.cost_center_code}</TableCell>
@@ -393,11 +392,7 @@ function Page() {
                 ))}
               </TableBody>
             </Table>
-            {lines.length > 500 && (
-              <div className="text-xs text-muted-foreground text-center py-2">
-                Mostrando 500 de {lines.length} linhas.
-              </div>
-            )}
+            <Paginacao {...pagLines} />
           </Card>
         </TabsContent>
 

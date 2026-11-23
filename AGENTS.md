@@ -27,7 +27,7 @@
 - SECURITY DEFINER functions: no anon EXECUTE; trigger/robot-only ones service role only — keeps internals unreachable.
 - A fill-up exists once: `frota_abastecimentos_unico` (placa_norm + data + km + litros + valor) and `frota_faturas_posto_unica` (emitente + period + total) block duplicates at the database; the spreadsheet sync, invoice import and driver RPC pre-check the same identity (`chaveUnica` in browser-safe `abastecimento-planilha`) and skip instead of failing — no source can double-count fuel.
 - Service desk rules: `src/components/chamados/AGENTS.md`.
-- Long lists paginate via `usePaginacao`/`Paginacao` (50/page), never `slice(0, N)`.
+- Long lists paginate via `usePaginacao`/`Paginacao` (50/page), never `slice(0, N)`. Page headers (title left, actions right) use `PaginaInterna`/`CabecalhoModulo` with the same outer container and header classes.
 - Responsive rules: global in `src/styles.css` base layer.
 - Loading/empty `EstadosLista`, errors `QueryErrorCard`, `<select>` via `ui/native-select`, sonner `Toaster` — one look.
 - Confirm via `confirmar()` (host in __root), never `window.confirm`.
@@ -46,4 +46,4 @@
 - RH Academy: `src/components/rh-academy/AGENTS.md`.
 - "Forçar agora" on the robots screen (`forcarRobo`, admin/gerente geral only) releases the robot's `automation_locks` lease and runs the same job route handler in-request (no waitUntil), so heavy jobs finish without the ~30 s background cut — no second copy of any job logic.
 - "Minhas tarefas" (`/minhas-tarefas`) only reads existing queues and cross-module notices (expired doc on contracted vehicle, new damage on return, fine deadline) under the user's RLS, rules in browser-safe `minhas-tarefas/regras`; notices never act on their own — no second definition of pending, no automatic actions without approval.
-- Favorites/recent screens are per-browser (localStorage) via browser-safe `lib/atalhos`, referencing `NAV` paths only — presentation shortcuts, no server state.
+- Favorites/recent screens are per-browser (localStorage) via browser-safe `lib/atalhos`; the home card reuses `minhasTarefasQuery` from `lib/minhas-tarefas/consulta` — one pending definition for home and Minhas tarefas.

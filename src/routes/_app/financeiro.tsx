@@ -48,7 +48,7 @@ function FinanceiroConteudo() {
   const demonstra = temDemo && fonte === "demo";
   return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <CabecalhoModulo icone={Landmark} titulo={demonstra ? "Backoffice Financeiro · demonstração" : "Fluxo de caixa"} descricao={demonstra ? "Dados fictícios · nenhuma operação altera o Financeiro real." : <>O financeiro continua lançando na planilha; aqui o caixa é conferido, classificado e projetado.</>} />
           {!demonstra && <SeletorEmpresa />}
         </div>

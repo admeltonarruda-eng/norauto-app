@@ -367,7 +367,7 @@ function Page() {
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo icone={CircleDot} titulo="Gestão de pneus" descricao={<>Cada pneu pelo número de fogo: posição, sulco, recapagens e custo por km.</>} />
         <Button onClick={() => setNovo(true)}><Plus className="mr-1 h-4 w-4" />Cadastrar pneu</Button>
       </div>

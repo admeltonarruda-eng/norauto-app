@@ -142,7 +142,7 @@ function InconsistenciasPage() {
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo icone={SearchCheck} titulo="Relatório de inconsistências" descricao={<>Cada lançamento é comparado com o padrão do próprio histórico (consumo de cada veículo, sequência do hodômetro, preço de cada posto, capacidade habitual).
               O que sai do padrão aparece aqui desmontado: o que foi lançado, qual é o padrão e o que fazer. Quanto mais lançamentos, mais preciso fica o padrão.</>} />
         <div className="flex gap-2 print:hidden">

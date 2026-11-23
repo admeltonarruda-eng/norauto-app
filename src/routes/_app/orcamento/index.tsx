@@ -85,8 +85,8 @@ function Page() {
   }, [budgets]);
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo icone={TrendingUp} titulo="Orçamento (BP)" descricao="Importação anual, acompanhamento mensal Orçado × Realizado e projeção IA do próximo ano." />
         {canImport && (
           <Button onClick={() => setImportOpen(true)} className="shrink-0">

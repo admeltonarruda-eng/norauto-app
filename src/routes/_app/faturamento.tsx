@@ -217,8 +217,8 @@ function Page() {
   const err = fronts.error ?? cycles.error;
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo titulo="Faturamento" descricao={<>BMM, notas fiscais, vencimentos e recebimentos por frente · {compLabel(comp)}</>} />
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={exportar} disabled={!rows.length}><Download className="mr-2 h-4 w-4" />Exportar Excel</Button>

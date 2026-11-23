@@ -72,8 +72,8 @@ function Page() {
   });
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo titulo="Regras de Medição" descricao={<>Perfis reutilizáveis aplicáveis a contratos. Cada contrato pode sobrescrever regras pontualmente.</>} />
         {canEdit && (
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>

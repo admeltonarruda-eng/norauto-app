@@ -44,7 +44,7 @@ function FolhaLayout() {
     <EmpresaProvider>
       <FolhaProvider>
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <CabecalhoModulo icone={Users} titulo="Folha por tomador" descricao={<>Folha da competência separada por tomador, comprovantes vinculados e fechamento com conferência.</>} />
             <div className="flex items-center gap-2"><SeletorMes /><SeletorEmpresa /></div>
           </div>

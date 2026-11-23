@@ -347,7 +347,7 @@ function Page() {
   if (!contract) return <Carregando pagina />;
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3 sm:items-center sm:gap-4">
         <Link to="/contratos" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Contratos</Link>
         <Button variant="outline" size="sm" asChild className="ml-auto"><Link to="/contratos/repactuacao" search={{ contrato: id }}><Fuel className="mr-2 h-4 w-4" />Repactuação de combustível</Link></Button>

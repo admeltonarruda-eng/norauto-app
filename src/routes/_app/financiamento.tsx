@@ -32,7 +32,7 @@ function FinanciamentoLayout() {
   return (
     <EmpresaProvider>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <CabecalhoModulo icone={BadgeDollarSign} titulo="Financiamento da frota" descricao={<>Contratos e extratos dos bancos conferidos com o cronograma — saldo, juros, CET e divergências sempre à vista.</>} />
           <SeletorEmpresa />
         </div>

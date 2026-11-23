@@ -1,4 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { minhasTarefasQuery } from "@/lib/minhas-tarefas/consulta";
 import { ClipboardList, ChevronRight, Star, History } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { NAV, type NavItem } from "@/components/navegacao";
@@ -23,14 +26,26 @@ function Atalhos({ titulo, icone: Icone, lista }: { titulo: string; icone: typeo
 
 /** Início pessoal: atalho para as pendências e para as telas que a pessoa mais usa. Só apresentação. */
 export function InicioPessoal() {
+  const { user, roles } = useAuth();
+  const q = useQuery(minhasTarefasQuery(user?.id, roles));
+  const total = (q.data ?? []).reduce((n, g) => n + g.total, 0);
   const fav = useFavoritos();
   const rec = useRecentes().filter((r) => !fav.includes(r) && r !== "/dashboard");
   return (
-    <Card className="grid gap-4 p-4 md:grid-cols-[minmax(0,16rem)_1fr]">
-      <Link to="/minhas-tarefas" className="flex flex-col justify-center gap-1 rounded-lg bg-primary-subtle p-4 text-primary hover:opacity-90">
-        <span className="flex items-center gap-2 font-semibold"><ClipboardList className="h-5 w-5" />Minhas tarefas</span>
-        <span className="flex items-center text-xs">Ver o que espera por você<ChevronRight className="h-4 w-4" /></span>
-      </Link>
+    <Card className="grid gap-4 p-4 md:grid-cols-[minmax(0,22rem)_1fr]">
+      <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-primary-subtle p-4">
+        <Link to="/minhas-tarefas" className="flex items-center justify-between gap-2 font-semibold text-primary hover:underline">
+          <span className="flex items-center gap-2"><ClipboardList className="h-5 w-5" />Minhas pendências</span>
+          <span className="flex items-center gap-1">{q.data ? total : "…"}<ChevronRight className="h-4 w-4" /></span>
+        </Link>
+        {q.data && (q.data.length ? (
+          <ul className="space-y-1 text-sm">
+            {q.data.slice().sort((a, b) => b.total - a.total).map((g) => (
+              <li key={g.chave}><Link to={g.to} className="flex justify-between gap-2 hover:underline"><span className="truncate">{g.nome}</span><b className="shrink-0">{g.total}</b></Link></li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted-foreground">Nada esperando por você agora.</p>)}
+      </div>
       <div className="grid min-w-0 gap-3">
         <Atalhos titulo="Favoritos" icone={Star} lista={fav} />
         <Atalhos titulo="Usadas recentemente" icone={History} lista={rec} />

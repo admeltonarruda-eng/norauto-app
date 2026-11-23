@@ -1,3 +1,4 @@
+import { usePaginacao, Paginacao } from "@/components/Paginacao";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { Carregando } from "@/components/EstadosLista";
@@ -239,6 +240,7 @@ function Page() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const pagRides = usePaginacao(rides);
   if (mError) return <div className="p-4 sm:p-6 lg:p-8"><QueryErrorCard error={mError} onRetry={() => refetchM()} /></div>;
   if (!m) return <Carregando pagina />;
   const step = NEXT[m.status];
@@ -469,7 +471,7 @@ function Page() {
             <Table>
               <TableHeader><TableRow><TableHead>Nº Corrida</TableHead><TableHead>Solicitante</TableHead><TableHead>CC</TableHead><TableHead>Início</TableHead><TableHead>Item QQP</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
               <TableBody>
-                {rides.slice(0, 100).map(r => (
+                {pagRides.itens.map(r => (
                   <TableRow key={r.id}>
                     <TableCell className="font-mono text-xs">{r.numero_corrida}</TableCell>
                     <TableCell className="text-sm">{r.solicitante}</TableCell>
@@ -481,6 +483,7 @@ function Page() {
                 ))}
               </TableBody>
             </Table>
+            <Paginacao {...pagRides} />
           </Card>
         </TabsContent>
         <TabsContent value="alloc" className="mt-8 space-y-8 animate-fade-up">

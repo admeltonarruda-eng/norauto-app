@@ -138,7 +138,7 @@ function Page() {
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo icone={Fuel} titulo="Gestão de abastecimento" descricao={<>Posto interno com abertura e fechamento diário, postos externos com contrato e medição mensal.</>} />
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-md border p-0.5" role="group" aria-label="Período da análise">

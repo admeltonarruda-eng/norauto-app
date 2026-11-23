@@ -197,9 +197,9 @@ function Page() {
   const periodo = `JAN–${MESES_ABREV[ateMes - 1]}/${ano}`;
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
       <PageTabs tabs={PAINEIS_TABS} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo titulo="Painel por filial" descricao={<>Total de cada unidade comparado com o plano da receita · {periodo}</>} />
         <NativeSelect
           className="h-9 rounded-md border bg-background px-3 text-sm"

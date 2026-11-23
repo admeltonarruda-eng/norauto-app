@@ -77,7 +77,7 @@ function Page() {
   const sugestoes = sugestoesFrota(todos, hoje, demanda);
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
       <CabecalhoModulo icone={Truck} titulo="Gestão da frota" descricao={<>Cadastro, alocação nos clientes, transferências entre filiais e rentabilidade por veículo.</>} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">

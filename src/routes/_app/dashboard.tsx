@@ -1,3 +1,5 @@
+import { usePaginacao, Paginacao } from "@/components/Paginacao";
+import { brlValor } from "@/lib/format";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CabecalhoModulo } from "@/components/dados";
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/_app/dashboard")({
   }),
 });
 
-const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const fmt = (n: number | null | undefined) => brlValor(n);
 const fmt3 = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const TOL = 1; // tolerância de R$ 1,00 para diferenças de arredondamento de 3 casas
 
@@ -106,9 +108,9 @@ function buildEvolutionChart(measurements: MeasurementChartRow[], currentYear: n
 
 function compactCurrency(value: number) {
   const absolute = Math.abs(value);
-  if (absolute >= 1_000_000) return `R$ ${(value / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
-  if (absolute >= 1_000) return `R$ ${(value / 1_000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mil`;
-  return `R$ ${value.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`;
+  if (absolute >= 1_000_000) return `R$ ${(value / 1_000_000).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mi`;
+  if (absolute >= 1_000) return `R$ ${(value / 1_000).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mil`;
+  return brlValor(value);
 }
 
 function Page() {
@@ -289,11 +291,12 @@ function Page() {
   const annualPeriods = chart.filter((point) => point.name.length === 4).length;
   const monthlyPeriods = chart.length - annualPeriods;
 
+  const pagDiv = usePaginacao(divergencias);
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
       <PageTabs tabs={PAINEIS_TABS} />
       <InicioPessoal />
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo titulo="Dashboard" descricao={<>Visão geral de todos os módulos, medições e contratos</>} />
         <div className="col-span-2 flex flex-col gap-1 sm:col-span-1 sm:flex-row sm:items-center sm:gap-2">
           <label className="text-3xs font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">Contrato</label>
@@ -423,7 +426,7 @@ function Page() {
                 </tr>
               </thead>
               <tbody>
-                {divergencias.slice(0, 30).map(({ m, bm, itens, rateio, corridas, problemas }) => (
+                {pagDiv.itens.map(({ m, bm, itens, rateio, corridas, problemas }) => (
                   <tr key={m.id} className="border-b">
                     <td className="px-3 py-2 text-xs">{m.contracts?.contratada ?? "—"}</td>
                     <td className="px-3 py-2 text-xs font-medium">{m.competencia}</td>
@@ -440,11 +443,7 @@ function Page() {
               </tbody>
             </table>
             </div>
-            {divergencias.length > 30 && (
-              <div className="border-t bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-                …e mais {divergencias.length - 30} medição(ões).
-              </div>
-            )}
+            <Paginacao {...pagDiv} />
           </div>
 
         )}
@@ -503,7 +502,7 @@ function Stat({ icon: Icon, label, value, accent, delta }: { icon: React.Compone
         <div className="min-w-0 flex-1">
           <div className="text-3xs font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">{label}</div>
           <div
-            className={`mt-2 break-words font-display text-sm font-semibold leading-tight tabular-nums sm:text-lg ${accent ? "text-gold" : ""}`}
+            className={`mt-2 whitespace-nowrap font-display text-sm font-semibold leading-tight tabular-nums @[12rem]:text-base @[15rem]:text-lg ${accent ? "text-gold" : ""}`}
             title={value}
           >
             {value}

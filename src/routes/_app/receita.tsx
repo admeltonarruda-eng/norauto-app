@@ -182,7 +182,7 @@ function Page() {
     Array.from(new Set(vals.filter(Boolean) as string[])).sort().map((v) => ({ value: v, label: label ? label(v) : v }));
 
   return (
-    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 p-4 sm:p-6">
       <PageTabs tabs={PAINEIS_TABS} />
       <CabecalhoModulo titulo="Receita por contrato" descricao={<>Valor contratual, faturamento acumulado e o que falta faturar até o fim do prazo</>} />
 

@@ -116,7 +116,7 @@ function Page() {
 
   return (
     <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 lg:p-8 print:p-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between print:hidden">
         <CabecalhoModulo titulo="Custos de manutenção por contrato" descricao={<>Peças, mão de obra e frete das ordens de compra emitidas nas O.S. (orçamentos aprovados), por contrato e período. O.S. canceladas não contam.</>} />
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={!!exportando || carregando} onClick={() => exportar("pdf")}>
