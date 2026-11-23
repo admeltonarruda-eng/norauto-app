@@ -79,6 +79,7 @@ import { Route as AppEpiFichasRouteImport } from './routes/_app/epi/fichas'
 import { Route as AppEpiHistoricoRouteImport } from './routes/_app/epi/historico'
 import { Route as AppEpiItensRouteImport } from './routes/_app/epi/itens'
 import { Route as AppEpiLiberacaoRouteImport } from './routes/_app/epi/liberacao'
+import { Route as AppEpiPedidosRouteImport } from './routes/_app/epi/pedidos'
 import { Route as AppEpiUniformesRouteImport } from './routes/_app/epi/uniformes'
 import { Route as AppEscalasIndexRouteImport } from './routes/_app/escalas/index'
 import { Route as AppEscalasAcordoRouteImport } from './routes/_app/escalas/acordo'
@@ -572,6 +573,11 @@ const AppEpiItensRoute = AppEpiItensRouteImport.update({
 const AppEpiLiberacaoRoute = AppEpiLiberacaoRouteImport.update({
   id: '/liberacao',
   path: '/liberacao',
+  getParentRoute: () => AppEpiRoute,
+} as any)
+const AppEpiPedidosRoute = AppEpiPedidosRouteImport.update({
+  id: '/pedidos',
+  path: '/pedidos',
   getParentRoute: () => AppEpiRoute,
 } as any)
 const AppEpiUniformesRoute = AppEpiUniformesRouteImport.update({
@@ -1385,6 +1391,7 @@ export interface FileRoutesByFullPath {
   '/epi/historico': typeof AppEpiHistoricoRoute
   '/epi/itens': typeof AppEpiItensRoute
   '/epi/liberacao': typeof AppEpiLiberacaoRoute
+  '/epi/pedidos': typeof AppEpiPedidosRoute
   '/epi/uniformes': typeof AppEpiUniformesRoute
   '/escalas/acordo': typeof AppEscalasAcordoRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
@@ -1586,6 +1593,7 @@ export interface FileRoutesByTo {
   '/epi/historico': typeof AppEpiHistoricoRoute
   '/epi/itens': typeof AppEpiItensRoute
   '/epi/liberacao': typeof AppEpiLiberacaoRoute
+  '/epi/pedidos': typeof AppEpiPedidosRoute
   '/epi/uniformes': typeof AppEpiUniformesRoute
   '/escalas/acordo': typeof AppEscalasAcordoRoute
   '/escalas/anual': typeof AppEscalasAnualRoute
@@ -1799,6 +1807,7 @@ export interface FileRoutesById {
   '/_app/epi/historico': typeof AppEpiHistoricoRoute
   '/_app/epi/itens': typeof AppEpiItensRoute
   '/_app/epi/liberacao': typeof AppEpiLiberacaoRoute
+  '/_app/epi/pedidos': typeof AppEpiPedidosRoute
   '/_app/epi/uniformes': typeof AppEpiUniformesRoute
   '/_app/escalas/acordo': typeof AppEscalasAcordoRoute
   '/_app/escalas/anual': typeof AppEscalasAnualRoute
@@ -2012,6 +2021,7 @@ export interface FileRouteTypes {
     | '/epi/historico'
     | '/epi/itens'
     | '/epi/liberacao'
+    | '/epi/pedidos'
     | '/epi/uniformes'
     | '/escalas/acordo'
     | '/escalas/anual'
@@ -2213,6 +2223,7 @@ export interface FileRouteTypes {
     | '/epi/historico'
     | '/epi/itens'
     | '/epi/liberacao'
+    | '/epi/pedidos'
     | '/epi/uniformes'
     | '/escalas/acordo'
     | '/escalas/anual'
@@ -2425,6 +2436,7 @@ export interface FileRouteTypes {
     | '/_app/epi/historico'
     | '/_app/epi/itens'
     | '/_app/epi/liberacao'
+    | '/_app/epi/pedidos'
     | '/_app/epi/uniformes'
     | '/_app/escalas/acordo'
     | '/_app/escalas/anual'
@@ -3102,6 +3114,13 @@ declare module '@tanstack/react-router' {
       path: '/liberacao'
       fullPath: '/epi/liberacao'
       preLoaderRoute: typeof AppEpiLiberacaoRouteImport
+      parentRoute: typeof AppEpiRoute
+    }
+    '/_app/epi/pedidos': {
+      id: '/_app/epi/pedidos'
+      path: '/pedidos'
+      fullPath: '/epi/pedidos'
+      preLoaderRoute: typeof AppEpiPedidosRouteImport
       parentRoute: typeof AppEpiRoute
     }
     '/_app/epi/uniformes': {
@@ -4114,6 +4133,7 @@ interface AppEpiRouteChildren {
   AppEpiHistoricoRoute: typeof AppEpiHistoricoRoute
   AppEpiItensRoute: typeof AppEpiItensRoute
   AppEpiLiberacaoRoute: typeof AppEpiLiberacaoRoute
+  AppEpiPedidosRoute: typeof AppEpiPedidosRoute
   AppEpiUniformesRoute: typeof AppEpiUniformesRoute
   AppEpiIndexRoute: typeof AppEpiIndexRoute
 }
@@ -4125,6 +4145,7 @@ const AppEpiRouteChildren: AppEpiRouteChildren = {
   AppEpiHistoricoRoute: AppEpiHistoricoRoute,
   AppEpiItensRoute: AppEpiItensRoute,
   AppEpiLiberacaoRoute: AppEpiLiberacaoRoute,
+  AppEpiPedidosRoute: AppEpiPedidosRoute,
   AppEpiUniformesRoute: AppEpiUniformesRoute,
   AppEpiIndexRoute: AppEpiIndexRoute,
 }

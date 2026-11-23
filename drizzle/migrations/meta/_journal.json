@@ -1478,6 +1478,13 @@
       "when": 1795399007836,
       "tag": "0210_frota_vistorias",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1795400484901,
+      "tag": "0211_migration",
+      "breakpoints": true
     }
   ]
 }

@@ -3755,6 +3755,69 @@ export type Database = {
         }
         Relationships: []
       }
+      epi_solicitacoes: {
+        Row: {
+          colaborador_id: string
+          created_at: string
+          criado_por: string | null
+          decidido_em: string | null
+          decidido_por: string | null
+          decisao_motivo: string | null
+          entregas: string[]
+          filial_id: string | null
+          id: string
+          itens: Json
+          justificativa: string
+          motivo: string
+          status: string
+        }
+        Insert: {
+          colaborador_id: string
+          created_at?: string
+          criado_por?: string | null
+          decidido_em?: string | null
+          decidido_por?: string | null
+          decisao_motivo?: string | null
+          entregas?: string[]
+          filial_id?: string | null
+          id?: string
+          itens: Json
+          justificativa?: string
+          motivo: string
+          status?: string
+        }
+        Update: {
+          colaborador_id?: string
+          created_at?: string
+          criado_por?: string | null
+          decidido_em?: string | null
+          decidido_por?: string | null
+          decisao_motivo?: string | null
+          entregas?: string[]
+          filial_id?: string | null
+          id?: string
+          itens?: Json
+          justificativa?: string
+          motivo?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "epi_solicitacoes_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "epi_solicitacoes_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       epi_tamanhos: {
         Row: {
           calca: string | null
@@ -17670,6 +17733,10 @@ export type Database = {
         Returns: string[]
       }
       epi_conferir_cas: { Args: never; Returns: number }
+      epi_decidir_solicitacao: {
+        Args: { _aprovar: boolean; _id: string; _motivo?: string }
+        Returns: string[]
+      }
       epi_link_assinatura: {
         Args: { _colaborador_id: string; _contato?: string; _dias?: number }
         Returns: {
@@ -17705,6 +17772,15 @@ export type Database = {
         Returns: number
       }
       epi_recalcular_trocas: { Args: never; Returns: number }
+      epi_registrar_devolucao: {
+        Args: {
+          _data: string
+          _entrega: string
+          _motivo: string
+          _reutilizavel: boolean
+        }
+        Returns: undefined
+      }
       estornar_periodo_locacao: {
         Args: { p_id: string; p_motivo: string }
         Returns: undefined

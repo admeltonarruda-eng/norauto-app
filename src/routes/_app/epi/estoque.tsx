@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_app/epi/estoque")({
   }),
 });
 
-const TIPO_LABEL = { entrada: "Entrada", ajuste: "Ajuste de inventário", entrega: "Entrega", estorno: "Estorno (entrega apagada)" } as const;
+const TIPO_LABEL = { entrada: "Entrada", ajuste: "Ajuste de inventário", entrega: "Entrega", estorno: "Estorno (entrega apagada)", devolucao: "Devolução (voltou ao estoque)" } as const;
 
 function Estoque() {
   const hoje = hojeIso();
