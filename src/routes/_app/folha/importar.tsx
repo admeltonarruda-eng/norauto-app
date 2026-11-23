@@ -132,7 +132,7 @@ function ImportarFolha() {
   /** Antes de ler: se a aba tem código antigo, guarda os arquivos e recarrega na versão nova. */
   async function versaoNova(files: File[] = []): Promise<boolean> {
     if (!(await abaDesatualizada())) return true;
-    for (const file of files) { const id = ++seq.current; salvarPendente({ chave: chavePendente(usuario, id), usuario, id, file, status: "pronta", salvoEm: Date.now() } as Parameters<typeof salvarPendente>[0]); }
+    if (usuario) for (const file of files) { const id = ++seq.current; salvarPendente({ chave: chavePendente(usuario, id), usuario, id, file, status: "pronta", salvoEm: Date.now() } as Parameters<typeof salvarPendente>[0]); }
     toast.info("Há uma versão nova do sistema. Atualizando a tela — seus arquivos continuam aqui; clique em Reprocessar depois.");
     setTimeout(() => window.location.reload(), 1500);
     return false;
