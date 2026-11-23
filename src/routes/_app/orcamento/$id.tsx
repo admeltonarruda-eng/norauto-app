@@ -1,3 +1,4 @@
+import { brlValor } from "@/lib/format";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Carregando } from "@/components/EstadosLista";
 import { CabecalhoModulo } from "@/components/dados";
@@ -42,8 +43,8 @@ export const Route = createFileRoute("/_app/orcamento/$id")({
 
 const MONTHS = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
 
-function fmtBRL(n: number) {
-  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+function fmtBRL(n: number | null | undefined) {
+  return brlValor(n);
 }
 
 function semaforoBg(pct: number | null): string {

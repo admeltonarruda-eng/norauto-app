@@ -46,3 +46,4 @@
 - RH Academy: `src/components/rh-academy/AGENTS.md`.
 - "Forçar agora" on the robots screen (`forcarRobo`, admin/gerente geral only) releases the robot's `automation_locks` lease and runs the same job route handler in-request (no waitUntil), so heavy jobs finish without the ~30 s background cut — no second copy of any job logic.
 - "Minhas tarefas" (`/minhas-tarefas`) only reads existing queues and cross-module notices (expired doc on contracted vehicle, new damage on return, fine deadline) under the user's RLS, rules in browser-safe `minhas-tarefas/regras`; notices never act on their own — no second definition of pending, no automatic actions without approval.
+- Favorites/recent screens are per-browser (localStorage) via browser-safe `lib/atalhos`, referencing `NAV` paths only — presentation shortcuts, no server state.

@@ -1,3 +1,4 @@
+import { brlValor } from "@/lib/format";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CabecalhoModulo } from "@/components/dados";
@@ -36,8 +37,8 @@ type Budget = {
 
 type Contract = { id: string; numero_contrato: string; contratada: string; cod_sap: string | null };
 
-function fmtBRL(n: number) {
-  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+function fmtBRL(n: number | null | undefined) {
+  return brlValor(n);
 }
 
 function Page() {

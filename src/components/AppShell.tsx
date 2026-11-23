@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { AreaSegura } from "@/components/AreaSegura";
 import { Link, Navigate, useRouterState } from "@tanstack/react-router";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ChevronDown, MessageSquarePlus } from "lucide-react";
+import { ChevronDown, MessageSquarePlus, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LifeBuoy,
   LayoutDashboard,
@@ -30,6 +30,7 @@ import { LifeBuoy,
 } from "lucide-react";
 import { Bot, Building2, Landmark, BadgeDollarSign, CalendarClock, CalendarRange, FolderUp, HardHat, MailCheck, Shirt, Wrench, Cog, BarChart3, CircleDot, Fuel, SearchCheck } from "lucide-react";
 import { NAV, itemAtivo } from "@/components/navegacao";
+import { useFavoritos, registrarRecente, trocarFavorito } from "@/lib/atalhos/atalhos";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NoraFlutuante } from "@/components/nora/NoraFlutuante";
@@ -122,6 +123,8 @@ function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   // Acende só o item mais específico (ex.: "Nova medição guiada" não acende "Acompanhamento").
   const ativo = itemAtivo(pathname);
+  const favoritos = useFavoritos();
+  useEffect(() => { if (ativo) registrarRecente(ativo.item.to); }, [ativo?.item.to]);
   const isActive = (to: string) => ativo?.item.to === to;
   const [abertos, setAbertos] = useState<Record<string, boolean>>({});
   const grupoAberto = (g: string) => abertos[g] ?? (ativo ? ativo.grupo.label === g : true);
@@ -202,6 +205,13 @@ function AppSidebar() {
                             <span>{it.label}</span>
                           </Link>
                         </SidebarMenuButton>
+                        {!collapsed && (
+                          <button type="button" onClick={() => trocarFavorito(it.to)}
+                            aria-label={favoritos.includes(it.to) ? `Tirar ${it.label} dos favoritos` : `Marcar ${it.label} como favorito`}
+                            className={cn("absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-sidebar-foreground/50 hover:text-sidebar-foreground md:h-6 md:w-6", favoritos.includes(it.to) ? "text-sidebar-primary" : "opacity-60 md:opacity-0 md:group-hover/menu-item:opacity-100 focus:opacity-100")}>
+                            <Star className={cn("h-3.5 w-3.5", favoritos.includes(it.to) && "fill-current")} />
+                          </button>
+                        )}
                       </SidebarMenuItem>
                     );
                   })}

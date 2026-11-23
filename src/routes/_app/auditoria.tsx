@@ -1,3 +1,4 @@
+import { usePaginacao, Paginacao } from "@/components/Paginacao";
 import { exportarDados, colunasDaMatriz } from "@/lib/exportar-dados";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
@@ -559,6 +560,7 @@ function Section<R extends Record<string, unknown>>({
   highlightRow?: (r: R) => boolean;
 }) {
   const empty = rows.length === 0;
+  const pag = usePaginacao(rows);
   const headerTone = empty
     ? "border-l-success"
     : severity === "danger"
@@ -599,7 +601,7 @@ function Section<R extends Record<string, unknown>>({
               </tr>
             </thead>
             <tbody>
-              {rows.slice(0, 200).map((r, i) => {
+              {pag.itens.map((r, i) => {
                 const hl = highlightRow?.(r);
                 return (
                   <tr key={i} className={`border-b ${hl ? "bg-destructive/5" : ""}`}>
@@ -614,11 +616,7 @@ function Section<R extends Record<string, unknown>>({
               })}
             </tbody>
           </table>
-          {rows.length > 200 && (
-            <div className="border-t bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-              …mostrando 200 de {rows.length}. Exporte o CSV para o relatório completo.
-            </div>
-          )}
+          <Paginacao {...pag} />
         </div>
       )}
     </Card>

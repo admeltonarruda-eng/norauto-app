@@ -1,3 +1,4 @@
+import { usePaginacao, Paginacao } from "@/components/Paginacao";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -109,17 +110,18 @@ function Ocorrencias({ d }: { d: D }) {
   const prazo = (o: D["ocorrencias"][number]) => d.plano.find((p) => p.medida === o.medida_sugerida)?.prazo_dias ?? 2;
   const lista = d.ocorrencias.filter((o) => (status === "todas" || (status === "abertas" ? ["aberta", "em_tratativa"].includes(o.status) : o.status === status))
     && (!busca || `${o.placa} ${o.motorista}`.toLowerCase().includes(busca.toLowerCase())));
+  const pag = usePaginacao(lista);
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap gap-2"><NativeSelect aria-label="Situação" value={status} onChange={(e) => setStatus(e.target.value)}><option value="abertas">Abertas e em tratativa</option><option value="todas">Todas</option>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect>
         <Input aria-label="Buscar placa ou motorista" placeholder="Placa ou motorista" className="max-w-xs" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
       {!lista.length ? <EstadoVazio texto="Nenhuma ocorrência. As ocorrências registradas ou recebidas da telemetria aparecem aqui." /> : (
         <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Alerta</TableHead><TableHead>Gravidade</TableHead><TableHead>Placa</TableHead><TableHead>Motorista</TableHead><TableHead>Reinc.</TableHead><TableHead>Medida sugerida</TableHead><TableHead>Situação</TableHead><TableHead /></TableRow></TableHeader>
-          <TableBody>{lista.slice(0, 500).map((o) => { const a = alerta.get(o.alerta_id); const venc = prazoVencido(o.created_at, prazo(o), o.status); return (
+          <TableBody>{pag.itens.map((o) => { const a = alerta.get(o.alerta_id); const venc = prazoVencido(o.created_at, prazo(o), o.status); return (
             <TableRow key={o.id}><TableCell className="whitespace-nowrap">{new Date(o.ocorrido_em).toLocaleString("pt-BR")}</TableCell><TableCell>{a?.nome ?? "—"}{o.valor_medido ? <span className="block text-xs text-muted-foreground">{o.valor_medido}</span> : null}</TableCell>
               <TableCell className={corGrav(a?.gravidade ?? "")}>{a ? GRAVIDADE_LABEL[a.gravidade as Gravidade] : "—"}</TableCell><TableCell className="font-mono">{o.placa}</TableCell><TableCell>{o.motorista}</TableCell><TableCell>{o.reincidencia ? `${o.reincidencia}ª` : "—"}</TableCell>
               <TableCell>{o.medida_sugerida ?? "—"}</TableCell><TableCell className={venc ? "text-destructive font-medium" : ""}>{STATUS[o.status]}{venc ? " · prazo vencido" : ""}</TableCell>
-              <TableCell>{["aberta", "em_tratativa"].includes(o.status) && <Button size="sm" variant="outline" onClick={() => setTratar(o.id)}>Tratar</Button>}</TableCell></TableRow>); })}</TableBody></Table></div>)}
+              <TableCell>{["aberta", "em_tratativa"].includes(o.status) && <Button size="sm" variant="outline" onClick={() => setTratar(o.id)}>Tratar</Button>}</TableCell></TableRow>); })}</TableBody></Table><Paginacao {...pag} /></div>)}
       {tratar && <Tratativa id={tratar} sugerida={d.ocorrencias.find((o) => o.id === tratar)?.medida_sugerida ?? ""} onFim={() => { setTratar(null); qc.invalidateQueries({ queryKey: ["telemetria"] }); }} />}
     </Card>
   );

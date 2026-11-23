@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_app/contratos/faturamento-mensal")({
 });
 
 const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
-const mil = (v: number) => (v ? v.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) : "—");
+const mil = (v: number) => (v ? v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—");
 const pct = (v: number | null | undefined) => (v == null ? "—" : `${(v * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`);
 const mesAtual = () => new Date().toISOString().slice(0, 7);
 const sel = "h-9 w-full rounded-md border bg-background px-3 text-sm";
