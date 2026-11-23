@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { BadgeCheck, Loader2, Megaphone } from "lucide-react";
@@ -30,10 +30,10 @@ function PresencaDds() {
   const { token } = Route.useParams();
   const ler = useServerFn(dadosDds), registrar = useServerFn(registrarPresencaDds);
   const q = useQuery({ queryKey: ["dds-publico", token], queryFn: () => ler({ data: { token } }) });
-  const [cpf, setCpf] = useState(""), [busy, setBusy] = useState(false), [erro, setErro] = useState(""), [ok, setOk] = useState("");
+  const [assinatura, setAssinatura] = useState(""), [cpf, setCpf] = useState(""), [busy, setBusy] = useState(false), [erro, setErro] = useState(""), [ok, setOk] = useState("");
   async function enviar() {
     setBusy(true); setErro("");
-    try { const r = await registrar({ data: { token, cpf } }); if (r.ok) setOk(r.nome); else setErro(r.erro); }
+    try { const r = await registrar({ data: { token, cpf, assinatura } }); if (r.ok) setOk(r.nome); else setErro(r.erro); }
     catch { setErro("Falha de conexão. Tente de novo."); } finally { setBusy(false); }
   }
   return (
@@ -45,11 +45,33 @@ function PresencaDds() {
           {ok ? <p className="flex items-center gap-2 text-lg font-semibold text-success"><BadgeCheck className="h-6 w-6" />Presença confirmada, {ok}!</p>
             : q.data.encerrado ? <p className="text-muted-foreground">Este DDS já foi encerrado.</p> : <>
               <div className="space-y-1"><Label htmlFor="cpf">Seu CPF</Label><Input id="cpf" inputMode="numeric" value={cpf} onChange={(e) => setCpf(mascaraCpf(e.target.value))} placeholder="000.000.000-00" /></div>
+              <div className="space-y-1"><Label>Assine com o dedo</Label><PadAssinatura onChange={setAssinatura} /></div>
               {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
-              <Button className="w-full" disabled={busy || cpf.replace(/\D/g, "").length !== 11} onClick={() => void enviar()}>{busy ? "Confirmando…" : "Confirmar presença"}</Button>
+              <Button className="w-full" disabled={busy || !assinatura || cpf.replace(/\D/g, "").length !== 11} onClick={() => void enviar()}>{busy ? "Confirmando…" : "Assinar e confirmar presença"}</Button>
             </>}
         </>}
       </Card>
     </main>
+  );
+}
+
+function PadAssinatura({ onChange }: { onChange: (png: string) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null), desenhando = useRef(false), riscos = useRef(0);
+  useEffect(() => {
+    const c = ref.current; if (!c) return;
+    const r = c.getBoundingClientRect(); c.width = r.width * 2; c.height = r.height * 2;
+    const g = c.getContext("2d")!; g.scale(2, 2); g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round";
+    g.strokeStyle = getComputedStyle(c).color;
+  }, []);
+  const pos = (e: React.PointerEvent<HTMLCanvasElement>) => { const r = e.currentTarget.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
+  const limpar = () => { const c = ref.current!; c.getContext("2d")!.clearRect(0, 0, c.width, c.height); riscos.current = 0; onChange(""); };
+  return (
+    <div className="space-y-1">
+      <canvas ref={ref} aria-label="Área de assinatura" className="h-36 w-full touch-none rounded-md border bg-background text-foreground"
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); desenhando.current = true; const g = e.currentTarget.getContext("2d")!; const [x, y] = pos(e); g.beginPath(); g.moveTo(x, y); }}
+        onPointerMove={(e) => { if (!desenhando.current) return; const g = e.currentTarget.getContext("2d")!; const [x, y] = pos(e); g.lineTo(x, y); g.stroke(); riscos.current++; }}
+        onPointerUp={(e) => { desenhando.current = false; if (riscos.current > 8) onChange(e.currentTarget.toDataURL("image/png")); }} />
+      <Button type="button" variant="ghost" size="sm" onClick={limpar}>Limpar assinatura</Button>
+    </div>
   );
 }

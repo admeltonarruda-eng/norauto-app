@@ -16877,8 +16877,52 @@ export type Database = {
           },
         ]
       }
+      sst_dds_evidencias: {
+        Row: {
+          arquivo_path: string
+          created_at: string
+          dds_id: string
+          enviado_por: string | null
+          id: string
+          legenda: string
+          nome: string
+          tipo: string
+        }
+        Insert: {
+          arquivo_path: string
+          created_at?: string
+          dds_id: string
+          enviado_por?: string | null
+          id?: string
+          legenda?: string
+          nome?: string
+          tipo?: string
+        }
+        Update: {
+          arquivo_path?: string
+          created_at?: string
+          dds_id?: string
+          enviado_por?: string | null
+          id?: string
+          legenda?: string
+          nome?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sst_dds_evidencias_dds_id_fkey"
+            columns: ["dds_id"]
+            isOneToOne: false
+            referencedRelation: "sst_dds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sst_dds_presencas: {
         Row: {
+          assinatura_ip: string | null
+          assinatura_png: string | null
+          assinatura_sha256: string | null
           colaborador_id: string
           dds_id: string
           id: string
@@ -16886,6 +16930,9 @@ export type Database = {
           registrado_em: string
         }
         Insert: {
+          assinatura_ip?: string | null
+          assinatura_png?: string | null
+          assinatura_sha256?: string | null
           colaborador_id: string
           dds_id: string
           id?: string
@@ -16893,6 +16940,9 @@ export type Database = {
           registrado_em?: string
         }
         Update: {
+          assinatura_ip?: string | null
+          assinatura_png?: string | null
+          assinatura_sha256?: string | null
           colaborador_id?: string
           dds_id?: string
           id?: string

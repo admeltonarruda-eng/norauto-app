@@ -21,6 +21,7 @@ import { URL_PUBLICA } from "@/lib/url-publica";
 import { PAPEL_CIPA_LABEL, mesesSemReuniao, participacaoDds, situacaoMandato, type PapelCipa } from "@/lib/sst-cipa-dds";
 import { fmtData, useFiliaisVisiveis } from "@/components/sgg/shared";
 import { useColabsEpi } from "@/components/epi/dados";
+import { EvidenciasDds, useAssinaturasDds } from "@/components/sgg/EvidenciasDds";
 
 export const Route = createFileRoute("/_app/sgg/cipa-dds")({
   component: CipaDds,
@@ -113,6 +114,9 @@ function PainelDds({ d, colabs, onClose }: { d: DdsRow; colabs: { id: string; no
   // Atualiza presenças a cada 5 s enquanto o QR está na tela.
   useEffect(() => { if (d.encerrado) return; const t = setInterval(() => void qc.invalidateQueries({ queryKey: ["sst-dds"] }), 5000); return () => clearInterval(t); }, [d.encerrado, qc]);
   const presentes = new Set(d.sst_dds_presencas.map((p) => p.colaborador_id));
+  const assin = useAssinaturasDds(d.id);
+  useEffect(() => { void qc.invalidateQueries({ queryKey: ["sst-dds-assin", d.id] }); }, [d.sst_dds_presencas.length, d.id, qc]);
+  const msgWhats = `Norauto · DDS de ${fmtData(d.data)}: "${d.tema}". Confirme sua presença e assine pelo link: ${url}`;
   async function marcar(id: string) {
     const { error } = await supabase.from("sst_dds_presencas").insert({ dds_id: d.id, colaborador_id: id, origem: "manual" });
     if (error) toast.error(erroMsg(error)); else { setAdd(""); await qc.invalidateQueries({ queryKey: ["sst-dds"] }); }
@@ -128,9 +132,11 @@ function PainelDds({ d, colabs, onClose }: { d: DdsRow; colabs: { id: string; no
         {!d.encerrado && <div className="flex flex-col items-center gap-2">
           {qr && <img src={qr} alt="QR code de presença do DDS" className="h-64 w-64 rounded border bg-background p-2" />}
           <Button size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(url).then(() => toast.success("Link copiado."))}><Copy className="h-4 w-4" />Copiar link</Button>
+          <Button size="sm" asChild><a target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(msgWhats)}`}>Enviar pelo WhatsApp</a></Button>
         </div>}
         {!d.encerrado && <div className="flex gap-2"><NativeSelect className="w-full" aria-label="Marcar presença" value={add} onChange={(e) => setAdd(e.target.value)}><option value="">Marcar presença manual…</option>{colabs.filter((c) => !presentes.has(c.id)).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</NativeSelect><Button disabled={!add} onClick={() => void marcar(add)}>Marcar</Button></div>}
-        <ul className="max-h-60 space-y-1 overflow-auto text-sm">{colabs.map((c) => <li key={c.id} className={presentes.has(c.id) ? "font-medium" : "text-muted-foreground"}>{presentes.has(c.id) ? "✓" : "○"} {c.nome}{d.sst_dds_presencas.find((p) => p.colaborador_id === c.id)?.origem === "qr" ? " · QR" : ""}</li>)}</ul>
+        <ul className="max-h-72 space-y-1 overflow-auto text-sm">{colabs.map((c) => { const a = assin.data?.get(c.id); return <li key={c.id} className={`flex items-center justify-between gap-2 ${presentes.has(c.id) ? "font-medium" : "text-muted-foreground"}`}><span>{presentes.has(c.id) ? "✓" : "○"} {c.nome}{a ? " · assinou pelo celular" : presentes.has(c.id) ? " · marcado manual" : ""}</span>{a?.assinatura_png && <img src={a.assinatura_png} alt={`Assinatura de ${c.nome}`} className="h-8 rounded border bg-background" />}</li>; })}</ul>
+        <EvidenciasDds ddsId={d.id} encerrado={d.encerrado} />
         <DialogFooter>{!d.encerrado && <Button variant="outline" onClick={() => void encerrar()}><Lock className="h-4 w-4" />Encerrar lista</Button>}</DialogFooter>
       </DialogContent>
     </Dialog>
