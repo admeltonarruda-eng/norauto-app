@@ -11,6 +11,7 @@ export const ROBOS: RoboDef[] = [
   { nome: "avisos-manutencao", titulo: "Avisos de manutenção ao cliente (e-mail)", intervaloMin: 1440 },
   { nome: "lembretes-satisfacao", titulo: "Lembretes da pesquisa de satisfação", intervaloMin: 1440 },
   { nome: "robo-avaliador", titulo: "Robô avaliador (saúde das telas e integridade)", intervaloMin: 1440 },
+  { nome: "cupom-ia", titulo: "Leitura dos cupons por IA", intervaloMin: 15 },
   { nome: "vigia-robos", titulo: "Vigia dos robôs", intervaloMin: 60 },
 ];
 
@@ -47,3 +48,20 @@ export function avaliarRobo(robo: RoboDef, lock: LockRow | undefined, agora: Dat
 function fmtIntervalo(min: number) { return min >= 1440 ? `${min / 1440} dia(s)` : `${min / 60} h`; }
 
 export const precisaAtencao = (s: Saude) => s.status === "erro" || s.status === "atrasado" || s.status === "parcial";
+
+// ── Fila de cupons (robô de leitura por IA) ──────────────────────────────
+export const FILA_CUPOM_SEM_PROGRESSO_MIN = 120; // sem nenhuma leitura nova há 2 h com fila pendente
+export const FILA_CUPOM_ERROS_24H = 5; // falhas de leitura nas últimas 24 h
+export const FILA_CUPOM_ERROS_TOTAL = 20; // falhas de leitura acumuladas
+export type AlertaFilaCupom = { tipo: "sem_progresso" | "erros"; quantidade: number; ultimaExecucao: string | null; motivo: string };
+
+/** Avisa quando a fila de cupons para de andar ou junta falhas — sempre com a quantidade afetada e a última execução. */
+export function alertasFilaCupons(p: { naFila: number; ultimaLeitura: string | null; erros: number; erros24h: number; ultimaExecucao: string | null; agora?: Date }): AlertaFilaCupom[] {
+  const agora = (p.agora ?? new Date()).getTime();
+  const quando = p.ultimaExecucao ? new Date(p.ultimaExecucao).toLocaleString("pt-BR", { timeZone: "America/Belem" }) : "nunca";
+  const out: AlertaFilaCupom[] = [];
+  const parado = !p.ultimaLeitura || agora - Date.parse(p.ultimaLeitura) > FILA_CUPOM_SEM_PROGRESSO_MIN * 60e3;
+  if (p.naFila > 0 && parado) out.push({ tipo: "sem_progresso", quantidade: p.naFila, ultimaExecucao: p.ultimaExecucao, motivo: `${p.naFila} cupom(ns) na fila sem nenhuma leitura nova há mais de ${FILA_CUPOM_SEM_PROGRESSO_MIN / 60} h. Última execução: ${quando}.` });
+  if (p.erros24h >= FILA_CUPOM_ERROS_24H || p.erros >= FILA_CUPOM_ERROS_TOTAL) out.push({ tipo: "erros", quantidade: p.erros, ultimaExecucao: p.ultimaExecucao, motivo: `${p.erros} cupom(ns) com falha de leitura (${p.erros24h} nas últimas 24 h). Última execução: ${quando}.` });
+  return out;
+}

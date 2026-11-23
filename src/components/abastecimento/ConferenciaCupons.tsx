@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
+import { alertasFilaCupons } from "@/lib/saude-robos";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +11,7 @@ import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { URL_CONSULTA_SEFA_PA } from "@/lib/chave-nfce";
 
 type Item = { campo: string; cupom: string; lancamento: string; status: string; detalhe?: string };
-type Leitura = { abastecimento_id: string; status: string; divergencias: number | null; comparacao: Item[] | null; foto_path: string | null; observacoes: string[] | null; fornecedor_nome: string | null; fornecedor_cnpj: string | null; numero_cupom: string | null; chave_acesso: string | null; hora: string | null; forma_pagamento: string | null; endereco_posto: string | null; bomba: string | null; frentista: string | null; chave_status: string | null };
+type Leitura = { abastecimento_id: string; lido_em: string | null; status: string; divergencias: number | null; comparacao: Item[] | null; foto_path: string | null; observacoes: string[] | null; fornecedor_nome: string | null; fornecedor_cnpj: string | null; numero_cupom: string | null; chave_acesso: string | null; hora: string | null; forma_pagamento: string | null; endereco_posto: string | null; bomba: string | null; frentista: string | null; chave_status: string | null };
 const fmtCnpj = (c: string | null) => (c && c.length === 14 ? c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : c ?? "—");
 const CHAVE: Record<string, string> = { valida: "Válida", invalida: "Inválida", divergente: "Não confere", sem_chave: "Sem chave" };
 const FILTROS = [["divergente", "Com divergência"], ["ilegivel", "Ilegível"], ["confere", "Conferidos"], ["todos", "Todos"]] as const;
@@ -22,11 +23,12 @@ export function ConferenciaCupons() {
   const q = useQuery({
     queryKey: ["cupom-leituras"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("abastecimento_cupom_leituras").select("abastecimento_id,status,divergencias,comparacao,foto_path,observacoes,fornecedor_nome,fornecedor_cnpj,numero_cupom,chave_acesso,hora,forma_pagamento,endereco_posto,bomba,frentista,chave_status").limit(5000);
+      const { data, error } = await supabase.from("abastecimento_cupom_leituras").select("abastecimento_id,lido_em,status,divergencias,comparacao,foto_path,observacoes,fornecedor_nome,fornecedor_cnpj,numero_cupom,chave_acesso,hora,forma_pagamento,endereco_posto,bomba,frentista,chave_status").limit(5000);
       if (error) throw error;
       const { count } = await supabase.from("frota_abastecimentos").select("id", { count: "exact", head: true }).not("foto_cupom", "is", null);
       const { count: total } = await supabase.from("frota_abastecimentos").select("id", { count: "exact", head: true });
-      return { lidas: (data ?? []) as unknown as Leitura[], comFoto: count ?? 0, total: total ?? 0 };
+      const { data: lock } = await supabase.from("automation_locks").select("last_run_at").eq("name", "cupom-ia").maybeSingle();
+      return { lidas: (data ?? []) as unknown as Leitura[], comFoto: count ?? 0, total: total ?? 0, ultimaExecucao: lock?.last_run_at ?? null };
     },
   });
   const lidas = q.data?.lidas ?? [];
@@ -34,6 +36,12 @@ export function ConferenciaCupons() {
   const lista = useMemo(() => (filtro === "todos" ? lidas : lidas.filter((l) => l.status === filtro)), [lidas, filtro]);
   const pag = usePaginacao(lista);
   const pendentes = Math.max(0, (q.data?.comFoto ?? 0) - lidas.length);
+  const alertasFila = useMemo(() => {
+    const dia = Date.now() - 864e5;
+    const erros = lidas.filter((l) => l.status === "erro");
+    const ultimaLeitura = lidas.reduce<string | null>((m, l) => (l.lido_em && (!m || l.lido_em > m) ? l.lido_em : m), null);
+    return q.data ? alertasFilaCupons({ naFila: pendentes, ultimaLeitura, erros: erros.length, erros24h: erros.filter((l) => l.lido_em && Date.parse(l.lido_em) > dia).length, ultimaExecucao: q.data.ultimaExecucao }) : [];
+  }, [lidas, pendentes, q.data]);
   const abrirFoto = async (p: string) => {
     const { data } = await supabase.storage.from("frota-evidencias").createSignedUrl(p, 600);
     if (data?.signedUrl) window.open(data.signedUrl, "_blank");
@@ -50,6 +58,13 @@ export function ConferenciaCupons() {
           <div key={t as string} className="rounded-md border p-2"><div className="text-xs text-muted-foreground">{t}</div><div className="text-lg font-semibold">{v}</div></div>
         ))}
       </div>
+      {alertasFila.map((a) => (
+        <div key={a.tipo} role="alert" className={`rounded-md border p-3 text-sm ${a.tipo === "erros" ? "border-destructive/50 bg-destructive/5" : "border-warning/60 bg-warning/10"}`}>
+          <p className="font-semibold">{a.tipo === "erros" ? `Falhas acumuladas na leitura: ${a.quantidade}` : `Fila parada: ${a.quantidade} cupom(ns) aguardando`}</p>
+          <p className="text-muted-foreground">{a.motivo}</p>
+          {a.tipo === "erros" && <Button size="sm" variant="link" className="h-auto p-0" onClick={() => setFiltro("todos")}>Ver os cupons</Button>}
+        </div>
+      ))}
       <Eficiencia total={q.data?.total ?? 0} comFoto={q.data?.comFoto ?? 0} lidas={lidas} />
       <div className="flex flex-wrap gap-2">
         {FILTROS.map(([k, t]) => <Button key={k} size="sm" variant={filtro === k ? "default" : "outline"} onClick={() => setFiltro(k)}>{t}</Button>)}
