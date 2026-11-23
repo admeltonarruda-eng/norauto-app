@@ -3,7 +3,7 @@ import { normTipoCombustivel, produtoCompativel } from "../tipo-combustivel";
 import type { Referencia } from "./referencia-preco";
 
 import { detectarDuplicidade, type DuplicidadeFeatures } from "./duplicidade";
-export const ENGINE_AVALIACAO = "aval-1.3.1";
+export const ENGINE_AVALIACAO = "aval-1.4.0";
 export type Camada = "integridade" | "fisica" | "economica" | "temporal" | "comportamental";
 export type Severidade = "baixa" | "media" | "alta" | "critica";
 export type Decisao = "aprovado" | "ressalva" | "retido" | "bloqueado";
@@ -26,7 +26,7 @@ export const CATALOGO_PADRAO: ItemCatalogo[] = [
   c("ECO_ACIMA_BLOQUEIO", "Preço acima do teto de bloqueio", "economica", "critica", 50, "R$ {observado}/L acima de R$ {esperado}/L", true),
   c("ECO_ACIMA_ALERTA", "Preço acima do teto de alerta", "economica", "media", 20, "R$ {observado}/L acima de R$ {esperado}/L"),
   c("ECO_ABAIXO_PISO", "Preço abaixo do piso", "economica", "baixa", 10, "R$ {observado}/L abaixo de R$ {esperado}/L"),
-  c("ECO_ORDEM_GRANDEZA", "Erro de ordem de grandeza", "economica", "critica", 60, "Preço {observado} é cerca de 10× a referência {esperado}"),
+  c("ECO_ORDEM_GRANDEZA", "Erro de ordem de grandeza", "economica", "critica", 60, "Preço {observado} é cerca de 10× a referência {esperado}", true),
   c("ECO_SEM_REFERENCIA", "Sem referência de preço", "economica", "baixa", 0, "Nenhum nível da cascata teve amostra suficiente"),
   c("TMP_SOBREPOSICAO", "Evento sobreposto no veículo", "temporal", "alta", 30, "Outro lançamento do veículo no mesmo dia e km ({observado})"),
   c("TMP_FRACIONAMENTO", "Fracionamento abaixo da alçada", "temporal", "alta", 30, "{observado} lançamentos no dia abaixo de R$ {esperado}"),
@@ -113,7 +113,7 @@ export function caudaBinomial(k: number, n: number, p: number) {
 }
 export const bandaDinamica = (ref: number, vol: number, p: Parametros = PARAMETROS_PADRAO) => {
   const k = clamp(p.k_base * (1 + vol), p.k_min, p.k_max);
-  return { k: r3(k), teto_alerta: r3(ref * (1 + k)), teto_bloqueio: r3(ref * (1 + 2 * k)), piso_alerta: r3(ref * (1 - k)) };
+  return { k: r3(k), teto_alerta: r3(ref * (1 + k)), teto_bloqueio: r3(ref * (1 + 3 * k)), piso_alerta: r3(ref * (1 - k)) };
 };
 
 export function avaliar(f: Features, catalogo: readonly ItemCatalogo[] = CATALOGO_PADRAO, p: Parametros = PARAMETROS_PADRAO): Resultado {

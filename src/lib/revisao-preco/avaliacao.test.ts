@@ -24,11 +24,11 @@ describe("motor de avaliação", () => {
   it("banda dinâmica k = clamp(0,05 × (1 + vol), 0,04, 0,12)", () => {
     expect(bandaDinamica(6, 0).k).toBe(0.05);
     expect(bandaDinamica(6, 5).k).toBe(0.12);
-    const b = bandaDinamica(6, 0); expect(b.teto_alerta).toBe(6.3); expect(b.teto_bloqueio).toBe(6.6); expect(b.piso_alerta).toBe(5.7);
+    const b = bandaDinamica(6, 0); expect(b.teto_alerta).toBe(6.3); expect(b.teto_bloqueio).toBe(6.9); expect(b.piso_alerta).toBe(5.7);
   });
   it("detecta preço acima dos tetos e erro de ordem de grandeza", () => {
     expect(codigos(base({ preco_litro: 6.9, valor_total: 345 }))).toContain("ECO_ACIMA_ALERTA");
-    expect(codigos(base({ preco_litro: 7.2, valor_total: 360 }))).toContain("ECO_ACIMA_BLOQUEIO");
+    expect(codigos(base({ preco_litro: 7.6, valor_total: 380 }))).toContain("ECO_ACIMA_BLOQUEIO");
     expect(codigos(base({ preco_litro: 65, valor_total: 3250 }))).toContain("ECO_ORDEM_GRANDEZA");
   });
   it("fracionamento: mais de 2 lançamentos no dia abaixo da alçada", () => {

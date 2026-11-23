@@ -43,4 +43,3 @@
 - Produto do abastecimento: 1.391 lançamentos sem combustível ("Não informado") — sugerir pelo tipo do veículo.
 - Robô da planilha do SharePoint (abastecimento) sem rodada concluída desde 19/11/2026; Monday sem sucesso há 2+ dias — investigar (rodadas cortadas, status 0).
 - Km suspeito: pedir conferência do hodômetro ao motorista pelo celular (precisa definir motorista responsável por placa).
-- Revisão de Preço: 2 testes de aceite (aceite.test.ts, casos 1 e 2) falham — achado ECO_ACIMA_BLOQUEIO no lugar de ECO_ACIMA_ALERTA e 'retido' no lugar de 'bloqueado'; anterior às mudanças de 23/11 (filtro de filial).
