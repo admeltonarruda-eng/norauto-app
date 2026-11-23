@@ -34,6 +34,15 @@ export async function carregarFontes(sb: Db, f: { periodo_inicio: string | null;
     lancamentos.push(...(data ?? []).map((x) => ({ ...x, litros: Number(x.litros), valor_total: Number(x.valor_total) })) as Lancamento[]);
     if (!data || data.length < 1000) break;
   }
+  // Baldes de Arla já aprovados em litros (ajuste ou conferência registrada por uma pessoa).
+  const arla = lancamentos.filter((l) => categoriaProduto(l.combustivel) === "ARLA").map((l) => l.id);
+  for (let i = 0; i < arla.length; i += 200) {
+    const { data, error } = await sb.from("frota_abastecimento_ajustes").select("abastecimento_id,regra,motivo,status")
+      .in("abastecimento_id", arla.slice(i, i + 200)).in("status", ["aplicada", "mantido"]);
+    if (error) throw new Error(`Falha ao ler as aprovações de balde: ${error.message}`);
+    const ok = new Set((data ?? []).filter((a) => a.regra === "balde_arla" || (a.motivo ?? "").startsWith("Balde Arla")).map((a) => a.abastecimento_id));
+    for (const l of lancamentos) if (ok.has(l.id)) l.balde_aprovado = true;
+  }
   const { data: corr, error: eC } = await sb.from("frota_placa_correcoes").select("placa_origem,placa_correta").eq("rejeitada", false);
   if (eC) throw new Error(`Falha ao ler correções de placa: ${eC.message}`);
   const correcoes = new Map((corr ?? []).map((c) => [c.placa_origem, c.placa_correta]));

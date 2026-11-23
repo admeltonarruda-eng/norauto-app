@@ -19,7 +19,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { SignaturePad } from "@/components/frota/SignaturePad";
 import { useAuth } from "@/hooks/use-auth";
 import { useFilial } from "@/hooks/use-filial";
-import { DECISAO_LABEL, ORIGEM_LABEL, STATUS_LABEL, validarDecisao, type Decisao, type StatusLinha } from "@/lib/aprovacao-posto";
+import { DECISAO_LABEL, ORIGEM_LABEL, STATUS_LABEL, validarDecisao, baldesEquivalentes, baldeEmLitros, type Decisao, type LinhaAnalise, type StatusLinha } from "@/lib/aprovacao-posto";
+import { confirmar } from "@/components/Confirmar";
 import { BotoesRelatorioDivergencias, useConferenciaFatura } from "@/components/abastecimento/RelatorioDivergencias";
 import { aprovarPagamentoPosto } from "@/lib/aprovacao-posto.functions";
 import { nfLiberaAprovacao } from "@/lib/nf-posto";
@@ -207,7 +208,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
                         <TableCell className="text-right text-xs">{l.litros.toFixed(2)} L<div>{brl(l.valor)}</div></TableCell>
                         <TableCell className="text-right text-xs">{l.planilha ? <>{l.planilha.litros.toFixed(2)} L<div>{brl(l.planilha.valor_total)}</div></> : "—"}</TableCell>
                         <TableCell className="text-right text-xs">{l.motorista ? <>{l.motorista.litros.toFixed(2)} L<div>{brl(l.motorista.valor_total)}</div></> : "—"}</TableCell>
-                        <TableCell className="max-w-md text-xs"><Badge variant={COR[l.status]}>{STATUS_LABEL[l.status]}</Badge>{l.inconsistencias.map((i, k) => <div key={k} className={i.severidade === "alta" ? "text-destructive" : "text-muted-foreground"}>{i.motivo}</div>)}</TableCell>
+                        <TableCell className="max-w-md text-xs"><Badge variant={COR[l.status]}>{STATUS_LABEL[l.status]}</Badge>{l.inconsistencias.map((i, k) => <div key={k} className={i.severidade === "alta" ? "text-destructive" : "text-muted-foreground"}>{i.motivo}</div>)}{!conteudoAssinado && l.inconsistencias.some((i) => i.tipo === "balde_arla_pendente") && <EscolhaBalde l={l} onFeito={() => qc.invalidateQueries({ queryKey: ["aprovacao-posto", faturaId] })} />}</TableCell>
                         <TableCell className="text-right text-xs font-semibold">{l.contestar ? brl(l.contestar) : "—"}</TableCell>
                       </TableRow>
                     ))}
@@ -282,6 +283,38 @@ function K({ l, v, s, alerta, destaque }: { l: string; v: string; s?: string; al
       <div className="text-xs text-muted-foreground">{l}</div>
       <div className="text-base font-bold text-primary">{v}</div>
       {s && <div className="text-xs text-muted-foreground">{s}</div>}
+    </div>
+  );
+}
+
+/** Arla em balde × litros: pede à pessoa como lançar. Litros = baldes × 20, R$/L = valor ÷ litros, valor total nunca muda. */
+function EscolhaBalde({ l, onFeito }: { l: LinhaAnalise; onFeito: () => void }) {
+  const [salvando, setSalvando] = useState(false);
+  const interno = [l.planilha, l.motorista].find((x) => x && baldesEquivalentes(l.produto, l.litros, x.litros, l.valor, x.valor_total) != null) ?? null;
+  if (!interno) return null;
+  const baldes = baldesEquivalentes(l.produto, l.litros, interno.litros, l.valor, interno.valor_total)!;
+  const b = baldeEmLitros(baldes, interno.valor_total);
+  const precisaConverter = Math.abs(interno.litros - b.litros) > 0.05;
+  const preco = b.precoLitro.toFixed(3).replace(".", ",");
+  const escolher = async (emLitros: boolean) => {
+    const msg = emLitros
+      ? `Lançar em litros: ${baldes} balde(s) = ${b.litros} L × R$ ${preco}/L, total ${brl(b.valor)} (valor não muda).${precisaConverter ? ` O lançamento interno passa de ${interno.litros} L para ${b.litros} L.` : ""} Confirmar?`
+      : `Manter o lançamento interno como está (${interno.litros} L, ${brl(interno.valor_total)})? A fatura veio em balde.`;
+    if (!(await confirmar(msg))) return;
+    setSalvando(true);
+    const motivo = emLitros ? `Balde Arla — ${baldes} balde(s) de 20 L lançado(s) em litros (${b.litros} L × R$ ${preco}/L).` : `Balde Arla — mantido como está (${interno.litros} L).`;
+    const { error } = emLitros && precisaConverter
+      ? await supabase.rpc("abastecimento_ajustar", { _id: interno.id, _litros: b.litros, _valor: null as unknown as number, _combustivel: null as unknown as string, _excluir: false, _regra: "balde_arla", _motivo: motivo, _confianca: "alta" })
+      : await supabase.rpc("abastecimento_manter", { _id: interno.id, _motivo: motivo });
+    setSalvando(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(emLitros ? `Lançado em litros: ${b.litros} L × R$ ${preco}/L.` : "Mantido como está.");
+    onFeito();
+  };
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      <Button size="sm" className="h-7 text-xs" disabled={salvando} onClick={() => escolher(true)}>Lançar em litros ({b.litros} L × R$ {preco})</Button>
+      {precisaConverter && <Button size="sm" variant="outline" className="h-7 text-xs" disabled={salvando} onClick={() => escolher(false)}>Manter como está</Button>}
     </div>
   );
 }

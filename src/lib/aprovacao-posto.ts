@@ -20,6 +20,8 @@ export type Lancamento = {
   id: string; origem: string; placa: string | null; data: string; litros: number; valor_total: number; km: number | null;
   combustivel: string | null; motorista: string | null; posto: string | null; nf_numero: string | null; veiculo_id: string | null;
   foto_cupom?: string | null;
+  /** Balde de Arla já aprovado por uma pessoa para lançar em litros (ajuste "balde_arla" ou conferência registrada). */
+  balde_aprovado?: boolean;
 };
 export type VeiculoRef = { placa: string; ativo: boolean; km_atual: number };
 
@@ -85,10 +87,32 @@ export function umDigito(a: number, b: number): boolean {
   return x.length === y.length && [...x].filter((d, i) => d !== y[i]).length === 1;
 }
 
+/** Litros de um balde de Arla 32: a fatura pode vir em baldes, o lançamento final é sempre em litros. */
+export const LITROS_BALDE = 20;
+/** Quantidade de baldes quando um lado traz N (baldes) e o outro N × 20 L com o mesmo valor; senão null. */
+export function baldesEquivalentes(produto: string | null, litrosA: number, litrosB: number, valorA: number, valorB: number): number | null {
+  if (categoriaProduto(produto) !== "ARLA" || Math.abs(valorA - valorB) > TOL.valor) return null;
+  const [n, l] = litrosA < litrosB ? [litrosA, litrosB] : [litrosB, litrosA];
+  if (!(n >= 1) || n > 10 || Math.abs(n - Math.round(n)) > 0.001) return null;
+  return Math.abs(l - Math.round(n) * LITROS_BALDE) <= 0.05 ? Math.round(n) : null;
+}
+/** Lançamento final do balde: litros = baldes × 20; R$/L = valor ÷ litros; o valor total nunca muda. */
+export function baldeEmLitros(baldes: number, valor: number) {
+  const litros = baldes * LITROS_BALDE;
+  return { litros, valor, precoLitro: Math.round((valor / litros) * 1000) / 1000 };
+}
+
 function compara(fonte: string, l: { litros: number; valor: number; km: number | null; data: string; produto: string | null }, c: Lancamento): Inconsistencia[] {
   const out: Inconsistencia[] = [];
   const dl = l.litros - c.litros;
-  if (Math.abs(dl) > tolLitros(l.litros)) out.push({ tipo: "litros", severidade: "alta", motivo: `Litros: fatura ${l.litros.toFixed(2)} × ${fonte} ${c.litros.toFixed(2)} (${dl > 0 ? "+" : ""}${dl.toFixed(2)} L).` });
+  const baldes = baldesEquivalentes(l.produto, l.litros, c.litros, l.valor, c.valor_total);
+  if (baldes != null) {
+    const b = baldeEmLitros(baldes, l.valor);
+    const txt = `${baldes} balde(s) de ${LITROS_BALDE} L = ${b.litros} L × R$ ${b.precoLitro.toFixed(3).replace(".", ",")}/L (total ${brl(b.valor)})`;
+    out.push(c.balde_aprovado
+      ? { tipo: "balde_arla", severidade: "baixa", motivo: `Arla em balde: ${txt} — aprovado em litros.` }
+      : { tipo: "balde_arla_pendente", severidade: "media", motivo: `Arla em balde: ${txt}. Escolha como lançar.` });
+  } else if (Math.abs(dl) > tolLitros(l.litros)) out.push({ tipo: "litros", severidade: "alta", motivo: `Litros: fatura ${l.litros.toFixed(2)} × ${fonte} ${c.litros.toFixed(2)} (${dl > 0 ? "+" : ""}${dl.toFixed(2)} L).` });
   const dv = l.valor - c.valor_total;
   if (Math.abs(dv) > TOL.valor) out.push({ tipo: "valor", severidade: dv > 0 ? "alta" : "baixa", motivo: `Valor: fatura ${brl(l.valor)} × ${fonte} ${brl(c.valor_total)} (${dv > 0 ? "+" : ""}${brl(dv)}).`, valor: dv > 0 ? r2(dv) : 0 });
   if (c.data !== l.data) out.push({ tipo: "data", severidade: "baixa", motivo: `Data: fatura ${fd(l.data)} × ${fonte} ${fd(c.data)}.` });
