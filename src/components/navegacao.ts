@@ -90,6 +90,7 @@ export const NAV: NavGroup[] = [
       { to: "/frota", label: "Frota e vida útil de peças", icon: Wrench, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/pneus", label: "Gestão de pneus", icon: CircleDot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/manutencao/robos", label: "Robôs", icon: Bot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/integracoes/bluefleet", label: "Integração Blue Fleet", icon: Bot, roles: ["admin", "gerente_geral"] },
       { to: "/abastecimento", label: "Abastecimento", icon: Fuel, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },

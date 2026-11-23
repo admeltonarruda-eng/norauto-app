@@ -126,6 +126,7 @@ import { Route as AppFolhaTomadoresRouteImport } from './routes/_app/folha/tomad
 import { Route as AppFrotaIndexRouteImport } from './routes/_app/frota/index'
 import { Route as AppFrotaContratosRouteImport } from './routes/_app/frota/contratos'
 import { Route as AppFrotaEmissaoRouteImport } from './routes/_app/frota/emissao'
+import { Route as AppIntegracoesBluefleetRouteImport } from './routes/_app/integracoes/bluefleet'
 import { Route as AppManutencaoIndexRouteImport } from './routes/_app/manutencao/index'
 import { Route as AppManutencaoAgendaRouteImport } from './routes/_app/manutencao/agenda'
 import { Route as AppManutencaoAvisosClientesRouteImport } from './routes/_app/manutencao/avisos-clientes'
@@ -830,6 +831,11 @@ const AppFrotaEmissaoRoute = AppFrotaEmissaoRouteImport.update({
   path: '/emissao',
   getParentRoute: () => AppFrotaRoute,
 } as any)
+const AppIntegracoesBluefleetRoute = AppIntegracoesBluefleetRouteImport.update({
+  id: '/integracoes/bluefleet',
+  path: '/integracoes/bluefleet',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppManutencaoIndexRoute = AppManutencaoIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1482,6 +1488,7 @@ export interface FileRoutesByFullPath {
   '/folha/tomadores': typeof AppFolhaTomadoresRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/integracoes/bluefleet': typeof AppIntegracoesBluefleetRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/manutencao/avisos-clientes': typeof AppManutencaoAvisosClientesRoute
   '/manutencao/consumo': typeof AppManutencaoConsumoRoute
@@ -1692,6 +1699,7 @@ export interface FileRoutesByTo {
   '/folha/tomadores': typeof AppFolhaTomadoresRoute
   '/frota/contratos': typeof AppFrotaContratosRoute
   '/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/integracoes/bluefleet': typeof AppIntegracoesBluefleetRoute
   '/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/manutencao/avisos-clientes': typeof AppManutencaoAvisosClientesRoute
   '/manutencao/consumo': typeof AppManutencaoConsumoRoute
@@ -1914,6 +1922,7 @@ export interface FileRoutesById {
   '/_app/folha/tomadores': typeof AppFolhaTomadoresRoute
   '/_app/frota/contratos': typeof AppFrotaContratosRoute
   '/_app/frota/emissao': typeof AppFrotaEmissaoRoute
+  '/_app/integracoes/bluefleet': typeof AppIntegracoesBluefleetRoute
   '/_app/manutencao/agenda': typeof AppManutencaoAgendaRoute
   '/_app/manutencao/avisos-clientes': typeof AppManutencaoAvisosClientesRoute
   '/_app/manutencao/consumo': typeof AppManutencaoConsumoRoute
@@ -2136,6 +2145,7 @@ export interface FileRouteTypes {
     | '/folha/tomadores'
     | '/frota/contratos'
     | '/frota/emissao'
+    | '/integracoes/bluefleet'
     | '/manutencao/agenda'
     | '/manutencao/avisos-clientes'
     | '/manutencao/consumo'
@@ -2346,6 +2356,7 @@ export interface FileRouteTypes {
     | '/folha/tomadores'
     | '/frota/contratos'
     | '/frota/emissao'
+    | '/integracoes/bluefleet'
     | '/manutencao/agenda'
     | '/manutencao/avisos-clientes'
     | '/manutencao/consumo'
@@ -2567,6 +2578,7 @@ export interface FileRouteTypes {
     | '/_app/folha/tomadores'
     | '/_app/frota/contratos'
     | '/_app/frota/emissao'
+    | '/_app/integracoes/bluefleet'
     | '/_app/manutencao/agenda'
     | '/_app/manutencao/avisos-clientes'
     | '/_app/manutencao/consumo'
@@ -3543,6 +3555,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/frota/emissao'
       preLoaderRoute: typeof AppFrotaEmissaoRouteImport
       parentRoute: typeof AppFrotaRoute
+    }
+    '/_app/integracoes/bluefleet': {
+      id: '/_app/integracoes/bluefleet'
+      path: '/integracoes/bluefleet'
+      fullPath: '/integracoes/bluefleet'
+      preLoaderRoute: typeof AppIntegracoesBluefleetRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/manutencao/': {
       id: '/_app/manutencao/'
@@ -4603,6 +4622,7 @@ interface AppRouteChildren {
   AppControladoriaMensalRoute: typeof AppControladoriaMensalRoute
   AppControladoriaMobilizacaoRoute: typeof AppControladoriaMobilizacaoRoute
   AppControladoriaSgqRoute: typeof AppControladoriaSgqRoute
+  AppIntegracoesBluefleetRoute: typeof AppIntegracoesBluefleetRoute
   AppMedicoesIdRoute: typeof AppMedicoesIdRoute
   AppMedicoesAndamentoRoute: typeof AppMedicoesAndamentoRoute
   AppMedicoesAutomacaoRoute: typeof AppMedicoesAutomacaoRoute
@@ -4685,6 +4705,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppControladoriaMensalRoute: AppControladoriaMensalRoute,
   AppControladoriaMobilizacaoRoute: AppControladoriaMobilizacaoRoute,
   AppControladoriaSgqRoute: AppControladoriaSgqRoute,
+  AppIntegracoesBluefleetRoute: AppIntegracoesBluefleetRoute,
   AppMedicoesIdRoute: AppMedicoesIdRoute,
   AppMedicoesAndamentoRoute: AppMedicoesAndamentoRoute,
   AppMedicoesAutomacaoRoute: AppMedicoesAutomacaoRoute,
