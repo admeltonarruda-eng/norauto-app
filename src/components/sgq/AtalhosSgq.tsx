@@ -1,3 +1,4 @@
+import { formatarRevisao as rev3 } from '@/lib/sgq/revisao-inicial';
 import { useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -13,7 +14,7 @@ export function AtalhosSgq({ documento:d, painel:p, versoes:vs }: { documento:Do
  const consultar=useServerFn(fontesAtalhosSgq);
  const origem=p.importacoes.find(i=>i.id===d.importacao_id);
  const fonteMestre=`${origem?.nome_arquivo??'Cadastro manual'} · linha ${d.linha_fonte??'—'} · documento ${d.id}`;
- return <AtalhosEvidencia key={`${d.id}-${a}-${b}-${vs.map(v=>v.id).join(',')}-${p.decisoes.length}`} seletores={<div className="grid gap-2 sm:grid-cols-2">{[['Versão base',a,setA],['Versão comparada',b,setB]] .map(([label,value,set])=><label key={String(label)} className="text-sm">{String(label)}<NativeSelect className="w-full" aria-label={String(label)} value={String(value)} onChange={e=>{if(typeof set==='function')set(e.target.value);}}><option value="">Sem arquivo</option>{vs.map(v=><option key={v.id} value={v.id}>V{v.numero} · {v.revisao} · {v.arquivo_nome}</option>)}</NativeSelect></label>)}</div>} consultar={async comando=>{
+ return <AtalhosEvidencia key={`${d.id}-${a}-${b}-${vs.map(v=>v.id).join(',')}-${p.decisoes.length}`} seletores={<div className="grid gap-2 sm:grid-cols-2">{[['Versão base',a,setA],['Versão comparada',b,setB]] .map(([label,value,set])=><label key={String(label)} className="text-sm">{String(label)}<NativeSelect className="w-full" aria-label={String(label)} value={String(value)} onChange={e=>{if(typeof set==='function')set(e.target.value);}}><option value="">Sem arquivo</option>{vs.map(v=><option key={v.id} value={v.id}>V{v.numero} · {rev3(v.revisao)} · {v.arquivo_nome}</option>)}</NativeSelect></label>)}</div>} consultar={async comando=>{
   if(comando==='/comparar'&&(!a||!b||a===b))throw new Error('Selecione duas versões diferentes do mesmo documento.');
   const dados=await consultar({data:{documento:d.id,versoes:comando==='/rastrear'?[]:[...new Set([a,b].filter(Boolean))]}});
   const vA=dados.versoes.find(v=>v.id===a),vB=dados.versoes.find(v=>v.id===b);

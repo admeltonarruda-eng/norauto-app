@@ -1,3 +1,4 @@
+import { formatarRevisao } from '@/lib/sgq/revisao-inicial';
 import { useState } from 'react';
 import { Stamp } from 'lucide-react';
 import { toast } from 'sonner';
@@ -69,7 +70,7 @@ export function GerarRevisaoSgq({ d, versoes, busy, onBusyChange, onSaved }: { d
       const url = await abrirArquivoSgq({ data: { versao: base!.id } });
       const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
       const ordem = [...versoes].sort((a, b) => a.numero - b.numero);
-      const historico = [...ordem.map((v) => ({ revisao: v.revisao, data: new Date(v.enviado_em).toLocaleDateString('pt-BR'), texto: v.numero === 1 ? 'Emissão base (arquivo original preservado).' : (v.observacao ?? '').split('\nGerada pelo sistema')[0] ?? '' })), { revisao, data: hoje, texto: alteracao.trim() }];
+      const historico = [...ordem.map((v) => ({ revisao: formatarRevisao(v.revisao), data: new Date(v.enviado_em).toLocaleDateString('pt-BR'), texto: v.numero === 1 ? 'Emissão base (arquivo original preservado).' : (v.observacao ?? '').split('\nGerada pelo sistema')[0] ?? '' })), { revisao, data: hoje, texto: alteracao.trim() }];
       const pdf = await carimbar(bytes, revisao, hoje, historico);
       const nome = `${(d.codigo ?? 'documento').replace(/[^\w.-]+/g, '_')}_Rev${revisao}.pdf`;
       const arquivo = new File([pdf as BlobPart], nome, { type: 'application/pdf' });
