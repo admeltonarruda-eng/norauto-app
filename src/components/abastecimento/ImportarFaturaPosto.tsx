@@ -92,17 +92,17 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
   const [corrigindo, setCorrigindo] = useState<number | null>(null);
   const considerarFatura = async (i: ItemConciliado) => {
     if (!i.abastecimento_id || !ext) return;
-    const ok = await pedirConfirmacao(`Corrigir o lançamento do sistema (${i.placa ?? ""} · ${fd(i.data)}) com os dados da fatura: ${i.diferencas.map((d) => d.motivo.split(": ").slice(1).join(": ")).join("; ")}? A correção fica registrada e pode ser desfeita.`);
+    const ok = await pedirConfirmacao(`Corrigir o lançamento do sistema (${i.placa ?? ""} · ${fd(i.data)}) com os dados da fatura: ${i.diferencas.map((d) => d.motivo.split(": ").slice(1).join(": ")).join("; ")}? Fica só 1 lançamento (o que confere com a fatura do fornecedor); os lançamentos errados ou repetidos desse abastecimento são excluídos. Depois de validado, ninguém pode alterar nem excluir — não dá para desfazer.`);
     if (!ok) return;
     setCorrigindo(i.linha);
-    const { error } = await supabase.rpc("abastecimento_corrigir_pela_fatura", {
+    const { error } = await supabase.rpc("abastecimento_validar_pela_fatura", {
       _id: i.abastecimento_id, _km: i.km != null ? Math.round(i.km) : null as unknown as number,
       _litros: i.litros ?? null as unknown as number, _valor: i.valor ?? null as unknown as number,
       _motivo: `Considerado correto pela fatura do posto${ext.nota_fiscal ? ` NF ${ext.nota_fiscal}` : ""} (linha ${i.linha}).`,
     });
     setCorrigindo(null);
     if (error) return toast.error(error.message);
-    toast.success("Lançamento corrigido pela fatura. Para desfazer, use o histórico de correções.");
+    toast.success("Validado pela fatura do fornecedor: ficou 1 lançamento correto e travado.");
     const datas = ext.linhas.map((l) => l.data).filter((d): d is string => !!d).sort();
     if (datas.length) setExistentes(await carregarExistentes(datas[0]!, datas[datas.length - 1]!));
     invalidarVeiculos(qc);
@@ -318,7 +318,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
                         <TableCell className="min-w-48">
                           <Badge variant={SITUACAO[i.situacao].v}>{SITUACAO[i.situacao].label}</Badge>
                           {i.diferencas.map((d, k) => <div key={k} className="mt-1 text-xs text-destructive">{d.motivo.split(": ").slice(1).join(": ")}</div>)}
-                          {i.situacao === "divergente" && i.abastecimento_id && <Button size="sm" variant="outline" className="mt-1 h-7 text-xs" disabled={corrigindo === i.linha} onClick={() => considerarFatura(i)}>{corrigindo === i.linha ? "Corrigindo…" : "Considerar fatura correta"}</Button>}
+                          {i.situacao === "divergente" && i.abastecimento_id && <Button size="sm" variant="outline" className="mt-1 h-7 text-xs" disabled={corrigindo === i.linha} onClick={() => considerarFatura(i)}>{corrigindo === i.linha ? "Corrigindo…" : "Validar pela fatura (fornecedor)"}</Button>}
                         </TableCell>
                       </TableRow>
                     ))}</TableBody>
@@ -360,15 +360,15 @@ export function FaturasImportadas() {
   const qcF = useQueryClient();
   const considerarSalva = async (i: { id: string; abastecimento_id: string | null; placa: string | null; data: string | null; km: number | null; litros: number | null; valor: number | null; linha: number }, difs: string) => {
     if (!i.abastecimento_id) return;
-    if (!(await pedirConfirmacao(`Corrigir o lançamento do sistema (${i.placa ?? ""} · ${fd(i.data)}) com os dados da fatura: ${difs}? A correção fica registrada e pode ser desfeita.`))) return;
-    const { error } = await supabase.rpc("abastecimento_corrigir_pela_fatura", {
+    if (!(await pedirConfirmacao(`Corrigir o lançamento do sistema (${i.placa ?? ""} · ${fd(i.data)}) com os dados da fatura: ${difs}? Fica só 1 lançamento (o que confere com a fatura do fornecedor); os lançamentos errados ou repetidos desse abastecimento são excluídos. Depois de validado, ninguém pode alterar nem excluir — não dá para desfazer.`))) return;
+    const { error } = await supabase.rpc("abastecimento_validar_pela_fatura", {
       _id: i.abastecimento_id, _km: i.km != null ? Math.round(Number(i.km)) : null as unknown as number,
       _litros: i.litros != null ? Number(i.litros) : null as unknown as number, _valor: i.valor != null ? Number(i.valor) : null as unknown as number,
       _motivo: `Considerado correto pela fatura do posto ${atual?.nota_fiscal ? `NF ${atual.nota_fiscal} ` : ""}(linha ${i.linha}).`,
     });
     if (error) return toast.error(error.message);
     setCorrigidos((c) => new Set(c).add(i.id));
-    toast.success("Lançamento corrigido pela fatura. Para desfazer, use o histórico de correções.");
+    toast.success("Validado pela fatura do fornecedor: ficou 1 lançamento correto e travado.");
     invalidarVeiculos(qcF);
   };
   const lista = useQuery({
@@ -429,7 +429,7 @@ export function FaturasImportadas() {
                   <TableCell><Badge variant={s.v}>{s.label}</Badge>{difs.map((d, k) => <div key={k} className="mt-1 text-xs text-destructive">{(d.motivo ?? "").split(": ").slice(1).join(": ")}</div>)}
                     {i.situacao === "divergente" && i.abastecimento_id && (corrigidos.has(i.id)
                       ? <div className="mt-1 text-xs text-muted-foreground">Corrigido pela fatura</div>
-                      : <Button size="sm" variant="outline" className="mt-1 h-7 text-xs" onClick={() => considerarSalva(i, difs.map((d) => (d.motivo ?? "").split(": ").slice(1).join(": ")).join("; "))}>Considerar fatura correta</Button>)}</TableCell>
+                      : <Button size="sm" variant="outline" className="mt-1 h-7 text-xs" onClick={() => considerarSalva(i, difs.map((d) => (d.motivo ?? "").split(": ").slice(1).join(": ")).join("; "))}>Validar pela fatura (fornecedor)</Button>)}</TableCell>
                 </TableRow>
               );
             })}</TableBody>

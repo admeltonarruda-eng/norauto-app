@@ -6501,6 +6501,9 @@ export type Database = {
           posto: string | null
           posto_id: string | null
           turno_id: string | null
+          validado_fornecedor_em: string | null
+          validado_fornecedor_motivo: string | null
+          validado_fornecedor_por: string | null
           valor_total: number
           veiculo_id: string | null
         }
@@ -6532,6 +6535,9 @@ export type Database = {
           posto?: string | null
           posto_id?: string | null
           turno_id?: string | null
+          validado_fornecedor_em?: string | null
+          validado_fornecedor_motivo?: string | null
+          validado_fornecedor_por?: string | null
           valor_total?: number
           veiculo_id?: string | null
         }
@@ -6563,6 +6569,9 @@ export type Database = {
           posto?: string | null
           posto_id?: string | null
           turno_id?: string | null
+          validado_fornecedor_em?: string | null
+          validado_fornecedor_motivo?: string | null
+          validado_fornecedor_por?: string | null
           valor_total?: number
           veiculo_id?: string | null
         }
@@ -18465,6 +18474,16 @@ export type Database = {
       abastecimento_pode_ajustar: {
         Args: { _filial: string; _u: string }
         Returns: boolean
+      }
+      abastecimento_validar_pela_fatura: {
+        Args: {
+          _id: string
+          _km: number
+          _litros: number
+          _motivo: string
+          _valor: number
+        }
+        Returns: string
       }
       accept_pending_invites: { Args: never; Returns: number }
       advance_measurement_status: {
