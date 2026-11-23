@@ -57,7 +57,8 @@ async function todas<T>(q: (from: number, to: number) => PromiseLike<{ data: T[]
 }
 
 export type ResultadoMonday = { status: "ok" | "parcial" | "erro" | "ignorado"; elementos_lidos: number; inseridos: number; atualizados: number; sem_mudanca: number;
-  ja_lancados: number; ignorados: number; sem_veiculo: number; manutencoes: number; formato_ambiguo?: number; erro?: string };
+  ja_lancados: number; ignorados: number; sem_veiculo: number; manutencoes: number; formato_ambiguo?: number; erro?: string;
+  duplicadas_indice?: { motivo: string; origem_id: string | null; placa: string; data: string; km: number | null; litros: number; valor_total: number; colide_com: string[] }[] };
 
 /** `alteradosDesde` (opcional): lê dos quadros de abastecimento só o que mudou depois dessa data; sem ela, lê tudo. */
 export async function sincronizarMonday(db: Db, alteradosDesde?: string | null): Promise<ResultadoMonday> {
@@ -105,6 +106,8 @@ export async function sincronizarMonday(db: Db, alteradosDesde?: string | null):
       .forEach((x) => x.origem_id && excluidosMonday.add(x.origem_id));
     const gravar: Database["public"]["Tables"]["frota_abastecimentos"]["Insert"][] = [];
     const kmMax = new Map<string, number>();
+    // Contadores e km só valem depois da gravação confirmada (mesma posição de `gravar`).
+    const pendentes: { novo: boolean; subirKm: () => void }[] = [];
     for (const l0 of linhas) {
       const origemId = origemPorLinha.get(l0.linha)!;
       const l = { ...l0, placa: placaCorrigida(l0.placa, correcoes) };
@@ -116,16 +119,33 @@ export async function sincronizarMonday(db: Db, alteradosDesde?: string | null):
       if (ajx && ajx.status === "aplicada" && Math.abs(ajx.lo - l.litros) < 0.001 && Math.abs(ajx.vo - l.valor_total) < 0.005) { res.sem_mudanca++; continue; }
       const v = veiculos.get(placaNorm(l.placa)) ?? null;
       if (!v) res.sem_veiculo++;
-      if (v && l.km != null && l.km > v.km_atual && l.km > (kmMax.get(v.id) ?? 0)) kmMax.set(v.id, l.km);
-      if (atual && mesmoConteudo(l, atual) && (atual.veiculo_id ?? null) === (v?.id ?? null)) { res.sem_mudanca++; continue; }
-      if (atual) res.atualizados++; else res.inseridos++;
+      const subirKm = () => { if (v && l.km != null && l.km > v.km_atual && l.km > (kmMax.get(v.id) ?? 0)) kmMax.set(v.id, l.km); };
+      if (atual && mesmoConteudo(l, atual) && (atual.veiculo_id ?? null) === (v?.id ?? null)) { subirKm(); res.sem_mudanca++; continue; }
+      pendentes.push({ novo: !atual, subirKm });
       gravar.push({ origem: ORIGEM_MONDAY, origem_id: origemId, data: l.data, placa: l.placa, placa_lida: l.placa !== l0.placa ? l0.placa : null, motorista: l.motorista, km: l.km,
         litros: l.litros, valor_total: l.valor_total, combustivel: l.combustivel, posto: l.posto, contrato_ref: l.contrato_ref, nf_numero: l.nf_numero, local_ref: l.local_ref,
         veiculo_id: v?.id ?? null, filial_id: v?.filial_id ?? null });
     }
+    const confirmar = (k: number) => { const p = pendentes[k]!; if (p.novo) res.inseridos++; else res.atualizados++; p.subirKm(); };
     for (let i = 0; i < gravar.length; i += 500) {
-      const { error } = await db.from("frota_abastecimentos").upsert(gravar.slice(i, i + 500), { onConflict: "origem,origem_id" });
-      if (error) throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
+      const bloco = gravar.slice(i, i + 500);
+      const { error } = await db.from("frota_abastecimentos").upsert(bloco, { onConflict: "origem,origem_id" });
+      if (!error) { bloco.forEach((_, j) => confirmar(i + j)); continue; }
+      if (error.code !== "23505") throw new Error(`Falha ao gravar abastecimentos: ${error.message}`);
+      // Um registro repetido não derruba o lote: regrava linha a linha e separa a ofensora.
+      for (let j = 0; j < bloco.length; j++) {
+        const r = bloco[j]!;
+        const { error: e1 } = await db.from("frota_abastecimentos").upsert(r, { onConflict: "origem,origem_id" });
+        if (!e1) { confirmar(i + j); continue; }
+        if (e1.code !== "23505") throw new Error(`Falha ao gravar abastecimentos: ${e1.message}`);
+        res.ignorados++;
+        const { data: col } = await db.from("frota_abastecimentos").select("id,origem,origem_id").eq("placa", r.placa).eq("data", r.data)
+          .eq("litros", r.litros).eq("valor_total", r.valor_total).neq("origem_id", r.origem_id ?? "").limit(3);
+        const d = { motivo: "duplicada_indice", origem_id: r.origem_id ?? null, placa: r.placa, data: r.data, km: r.km ?? null, litros: r.litros, valor_total: r.valor_total,
+          colide_com: (col ?? []).map((c) => `${c.origem}:${c.origem_id ?? c.id}`) };
+        (res.duplicadas_indice ??= []).push(d);
+        avisos.push(`Ignorada (duplicada_indice): ${r.placa} ${r.data} km ${r.km ?? "—"} · Monday ${r.origem_id} colide com ${d.colide_com.join(", ") || "registro existente"}`);
+      }
     }
     // Formato ambíguo de litros/valor: vira alerta para revisão (o lançamento não é alterado e fica fora das médias até ser corrigido).
     const desde = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10);
