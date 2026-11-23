@@ -12,14 +12,14 @@ export function conferirNomeArquivo(nome:string, codigo:string, titulo:string, r
  if(!/REV\s*\.?\s*\d+/i.test(base)) motivos.push('O nome não informa a revisão (REV).');
  if(!/\d{2}[./-]\d{2}[./-]\d{4}/.test(base)) motivos.push('O nome não informa a data (DD.MM.AAAA).');
  const n=Number(revisao.match(/\d+/)?.[0]);
- const rev=Number.isFinite(n)&&revisao.match(/\d/)?`REV${n}`:'REV1';
+ const rev=Number.isFinite(n)&&revisao.match(/\d/)?`REV${String(n).padStart(3,'0')}`:'REV001';
  const dt=dataDoNome(data);
  const tit=titulo.trim().replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ');
  return {conforme:!motivos.length,motivos,sugerido:`${codigo}-${tit}-${rev}-${dt}${ext}`};
 }
 
 /** Data do nome sugerido: a data lida no PDF (DD/MM/AAAA, DD.MM.AA ou AAAA-MM-DD); sem data no PDF fica "DD.MM.AAAA" para preencher. */
-function dataDoNome(d:Date|string|null):string{
+export function dataDoNome(d:Date|string|null):string{
  if(d instanceof Date)return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
  const iso=d?.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(iso)return `${iso[3]}.${iso[2]}.${iso[1]}`;
  const m=d?.match(/^(\d{2})[/.](\d{2})[/.](\d{2,4})$/);if(m)return `${m[1]}.${m[2]}.${m[3]!.length===2?'20'+m[3]:m[3]}`;

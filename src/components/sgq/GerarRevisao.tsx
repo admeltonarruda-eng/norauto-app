@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { abrirArquivoSgq, registrarVersaoSgq } from '@/lib/sgq/sgq.functions';
 import { textoArquivo } from '@/lib/sgq/leitura';
+import { reconhecerDocumento } from '@/lib/sgq/reconhecimento';
+import { dataDoPdf, dataDoNome } from '@/lib/sgq/nome-padrao';
 import { camposCabecalho, proximaRevisao, seloRevisao, type ItemTexto } from '@/lib/sgq/carimbo';
 import type { Documento, Versao } from '@/lib/sgq/modelo';
 
@@ -69,8 +71,10 @@ export function GerarRevisaoSgq({ d, versoes, busy, onBusyChange, onSaved }: { d
     try {
       const url = await abrirArquivoSgq({ data: { versao: base!.id } });
       const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+      const dataLida = dataDoPdf(reconhecerDocumento(base!.arquivo_nome, await textoArquivo(new File([bytes], base!.arquivo_nome, { type: 'application/pdf' })), []).fontes);
+      const dataBasePdf = dataLida ? dataDoNome(dataLida).replace(/\./g, '/') : null; // data escrita no PDF base; sem ela, a data de recebimento
       const ordem = [...versoes].sort((a, b) => a.numero - b.numero);
-      const historico = [...ordem.map((v) => ({ revisao: rotuloRevisao(v.revisao), data: new Date(v.enviado_em).toLocaleDateString('pt-BR'), texto: v.numero === 1 ? 'Emissão base (arquivo original preservado).' : (v.observacao ?? '').split('\nGerada pelo sistema')[0] ?? '' })), { revisao, data: hoje, texto: alteracao.trim() }];
+      const historico = [...ordem.map((v) => ({ revisao: rotuloRevisao(v.revisao), data: v.numero === 1 && dataBasePdf ? dataBasePdf : new Date(v.enviado_em).toLocaleDateString('pt-BR'), texto: v.numero === 1 ? 'Emissão base (arquivo original preservado).' : (v.observacao ?? '').split('\nGerada pelo sistema')[0] ?? '' })), { revisao, data: hoje, texto: alteracao.trim() }];
       const pdf = await carimbar(bytes, revisao, hoje, historico);
       const nome = `${(d.codigo ?? 'documento').replace(/[^\w.-]+/g, '_')}_Rev${revisao}.pdf`;
       const arquivo = new File([pdf as BlobPart], nome, { type: 'application/pdf' });

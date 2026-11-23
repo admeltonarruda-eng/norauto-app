@@ -12,16 +12,16 @@ describe('conferirNomeArquivo',()=>{
   const r=conferirNomeArquivo('documento final.pdf','POP.OP-003','Abastecimento','002',d);
   expect(r.conforme).toBe(false);
   expect(r.motivos).toHaveLength(3);
-  expect(r.sugerido).toBe('POP.OP-003-Abastecimento-REV2-22.11.2026.pdf');
+  expect(r.sugerido).toBe('POP.OP-003-Abastecimento-REV002-22.11.2026.pdf');
  });
 });
 import { dataDoPdf } from './nome-padrao';
 describe('data do nome sugerido vem do PDF',()=>{
  it('usa a data da última revisão lida no PDF, não a data de hoje',()=>{
   const data=dataDoPdf([{campo:'Emissão',valor:'01/03/2025'},{campo:'Última revisão',valor:'14/05/2026'}]);
-  expect(conferirNomeArquivo('x.pdf','POP.CMR-009','Termos','000',data).sugerido).toBe('POP.CMR-009-Termos-REV0-14.05.2026.pdf');
+  expect(conferirNomeArquivo('x.pdf','POP.CMR-009','Termos','000',data).sugerido).toBe('POP.CMR-009-Termos-REV000-14.05.2026.pdf');
  });
  it('sem data no PDF deixa DD.MM.AAAA para preencher',()=>{
-  expect(conferirNomeArquivo('x.pdf','POP.CMR-009','Termos','000',dataDoPdf([])).sugerido).toBe('POP.CMR-009-Termos-REV0-DD.MM.AAAA.pdf');
+  expect(conferirNomeArquivo('x.pdf','POP.CMR-009','Termos','000',dataDoPdf([])).sugerido).toBe('POP.CMR-009-Termos-REV000-DD.MM.AAAA.pdf');
  });
 });
