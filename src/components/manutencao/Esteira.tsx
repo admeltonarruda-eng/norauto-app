@@ -242,7 +242,7 @@ function SolicitacaoDialog({ id, etapas, onClose, onMover }: { id: string | null
     if (!s) return;
     const { error } = await supabase.from("manut_solicitacoes").update({ data_agendada: f.data_agendada || null, oficina: f.oficina.trim() || null, responsavel: f.responsavel.trim() || null, prioridade: f.prioridade }).eq("id", s.id);
     if (error) return toast.error(error.message);
-    toast.success("Dados salvos"); recarregar();
+    toast.success("Dados salvos"); recarregar(); qc.invalidateQueries({ queryKey: ["manut-os"] }); qc.invalidateQueries({ queryKey: ["manut-sol-os"] });
   };
   const addNota = async () => {
     if (!s || !nota.trim()) return;
