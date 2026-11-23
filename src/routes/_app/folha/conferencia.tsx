@@ -19,6 +19,7 @@ import { CoberturaConferencia } from "@/components/folha/CoberturaConferencia";
 import { resumirCoberturaFolha, estadoLeituraCobertura } from "@/lib/folha-cobertura";
 import { useFilial } from "@/hooks/use-filial";
 import { FiltrosCobertura } from "@/components/folha/FiltrosCobertura";
+import { DetalhePendencia } from "@/components/folha/DetalhePendencia";
 
 export const Route = createFileRoute("/_app/folha/conferencia")({
   component: Conferencia,
@@ -42,6 +43,7 @@ function Conferencia() {
   const [ocupado, setOcupado] = useState(false);
   const [just, setJust] = useState<Record<string, string>>({});
   const [resp, setResp] = useState<Record<string, string>>({});
+  const [aberta, setAberta] = useState<{ comp: string; p: Pendencia } | null>(null);
   const porComp = useMemo(() => {
     if (!d) return [];
     return f.atuais.map((c) => {
@@ -112,6 +114,21 @@ function Conferencia() {
       {porComp.map(({ c, pend, sug, ocorr, cobertura }) => {
         const est = new Map(ocorr.map((o) => [o.chave, o]));
         const crit = pend.filter((p) => p.gravidade === "critica");
+        const situacao = (o: (typeof ocorr)[number] | undefined) => (<>{!o ? <span className="text-xs text-muted-foreground">não registrada — clique em Registrar pendências</span> : o.status !== "aberta" ? (
+                      <div className="space-y-0.5 text-xs"><p className="font-medium">{o.status === "resolvida" ? "Resolvida" : "Justificada"}</p>
+                        {o.responsavel && <p>Responsável: {o.responsavel}</p>}
+                        {o.justificativa && <p className="text-muted-foreground">Obs.: {o.justificativa}</p>}
+                        <p className="text-muted-foreground">{new Date(o.atualizado_em).toLocaleString("pt-BR")}</p>
+                        {f.podeEditar && <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => tratar(o.id, "aberta", o)}>Reabrir</Button>}</div>
+                    ) : f.podeEditar ? (
+                      <div className="space-y-1">
+                        <Input className="h-7 text-xs" placeholder="Responsável" value={resp[o.id] ?? o.responsavel ?? ""} onChange={(e) => setResp({ ...resp, [o.id]: e.target.value })} />
+                        <Input className="h-7 text-xs" placeholder="Observação / tratativa" value={just[o.id] ?? o.justificativa ?? ""} onChange={(e) => setJust({ ...just, [o.id]: e.target.value })} />
+                        <div className="flex flex-wrap gap-1">
+                          <Button size="sm" variant="ghost" className="h-7" onClick={() => tratar(o.id, "aberta", o)}>Salvar</Button>
+                          <Button size="sm" variant="outline" className="h-7" onClick={() => tratar(o.id, "justificada", o)}>Justificar</Button>
+                          <Button size="sm" className="h-7" onClick={() => tratar(o.id, "resolvida", o)}>Resolvida</Button></div></div>
+                    ) : <span className="text-xs">Aberta{o.responsavel ? ` · ${o.responsavel}` : ""}</span>}</>);
         const abertasCrit = crit.filter((p) => !["justificada", "resolvida"].includes(est.get(p.chave)?.status ?? "")).length;
         return (
           <div key={c.id} className="space-y-3">
@@ -132,29 +149,20 @@ function Conferencia() {
               <TableBody>{[...pend].sort((a, b) => (a.gravidade === b.gravidade ? a.tipo.localeCompare(b.tipo) : a.gravidade === "critica" ? -1 : 1)).map((p) => {
                 const o = est.get(p.chave);
                 return (
-                  <TableRow key={p.chave}>
+                  <TableRow key={p.chave} className="cursor-pointer" title="Clique para abrir a relação e tratar" onClick={(e) => { if ((e.target as HTMLElement).closest("input,button")) return; setAberta({ comp: c.id, p }); }}>
                     <TableCell><Badge variant={p.gravidade === "critica" ? "destructive" : "outline"}>{p.gravidade === "critica" ? "Crítica" : "Aviso"}</Badge></TableCell>
-                    <TableCell className="text-sm">{p.tipo}</TableCell><TableCell className="text-sm">{p.descricao}</TableCell>
+                    <TableCell className="text-sm">{p.tipo}</TableCell><TableCell className="text-sm text-primary underline-offset-2 hover:underline">{p.descricao}</TableCell>
                     <TableCell className="text-right">{p.esperado != null ? fmtBRL(p.esperado) : "—"}</TableCell><TableCell className="text-right">{p.apurado != null ? fmtBRL(p.apurado) : "—"}</TableCell>
-                    <TableCell className="min-w-80">{!o ? <span className="text-xs text-muted-foreground">não registrada — clique em Registrar pendências</span> : o.status !== "aberta" ? (
-                      <div className="space-y-0.5 text-xs"><p className="font-medium">{o.status === "resolvida" ? "Resolvida" : "Justificada"}</p>
-                        {o.responsavel && <p>Responsável: {o.responsavel}</p>}
-                        {o.justificativa && <p className="text-muted-foreground">Obs.: {o.justificativa}</p>}
-                        <p className="text-muted-foreground">{new Date(o.atualizado_em).toLocaleString("pt-BR")}</p>
-                        {f.podeEditar && <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => tratar(o.id, "aberta", o)}>Reabrir</Button>}</div>
-                    ) : f.podeEditar ? (
-                      <div className="space-y-1">
-                        <Input className="h-7 text-xs" placeholder="Responsável" value={resp[o.id] ?? o.responsavel ?? ""} onChange={(e) => setResp({ ...resp, [o.id]: e.target.value })} />
-                        <Input className="h-7 text-xs" placeholder="Observação / tratativa" value={just[o.id] ?? o.justificativa ?? ""} onChange={(e) => setJust({ ...just, [o.id]: e.target.value })} />
-                        <div className="flex flex-wrap gap-1">
-                          <Button size="sm" variant="ghost" className="h-7" onClick={() => tratar(o.id, "aberta", o)}>Salvar</Button>
-                          <Button size="sm" variant="outline" className="h-7" onClick={() => tratar(o.id, "justificada", o)}>Justificar</Button>
-                          <Button size="sm" className="h-7" onClick={() => tratar(o.id, "resolvida", o)}>Resolvida</Button></div></div>
-                    ) : <span className="text-xs">Aberta{o.responsavel ? ` · ${o.responsavel}` : ""}</span>}</TableCell>
+                    <TableCell className="min-w-80">{situacao(o)}</TableCell>
                   </TableRow>
                 );
               })}</TableBody>
             </Table></div></Card>
+            {aberta?.comp === c.id && <DetalhePendencia pend={aberta.p} onClose={() => setAberta(null)}
+              funcionarios={(d?.funcionarios ?? []).filter((x) => x.competencia_id === c.id)}
+              comprovantes={(d?.comprovantes ?? []).filter((x) => x.competencia_id === c.id)}
+              tomadorNome={(id) => (f.tom.data ?? []).find((t) => t.id === id)?.nome ?? "sem tomador"}
+              tratativa={situacao(est.get(aberta.p.chave))} />}
           </div>
         );
       })}
