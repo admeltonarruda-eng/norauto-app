@@ -15,7 +15,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { fmtBRL, fmtMes, useInvalidarFolha, useMesFolha } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
 import { criteriosFolha, bloqueia, type HistoricoFolha } from "@/lib/folha-criterios";
-import { gravarComprovantes, gravarFolha, lerArquivoComprovantes, lerArquivoFolha } from "@/components/folha/importar";
+import { gravarComprovantes, gravarFolha, lerArquivoComprovantes, lerArquivoFolha, motivoArquivoNaoLido } from "@/components/folha/importar";
 import { chaveCorrecao, competenciaPorPagamento, empresaDoPagador, FONTE_LABEL, resolverEnvio, type Fonte } from "@/lib/folha-envio";
 import { normNomeFolha, type Comprovante, type Empresa, type FolhaLida } from "@/lib/folha-tomador";
 
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_app/folha/importar")({
 type Grupo = { empresa: Empresa | null; fonte: Fonte | null; comps: Comprovante[] };
 type Item = {
   id: number; file: File; tipo?: "folha" | "comprovantes"; status: "lendo" | "pronta" | "gravando" | "gravada" | "erro";
-  folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; grupos?: Grupo[]; manual?: Empresa; corr?: Record<string, Empresa>; editar?: Record<string, boolean>; confirmados?: Record<string, boolean>; erro?: string; msg?: string;
+  folha?: FolhaLida; conf?: Awaited<ReturnType<typeof lerArquivoFolha>>["conferencia"]; grupos?: Grupo[]; manual?: Empresa; corr?: Record<string, Empresa>; editar?: Record<string, boolean>; confirmados?: Record<string, boolean>; erro?: string; corrigir?: string; msg?: string;
 };
 
 function ImportarFolha() {
@@ -151,12 +151,12 @@ function ImportarFolha() {
           return;
         }
         const r = await lerArquivoFolha(it.file);
-        if (!r.folha.funcionarios.length) throw new Error("Não reconheci o PDF: não é uma folha analítica (Nasajon/Persona) nem comprovantes Itaú (transferência SISPAG ou Pix).");
+        if (!r.folha.funcionarios.length) { const m = await motivoArquivoNaoLido(it.file); atualizar(it.id, { status: "erro", erro: m.motivo, corrigir: m.corrigir }); return; }
         atualizar(it.id, { tipo: "folha", folha: r.folha, conf: r.conferencia, status: "pronta" });
       } catch (e) { atualizar(it.id, { status: "erro", erro: (e as Error).message }); }
   }
   async function reprocessar(it: Item) {
-    atualizar(it.id, { status: "lendo", erro: undefined, msg: undefined, tipo: undefined, folha: undefined, conf: undefined, grupos: undefined });
+    atualizar(it.id, { status: "lendo", erro: undefined, corrigir: undefined, msg: undefined, tipo: undefined, folha: undefined, conf: undefined, grupos: undefined });
     await ler(it);
   }
   async function reprocessarErros() { for (const it of itens.filter((x) => x.status === "erro")) await reprocessar(it); }
@@ -308,7 +308,8 @@ function ImportarFolha() {
               ))}
               {it.tipo === "folha" && it.folha && <p>{it.folha.lotacoes.length} tomador(es) · líquido {fmtBRL(it.conf?.liquido)} · {it.conf?.ok ? <span className="text-success">totais conferem com o PDF</span> : <span className="text-destructive">totais divergentes do PDF</span>}</p>}
               {it.conf && !it.conf.ok && <ul className="list-disc pl-4 text-destructive">{it.conf.linhas.filter((x) => !x.ok).map((x) => <li key={x.codigo}>{x.nome}: lido {fmtBRL(x.liquido)} / PDF {fmtBRL(x.esperadoLiquido)}</li>)}</ul>}
-              {it.erro && <p className="text-destructive">{it.erro}</p>}
+              {it.erro && <p className="text-destructive"><b>Motivo:</b> {it.erro}</p>}
+              {it.corrigir && <p><b>Como corrigir:</b> {it.corrigir}</p>}
               {it.status === "erro" && (
                 <div className="flex gap-2 pt-1">
                   <Button size="sm" variant="outline" className="h-7" onClick={() => reprocessar(it)}><RotateCcw className="mr-1 h-3 w-3" />Reprocessar este arquivo</Button>

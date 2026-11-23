@@ -20,3 +20,10 @@ describe("comprovante Pix Itaú", () => {
     expect(c?.ctrl).toBe("000004947599037");
   });
 });
+
+import { motivoNaoLido } from "./folha-tomador";
+describe("motivo de comprovante não lido", () => {
+  it("PDF sem texto = imagem", () => expect(motivoNaoLido([[]]).motivo).toMatch(/imagem/));
+  it("banco diferente", () => expect(motivoNaoLido([[L("Comprovante Bradesco")]]).motivo).toMatch(/não é do Itaú/));
+  it("falta valor", () => expect(motivoNaoLido([[L("Itaú Comprovante de Transferência"), L("nome do recebedor:", "JOAO")]]).motivo).toMatch(/falta: valor/));
+});

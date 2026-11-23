@@ -208,6 +208,23 @@ function lerPixItau(s: string[][], c: Partial<Comprovante>) {
   }
 }
 
+/** Motivo específico (e como corrigir) quando um PDF não rende nenhum comprovante nem folha. Só lê, não muda a leitura. */
+export function motivoNaoLido(paginas: Linha[][]): { motivo: string; corrigir: string } {
+  const textos = paginas.map((ls) => ls.map((l) => l.map((c) => c.s).join(" ")).join("\n"));
+  const tudo = textos.join("\n");
+  if (!tudo.replace(/\s/g, "").length) return { motivo: "O PDF não tem texto: é uma imagem ou foto digitalizada.", corrigir: "Baixe o comprovante de novo pelo internet banking do Itaú (botão \"Salvar PDF\"), em vez de escanear ou fotografar." };
+  const low = tudo.toLowerCase();
+  if (!low.includes("comprovante")) return { motivo: "O arquivo não é uma folha analítica nem um comprovante de pagamento.", corrigir: "Confira se escolheu o arquivo certo. Extratos de conta não são aceitos, envie os comprovantes de cada pagamento." };
+  if (!low.includes("itaú") && !low.includes("itau") && !low.includes("sispag")) return { motivo: "O comprovante não é do Itaú.", corrigir: "Hoje só são lidos comprovantes do Itaú (transferência SISPAG ou Pix). Envie o comprovante emitido pelo Itaú." };
+  if (!low.includes("comprovante de transferência")) return { motivo: "É um comprovante do Itaú, mas de outro tipo (não é transferência nem Pix).", corrigir: "Envie o \"Comprovante de Transferência\" ou o de Pix. Boletos, tributos e DOC ainda não são lidos." };
+  const falta: string[] = [];
+  if (!/(^|\n)\s*(nome:|nome do recebedor:)/i.test(tudo)) falta.push("nome de quem recebeu");
+  if (!/(^|\n)\s*valor:\s*\S/i.test(tudo)) falta.push("valor");
+  return falta.length
+    ? { motivo: `O comprovante foi reconhecido, mas falta: ${falta.join(" e ")}.`, corrigir: "O PDF pode estar cortado ou ter sido gerado sem esses dados. Baixe o comprovante completo de novo no Itaú e reenvie. Se continuar, mande o arquivo para o suporte interno ajustar a leitura." }
+    : { motivo: "O comprovante foi reconhecido, mas os campos estão num formato diferente do esperado.", corrigir: "Mande este PDF para ajustarmos a leitura. Enquanto isso, lance o pagamento à mão na conferência." };
+}
+
 /** Nome comparável (sem acento, caixa, espaços). */
 export const normNomeFolha = sem;
 

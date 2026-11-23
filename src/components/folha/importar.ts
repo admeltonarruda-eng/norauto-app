@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { readPdfPagesCells } from "@/lib/bm-file-reader";
-import { classePadrao, conciliar, funcsDoComprovante, conferirFolha, lerComprovantesItau, lerFolhaNasajon, normNomeFolha, type Comprovante, type Empresa, type FolhaLida, type Pendencia } from "@/lib/folha-tomador";
+import { classePadrao, conciliar, funcsDoComprovante, conferirFolha, lerComprovantesItau, lerFolhaNasajon, motivoNaoLido, normNomeFolha, type Comprovante, type Empresa, type FolhaLida, type Pendencia } from "@/lib/folha-tomador";
 
 export async function sha256(file: Blob) {
   const h = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -11,6 +11,10 @@ export async function lerArquivoFolha(file: File) {
   const paginas = await readPdfPagesCells(file);
   const folha = lerFolhaNasajon(paginas.flat());
   return { folha, conferencia: conferirFolha(folha) };
+}
+export async function motivoArquivoNaoLido(file: File) {
+  try { return motivoNaoLido(await readPdfPagesCells(file)); }
+  catch { return { motivo: "Não foi possível abrir o PDF (arquivo protegido por senha ou corrompido).", corrigir: "Baixe o arquivo de novo no banco, sem senha, e reenvie." }; }
 }
 export async function lerArquivoComprovantes(file: File) {
   return lerComprovantesItau(await readPdfPagesCells(file));
