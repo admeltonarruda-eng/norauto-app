@@ -41,6 +41,7 @@ function Conferencia() {
   const d = f.dados.data;
   const [ocupado, setOcupado] = useState(false);
   const [just, setJust] = useState<Record<string, string>>({});
+  const [resp, setResp] = useState<Record<string, string>>({});
   const porComp = useMemo(() => {
     if (!d) return [];
     return f.atuais.map((c) => {
@@ -89,11 +90,14 @@ function Conferencia() {
       await inv(); toast.success(n ? `${n} vínculo(s) de comprovante feitos.` : "Nenhum comprovante novo para casar.");
     } catch (e) { toast.error((e as Error).message); } finally { setOcupado(false); }
   }
-  async function tratar(id: string, status: "justificada" | "resolvida") {
-    const j = (just[id] ?? "").trim();
-    if (status === "justificada" && j.length < 5) return toast.error("Escreva a justificativa (mínimo 5 letras).");
-    const { error } = await supabase.from("folha_ocorrencias").update({ status, justificativa: j || null }).eq("id", id);
+  async function tratar(id: string, status: "aberta" | "justificada" | "resolvida", atual?: { responsavel: string | null; justificativa: string | null }) {
+    const j = (just[id] ?? atual?.justificativa ?? "").trim();
+    const r = (resp[id] ?? atual?.responsavel ?? "").trim();
+    if (status === "justificada" && j.length < 5) return toast.error("Escreva a observação (mínimo 5 letras).");
+    if (status !== "aberta" && !r) return toast.error("Informe o responsável pela tratativa.");
+    const { error } = await supabase.from("folha_ocorrencias").update({ status, justificativa: j || null, responsavel: r || null }).eq("id", id);
     if (error) return toast.error(error.message);
+    toast.success(status === "aberta" ? "Responsável e observação salvos." : "Tratativa registrada.");
     inv();
   }
 
@@ -132,10 +136,21 @@ function Conferencia() {
                     <TableCell><Badge variant={p.gravidade === "critica" ? "destructive" : "outline"}>{p.gravidade === "critica" ? "Crítica" : "Aviso"}</Badge></TableCell>
                     <TableCell className="text-sm">{p.tipo}</TableCell><TableCell className="text-sm">{p.descricao}</TableCell>
                     <TableCell className="text-right">{p.esperado != null ? fmtBRL(p.esperado) : "—"}</TableCell><TableCell className="text-right">{p.apurado != null ? fmtBRL(p.apurado) : "—"}</TableCell>
-                    <TableCell className="min-w-64">{!o ? <span className="text-xs text-muted-foreground">não registrada</span> : o.status !== "aberta" ? <span className="text-xs">{o.status === "resolvida" ? "Resolvida" : "Justificada"}{o.justificativa ? ` — ${o.justificativa}` : ""}</span> : f.podeEditar ? (
-                      <div className="flex gap-1"><Input className="h-7 text-xs" placeholder="Justificativa" value={just[o.id] ?? ""} onChange={(e) => setJust({ ...just, [o.id]: e.target.value })} />
-                        <Button size="sm" variant="outline" className="h-7" onClick={() => tratar(o.id, "justificada")}>Justificar</Button><Button size="sm" className="h-7" onClick={() => tratar(o.id, "resolvida")}>Resolvida</Button></div>
-                    ) : <span className="text-xs">Aberta</span>}</TableCell>
+                    <TableCell className="min-w-80">{!o ? <span className="text-xs text-muted-foreground">não registrada — clique em Registrar pendências</span> : o.status !== "aberta" ? (
+                      <div className="space-y-0.5 text-xs"><p className="font-medium">{o.status === "resolvida" ? "Resolvida" : "Justificada"}</p>
+                        {o.responsavel && <p>Responsável: {o.responsavel}</p>}
+                        {o.justificativa && <p className="text-muted-foreground">Obs.: {o.justificativa}</p>}
+                        <p className="text-muted-foreground">{new Date(o.atualizado_em).toLocaleString("pt-BR")}</p>
+                        {f.podeEditar && <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={() => tratar(o.id, "aberta", o)}>Reabrir</Button>}</div>
+                    ) : f.podeEditar ? (
+                      <div className="space-y-1">
+                        <Input className="h-7 text-xs" placeholder="Responsável" value={resp[o.id] ?? o.responsavel ?? ""} onChange={(e) => setResp({ ...resp, [o.id]: e.target.value })} />
+                        <Input className="h-7 text-xs" placeholder="Observação / tratativa" value={just[o.id] ?? o.justificativa ?? ""} onChange={(e) => setJust({ ...just, [o.id]: e.target.value })} />
+                        <div className="flex flex-wrap gap-1">
+                          <Button size="sm" variant="ghost" className="h-7" onClick={() => tratar(o.id, "aberta", o)}>Salvar</Button>
+                          <Button size="sm" variant="outline" className="h-7" onClick={() => tratar(o.id, "justificada", o)}>Justificar</Button>
+                          <Button size="sm" className="h-7" onClick={() => tratar(o.id, "resolvida", o)}>Resolvida</Button></div></div>
+                    ) : <span className="text-xs">Aberta{o.responsavel ? ` · ${o.responsavel}` : ""}</span>}</TableCell>
                   </TableRow>
                 );
               })}</TableBody>
