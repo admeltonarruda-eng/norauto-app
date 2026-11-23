@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Upload,Trash2,ScanSearch,Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -28,6 +28,7 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
  const alterar=(id:string,patch:Partial<Linha>)=>setLinhas(xs=>xs.map(x=>x.id===id?{...x,...patch}:x));
  function destino(l:Linha,documento:string){setManuais(m=>({...m,[l.id]:{documento:true,revisao:m[l.id]?.revisao??false}}));if(documento!==l.documento){const reconhecimento=l.reconhecimento?contextualizarRevisaoInicial(l.reconhecimento,documento,p.versoes):null;const valor=reconhecimento?preencherConferencia(reconhecimento).revisao:l.revisao;alterar(l.id,{documento,reconhecimento,revisao:reconhecimento&&temPadraoInicial(reconhecimento)?'000':manuais[l.id]?.revisao?l.revisao:valor,confirmado:false,anexoConfirmado:false,path:''});}}
  function revisao(l:Linha,valor:string){setManuais(m=>({...m,[l.id]:{documento:m[l.id]?.documento??false,revisao:true}}));alterar(l.id,{revisao:valor,...(normalizarRevisao(valor)!==normalizarRevisao(l.revisao)?{confirmado:false,anexoConfirmado:false}:{})});}
+ const [autoPendente,setAutoPendente]=useState(false);
  async function selecionar(files:File[]){
   setErro('');if(files.length+linhas.length>100){setErro('Selecione até 100 arquivos por lote.');return;}
   setBusy(true);
@@ -37,7 +38,7 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
    let reconhecimento:ReconhecimentoDocumento|null=null;
    if(!falha)try{const lida=await prepararArquivoSgq(file,p);texto=lida.texto;sha=lida.sha;documento=preencherConferencia(lida.reconhecimento).documento;reconhecimento=contextualizarRevisaoInicial(lida.reconhecimento,documento,p.versoes);}catch(e){falha=mensagemErroSgq(e);}
    setLinhas(xs=>[...xs,{id:crypto.randomUUID(),file,texto,sha,documento,revisao:reconhecimento?preencherConferencia(reconhecimento).revisao:'',confirmado:false,erro:falha,salvo:false,path:'',reconhecimento,anexoConfirmado:false}]);
-  }}finally{setBusy(false);setProgresso(null);}
+  }}finally{setBusy(false);setProgresso(null);setAutoPendente(true);}
  }
  const duplicado=(l:Linha)=>p.versoes.some(v=>v.documento_id===l.documento&&v.sha256===l.sha)||linhas.some(x=>x.id!==l.id&&x.documento===l.documento&&x.sha===l.sha&&x.salvo);
  const faltas=(l:Linha)=>{const x:string[]=[];if(l.salvo||l.erro)return x;if(!l.documento)x.push('escolher o documento de destino');if(!l.revisao.trim())x.push('informar a revisão do arquivo');if(l.reconhecimento?.tipo==='anexo'&&!l.anexoConfirmado)x.push('autorizar a inclusão do anexo');if(!l.confirmado)x.push('marcar a conferência');if(duplicado(l))x.push('arquivo já recebido');return x;};
@@ -46,6 +47,7 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
  const semPendencia=(l:Linha)=>!l.salvo&&!l.erro&&!!l.texto&&!!l.reconhecimento&&l.reconhecimento.tipo!=='anexo'&&!!l.reconhecimento.documento&&l.reconhecimento.documento===l.documento&&l.reconhecimento.alertas.length===0&&!!l.revisao.trim()&&!duplicado(l)&&diferencasSugestao(l.documento,l.revisao,l.reconhecimento).length===0;
  const visiveis=linhas.filter(l=>filtro==='todos'||(filtro==='recebidos'?l.salvo:filtro==='falhas'?!l.salvo&&!!l.erro:filtro==='prontos'?pronto(l):!l.salvo&&!l.erro&&!pronto(l)));
  function reavaliar(){setLinhas(xs=>xs.map(l=>{if(l.salvo||!l.sha)return l;const encontrado=reconhecerDocumento(l.file.name,l.texto,p.documentos,p.versoes,l.sha);const id=manuais[l.id]?.documento?l.documento:preencherConferencia(encontrado).documento;const r=contextualizarRevisaoInicial(encontrado,id,p.versoes);return {...l,...reavaliarConferencia(l,r,manuais[l.id]??{documento:false,revisao:false})};}));}
+ useEffect(()=>{if(!autoPendente||busy)return;setAutoPendente(false);if(linhas.some(semPendencia))void enviar(true);},[autoPendente,busy,linhas]);
  async function enviar(automatico=false){
   if(!user)return;setBusy(true);setErro('');const recebidos=new Set<string>();const fila=automatico?linhas.filter(semPendencia):linhas.filter(pronto);let ok=0,falhas=0;setResumo(null);
   try{for(const [i,l] of fila.entries()){setProgresso({atual:i+1,total:fila.length,nome:l.file.name,fase:'envio'});setEnviandoId(l.id);
@@ -79,6 +81,6 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
  {!l.texto&&!l.erro&&<p className="text-sm text-attention">Sem texto pesquisável: confira o arquivo original antes de confirmar.</p>}
  {!!l.texto&&<details className="text-sm"><summary className="cursor-pointer text-primary">Conteúdo para conferência</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">{l.texto.slice(0,5000)}</pre></details>}
  {l.salvo?<p className="text-sm text-success">Recebido · aguardando revisão</p>:<>{l.reconhecimento?.tipo==='anexo'&&<label className="flex items-start gap-2 text-sm"><Checkbox aria-label={`Incluir anexo ${l.file.name}`} disabled={busy||!l.documento} checked={l.anexoConfirmado} onCheckedChange={v=>alterar(l.id,{anexoConfirmado:v===true,confirmado:false})}/>Conferi o destino do anexo e autorizo sua inclusão no histórico deste cadastro; não há aprovação automática do principal.</label>}<label className="flex items-start gap-2 text-sm"><Checkbox aria-label={`Conferir ${l.file.name}`} disabled={busy} checked={l.confirmado} onCheckedChange={v=>alterar(l.id,{confirmado:v===true})}/>Conferi código, título, revisão e conteúdo; o arquivo pertence ao documento selecionado.</label>{faltas(l).length>0&&<p className="text-sm text-muted-foreground">Para liberar o envio: {faltas(l).join(' · ')}.</p>}{duplicado(l)&&<p className="text-sm text-attention">Arquivo já recebido neste documento; não será duplicado.</p>}{l.erro&&<div role="alert" className="text-sm text-destructive">{l.erro}{l.sha&&<Button variant="link" disabled={busy} onClick={()=>alterar(l.id,{erro:''})}>Tentar novamente</Button>}</div>}</>}
- </section>)}</div><div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy||!linhas.some(semPendencia)} onClick={()=>void enviar(true)}><Upload className="h-4 w-4"/>{`Lançar direto ${linhas.filter(semPendencia).length} sem pendência`}</Button><Button disabled={busy||!linhas.some(pronto)} onClick={()=>void enviar()}><Upload className="h-4 w-4"/>{busy?'Processando…':`Enviar ${linhas.filter(pronto).length} arquivos conferidos`}</Button></div>{linhas.some(semPendencia)&&<p className="text-xs text-muted-foreground">Os sem pendência são lançados direto (aguardam aprovação como sempre); ficam na lista só as pendências para tratativa.</p>}
+ </section>)}</div><div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy||!linhas.some(semPendencia)} onClick={()=>void enviar(true)}><Upload className="h-4 w-4"/>{`Lançar direto ${linhas.filter(semPendencia).length} sem pendência`}</Button><Button disabled={busy||!linhas.some(pronto)} onClick={()=>void enviar()}><Upload className="h-4 w-4"/>{busy?'Processando…':`Enviar ${linhas.filter(pronto).length} arquivos conferidos`}</Button></div>{linhas.some(semPendencia)&&<p className="text-xs text-muted-foreground">Arquivos sem pendência são validados e lançados automaticamente ao terminar a leitura (aguardam aprovação como sempre); ficam na lista só as pendências para tratativa.</p>}
  </DialogContent></Dialog>;
 }
