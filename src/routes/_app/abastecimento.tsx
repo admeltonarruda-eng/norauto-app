@@ -380,25 +380,33 @@ function PrecosPorProduto({ titulo, lancs, referencia }: { titulo: string; lancs
   );
 }
 
-function PostoDialog({ tipo, onClose }: { tipo: "interno" | "externo" | null; onClose: () => void }) {
+function PostoDialog({ tipo, onClose, editar }: { tipo: "interno" | "externo" | null; onClose: () => void; editar?: Posto }) {
   const qc = useQueryClient();
   const { permitidas, ativa } = useFilial();
   const vazio = { nome: "", filial_id: "", combustivel: "Diesel S10", capacidade: "", fornecedor: "", cnpj: "", contrato: "", preco: "", inicio: "", fim: "", dia: "", periodicidade: "mensal" as Periodicidade };
-  const [f, setF] = useState(vazio);
+  const [f, setF] = useState(editar ? {
+    nome: editar.nome, filial_id: editar.filial_id ?? "", combustivel: editar.combustivel ?? "", capacidade: editar.capacidade_litros?.toString() ?? "",
+    fornecedor: editar.fornecedor ?? "", cnpj: editar.cnpj ?? "", contrato: editar.contrato_numero ?? "", preco: editar.preco_litro?.toString() ?? "",
+    inicio: editar.vigencia_inicio ?? "", fim: editar.vigencia_fim ?? "", dia: editar.dia_fechamento?.toString() ?? "", periodicidade: editar.periodicidade_fechamento ?? "mensal",
+  } : vazio);
   if (!tipo) return null;
   const salvar = async () => {
     if (f.nome.trim().length < 2) return toast.error("Informe o nome do posto.");
     const filial = f.filial_id || ativa?.id || permitidas[0]?.id;
     if (!filial) return toast.error("Escolha a filial.");
     if (f.dia && (Number(f.dia) < 1 || Number(f.dia) > 31)) return toast.error("Dia de fechamento entre 1 e 31.");
-    const { error } = await supabase.from("frota_postos").insert({
+    const dados = {
       nome: f.nome.trim(), tipo, filial_id: filial, combustivel: f.combustivel,
       capacidade_litros: f.capacidade ? Number(f.capacidade) : null, fornecedor: f.fornecedor || null, cnpj: f.cnpj || null,
       contrato_numero: f.contrato || null, preco_litro: f.preco ? Number(f.preco) : null,
       vigencia_inicio: f.inicio || null, vigencia_fim: f.fim || null,
       dia_fechamento: f.periodicidade === "mensal" && f.dia ? Number(f.dia) : null, periodicidade_fechamento: f.periodicidade,
-    });
+    };
+    const { error } = editar
+      ? await supabase.from("frota_postos").update(dados).eq("id", editar.id)
+      : await supabase.from("frota_postos").insert(dados);
     if (error) return toast.error(error.message);
+    if (editar) { toast.success("Dados do posto atualizados."); qc.invalidateQueries({ queryKey: ["frota-postos"] }); onClose(); return; }
     const nomeFilial = permitidas.find((p) => p.id === filial)?.nome;
     toast.success(ativa && ativa.id !== filial ? `Posto cadastrado em ${nomeFilial}. Para vê-lo, escolha essa filial ou "Todas" no topo.` : "Posto cadastrado.");
     qc.invalidateQueries({ queryKey: ["frota-postos"] });
@@ -407,7 +415,7 @@ function PostoDialog({ tipo, onClose }: { tipo: "interno" | "externo" | null; on
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg">
-        <DialogHeader><DialogTitle>{tipo === "interno" ? "Posto interno (tanque da filial)" : "Posto externo com contrato"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{editar ? "Editar dados do posto · " : ""}{tipo === "interno" ? "Posto interno (tanque da filial)" : "Posto externo com contrato"}</DialogTitle></DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2"><Label>Nome</Label><Input value={f.nome} maxLength={120} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder={tipo === "interno" ? "Tanque Barcarena" : "Posto Ipiranga BR-316"} /></div>
           <div><Label>Filial</Label>
@@ -608,6 +616,7 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
   const qc = useQueryClient();
   const { ativa, trocar } = useFilial();
   const tipo = posto.periodicidade_fechamento ?? "mensal";
+  const [editando, setEditando] = useState(false);
   const atual = periodoDe(tipo, hojeISO(), posto.dia_fechamento);
   const faturasQ = useFaturasPostos();
   const faturas = useMemo(() => faturasDoPosto(faturasQ.data ?? [], posto), [faturasQ.data, posto]);
@@ -665,6 +674,8 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
         </div>
         <div className="flex flex-wrap gap-2">
           {vencido && <Badge variant="destructive">Contrato vencido</Badge>}
+          <Button size="sm" variant="outline" onClick={() => setEditando(true)}>Editar dados</Button>
+          {editando && <PostoDialog tipo="externo" editar={posto} onClose={() => setEditando(false)} />}
           <Select value={`${periodo.inicio}|${periodo.fim}`} onValueChange={(v) => { setEscolhido(v); setForn({ litros: "", valor: "", nf: "", obs: "" }); }}>
             <SelectTrigger className="h-9 w-72" aria-label="Período de fechamento"><SelectValue /></SelectTrigger>
             <SelectContent>{periodos.map((p) => <SelectItem key={`${p.inicio}|${p.fim}`} value={`${p.inicio}|${p.fim}`}>{p.rotulo}</SelectItem>)}</SelectContent>
