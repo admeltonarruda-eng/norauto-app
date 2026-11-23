@@ -74,7 +74,7 @@ export function BmSendApprovalCard({ medicao }: { medicao: Med }) {
   const enviarAgora = useMutation({
     mutationFn: () => enviarFn({ data: { measurementId: medicao.id } }),
     onSuccess: (r) => {
-      if (r.enviado) toast.success(r.motivo);
+      if (r.enviado) { toast.success(r.motivo); window.__lovableEvents?.track?.("project.bm_entregue_cliente", { origem: "manual" }); }
       else toast.warning(r.motivo);
       qc.invalidateQueries({ queryKey: ["bm-send-approval", medicao.id] });
     },

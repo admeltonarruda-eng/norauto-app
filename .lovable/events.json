@@ -80,6 +80,29 @@
         }
       }
     },
+    "project.bm_entregue_cliente": {
+      "event_schema_version": 1,
+      "description": "Um BM aprovado e liberado foi enviado por e-mail ao cliente pela tela (Enviar agora).",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "origem"
+        ],
+        "properties": {
+          "origem": {
+            "type": "string",
+            "enum": [
+              "manual"
+            ]
+          }
+        }
+      }
+    },
     "project.bm_importacao_falhou": {
       "event_schema_version": 1,
       "description": "Uma etapa da importação de BMM (leitura, criação da medição ou lançamento) falhou.",
