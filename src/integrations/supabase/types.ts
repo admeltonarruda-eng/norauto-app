@@ -14060,6 +14060,54 @@ export type Database = {
           },
         ]
       }
+      robo_cupom_rodadas: {
+        Row: {
+          confere: number
+          corrigidos: number
+          divergentes: number
+          duracao_ms: number
+          falhas: number
+          id: string
+          ilegiveis: number
+          iniciado_em: string
+          lidos: number
+          motivo: string | null
+          na_fila: number
+          processados: number
+          status: string
+        }
+        Insert: {
+          confere?: number
+          corrigidos?: number
+          divergentes?: number
+          duracao_ms?: number
+          falhas?: number
+          id?: string
+          ilegiveis?: number
+          iniciado_em?: string
+          lidos?: number
+          motivo?: string | null
+          na_fila?: number
+          processados?: number
+          status: string
+        }
+        Update: {
+          confere?: number
+          corrigidos?: number
+          divergentes?: number
+          duracao_ms?: number
+          falhas?: number
+          id?: string
+          ilegiveis?: number
+          iniciado_em?: string
+          lidos?: number
+          motivo?: string | null
+          na_fila?: number
+          processados?: number
+          status?: string
+        }
+        Relationships: []
+      }
       robo_db_signals: {
         Row: {
           amostra: number | null

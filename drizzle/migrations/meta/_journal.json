@@ -1597,6 +1597,13 @@
       "when": 1795457375630,
       "tag": "0227_veiculo_disponivel_venda",
       "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1795458096798,
+      "tag": "0228_robo_cupom_rodadas",
+      "breakpoints": true
     }
   ]
 }

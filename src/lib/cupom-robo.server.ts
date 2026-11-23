@@ -23,18 +23,23 @@ export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limite
   if (pausa) return { ...res, status: "pausado", motivo: pausa.motivo };
   const { data: got } = await db.rpc("try_automation_lock", { _name: ROBO_CUPOM, _minutes: 5 });
   if (!got) return { ...res, status: "ocupado" };
+  const t0 = Date.now(); let naFila = 0, processados = 0, ilegiveis = 0, falhas = 0;
   try {
     const { data: feitos } = await db.from("abastecimento_cupom_leituras").select("abastecimento_id");
     const ja = new Set((feitos ?? []).map((f) => f.abastecimento_id));
     const { data: cands, error } = await db.from("frota_abastecimentos").select("id,data,placa,litros,valor_total,km,combustivel,posto,filial_id,foto_cupom").not("foto_cupom", "is", null).order("data", { ascending: false }).limit(5000);
     if (error) throw new Error(error.message);
     const fila = (cands ?? []).filter((c) => !ja.has(c.id)).slice(0, lote);
+    naFila = (cands ?? []).filter((c) => !ja.has(c.id)).length;
     const { generateResponse } = await import("@lovable.dev/ai-gateway");
     const inicio = Date.now();
     const umCupom = async (reg: (typeof fila)[number]): Promise<boolean> => {
       const path = reg.foto_cupom!;
-      const marcar = (v: Partial<Database["public"]["Tables"]["abastecimento_cupom_leituras"]["Insert"]>) =>
-        db.from("abastecimento_cupom_leituras").upsert({ abastecimento_id: reg.id, foto_path: path, status: "erro", ...v }, { onConflict: "abastecimento_id" });
+      processados++;
+      const marcar = (v: Partial<Database["public"]["Tables"]["abastecimento_cupom_leituras"]["Insert"]>) => {
+        if (v.status === "ilegivel") ilegiveis++; else if (v.status === "erro" || v.status === "sem_leitura") falhas++;
+        return db.from("abastecimento_cupom_leituras").upsert({ abastecimento_id: reg.id, foto_path: path, status: "erro", ...v }, { onConflict: "abastecimento_id" });
+      };
       if (/\.heic$/i.test(path)) { await marcar({ status: "sem_leitura" }); return false; }
       const file = await db.storage.from("frota-evidencias").download(path);
       if (file.error || !file.data) { await marcar({ status: "erro", observacoes: ["arquivo não encontrado"] }); return false; }
@@ -104,8 +109,15 @@ export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limite
       }
     };
     await Promise.all(Array.from({ length: paralelo }, trabalhador));
+    // Cupom corrigiu o lançamento: o antigo em duplicidade sai sozinho (registrado, com desfazer).
+    if (res.lidos > 0) {
+      const { autoExcluirDuplicados } = await import("./duplicidade-abastecimento.server");
+      await autoExcluirDuplicados(db).catch((e) => console.error("cupom duplicados", e));
+    }
     return res;
   } finally {
+    await db.from("robo_cupom_rodadas").insert({ duracao_ms: Date.now() - t0, na_fila: naFila, processados, lidos: res.lidos, confere: res.confere,
+      divergentes: res.divergentes, corrigidos: res.corrigidos, ilegiveis, falhas, status: res.status, motivo: res.motivo ?? null }).then(() => null, () => null);
     await finalizarRobo(db, ROBO_CUPOM, res.status === "pausado" ? "parcial" : "ok", res.motivo ?? null, res).catch(() => null);
   }
 }

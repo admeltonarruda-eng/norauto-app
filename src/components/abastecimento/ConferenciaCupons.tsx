@@ -1,3 +1,4 @@
+import { DesempenhoRoboCupom } from "./DesempenhoRoboCupom";
 import { Fragment, useMemo, useState } from "react";
 import { RitmoCupons } from "./RitmoCupons";
 import { CuponsPendentes } from "./CuponsPendentes";
@@ -68,6 +69,7 @@ export function ConferenciaCupons() {
         </div>
       ))}
       <RitmoCupons lidas={lidas} naFila={pendentes} />
+      <DesempenhoRoboCupom />
       <CuponsPendentes lidas={lidas} />
       <Eficiencia total={q.data?.total ?? 0} comFoto={q.data?.comFoto ?? 0} lidas={lidas} />
       <div className="flex flex-wrap gap-2">

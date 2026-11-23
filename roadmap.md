@@ -15,3 +15,4 @@
 - [x] Folha: PDF por tomador
 - [ ] Folha: importar férias/rescisão
 - [x] Cupons: comparar por item (diesel × Arla) e acelerar robô (lote 3×)
+- [x] Robô de cupons: excluir sozinho lançamento antigo duplicado (com registro)
