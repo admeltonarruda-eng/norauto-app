@@ -17,6 +17,7 @@ import { ReconhecimentoArquivo,ConferenciaRevisao } from './ReconhecimentoArquiv
 import { PreviaOriginal } from './PreviaOriginal';
 import { DiagnosticoLote } from './DiagnosticoLote';
 import { CadastroSugerido } from './CadastroSugerido';
+import { useControlesSgq } from './useControlesSgq';
 import { aplicarAutonomia,chaveArquivo,CONFIRMACOES_PARA_AUTONOMIA,type Aprendido } from '@/lib/sgq/autonomia';
 import { registrarVersaoSgq } from '@/lib/sgq/sgq.functions';
 import type { Painel } from '@/lib/sgq/modelo';
@@ -27,6 +28,7 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
  const [enviandoId,setEnviandoId]=useState('');const [resumo,setResumo]=useState<{ok:number;falhas:number}|null>(null);
  const [manuais,setManuais]=useState<Record<string,EscolhasManuais>>({});
  const [filtro,setFiltro]=useState('todos');
+ const obsoletos=new Set((useControlesSgq().data??[]).filter(c=>c.obsoleto).map(c=>c.documento_id));
  const [aprendidos,setAprendidos]=useState<(Aprendido&{id:string;arquivo_nome:string;criado_em:string})[]>([]);
  async function carregarAprendidos(){const q=await supabase.from('sgq_aprendizados').select('id,chave,documento_id,arquivo_nome,criado_em').is('desfeito_em',null).order('criado_em',{ascending:false}).limit(5000);if(!q.error)setAprendidos(q.data??[]);return q.data??[];}
  useEffect(()=>{if(open)void carregarAprendidos();},[open]);
@@ -49,10 +51,10 @@ export function EnviarLote({open,onClose,p,onSaved}:{open:boolean;onClose:()=>vo
   }}finally{setBusy(false);setProgresso(null);setAutoPendente(true);}
  }
  const duplicado=(l:Linha)=>p.versoes.some(v=>v.documento_id===l.documento&&v.sha256===l.sha)||linhas.some(x=>x.id!==l.id&&x.documento===l.documento&&x.sha===l.sha&&x.salvo);
- const faltas=(l:Linha)=>{const x:string[]=[];if(l.salvo||l.erro)return x;if(!l.documento)x.push('escolher o documento de destino');if(!l.revisao.trim())x.push('informar a revisão do arquivo');if(l.reconhecimento?.tipo==='anexo'&&!l.anexoConfirmado)x.push('autorizar a inclusão do anexo');if(!l.confirmado)x.push('marcar a conferência');if(duplicado(l))x.push('arquivo já recebido');return x;};
- const pronto=(l:Linha)=>!l.salvo&&!l.erro&&!!l.documento&&!!l.revisao.trim()&&l.confirmado&&!duplicado(l)&&anexoLiberado(l.reconhecimento,l.anexoConfirmado);
+ const faltas=(l:Linha)=>{const x:string[]=[];if(l.salvo||l.erro)return x;if(!l.documento)x.push('escolher o documento de destino');if(!l.revisao.trim())x.push('informar a revisão do arquivo');if(l.reconhecimento?.tipo==='anexo'&&!l.anexoConfirmado)x.push('autorizar a inclusão do anexo');if(!l.confirmado)x.push('marcar a conferência');if(duplicado(l))x.push('arquivo já recebido');if(obsoletos.has(l.documento))x.push('documento obsoleto');return x;};
+ const pronto=(l:Linha)=>!obsoletos.has(l.documento)&&!l.salvo&&!l.erro&&!!l.documento&&!!l.revisao.trim()&&l.confirmado&&!duplicado(l)&&anexoLiberado(l.reconhecimento,l.anexoConfirmado);
  /** Sem pendência: reconhecido sozinho com segurança, documento (não anexo), sem alertas nem divergências, revisão definida, texto lido e não repetido. */
- const semPendencia=(l:Linha)=>!l.salvo&&!l.erro&&!!l.texto&&!!l.reconhecimento&&l.reconhecimento.tipo!=='anexo'&&!!l.reconhecimento.documento&&l.reconhecimento.documento===l.documento&&l.reconhecimento.alertas.length===0&&!!l.revisao.trim()&&!duplicado(l)&&diferencasSugestao(l.documento,l.revisao,l.reconhecimento).length===0;
+ const semPendencia=(l:Linha)=>!obsoletos.has(l.documento)&&!l.salvo&&!l.erro&&!!l.texto&&!!l.reconhecimento&&l.reconhecimento.tipo!=='anexo'&&!!l.reconhecimento.documento&&l.reconhecimento.documento===l.documento&&l.reconhecimento.alertas.length===0&&!!l.revisao.trim()&&!duplicado(l)&&diferencasSugestao(l.documento,l.revisao,l.reconhecimento).length===0;
  const visiveis=linhas.filter(l=>filtro==='todos'||(filtro==='recebidos'?l.salvo:filtro==='falhas'?!l.salvo&&!!l.erro:filtro==='prontos'?pronto(l):!l.salvo&&!l.erro&&!pronto(l)));
  function reavaliar(){setLinhas(xs=>xs.map(l=>{if(l.salvo||!l.sha)return l;const a=autonomia(reconhecerDocumento(l.file.name,l.texto,p.documentos,p.versoes,l.sha),l.file.name),encontrado=a.r;const id=manuais[l.id]?.documento?l.documento:preencherConferencia(encontrado).documento;const r=contextualizarRevisaoInicial(encontrado,id,p.versoes);return {...l,avisos:a.avisos,...reavaliarConferencia(l,r,manuais[l.id]??{documento:false,revisao:false})};}));}
  useEffect(()=>{if(!autoPendente||busy)return;setAutoPendente(false);for(const l of linhas)if(!l.salvo&&!semPendencia(l))window.__lovableEvents?.track?.('project.sgq_documento_retido',{motivo:l.erro?'falha':!l.reconhecimento?.documento?'nao_reconhecido':l.reconhecimento.tipo==='anexo'?'anexo':l.reconhecimento.alertas.length?'alerta':duplicado(l)?'duplicado':'divergencia'});if(linhas.some(semPendencia))void enviar(true);},[autoPendente,busy,linhas]);

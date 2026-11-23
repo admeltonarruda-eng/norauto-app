@@ -16541,6 +16541,44 @@ export type Database = {
           },
         ]
       }
+      sgq_controles: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string
+          documento_id: string
+          obsoleto: boolean
+          obsoleto_em: string | null
+          obsoleto_motivo: string | null
+          periodicidade_meses: number
+        }
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string
+          documento_id: string
+          obsoleto?: boolean
+          obsoleto_em?: string | null
+          obsoleto_motivo?: string | null
+          periodicidade_meses?: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string
+          documento_id?: string
+          obsoleto?: boolean
+          obsoleto_em?: string | null
+          obsoleto_motivo?: string | null
+          periodicidade_meses?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_controles_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: true
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sgq_decisoes: {
         Row: {
           decidido_em: string
@@ -16665,6 +16703,35 @@ export type Database = {
           sha256?: string
         }
         Relationships: []
+      }
+      sgq_leituras: {
+        Row: {
+          id: string
+          lido_em: string
+          usuario_id: string
+          versao_id: string
+        }
+        Insert: {
+          id?: string
+          lido_em?: string
+          usuario_id?: string
+          versao_id: string
+        }
+        Update: {
+          id?: string
+          lido_em?: string
+          usuario_id?: string
+          versao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_leituras_versao_id_fkey"
+            columns: ["versao_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_versoes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sgq_relacoes: {
         Row: {

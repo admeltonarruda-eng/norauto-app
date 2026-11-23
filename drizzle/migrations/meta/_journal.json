@@ -1555,6 +1555,13 @@
       "when": 1795403124577,
       "tag": "0221_sgq_aprendizados",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1795403935090,
+      "tag": "0222_sgq_controles_iso",
+      "breakpoints": true
     }
   ]
 }
