@@ -21,7 +21,11 @@ export const Route = createFileRoute("/api/public/jobs/vigia-robos")({
           const { data: locks, error } = await db.from("automation_locks").select("name,locked_until,last_run_at,last_status,last_error,last_ok_at");
           if (error) throw new Error(error.message);
           const saude = ROBOS.filter((r) => r.nome !== "vigia-robos").map((r) => avaliarRobo(r, locks?.find((l) => l.name === r.nome)));
-          const atencao = saude.filter(precisaAtencao).map((s) => ({ robo: s.robo.titulo, status: s.status, motivo: s.motivo }));
+          const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString("pt-BR", { timeZone: "America/Belem" }) : "nunca");
+          const atencao: { robo: string; status: string; motivo: string; detalhe?: string }[] = saude.filter(precisaAtencao).map((s) => {
+            const l = locks?.find((x) => x.name === s.robo.nome);
+            return { robo: s.robo.titulo, status: s.status, motivo: s.motivo, detalhe: [`Robô (código): ${s.robo.nome}`, `Situação: ${s.status}`, `Motivo: ${s.motivo}`, `Última execução: ${fmt(l?.last_run_at)}`, `Último sucesso: ${fmt(l?.last_ok_at)}`, `Último status gravado: ${l?.last_status ?? "—"}`, `Último erro: ${l?.last_error ?? "—"}`, `Trava até: ${fmt(l?.locked_until)}`].join("\n") };
+          });
           // Fila de cupons: sem progresso ou com falhas acumuladas
           const [{ count: comFoto }, { data: leit }] = await Promise.all([
             db.from("frota_abastecimentos").select("id", { count: "exact", head: true }).not("foto_cupom", "is", null),
@@ -53,7 +57,27 @@ export const Route = createFileRoute("/api/public/jobs/vigia-robos")({
               try { await sendTemplateEmail("robo-alerta", to, { templateData: { robo: a.robo, motivo: a.motivo, link: `${(await import("@/lib/url-publica")).URL_PUBLICA}/admin` }, idempotencyKey: `robo-alerta-${a.robo}-${hoje}-${to}` }); avisados++; } catch (e) { console.error("robo-alerta", e); }
             }
           }
-          const resultado = { avisados, presas_encerradas: (a.data?.length ?? 0) + (f.data?.length ?? 0), atencao };
+          // Abre chamado para o TI (1 aberto por robô; não repete enquanto não for resolvido)
+          let chamadosAbertos = 0;
+          const presas = (a.data?.length ?? 0) + (f.data?.length ?? 0);
+          const paraChamado = atencao.filter((a) => a.robo !== "Km suspeito");
+          if (paraChamado.length) {
+            const { data: setor } = await db.from("chamado_setores").select("id").eq("nome", "TI").maybeSingle();
+            const { data: serv } = setor ? await db.from("chamado_servicos").select("id").eq("setor_id", setor.id).eq("nome", "Sistemas").maybeSingle() : { data: null };
+            const { data: adm } = await db.from("user_roles").select("user_id").in("role", ["ti", "admin"]).order("role", { ascending: false }).limit(1);
+            const solicitante = adm?.[0]?.user_id;
+            if (setor && serv && solicitante) {
+              for (const a of paraChamado) {
+                const titulo = `[Robô] ${a.robo} — ${a.status === "erro" ? "parado com erro" : "atrasado"}`;
+                const { count } = await db.from("chamados").select("id", { count: "exact", head: true }).ilike("titulo", `[Robô] ${a.robo} —%`).not("status", "in", "(resolvido,encerrado,cancelado)");
+                if (count) continue;
+                const descricao = [`Chamado aberto automaticamente pelo vigia dos robôs em ${fmt(new Date().toISOString())}.`, "", a.detalhe ?? `Motivo: ${a.motivo}`, "", `Robôs com atenção nesta rodada: ${atencao.map((x) => x.robo).join(", ")}`, `Execuções presas encerradas agora: ${presas}`, "", "O que verificar: painel Admin → Robôs (histórico e etapas), conexão SharePoint/Monday, créditos de IA e se o app está publicado."].join("\n");
+                const { error: ec } = await db.from("chamados").insert({ setor_id: setor.id, servico_id: serv.id, titulo, descricao, impacto: "alto", urgencia: a.status === "erro" ? "alta" : "media", prioridade: "P2", solicitante_id: solicitante, solicitante_nome: "Robô vigia (automático)", prazo_resposta: new Date().toISOString(), prazo_solucao: new Date().toISOString() });
+                if (ec) console.error("chamado robô", ec.message); else chamadosAbertos++;
+              }
+            }
+          }
+          const resultado = { avisados, chamadosAbertos, presas_encerradas: (a.data?.length ?? 0) + (f.data?.length ?? 0), atencao };
           await db.from("automation_locks").upsert({ name: "vigia-robos", locked_until: new Date().toISOString() }, { onConflict: "name", ignoreDuplicates: true });
           await finalizarRobo(db, "vigia-robos", "ok", null, resultado);
           return Response.json({ ok: true, ...resultado });
