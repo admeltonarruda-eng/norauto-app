@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { CupomDialog } from "./CupomConferencia";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
@@ -28,6 +28,7 @@ export function CuponsPendentes({ lidas }: { lidas: L[] }) {
     return priorizarPendentes(itens);
   }, [q.data, lidas]);
   const pg = usePaginacao(lista, 50);
+  const [aberto, setAberto] = useState<{ id: string; placa: string | null; data: string } | null>(null);
 
   return (
     <div className="space-y-2 rounded-md border p-3">
@@ -45,12 +46,13 @@ export function CuponsPendentes({ lidas }: { lidas: L[] }) {
                     <TableCell>{i.data ? new Date(i.data + "T12:00:00").toLocaleDateString("pt-BR") : "—"}</TableCell>
                     <TableCell className={i.peso >= 3 ? "font-medium text-destructive" : ""}>{i.motivo}</TableCell>
                     <TableCell>{tempoFila(i.horas)}</TableCell>
-                    <TableCell>{i.status === "divergente" ? <Link to="/abastecimento" search={{ aba: "alertas" } as never} className="text-primary underline">{i.acao} →</Link> : i.acao}</TableCell>
+                    <TableCell><button type="button" className={i.peso >= 2 ? "text-left text-primary underline" : "text-left text-muted-foreground underline"} onClick={() => setAberto({ id: i.id, placa: i.placa, data: i.data ?? "" })}>{i.peso >= 2 ? `${i.acao} — abrir cupom e lançamento →` : "Conferir agora →"}</button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
+          <CupomDialog lancamento={aberto} onClose={() => setAberto(null)} />
           <Paginacao {...(pg as ReturnType<typeof usePaginacao<unknown>>)} />
         </>
       )}
