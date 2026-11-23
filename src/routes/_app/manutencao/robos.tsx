@@ -19,6 +19,7 @@ import { Bot, Pencil, Plus, RefreshCw, Search } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { forcarRobo } from "@/lib/forcar-robo.functions";
 import { toast } from "sonner";
+import { ProgressoAvaliador } from "@/components/robos/ProgressoAvaliador";
 import { useWebMCP } from "use-webmcp-tool";
 import { matchesRobot, robotFilters, ROBOT_STATUS } from "@/lib/robot-agent";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
@@ -226,6 +227,7 @@ function RobosPage() {
             </div>
           )}
         </Card>
+        <ProgressoAvaliador />
       </section>
 
       <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
