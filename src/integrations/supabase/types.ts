@@ -13631,6 +13631,136 @@ export type Database = {
           },
         ]
       }
+      rh_ponto_justificativa_historico: {
+        Row: {
+          etapa: string
+          id: string
+          justificativa_id: string
+          motivo: string | null
+          nome: string | null
+          ocorrido_em: string
+          usuario_id: string | null
+        }
+        Insert: {
+          etapa: string
+          id?: string
+          justificativa_id: string
+          motivo?: string | null
+          nome?: string | null
+          ocorrido_em?: string
+          usuario_id?: string | null
+        }
+        Update: {
+          etapa?: string
+          id?: string
+          justificativa_id?: string
+          motivo?: string | null
+          nome?: string | null
+          ocorrido_em?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rh_ponto_justificativa_historico_justificativa_id_fkey"
+            columns: ["justificativa_id"]
+            isOneToOne: false
+            referencedRelation: "rh_ponto_justificativas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rh_ponto_justificativas: {
+        Row: {
+          anexo_path: string | null
+          colab_assinado_em: string
+          colab_assinatura: string
+          colab_ip: string | null
+          colab_nome: string
+          colaborador_id: string
+          conteudo_hash: string
+          created_at: string
+          data: string
+          filial_id: string | null
+          gestor_assinado_em: string | null
+          gestor_assinatura: string | null
+          gestor_id: string | null
+          gestor_motivo: string | null
+          gestor_nome: string | null
+          horarios: Json
+          id: string
+          motivo: string
+          rh_em: string | null
+          rh_id: string | null
+          rh_motivo: string | null
+          rh_nome: string | null
+          status: string
+          tipo: string
+          usuario_id: string
+        }
+        Insert: {
+          anexo_path?: string | null
+          colab_assinado_em?: string
+          colab_assinatura: string
+          colab_ip?: string | null
+          colab_nome: string
+          colaborador_id: string
+          conteudo_hash: string
+          created_at?: string
+          data: string
+          filial_id?: string | null
+          gestor_assinado_em?: string | null
+          gestor_assinatura?: string | null
+          gestor_id?: string | null
+          gestor_motivo?: string | null
+          gestor_nome?: string | null
+          horarios?: Json
+          id?: string
+          motivo: string
+          rh_em?: string | null
+          rh_id?: string | null
+          rh_motivo?: string | null
+          rh_nome?: string | null
+          status?: string
+          tipo: string
+          usuario_id: string
+        }
+        Update: {
+          anexo_path?: string | null
+          colab_assinado_em?: string
+          colab_assinatura?: string
+          colab_ip?: string | null
+          colab_nome?: string
+          colaborador_id?: string
+          conteudo_hash?: string
+          created_at?: string
+          data?: string
+          filial_id?: string | null
+          gestor_assinado_em?: string | null
+          gestor_assinatura?: string | null
+          gestor_id?: string | null
+          gestor_motivo?: string | null
+          gestor_nome?: string | null
+          horarios?: Json
+          id?: string
+          motivo?: string
+          rh_em?: string | null
+          rh_id?: string | null
+          rh_motivo?: string | null
+          rh_nome?: string | null
+          status?: string
+          tipo?: string
+          usuario_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rh_ponto_justificativas_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rh_ponto_termos: {
         Row: {
           assinado_em: string | null
@@ -18649,6 +18779,10 @@ export type Database = {
       rh_folha_global: { Args: { _acao: string }; Returns: boolean }
       rh_folha_tomador: {
         Args: { _acao: string; _tomador: string }
+        Returns: boolean
+      }
+      rh_just_pode_ver: {
+        Args: { _colab: string; _filial: string; _u: string }
         Returns: boolean
       }
       rh_ponto_cancelar: {

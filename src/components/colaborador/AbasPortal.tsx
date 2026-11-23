@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { situacaoTroca, SITUACAO_TROCA_LABEL, urlAssinaturaEpi } from "@/lib/epi";
 import { situacaoAso, ASO_SITUACAO_LABEL, ASO_TIPO_LABEL, type AsoTipo } from "@/lib/sgg-aso";
 import { gerarDias, pegasDoDia, STATUS_LABEL, type EscalaBase } from "@/lib/escala";
+import { JustificarPonto } from "./JustificarPonto";
 import type { meuPortal } from "@/lib/portal-colaborador.functions";
 
 type Dados = Extract<Awaited<ReturnType<typeof meuPortal>>, { vinculado: true }>;
@@ -20,7 +21,7 @@ export function AbasPortal({ d, ponto }: { d: Dados; ponto: ReactNode }) {
     <div className="space-y-3">
       <div className="grid grid-cols-4 gap-1">{abas.map(([k, t, I]) => <Button key={k} size="sm" variant={aba === k ? "default" : "outline"} onClick={() => setAba(k)}><I className="h-4 w-4" />{t}</Button>)}</div>
       {aba === "escala" && <Escala d={d} />}
-      {aba === "ponto" && <><Ponto d={d} />{ponto}</>}
+      {aba === "ponto" && <><JustificarPonto /><Ponto d={d} />{ponto}</>}
       {aba === "epi" && <Epi d={d} />}
       {aba === "aso" && <Aso d={d} />}
     </div>

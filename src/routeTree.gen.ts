@@ -118,6 +118,7 @@ import { Route as AppFolhaColaboradoresRouteImport } from './routes/_app/folha/c
 import { Route as AppFolhaConferenciaRouteImport } from './routes/_app/folha/conferencia'
 import { Route as AppFolhaExtratosRouteImport } from './routes/_app/folha/extratos'
 import { Route as AppFolhaImportarRouteImport } from './routes/_app/folha/importar'
+import { Route as AppFolhaJustificativasRouteImport } from './routes/_app/folha/justificativas'
 import { Route as AppFolhaPontoRouteImport } from './routes/_app/folha/ponto'
 import { Route as AppFolhaRubricasRouteImport } from './routes/_app/folha/rubricas'
 import { Route as AppFolhaTomadoresRouteImport } from './routes/_app/folha/tomadores'
@@ -785,6 +786,11 @@ const AppFolhaExtratosRoute = AppFolhaExtratosRouteImport.update({
 const AppFolhaImportarRoute = AppFolhaImportarRouteImport.update({
   id: '/importar',
   path: '/importar',
+  getParentRoute: () => AppFolhaRoute,
+} as any)
+const AppFolhaJustificativasRoute = AppFolhaJustificativasRouteImport.update({
+  id: '/justificativas',
+  path: '/justificativas',
   getParentRoute: () => AppFolhaRoute,
 } as any)
 const AppFolhaPontoRoute = AppFolhaPontoRouteImport.update({
@@ -1456,6 +1462,7 @@ export interface FileRoutesByFullPath {
   '/folha/conferencia': typeof AppFolhaConferenciaRoute
   '/folha/extratos': typeof AppFolhaExtratosRoute
   '/folha/importar': typeof AppFolhaImportarRoute
+  '/folha/justificativas': typeof AppFolhaJustificativasRoute
   '/folha/ponto': typeof AppFolhaPontoRoute
   '/folha/rubricas': typeof AppFolhaRubricasRoute
   '/folha/tomadores': typeof AppFolhaTomadoresRoute
@@ -1663,6 +1670,7 @@ export interface FileRoutesByTo {
   '/folha/conferencia': typeof AppFolhaConferenciaRoute
   '/folha/extratos': typeof AppFolhaExtratosRoute
   '/folha/importar': typeof AppFolhaImportarRoute
+  '/folha/justificativas': typeof AppFolhaJustificativasRoute
   '/folha/ponto': typeof AppFolhaPontoRoute
   '/folha/rubricas': typeof AppFolhaRubricasRoute
   '/folha/tomadores': typeof AppFolhaTomadoresRoute
@@ -1882,6 +1890,7 @@ export interface FileRoutesById {
   '/_app/folha/conferencia': typeof AppFolhaConferenciaRoute
   '/_app/folha/extratos': typeof AppFolhaExtratosRoute
   '/_app/folha/importar': typeof AppFolhaImportarRoute
+  '/_app/folha/justificativas': typeof AppFolhaJustificativasRoute
   '/_app/folha/ponto': typeof AppFolhaPontoRoute
   '/_app/folha/rubricas': typeof AppFolhaRubricasRoute
   '/_app/folha/tomadores': typeof AppFolhaTomadoresRoute
@@ -2101,6 +2110,7 @@ export interface FileRouteTypes {
     | '/folha/conferencia'
     | '/folha/extratos'
     | '/folha/importar'
+    | '/folha/justificativas'
     | '/folha/ponto'
     | '/folha/rubricas'
     | '/folha/tomadores'
@@ -2308,6 +2318,7 @@ export interface FileRouteTypes {
     | '/folha/conferencia'
     | '/folha/extratos'
     | '/folha/importar'
+    | '/folha/justificativas'
     | '/folha/ponto'
     | '/folha/rubricas'
     | '/folha/tomadores'
@@ -2526,6 +2537,7 @@ export interface FileRouteTypes {
     | '/_app/folha/conferencia'
     | '/_app/folha/extratos'
     | '/_app/folha/importar'
+    | '/_app/folha/justificativas'
     | '/_app/folha/ponto'
     | '/_app/folha/rubricas'
     | '/_app/folha/tomadores'
@@ -3451,6 +3463,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFolhaImportarRouteImport
       parentRoute: typeof AppFolhaRoute
     }
+    '/_app/folha/justificativas': {
+      id: '/_app/folha/justificativas'
+      path: '/justificativas'
+      fullPath: '/folha/justificativas'
+      preLoaderRoute: typeof AppFolhaJustificativasRouteImport
+      parentRoute: typeof AppFolhaRoute
+    }
     '/_app/folha/ponto': {
       id: '/_app/folha/ponto'
       path: '/ponto'
@@ -4345,6 +4364,7 @@ interface AppFolhaRouteChildren {
   AppFolhaConferenciaRoute: typeof AppFolhaConferenciaRoute
   AppFolhaExtratosRoute: typeof AppFolhaExtratosRoute
   AppFolhaImportarRoute: typeof AppFolhaImportarRoute
+  AppFolhaJustificativasRoute: typeof AppFolhaJustificativasRoute
   AppFolhaPontoRoute: typeof AppFolhaPontoRoute
   AppFolhaRubricasRoute: typeof AppFolhaRubricasRoute
   AppFolhaTomadoresRoute: typeof AppFolhaTomadoresRoute
@@ -4357,6 +4377,7 @@ const AppFolhaRouteChildren: AppFolhaRouteChildren = {
   AppFolhaConferenciaRoute: AppFolhaConferenciaRoute,
   AppFolhaExtratosRoute: AppFolhaExtratosRoute,
   AppFolhaImportarRoute: AppFolhaImportarRoute,
+  AppFolhaJustificativasRoute: AppFolhaJustificativasRoute,
   AppFolhaPontoRoute: AppFolhaPontoRoute,
   AppFolhaRubricasRoute: AppFolhaRubricasRoute,
   AppFolhaTomadoresRoute: AppFolhaTomadoresRoute,

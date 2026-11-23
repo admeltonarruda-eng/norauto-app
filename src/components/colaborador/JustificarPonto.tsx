@@ -1,0 +1,67 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect } from "@/components/ui/native-select";
+import { PadAssinatura } from "@/components/rh-ponto/PadAssinatura";
+import { enviarJustificativa } from "@/lib/rh-ponto/justificativa.functions";
+import { PEDE_HORARIO, PRAZO_JUSTIFICATIVA_DIAS, STATUS_JUSTIFICATIVA_LABEL, TIPO_JUSTIFICATIVA_LABEL, validarJustificativa, type Seg, type StatusJustificativa, type TipoJustificativa } from "@/lib/rh-ponto/justificativa";
+
+const hojeSp = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+const br = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
+
+/** Formulário padrão de justificativa de ponto no portal + histórico das minhas justificativas. */
+export function JustificarPonto({ diaInicial }: { diaInicial?: string }) {
+  const qc = useQueryClient(), enviar = useServerFn(enviarJustificativa), hoje = hojeSp();
+  const minhas = useQuery({ queryKey: ["minhas-justificativas"], queryFn: async () => {
+    const { data, error } = await supabase.from("rh_ponto_justificativas").select("id,data,tipo,status,gestor_motivo,rh_motivo,created_at").order("created_at", { ascending: false }).limit(50);
+    if (error) throw error; return data ?? [];
+  } });
+  const [aberto, setAberto] = useState(false), [data, setData] = useState(diaInicial ?? hoje), [tipo, setTipo] = useState<TipoJustificativa | "">("");
+  const [horarios, setHorarios] = useState<Seg[]>([]), [motivo, setMotivo] = useState(""), [png, setPng] = useState(""), [aceite, setAceite] = useState(false), [busy, setBusy] = useState(false);
+  const erros = validarJustificativa({ data, tipo, horarios, motivo }, hoje);
+  const min = new Date(Date.parse(`${hoje}T12:00:00Z`) - PRAZO_JUSTIFICATIVA_DIAS * 864e5).toISOString().slice(0, 10);
+  async function mandar() {
+    if (erros.length || !png || !aceite || !tipo) return;
+    setBusy(true);
+    try { await enviar({ data: { data, tipo, horarios, motivo, assinatura: png, aceite: true } }); toast.success("Justificativa assinada e enviada ao gestor."); setAberto(false); setTipo(""); setHorarios([]); setMotivo(""); setPng(""); setAceite(false); await qc.invalidateQueries({ queryKey: ["minhas-justificativas"] }); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao enviar."); }
+    setBusy(false);
+  }
+  return (
+    <Card className="space-y-3 p-4 text-sm">
+      <div className="flex items-center justify-between gap-2"><p className="font-semibold">Justificativa de ponto</p>{!aberto && <Button size="sm" onClick={() => setAberto(true)}><Plus className="h-4 w-4" />Justificar</Button>}</div>
+      {aberto && <div className="space-y-3 rounded-md border p-3">
+        <p className="text-xs text-muted-foreground">Até {PRAZO_JUSTIFICATIVA_DIAS} dias depois do dia. Você assina, o gestor da filial assina e o RH valida.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-1"><Label>Dia</Label><Input type="date" value={data} min={min} max={hoje} onChange={(e) => setData(e.target.value)} /></div>
+          <div className="space-y-1"><Label>Tipo</Label><NativeSelect className="w-full" value={tipo} onChange={(e) => setTipo(e.target.value as TipoJustificativa)}><option value="">Escolha…</option>{(Object.keys(TIPO_JUSTIFICATIVA_LABEL) as TipoJustificativa[]).map((k) => <option key={k} value={k}>{TIPO_JUSTIFICATIVA_LABEL[k]}</option>)}</NativeSelect></div>
+        </div>
+        {(tipo === "" || PEDE_HORARIO.includes(tipo as TipoJustificativa) || horarios.length > 0) && <div className="space-y-1">
+          <Label>Horário correto</Label>
+          {horarios.map((h, i) => <div key={i} className="flex items-center gap-2"><Input type="time" value={h.inicio} onChange={(e) => setHorarios(horarios.map((x, j) => j === i ? { ...x, inicio: e.target.value } : x))} /><span>até</span><Input type="time" value={h.fim} onChange={(e) => setHorarios(horarios.map((x, j) => j === i ? { ...x, fim: e.target.value } : x))} /><Button size="icon" variant="ghost" aria-label="Remover horário" onClick={() => setHorarios(horarios.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button></div>)}
+          {horarios.length < 4 && <Button size="sm" variant="outline" onClick={() => setHorarios([...horarios, { inicio: "", fim: "" }])}><Plus className="h-4 w-4" />Entrada e saída</Button>}
+        </div>}
+        <div className="space-y-1"><Label>Motivo</Label><Textarea maxLength={2000} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: o relógio estava sem energia na entrada." /></div>
+        <div className="space-y-1"><Label>Sua assinatura</Label><PadAssinatura onChange={setPng} /></div>
+        <label className="flex items-start gap-2 text-xs"><Checkbox checked={aceite} onCheckedChange={(v) => setAceite(v === true)} />Declaro que as informações são verdadeiras.</label>
+        {erros.length > 0 && <ul className="text-xs text-muted-foreground">{erros.map((x) => <li key={x}>• {x}</li>)}</ul>}
+        <div className="flex gap-2"><Button disabled={!!erros.length || !png || !aceite || busy} onClick={() => void mandar()}>{busy ? "Enviando…" : "Assinar e enviar ao gestor"}</Button><Button variant="ghost" onClick={() => setAberto(false)}>Cancelar</Button></div>
+      </div>}
+      {(minhas.data ?? []).map((j) => <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+        <span>{br(j.data)} · {TIPO_JUSTIFICATIVA_LABEL[j.tipo as TipoJustificativa]}</span>
+        <Badge variant={j.status === "recusada" || j.status === "devolvida" ? "destructive" : "outline"}>{STATUS_JUSTIFICATIVA_LABEL[j.status as StatusJustificativa]}</Badge>
+        {(j.gestor_motivo || j.rh_motivo) && <p className="w-full text-xs text-muted-foreground">{j.rh_motivo ?? j.gestor_motivo}</p>}
+      </div>)}
+    </Card>
+  );
+}

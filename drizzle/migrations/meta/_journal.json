@@ -1534,6 +1534,13 @@
       "when": 1795401672116,
       "tag": "0218_sst_dds_arquivos_envio_apos_encerrar",
       "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1795402330929,
+      "tag": "0219_rh_ponto_justificativas",
+      "breakpoints": true
     }
   ]
 }

@@ -4,4 +4,4 @@
 - [x] Acidentes e incidentes
 - [x] CIPA e DDS
 
-- [ ] Justificativa de ponto: colaborador → gestor da filial → RH, prazo 3 dias
+- [x] Justificativa de ponto: colaborador → gestor da filial → RH, prazo 3 dias
