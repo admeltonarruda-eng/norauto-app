@@ -29,7 +29,7 @@ import {
 import { RouteError, RouteNotFound } from "@/components/RouteBoundary";
 
 export const Route = createFileRoute("/_app/orcamento/$id")({
-  beforeLoad: async () => {
+head: () => ({ meta: [{ title: "Orçamento · Norauto" }, { name: "description", content: "Detalhe do orçamento, itens e aprovação." }, { property: "og:title", content: "Orçamento · Norauto" }, { property: "og:description", content: "Detalhe do orçamento, itens e aprovação." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),   beforeLoad: async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/login" });
   },

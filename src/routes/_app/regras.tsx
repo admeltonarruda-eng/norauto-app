@@ -17,7 +17,7 @@ import { Plus, Settings2, Trash2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { DEFAULT_RULES, mergeRules, FORMULA_LABELS, SLA_MODELO_LABELS, type MeasurementRules, type ValorItemFormula, type SlaModelo } from "@/lib/measurement-rules";
 
-export const Route = createFileRoute("/_app/regras")({ component: Page });
+export const Route = createFileRoute("/_app/regras")({ head: () => ({ meta: [{ title: "Regras · Norauto" }, { name: "description", content: "Perfis de regras aplicadas às medições." }, { property: "og:title", content: "Regras · Norauto" }, { property: "og:description", content: "Perfis de regras aplicadas às medições." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: Page });
 
 type Profile = { id: string; nome: string; descricao: string | null; rules: any; is_default: boolean };
 

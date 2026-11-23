@@ -29,7 +29,7 @@ import { changeMeasurementStatus, needsReason } from "@/lib/measurement-flow";
 import { PageTabs, MEDICOES_TABS } from "@/components/PageTabs";
 
 export const Route = createFileRoute("/_app/medicoes/")({
-  component: KanbanPage,
+head: () => ({ meta: [{ title: "Medições · Norauto" }, { name: "description", content: "Kanban das medições por etapa." }, { property: "og:title", content: "Medições · Norauto" }, { property: "og:description", content: "Kanban das medições por etapa." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),   component: KanbanPage,
   errorComponent: ({ error, reset }) => (
     <RouteError error={error} reset={reset} title="Não foi possível carregar o kanban de medições" />
   ),

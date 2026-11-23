@@ -47,7 +47,7 @@ async function applySlaToMeasurement(measurementId: string, pct: number, incluir
 }
 
 
-export const Route = createFileRoute("/_app/sla")({ component: Page });
+export const Route = createFileRoute("/_app/sla")({ head: () => ({ meta: [{ title: "SLA · Norauto" }, { name: "description", content: "Indicadores de nível de serviço por medição." }, { property: "og:title", content: "SLA · Norauto" }, { property: "og:description", content: "Indicadores de nível de serviço por medição." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: Page });
 
 type MeasOpt = { id: string; competencia: string; contract_id: string; contracts: { contratada: string; numero_contrato: string; cod_sap: string } | null };
 

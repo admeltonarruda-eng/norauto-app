@@ -21,7 +21,7 @@ import {
   Shield,
 } from "lucide-react";
 
-export const Route = createFileRoute("/_app/auditoria")({ component: Page });
+export const Route = createFileRoute("/_app/auditoria")({ head: () => ({ meta: [{ title: "Auditoria · Norauto" }, { name: "description", content: "Conferência de valores e registros auditados." }, { property: "og:title", content: "Auditoria · Norauto" }, { property: "og:description", content: "Conferência de valores e registros auditados." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: Page });
 
 const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const TOL = 0.01;

@@ -20,7 +20,7 @@ const ROLE_LABEL: Record<string, string> = {
   admin: "Admin", gerente_geral: "Gerente geral", gestor: "Gestor", fiscal: "Fiscal", analista: "Analista", fornecedor: "Fornecedor",
 };
 
-export const Route = createFileRoute("/_app/admin")({ component: Page });
+export const Route = createFileRoute("/_app/admin")({ head: () => ({ meta: [{ title: "Administração · Norauto" }, { name: "description", content: "Usuários, perfis e configurações do sistema." }, { property: "og:title", content: "Administração · Norauto" }, { property: "og:description", content: "Usuários, perfis e configurações do sistema." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: Page });
 
 function Page() {
   const qc = useQueryClient();

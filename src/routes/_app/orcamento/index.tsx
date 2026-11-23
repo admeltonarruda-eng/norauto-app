@@ -13,7 +13,7 @@ import { BudgetImportDialog } from "@/components/BudgetImportDialog";
 import { RouteError, RouteNotFound } from "@/components/RouteBoundary";
 
 export const Route = createFileRoute("/_app/orcamento/")({
-  beforeLoad: async () => {
+head: () => ({ meta: [{ title: "Orçamentos · Norauto" }, { name: "description", content: "Lista de orçamentos e suas aprovações." }, { property: "og:title", content: "Orçamentos · Norauto" }, { property: "og:description", content: "Lista de orçamentos e suas aprovações." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),   beforeLoad: async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/login" });
   },
