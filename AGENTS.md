@@ -44,3 +44,4 @@
 - Contracts: RLS = role/filial AND `tem_permissao(..,'contratos',acao)` (only restricts); readjustment needs `aprovar`; triggers log every change to read-only `contract_audit_log` — auditable.
 - Nora rules: `src/components/nora/AGENTS.md`.
 - RH Academy: `src/components/rh-academy/AGENTS.md`.
+- "Forçar agora" on the robots screen (`forcarRobo`, admin/gerente geral only) releases the robot's `automation_locks` lease and runs the same job route handler in-request (no waitUntil), so heavy jobs finish without the ~30 s background cut — no second copy of any job logic.

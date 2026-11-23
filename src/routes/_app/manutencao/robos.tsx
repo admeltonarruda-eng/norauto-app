@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissoes } from "@/hooks/use-permissoes";
+import { useAuth } from "@/hooks/use-auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusPill, type TomStatus } from "@/components/dados/StatusPill";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
-import { Bot, Pencil, Plus, Search } from "lucide-react";
+import { Bot, Pencil, Plus, RefreshCw, Search } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { forcarRobo } from "@/lib/forcar-robo.functions";
 import { toast } from "sonner";
 import { useWebMCP } from "use-webmcp-tool";
 import { matchesRobot, robotFilters, ROBOT_STATUS } from "@/lib/robot-agent";
@@ -79,6 +82,14 @@ function RobosPage() {
       if (error) throw error;
       return data;
     },
+  });
+  const forcarFn = useServerFn(forcarRobo);
+  const { roles } = useAuth();
+  const podeForcar = roles.includes("admin") || roles.includes("gerente_geral");
+  const forcar = useMutation({
+    mutationFn: (nome: string) => forcarFn({ data: { nome } }),
+    onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["automation_locks"] }); r.ok && r.status !== "erro" ? toast.success("Robô executado e de volta ao trabalho.") : toast.error(`Robô rodou com problema: ${r.erro ?? `código ${r.http}`}`); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível forçar o robô."),
   });
   const nomeFilial = (id: string | null) => (filiais.data as any[] | undefined)?.find((f) => f.id === id)?.nome ?? "—";
 
@@ -193,7 +204,7 @@ function RobosPage() {
           ) : !autom.data?.length ? <div className="p-4"><EstadoVazio texto="Nenhuma automação registrada." /></div> : (
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader><TableRow><TableHead>Automação</TableHead><TableHead>Situação</TableHead><TableHead>Última execução</TableHead><TableHead>Último sucesso</TableHead><TableHead>Erro</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Automação</TableHead><TableHead>Situação</TableHead><TableHead>Última execução</TableHead><TableHead>Último sucesso</TableHead><TableHead>Erro</TableHead><TableHead className="text-right">Ação</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {autom.data.map((a) => (
                     <TableRow key={a.name}>
@@ -207,6 +218,7 @@ function RobosPage() {
                       <TableCell>{dataHora(a.last_run_at)}</TableCell>
                       <TableCell>{dataHora(a.last_ok_at)}</TableCell>
                       <TableCell className="max-w-xs truncate text-xs text-muted-foreground" title={a.last_error ?? ""}>{a.last_error ?? "—"}</TableCell>
+                      <TableCell className="text-right">{ROBOS.some((r) => r.nome === a.name) && <Button size="sm" variant="outline" disabled={!podeForcar || forcar.isPending} title={podeForcar ? "Libera a trava e roda agora" : "Só administrador ou gerente geral"} onClick={() => forcar.mutate(a.name)}><RefreshCw className={`h-4 w-4 ${forcar.isPending && forcar.variables === a.name ? "animate-spin" : ""}`} />{forcar.isPending && forcar.variables === a.name ? "Rodando…" : "Forçar agora"}</Button>}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
