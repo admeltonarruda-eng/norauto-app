@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { RitmoCupons } from "./RitmoCupons";
+import { CuponsPendentes } from "./CuponsPendentes";
 import { alertasFilaCupons } from "@/lib/saude-robos";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -67,6 +68,7 @@ export function ConferenciaCupons() {
         </div>
       ))}
       <RitmoCupons lidas={lidas} naFila={pendentes} />
+      <CuponsPendentes lidas={lidas} />
       <Eficiencia total={q.data?.total ?? 0} comFoto={q.data?.comFoto ?? 0} lidas={lidas} />
       <div className="flex flex-wrap gap-2">
         {FILTROS.map(([k, t]) => <Button key={k} size="sm" variant={filtro === k ? "default" : "outline"} onClick={() => setFiltro(k)}>{t}</Button>)}
