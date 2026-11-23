@@ -33,3 +33,14 @@ export function compararDatas(antes: Pick<FonteReconhecimento, 'campo' | 'valor'
     return { campo, antes: a, depois: d, situacao };
   });
 }
+
+export type EtapaLinhaTempo = { de: string; para: string; incluidas: LinhaDiff[]; removidas: LinhaDiff[]; datas: ComparacaoData[] };
+/** Linha do tempo: compara cada revisão com a anterior, na ordem recebida. */
+export function linhaDoTempo(leituras: { id: string; texto: string; fontes: Pick<FonteReconhecimento, 'campo' | 'valor'>[] }[]): EtapaLinhaTempo[] {
+  const out: EtapaLinhaTempo[] = [];
+  for (let i = 1; i < leituras.length; i++) {
+    const a = leituras[i - 1]!, b = leituras[i]!, d = diferencaTexto(a.texto, b.texto);
+    out.push({ de: a.id, para: b.id, incluidas: d.filter((l) => l.tipo === 'incluida'), removidas: d.filter((l) => l.tipo === 'removida'), datas: compararDatas(a.fontes, b.fontes).filter((x) => x.situacao !== 'igual' && x.situacao !== 'ausente') });
+  }
+  return out;
+}

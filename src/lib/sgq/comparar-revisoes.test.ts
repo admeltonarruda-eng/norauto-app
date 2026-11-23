@@ -10,3 +10,14 @@ describe('comparação entre revisões', () => {
     expect(r.map((x) => x.situacao)).toEqual(['alterada', 'igual', 'incluida']);
   });
 });
+import { linhaDoTempo } from './comparar-revisoes';
+describe('linha do tempo das revisões', () => {
+  it('compara cada revisão só com a anterior', () => {
+    const t = linhaDoTempo([
+      { id: 'r0', texto: 'A\nB', fontes: [{ campo: 'Emissão', valor: '01/01/2025' }] },
+      { id: 'r1', texto: 'A\nC', fontes: [{ campo: 'Emissão', valor: '01/01/2025' }] },
+      { id: 'r2', texto: 'A\nC', fontes: [{ campo: 'Emissão', valor: '01/02/2026' }] },
+    ]);
+    expect(t.map((e) => [e.de, e.para, e.incluidas.length, e.removidas.length, e.datas.length])).toEqual([['r0', 'r1', 1, 1, 0], ['r1', 'r2', 0, 0, 1]]);
+  });
+});
