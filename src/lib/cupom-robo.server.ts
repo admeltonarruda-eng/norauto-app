@@ -17,7 +17,7 @@ const mime = (p: string) => (/\.png$/i.test(p) ? "image/png" : /\.webp$/i.test(p
 
 export type ResultadoCupomRobo = { status: "ok" | "pausado" | "ocupado"; lidos: number; corrigidos: number; confere: number; divergentes: number; alertas: number; motivo?: string };
 
-export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limiteMs = 22_000): Promise<ResultadoCupomRobo> {
+export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limiteMs = 10_000): Promise<ResultadoCupomRobo> {
   const res: ResultadoCupomRobo = { status: "ok", lidos: 0, corrigidos: 0, confere: 0, divergentes: 0, alertas: 0 };
   const { data: pausa } = await db.from("robo_pausas").select("motivo").eq("nome", ROBO_CUPOM).maybeSingle();
   if (pausa) return { ...res, status: "pausado", motivo: pausa.motivo };
@@ -110,7 +110,8 @@ export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limite
     };
     await Promise.all(Array.from({ length: paralelo }, trabalhador));
     // Cupom corrigiu o lançamento: o antigo em duplicidade sai sozinho (registrado, com desfazer).
-    if (res.lidos > 0) {
+    // Só se sobrar tempo antes do corte (~30 s), senão fica para a próxima rodada.
+    if (res.lidos > 0 && Date.now() - t0 < 18_000) {
       const { autoExcluirDuplicados } = await import("./duplicidade-abastecimento.server");
       await autoExcluirDuplicados(db).catch((e) => console.error("cupom duplicados", e));
     }
