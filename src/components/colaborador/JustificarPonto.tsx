@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Plus, Trash2 } from "lucide-react";
+import { FileDown, Plus, Trash2 } from "lucide-react";
+import { gerarPdfJustificativa, type JustificativaPdf } from "@/lib/rh-ponto/justificativa-pdf";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -23,8 +24,8 @@ const br = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateStr
 export function JustificarPonto({ diaInicial }: { diaInicial?: string }) {
   const qc = useQueryClient(), enviar = useServerFn(enviarJustificativa), hoje = hojeSp();
   const minhas = useQuery({ queryKey: ["minhas-justificativas"], queryFn: async () => {
-    const { data, error } = await supabase.from("rh_ponto_justificativas").select("id,data,tipo,status,gestor_motivo,rh_motivo,created_at").order("created_at", { ascending: false }).limit(50);
-    if (error) throw error; return data ?? [];
+    const { data, error } = await supabase.from("rh_ponto_justificativas").select("id,colaborador_id,colab_nome,data,tipo,horarios,motivo,status,colab_assinatura,colab_assinado_em,gestor_nome,gestor_assinatura,gestor_assinado_em,gestor_motivo,rh_nome,rh_em,rh_motivo,conteudo_hash,created_at").order("created_at", { ascending: false }).limit(50);
+    if (error) throw error; return (data ?? []) as unknown as JustificativaPdf[];
   } });
   const [aberto, setAberto] = useState(false), [data, setData] = useState(diaInicial ?? hoje), [tipo, setTipo] = useState<TipoJustificativa | "">("");
   const [horarios, setHorarios] = useState<Seg[]>([]), [motivo, setMotivo] = useState(""), [png, setPng] = useState(""), [aceite, setAceite] = useState(false), [busy, setBusy] = useState(false);
@@ -58,8 +59,9 @@ export function JustificarPonto({ diaInicial }: { diaInicial?: string }) {
         <div className="flex gap-2"><Button disabled={!!erros.length || !png || !aceite || busy} onClick={() => void mandar()}>{busy ? "Enviando…" : "Assinar e enviar ao gestor"}</Button><Button variant="ghost" onClick={() => setAberto(false)}>Cancelar</Button></div>
       </div>}
       {(minhas.data ?? []).map((j) => <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-        <span>{br(j.data)} · {TIPO_JUSTIFICATIVA_LABEL[j.tipo as TipoJustificativa]}</span>
-        <Badge variant={j.status === "recusada" || j.status === "devolvida" ? "destructive" : "outline"}>{STATUS_JUSTIFICATIVA_LABEL[j.status as StatusJustificativa]}</Badge>
+        <span>{br(j.data)} · {TIPO_JUSTIFICATIVA_LABEL[j.tipo]}</span>
+        <Badge variant={j.status === "recusada" || j.status === "devolvida" ? "destructive" : "outline"}>{STATUS_JUSTIFICATIVA_LABEL[j.status]}</Badge>
+        <Button size="sm" variant="ghost" aria-label="Baixar PDF" onClick={() => void gerarPdfJustificativa(j)}><FileDown className="h-4 w-4" /></Button>
         {(j.gestor_motivo || j.rh_motivo) && <p className="w-full text-xs text-muted-foreground">{j.rh_motivo ?? j.gestor_motivo}</p>}
       </div>)}
     </Card>

@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Undo2, X } from "lucide-react";
+import { Check, FileDown, Undo2, X } from "lucide-react";
+import { gerarPdfJustificativa } from "@/lib/rh-ponto/justificativa-pdf";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_app/folha/justificativas")({
   ] }),
 });
 
-type J = { id: string; colab_nome: string; data: string; tipo: TipoJustificativa; horarios: Seg[]; motivo: string; status: StatusJustificativa; colab_assinatura: string; colab_assinado_em: string; gestor_nome: string | null; gestor_assinatura: string | null; gestor_assinado_em: string | null; gestor_motivo: string | null; rh_nome: string | null; rh_em: string | null; rh_motivo: string | null; conteudo_hash: string };
+type J = { id: string; colaborador_id: string; colab_nome: string; data: string; tipo: TipoJustificativa; horarios: Seg[]; motivo: string; status: StatusJustificativa; colab_assinatura: string; colab_assinado_em: string; gestor_nome: string | null; gestor_assinatura: string | null; gestor_assinado_em: string | null; gestor_motivo: string | null; rh_nome: string | null; rh_em: string | null; rh_motivo: string | null; conteudo_hash: string };
 const br = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
 const dh = (d: string) => new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
@@ -38,7 +39,7 @@ function Justificativas() {
   const qc = useQueryClient(), decidir = useServerFn(decidirJustificativa);
   const [filtro, setFiltro] = useState<StatusJustificativa | "todos">("aguardando_gestor");
   const q = useQuery({ queryKey: ["rh-justificativas"], queryFn: async () => {
-    const { data, error } = await supabase.from("rh_ponto_justificativas").select("id,colab_nome,data,tipo,horarios,motivo,status,colab_assinatura,colab_assinado_em,gestor_nome,gestor_assinatura,gestor_assinado_em,gestor_motivo,rh_nome,rh_em,rh_motivo,conteudo_hash").order("created_at", { ascending: false }).limit(1000);
+    const { data, error } = await supabase.from("rh_ponto_justificativas").select("id,colaborador_id,colab_nome,data,tipo,horarios,motivo,status,colab_assinatura,colab_assinado_em,gestor_nome,gestor_assinatura,gestor_assinado_em,gestor_motivo,rh_nome,rh_em,rh_motivo,conteudo_hash").order("created_at", { ascending: false }).limit(1000);
     if (error) throw error; return (data ?? []) as unknown as J[];
   } });
   const [acao, setAcao] = useState<{ j: J; etapa: "gestor" | "rh"; aprovar: boolean } | null>(null), [motivo, setMotivo] = useState(""), [png, setPng] = useState(""), [busy, setBusy] = useState(false);
@@ -70,6 +71,7 @@ function Justificativas() {
             </div>
             {(j.gestor_motivo || j.rh_motivo) && <p className="text-xs">Observação: {j.rh_motivo ?? j.gestor_motivo}</p>}
             <p className="break-all text-[10px] text-muted-foreground">Código de integridade: {j.conteudo_hash}</p>
+            <Button size="sm" variant="ghost" onClick={() => void gerarPdfJustificativa(j)}><FileDown className="h-4 w-4" />PDF do formulário</Button>
             {j.status === "aguardando_gestor" && <div className="flex gap-2"><Button size="sm" onClick={() => setAcao({ j, etapa: "gestor", aprovar: true })}><Check className="h-4 w-4" />Assinar e aprovar</Button><Button size="sm" variant="outline" onClick={() => setAcao({ j, etapa: "gestor", aprovar: false })}><Undo2 className="h-4 w-4" />Devolver</Button></div>}
             {j.status === "aguardando_rh" && <div className="flex gap-2"><Button size="sm" onClick={() => setAcao({ j, etapa: "rh", aprovar: true })}><Check className="h-4 w-4" />Validar (RH)</Button><Button size="sm" variant="outline" onClick={() => setAcao({ j, etapa: "rh", aprovar: false })}><X className="h-4 w-4" />Recusar</Button></div>}
           </Card>))}
