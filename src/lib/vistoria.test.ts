@@ -14,3 +14,19 @@ describe("vistoria", () => {
     expect(entregaDoRetorno(l, { tipo: "retorno", realizada_em: "2026-05-01" })?.realizada_em).toBe("2026-03-01");
   });
 });
+
+import { historicoAvarias } from "./vistoria";
+describe("histórico de avarias", () => {
+  it("marca a primeira vez e guarda a foto da posição", () => {
+    const base = { km: 1, contract_id: "c1" };
+    const h = historicoAvarias([
+      { ...base, id: "2", tipo: "retorno", realizada_em: "2026-02-01", fotos: { frente: "f2.jpg" }, avarias: [{ local: "Frente", descricao: "Risco" }, { local: "Traseira", descricao: "Amassado" }] },
+      { ...base, id: "1", tipo: "entrega", realizada_em: "2026-01-01", fotos: { frente: "f1.jpg" }, avarias: [{ local: "Frente", descricao: "risco" }] },
+    ]);
+    expect(h.map((l) => [l.vistoriaId, l.avaria.local, l.primeiraVez, l.primeiraEm, l.foto])).toEqual([
+      ["2", "Traseira", true, "2026-02-01", null],
+      ["2", "Frente", false, "2026-01-01", "f2.jpg"],
+      ["1", "Frente", true, "2026-01-01", "f1.jpg"],
+    ]);
+  });
+});

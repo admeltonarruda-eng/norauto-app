@@ -29,3 +29,19 @@ export function avariasNovas(entrega: Avaria[], retorno: Avaria[]): Avaria[] {
 export function entregaDoRetorno<T extends { tipo: string; realizada_em: string }>(lista: T[], retorno: T): T | null {
   return lista.filter((v) => v.tipo === "entrega" && v.realizada_em < retorno.realizada_em).sort((a, b) => (a.realizada_em < b.realizada_em ? 1 : -1))[0] ?? null;
 }
+
+export type LinhaHistoricoAvaria = { vistoriaId: string; tipo: string; realizada_em: string; km: number | null; contract_id: string | null; avaria: Avaria; posicao: string | null; foto: string | null; primeiraVez: boolean; primeiraEm: string };
+/** Histórico do veículo: cada avaria de cada vistoria (mais nova primeiro), com a foto da posição e a data em que apareceu pela primeira vez. */
+export function historicoAvarias<T extends { id: string; tipo: string; realizada_em: string; km: number | null; contract_id: string | null; fotos: Record<string, string>; avarias: Avaria[] }>(vistorias: T[]): LinhaHistoricoAvaria[] {
+  const ordem = [...vistorias].sort((a, b) => (a.realizada_em < b.realizada_em ? -1 : 1));
+  const primeira = new Map<string, string>();
+  const out: LinhaHistoricoAvaria[] = [];
+  for (const v of ordem) for (const a of v.avarias ?? []) {
+    const k = chave(a);
+    const ja = primeira.get(k);
+    if (!ja) primeira.set(k, v.realizada_em);
+    const pos = POSICOES.find((p) => p.rotulo.toLowerCase() === a.local.trim().toLowerCase())?.id ?? null;
+    out.push({ vistoriaId: v.id, tipo: v.tipo, realizada_em: v.realizada_em, km: v.km, contract_id: v.contract_id, avaria: a, posicao: pos, foto: pos ? v.fotos[pos] ?? null : null, primeiraVez: !ja, primeiraEm: ja ?? v.realizada_em });
+  }
+  return out.reverse();
+}

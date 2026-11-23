@@ -12,6 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { avariasNovas, entregaDoRetorno, pendenciasVistoria, POSICOES, type Avaria } from "@/lib/vistoria";
 import { normPlaca } from "@/lib/multas";
+import { HistoricoAvarias } from "@/components/frota/HistoricoAvarias";
 
 type V = { id: string; placa: string; contract_id: string | null; modelo?: string | null };
 type Vist = { id: string; veiculo_id: string; tipo: string; realizada_em: string; km: number | null; contract_id: string | null; fotos: Record<string, string>; avarias: Avaria[]; observacoes: string | null; aceite_nome: string | null; aceite_em: string | null };
@@ -171,6 +172,8 @@ export function Vistorias({ veiculos, ctrNome }: { veiculos: V[]; ctrNome: (id: 
           })}
         </Card>
       )}
+
+      <HistoricoAvarias veiculos={veiculos} vistorias={lista} ctrNome={ctrNome} />
 
       {atual && (
         <Card className="space-y-3 p-4">
