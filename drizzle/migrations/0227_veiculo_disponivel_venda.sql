@@ -1,0 +1,2 @@
+ALTER TABLE public.manut_veiculos ADD COLUMN IF NOT EXISTS disponivel_venda boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.manut_veiculos.disponivel_venda IS 'Marcado pela gestão da frota: veículo disponível para venda.';

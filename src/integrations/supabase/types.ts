@@ -11241,6 +11241,7 @@ export type Database = {
           created_at: string
           data_compra: string | null
           data_entrada: string | null
+          disponivel_venda: boolean
           filial_id: string | null
           id: string
           intervalo_meses: number | null
@@ -11284,6 +11285,7 @@ export type Database = {
           created_at?: string
           data_compra?: string | null
           data_entrada?: string | null
+          disponivel_venda?: boolean
           filial_id?: string | null
           id?: string
           intervalo_meses?: number | null
@@ -11327,6 +11329,7 @@ export type Database = {
           created_at?: string
           data_compra?: string | null
           data_entrada?: string | null
+          disponivel_venda?: boolean
           filial_id?: string | null
           id?: string
           intervalo_meses?: number | null
