@@ -13,6 +13,7 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { funcsDoComprovante, normNomeFolha, pagoPorFuncionario } from "@/lib/folha-tomador";
 import { fmtBRL, fmtMes, useInvalidarFolha } from "@/components/folha/dados";
 import { useFolhaMes } from "@/components/folha/shared";
+import { LigarCadastro } from "@/components/folha/LigarCadastro";
 
 export const Route = createFileRoute("/_app/folha/colaboradores")({
   component: Colaboradores,
@@ -55,6 +56,7 @@ function Colaboradores() {
     <Card className="p-0">
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
         <p className="mr-auto text-sm font-semibold">{linhas.length} colaborador(es)</p>
+        {f.podeEditar && <LigarCadastro semVinculo={d.funcionarios.filter((x) => !x.colaborador_id)} empresaDe={(cid) => empDe(cid)} onFeito={inv} />}
         <Input className="h-8 w-56" placeholder="Buscar nome ou matrícula" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <Select value={filtro} onValueChange={setFiltro}><SelectTrigger className="h-8 w-48"><SelectValue /></SelectTrigger><SelectContent>
           <SelectItem value="todos">Todos</SelectItem><SelectItem value="sem_tomador">Sem tomador</SelectItem><SelectItem value="sem">Sem comprovante</SelectItem>
