@@ -330,6 +330,6 @@
 - [x] Item 4: catálogo de KPIs no painel executivo (responsáveis "A definir" até a Norauto indicar).
 - [ ] Itens 5–12: aguardam aprovação explícita de cada regra.
 - [x] Veículo parado (alerta no painel de manutenção)
-- [ ] Régua 60/30/7 de documentos
+- [x] Régua 60/30/7 de documentos
 - [ ] Módulo de multas
 - [ ] Vistoria e avarias

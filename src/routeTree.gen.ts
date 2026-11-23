@@ -210,6 +210,7 @@ import { Route as ApiPublicJobsLembretesSatisfacaoRouteImport } from './routes/a
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
 import { Route as ApiPublicJobsMondaySyncRouteImport } from './routes/api/public/jobs/monday-sync'
 import { Route as ApiPublicJobsRecalcularReferenciasRouteImport } from './routes/api/public/jobs/recalcular-referencias'
+import { Route as ApiPublicJobsReguaDocumentosRouteImport } from './routes/api/public/jobs/regua-documentos'
 import { Route as ApiPublicJobsRoboAvaliadorRouteImport } from './routes/api/public/jobs/robo-avaliador'
 import { Route as ApiPublicJobsRpAutorizadorRouteImport } from './routes/api/public/jobs/rp-autorizador'
 import { Route as ApiPublicJobsVigiaRobosRouteImport } from './routes/api/public/jobs/vigia-robos'
@@ -1263,6 +1264,12 @@ const ApiPublicJobsRecalcularReferenciasRoute =
     path: '/api/public/jobs/recalcular-referencias',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsReguaDocumentosRoute =
+  ApiPublicJobsReguaDocumentosRouteImport.update({
+    id: '/api/public/jobs/regua-documentos',
+    path: '/api/public/jobs/regua-documentos',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsRoboAvaliadorRoute =
   ApiPublicJobsRoboAvaliadorRouteImport.update({
     id: '/api/public/jobs/robo-avaliador',
@@ -1512,6 +1519,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
+  '/api/public/jobs/regua-documentos': typeof ApiPublicJobsReguaDocumentosRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/rp-autorizador': typeof ApiPublicJobsRpAutorizadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
@@ -1712,6 +1720,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
+  '/api/public/jobs/regua-documentos': typeof ApiPublicJobsReguaDocumentosRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/rp-autorizador': typeof ApiPublicJobsRpAutorizadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
@@ -1924,6 +1933,7 @@ export interface FileRoutesById {
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
   '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
+  '/api/public/jobs/regua-documentos': typeof ApiPublicJobsReguaDocumentosRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
   '/api/public/jobs/rp-autorizador': typeof ApiPublicJobsRpAutorizadorRoute
   '/api/public/jobs/vigia-robos': typeof ApiPublicJobsVigiaRobosRoute
@@ -2136,6 +2146,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/recalcular-referencias'
+    | '/api/public/jobs/regua-documentos'
     | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/rp-autorizador'
     | '/api/public/jobs/vigia-robos'
@@ -2336,6 +2347,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/recalcular-referencias'
+    | '/api/public/jobs/regua-documentos'
     | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/rp-autorizador'
     | '/api/public/jobs/vigia-robos'
@@ -2547,6 +2559,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
     | '/api/public/jobs/recalcular-referencias'
+    | '/api/public/jobs/regua-documentos'
     | '/api/public/jobs/robo-avaliador'
     | '/api/public/jobs/rp-autorizador'
     | '/api/public/jobs/vigia-robos'
@@ -2588,6 +2601,7 @@ export interface RootRouteChildren {
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   ApiPublicJobsMondaySyncRoute: typeof ApiPublicJobsMondaySyncRoute
   ApiPublicJobsRecalcularReferenciasRoute: typeof ApiPublicJobsRecalcularReferenciasRoute
+  ApiPublicJobsReguaDocumentosRoute: typeof ApiPublicJobsReguaDocumentosRoute
   ApiPublicJobsRoboAvaliadorRoute: typeof ApiPublicJobsRoboAvaliadorRoute
   ApiPublicJobsRpAutorizadorRoute: typeof ApiPublicJobsRpAutorizadorRoute
   ApiPublicJobsVigiaRobosRoute: typeof ApiPublicJobsVigiaRobosRoute
@@ -4007,6 +4021,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsRecalcularReferenciasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/regua-documentos': {
+      id: '/api/public/jobs/regua-documentos'
+      path: '/api/public/jobs/regua-documentos'
+      fullPath: '/api/public/jobs/regua-documentos'
+      preLoaderRoute: typeof ApiPublicJobsReguaDocumentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/robo-avaliador': {
       id: '/api/public/jobs/robo-avaliador'
       path: '/api/public/jobs/robo-avaliador'
@@ -4550,6 +4571,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsMondaySyncRoute: ApiPublicJobsMondaySyncRoute,
   ApiPublicJobsRecalcularReferenciasRoute:
     ApiPublicJobsRecalcularReferenciasRoute,
+  ApiPublicJobsReguaDocumentosRoute: ApiPublicJobsReguaDocumentosRoute,
   ApiPublicJobsRoboAvaliadorRoute: ApiPublicJobsRoboAvaliadorRoute,
   ApiPublicJobsRpAutorizadorRoute: ApiPublicJobsRpAutorizadorRoute,
   ApiPublicJobsVigiaRobosRoute: ApiPublicJobsVigiaRobosRoute,

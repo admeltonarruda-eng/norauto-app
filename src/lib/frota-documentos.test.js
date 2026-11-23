@@ -59,3 +59,18 @@ describe("prazo de validade escolhido no documento", () => {
     expect(prazoEmMeses(null, "2027-03-10")).toBeNull();
   });
 });
+
+import { marcoRegua } from "./frota-documentos";
+describe("régua 60/30/7", () => {
+  test("marcos", () => {
+    expect(marcoRegua(61)).toBe(null);
+    expect(marcoRegua(60)).toBe("60");
+    expect(marcoRegua(31)).toBe("60");
+    expect(marcoRegua(30)).toBe("30");
+    expect(marcoRegua(8)).toBe("30");
+    expect(marcoRegua(7)).toBe("7");
+    expect(marcoRegua(0)).toBe("7");
+    expect(marcoRegua(-1)).toBe("vencido");
+    expect(marcoRegua(null)).toBe(null);
+  });
+});

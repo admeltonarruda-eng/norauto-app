@@ -13,6 +13,7 @@ export const ROBOS: RoboDef[] = [
   { nome: "robo-avaliador", titulo: "Robô avaliador (saúde das telas e integridade)", intervaloMin: 1440 },
   { nome: "cupom-ia", titulo: "Leitura dos cupons por IA", intervaloMin: 15 },
   { nome: "vigia-robos", titulo: "Vigia dos robôs", intervaloMin: 60 },
+  { nome: "regua-documentos", titulo: "Régua de documentos do veículo", intervaloMin: 1440 },
 ];
 
 export type LockRow = { name: string; locked_until: string | null; last_run_at: string | null; last_status: string | null; last_error: string | null; last_ok_at: string | null };

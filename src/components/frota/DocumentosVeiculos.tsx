@@ -19,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils";
 import { normPlaca } from "@/lib/placa";
 import {
-  aplicaAoVeiculo, documentoAtual, painelDocumentos, resumoDocumentos, situacaoDocumento, SITUACAO_DOC_LABEL, validadeSugerida, prazoEmMeses, PRAZOS_VALIDADE_MESES,
+  aplicaAoVeiculo, documentoAtual, painelDocumentos, resumoDocumentos, situacaoDocumento, SITUACAO_DOC_LABEL, validadeSugerida, prazoEmMeses, PRAZOS_VALIDADE_MESES, marcoRegua, MARCO_REGUA_LABEL,
   type DocVeiculo, type LinhaDoc, type SituacaoDocVeiculo, type TipoDocVeiculo, type VeiculoDoc,
 } from "@/lib/frota-documentos";
 
@@ -38,7 +38,8 @@ const SIT_CLS: Record<SituacaoDocVeiculo, string> = {
 };
 export function SituacaoDocBadge({ s, dias }: { s: SituacaoDocVeiculo; dias?: number | null }) {
   const extra = dias == null ? "" : dias < 0 ? ` há ${-dias} d` : s === "a_vencer" ? ` em ${dias} d` : "";
-  return <Status dominio="documento" valor={s} rotulo={`${SITUACAO_DOC_LABEL[s]}${extra}`} />;
+  const m = s === "faltando" || s === "sem_validade" ? null : marcoRegua(dias ?? null);
+  return <span className="inline-flex flex-wrap items-center gap-1"><Status dominio="documento" valor={s} rotulo={`${SITUACAO_DOC_LABEL[s]}${extra}`} />{m && <span className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">{MARCO_REGUA_LABEL[m]}</span>}</span>;
 }
 
 export function useDocTipos() {

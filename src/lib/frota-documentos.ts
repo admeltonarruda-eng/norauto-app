@@ -110,3 +110,15 @@ export function resumoDocumentos(linhas: LinhaDoc[]) {
 export const SITUACAO_DOC_LABEL: Record<SituacaoDocVeiculo, string> = {
   vencido: "Vencido", a_vencer: "A vencer", faltando: "Faltando", ok: "Em dia", sem_validade: "Sem validade",
 };
+
+/** Régua de avisos 60/30/7: em que marco o documento está (null = fora da régua). Vencido abre chamado ao gestor. */
+export type MarcoRegua = "60" | "30" | "7" | "vencido";
+export function marcoRegua(dias: number | null): MarcoRegua | null {
+  if (dias == null) return null;
+  if (dias < 0) return "vencido";
+  if (dias <= 7) return "7";
+  if (dias <= 30) return "30";
+  if (dias <= 60) return "60";
+  return null;
+}
+export const MARCO_REGUA_LABEL: Record<MarcoRegua, string> = { "60": "Aviso 60 dias", "30": "Aviso 30 dias", "7": "Aviso 7 dias", vencido: "Vencido · chamado" };
