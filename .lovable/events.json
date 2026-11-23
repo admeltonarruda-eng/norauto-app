@@ -862,6 +862,26 @@
         }
       }
     },
+    "project.os_aprovacao_concluida": {
+      "event_schema_version": 1,
+      "description": "Os orçamentos da O.S. foram aprovados e a ordem de compra foi montada.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fornecedores"
+        ],
+        "properties": {
+          "fornecedores": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "project.os_marcada_nao_repetida": {
       "event_schema_version": 1,
       "description": "Um par de O.S. foi marcado como não repetido com sucesso.",
@@ -881,6 +901,26 @@
             "type": "string"
           },
           "pontos": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "project.os_orcamento_revisado": {
+      "event_schema_version": 1,
+      "description": "Um orçamento já existente da O.S. foi alterado e salvo.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "itens"
+        ],
+        "properties": {
+          "itens": {
             "type": "number"
           }
         }
@@ -950,6 +990,30 @@
         "properties": {
           "decisao": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "project.os_reuso_iniciado": {
+      "event_schema_version": 1,
+      "description": "Um orçamento de O.S. anterior foi reaproveitado como rascunho numa nova O.S.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "automatico",
+          "itens"
+        ],
+        "properties": {
+          "automatico": {
+            "type": "boolean"
+          },
+          "itens": {
+            "type": "number"
           }
         }
       }

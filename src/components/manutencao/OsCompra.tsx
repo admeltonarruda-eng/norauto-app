@@ -305,6 +305,7 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
       : await supabase.from("manut_os_orcamentos").insert(linha);
     setSalvando(false);
     if (error) return toast.error(error.message);
+    if (r.id) window.__lovableEvents?.track?.("project.os_orcamento_revisado", { itens: its.length });
     toast.success("Orçamento salvo.");
     onClose(true);
   };
@@ -428,6 +429,7 @@ function MontarOcDialog({ os, orcs, inicial, onClose }: { os: OsRef; orcs: Orcam
     if (!error && lista.length) void aprender(r.fornecedores.map((f) => ({ tipo: "fornecedor" as const, nome: f.orc.fornecedor, contato: f.orc.telefone })));
     setSalvando(false);
     if (error) return toast.error(error.message);
+    if (lista.length) window.__lovableEvents?.track?.("project.os_aprovacao_concluida", { fornecedores: lista.length });
     toast.success(lista.length ? `Ordem de compra ${data} montada com ${lista.length} fornecedor${lista.length > 1 ? "es" : ""}.` : "Aprovação dos orçamentos retirada.");
     onClose(true);
   };

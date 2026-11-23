@@ -150,6 +150,7 @@ export function ReusoOrcamentoOs({ os, modelo, fechada }: { os: OsRow; modelo: s
     if (error) { setTrabalhando(false); atualizar(); return void (automatica ? toast.info(error.message) : toast.error(error.message)); }
     const r = data as { orcamento_id: string; oc_numero: string; itens: number; total: number; fotos: { id: string; path: string }[] };
     setTrabalhando(false);
+    window.__lovableEvents?.track?.("project.os_reuso_iniciado", { automatico: automatica, itens: r.itens });
     toast.success(`${automatica ? "Orçamento reaproveitado automaticamente" : "Orçamento reaproveitado"} da O.S. nº ${origem.os_numero} (${r.itens} itens, ${brl(r.total)}). Aguardando conferência e nova aprovação — pode ser alterado ou receber corretiva.`);
     atualizar();
     // Cópia dos arquivos para a pasta desta O.S. em segundo plano (até lá, as fotos abrem da origem).
