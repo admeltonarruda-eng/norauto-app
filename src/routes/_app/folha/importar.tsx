@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { abaDesatualizada } from "@/lib/versao-app";
 import { chavePendente, listarPendentes, removerPendente, salvarPendente } from "@/lib/folha-pendentes";
 import { toast } from "sonner";
 import { RotateCcw, CheckCircle2, FileText, Loader2, Receipt, Upload, XCircle } from "lucide-react";
@@ -128,11 +129,21 @@ function ImportarFolha() {
     vistos.current = atuais;
   }, [itens, usuario]);
 
+  /** Antes de ler: se a aba tem código antigo, guarda os arquivos e recarrega na versão nova. */
+  async function versaoNova(files: File[] = []): Promise<boolean> {
+    if (!(await abaDesatualizada())) return true;
+    for (const file of files) { const id = ++seq.current; salvarPendente({ chave: chavePendente(usuario, id), usuario, id, file, status: "pronta", salvoEm: Date.now() } as Parameters<typeof salvarPendente>[0]); }
+    toast.info("Há uma versão nova do sistema. Atualizando a tela — seus arquivos continuam aqui; clique em Reprocessar depois.");
+    setTimeout(() => window.location.reload(), 1500);
+    return false;
+  }
+
   async function receber(files: FileList | File[] | null) {
     const todos = [...(files ?? [])];
     const lista = todos.filter((x) => /\.pdf$/i.test(x.name) || x.type === "application/pdf");
     setUltimoEnvio({ quando: new Date(), aceitos: lista.length, ignorados: todos.filter((x) => !lista.includes(x)).map((x) => x.name) });
     if (!lista.length) return toast.error("Envie arquivos PDF (folha analítica ou comprovantes do banco).");
+    if (!(await versaoNova(lista))) return;
     const novos = lista.map((file) => ({ id: ++seq.current, file, status: "lendo" as const }));
     setItens((a) => [...novos, ...a]);
     for (const it of novos) await ler(it);
@@ -157,10 +168,11 @@ function ImportarFolha() {
       } catch (e) { atualizar(it.id, { status: "erro", erro: (e as Error).message }); }
   }
   async function reprocessar(it: Item) {
+    if (!(await versaoNova())) return;
     atualizar(it.id, { status: "lendo", erro: undefined, corrigir: undefined, msg: undefined, tipo: undefined, folha: undefined, conf: undefined, grupos: undefined });
     await ler(it);
   }
-  async function reprocessarErros() { for (const it of itens.filter((x) => x.status === "erro")) await reprocessar(it); }
+  async function reprocessarErros() { if (!(await versaoNova())) return; for (const it of itens.filter((x) => x.status === "erro")) await reprocessar(it); }
 
   /** Decisão por parte do arquivo (folha inteira, ou cada empresa pagadora dos comprovantes). */
   function partes(it: Item) {
