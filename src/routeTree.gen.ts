@@ -52,6 +52,7 @@ import { Route as AppSggRouteImport } from './routes/_app/sgg'
 import { Route as AppSlaRouteImport } from './routes/_app/sla'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as CTokenRouteImport } from './routes/c.$token'
+import { Route as DdsTokenRouteImport } from './routes/dds.$token'
 import { Route as VerificarCodigoRouteImport } from './routes/verificar.$codigo'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AppAdminRoboAvaliadorRouteImport } from './routes/_app/admin_.robo-avaliador'
@@ -184,6 +185,7 @@ import { Route as AppSggAcoesRouteImport } from './routes/_app/sgg/acoes'
 import { Route as AppSggAsoRouteImport } from './routes/_app/sgg/aso'
 import { Route as AppSggAuditoriasRouteImport } from './routes/_app/sgg/auditorias'
 import { Route as AppSggChecklistsRouteImport } from './routes/_app/sgg/checklists'
+import { Route as AppSggCipaDdsRouteImport } from './routes/_app/sgg/cipa-dds'
 import { Route as AppSggColaboradoresRouteImport } from './routes/_app/sgg/colaboradores'
 import { Route as AppSggDocumentosRouteImport } from './routes/_app/sgg/documentos'
 import { Route as AppSggTreinamentosRouteImport } from './routes/_app/sgg/treinamentos'
@@ -436,6 +438,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
 const CTokenRoute = CTokenRouteImport.update({
   id: '/c/$token',
   path: '/c/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DdsTokenRoute = DdsTokenRouteImport.update({
+  id: '/dds/$token',
+  path: '/dds/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerificarCodigoRoute = VerificarCodigoRouteImport.update({
@@ -1124,6 +1131,11 @@ const AppSggChecklistsRoute = AppSggChecklistsRouteImport.update({
   path: '/checklists',
   getParentRoute: () => AppSggRoute,
 } as any)
+const AppSggCipaDdsRoute = AppSggCipaDdsRouteImport.update({
+  id: '/cipa-dds',
+  path: '/cipa-dds',
+  getParentRoute: () => AppSggRoute,
+} as any)
 const AppSggColaboradoresRoute = AppSggColaboradoresRouteImport.update({
   id: '/colaboradores',
   path: '/colaboradores',
@@ -1379,6 +1391,7 @@ export interface FileRoutesByFullPath {
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
+  '/dds/$token': typeof DdsTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
@@ -1497,6 +1510,7 @@ export interface FileRoutesByFullPath {
   '/sgg/aso': typeof AppSggAsoRoute
   '/sgg/auditorias': typeof AppSggAuditoriasRoute
   '/sgg/checklists': typeof AppSggChecklistsRoute
+  '/sgg/cipa-dds': typeof AppSggCipaDdsRoute
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/treinamentos': typeof AppSggTreinamentosRoute
@@ -1583,6 +1597,7 @@ export interface FileRoutesByTo {
   '/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
+  '/dds/$token': typeof DdsTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
@@ -1701,6 +1716,7 @@ export interface FileRoutesByTo {
   '/sgg/aso': typeof AppSggAsoRoute
   '/sgg/auditorias': typeof AppSggAuditoriasRoute
   '/sgg/checklists': typeof AppSggChecklistsRoute
+  '/sgg/cipa-dds': typeof AppSggCipaDdsRoute
   '/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/sgg/documentos': typeof AppSggDocumentosRoute
   '/sgg/treinamentos': typeof AppSggTreinamentosRoute
@@ -1799,6 +1815,7 @@ export interface FileRoutesById {
   '/_app/sla': typeof AppSlaRoute
   '/api/chat': typeof ApiChatRoute
   '/c/$token': typeof CTokenRoute
+  '/dds/$token': typeof DdsTokenRoute
   '/verificar/$codigo': typeof VerificarCodigoRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_app/admin_/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
@@ -1917,6 +1934,7 @@ export interface FileRoutesById {
   '/_app/sgg/aso': typeof AppSggAsoRoute
   '/_app/sgg/auditorias': typeof AppSggAuditoriasRoute
   '/_app/sgg/checklists': typeof AppSggChecklistsRoute
+  '/_app/sgg/cipa-dds': typeof AppSggCipaDdsRoute
   '/_app/sgg/colaboradores': typeof AppSggColaboradoresRoute
   '/_app/sgg/documentos': typeof AppSggDocumentosRoute
   '/_app/sgg/treinamentos': typeof AppSggTreinamentosRoute
@@ -2015,6 +2033,7 @@ export interface FileRouteTypes {
     | '/sla'
     | '/api/chat'
     | '/c/$token'
+    | '/dds/$token'
     | '/verificar/$codigo'
     | '/.lovable/oauth/consent'
     | '/admin/robo-avaliador'
@@ -2133,6 +2152,7 @@ export interface FileRouteTypes {
     | '/sgg/aso'
     | '/sgg/auditorias'
     | '/sgg/checklists'
+    | '/sgg/cipa-dds'
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/treinamentos'
@@ -2219,6 +2239,7 @@ export interface FileRouteTypes {
     | '/sla'
     | '/api/chat'
     | '/c/$token'
+    | '/dds/$token'
     | '/verificar/$codigo'
     | '/.lovable/oauth/consent'
     | '/admin/robo-avaliador'
@@ -2337,6 +2358,7 @@ export interface FileRouteTypes {
     | '/sgg/aso'
     | '/sgg/auditorias'
     | '/sgg/checklists'
+    | '/sgg/cipa-dds'
     | '/sgg/colaboradores'
     | '/sgg/documentos'
     | '/sgg/treinamentos'
@@ -2434,6 +2456,7 @@ export interface FileRouteTypes {
     | '/_app/sla'
     | '/api/chat'
     | '/c/$token'
+    | '/dds/$token'
     | '/verificar/$codigo'
     | '/.lovable/oauth/consent'
     | '/_app/admin_/robo-avaliador'
@@ -2552,6 +2575,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/aso'
     | '/_app/sgg/auditorias'
     | '/_app/sgg/checklists'
+    | '/_app/sgg/cipa-dds'
     | '/_app/sgg/colaboradores'
     | '/_app/sgg/documentos'
     | '/_app/sgg/treinamentos'
@@ -2617,6 +2641,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   ApiChatRoute: typeof ApiChatRoute
   CTokenRoute: typeof CTokenRoute
+  DdsTokenRoute: typeof DdsTokenRoute
   VerificarCodigoRoute: typeof VerificarCodigoRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   AprovarLavagemTokenRoute: typeof AprovarLavagemTokenRoute
@@ -2949,6 +2974,13 @@ declare module '@tanstack/react-router' {
       path: '/c/$token'
       fullPath: '/c/$token'
       preLoaderRoute: typeof CTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dds/$token': {
+      id: '/dds/$token'
+      path: '/dds/$token'
+      fullPath: '/dds/$token'
+      preLoaderRoute: typeof DdsTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verificar/$codigo': {
@@ -3875,6 +3907,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggChecklistsRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/_app/sgg/cipa-dds': {
+      id: '/_app/sgg/cipa-dds'
+      path: '/cipa-dds'
+      fullPath: '/sgg/cipa-dds'
+      preLoaderRoute: typeof AppSggCipaDdsRouteImport
+      parentRoute: typeof AppSggRoute
+    }
     '/_app/sgg/colaboradores': {
       id: '/_app/sgg/colaboradores'
       path: '/colaboradores'
@@ -4408,6 +4447,7 @@ interface AppSggRouteChildren {
   AppSggAsoRoute: typeof AppSggAsoRoute
   AppSggAuditoriasRoute: typeof AppSggAuditoriasRoute
   AppSggChecklistsRoute: typeof AppSggChecklistsRoute
+  AppSggCipaDdsRoute: typeof AppSggCipaDdsRoute
   AppSggColaboradoresRoute: typeof AppSggColaboradoresRoute
   AppSggDocumentosRoute: typeof AppSggDocumentosRoute
   AppSggTreinamentosRoute: typeof AppSggTreinamentosRoute
@@ -4423,6 +4463,7 @@ const AppSggRouteChildren: AppSggRouteChildren = {
   AppSggAsoRoute: AppSggAsoRoute,
   AppSggAuditoriasRoute: AppSggAuditoriasRoute,
   AppSggChecklistsRoute: AppSggChecklistsRoute,
+  AppSggCipaDdsRoute: AppSggCipaDdsRoute,
   AppSggColaboradoresRoute: AppSggColaboradoresRoute,
   AppSggDocumentosRoute: AppSggDocumentosRoute,
   AppSggTreinamentosRoute: AppSggTreinamentosRoute,
@@ -4611,6 +4652,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   ApiChatRoute: ApiChatRoute,
   CTokenRoute: CTokenRoute,
+  DdsTokenRoute: DdsTokenRoute,
   VerificarCodigoRoute: VerificarCodigoRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   AprovarLavagemTokenRoute: AprovarLavagemTokenRoute,

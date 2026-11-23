@@ -16671,6 +16671,216 @@ export type Database = {
           },
         ]
       }
+      sst_cipa_mandatos: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          filial_id: string
+          fim: string
+          id: string
+          inicio: string
+          observacoes: string
+        }
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          filial_id: string
+          fim: string
+          id?: string
+          inicio: string
+          observacoes?: string
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          filial_id?: string
+          fim?: string
+          id?: string
+          inicio?: string
+          observacoes?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sst_cipa_mandatos_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sst_cipa_membros: {
+        Row: {
+          ativo: boolean
+          colaborador_id: string
+          created_at: string
+          id: string
+          mandato_id: string
+          papel: string
+          representacao: string
+        }
+        Insert: {
+          ativo?: boolean
+          colaborador_id: string
+          created_at?: string
+          id?: string
+          mandato_id: string
+          papel: string
+          representacao: string
+        }
+        Update: {
+          ativo?: boolean
+          colaborador_id?: string
+          created_at?: string
+          id?: string
+          mandato_id?: string
+          papel?: string
+          representacao?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sst_cipa_membros_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sst_cipa_membros_mandato_id_fkey"
+            columns: ["mandato_id"]
+            isOneToOne: false
+            referencedRelation: "sst_cipa_mandatos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sst_cipa_reunioes: {
+        Row: {
+          ata: string
+          created_at: string
+          data: string
+          id: string
+          mandato_id: string
+          pauta: string
+          realizada: boolean
+          tipo: string
+        }
+        Insert: {
+          ata?: string
+          created_at?: string
+          data: string
+          id?: string
+          mandato_id: string
+          pauta?: string
+          realizada?: boolean
+          tipo?: string
+        }
+        Update: {
+          ata?: string
+          created_at?: string
+          data?: string
+          id?: string
+          mandato_id?: string
+          pauta?: string
+          realizada?: boolean
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sst_cipa_reunioes_mandato_id_fkey"
+            columns: ["mandato_id"]
+            isOneToOne: false
+            referencedRelation: "sst_cipa_mandatos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sst_dds: {
+        Row: {
+          conduzido_por: string
+          conteudo: string
+          created_at: string
+          criado_por: string | null
+          data: string
+          encerrado: boolean
+          filial_id: string
+          id: string
+          tema: string
+          token: string
+        }
+        Insert: {
+          conduzido_por?: string
+          conteudo?: string
+          created_at?: string
+          criado_por?: string | null
+          data?: string
+          encerrado?: boolean
+          filial_id: string
+          id?: string
+          tema: string
+          token?: string
+        }
+        Update: {
+          conduzido_por?: string
+          conteudo?: string
+          created_at?: string
+          criado_por?: string | null
+          data?: string
+          encerrado?: boolean
+          filial_id?: string
+          id?: string
+          tema?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sst_dds_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sst_dds_presencas: {
+        Row: {
+          colaborador_id: string
+          dds_id: string
+          id: string
+          origem: string
+          registrado_em: string
+        }
+        Insert: {
+          colaborador_id: string
+          dds_id: string
+          id?: string
+          origem?: string
+          registrado_em?: string
+        }
+        Update: {
+          colaborador_id?: string
+          dds_id?: string
+          id?: string
+          origem?: string
+          registrado_em?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sst_dds_presencas_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sst_dds_presencas_dds_id_fkey"
+            columns: ["dds_id"]
+            isOneToOne: false
+            referencedRelation: "sst_dds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sst_ocorrencias: {
         Row: {
           acao_id: string | null

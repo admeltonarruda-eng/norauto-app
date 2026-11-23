@@ -16,6 +16,7 @@ const SGG_TABS: PageTab[] = [
   { to: "/sgg/auditorias", label: "Auditorias" },
   { to: "/sgg/acoes", label: "Plano de ação" },
   { to: "/sgg/acidentes", label: "Acidentes" },
+  { to: "/sgg/cipa-dds", label: "CIPA e DDS" },
 ];
 
 export const Route = createFileRoute("/_app/sgg")({
