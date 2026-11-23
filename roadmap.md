@@ -12,5 +12,5 @@
 - [ ] 11. Financeiro (depende de fonte contábil — bloqueado)
 - [x] Folha: conferir por pessoa
 - [ ] Folha: ligar ao cadastro
-- [ ] Folha: PDF por tomador
+- [x] Folha: PDF por tomador
 - [ ] Folha: importar férias/rescisão

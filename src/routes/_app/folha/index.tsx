@@ -66,6 +66,7 @@ function PainelFolha() {
   const antIds = [...f.anteriores, ...f.anoAnterior].map((c) => c.id);
   const ant = useDadosCompetencias(antIds);
   const d = f.dados.data;
+  const [gerando, setGerando] = useState(false);
   const custo = useMemo(() => d ? custoPorTomador({ funcionarios: d.funcionarios, lancamentos: d.lancamentos, classes: f.classes, rateios: d.rateios }) : [], [d, f.classes]);
   const custoDe = (ids: string[]) => {
     if (!ant.data) return new Map<string, number>();
@@ -108,6 +109,18 @@ function PainelFolha() {
     { const rc = (await import("@/lib/relatorio-contexto")); rc.aplicarContratoExcel(wb, { titulo: "Folha por tomador" }, rc.textosDoWorkbook(wb)); }
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf])); a.download = `Folha por tomador ${f.empresas.join("-")} ${f.mes}.xlsx`; a.click();
+  }
+
+  async function exportarPdfs() {
+    setGerando(true);
+    try {
+      const { gerarPdfsPorTomador } = await import("@/components/folha/pdf-por-tomador");
+      const blob = await gerarPdfsPorTomador({ funcs, comps, tomPor: f.tomPor, mes: f.mes, empresas: f.empresas });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `Folha por tomador ${f.empresas.join("-")} ${f.mes}.zip`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      toast.success("PDFs por tomador gerados.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao gerar os PDFs."); }
+    finally { setGerando(false); }
   }
 
   const antComp = new Set(f.anteriores.map((c) => c.id));
@@ -154,6 +167,7 @@ function PainelFolha() {
         <div className="flex items-center justify-between border-b px-4 py-2">
           <div><p className="text-sm font-semibold">Custo por tomador</p><p className="text-xs text-muted-foreground">Comparado com {fmtMes(f.mesAnt)} e {fmtMes(f.mesAnoAnt)} · encargos = FGTS + INSS patronal estimado em 20% · admissões no mês: {novos} · desligamentos: {deslig}</p></div>
           <Button size="sm" variant="outline" onClick={exportar}><Download className="mr-1 h-4 w-4" />Excel</Button>
+          <Button size="sm" variant="outline" disabled={gerando} onClick={exportarPdfs}>{gerando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Download className="mr-1 h-4 w-4" />}PDF por tomador</Button>
         </div>
         <div className="overflow-x-auto"><Table>
           <TableHeader><TableRow><TableHead>Tomador</TableHead><TableHead className="text-right">Pessoas</TableHead><TableHead className="text-right">Proventos</TableHead><TableHead className="text-right">Benefícios</TableHead><TableHead className="text-right">Encargos</TableHead><TableHead className="text-right">Custo</TableHead><TableHead className="text-right">vs mês ant.</TableHead><TableHead className="text-right">vs ano ant.</TableHead><TableHead className="text-right">Comprovantes</TableHead></TableRow></TableHeader>
