@@ -1,4 +1,4 @@
-import { formatarRevisao as rev3 } from '@/lib/sgq/revisao-inicial';
+import { rotuloRevisao as rev3 } from '@/lib/sgq/revisao-inicial';
 import { separarCodigo } from '@/lib/sgq/codigo-revisao';
 import { useState } from 'react';
 import { useSuspenseQuery,useQueryClient,queryOptions } from '@tanstack/react-query';

@@ -24,3 +24,11 @@ export const REVISAO_INICIAL='000';
 export function temPadraoInicial(r:ReconhecimentoDocumento):boolean {return r.fontes.some(f=>f.campo===CAMPO&&f.valor===REVISAO_INICIAL);}
 export function proximaRevisaoSugerida(r:ReconhecimentoDocumento):string {return r.fontes.find(f=>f.campo===PROXIMA)?.valor??'';}
 export function revisaoParaRecebimento(valor:string,inicial:boolean):string {return inicial?REVISAO_INICIAL:formatarRevisao(valor);}
+/** Para exibir: revisão com 3 dígitos mantendo a nota escrita junto (ex.: "1 (lista mestre recebida)" → "001 (lista mestre recebida)"). */
+export function rotuloRevisao(valor:string):string {
+ const t=valor.trim(),f=formatarRevisao(t);
+ if(f===t||!/^\d{3}$/.test(f))return f;
+ const m=/^(?:rev(?:is[aã]o)?\.?|vers[aã]o)?\s*[:_-]?\s*\d{1,3}(?:[.,]0+)?\s*(.*)$/i.exec(t);
+ const nota=m?.[1]?.trim()??'';
+ return nota?`${f} ${nota}`:f;
+}

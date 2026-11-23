@@ -1,4 +1,4 @@
-import { formatarRevisao as rev3 } from '@/lib/sgq/revisao-inicial';
+import { rotuloRevisao as rev3 } from '@/lib/sgq/revisao-inicial';
 import { useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { NativeSelect } from '@/components/ui/native-select';

@@ -17,3 +17,5 @@ it('registro preserva revisão posterior 002',()=>expect(revisaoParaRecebimento(
 it('revisão posterior declarada 2 vira 002',()=>expect(preencherConferencia(contextualizarRevisaoInicial({...r,revisao:'2'},'rh',[{documento_id:'rh',revisao:'001'}])).revisao).toBe('002'));
 it('cabeçalho 00 com histórico 2.0 sugere 003',()=>{const c=contextualizarRevisaoInicial(r,'rh',[{documento_id:'rh',revisao:'2.0'}]);expect(preencherConferencia(c).revisao).toBe('003');expect(conferirRevisaoPreenchida(c,'003')[0]).toContain('003');});
 it('registro formata revisão posterior com 3 dígitos',()=>expect(revisaoParaRecebimento('4',false)).toBe('004'));
+import { rotuloRevisao } from './revisao-inicial';
+it('nota junto da revisão continua visível com 3 dígitos',()=>{expect(rotuloRevisao('1 (lista mestre recebida)')).toBe('001 (lista mestre recebida)');expect(rotuloRevisao('2.0')).toBe('002');expect(rotuloRevisao('00')).toBe('000');});
