@@ -15,6 +15,7 @@ const SGG_TABS: PageTab[] = [
   { to: "/sgg/checklists", label: "Checklists por cliente" },
   { to: "/sgg/auditorias", label: "Auditorias" },
   { to: "/sgg/acoes", label: "Plano de ação" },
+  { to: "/sgg/acidentes", label: "Acidentes" },
 ];
 
 export const Route = createFileRoute("/_app/sgg")({

@@ -179,6 +179,7 @@ import { Route as AppRhAcademyPesquisasRouteImport } from './routes/_app/rh-acad
 import { Route as AppRhAcademyRecrutamentoRouteImport } from './routes/_app/rh-academy/recrutamento'
 import { Route as AppRhAcademySelecaoRouteImport } from './routes/_app/rh-academy/selecao'
 import { Route as AppSggIndexRouteImport } from './routes/_app/sgg/index'
+import { Route as AppSggAcidentesRouteImport } from './routes/_app/sgg/acidentes'
 import { Route as AppSggAcoesRouteImport } from './routes/_app/sgg/acoes'
 import { Route as AppSggAsoRouteImport } from './routes/_app/sgg/aso'
 import { Route as AppSggAuditoriasRouteImport } from './routes/_app/sgg/auditorias'
@@ -1098,6 +1099,11 @@ const AppSggIndexRoute = AppSggIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSggRoute,
 } as any)
+const AppSggAcidentesRoute = AppSggAcidentesRouteImport.update({
+  id: '/acidentes',
+  path: '/acidentes',
+  getParentRoute: () => AppSggRoute,
+} as any)
 const AppSggAcoesRoute = AppSggAcoesRouteImport.update({
   id: '/acoes',
   path: '/acoes',
@@ -1486,6 +1492,7 @@ export interface FileRoutesByFullPath {
   '/rh-academy/pesquisas': typeof AppRhAcademyPesquisasRoute
   '/rh-academy/recrutamento': typeof AppRhAcademyRecrutamentoRoute
   '/rh-academy/selecao': typeof AppRhAcademySelecaoRoute
+  '/sgg/acidentes': typeof AppSggAcidentesRoute
   '/sgg/acoes': typeof AppSggAcoesRoute
   '/sgg/aso': typeof AppSggAsoRoute
   '/sgg/auditorias': typeof AppSggAuditoriasRoute
@@ -1689,6 +1696,7 @@ export interface FileRoutesByTo {
   '/rh-academy/pesquisas': typeof AppRhAcademyPesquisasRoute
   '/rh-academy/recrutamento': typeof AppRhAcademyRecrutamentoRoute
   '/rh-academy/selecao': typeof AppRhAcademySelecaoRoute
+  '/sgg/acidentes': typeof AppSggAcidentesRoute
   '/sgg/acoes': typeof AppSggAcoesRoute
   '/sgg/aso': typeof AppSggAsoRoute
   '/sgg/auditorias': typeof AppSggAuditoriasRoute
@@ -1904,6 +1912,7 @@ export interface FileRoutesById {
   '/_app/rh-academy/pesquisas': typeof AppRhAcademyPesquisasRoute
   '/_app/rh-academy/recrutamento': typeof AppRhAcademyRecrutamentoRoute
   '/_app/rh-academy/selecao': typeof AppRhAcademySelecaoRoute
+  '/_app/sgg/acidentes': typeof AppSggAcidentesRoute
   '/_app/sgg/acoes': typeof AppSggAcoesRoute
   '/_app/sgg/aso': typeof AppSggAsoRoute
   '/_app/sgg/auditorias': typeof AppSggAuditoriasRoute
@@ -2119,6 +2128,7 @@ export interface FileRouteTypes {
     | '/rh-academy/pesquisas'
     | '/rh-academy/recrutamento'
     | '/rh-academy/selecao'
+    | '/sgg/acidentes'
     | '/sgg/acoes'
     | '/sgg/aso'
     | '/sgg/auditorias'
@@ -2322,6 +2332,7 @@ export interface FileRouteTypes {
     | '/rh-academy/pesquisas'
     | '/rh-academy/recrutamento'
     | '/rh-academy/selecao'
+    | '/sgg/acidentes'
     | '/sgg/acoes'
     | '/sgg/aso'
     | '/sgg/auditorias'
@@ -2536,6 +2547,7 @@ export interface FileRouteTypes {
     | '/_app/rh-academy/pesquisas'
     | '/_app/rh-academy/recrutamento'
     | '/_app/rh-academy/selecao'
+    | '/_app/sgg/acidentes'
     | '/_app/sgg/acoes'
     | '/_app/sgg/aso'
     | '/_app/sgg/auditorias'
@@ -3828,6 +3840,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSggIndexRouteImport
       parentRoute: typeof AppSggRoute
     }
+    '/_app/sgg/acidentes': {
+      id: '/_app/sgg/acidentes'
+      path: '/acidentes'
+      fullPath: '/sgg/acidentes'
+      preLoaderRoute: typeof AppSggAcidentesRouteImport
+      parentRoute: typeof AppSggRoute
+    }
     '/_app/sgg/acoes': {
       id: '/_app/sgg/acoes'
       path: '/acoes'
@@ -4384,6 +4403,7 @@ const AppRhAcademyRouteWithChildren = AppRhAcademyRoute._addFileChildren(
 )
 
 interface AppSggRouteChildren {
+  AppSggAcidentesRoute: typeof AppSggAcidentesRoute
   AppSggAcoesRoute: typeof AppSggAcoesRoute
   AppSggAsoRoute: typeof AppSggAsoRoute
   AppSggAuditoriasRoute: typeof AppSggAuditoriasRoute
@@ -4398,6 +4418,7 @@ interface AppSggRouteChildren {
 }
 
 const AppSggRouteChildren: AppSggRouteChildren = {
+  AppSggAcidentesRoute: AppSggAcidentesRoute,
   AppSggAcoesRoute: AppSggAcoesRoute,
   AppSggAsoRoute: AppSggAsoRoute,
   AppSggAuditoriasRoute: AppSggAuditoriasRoute,

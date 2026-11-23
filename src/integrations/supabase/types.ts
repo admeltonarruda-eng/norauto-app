@@ -16671,6 +16671,124 @@ export type Database = {
           },
         ]
       }
+      sst_ocorrencias: {
+        Row: {
+          acao_id: string | null
+          agente_causador: string | null
+          cat_numero: string | null
+          causa: string
+          colaborador_id: string | null
+          created_at: string
+          criado_por: string | null
+          descricao: string
+          dias_afastado: number
+          dias_debitados: number
+          filial_id: string
+          hora: string | null
+          id: string
+          local: string
+          ocorrido_em: string
+          parte_corpo: string | null
+          status: string
+          tipo: string
+          updated_at: string
+        }
+        Insert: {
+          acao_id?: string | null
+          agente_causador?: string | null
+          cat_numero?: string | null
+          causa?: string
+          colaborador_id?: string | null
+          created_at?: string
+          criado_por?: string | null
+          descricao: string
+          dias_afastado?: number
+          dias_debitados?: number
+          filial_id: string
+          hora?: string | null
+          id?: string
+          local?: string
+          ocorrido_em: string
+          parte_corpo?: string | null
+          status?: string
+          tipo: string
+          updated_at?: string
+        }
+        Update: {
+          acao_id?: string | null
+          agente_causador?: string | null
+          cat_numero?: string | null
+          causa?: string
+          colaborador_id?: string | null
+          created_at?: string
+          criado_por?: string | null
+          descricao?: string
+          dias_afastado?: number
+          dias_debitados?: number
+          filial_id?: string
+          hora?: string | null
+          id?: string
+          local?: string
+          ocorrido_em?: string
+          parte_corpo?: string | null
+          status?: string
+          tipo?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sst_ocorrencias_acao_id_fkey"
+            columns: ["acao_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_acoes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sst_ocorrencias_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "sgg_colaboradores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sst_ocorrencias_filial_id_fkey"
+            columns: ["filial_id"]
+            isOneToOne: false
+            referencedRelation: "filiais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sst_ocorrencias_historico: {
+        Row: {
+          acao: string
+          antes: Json | null
+          depois: Json | null
+          em: string
+          id: number
+          ocorrencia_id: string
+          usuario: string | null
+        }
+        Insert: {
+          acao: string
+          antes?: Json | null
+          depois?: Json | null
+          em?: string
+          id?: number
+          ocorrencia_id: string
+          usuario?: string | null
+        }
+        Update: {
+          acao?: string
+          antes?: Json | null
+          depois?: Json | null
+          em?: string
+          id?: number
+          ocorrencia_id?: string
+          usuario?: string | null
+        }
+        Relationships: []
+      }
       supplier_bm_comparisons: {
         Row: {
           created_at: string
