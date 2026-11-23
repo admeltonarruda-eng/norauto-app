@@ -163,7 +163,7 @@ export function lerComprovantesItau(paginas: Linha[][]): Comprovante[] {
   const out: Comprovante[] = [];
   paginas.forEach((ls, i) => {
     const s = ls.map((l) => l.map((c) => c.s));
-    if (!s.some((l) => l.join(" ").includes("Comprovante de Transferência"))) return;
+    if (!s.some((l) => l.join(" ").includes("Comprovante de Transferência"))) { const g = lerComprovanteGenerico(s, i + 1); if (g) out.push(g); return; }
     let bloco: "deb" | "cred" | null = null;
     const c: Partial<Comprovante> = { pagina: i + 1, empresaPagadora: null, agencia: null, conta: null, pagoEm: null, ctrl: null, autenticacao: null, info: null };
     for (let k = 0; k < s.length; k++) {
@@ -208,21 +208,53 @@ function lerPixItau(s: string[][], c: Partial<Comprovante>) {
   }
 }
 
+/** Rótulos usados por outros bancos (Bradesco, Santander, BB, Caixa, Inter, Nubank, Sicoob…) em Pix/TED/transferência. */
+const ROT_NOME = /^(nome do (favorecido|recebedor|destinat[aá]rio|benefici[aá]rio)|favorecido|recebedor|destinat[aá]rio|benefici[aá]rio|para|quem recebeu|nome)\s*:?\s*/i;
+const ROT_VALOR = /^(valor( da transfer[eê]ncia| do pix| pago| transferido| total)?|total)\s*:?\s*/i;
+const ROT_PAGADOR = /^(nome do pagador|pagador|de|quem pagou|origem|nome da empresa)\s*:?\s*/i;
+const ehNomePessoa = (t: string) => /[a-zà-ú]{2,}\s+[a-zà-ú]{2,}/i.test(t) && !/\d{3}/.test(t) && !/cpf|cnpj|ag[eê]ncia|conta|chave|banco|institui/i.test(t);
+
+/** Leitor de comprovante Pix/transferência de outros bancos: só aceita a página quando acha um único favorecido e um valor. */
+export function lerComprovanteGenerico(s: string[][], pagina: number): Comprovante | null {
+  const linhas = s.map((l) => l.join(" ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const low = linhas.join("\n").toLowerCase();
+  if (!/comprovante/.test(low) || !/pix|transfer[eê]ncia|\bted\b/.test(low)) return null;
+  let bloco: "pag" | "rec" | null = null;
+  const nomes = new Set<string>(); let valor: number | null = null; let pagador: string | null = null; let pagoEm: string | null = null; let ctrl: string | null = null;
+  linhas.forEach((t, k) => {
+    const lw = t.toLowerCase();
+    if (/^(dados do |dados de )?(pagador|origem|quem pagou|de)\b:?$/.test(lw) || /^dados do pagador/.test(lw)) { bloco = "pag"; return; }
+    if (/^(dados do |dados de )?(recebedor|favorecido|destino|destinat[aá]rio|quem recebeu|para)\b:?$/.test(lw) || /^dados do (recebedor|favorecido)/.test(lw)) { bloco = "rec"; return; }
+    const resto = (re: RegExp) => { const r = t.replace(re, "").trim(); return r || (linhas[k + 1] ?? ""); };
+    if (ROT_PAGADOR.test(t) && !/^nome\b/i.test(t)) { const v = resto(ROT_PAGADOR); if (ehNomePessoa(v) || /ltda|s\.?a\.?|eireli|me\b/i.test(v)) pagador = v; return; }
+    if (ROT_NOME.test(t) && (bloco !== "pag" || !/^nome\s*:?/i.test(t))) { const v = resto(ROT_NOME); if (ehNomePessoa(v) && !/norauto/i.test(v)) nomes.add(v.toUpperCase()); return; }
+    if (ROT_VALOR.test(t) && valor === null) { const m = resto(ROT_VALOR).match(/(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})/); if (m) valor = num(m[1]); return; }
+    const d = t.match(/(\d{2}\/\d{2}\/\d{4})(?:\D{1,8}(\d{2}:\d{2}(?::\d{2})?))?/);
+    if (d && !pagoEm && /data|efetuad|realizad|em\b|hor/i.test(t)) pagoEm = `${dataBr(d[1])}T${(d[2] ?? "12:00:00").padEnd(8, ":00")}-03:00`;
+    const id = t.match(/(id da transa[cç][aã]o|identificador|autentica[cç][aã]o|controle|c[oó]digo)\s*:?\s*([A-Za-z0-9]{8,})/i); if (id && !ctrl) ctrl = id[2];
+  });
+  if (valor === null) { const m = low.match(/r\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/g); if (m && new Set(m).size === 1) valor = num(m[0].replace(/r\$\s*/, "")); }
+  if (nomes.size !== 1 || valor === null || isNaN(valor)) return null;
+  return { pagina, empresaPagadora: pagador, favorecido: [...nomes][0], agencia: null, conta: null, valor, pagoEm, ctrl, autenticacao: ctrl, info: /pix/.test(low) ? "PIX" : "TRANSFERÊNCIA" };
+}
+
 /** Motivo específico (e como corrigir) quando um PDF não rende nenhum comprovante nem folha. Só lê, não muda a leitura. */
 export function motivoNaoLido(paginas: Linha[][]): { motivo: string; corrigir: string } {
   const textos = paginas.map((ls) => ls.map((l) => l.map((c) => c.s).join(" ")).join("\n"));
   const tudo = textos.join("\n");
-  if (!tudo.replace(/\s/g, "").length) return { motivo: "O PDF não tem texto: é uma imagem ou foto digitalizada.", corrigir: "Baixe o comprovante de novo pelo internet banking do Itaú (botão \"Salvar PDF\"), em vez de escanear ou fotografar." };
+  if (!tudo.replace(/\s/g, "").length) return { motivo: "O PDF não tem texto: é uma imagem ou foto digitalizada.", corrigir: "Baixe o comprovante de novo pelo internet banking do banco (opção \"Salvar PDF\" ou \"Compartilhar comprovante\"), em vez de escanear ou fotografar." };
   const low = tudo.toLowerCase();
   if (!low.includes("comprovante")) return { motivo: "O arquivo não é uma folha analítica nem um comprovante de pagamento.", corrigir: "Confira se escolheu o arquivo certo. Extratos de conta não são aceitos, envie os comprovantes de cada pagamento." };
-  if (!low.includes("itaú") && !low.includes("itau") && !low.includes("sispag")) return { motivo: "O comprovante não é do Itaú.", corrigir: "Hoje só são lidos comprovantes do Itaú (transferência SISPAG ou Pix). Envie o comprovante emitido pelo Itaú." };
-  if (!low.includes("comprovante de transferência")) return { motivo: "É um comprovante do Itaú, mas de outro tipo (não é transferência nem Pix).", corrigir: "Envie o \"Comprovante de Transferência\" ou o de Pix. Boletos, tributos e DOC ainda não são lidos." };
+  const itau = low.includes("itaú") || low.includes("itau") || low.includes("sispag");
+  if (!/pix|transfer[eê]ncia|\bted\b/.test(low)) return { motivo: "É um comprovante, mas não de Pix nem de transferência.", corrigir: "Envie o comprovante de Pix ou de transferência (TED). Boletos, tributos e DOC ainda não são lidos." };
   const falta: string[] = [];
-  if (!/(^|\n)\s*(nome:|nome do recebedor:)/i.test(tudo)) falta.push("nome de quem recebeu");
-  if (!/(^|\n)\s*valor:\s*\S/i.test(tudo)) falta.push("valor");
+  const ls = tudo.split("\n").map((t) => t.trim());
+  const nomesAchados = ls.filter((t) => ROT_NOME.test(t) && ehNomePessoa(t.replace(ROT_NOME, ""))).length;
+  if (!nomesAchados && !/(^|\n)\s*(nome:|nome do recebedor:)/i.test(tudo)) falta.push("nome de quem recebeu");
+  if (!/\d{1,3}(\.\d{3})*,\d{2}/.test(tudo)) falta.push("valor");
   return falta.length
-    ? { motivo: `O comprovante foi reconhecido, mas falta: ${falta.join(" e ")}.`, corrigir: "O PDF pode estar cortado ou ter sido gerado sem esses dados. Baixe o comprovante completo de novo no Itaú e reenvie. Se continuar, mande o arquivo para o suporte interno ajustar a leitura." }
-    : { motivo: "O comprovante foi reconhecido, mas os campos estão num formato diferente do esperado.", corrigir: "Mande este PDF para ajustarmos a leitura. Enquanto isso, lance o pagamento à mão na conferência." };
+    ? { motivo: `O comprovante foi reconhecido, mas falta: ${falta.join(" e ")}.`, corrigir: "O PDF pode estar cortado ou ter sido gerado sem esses dados. Baixe o comprovante completo de novo no banco e reenvie. Se continuar, mande o arquivo para o suporte interno ajustar a leitura." }
+    : { motivo: itau ? "O comprovante foi reconhecido, mas os campos estão num formato diferente do esperado." : "Comprovante de outro banco com mais de um nome possível de quem recebeu, ou com rótulos que não reconheci.", corrigir: "Mande este PDF para ajustarmos a leitura. Enquanto isso, lance o pagamento à mão na conferência." };
 }
 
 /** Nome comparável (sem acento, caixa, espaços). */

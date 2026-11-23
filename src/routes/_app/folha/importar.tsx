@@ -219,7 +219,7 @@ function ImportarFolha() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="flex items-center gap-2 font-semibold"><Upload className="h-5 w-5 text-primary" />Enviar arquivos da folha</p>
-            <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Envie juntos, em qualquer ordem, os PDFs da folha analítica (Nasajon/Persona) e dos comprovantes do banco (Itaú: transferência SISPAG ou Pix). O sistema reconhece o tipo, a empresa e a competência de cada arquivo; quando o arquivo não informa a empresa, usa o que aprendeu em envios anteriores ou a sua escolha. Nada é gravado antes de você conferir.</p>
+            <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Envie juntos, em qualquer ordem, os PDFs da folha analítica (Nasajon/Persona) e dos comprovantes do banco (Pix ou transferência do Itaú e de outros bancos). O sistema reconhece o tipo, a empresa e a competência de cada arquivo; quando o arquivo não informa a empresa, usa o que aprendeu em envios anteriores ou a sua escolha. Nada é gravado antes de você conferir.</p>
           </div>
           <label className="flex items-center gap-2 text-xs">
             <span className="text-muted-foreground">Empresa</span>

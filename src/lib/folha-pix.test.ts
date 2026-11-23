@@ -24,6 +24,21 @@ describe("comprovante Pix Itaú", () => {
 import { motivoNaoLido } from "./folha-tomador";
 describe("motivo de comprovante não lido", () => {
   it("PDF sem texto = imagem", () => expect(motivoNaoLido([[]]).motivo).toMatch(/imagem/));
-  it("banco diferente", () => expect(motivoNaoLido([[L("Comprovante Bradesco")]]).motivo).toMatch(/não é do Itaú/));
+  it("banco diferente", () => expect(motivoNaoLido([[L("Comprovante Bradesco Pix")]]).motivo).toMatch(/falta/));
   it("falta valor", () => expect(motivoNaoLido([[L("Itaú Comprovante de Transferência"), L("nome do recebedor:", "JOAO")]]).motivo).toMatch(/falta: valor/));
+});
+
+import { lerComprovanteGenerico } from "./folha-tomador";
+describe("comprovante de outros bancos", () => {
+  const pg = (...t: string[]) => t.map((x) => [x]);
+  it("Pix Bradesco", () => {
+    const c = lerComprovanteGenerico(pg("Comprovante de Pix", "Data: 06/11/2026 às 14:22:10", "Valor: R$ 1.234,56", "Dados do pagador", "Nome: NORAUTO RENT A CAR LTDA", "Dados do recebedor", "Nome: MARIA DA SILVA", "ID da transação: E60746948202611061422"), 1);
+    expect(c?.favorecido).toBe("MARIA DA SILVA"); expect(c?.valor).toBe(1234.56); expect(c?.pagoEm).toBe("2026-11-06T14:22:10-03:00");
+  });
+  it("TED com favorecido", () => {
+    const c = lerComprovanteGenerico(pg("Comprovante de Transferência TED", "Favorecido: JOSE PEREIRA SOUZA", "Valor da transferência", "R$ 980,00"), 1);
+    expect(c?.favorecido).toBe("JOSE PEREIRA SOUZA"); expect(c?.valor).toBe(980);
+  });
+  it("sem nome único não lê", () => expect(lerComprovanteGenerico(pg("Comprovante Pix", "Valor: R$ 10,00"), 1)).toBeNull());
+  it("motivo boleto", () => expect(motivoNaoLido([[L("Comprovante de pagamento de boleto")]]).motivo).toMatch(/não de Pix/));
 });
