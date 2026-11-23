@@ -13,3 +13,12 @@ describe('situação ISO', () => {
     expect([r.ativos, r.conformes, r.pctConformidade, r.obsoletos]).toEqual([2, 1, 0.5, 1]);
   });
 });
+import { historicoMensalIso } from './situacao-iso';
+describe('histórico mensal ISO', () => {
+  it('só conta aprovação e evidência até o fim de cada mês', () => {
+    const d = { id: 'a', codigo: 'a', titulo: 'a', criado_em: '2026-01-01' } as never;
+    const h = historicoMensalIso([d], [{ id: 'v', documento_id: 'a' }] as never, [{ versao_id: 'v', decisao: 'aprovado', vigencia: '2026-10-10', decidido_em: '2026-10-10' }] as never,
+      [{ documento_id: 'a', periodicidade_meses: 24, obsoleto: false, obsoleto_motivo: null, responsavel_id: 'u' }], [{ documento_id: 'a', tipo: 'analise_critica', data: '2026-11-05' }], '2026-11-23', 3);
+    expect(h.map((x) => [x.mes, x.semAprovacao, x.conformes])).toEqual([['2026-09', 1, 0], ['2026-10', 0, 0], ['2026-11', 0, 1]]);
+  });
+});
