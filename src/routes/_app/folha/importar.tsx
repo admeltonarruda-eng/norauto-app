@@ -48,6 +48,7 @@ function ImportarFolha() {
   const [itens, setItens] = useState<Item[]>([]);
   const [escolhida, setEscolhida] = useState<Empresa | "AUTO">("AUTO");
   const [arrastando, setArrastando] = useState(false);
+  const [ultimoEnvio, setUltimoEnvio] = useState<{ quando: Date; aceitos: number; ignorados: string[] } | null>(null);
   const seq = useRef(0);
 
   // Aprendizado: nomes de pagador já gravados em cada empresa (cresce a cada envio).
@@ -128,7 +129,9 @@ function ImportarFolha() {
   }, [itens, usuario]);
 
   async function receber(files: FileList | File[] | null) {
-    const lista = [...(files ?? [])].filter((x) => /\.pdf$/i.test(x.name) || x.type === "application/pdf");
+    const todos = [...(files ?? [])];
+    const lista = todos.filter((x) => /\.pdf$/i.test(x.name) || x.type === "application/pdf");
+    setUltimoEnvio({ quando: new Date(), aceitos: lista.length, ignorados: todos.filter((x) => !lista.includes(x)).map((x) => x.name) });
     if (!lista.length) return toast.error("Envie arquivos PDF (folha analítica ou comprovantes do banco).");
     const novos = lista.map((file) => ({ id: ++seq.current, file, status: "lendo" as const }));
     setItens((a) => [...novos, ...a]);
@@ -236,6 +239,29 @@ function ImportarFolha() {
           <span className="font-medium">Arraste os PDFs aqui ou clique para escolher</span>
           <span className="text-2xs text-muted-foreground">Folha e comprovantes, NRT e LOG, vários de uma vez</span>
         </button>
+        {ultimoEnvio && (() => {
+          const hora = ultimoEnvio.quando.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+          if (!ultimoEnvio.aceitos) return (
+            <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs">
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+              <div>
+                <p className="font-semibold text-destructive">Nenhum arquivo PDF chegou ({hora}).</p>
+                <p className="text-muted-foreground">{ultimoEnvio.ignorados.length ? `Recebido só: ${ultimoEnvio.ignorados.join(", ")} — não é PDF.` : "Nenhum arquivo foi selecionado ou arrastado."} Envie a folha analítica ou os comprovantes/extratos do banco em PDF.</p>
+              </div>
+            </div>);
+          const comps = itens.filter((x) => x.tipo === "comprovantes");
+          const folhas = itens.filter((x) => x.tipo === "folha");
+          const lendo = itens.filter((x) => x.status === "lendo").length;
+          const naoLidos = itens.filter((x) => x.status === "erro");
+          return (
+            <div role="status" className="space-y-1 rounded-md border border-success/40 bg-success/5 p-3 text-xs">
+              <p className="flex items-center gap-1.5 font-semibold"><CheckCircle2 className="h-4 w-4 text-success" />{ultimoEnvio.aceitos} arquivo(s) recebido(s) às {hora}{lendo ? ` · lendo ${lendo}…` : ""}</p>
+              <p><b>Comprovantes/extratos ({comps.length}):</b> {comps.length ? comps.map((x) => `${x.file.name} (${x.grupos?.reduce((s, g) => s + g.comps.length, 0) ?? 0} pagamento(s))`).join(" · ") : <span className="text-muted-foreground">nenhum</span>}</p>
+              <p><b>Folhas ({folhas.length}):</b> {folhas.length ? folhas.map((x) => x.file.name).join(" · ") : <span className="text-muted-foreground">nenhuma</span>}</p>
+              {naoLidos.length > 0 && <p className="text-destructive"><b>Chegaram mas não foram reconhecidos ({naoLidos.length}):</b> {naoLidos.map((x) => x.file.name).join(" · ")}</p>}
+              {ultimoEnvio.ignorados.length > 0 && <p className="text-warning-foreground"><b>Ignorados (não são PDF):</b> {ultimoEnvio.ignorados.join(" · ")}</p>}
+            </div>);
+        })()}
         <div className="flex flex-wrap gap-2">
           {prontas > 1 && <Button size="sm" onClick={gravarTodas}>Salvar todos os conferidos ({prontas})</Button>}
           {comErro > 1 && <Button size="sm" variant="outline" onClick={reprocessarErros}><RotateCcw className="mr-1 h-4 w-4" />Reprocessar só os com erro ({comErro})</Button>}
