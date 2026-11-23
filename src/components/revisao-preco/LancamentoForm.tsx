@@ -45,7 +45,7 @@ export function LancamentoForm() {
   const ultimos = useQuery({
     queryKey: ["rp-lanc-ultimos", f.veiculo_id, f.filial_id],
     queryFn: async () => {
-      let q = supabase.from("frota_abastecimentos").select("id,data,litros,valor_total,km,posto,placa");
+      let q = supabase.from("frota_abastecimentos").select("id,data,litros,valor_total,km,posto,placa,combustivel");
       q = f.veiculo_id ? q.eq("veiculo_id", f.veiculo_id) : f.filial_id ? q.eq("filial_id", f.filial_id) : q;
       const r = (await q.order("data", { ascending: false }).order("km", { ascending: false }).limit(f.veiculo_id ? 11 : 10)).data ?? [];
       // km/l só faz sentido na sequência da mesma placa
@@ -156,7 +156,8 @@ export function LancamentoForm() {
         {ultimos.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !(ultimos.data ?? []).length ? <p className="text-sm text-muted-foreground">Nenhum abastecimento anterior.</p> : (
           <ul className="divide-y divide-border text-sm">{ultimos.data!.map((x) => (
             <li key={x.id} className="py-2"><div className="flex justify-between text-foreground"><span>{x.data.split("-").reverse().join("/")}{!f.veiculo_id && <span className="ml-2 font-medium">{x.placa}</span>}</span><span>{Number(x.litros).toLocaleString("pt-BR")} L</span></div>
-              <div className="flex justify-between text-xs text-muted-foreground"><span>{x.preco != null ? `${brlValor(x.preco)}/L` : "—"}</span><span>{x.kml != null ? `${x.kml.toFixed(2).replace(".", ",")} km/l` : "—"}</span></div>
+              <div className="flex justify-between text-xs text-muted-foreground"><span>{x.combustivel ?? "Sem combustível"}</span><span>{x.kml != null ? `${x.kml.toFixed(2).replace(".", ",")} km/l` : "—"}</span></div>
+              <div className="flex justify-between text-xs text-muted-foreground"><span>{x.preco != null ? `${brlValor(x.preco)}/L` : "—"}</span><span className="font-medium text-foreground">{x.valor_total != null ? brlValor(Number(x.valor_total)) : "—"}</span></div>
               <div className="truncate text-xs text-muted-foreground">{x.posto ?? "—"}</div></li>
           ))}</ul>
         )}
