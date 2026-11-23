@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Cadastro, num, txt } from "@/components/revisao-preco/Cadastro";
 import { Building2 } from "lucide-react";
+import { ConsultaPrecosPosto } from "@/components/revisao-preco/ConsultaPrecosPosto";
 import { salvarPostoRp } from "@/lib/revisao-preco/cadastros.functions";
 import { STATUS_POSTO, UFS, cnpjValido } from "@/lib/revisao-preco/cadastros";
 
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_app/revisao-preco/cadastros/postos")({
 
 function Pagina() {
   const salvar = useServerFn(salvarPostoRp);
-  return <Cadastro<L> titulo="Cadastro de postos" icone={Building2} podeNovo={false} chave={["rp", "postos"]}
+  return <Cadastro<L> aviso={<ConsultaPrecosPosto />} titulo="Cadastro de postos" icone={Building2} podeNovo={false} chave={["rp", "postos"]}
     descricao="Postos já cadastrados no Abastecimento. Complete CNPJ (com dígitos conferidos), bandeira, UF e localização."
     carregar={async () => {
       const [p, d] = await Promise.all([
