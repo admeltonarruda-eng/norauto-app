@@ -1653,6 +1653,27 @@
       "when": 1795471614849,
       "tag": "0235_trava_validado_ajustes_update",
       "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1795474484150,
+      "tag": "0236_padronizar_produtos_abastecimento",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1795474508346,
+      "tag": "0237_corrigir_produto_padrao_sql",
+      "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1795474529980,
+      "tag": "0238_corrigir_diesel_placa",
+      "breakpoints": true
     }
   ]
 }

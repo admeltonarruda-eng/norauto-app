@@ -18463,6 +18463,10 @@ export type Database = {
         }
         Returns: string
       }
+      abastecimento_definir_diesel_placa: {
+        Args: { _motivo: string; _placa: string; _produto: string }
+        Returns: number
+      }
       abastecimento_desfazer_ajuste: {
         Args: { _ajuste: string }
         Returns: undefined
@@ -18471,6 +18475,7 @@ export type Database = {
         Args: { _id: string; _motivo: string }
         Returns: string
       }
+      abastecimento_padronizar_produtos: { Args: never; Returns: number }
       abastecimento_pode_ajustar: {
         Args: { _filial: string; _u: string }
         Returns: boolean
@@ -19092,6 +19097,10 @@ export type Database = {
         }
       }
       placa_norm: { Args: { _p: string }; Returns: string }
+      produto_padrao_sql: {
+        Args: { _fatura: string; _p: string }
+        Returns: string
+      }
       qqp_exec_agg: {
         Args: { _contract: string }
         Returns: {

@@ -1,3 +1,4 @@
+import { PadronizarProdutos } from "@/components/abastecimento/PadronizarProdutos";
 import { SugestoesProduto, AlertasCombustivelIncompativel } from "@/components/abastecimento/SugestoesProduto";
 import { ColaboradorNome } from "@/components/ColaboradorNome";
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -247,7 +248,7 @@ function Page() {
         <TabsContent value="revisao-monday"><RevisaoMonday /></TabsContent>
         <TabsContent value="duplicidades"><Duplicidades /></TabsContent>
         <TabsContent value="revisao-precos">
-          <div className="space-y-4"><SugestoesProduto key={filialAlerta ?? "todas"} filialInicial={filialAlerta} /><AlertasCombustivelIncompativel /><RevisaoPrecos abast={todosAbast} /></div>
+          <div className="space-y-4"><PadronizarProdutos /><SugestoesProduto key={filialAlerta ?? "todas"} filialInicial={filialAlerta} /><AlertasCombustivelIncompativel /><RevisaoPrecos abast={todosAbast} /></div>
         </TabsContent>
 
         <TabsContent value="alertas">
