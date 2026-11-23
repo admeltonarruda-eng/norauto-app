@@ -10,6 +10,9 @@ export const Route = createFileRoute("/api/public/jobs/robo-avaliador")({
         if (authFailure) return authFailure;
         const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
         const { registrarRodadaRobo } = await import("@/lib/robo-execucao.server");
+        // O agendador desiste em ~5 s: responde já e roda em segundo plano (antes a rodada era cancelada e nunca registrava).
+        const { emSegundoPlano } = await import("@/lib/segundo-plano.server");
+        const rodar = async () => {
         try {
         const ontem = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
         await db.rpc("robo_calcular_saude", { _dia: ontem });
@@ -39,6 +42,10 @@ export const Route = createFileRoute("/api/public/jobs/robo-avaliador")({
           await registrarRodadaRobo(db, "robo-avaliador", "erro", e instanceof Error ? e.message : String(e), null);
           return Response.json({ ok: false }, { status: 500 });
         }
+        };
+        const job = rodar();
+        if (emSegundoPlano(job)) return Response.json({ ok: true, iniciado: true }, { status: 202 });
+        return job;
       },
     },
   },

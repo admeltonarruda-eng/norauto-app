@@ -13,7 +13,11 @@ export const Route = createFileRoute("/api/public/jobs/monday-sync")({
         const { emSegundoPlano } = await import("@/lib/segundo-plano.server");
         const { registrarFalhaRobo } = await import("@/lib/robo-execucao.server");
         try {
-          const job = sincronizarMonday(supabaseAdmin).then(async (r) => { try { const { importarCuponsMonday } = await import("@/lib/monday-anexos.server"); await importarCuponsMonday(supabaseAdmin); } catch (e) { console.error("anexos monday", e); } return r; });
+          // Leitura incremental: só o que mudou desde 2 dias antes do último sucesso (cabe no limite de ~30 s). A leitura completa fica para o botão manual.
+          const { data: lk } = await supabaseAdmin.from("automation_locks").select("last_ok_at").eq("name", LOCK_MONDAY).maybeSingle();
+          const base = lk?.last_ok_at ? Date.parse(lk.last_ok_at) : Date.now() - 30 * 864e5;
+          const desde = new Date(base - 2 * 864e5).toISOString();
+          const job = sincronizarMonday(supabaseAdmin, desde).then(async (r) => { try { const { importarCuponsMonday } = await import("@/lib/monday-anexos.server"); await importarCuponsMonday(supabaseAdmin); } catch (e) { console.error("anexos monday", e); } return r; });
           if (emSegundoPlano(job.catch((e) => registrarFalhaRobo(supabaseAdmin, LOCK_MONDAY, e)))) return Response.json({ ok: true, iniciado: true }, { status: 202 });
           const r = await job;
           return Response.json({ ok: r.status !== "erro", ...r }, { status: r.status === "erro" ? 502 : 200 });

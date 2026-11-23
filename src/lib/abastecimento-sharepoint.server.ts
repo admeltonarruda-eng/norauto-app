@@ -14,7 +14,6 @@ const ABA = "BASE_ABASTECIMENTO";
 const ABA_EXTRA = "BASE_ABASTECIMENTO EXPORTAÇÃO";
 import { finalizarRobo, registroEtapas } from "./robo-execucao.server";
 const LOCK = "abastecimento_planilha_sharepoint";
-const BLOCO = 10000;
 
 type Db = SupabaseClient<Database>;
 export type ResultadoSync = {
@@ -25,18 +24,10 @@ export type ResultadoSync = {
 /** Lê toda a aba (somente leitura) em poucas chamadas — cada chamada ao Graph leva segundos. */
 async function lerAba(aba = ABA): Promise<unknown[][]> {
   const base = `/drives/${DRIVE}/items/${ITEM}/workbook/worksheets/${encodeURIComponent(aba)}`;
-  const used = await grafar<{ address: string; rowCount: number; columnCount: number }>(`${base}/usedRange(valuesOnly=true)?$select=address,rowCount,columnCount`, aba);
-  const m = /!([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(used.address);
-  if (!m) return [];
-  const [, c1, r1s, c2, r2s] = m;
-  const r1 = Number(r1s), r2 = Number(r2s);
-  const out: unknown[][] = [];
-  for (let ini = r1; ini <= r2; ini += BLOCO) {
-    const fim = Math.min(r2, ini + BLOCO - 1);
-    const pg = await grafar<{ values: unknown[][] }>(`${base}/range(address='${c1}${ini}:${c2}${fim}')?$select=values`, aba);
-    out.push(...pg.values);
-  }
-  return out;
+  // Uma chamada só (endereço + valores): metade do tempo de antes (~5 s em vez de ~10 s por aba).
+  const used = await grafar<{ address: string; rowCount?: number; values?: unknown[][] }>(`${base}/usedRange(valuesOnly=true)?$select=address,values`, aba);
+  if (used.values?.length) return used.values;
+  return [];
 }
 
 /** Sincroniza a aba BASE_ABASTECIMENTO com frota_abastecimentos (origem planilha_sharepoint): insere linhas novas, atualiza linhas corrigidas,
@@ -46,6 +37,27 @@ async function ultimaVersaoOk(db: Db): Promise<string | null> {
   const { data } = await db.from("abastecimento_sync_execucoes").select("origem_versao").in("status", ["ok", "parcial"]).not("origem_versao", "is", null)
     .order("iniciado_em", { ascending: false }).limit(1).maybeSingle();
   return (data as { origem_versao?: string } | null)?.origem_versao ?? null;
+}
+
+/** Igual a `paginar`, mas lê 2 páginas por vez a partir da contagem (a base de abastecimentos tem milhares de linhas). */
+async function paginarParalelo<T>(contar: PromiseLike<{ count: number | null; error: { message: string } | null }>, ler: (from: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, erro: string): Promise<T[]> {
+  const { count, error } = await contar;
+  if (error || count == null) return paginar(ler, erro);
+  const inicios = Array.from({ length: Math.ceil((count + 500) / 1000) }, (_, i) => i * 1000);
+  const pags: T[][] = new Array(inicios.length);
+  let i = 0;
+  await Promise.all([0, 1].map(async () => {
+    while (i < inicios.length) {
+      const k = i++;
+      const { data, error: e } = await ler(inicios[k]!);
+      if (e) throw new Error(`${erro}${e.message}`);
+      pags[k] = data ?? [];
+    }
+  }));
+  // Linhas novas entre a contagem e a leitura: busca o restante normalmente.
+  const ult = pags[pags.length - 1] ?? [];
+  if (ult.length === 1000) pags.push(await paginar((f) => ler(inicios.length * 1000 + f), erro));
+  return pags.flat();
 }
 
 async function paginar<T>(ler: (from: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>, erro: string): Promise<T[]> {
@@ -105,7 +117,7 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
         .select("id,origem_id,excluido,litros_orig,valor_orig,combustivel_orig,litros_novo,valor_novo,combustivel_novo")
         .eq("status", "aplicada").eq("origem", ORIGEM_PLANILHA).order("id").range(f, f + 999), "Falha ao ler correções de abastecimento: "),
       // Uma única leitura de todos os lançamentos (qualquer fonte); os três mapas saem dela.
-      paginar((f) => db.from("frota_abastecimentos")
+      paginarParalelo(db.from("frota_abastecimentos").select("id", { count: "exact", head: true }), (f) => db.from("frota_abastecimentos")
         .select("id,origem,origem_id,data,placa,motorista,km,litros,valor_total,combustivel,posto,contrato_ref,nf_numero,local_ref,veiculo_id")
         .order("id").range(f, f + 999), ""),
     ]);

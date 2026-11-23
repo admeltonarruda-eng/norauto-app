@@ -1,3 +1,4 @@
+import { ROBOS, avaliarRobo } from "@/lib/saude-robos";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -196,8 +197,13 @@ function RobosPage() {
                 <TableBody>
                   {autom.data.map((a) => (
                     <TableRow key={a.name}>
-                      <TableCell className="font-medium"><Bot className="mr-1 inline h-3.5 w-3.5 text-muted-foreground" aria-hidden />{a.name}</TableCell>
-                      <TableCell>{a.last_status ? <StatusPill status={a.last_status} mapa={AUTO} /> : "—"}</TableCell>
+                      <TableCell className="font-medium"><Bot className="mr-1 inline h-3.5 w-3.5 text-muted-foreground" aria-hidden />{ROBOS.find((r) => r.nome === a.name)?.titulo ?? a.name}</TableCell>
+                      <TableCell>{(() => {
+                        const def = ROBOS.find((r) => r.nome === a.name);
+                        const s = def ? avaliarRobo(def, { name: a.name, locked_until: null, last_run_at: a.last_run_at, last_status: a.last_status, last_error: a.last_error, last_ok_at: a.last_ok_at }) : null;
+                        if (s?.status === "atrasado") return <span className="text-xs font-semibold text-destructive" title={s.motivo}>Atrasado</span>;
+                        return a.last_status ? <StatusPill status={a.last_status} mapa={AUTO} /> : "—";
+                      })()}</TableCell>
                       <TableCell>{dataHora(a.last_run_at)}</TableCell>
                       <TableCell>{dataHora(a.last_ok_at)}</TableCell>
                       <TableCell className="max-w-xs truncate text-xs text-muted-foreground" title={a.last_error ?? ""}>{a.last_error ?? "—"}</TableCell>

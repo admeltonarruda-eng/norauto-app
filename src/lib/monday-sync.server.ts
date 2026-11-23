@@ -30,11 +30,13 @@ const COLUNAS: Record<string, string[]> = {
   [QUADROS.controleManutencao]: ["numeric_mm14rx3b", "numeric_mm6j4chx", "date_mm14zbdj"],
   [QUADROS.manutencoes]: ["numeric_mkrz6f4f", "date_mkrzjb9q", "date_mkrz98ck", "long_text_mkrzxv69"],
 };
-async function itensDoQuadro(quadro: string): Promise<ItemMonday[]> {
+export async function itensDoQuadro(quadro: string, desde?: string | null): Promise<ItemMonday[]> {
   // Só as colunas usadas: a leitura fica bem mais rápida (fórmulas e espelhos do monday são lentos).
   const CAMPOS = `id name updated_at column_values(ids:${JSON.stringify(COLUNAS[quadro] ?? [])}) { id text }`;
   type Pg = { cursor: string | null; items: ItemMonday[] };
-  const p = await gql<{ boards: { items_page: Pg }[] }>(`query($b:[ID!]){ boards(ids:$b){ items_page(limit:500){ cursor items{ ${CAMPOS} } } } }`, { b: [quadro] });
+  // Com `desde`: só os itens alterados depois dessa data (leitura de 1 s em vez de 15–20 s); a chave é o id do item, então o resto fica igual.
+  const filtro = desde ? `, query_params:{rules:[{column_id:"__last_updated__", compare_value:["EXACT",${JSON.stringify(desde.slice(0, 10))}], operator:greater_than, compare_attribute:"UPDATED_AT"}]}` : "";
+  const p = await gql<{ boards: { items_page: Pg }[] }>(`query($b:[ID!]){ boards(ids:$b){ items_page(limit:500${filtro}){ cursor items{ ${CAMPOS} } } } }`, { b: [quadro] });
   let pg = p.boards[0]?.items_page ?? { cursor: null, items: [] };
   const out = [...pg.items];
   while (pg.cursor) {
@@ -57,7 +59,8 @@ async function todas<T>(q: (from: number, to: number) => PromiseLike<{ data: T[]
 export type ResultadoMonday = { status: "ok" | "parcial" | "erro" | "ignorado"; elementos_lidos: number; inseridos: number; atualizados: number; sem_mudanca: number;
   ja_lancados: number; ignorados: number; sem_veiculo: number; manutencoes: number; formato_ambiguo?: number; erro?: string };
 
-export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
+/** `alteradosDesde` (opcional): lê dos quadros de abastecimento só o que mudou depois dessa data; sem ela, lê tudo. */
+export async function sincronizarMonday(db: Db, alteradosDesde?: string | null): Promise<ResultadoMonday> {
   const res: ResultadoMonday = { status: "ok", elementos_lidos: 0, inseridos: 0, atualizados: 0, sem_mudanca: 0, ja_lancados: 0, ignorados: 0, sem_veiculo: 0, manutencoes: 0 };
   const { data: got, error: lockErr } = await db.rpc("try_automation_lock", { _name: LOCK_MONDAY, _minutes: 10 });
   if (lockErr) throw new Error(lockErr.message);
@@ -68,7 +71,7 @@ export async function sincronizarMonday(db: Db): Promise<ResultadoMonday> {
     const abastP = todas((a, b) => db.from("frota_abastecimentos").select("id,origem,origem_id,data,placa,motorista,km,litros,valor_total,combustivel,posto,contrato_ref,nf_numero,local_ref,veiculo_id").order("id").range(a, b), "Falha ao ler abastecimentos");
     abastP.catch(() => undefined);
     const [gestao, retro, controle, servicos] = await Promise.all([
-      itensDoQuadro(QUADROS.gestaoAbastecimentos), itensDoQuadro(QUADROS.retroativoAbastecimento),
+      itensDoQuadro(QUADROS.gestaoAbastecimentos, alteradosDesde), itensDoQuadro(QUADROS.retroativoAbastecimento, alteradosDesde),
       itensDoQuadro(QUADROS.controleManutencao), itensDoQuadro(QUADROS.manutencoes),
     ]);
     res.elementos_lidos = gestao.length + retro.length + controle.length + servicos.length;
