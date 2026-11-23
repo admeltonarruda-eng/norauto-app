@@ -407,11 +407,16 @@ function PostoDialog({ tipo, onClose, editar }: { tipo: "interno" | "externo" | 
       vigencia_inicio: f.inicio || null, vigencia_fim: f.fim || null,
       dia_fechamento: f.periodicidade === "mensal" && f.dia ? Number(f.dia) : null, periodicidade_fechamento: f.periodicidade,
     };
-    const { error } = editar
-      ? await supabase.from("frota_postos").update(dados).eq("id", editar.id)
-      : await supabase.from("frota_postos").insert(dados);
+    if (editar) {
+      const { data: gravados, error: erroEd } = await supabase.from("frota_postos").update(dados).eq("id", editar.id).select("id");
+      if (erroEd) return toast.error(erroEd.message);
+      if (!gravados?.length) return toast.error("A alteração não foi gravada: seu perfil não tem permissão para editar postos desta filial. Peça a um admin ou gerente geral.");
+      toast.success("Dados do posto atualizados.");
+      await qc.invalidateQueries({ queryKey: ["frota-postos"] });
+      onClose(); return;
+    }
+    const { error } = await supabase.from("frota_postos").insert(dados);
     if (error) return toast.error(error.message);
-    if (editar) { toast.success("Dados do posto atualizados."); qc.invalidateQueries({ queryKey: ["frota-postos"] }); onClose(); return; }
     const nomeFilial = permitidas.find((p) => p.id === filial)?.nome;
     toast.success(ativa && ativa.id !== filial ? `Posto cadastrado em ${nomeFilial}. Para vê-lo, escolha essa filial ou "Todas" no topo.` : "Posto cadastrado.");
     qc.invalidateQueries({ queryKey: ["frota-postos"] });
