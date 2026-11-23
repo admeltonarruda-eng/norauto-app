@@ -65,3 +65,22 @@ export function alertasFilaCupons(p: { naFila: number; ultimaLeitura: string | n
   if (p.erros24h >= FILA_CUPOM_ERROS_24H || p.erros >= FILA_CUPOM_ERROS_TOTAL) out.push({ tipo: "erros", quantidade: p.erros, ultimaExecucao: p.ultimaExecucao, motivo: `${p.erros} cupom(ns) com falha de leitura (${p.erros24h} nas últimas 24 h). Última execução: ${quando}.` });
   return out;
 }
+
+/** Ritmo real do robô de cupons: leituras por hora (últimas 24 h), média das últimas 3 h com atividade e tempo estimado para zerar a fila. */
+export function ritmoFilaCupons(lidoEm: (string | null)[], naFila: number, agora: Date = new Date()): { porHora: { hora: string; lidos: number }[]; ritmo: number; horasParaZerar: number | null } {
+  const fim = Math.floor(agora.getTime() / 36e5) * 36e5;
+  const porHora = Array.from({ length: 24 }, (_, i) => ({ t: fim - (23 - i) * 36e5, lidos: 0 }));
+  for (const l of lidoEm) {
+    if (!l) continue;
+    const h = Math.floor(Date.parse(l) / 36e5) * 36e5;
+    const b = porHora.find((x) => x.t === h);
+    if (b) b.lidos++;
+  }
+  const ativas = porHora.filter((x) => x.lidos > 0).slice(-3);
+  const ritmo = ativas.length ? Math.round(ativas.reduce((s, x) => s + x.lidos, 0) / ativas.length) : 0;
+  return {
+    porHora: porHora.map((x) => ({ hora: new Date(x.t).toLocaleTimeString("pt-BR", { hour: "2-digit", timeZone: "America/Belem" }) + "h", lidos: x.lidos })),
+    ritmo,
+    horasParaZerar: naFila === 0 ? 0 : ritmo > 0 ? Math.ceil((naFila / ritmo) * 10) / 10 : null,
+  };
+}
