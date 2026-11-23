@@ -45,7 +45,7 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const navigate = useNavigate();
-  const { isAnyRole } = useAuth();
+  const { isAnyRole, roles } = useAuth();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -112,7 +112,7 @@ export function CommandPalette() {
   const podeVer = (i: NavItem) => {
     const m = moduloDoCaminho(i.to);
     if (m && permReady) return pode(m, "ver");
-    return !i.roles || isAnyRole(i.roles);
+    return roles.length > 0 && (!i.roles || isAnyRole(i.roles));
   };
 
   return (
