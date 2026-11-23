@@ -85,3 +85,16 @@ export function ritmoFilaCupons(lidoEm: (string | null)[], naFila: number, agora
     horasParaZerar: naFila === 0 ? 0 : ritmo > 0 ? Math.ceil((naFila / ritmo) * 10) / 10 : null,
   };
 }
+
+/** Novas tentativas do vigia: robôs com erro/atraso são rodados de novo no máximo 1× por hora e só nas primeiras 3 h do problema; depois disso só alertam (pessoa decide). A planilha de abastecimento tem retentativa própria. */
+export const RETENTATIVA_JANELA_MIN = 180;
+export const RETENTATIVA_INTERVALO_MIN = 50;
+const SEM_RETENTATIVA = new Set(["vigia-robos", "abastecimento_planilha_sharepoint"]);
+export function deveRetentar(s: Saude, agora: Date = new Date()): boolean {
+  if (SEM_RETENTATIVA.has(s.robo.nome) || (s.status !== "erro" && s.status !== "atrasado")) return false;
+  const t = agora.getTime();
+  if (s.ultimaExecucao && t - Date.parse(s.ultimaExecucao) < RETENTATIVA_INTERVALO_MIN * 60e3) return false;
+  const inicioProblema = s.ultimoSucesso ? Date.parse(s.ultimoSucesso) + (s.status === "atrasado" ? 2 * s.robo.intervaloMin * 60e3 : 0) : null;
+  const ref = s.status === "erro" ? (s.ultimaExecucao ? Date.parse(s.ultimaExecucao) : t) : inicioProblema;
+  return ref !== null && t - ref <= RETENTATIVA_JANELA_MIN * 60e3;
+}

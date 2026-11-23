@@ -26,3 +26,16 @@ describe("saúde dos robôs", () => {
 test("avisos de manutenção, lembretes de satisfação e robô avaliador são vigiados como diários", () => {
   for (const nome of ["avisos-manutencao", "lembretes-satisfacao", "robo-avaliador"]) expect(ROBOS.find((r) => r.nome === nome)?.intervaloMin).toBe(1440);
 });
+
+import { deveRetentar } from "./saude-robos";
+describe("novas tentativas do vigia", () => {
+  const outro = ROBOS.find((r) => r.nome === "abastecimento_manutencao");
+  const S = (x) => ({ robo: outro, status: "erro", motivo: "", ultimaExecucao: "2026-11-19T10:30:00Z", ultimoSucesso: "2026-11-19T09:30:00Z", ...x });
+  test("erro recente é tentado de novo", () => expect(deveRetentar(S({}), agora)).toBe(true));
+  test("não repete antes de 50 min", () => expect(deveRetentar(S({ ultimaExecucao: "2026-11-19T11:30:00Z" }), agora)).toBe(false));
+  test("após 3 h de problema só alerta", () => expect(deveRetentar(S({ ultimaExecucao: "2026-11-19T08:00:00Z" }), agora)).toBe(false));
+  test("ok e planilha não retentam", () => {
+    expect(deveRetentar(S({ status: "ok" }), agora)).toBe(false);
+    expect(deveRetentar(S({ robo: ROBOS.find((r) => r.nome === "abastecimento_planilha_sharepoint") }), agora)).toBe(false);
+  });
+});

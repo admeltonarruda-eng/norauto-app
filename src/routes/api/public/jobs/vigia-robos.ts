@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/public/jobs/vigia-robos")({
         const authFailure = await authenticateCronRequest(request);
         if (authFailure) return authFailure;
         const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-        const { ROBOS, avaliarRobo, precisaAtencao, alertasFilaCupons } = await import("@/lib/saude-robos");
+        const { ROBOS, avaliarRobo, precisaAtencao, alertasFilaCupons, deveRetentar } = await import("@/lib/saude-robos");
         const { finalizarRobo } = await import("@/lib/robo-execucao.server");
         try {
           const limite = new Date(Date.now() - 15 * 60e3).toISOString();
@@ -77,7 +77,17 @@ export const Route = createFileRoute("/api/public/jobs/vigia-robos")({
               }
             }
           }
-          const resultado = { avisados, chamadosAbertos, presas_encerradas: (a.data?.length ?? 0) + (f.data?.length ?? 0), atencao };
+          // Novas tentativas automáticas (mesma rotina do agendador; regra em deveRetentar)
+          const retentados: { robo: string; ok: boolean }[] = [];
+          for (const s of saude.filter((x) => deveRetentar(x))) {
+            try {
+              await db.from("automation_locks").update({ locked_until: new Date().toISOString() }).eq("name", s.robo.nome);
+              const { rodarRobo } = await import("@/lib/robo-rotas.server");
+              const r = await rodarRobo(s.robo.nome);
+              retentados.push({ robo: s.robo.nome, ok: r.ok });
+            } catch (e) { console.error("retentativa", s.robo.nome, e); retentados.push({ robo: s.robo.nome, ok: false }); }
+          }
+          const resultado = { retentados, avisados, chamadosAbertos, presas_encerradas: (a.data?.length ?? 0) + (f.data?.length ?? 0), atencao };
           await db.from("automation_locks").upsert({ name: "vigia-robos", locked_until: new Date().toISOString() }, { onConflict: "name", ignoreDuplicates: true });
           await finalizarRobo(db, "vigia-robos", "ok", null, resultado);
           return Response.json({ ok: true, ...resultado });

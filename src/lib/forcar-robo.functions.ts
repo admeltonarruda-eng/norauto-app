@@ -1,22 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { ROBOS } from "@/lib/saude-robos";
 
-/** Rota de cada robô (nome do lock → arquivo em /api/public/jobs). */
-const ROTAS: Record<string, () => Promise<{ Route: unknown }>> = {
-  abastecimento_planilha_sharepoint: () => import("@/routes/api/public/jobs/abastecimento-planilha"),
-  abastecimento_manutencao: () => import("@/routes/api/public/jobs/abastecimento-manutencao"),
-  fluxo_caixa_sharepoint: () => import("@/routes/api/public/jobs/fluxo-caixa-planilha"),
-  "medicoes-automaticas": () => import("@/routes/api/public/jobs/medicoes-automaticas"),
-  "consistencia-diaria": () => import("@/routes/api/public/jobs/consistencia-diaria"),
-  "monday-sync": () => import("@/routes/api/public/jobs/monday-sync"),
-  "avisos-manutencao": () => import("@/routes/api/public/jobs/avisos-manutencao"),
-  "lembretes-satisfacao": () => import("@/routes/api/public/jobs/lembretes-satisfacao"),
-  "robo-avaliador": () => import("@/routes/api/public/jobs/robo-avaliador"),
-  "cupom-ia": () => import("@/routes/api/public/jobs/cupom-ia"),
-  "vigia-robos": () => import("@/routes/api/public/jobs/vigia-robos"),
-  "regua-documentos": () => import("@/routes/api/public/jobs/regua-documentos"),
-};
+const NOMES = new Set(ROBOS.map((r) => r.nome));
+
 
 /**
  * "Forçar agora" (admin ou gerente geral): libera a trava presa do robô e roda a mesma rotina do agendador,
@@ -24,7 +12,7 @@ const ROTAS: Record<string, () => Promise<{ Route: unknown }>> = {
  */
 export const forcarRobo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ nome: z.string().refine((n) => n in ROTAS, "Robô desconhecido.") }).parse(d))
+  .inputValidator((d: unknown) => z.object({ nome: z.string().refine((n) => NOMES.has(n), "Robô desconhecido.") }).parse(d))
   .handler(async ({ data, context }) => {
     const [a, g] = await Promise.all([
       context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
@@ -35,6 +23,7 @@ export const forcarRobo = createServerFn({ method: "POST" })
     await supabaseAdmin.from("automation_locks").update({ locked_until: new Date().toISOString() }).eq("name", data.nome);
     const secret = process.env["LOVABLE_CRON_SECRET"];
     if (!secret) throw new Error("Agendador não configurado.");
+    const { ROTAS } = await import("@/lib/robo-rotas.server");
     const mod = await ROTAS[data.nome]!();
     const post = (mod.Route as { options: { server: { handlers: { POST: (c: { request: Request }) => Promise<Response> } } } }).options.server.handlers.POST;
     const { comContexto } = await import("@/lib/segundo-plano.server");
