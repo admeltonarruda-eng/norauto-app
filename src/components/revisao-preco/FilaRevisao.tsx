@@ -100,7 +100,7 @@ export function FilaRevisao() {
                 <TableRow key={i.avaliacao_id} className={venc ? "bg-destructive-subtle" : ""}>
                   <TableCell><Checkbox aria-label={`Selecionar ${i.placa}`} checked={sel.has(i.avaliacao_id)} onCheckedChange={(v) => { const s = new Set(sel); v ? s.add(i.avaliacao_id) : s.delete(i.avaliacao_id); setSel(s); }} /></TableCell>
                   <TableCell><Link to="/revisao-preco/$id" params={{ id: i.avaliacao_id }} className="text-primary underline-offset-2 hover:underline">{i.data.split("-").reverse().join("/")}</Link></TableCell>
-                  <TableCell>{i.placa}</TableCell><TableCell>{i.motorista ?? "—"}</TableCell><TableCell className="max-w-40 truncate">{i.posto ?? "—"}</TableCell>
+                  <TableCell>{i.placa}</TableCell><TableCell>{i.motorista ?? "—"}</TableCell><TableCell className="max-w-48 truncate">{i.posto ?? "—"}{i.posto && <span className="block text-xs text-muted-foreground">{(filiais.data ?? []).find((fl) => fl.id === i.filial_id)?.nome ?? "sem filial"}</span>}</TableCell>
                   <TableCell>{i.litros.toLocaleString("pt-BR")}</TableCell><TableCell>{brlValor(i.preco_litro)}</TableCell>
                   <TableCell title={i.referencia_nivel ?? ""}>{brlValor(i.referencia)}</TableCell>
                   <TableCell>{i.desvio_pct == null ? "—" : `${i.desvio_pct.toFixed(2).replace(".", ",")}%`}</TableCell>

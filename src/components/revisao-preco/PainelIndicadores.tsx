@@ -31,8 +31,9 @@ export function PainelIndicadores() {
   const q = useQuery({ queryKey: ["rp-painel", f.de, f.ate, f.filial], queryFn: async () => JSON.parse(await buscar({ data: { de: f.de, ate: f.ate, filial_id: f.filial || null } })) as LinhaPainel[] });
   const todas = q.data ?? [];
   const produtos = useMemo(() => [...new Set(todas.map((x) => x.produto).filter(Boolean))].sort() as string[], [todas]);
-  const postos = useMemo(() => [...new Set(todas.map((x) => x.posto).filter(Boolean))].sort() as string[], [todas]);
-  const l = useMemo(() => todas.filter((x) => (!f.produto || x.produto === f.produto) && (!f.posto || x.posto === f.posto)), [todas, f.produto, f.posto]);
+  const nomeFilial = (id: string | null) => (filiais.data ?? []).find((fl) => fl.id === id)?.nome ?? "sem filial";
+  const postos = useMemo(() => [...new Map(todas.filter((x) => x.posto).map((x) => [`${x.posto}|${x.filial_id ?? ""}`, { v: `${x.posto}|${x.filial_id ?? ""}`, l: `${x.posto} — ${nomeFilial(x.filial_id)}` }])).values()].sort((a, b) => a.l.localeCompare(b.l)), [todas, filiais.data]);
+  const l = useMemo(() => todas.filter((x) => (!f.produto || x.produto === f.produto) && (!f.posto || `${x.posto}|${x.filial_id ?? ""}` === f.posto)), [todas, f.produto, f.posto]);
   const c = useMemo(() => cards(l), [l]);
   const serie = useMemo(() => seriePreco(l), [l]), hist = useMemo(() => histogramaScore(l), [l]), top = useMemo(() => topAchados(l), [l]);
   const rp = useMemo(() => rankingPostos(l), [l]), rv = useMemo(() => rankingVeiculos(l), [l]), rm = useMemo(() => rankingMotoristas(l), [l]);
@@ -47,7 +48,7 @@ export function PainelIndicadores() {
     { titulo: "Motoristas — desvio de padrão", cab: ["Motorista", "Desvio médio", "Ocorrências"], linhas: rm.map((x) => [x.motorista, pct(x.desvio_medio), x.ocorrencias]) },
   ];
   const exportarCsv = () => baixar(new Blob(["\ufeff" + secoes().map((s) => `${s.titulo}\n${csv(s.cab, s.linhas)}`).join("\n\n")], { type: "text/csv;charset=utf-8" }), `painel-revisao-preco-${f.de}-${f.ate}.csv`);
-  const exportarPdf = async () => baixar(await gerarPdfPainel("Painel de indicadores — Revisão de Preço por Litro", `Período ${periodo}${f.produto ? ` · ${f.produto}` : ""}${f.posto ? ` · ${f.posto}` : ""}`, secoes()), `painel-revisao-preco-${f.de}-${f.ate}.pdf`);
+  const exportarPdf = async () => baixar(await gerarPdfPainel("Painel de indicadores — Revisão de Preço por Litro", `Período ${periodo}${f.produto ? ` · ${f.produto}` : ""}${f.posto ? ` · ${postos.find((x) => x.v === f.posto)?.l ?? ""}` : ""}`, secoes()), `painel-revisao-preco-${f.de}-${f.ate}.pdf`);
 
   return (
     <div className="space-y-4">
@@ -56,7 +57,7 @@ export function PainelIndicadores() {
         <div className="space-y-1"><Label htmlFor="ate">Até</Label><Input id="ate" type="date" value={f.ate} onChange={set("ate")} /></div>
         <div className="space-y-1"><Label htmlFor="filial">Filial</Label><NativeSelect id="filial" className="w-full" value={f.filial} onChange={set("filial")}><option value="">Todas</option>{(filiais.data ?? []).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</NativeSelect></div>
         <div className="space-y-1"><Label htmlFor="produto">Produto</Label><NativeSelect id="produto" className="w-full" value={f.produto} onChange={set("produto")}><option value="">Todos</option>{produtos.map((x) => <option key={x}>{x}</option>)}</NativeSelect></div>
-        <div className="space-y-1"><Label htmlFor="posto">Posto</Label><NativeSelect id="posto" className="w-full" value={f.posto} onChange={set("posto")}><option value="">Todos</option>{postos.map((x) => <option key={x}>{x}</option>)}</NativeSelect></div>
+        <div className="space-y-1"><Label htmlFor="posto">Posto</Label><NativeSelect id="posto" className="w-full" value={f.posto} onChange={set("posto")}><option value="">Todos</option>{postos.map((x) => <option key={x.v} value={x.v}>{x.l}</option>)}</NativeSelect></div>
         <div className="flex items-end gap-2"><Button variant="outline" size="sm" onClick={exportarCsv} disabled={!l.length}><Download className="h-4 w-4" />CSV</Button><Button variant="outline" size="sm" onClick={exportarPdf} disabled={!l.length}><FileText className="h-4 w-4" />PDF</Button></div>
       </Card>
       {q.error ? <QueryErrorCard error={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <Carregando cartao /> : !l.length ? <EstadoVazio texto="Nenhum abastecimento no período e filtros escolhidos." /> : (<>
