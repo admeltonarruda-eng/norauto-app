@@ -4,7 +4,7 @@ import { reconhecerDocumento } from './reconhecimento';
 const cabecalhoEnviado='POL.QUA-001\nRev. Atual: 01\nEmissão inicial:\n14/05/2026\nÚltima Revisão:\ndd/mm/aaaa\nINTERNO';
 it('preserva 01 explícito no cabeçalho enviado sem confundir código ou emissão',()=>{
  expect(extrairRevisoes(cabecalhoEnviado,'Cabeçalho')).toEqual([{valor:'01',trecho:'Rev. Atual: 01',fonte:'Cabeçalho'}]);
- expect(reconhecerDocumento('POL.QUA-001.pdf',cabecalhoEnviado,[]).revisao).toBe('01');
+ expect(reconhecerDocumento('POL.QUA-001.pdf',cabecalhoEnviado,[]).revisao).toBe('001');
 });
 it('reconhece rótulo de revisão atual e número separados por quebra de linha',()=>{
  expect(extrairRevisoes('Revisão Atual:\n001','pdf')[0]?.valor).toBe('001');

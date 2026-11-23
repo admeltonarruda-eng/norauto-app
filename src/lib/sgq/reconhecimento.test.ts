@@ -5,7 +5,7 @@ const rh:Documento={id:'rh',codigo:'POL-RH-001',titulo:'Política - RH Descriç�
 const pop:Documento={...rh,id:'pop',codigo:'POP.FIN-002',titulo:'Financeiro - Emissão de Extratos Bancários e Conciliação',categoria:'procedimentos'};
 it('reconhece separadores do código e título sem exigir título integral',()=>{
  const r=reconhecerDocumento('POL.RH-001 - Descrição de Cargos - Auxiliar de RH.pdf','POL-RH-001 DESCRIÇÃO DE CARGOS AUXILIAR DE RH Revisão: 02',[rh,pop]);
- expect(r.documento).toBe('rh');expect(r.revisao).toBe('02');expect(r.candidatos[0]?.criterios).toContain('Título compatível no conteúdo');
+ expect(r.documento).toBe('rh');expect(r.revisao).toBe('002');expect(r.candidatos[0]?.criterios).toContain('Título compatível no conteúdo');
 });
 it('identifica arquivo sem código no nome pelo cabeçalho e título',()=>expect(reconhecerDocumento('documento.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH VERSÃO 2.0',[rh]).documento).toBe('rh'));
 it('nome sozinho nunca vincula documento',()=>expect(reconhecerDocumento('POL.RH-001 - Auxiliar de RH.pdf','',[rh]).documento).toBe(''));
@@ -23,9 +23,9 @@ it('anexo só pode ser recebido após confirmação explícita de destino',()=>{
 });
 it('não usa a revisão da lista mestre como revisão do arquivo',()=>expect(reconhecerDocumento('POL.RH-001.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH',[rh]).revisao).toBe(''));
 it('revisões conflitantes exigem conferência',()=>expect(reconhecerDocumento('POL.RH-001_REV1.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH Revisão: 2',[rh]).revisao).toBe(''));
-it('revisão 02 no nome e 2 no conteúdo são equivalentes',()=>expect(reconhecerDocumento('POL.RH-001_REV02.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH Revisão: 2',[rh]).revisao).toBe('02'));
-it('não confunde versão anterior substituída com versão atual',()=>expect(reconhecerDocumento('POL.RH-001_v2.0.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH Versão 2.0 (substitui integralmente a versão 1.0)',[rh]).revisao).toBe('2.0'));
-it('v2 no nome e versão 2.0 no conteúdo não são conflito',()=>expect(reconhecerDocumento('POL.RH-001_v2.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH Versão 2.0',[rh]).revisao).toBe('2.0'));
+it('revisão 02 no nome e 2 no conteúdo são equivalentes',()=>expect(reconhecerDocumento('POL.RH-001_REV02.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH Revisão: 2',[rh]).revisao).toBe('002'));
+it('não confunde versão anterior substituída com versão atual',()=>expect(reconhecerDocumento('POL.RH-001_v2.0.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH Versão 2.0 (substitui integralmente a versão 1.0)',[rh]).revisao).toBe('002'));
+it('v2 no nome e versão 2.0 no conteúdo não são conflito',()=>expect(reconhecerDocumento('POL.RH-001_v2.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH Versão 2.0',[rh]).revisao).toBe('002'));
 it('cita relações por código existente sem criar documentos',()=>{
  const r=reconhecerDocumento('POL.RH-001.pdf','POL.RH-001 Descrição de Cargos Auxiliar de RH\n'.repeat(50)+'Documentos relacionados: POP.FIN-002',[rh,pop]);
  expect(r.documento).toBe('rh');expect(r.relacoes[0]?.documento).toBe('pop');expect(r.relacoes[0]?.trecho).toContain('POP.FIN-002');

@@ -11,7 +11,7 @@ it('lê revisão explícita de workbook com fonte, sem usar revisão da lista me
  const bytes=new Uint8Array(await w.xlsx.writeBuffer());
  const texto=await textoArquivo(new File([bytes],'POL-RH-001.xlsx'));
  const r=reconhecerDocumento('POL-RH-001.xlsx',texto,[d]);
- expect(r.documento).toBe('rh');expect(r.revisao).toBe('02');expect(r.fontes.find(f=>f.campo==='Revisão / versão')?.fonte).toBe('Controle · A3 → B3');
+ expect(r.documento).toBe('rh');expect(r.revisao).toBe('002');expect(r.fontes.find(f=>f.campo==='Revisão / versão')?.fonte).toBe('Controle · A3 → B3');
 });
 it('revisões diferentes entre nome e Excel continuam sem escolha',async()=>{
  const w=new Excel.Workbook();const a=w.addWorksheet('Controle');a.getCell('A1').value='Revisão';a.getCell('B1').value='02';

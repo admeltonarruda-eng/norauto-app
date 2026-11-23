@@ -1,5 +1,6 @@
 import type { Documento, Versao } from './modelo';
 import { naturezaArquivo } from './natureza';
+import { formatarRevisao } from './revisao-inicial';
 import { extrairRevisoes,normalizarRevisao as formaRevisao } from './revisao';
 
 export type FonteReconhecimento = { campo: string; valor: string; fonte: string; trecho: string };
@@ -65,9 +66,9 @@ export function reconhecerDocumento(nome: string, texto: string, documentos: rea
  if(!out.documento&&out.tipo==='documento'&&texto.trim()&&seguros.length===0)out.alertas.push('Identificação insuficiente ou contraditória; confira os candidatos e as fontes antes de selecionar.');
  if(codigoNome.size&&codigoCabecalho.size&&![...codigoNome].some(c=>codigoCabecalho.has(c)))out.alertas.push('O código do nome diverge do cabeçalho. Não foi escolhido um documento automaticamente.');
  if(out.tipo==='anexo')out.alertas.push('Anexo identificado: relacionado ao documento principal, mas não é automaticamente uma nova revisão dele.');
- for(const r of rn)out.fontes.push({campo:'Revisão / versão',valor:r.valor,fonte:nome,trecho:r.trecho});
- for(const r of rt)out.fontes.push({campo:'Revisão / versão',valor:r.valor,fonte:r.fonte,trecho:r.trecho});
- if(distintas.size===1)out.revisao=(todas.find(r=>/[.,]/.test(r.valor))??todas[0])?.valor??'';
+ for(const r of rn)out.fontes.push({campo:'Revisão / versão',valor:formatarRevisao(r.valor),fonte:nome,trecho:r.trecho});
+ for(const r of rt)out.fontes.push({campo:'Revisão / versão',valor:formatarRevisao(r.valor),fonte:r.fonte,trecho:r.trecho});
+ if(distintas.size===1)out.revisao=formatarRevisao((todas.find(r=>/[.,]/.test(r.valor))??todas[0])?.valor??'');
  else if(distintas.size>1)out.alertas.push('Revisões diferentes no nome ou conteúdo. Informe a revisão correta após conferir o original.');
  else out.alertas.push('Revisão não encontrada no arquivo; a revisão da lista mestre não será usada como se fosse a revisão recebida.');
  const rotulos=[['Emissão','(?:data\\s+de\\s+)?emiss[aã]o'],['Última revisão','data\\s+(?:da|de)\\s+revis[aã]o'],['Vigência declarada','(?:in[ií]cio\\s+(?:da|de)\\s+)?vig[eê]ncia']] as const;
