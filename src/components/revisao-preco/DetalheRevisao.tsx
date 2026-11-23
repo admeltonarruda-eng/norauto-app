@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
+import { normProduto } from "@/lib/revisao-preco/referencia-preco";
 import { brlValor } from "@/lib/format";
 import { ROTULO_ACAO, type Acao } from "@/lib/revisao-preco/decisao";
 import { slaRestanteHoras } from "@/lib/revisao-preco/fila";
@@ -30,6 +31,17 @@ export function DetalheRevisao({ id }: { id: string }) {
   const [acao, setAcao] = useState<Acao>("aprovar"); const [motivo, setMotivo] = useState(""); const [rotulo, setRotulo] = useState<Rotulo | "">(""); const [coment, setComent] = useState("");
   const [anexo, setAnexo] = useState<File | null>(null); const [ocupado, setOcupado] = useState(false);
   const [filialHist, setFilialHist] = useState("");
+  const [diasHist, setDiasHist] = useState(90);
+  const abq = (q.data as { abastecimento?: Record<string, unknown> } | undefined)?.abastecimento;
+  // Período maior que 90 dias: busca só leitura com as regras de acesso do usuário, mesmos critérios (posto + produto).
+  const histLongo = useQuery({ enabled: !!abq && diasHist !== 90, queryKey: ["rp-detalhe-hist", id, diasHist], queryFn: async () => {
+    const a = abq!, ate = String(a["data"]).slice(0, 10), de = diasHist ? new Date(Date.parse(`${ate}T12:00:00Z`) - diasHist * 864e5).toISOString().slice(0, 10) : "1900-01-01";
+    let h = supabase.from("frota_abastecimentos").select("id,data,litros,valor_total,combustivel,filial_id").gte("data", de).lte("data", ate).limit(5000);
+    h = a["posto_id"] ? h.eq("posto_id", a["posto_id"] as string) : h.eq("posto", (a["posto"] as string) ?? "");
+    const r = await h; if (r.error) throw r.error;
+    return (r.data ?? []).filter((x) => normProduto(x.combustivel) === normProduto(a["combustivel"] as string) && Number(x.litros) > 0)
+      .map((x) => ({ id: x.id, data: x.data, filial_id: x.filial_id, preco: Math.round((Number(x.valor_total) / Number(x.litros)) * 1000) / 1000 })).sort((x, y) => x.data.localeCompare(y.data));
+  } });
   const filiais = useQuery({ queryKey: ["rp-fila-filiais"], queryFn: async () => (await supabase.from("filiais").select("id,nome").order("nome")).data ?? [] });
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   if (q.error || !q.data) return <p className="text-sm text-destructive">{(q.error as Error)?.message ?? "Não encontrado"}</p>;
@@ -39,8 +51,8 @@ export function DetalheRevisao({ id }: { id: string }) {
   const ref = (av["preco_referencia"] ?? {}) as { preco?: number; nivel_nome?: string; amostra_n?: number };
   const sla = slaRestanteHoras(av["created_at"] as string, av["prazo_sla_horas"] as number | null);
   const nomeFilial = (fid: string | null | undefined) => (filiais.data ?? []).find((x) => x.id === fid)?.nome ?? "sem filial";
-  const filiaisHist = [...new Set([...d.historico_preco, ...d.veiculo].map((x) => x.filial_id ?? ""))];
-  const histPreco = d.historico_preco.filter((x) => !filialHist || (x.filial_id ?? "") === filialHist);
+  const filiaisHist = [...new Set([...d.historico_preco, ...(histLongo.data ?? []), ...d.veiculo].map((x) => x.filial_id ?? ""))];
+  const histPreco = (diasHist !== 90 && histLongo.data ? histLongo.data : d.historico_preco).filter((x) => !filialHist || (x.filial_id ?? "") === filialHist);
   const veicFiltrado = d.veiculo.filter((x) => !filialHist || (x.filial_id ?? "") === filialHist);
   const pontoPreco = histPreco.find((x) => x.id === ab["id"]);
   const pontoKml = d.veiculo.find((x) => x.id === ab["id"]);
@@ -92,8 +104,9 @@ export function DetalheRevisao({ id }: { id: string }) {
           </div>
 
           <Card className="p-4">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-medium text-foreground">Preço do posto — últimos 90 dias</h3>
-              <NativeSelect aria-label="Filial do histórico" value={filialHist} onChange={(e) => setFilialHist(e.target.value)}><option value="">Todas as filiais</option>{filiaisHist.map((fid) => <option key={fid} value={fid}>{nomeFilial(fid || null)}</option>)}</NativeSelect></div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-medium text-foreground">Preço do posto — {diasHist ? `últimos ${diasHist} dias` : "todo o histórico"}{histLongo.isFetching ? " · carregando…" : ""}</h3>
+              <div className="flex flex-wrap gap-2"><NativeSelect aria-label="Período do histórico" value={String(diasHist)} onChange={(e) => setDiasHist(Number(e.target.value))}>{[[90, "90 dias"], [180, "6 meses"], [365, "12 meses"], [730, "24 meses"], [0, "Todo o histórico"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</NativeSelect>
+              <NativeSelect aria-label="Filial do histórico" value={filialHist} onChange={(e) => setFilialHist(e.target.value)}><option value="">Todas as filiais</option>{filiaisHist.map((fid) => <option key={fid} value={fid}>{nomeFilial(fid || null)}</option>)}</NativeSelect></div></div>
             {histPreco.length < 2 ? <p className="text-sm text-muted-foreground">Histórico insuficiente para este posto.</p> : (
               <div className="h-56"><ResponsiveContainer><LineChart data={histPreco}><CartesianGrid stroke="var(--color-border)" /><XAxis dataKey="data" tickFormatter={br} fontSize={11} /><YAxis domain={["auto", "auto"]} fontSize={11} /><Tooltip formatter={(x: number) => brlValor(x)} labelFormatter={(l: string) => br(l)} />
                 <Line dataKey="preco" stroke="var(--color-primary)" dot={false} />{pontoPreco && <ReferenceDot x={pontoPreco.data} y={pontoPreco.preco} r={6} fill="var(--color-destructive)" stroke="none" />}</LineChart></ResponsiveContainer></div>
