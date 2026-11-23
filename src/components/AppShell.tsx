@@ -179,7 +179,7 @@ function AppSidebar() {
           const visible = group.items.filter((i) => {
             const m = moduloDoCaminho(i.to);
             if (m && permReady) return pode(m, "ver");
-            return !i.roles || isAnyRole(i.roles);
+            return roles.length > 0 && (!i.roles || isAnyRole(i.roles));
           }).filter((i) => !termo || norm(i.label).includes(termo) || norm(group.label).includes(termo));
           if (visible.length === 0) return null;
           return (
@@ -377,11 +377,26 @@ function AvisoNegado({ nome, destino }: { nome: string; destino: string }) {
   return <Navigate to={destino} replace />;
 }
 
+function AguardandoLiberacao() {
+  const { user, signOut } = useAuth();
+  return (
+    <div className="mx-auto flex max-w-lg flex-col items-center gap-3 p-8 text-center">
+      <h1 className="text-xl font-semibold">Aguardando liberação</h1>
+      <p className="text-sm text-muted-foreground">
+        Seu acesso ({user?.email}) foi criado, mas ainda não tem perfil. O administrador precisa definir seu perfil e sua filial para liberar as telas do sistema.
+      </p>
+      <button type="button" onClick={() => signOut()} className="text-sm underline">Sair</button>
+    </div>
+  );
+}
+
 function GuardaModulo({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { roles, rolesLoading } = useAuth();
   // Motorista não usa o painel administrativo: vai para a área simples dele.
   if (!rolesLoading && roles.length > 0 && roles.every((r) => r === "motorista")) return <Navigate to="/motorista" />;
+  // Usuário sem perfil: não vê nenhuma tela até o administrador liberar.
+  if (!rolesLoading && roles.length === 0) return <AguardandoLiberacao />;
   const { pode, ready } = usePermissoes();
   const modulo = moduloDoCaminho(pathname);
   if (!modulo || !ready) return <>{children}</>;
