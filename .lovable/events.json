@@ -810,6 +810,26 @@
         }
       }
     },
+    "project.historico_avarias_exportado": {
+      "event_schema_version": 1,
+      "description": "A vehicle damage history PDF was exported.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "registros"
+        ],
+        "properties": {
+          "registros": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "project.laudo_vistoria_gerado": {
       "event_schema_version": 1,
       "description": "An inspection report PDF was generated and downloaded.",
