@@ -332,4 +332,4 @@
 - [x] Veículo parado (alerta no painel de manutenção)
 - [x] Régua 60/30/7 de documentos
 - [x] Módulo de multas
-- [ ] Vistoria e avarias
+- [x] Vistoria e avarias

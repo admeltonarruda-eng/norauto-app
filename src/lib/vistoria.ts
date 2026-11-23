@@ -1,0 +1,31 @@
+// Vistoria de entrega/retorno: fotos obrigatórias, comparação e avarias novas. Browser-safe.
+export const POSICOES = [
+  { id: "frente", rotulo: "Frente" }, { id: "traseira", rotulo: "Traseira" },
+  { id: "lateral_esq", rotulo: "Lateral esquerda" }, { id: "lateral_dir", rotulo: "Lateral direita" },
+  { id: "painel", rotulo: "Painel / hodômetro" }, { id: "interior", rotulo: "Interior" },
+] as const;
+export type Posicao = (typeof POSICOES)[number]["id"];
+export type Avaria = { local: string; descricao: string };
+
+export const fotosFaltando = (fotos: Partial<Record<string, string>>) => POSICOES.filter((p) => !fotos[p.id]).map((p) => p.rotulo);
+
+/** O que impede gravar: fotos obrigatórias, km e nome de quem aceita. */
+export function pendenciasVistoria(v: { fotos: Partial<Record<string, string>>; km: number | null; aceiteNome: string; aceito: boolean }) {
+  const out = fotosFaltando(v.fotos).map((r) => `Foto: ${r}`);
+  if (v.km == null || !(v.km > 0)) out.push("Km");
+  if (!v.aceiteNome.trim()) out.push("Nome do cliente/responsável");
+  if (!v.aceito) out.push("Aceite do cliente");
+  return out;
+}
+
+const chave = (a: Avaria) => `${a.local.trim().toLowerCase()}|${a.descricao.trim().toLowerCase().replace(/\s+/g, " ")}`;
+/** Avarias no retorno que não estavam na entrega (mesmo local + descrição = já existia). */
+export function avariasNovas(entrega: Avaria[], retorno: Avaria[]): Avaria[] {
+  const ja = new Set(entrega.map(chave));
+  return retorno.filter((a) => !ja.has(chave(a)));
+}
+
+/** Retorno é comparado com a última entrega anterior do mesmo veículo. */
+export function entregaDoRetorno<T extends { tipo: string; realizada_em: string }>(lista: T[], retorno: T): T | null {
+  return lista.filter((v) => v.tipo === "entrega" && v.realizada_em < retorno.realizada_em).sort((a, b) => (a.realizada_em < b.realizada_em ? 1 : -1))[0] ?? null;
+}

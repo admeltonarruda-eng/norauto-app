@@ -21,6 +21,7 @@ import { TransferirDialog } from "@/components/manutencao/TransferirDialog";
 import { ImportarRelatorioLocacao } from "@/components/frota/ImportarRelatorioLocacao";
 import { DocumentosVeiculos, VeiculoDocumentosModal } from "@/components/frota/DocumentosVeiculos";
 import { Multas } from "@/components/frota/Multas";
+import { Vistorias } from "@/components/frota/Vistorias";
 import { useAuth } from "@/hooks/use-auth";
 import { useFiliais } from "@/hooks/use-filial";
 import { textoNorauto } from "@/lib/manutencao";
@@ -94,6 +95,7 @@ function Page() {
           <TabsTrigger value="documentos">Documentos e validades</TabsTrigger>
           <TabsTrigger value="alocacao">Alocação por contrato</TabsTrigger>
           <TabsTrigger value="multas">Multas</TabsTrigger>
+          <TabsTrigger value="vistorias">Vistoria e avarias</TabsTrigger>
           <TabsTrigger value="transferencias">Transferências</TabsTrigger>
           <TabsTrigger value="economia">Custo × receita</TabsTrigger>
           <TabsTrigger value="locadora">Importar relatório da locadora</TabsTrigger>
@@ -134,6 +136,10 @@ function Page() {
 
         <TabsContent value="documentos">
           <DocumentosVeiculos veiculos={todos} />
+        </TabsContent>
+
+        <TabsContent value="vistorias">
+          <Vistorias veiculos={todos} ctrNome={ctrNome} />
         </TabsContent>
 
         <TabsContent value="multas">

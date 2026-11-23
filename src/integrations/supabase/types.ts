@@ -7927,6 +7927,62 @@ export type Database = {
           },
         ]
       }
+      frota_vistorias: {
+        Row: {
+          aceite_em: string | null
+          aceite_nome: string | null
+          avarias: Json
+          contract_id: string | null
+          created_at: string
+          created_by: string | null
+          fotos: Json
+          id: string
+          km: number | null
+          observacoes: string | null
+          realizada_em: string
+          tipo: string
+          veiculo_id: string
+        }
+        Insert: {
+          aceite_em?: string | null
+          aceite_nome?: string | null
+          avarias?: Json
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          fotos?: Json
+          id?: string
+          km?: number | null
+          observacoes?: string | null
+          realizada_em?: string
+          tipo: string
+          veiculo_id: string
+        }
+        Update: {
+          aceite_em?: string | null
+          aceite_nome?: string | null
+          avarias?: Json
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          fotos?: Json
+          id?: string
+          km?: number | null
+          observacoes?: string | null
+          realizada_em?: string
+          tipo?: string
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_vistorias_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guia_treinamentos: {
         Row: {
           concluido_em: string
