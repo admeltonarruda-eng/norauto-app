@@ -326,6 +326,6 @@
 ## Plano "setores e fases" (23/11/2026)
 - [x] Item 1 backup: usuário escolheu só o backup diário do Lovable Cloud; nada criado.
 - [x] Item 2: linha do tempo única de auditoria (só leitura) em /auditoria/linha-do-tempo.
-- [ ] Item 3: relatório de cadastro duplicado (SGG × Frota, CPFs) — próximo incremento.
-- [ ] Item 4: catálogo de KPIs (fórmula, fonte, meta, responsável) — aguarda item 3.
+- [x] Item 3: conferido no banco — 0 placas/chassis/CPFs repetidos e 0 veículos SGG fora da frota; tela dispensada.
+- [ ] Item 4: catálogo de KPIs (fórmula, fonte, meta, responsável) — próximo.
 - [ ] Itens 5–12: aguardam aprovação explícita de cada regra.
