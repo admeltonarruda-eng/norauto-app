@@ -7,3 +7,6 @@ export function useControlesSgq() {
 export function useEvidenciasSgq() {
   return useQuery({ queryKey: ['sgq-evidencias-todas'], queryFn: async () => { const q = await supabase.from('sgq_evidencias').select('documento_id,tipo,data').limit(10000); if (q.error) throw q.error; return q.data ?? []; } });
 }
+export function useHistoricoControlesSgq() {
+  return useQuery({ queryKey: ['sgq-controle-historico'], queryFn: async () => { const q = await supabase.from('sgq_controle_historico').select('documento_id,responsavel_id,responsavel_nome,obsoleto,vigente_desde').limit(20000); if (q.error) throw q.error; return q.data ?? []; } });
+}

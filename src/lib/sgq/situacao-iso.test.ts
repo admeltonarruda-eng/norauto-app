@@ -22,3 +22,12 @@ describe('histórico mensal ISO', () => {
     expect(h.map((x) => [x.mes, x.semAprovacao, x.conformes])).toEqual([['2026-09', 1, 0], ['2026-10', 0, 0], ['2026-11', 0, 1]]);
   });
 });
+describe('histórico ISO com datas de responsável e obsoleto', () => {
+  it('responsável conta só a partir do mês em que foi definido; obsoleto sai da conta só depois', () => {
+    const d = { id: 'a', codigo: 'a', titulo: 'a', criado_em: '2026-01-01' } as never;
+    const ctrl = [{ documento_id: 'a', periodicidade_meses: 24, obsoleto: true, obsoleto_motivo: 'x', responsavel_id: 'u' }];
+    const hist = [{ documento_id: 'a', responsavel_id: 'u', responsavel_nome: 'Ana', obsoleto: false, vigente_desde: '2026-10-05T10:00:00Z' }, { documento_id: 'a', responsavel_id: 'u', responsavel_nome: 'Ana', obsoleto: true, vigente_desde: '2026-11-10T10:00:00Z' }];
+    const h = historicoMensalIso([d], [], [], ctrl, [], '2026-11-23', 3, hist);
+    expect(h.map((x) => [x.mes, x.semResponsavel, x.obsoletos])).toEqual([['2026-09', 1, 0], ['2026-10', 0, 0], ['2026-11', 0, 1]]);
+  });
+});

@@ -16541,6 +16541,47 @@ export type Database = {
           },
         ]
       }
+      sgq_controle_historico: {
+        Row: {
+          documento_id: string
+          id: string
+          obsoleto: boolean
+          origem: string
+          responsavel_id: string | null
+          responsavel_nome: string | null
+          usuario_id: string | null
+          vigente_desde: string
+        }
+        Insert: {
+          documento_id: string
+          id?: string
+          obsoleto?: boolean
+          origem?: string
+          responsavel_id?: string | null
+          responsavel_nome?: string | null
+          usuario_id?: string | null
+          vigente_desde?: string
+        }
+        Update: {
+          documento_id?: string
+          id?: string
+          obsoleto?: boolean
+          origem?: string
+          responsavel_id?: string | null
+          responsavel_nome?: string | null
+          usuario_id?: string | null
+          vigente_desde?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sgq_controle_historico_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "sgq_documentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sgq_controles: {
         Row: {
           atualizado_em: string

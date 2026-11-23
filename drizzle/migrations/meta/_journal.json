@@ -1569,6 +1569,13 @@
       "when": 1795404061192,
       "tag": "0223_sgq_responsaveis_evidencias",
       "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1795404888808,
+      "tag": "0224_sgq_controle_historico",
+      "breakpoints": true
     }
   ]
 }

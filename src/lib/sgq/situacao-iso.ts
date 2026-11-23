@@ -27,13 +27,21 @@ export function resumoIso(l: readonly LinhaIso[]) {
     semResponsavel: ativos.filter((x) => x.pendencias.includes('Sem responsável')).length, semAnalise: ativos.filter((x) => x.pendencias.includes('Sem análise crítica em 12 meses')).length, comEvidencia: ativos.filter((x) => x.evidencias > 0).length };
 }
 
-/** Histórico mensal recalculado no fim de cada mês com aprovações/evidências até aquela data (responsável e obsoleto = situação atual). */
-export function historicoMensalIso(docs: readonly Documento[], versoes: readonly Versao[], decisoes: readonly Decisao[], ctrl: readonly Controle[], ev: readonly Ev[], hoje: string, meses = 12) {
+export type HistCtrl = { documento_id: string; responsavel_id: string | null; responsavel_nome: string | null; obsoleto: boolean; vigente_desde: string };
+/** Controle como estava na data: responsável/obsoleto pela última mudança registrada até ela (sem registro = sem responsável, ativo); prazo = atual. */
+export function controlesNaData(ctrl: readonly Controle[], hist: readonly HistCtrl[], docs: readonly Documento[], ref: string): Controle[] {
+  return docs.map((d) => {
+    const c = ctrl.find((x) => x.documento_id === d.id), h = hist.filter((x) => x.documento_id === d.id && x.vigente_desde.slice(0, 10) <= ref).sort((a, b) => a.vigente_desde.localeCompare(b.vigente_desde)).pop();
+    return { documento_id: d.id, periodicidade_meses: c?.periodicidade_meses ?? 24, obsoleto_motivo: null, obsoleto: h?.obsoleto ?? false, responsavel_id: h?.responsavel_id ?? null, responsavel_nome: h?.responsavel_nome ?? null };
+  });
+}
+/** Histórico mensal recalculado no fim de cada mês com aprovações, evidências, responsável e obsoleto vigentes até aquela data. */
+export function historicoMensalIso(docs: readonly Documento[], versoes: readonly Versao[], decisoes: readonly Decisao[], ctrl: readonly Controle[], ev: readonly Ev[], hoje: string, meses = 12, hist?: readonly HistCtrl[]) {
   const h = new Date(`${hoje.slice(0, 10)}T12:00:00Z`), out = [];
   for (let i = meses - 1; i >= 0; i--) {
     const fim = new Date(Date.UTC(h.getUTCFullYear(), h.getUTCMonth() - i + 1, 0)).toISOString().slice(0, 10), ref = fim > hoje.slice(0, 10) ? hoje.slice(0, 10) : fim;
     const ds = docs.filter((d) => d.criado_em.slice(0, 10) <= ref), dec = decisoes.filter((d) => d.decidido_em.slice(0, 10) <= ref), e = ev.filter((x) => x.data <= ref);
-    out.push({ mes: fim.slice(0, 7), ...resumoIso(linhasSituacaoIso(ds, versoes, dec, ctrl, e, ref)) });
+    out.push({ mes: fim.slice(0, 7), ...resumoIso(linhasSituacaoIso(ds, versoes, dec, hist ? controlesNaData(ctrl, hist, ds, ref) : ctrl, e, ref)) });
   }
   return out;
 }

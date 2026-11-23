@@ -4,7 +4,7 @@ import { DataTable } from '@/components/dados/DataTable';
 import { KpiCard } from '@/components/dados/KpiCard';
 import type { Documento, Painel } from '@/lib/sgq/modelo';
 import { historicoMensalIso, linhasSituacaoIso, resumoIso, type LinhaIso } from '@/lib/sgq/situacao-iso';
-import { useControlesSgq, useEvidenciasSgq } from './useControlesSgq';
+import { useControlesSgq, useEvidenciasSgq, useHistoricoControlesSgq } from './useControlesSgq';
 
 const dt = (d: string | null) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '—');
 const pct = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
@@ -30,13 +30,13 @@ async function gerarPdf(l: LinhaIso[], hist: Mes[]) {
 
 /** Situação dos controles ISO 9001 por documento, com indicadores e relatório PDF. */
 export function SituacaoIso({ p, onAbrir }: { p: Painel; onAbrir: (d: Documento) => void }) {
-  const c = useControlesSgq(), e = useEvidenciasSgq();
-  const l = linhasSituacaoIso(p.documentos, p.versoes, p.decisoes, c.data ?? [], e.data ?? [], new Date().toISOString()), r = resumoIso(l), hist = historicoMensalIso(p.documentos, p.versoes, p.decisoes, c.data ?? [], e.data ?? [], new Date().toISOString());
+  const c = useControlesSgq(), e = useEvidenciasSgq(), hc = useHistoricoControlesSgq();
+  const l = linhasSituacaoIso(p.documentos, p.versoes, p.decisoes, c.data ?? [], e.data ?? [], new Date().toISOString()), r = resumoIso(l), hist = historicoMensalIso(p.documentos, p.versoes, p.decisoes, c.data ?? [], e.data ?? [], new Date().toISOString(), 12, hc.data ?? []);
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">Situação dos controles ISO 9001</h2>
-        <Button variant="outline" size="sm" disabled={!l.length || c.isLoading || e.isLoading} onClick={() => void gerarPdf(l, hist)}><FileDown className="h-4 w-4" />Relatório PDF</Button>
+        <Button variant="outline" size="sm" disabled={!l.length || c.isLoading || e.isLoading || hc.isLoading} onClick={() => void gerarPdf(l, hist)}><FileDown className="h-4 w-4" />Relatório PDF</Button>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard titulo="Conformidade ISO" valor={pct(r.pctConformidade)} fonte={`${r.conformes} de ${r.ativos} ativos sem pendência`} tom={r.pctConformidade != null && r.pctConformidade < 0.8 ? 'atencao' : undefined} />
@@ -54,7 +54,7 @@ export function SituacaoIso({ p, onAbrir }: { p: Painel; onAbrir: (d: Documento)
           { id: 'sresp', titulo: 'Sem responsável', valor: (m) => m.semResponsavel, celula: (m) => m.semResponsavel },
           { id: 'sana', titulo: 'Sem análise crítica', valor: (m) => m.semAnalise, celula: (m) => m.semAnalise },
         ]} />
-        <p className="text-xs text-muted-foreground">Cada mês é recalculado com as aprovações e evidências existentes até o último dia dele; responsável e obsoleto usam a situação atual.</p>
+        <p className="text-xs text-muted-foreground">Cada mês é recalculado com as aprovações, evidências, responsáveis e obsoletos vigentes no último dia dele. Mudanças anteriores a 23/11/2026 não têm data registrada e contam a partir desse dia.</p>
       </div>
       <DataTable linhas={l} carregando={c.isLoading || e.isLoading} chave={(x) => x.id} exportar={{ arquivo: 'sgq-controles-iso', titulo: 'Controles ISO 9001' }} textoVazio="Nenhum documento cadastrado" colunas={[
         { id: 'codigo', titulo: 'Código', valor: (x) => x.codigo, celula: (x) => <span className="font-mono text-xs">{x.codigo}</span> },
