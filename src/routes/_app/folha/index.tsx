@@ -49,7 +49,7 @@ function Cockpit({ c, pendCriticas, pendentes, podeEditar, podeAprovar }: { c: C
       </div>
       <Progress value={pctEtapa(c.etapa)} />
       <div className="flex flex-wrap gap-1">{ETAPAS.map((e, k) => <span key={e.key} className={`rounded px-1.5 py-0.5 text-2xs ${k <= i ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{e.dia} {e.label}</span>)}</div>
-      <p className="text-sm">Responsável agora: <b>{ETAPAS[i].responsavel}</b> · <span className={pendCriticas ? "text-destructive" : "text-success"}>{pendCriticas} pendência(s) crítica(s)</span> · {pendentes} comprovante(s) a conferir</p>
+      <p className="text-sm">Responsável agora: <b>{ETAPAS[i].responsavel}</b> · <Link to="/folha/conferencia" className={`underline-offset-2 hover:underline ${pendCriticas ? "text-destructive" : "text-success"}`}>{pendCriticas} pendência(s) crítica(s)</Link> · <Link to="/folha/conferencia" className="underline-offset-2 hover:underline">{pendentes} comprovante(s) a conferir</Link></p>
       <div className="flex flex-wrap items-center gap-2">
         {prox && <Button size="sm" disabled={ocupado || !(ETAPAS.findIndex((e) => e.key === prox.key) >= 5 ? podeAprovar : podeEditar)} onClick={() => mudar(prox.key)}>
           {ocupado && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Avançar para {prox.label}</Button>}
