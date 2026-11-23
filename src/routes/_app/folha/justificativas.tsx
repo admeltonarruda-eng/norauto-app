@@ -17,6 +17,8 @@ import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { PadAssinatura } from "@/components/rh-ponto/PadAssinatura";
+import { VerAtestado } from "@/components/rh-ponto/VerAtestado";
+import { IndicadoresJustificativas } from "@/components/rh-ponto/IndicadoresJustificativas";
 import { decidirJustificativa } from "@/lib/rh-ponto/justificativa.functions";
 import { STATUS_JUSTIFICATIVA_LABEL, TIPO_JUSTIFICATIVA_LABEL, type Seg, type StatusJustificativa, type TipoJustificativa } from "@/lib/rh-ponto/justificativa";
 
@@ -31,7 +33,7 @@ export const Route = createFileRoute("/_app/folha/justificativas")({
   ] }),
 });
 
-type J = { id: string; colaborador_id: string; colab_nome: string; data: string; tipo: TipoJustificativa; horarios: Seg[]; motivo: string; status: StatusJustificativa; colab_assinatura: string; colab_assinado_em: string; gestor_nome: string | null; gestor_assinatura: string | null; gestor_assinado_em: string | null; gestor_motivo: string | null; rh_nome: string | null; rh_em: string | null; rh_motivo: string | null; conteudo_hash: string };
+type J = { id: string; colaborador_id: string; colab_nome: string; data: string; tipo: TipoJustificativa; horarios: Seg[]; motivo: string; status: StatusJustificativa; colab_assinatura: string; colab_assinado_em: string; gestor_nome: string | null; gestor_assinatura: string | null; gestor_assinado_em: string | null; gestor_motivo: string | null; rh_nome: string | null; rh_em: string | null; rh_motivo: string | null; conteudo_hash: string; anexo_path: string | null; anexo_sha256: string | null; atestado_data: string | null; atestado_dias: number | null; cid_codigo: string | null; cid_descricao: string | null };
 const br = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
 const dh = (d: string) => new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
@@ -39,7 +41,7 @@ function Justificativas() {
   const qc = useQueryClient(), decidir = useServerFn(decidirJustificativa);
   const [filtro, setFiltro] = useState<StatusJustificativa | "todos">("aguardando_gestor");
   const q = useQuery({ queryKey: ["rh-justificativas"], queryFn: async () => {
-    const { data, error } = await supabase.from("rh_ponto_justificativas").select("id,colaborador_id,colab_nome,data,tipo,horarios,motivo,status,colab_assinatura,colab_assinado_em,gestor_nome,gestor_assinatura,gestor_assinado_em,gestor_motivo,rh_nome,rh_em,rh_motivo,conteudo_hash").order("created_at", { ascending: false }).limit(1000);
+    const { data, error } = await supabase.from("rh_ponto_justificativas").select("id,colaborador_id,colab_nome,data,tipo,horarios,motivo,status,colab_assinatura,colab_assinado_em,gestor_nome,gestor_assinatura,gestor_assinado_em,gestor_motivo,rh_nome,rh_em,rh_motivo,conteudo_hash,anexo_path,anexo_sha256,atestado_data,atestado_dias,cid_codigo,cid_descricao").order("created_at", { ascending: false }).limit(1000);
     if (error) throw error; return (data ?? []) as unknown as J[];
   } });
   const [acao, setAcao] = useState<{ j: J; etapa: "gestor" | "rh"; aprovar: boolean } | null>(null), [motivo, setMotivo] = useState(""), [png, setPng] = useState(""), [busy, setBusy] = useState(false);
@@ -56,6 +58,7 @@ function Justificativas() {
   return (
     <PaginaInterna titulo="Justificativas de ponto" descricao="O colaborador assina no portal, o gestor da filial assina e aprova, e o RH valida. Nada altera o ponto importado nem a folha.">
       <div className="space-y-3">
+        {q.data && <IndicadoresJustificativas linhas={q.data} />}
         <NativeSelect aria-label="Situação" className="w-64" value={filtro} onChange={(e) => setFiltro(e.target.value as StatusJustificativa | "todos")}>
           {(Object.keys(STATUS_JUSTIFICATIVA_LABEL) as StatusJustificativa[]).map((s) => <option key={s} value={s}>{STATUS_JUSTIFICATIVA_LABEL[s]} ({cont(s)})</option>)}<option value="todos">Todas</option>
         </NativeSelect>
@@ -64,6 +67,7 @@ function Justificativas() {
             <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{j.colab_nome} · {br(j.data)}</p><Badge variant="outline">{STATUS_JUSTIFICATIVA_LABEL[j.status]}</Badge></div>
             <p>{TIPO_JUSTIFICATIVA_LABEL[j.tipo]}{j.horarios.length ? ` · horário correto ${j.horarios.map((h) => `${h.inicio}–${h.fim}`).join(" / ")}` : ""}</p>
             <p className="text-muted-foreground">“{j.motivo}”</p>
+            {j.tipo === "atestado" && <div className="flex flex-wrap items-center gap-2 text-xs"><span>Atestado de {j.atestado_data ? br(j.atestado_data) : "—"} · {j.atestado_dias ?? "—"} dia(s)</span><span>CID: {j.cid_codigo ? `${j.cid_codigo} · ${j.cid_descricao ?? ""} (autorizado)` : "não informado"}</span>{j.anexo_path ? <VerAtestado id={j.id} /> : <Badge variant="destructive">Sem arquivo</Badge>}</div>}
             <div className="flex flex-wrap gap-4 text-xs">
               <div><img src={j.colab_assinatura} alt="Assinatura do colaborador" className="h-10 rounded border bg-background" /><p>Colaborador · {dh(j.colab_assinado_em)}</p></div>
               {j.gestor_assinatura && <div><img src={j.gestor_assinatura} alt="Assinatura do gestor" className="h-10 rounded border bg-background" /><p>Gestor {j.gestor_nome} · {j.gestor_assinado_em && dh(j.gestor_assinado_em)}</p></div>}

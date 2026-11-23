@@ -13671,7 +13671,15 @@ export type Database = {
       }
       rh_ponto_justificativas: {
         Row: {
+          anexo_nome: string | null
           anexo_path: string | null
+          anexo_sha256: string | null
+          anexo_tipo: string | null
+          atestado_data: string | null
+          atestado_dias: number | null
+          cid_autorizado: boolean
+          cid_codigo: string | null
+          cid_descricao: string | null
           colab_assinado_em: string
           colab_assinatura: string
           colab_ip: string | null
@@ -13698,7 +13706,15 @@ export type Database = {
           usuario_id: string
         }
         Insert: {
+          anexo_nome?: string | null
           anexo_path?: string | null
+          anexo_sha256?: string | null
+          anexo_tipo?: string | null
+          atestado_data?: string | null
+          atestado_dias?: number | null
+          cid_autorizado?: boolean
+          cid_codigo?: string | null
+          cid_descricao?: string | null
           colab_assinado_em?: string
           colab_assinatura: string
           colab_ip?: string | null
@@ -13725,7 +13741,15 @@ export type Database = {
           usuario_id: string
         }
         Update: {
+          anexo_nome?: string | null
           anexo_path?: string | null
+          anexo_sha256?: string | null
+          anexo_tipo?: string | null
+          atestado_data?: string | null
+          atestado_dias?: number | null
+          cid_autorizado?: boolean
+          cid_codigo?: string | null
+          cid_descricao?: string | null
           colab_assinado_em?: string
           colab_assinatura?: string
           colab_ip?: string | null
