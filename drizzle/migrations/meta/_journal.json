@@ -1618,6 +1618,13 @@
       "when": 1795468227597,
       "tag": "0230_nota_fiscal_fatura_posto",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1795469284018,
+      "tag": "0231_frota_notas_posto_ver_dono",
+      "breakpoints": true
     }
   ]
 }
