@@ -36,6 +36,7 @@ export const proxyBlueFleet = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await exigirGestao(context);
     const { chamarApi, BlueFleetErro } = await import("./bluefleet-api.server");
-    try { return await chamarApi(data.metodo, data.path, data.query, data.body); }
-    catch (e) { return { status: e instanceof BlueFleetErro ? e.status : 500, json: { erro: (e as Error).message } }; }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    try { const r = await chamarApi(data.metodo, data.path, data.query, data.body); return { status: r.status, json: r.json as any }; }
+    catch (e) { return { status: e instanceof BlueFleetErro ? e.status : 500, json: { erro: (e as Error).message } as any }; }
   });
