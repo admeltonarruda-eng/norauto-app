@@ -115,6 +115,7 @@ export const NAV: NavGroup[] = [
     label: "Operações / Logística",
     items: [
       { to: "/operacoes/telemetria", label: "Gestão de telemetria", icon: Radio, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/operacoes/veiculos-disponiveis", label: "Veículos disponíveis para locação", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },
   {

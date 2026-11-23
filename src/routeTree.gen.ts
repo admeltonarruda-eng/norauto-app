@@ -157,6 +157,7 @@ import { Route as AppMedicoesPainelBmmRouteImport } from './routes/_app/medicoes
 import { Route as AppMedicoesPainelLotesRouteImport } from './routes/_app/medicoes/painel-lotes'
 import { Route as AppMedicoesProcessoRouteImport } from './routes/_app/medicoes/processo'
 import { Route as AppOperacoesTelemetriaRouteImport } from './routes/_app/operacoes/telemetria'
+import { Route as AppOperacoesVeiculosDisponiveisRouteImport } from './routes/_app/operacoes/veiculos-disponiveis'
 import { Route as AppOrcamentoIndexRouteImport } from './routes/_app/orcamento/index'
 import { Route as AppOrcamentoIdRouteImport } from './routes/_app/orcamento/$id'
 import { Route as AppRevisaoPrecoIndexRouteImport } from './routes/_app/revisao-preco/index'
@@ -987,6 +988,12 @@ const AppOperacoesTelemetriaRoute = AppOperacoesTelemetriaRouteImport.update({
   path: '/operacoes/telemetria',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOperacoesVeiculosDisponiveisRoute =
+  AppOperacoesVeiculosDisponiveisRouteImport.update({
+    id: '/operacoes/veiculos-disponiveis',
+    path: '/operacoes/veiculos-disponiveis',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppOrcamentoIndexRoute = AppOrcamentoIndexRouteImport.update({
   id: '/orcamento/',
   path: '/orcamento/',
@@ -1504,6 +1511,7 @@ export interface FileRoutesByFullPath {
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/operacoes/telemetria': typeof AppOperacoesTelemetriaRoute
+  '/operacoes/veiculos-disponiveis': typeof AppOperacoesVeiculosDisponiveisRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/revisao-preco/$id': typeof AppRevisaoPrecoIdRoute
   '/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
@@ -1713,6 +1721,7 @@ export interface FileRoutesByTo {
   '/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/operacoes/telemetria': typeof AppOperacoesTelemetriaRoute
+  '/operacoes/veiculos-disponiveis': typeof AppOperacoesVeiculosDisponiveisRoute
   '/orcamento/$id': typeof AppOrcamentoIdRoute
   '/revisao-preco/$id': typeof AppRevisaoPrecoIdRoute
   '/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
@@ -1934,6 +1943,7 @@ export interface FileRoutesById {
   '/_app/medicoes/painel-lotes': typeof AppMedicoesPainelLotesRoute
   '/_app/medicoes/processo': typeof AppMedicoesProcessoRoute
   '/_app/operacoes/telemetria': typeof AppOperacoesTelemetriaRoute
+  '/_app/operacoes/veiculos-disponiveis': typeof AppOperacoesVeiculosDisponiveisRoute
   '/_app/orcamento/$id': typeof AppOrcamentoIdRoute
   '/_app/revisao-preco/$id': typeof AppRevisaoPrecoIdRoute
   '/_app/revisao-preco/auditoria': typeof AppRevisaoPrecoAuditoriaRoute
@@ -2155,6 +2165,7 @@ export interface FileRouteTypes {
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
     | '/operacoes/telemetria'
+    | '/operacoes/veiculos-disponiveis'
     | '/orcamento/$id'
     | '/revisao-preco/$id'
     | '/revisao-preco/auditoria'
@@ -2364,6 +2375,7 @@ export interface FileRouteTypes {
     | '/medicoes/painel-lotes'
     | '/medicoes/processo'
     | '/operacoes/telemetria'
+    | '/operacoes/veiculos-disponiveis'
     | '/orcamento/$id'
     | '/revisao-preco/$id'
     | '/revisao-preco/auditoria'
@@ -2584,6 +2596,7 @@ export interface FileRouteTypes {
     | '/_app/medicoes/painel-lotes'
     | '/_app/medicoes/processo'
     | '/_app/operacoes/telemetria'
+    | '/_app/operacoes/veiculos-disponiveis'
     | '/_app/orcamento/$id'
     | '/_app/revisao-preco/$id'
     | '/_app/revisao-preco/auditoria'
@@ -3748,6 +3761,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOperacoesTelemetriaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/operacoes/veiculos-disponiveis': {
+      id: '/_app/operacoes/veiculos-disponiveis'
+      path: '/operacoes/veiculos-disponiveis'
+      fullPath: '/operacoes/veiculos-disponiveis'
+      preLoaderRoute: typeof AppOperacoesVeiculosDisponiveisRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/orcamento/': {
       id: '/_app/orcamento/'
       path: '/orcamento'
@@ -4597,6 +4617,7 @@ interface AppRouteChildren {
   AppMedicoesPainelLotesRoute: typeof AppMedicoesPainelLotesRoute
   AppMedicoesProcessoRoute: typeof AppMedicoesProcessoRoute
   AppOperacoesTelemetriaRoute: typeof AppOperacoesTelemetriaRoute
+  AppOperacoesVeiculosDisponiveisRoute: typeof AppOperacoesVeiculosDisponiveisRoute
   AppOrcamentoIdRoute: typeof AppOrcamentoIdRoute
   AppRevisaoPrecoIdRoute: typeof AppRevisaoPrecoIdRoute
   AppRevisaoPrecoAuditoriaRoute: typeof AppRevisaoPrecoAuditoriaRoute
@@ -4678,6 +4699,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMedicoesPainelLotesRoute: AppMedicoesPainelLotesRoute,
   AppMedicoesProcessoRoute: AppMedicoesProcessoRoute,
   AppOperacoesTelemetriaRoute: AppOperacoesTelemetriaRoute,
+  AppOperacoesVeiculosDisponiveisRoute: AppOperacoesVeiculosDisponiveisRoute,
   AppOrcamentoIdRoute: AppOrcamentoIdRoute,
   AppRevisaoPrecoIdRoute: AppRevisaoPrecoIdRoute,
   AppRevisaoPrecoAuditoriaRoute: AppRevisaoPrecoAuditoriaRoute,
