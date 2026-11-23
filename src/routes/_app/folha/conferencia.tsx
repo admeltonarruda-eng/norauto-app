@@ -20,6 +20,7 @@ import { resumirCoberturaFolha, estadoLeituraCobertura } from "@/lib/folha-cober
 import { useFilial } from "@/hooks/use-filial";
 import { FiltrosCobertura } from "@/components/folha/FiltrosCobertura";
 import { DetalhePendencia } from "@/components/folha/DetalhePendencia";
+import { usePendenciasPorComp, registrarPendencias } from "@/components/folha/AutoPendencias";
 
 export const Route = createFileRoute("/_app/folha/conferencia")({
   component: Conferencia,
@@ -48,42 +49,13 @@ function Conferencia() {
   const [fDe, setFDe] = useState("");
   const [fAte, setFAte] = useState("");
   const [aberta, setAberta] = useState<{ comp: string; p: Pendencia } | null>(null);
-  const porComp = useMemo(() => {
-    if (!d) return [];
-    return f.atuais.map((c) => {
-      const funcionarios = d.funcionarios.filter((x) => x.competencia_id === c.id);
-      const comprovantes = d.comprovantes.filter((x) => x.competencia_id === c.id);
-      const tomadores = (f.tom.data ?? []).filter((t) => t.empresa === c.empresa);
-      const usadas = new Set(d.lancamentos.filter((l) => l.competencia_id === c.id).map((l) => l.rubrica));
-      const semClasse = [...usadas].filter((r) => !(f.rub.data ?? []).some((x) => x.empresa === c.empresa && x.descricao === r && x.classe));
-      const anteriores = (ant.data?.funcionarios ?? []).filter((x) => f.anteriores.some((a) => a.id === x.competencia_id && a.empresa === c.empresa));
-      const pend: Pendencia[] = [
-        ...validarCompetencia({ funcionarios, tomadores, rateios: d.rateios.filter((r) => funcionarios.some((x) => x.id === r.funcionario_id)), rubricasSemClasse: semClasse, comprovantes }),
-        ...auditoriasFolha({ funcionarios, comprovantes, tomadores, anteriores }),
-      ];
-      const usados = new Set(funcionarios.map((x) => x.tomador_id));
-      const sug = sugestoesAuditor(pend, { funcionarios: funcionarios.length, comprovantes: comprovantes.length, tomadoresSemContrato: tomadores.filter((t) => usados.has(t.id) && !t.interno && !t.contract_id).length });
-      const cobertura = resumirCoberturaFolha({ funcionarios, comprovantes, tomadores, anteriores, rateios: d.rateios.filter((r) => funcionarios.some((x) => x.id === r.funcionario_id)), rubricasUsadas: [...usadas], pendencias: pend });
-      return { c, pend, sug, cobertura, ocorr: d.ocorrencias.filter((o) => o.competencia_id === c.id) };
-    });
-  }, [d, f.atuais, f.tom.data, f.rub.data, ant.data, f.anteriores]);
+  const porComp = usePendenciasPorComp(f, ant);
 
   /** Grava as pendências encontradas como ocorrências (sem reabrir as já tratadas) e encerra as que sumiram. */
   async function registrar() {
     setOcupado(true);
     try {
-      for (const { c, pend, ocorr } of porComp) {
-        const rows = pend.map((p) => ({ competencia_id: c.id, chave: p.chave, tipo: p.tipo, gravidade: p.gravidade, descricao: p.descricao, valor_esperado: p.esperado ?? null, valor_apurado: p.apurado ?? null }));
-        for (let i = 0; i < rows.length; i += 200) {
-          const { error } = await supabase.from("folha_ocorrencias").upsert(rows.slice(i, i + 200), { onConflict: "competencia_id,chave", ignoreDuplicates: true });
-          if (error) throw error;
-        }
-        const sumiram = ocorr.filter((o) => o.status === "aberta" && !pend.some((p) => p.chave === o.chave)).map((o) => o.id);
-        if (sumiram.length) {
-          const { error } = await supabase.from("folha_ocorrencias").update({ status: "resolvida", justificativa: "Corrigido: não aparece mais na conferência." }).in("id", sumiram);
-          if (error) throw error;
-        }
-      }
+      await registrarPendencias(porComp);
       await inv(); toast.success("Pendências registradas.");
     } catch (e) { toast.error((e as Error).message); } finally { setOcupado(false); }
   }

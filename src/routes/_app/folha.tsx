@@ -7,6 +7,7 @@ import { SeletorEmpresa } from "@/components/financeiro/SeletorEmpresa";
 import { FolhaProvider, useMesFolha } from "@/components/folha/dados";
 import { Input } from "@/components/ui/input";
 import { RoteiroFolha } from "@/components/folha/Roteiro";
+import { AutoPendencias } from "@/components/folha/AutoPendencias";
 
 const TABS: PageTab[] = [
   { to: "/folha", label: "Painel" },
@@ -48,6 +49,7 @@ function FolhaLayout() {
             <CabecalhoModulo icone={Users} titulo="Folha por tomador" descricao={<>Folha da competência separada por tomador, comprovantes vinculados e fechamento com conferência.</>} />
             <div className="flex items-center gap-2"><SeletorMes /><SeletorEmpresa /></div>
           </div>
+          <AutoPendencias />
           <RoteiroFolha />
           <PageTabs tabs={TABS} />
           <Outlet />
