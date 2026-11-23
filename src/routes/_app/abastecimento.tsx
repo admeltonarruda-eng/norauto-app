@@ -98,6 +98,7 @@ function Page() {
   const { isAnyRole, rolesLoading } = useAuth();
   const filial = useFilial();
   const { aba, filial: filialAlerta } = Route.useSearch();
+  const [buscaForn, setBuscaForn] = useState("");
   const postos = usePostos();
   const veiculos = useFrotaVeiculos();
   const d60 = new Date(Date.now() - 62 * 864e5).toISOString().slice(0, 10);
@@ -136,6 +137,9 @@ function Page() {
   const externos = (postos.data ?? []).filter((p) => p.tipo === "externo");
   const turnosAbertosAtrasados = (turnos.data ?? []).filter((t) => t.status === "aberto" && t.data < hojeISO());
 
+  const termoForn = buscaForn.trim().toLowerCase();
+  const soDigitos = termoForn.replace(/\D/g, "");
+  const externosVis = termoForn ? externos.filter((p) => [p.nome, p.fornecedor, p.contrato_numero].some((v) => (v ?? "").toLowerCase().includes(termoForn)) || (soDigitos.length >= 3 && (p.cnpj ?? "").replace(/\D/g, "").includes(soDigitos))) : externos;
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -183,9 +187,10 @@ function Page() {
         </TabsContent>
 
         <TabsContent value="externo" className="space-y-3">
-          <div className="flex justify-end"><Button variant="outline" onClick={() => setNovoPosto("externo")}><Plus className="mr-1 h-4 w-4" />Cadastrar posto externo</Button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><Input className="h-9 w-72" placeholder="Buscar posto, fornecedor ou CNPJ" value={buscaForn} onChange={(e) => setBuscaForn(e.target.value)} aria-label="Buscar fornecedor" /><Button variant="outline" onClick={() => setNovoPosto("externo")}><Plus className="mr-1 h-4 w-4" />Cadastrar posto externo</Button></div>
           {externos.length === 0 && <Card className="p-4 text-sm text-muted-foreground">Nenhum posto externo cadastrado. Cadastre o posto com o contrato e o tipo de fechamento (semanal, quinzenal ou mensal). O preço é a média dos lançamentos de cada produto.</Card>}
-          {externos.map((p) => <PostoExterno key={p.id} posto={p} mes={mes} abast={(abast.data ?? []).filter(doPosto(p))} veiculos={veiculos.data ?? []} />)}
+          {buscaForn.trim() && externosVis.length === 0 && <Card className="p-4 text-sm text-muted-foreground">Nenhum posto ou fornecedor encontrado para "{buscaForn}".</Card>}
+          {externosVis.map((p) => <PostoExterno key={p.id} posto={p} mes={mes} abast={(abast.data ?? []).filter(doPosto(p))} veiculos={veiculos.data ?? []} />)}
         </TabsContent>
 
         <TabsContent value="medias" className="space-y-3">
