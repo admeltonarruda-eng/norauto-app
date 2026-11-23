@@ -17,7 +17,7 @@ const mime = (p: string) => (/\.png$/i.test(p) ? "image/png" : /\.webp$/i.test(p
 
 export type ResultadoCupomRobo = { status: "ok" | "pausado" | "ocupado"; lidos: number; corrigidos: number; confere: number; divergentes: number; alertas: number; motivo?: string };
 
-export async function lerCuponsPendentes(db: Db, lote = 12, paralelo = 3, limiteMs = 22_000): Promise<ResultadoCupomRobo> {
+export async function lerCuponsPendentes(db: Db, lote = 16, paralelo = 4, limiteMs = 22_000): Promise<ResultadoCupomRobo> {
   const res: ResultadoCupomRobo = { status: "ok", lidos: 0, corrigidos: 0, confere: 0, divergentes: 0, alertas: 0 };
   const { data: pausa } = await db.from("robo_pausas").select("motivo").eq("nome", ROBO_CUPOM).maybeSingle();
   if (pausa) return { ...res, status: "pausado", motivo: pausa.motivo };
