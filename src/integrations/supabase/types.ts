@@ -7302,6 +7302,77 @@ export type Database = {
         }
         Relationships: []
       }
+      frota_multas: {
+        Row: {
+          auto_infracao: string | null
+          condutor_nome: string | null
+          condutor_origem: string | null
+          contract_id: string | null
+          created_at: string
+          created_by: string | null
+          data_infracao: string
+          data_notificacao: string | null
+          descricao: string | null
+          id: string
+          local: string | null
+          observacoes: string | null
+          pontos: number | null
+          prazo_indicacao: string | null
+          situacao: string
+          updated_at: string
+          valor: number | null
+          veiculo_id: string
+        }
+        Insert: {
+          auto_infracao?: string | null
+          condutor_nome?: string | null
+          condutor_origem?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_infracao: string
+          data_notificacao?: string | null
+          descricao?: string | null
+          id?: string
+          local?: string | null
+          observacoes?: string | null
+          pontos?: number | null
+          prazo_indicacao?: string | null
+          situacao?: string
+          updated_at?: string
+          valor?: number | null
+          veiculo_id: string
+        }
+        Update: {
+          auto_infracao?: string | null
+          condutor_nome?: string | null
+          condutor_origem?: string | null
+          contract_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          data_infracao?: string
+          data_notificacao?: string | null
+          descricao?: string | null
+          id?: string
+          local?: string | null
+          observacoes?: string | null
+          pontos?: number | null
+          prazo_indicacao?: string | null
+          situacao?: string
+          updated_at?: string
+          valor?: number | null
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "frota_multas_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "manut_veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       frota_placa_correcoes: {
         Row: {
           confianca: number | null

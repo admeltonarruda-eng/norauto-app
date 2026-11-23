@@ -38,6 +38,19 @@ export const Route = createFileRoute("/api/public/jobs/regua-documentos")({
               try { await sendTemplateEmail("robo-alerta", to, { templateData: { robo: "Documento do veículo", motivo, link: `${URL_PUBLICA}/frota` }, idempotencyKey: `regua-doc-${l.doc!.id}-${m}-${to}` }); avisados++; } catch (e) { console.error("regua-doc", e); }
             }
           }
+          // Multas: prazo de indicação do condutor em D-5, D-2 ou vencido (1 e-mail por multa × marco)
+          const { marcoPrazoMulta } = await import("@/lib/multas");
+          const { data: multas } = await db.from("frota_multas").select("id,veiculo_id,auto_infracao,prazo_indicacao,situacao,condutor_nome").eq("situacao", "aberta").not("prazo_indicacao", "is", null).limit(5000);
+          const placaDe = new Map((vs.data ?? []).map((v) => [v.id, v.placa]));
+          let multasAvisadas = 0;
+          for (const mt of multas ?? []) {
+            const { marco, dias } = marcoPrazoMulta(mt.prazo_indicacao, hoje, mt.situacao);
+            if (marco !== "D-5" && marco !== "D-2" && marco !== "vencido") continue;
+            const motivo = `Multa ${mt.auto_infracao ?? ""} da placa ${placaDe.get(mt.veiculo_id) ?? "—"}: prazo para indicar o condutor ${dias! < 0 ? `venceu há ${-dias!} dia(s)` : `vence em ${dias} dia(s)`} (${mt.prazo_indicacao}). Condutor: ${mt.condutor_nome ?? "não identificado"}.`;
+            for (const to of emails) {
+              try { await sendTemplateEmail("robo-alerta", to, { templateData: { robo: `Multa ${marco}`, motivo, link: `${URL_PUBLICA}/gestao-frota` }, idempotencyKey: `multa-${mt.id}-${marco}-${to}` }); multasAvisadas++; } catch (e) { console.error("multa", e); }
+            }
+          }
           const vencidos = linhas.filter((x) => x.m === "vencido");
           if (vencidos.length) {
             const { data: setor } = await db.from("chamado_setores").select("id").eq("nome", "Operação").maybeSingle();
@@ -53,7 +66,7 @@ export const Route = createFileRoute("/api/public/jobs/regua-documentos")({
               if (ec) console.error("chamado doc", ec.message); else chamados++;
             }
           }
-          const resultado = { na_regua: linhas.length, vencidos: vencidos.length, avisados, chamados };
+          const resultado = { multasAvisadas, na_regua: linhas.length, vencidos: vencidos.length, avisados, chamados };
           await db.from("automation_locks").upsert({ name: "regua-documentos", locked_until: new Date().toISOString() }, { onConflict: "name", ignoreDuplicates: true });
           await finalizarRobo(db, "regua-documentos", "ok", null, resultado);
           return Response.json({ ok: true, ...resultado });

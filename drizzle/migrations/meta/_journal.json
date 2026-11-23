@@ -1464,6 +1464,13 @@
       "when": 1795395577689,
       "tag": "0208_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1795398824627,
+      "tag": "0209_frota_multas",
+      "breakpoints": true
     }
   ]
 }

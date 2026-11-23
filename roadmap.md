@@ -331,5 +331,5 @@
 - [ ] Itens 5–12: aguardam aprovação explícita de cada regra.
 - [x] Veículo parado (alerta no painel de manutenção)
 - [x] Régua 60/30/7 de documentos
-- [ ] Módulo de multas
+- [x] Módulo de multas
 - [ ] Vistoria e avarias

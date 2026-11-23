@@ -20,6 +20,7 @@ import { PODE_VER, VeiculoDialog, type VeiculoRow } from "@/components/manutenca
 import { TransferirDialog } from "@/components/manutencao/TransferirDialog";
 import { ImportarRelatorioLocacao } from "@/components/frota/ImportarRelatorioLocacao";
 import { DocumentosVeiculos, VeiculoDocumentosModal } from "@/components/frota/DocumentosVeiculos";
+import { Multas } from "@/components/frota/Multas";
 import { useAuth } from "@/hooks/use-auth";
 import { useFiliais } from "@/hooks/use-filial";
 import { textoNorauto } from "@/lib/manutencao";
@@ -92,6 +93,7 @@ function Page() {
           <TabsTrigger value="cadastro">Cadastro</TabsTrigger>
           <TabsTrigger value="documentos">Documentos e validades</TabsTrigger>
           <TabsTrigger value="alocacao">Alocação por contrato</TabsTrigger>
+          <TabsTrigger value="multas">Multas</TabsTrigger>
           <TabsTrigger value="transferencias">Transferências</TabsTrigger>
           <TabsTrigger value="economia">Custo × receita</TabsTrigger>
           <TabsTrigger value="locadora">Importar relatório da locadora</TabsTrigger>
@@ -132,6 +134,10 @@ function Page() {
 
         <TabsContent value="documentos">
           <DocumentosVeiculos veiculos={todos} />
+        </TabsContent>
+
+        <TabsContent value="multas">
+          <Multas veiculos={todos} ctrNome={ctrNome} />
         </TabsContent>
 
         <TabsContent value="alocacao">
