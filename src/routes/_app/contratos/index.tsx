@@ -17,6 +17,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Plus, FileText, Search, Fuel } from "lucide-react";
 import { GanttChart, type GanttItem } from "@/components/GanttChart";
 import { toast } from "sonner";
+import { vigenciaContrato, DIAS_ALERTA_VENCIMENTO } from "@/lib/contrato-vigencia";
+import { AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/_app/contratos/")({
   head: () => ({
@@ -58,7 +60,7 @@ function Page() {
     const t = busca.trim().toLowerCase();
     return contracts.filter((c) => {
       if (uf !== "todos" && (c.uf ?? "") !== uf) return false;
-      if (situacao !== "todos" && c.status !== situacao) return false;
+      if (situacao !== "todos" && vigenciaContrato(c) !== situacao) return false;
       if (!t) return true;
       return `${c.contratada} ${c.numero_contrato} ${c.cnpj ?? ""} ${c.objeto ?? ""}`.toLowerCase().includes(t);
     });
@@ -133,9 +135,29 @@ function Page() {
       </>}>
 
       <FilterBar busca={{ value: busca, onChange: setBusca, placeholder: "Buscar empresa, nº do contrato ou CNPJ" }}
-        status={{ value: situacao, onChange: setSituacao, rotulo: "Situação", opcoes: [{ value: "todos", label: "Todas as situações" }, { value: "ativo", label: "Vigentes" }, { value: "vencido", label: "Vencidos" }] }}
+        status={{ value: situacao, onChange: setSituacao, rotulo: "Situação", opcoes: [{ value: "todos", label: "Todas as situações" }, { value: "vencido", label: "Vencidos" }, { value: "proximo", label: `Vencem em até ${DIAS_ALERTA_VENCIMENTO} dias` }, { value: "vigente", label: "Vigentes" }] }}
         responsavel={{ value: uf, onChange: setUf, rotulo: "Estado", opcoes: [{ value: "todos", label: "Todos os estados" }, ...ufs.map((u) => ({ value: u, label: UF_NOME[u] ?? u }))] }}
         ativos={(busca ? 1 : 0) + (uf !== "todos" ? 1 : 0) + (situacao !== "todos" ? 1 : 0)} onLimpar={() => { setBusca(""); setUf("todos"); setSituacao("todos"); }} />
+
+      {(() => {
+        const venc = contracts.filter((c) => vigenciaContrato(c) === "vencido").length;
+        const prox = contracts.filter((c) => vigenciaContrato(c) === "proximo").length;
+        if (!venc && !prox) return null;
+        return (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {venc > 0 && (
+              <button type="button" onClick={() => setSituacao("vencido")} className="flex flex-1 items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-left text-sm text-destructive">
+                <AlertTriangle className="h-4 w-4 shrink-0" /> <span><strong>{venc}</strong> contrato(s) vencido(s). Clique para ver.</span>
+              </button>
+            )}
+            {prox > 0 && (
+              <button type="button" onClick={() => setSituacao("proximo")} className="flex flex-1 items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-left text-sm">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-warning" /> <span><strong>{prox}</strong> contrato(s) vencem em até {DIAS_ALERTA_VENCIMENTO} dias. Clique para ver.</span>
+              </button>
+            )}
+          </div>
+        );
+      })()}
 
       {filtered.length > 0 && (() => {
         const today = new Date();
