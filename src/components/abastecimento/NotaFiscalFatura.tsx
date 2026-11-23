@@ -8,7 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { mascaraCnpj } from "@/lib/mascaras";
-import { lerXmlNfe } from "@/lib/nf-posto";
+import { lerTextoDanfe, lerXmlNfe, nfVazia, type NfLida } from "@/lib/nf-posto";
+import { lerNotaFiscalPosto } from "@/lib/nf-posto.functions";
+import { readBmFile } from "@/lib/bm-file-reader";
+import { useServerFn } from "@tanstack/react-start";
 
 type Fatura = {
   id: string; emitente_cnpj: string | null; total_valor: number | null; soma_linhas: number | null; nota_fiscal: string | null;
@@ -36,15 +39,28 @@ export function NotaFiscalDialog({ f, onClose }: { f: Fatura; onClose: () => voi
   const [salvando, setSalvando] = useState(false);
   const total = f.total_valor ?? f.soma_linhas;
 
+  const [dados, setDados] = useState<NfLida | null>(null);
+  const [lendo, setLendo] = useState(false);
+  const lerIa = useServerFn(lerNotaFiscalPosto);
+  const aplicar = (l: NfLida, fonte: string) => {
+    setDados(l);
+    if (l.numero) setNumero(l.numero);
+    if (l.cnpj) setCnpj(mascaraCnpj(l.cnpj));
+    if (l.valor != null) setValor(String(l.valor));
+    toast.success(`Dados lidos ${fonte}. Confira antes de salvar.`);
+  };
   const escolher = async (file: File | null) => {
-    setArquivo(file);
-    if (file && /xml/i.test(file.type + file.name)) {
-      const l = lerXmlNfe(await file.text());
-      if (l.numero) setNumero(l.numero);
-      if (l.cnpj) setCnpj(mascaraCnpj(l.cnpj));
-      if (l.valor != null) setValor(String(l.valor));
-      toast.success("Dados lidos do XML da nota. Confira antes de salvar.");
-    }
+    setArquivo(file); setDados(null);
+    if (!file) return;
+    if (/xml/i.test(file.type + file.name)) return aplicar(lerXmlNfe(await file.text()), "do XML da nota");
+    setLendo(true);
+    try {
+      const c = await readBmFile(file, { maxImagePages: 2 });
+      const l = c.text ? lerTextoDanfe(c.text) : null;
+      if (l && !nfVazia(l) && l.valor != null && l.numero) return aplicar(l, "do PDF da nota");
+      aplicar(await lerIa({ data: { fileName: file.name, text: c.text, images: c.images.slice(0, 2) } }), "da nota");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível ler a nota."); }
+    finally { setLendo(false); }
   };
   const abrir = async () => {
     if (!f.nf_arquivo) return;
@@ -89,13 +105,25 @@ export function NotaFiscalDialog({ f, onClose }: { f: Fatura; onClose: () => voi
             </div>
           )}
           <div><Label>Arquivo da nota (PDF, XML ou foto)</Label><Input type="file" accept=".pdf,.xml,image/*" onChange={(e) => escolher(e.target.files?.[0] ?? null)} /></div>
+          {lendo && <p className="text-xs text-muted-foreground">Lendo os dados da nota…</p>}
+          {dados && (
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-md border p-2 text-xs">
+              {([["Número / série", [dados.numero, dados.serie].filter(Boolean).join(" / ")], ["Emissão", dados.emissao ? dados.emissao.split("-").reverse().join("/") : null],
+                ["Emitente", [dados.emitente_nome, dados.cnpj ? mascaraCnpj(dados.cnpj) : null].filter(Boolean).join(" · ")],
+                ["Destinatário", [dados.destinatario_nome, dados.destinatario_cnpj ? mascaraCnpj(dados.destinatario_cnpj) : null].filter(Boolean).join(" · ")],
+                ["Natureza da operação", dados.natureza], ["Valor total", dados.valor != null ? brl(dados.valor) : null]] as [string, string | null][]).map(([k, v]) => (
+                <div key={k}><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{v || "—"}</dd></div>
+              ))}
+              <div className="col-span-2"><dt className="text-muted-foreground">Chave de acesso</dt><dd className="break-all font-mono">{dados.chave?.replace(/(\d{4})(?=\d)/g, "$1 ") || "—"}</dd></div>
+            </dl>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div><Label>Número da NF</Label><Input value={numero} maxLength={40} onChange={(e) => setNumero(e.target.value)} /></div>
             <div><Label>Valor total da NF (R$)</Label><Input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} /></div>
             <div className="col-span-2"><Label>CNPJ do emitente</Label><Input value={cnpj} onChange={(e) => setCnpj(mascaraCnpj(e.target.value))} /></div>
           </div>
         </div>
-        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar} disabled={salvando}>{salvando ? "Conferindo…" : "Salvar e conferir"}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button onClick={salvar} disabled={salvando || lendo}>{salvando ? "Conferindo…" : "Salvar e conferir"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
