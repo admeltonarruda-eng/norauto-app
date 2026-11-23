@@ -4,7 +4,7 @@ import { DataTable } from '@/components/dados/DataTable';
 import type { ReconhecimentoDocumento } from '@/lib/sgq/reconhecimento';
 import { conferirRevisaoPreenchida } from '@/lib/sgq/conferencia-arquivo';
 import { temPadraoInicial } from '@/lib/sgq/revisao-inicial';
-import { conferirNomeArquivo } from '@/lib/sgq/nome-padrao';
+import { conferirNomeArquivo, dataDoPdf } from '@/lib/sgq/nome-padrao';
 const rotuloFonte=(fonte:string)=>fonte==='Cabeçalho do texto extraído'?'Trecho inicial do texto extraído · conferir cabeçalho original':fonte;
 
 export function ConferenciaRevisao({r,valor}:{r:ReconhecimentoDocumento;valor:string}){
@@ -25,7 +25,7 @@ export function ReconhecimentoArquivo({r,nome,disabled,onEscolher}:{r:Reconhecim
  const primeiro=r.candidatos[0],segundo=r.candidatos[1];
  const empate=!!primeiro&&!!segundo&&primeiro.seguro===segundo.seguro&&primeiro.pontos===segundo.pontos;
  const principal=escolhido??(!empate?primeiro:undefined);
- const nomeConf=escolhido&&r.tipo!=='anexo'?conferirNomeArquivo(nome,escolhido.codigo,escolhido.titulo,temPadraoInicial(r)?'000':r.revisao||''):null;
+ const nomeConf=escolhido&&r.tipo!=='anexo'?conferirNomeArquivo(nome,escolhido.codigo,escolhido.titulo,temPadraoInicial(r)?'000':r.revisao||'',dataDoPdf(r.fontes)):null;
  return <div className="space-y-3 border-l-2 border-primary pl-3">
   <div className="flex flex-wrap items-center gap-2 text-sm font-semibold"><ScanSearch className="h-4 w-4 text-primary"/>{r.tipo==='anexo'?'Anexo identificado · vínculo a conferir':escolhido?'Documento reconhecido':'Conferir identificação'}{escolhido&&<CheckCheck className="h-4 w-4 text-success"/>}</div>
   {principal&&<p className="break-words text-sm"><span className="text-muted-foreground">{escolhido?'Cadastro sugerido':r.tipo==='anexo'?'Possível principal relacionado':'Candidato a conferir'}: </span>{principal.codigo} · {principal.titulo}</p>}
