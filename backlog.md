@@ -41,3 +41,4 @@
 - Postos sem cadastro (POSTO MANAUS, ALIANÇA, BREU BRANCO, TUCURUÍ, ITAITUBA, MENINO DEUS, MIRITITUBA, LONGO, PARAGOMINAS): cadastrar com CNPJ para os abastecimentos ganharem referência de preço por posto.
 - Proposta (aguarda aprovação): achado novo no motor da Revisão de Preço "produto incompatível com o veículo" usando produtoCompativel (ex.: gasolina em veículo diesel) — exige nova engine_version + suíte de regressão.
 - Produto do abastecimento: 1.391 lançamentos sem combustível ("Não informado") — sugerir pelo tipo do veículo.
+- Robô da planilha do SharePoint (abastecimento) sem rodada concluída desde 19/11/2026; Monday sem sucesso há 2+ dias — investigar (rodadas cortadas, status 0).
