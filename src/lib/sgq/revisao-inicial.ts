@@ -23,7 +23,9 @@ export function contextualizarRevisaoInicial(r:ReconhecimentoDocumento,documento
 export const REVISAO_INICIAL='000';
 export function temPadraoInicial(r:ReconhecimentoDocumento):boolean {return r.fontes.some(f=>f.campo===CAMPO&&f.valor===REVISAO_INICIAL);}
 export function proximaRevisaoSugerida(r:ReconhecimentoDocumento):string {return r.fontes.find(f=>f.campo===PROXIMA)?.valor??'';}
-export function revisaoParaRecebimento(valor:string,inicial:boolean):string {return inicial?REVISAO_INICIAL:formatarRevisao(valor);}
+export function revisaoParaRecebimento(valor:string,inicial:boolean):string {return inicial?REVISAO_INICIAL:rotuloRevisao(valor);}
+/** Texto de auditoria quando a revisão informada foi padronizada (vazio se já estava no padrão). */
+export function notaPadronizacao(informada:string,gravada:string):string {return informada.trim()===gravada?'':`Revisão padronizada para 3 casas: informada "${informada.trim()}" → gravada "${gravada}".`;}
 /** Para exibir: revisão com 3 dígitos mantendo a nota escrita junto (ex.: "1 (lista mestre recebida)" → "001 (lista mestre recebida)"). */
 export function rotuloRevisao(valor:string):string {
  const t=valor.trim(),f=formatarRevisao(t);

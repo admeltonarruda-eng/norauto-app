@@ -19,3 +19,5 @@ it('cabeçalho 00 com histórico 2.0 sugere 003',()=>{const c=contextualizarRevi
 it('registro formata revisão posterior com 3 dígitos',()=>expect(revisaoParaRecebimento('4',false)).toBe('004'));
 import { rotuloRevisao } from './revisao-inicial';
 it('nota junto da revisão continua visível com 3 dígitos',()=>{expect(rotuloRevisao('1 (lista mestre recebida)')).toBe('001 (lista mestre recebida)');expect(rotuloRevisao('2.0')).toBe('002');expect(rotuloRevisao('00')).toBe('000');});
+import { revisaoParaRecebimento, notaPadronizacao } from './revisao-inicial';
+it('revisão futura vira 3 casas com nota e registra a mudança',()=>{const g=revisaoParaRecebimento('2 (ajuste cliente)',false);expect(g).toBe('002 (ajuste cliente)');expect(notaPadronizacao('2 (ajuste cliente)',g)).toContain('informada "2 (ajuste cliente)"');expect(notaPadronizacao('003','003')).toBe('');});
