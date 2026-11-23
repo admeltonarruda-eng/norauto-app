@@ -45,13 +45,13 @@ export async function detalheRevisao(sb: SupabaseClient, userId: string, avaliac
   ]);
   const d = chk(det) as Row | null;
   // Histórico de preço do posto (90 dias, mesmo produto).
-  let hp = sb.from("frota_abastecimentos").select("id,data,litros,valor_total,combustivel").gte("data", menos(ab["data"] as string, 90)).lte("data", ab["data"] as string).limit(3000);
+  let hp = sb.from("frota_abastecimentos").select("id,data,litros,valor_total,combustivel,filial_id").gte("data", menos(ab["data"] as string, 90)).lte("data", ab["data"] as string).limit(3000);
   hp = ab["posto_id"] ? hp.eq("posto_id", ab["posto_id"] as string) : hp.eq("posto", (ab["posto"] as string) ?? "");
   const precos = ((chk(await hp) ?? []) as Row[]).filter((x) => normProduto(x["combustivel"] as string) === normProduto(ab["combustivel"] as string) && Number(x["litros"]) > 0)
-    .map((x) => ({ id: x["id"] as string, data: x["data"] as string, preco: Math.round((Number(x["valor_total"]) / Number(x["litros"])) * 1000) / 1000 })).sort((a, b) => a.data.localeCompare(b.data));
+    .map((x) => ({ id: x["id"] as string, data: x["data"] as string, filial_id: (x["filial_id"] as string) ?? null, preco: Math.round((Number(x["valor_total"]) / Number(x["litros"])) * 1000) / 1000 })).sort((a, b) => a.data.localeCompare(b.data));
   // Rendimento e anteriores do veículo.
-  const hv = ab["veiculo_id"] ? ((chk(await sb.from("frota_abastecimentos").select("id,data,litros,valor_total,km,posto").eq("veiculo_id", ab["veiculo_id"] as string).lte("data", ab["data"] as string).order("data").order("km").limit(400)) ?? []) as Row[]) : [];
-  const veic = hv.slice(-60).map((x, i, l) => { const p = l[i - 1]; const km = x["km"] as number | null, pk = p?.["km"] as number | null | undefined; return { id: x["id"] as string, data: x["data"] as string, litros: Number(x["litros"]), preco: Number(x["litros"]) ? Number(x["valor_total"]) / Number(x["litros"]) : null, km, posto: (x["posto"] as string) ?? null, kml: km != null && pk != null && km > pk && Number(x["litros"]) ? Math.round(((km - pk) / Number(x["litros"])) * 100) / 100 : null }; });
+  const hv = ab["veiculo_id"] ? ((chk(await sb.from("frota_abastecimentos").select("id,data,litros,valor_total,km,posto,filial_id").eq("veiculo_id", ab["veiculo_id"] as string).lte("data", ab["data"] as string).order("data").order("km").limit(400)) ?? []) as Row[]) : [];
+  const veic = hv.slice(-60).map((x, i, l) => { const p = l[i - 1]; const km = x["km"] as number | null, pk = p?.["km"] as number | null | undefined; return { id: x["id"] as string, data: x["data"] as string, litros: Number(x["litros"]), preco: Number(x["litros"]) ? Number(x["valor_total"]) / Number(x["litros"]) : null, km, posto: (x["posto"] as string) ?? null, filial_id: (x["filial_id"] as string) ?? null, kml: km != null && pk != null && km > pk && Number(x["litros"]) ? Math.round(((km - pk) / Number(x["litros"])) * 100) / 100 : null }; });
   // Cupom: anexo da tela nova ou foto do motorista.
   let cupom_url: string | null = null;
   const cp = d?.["cupom_path"] as string | undefined, fc = ab["foto_cupom"] as string | undefined;

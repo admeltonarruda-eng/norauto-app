@@ -29,14 +29,20 @@ export function DetalheRevisao({ id }: { id: string }) {
   const q = useQuery({ queryKey: ["rp-detalhe", id], queryFn: async () => JSON.parse(await fn({ data: { avaliacao_id: id } })) as unknown });
   const [acao, setAcao] = useState<Acao>("aprovar"); const [motivo, setMotivo] = useState(""); const [rotulo, setRotulo] = useState<Rotulo | "">(""); const [coment, setComent] = useState("");
   const [anexo, setAnexo] = useState<File | null>(null); const [ocupado, setOcupado] = useState(false);
+  const [filialHist, setFilialHist] = useState("");
+  const filiais = useQuery({ queryKey: ["rp-fila-filiais"], queryFn: async () => (await supabase.from("filiais").select("id,nome").order("nome")).data ?? [] });
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   if (q.error || !q.data) return <p className="text-sm text-destructive">{(q.error as Error)?.message ?? "Não encontrado"}</p>;
-  const d = q.data as unknown as { avaliacao: Record<string, unknown>; abastecimento: Record<string, unknown>; detalhe: Record<string, unknown> | null; decisoes: Record<string, unknown>[]; motivos: { codigo: string; descricao: string; exige_anexo: boolean; exige_segundo_aprovador: boolean }[]; historico_preco: { id: string; data: string; preco: number }[]; veiculo: { id: string; data: string; litros: number; preco: number | null; km: number | null; posto: string | null; kml: number | null }[]; cupom_url: string | null; eu_lancador: boolean; versao_atual: boolean };
+  const d = q.data as unknown as { avaliacao: Record<string, unknown>; abastecimento: Record<string, unknown>; detalhe: Record<string, unknown> | null; decisoes: Record<string, unknown>[]; motivos: { codigo: string; descricao: string; exige_anexo: boolean; exige_segundo_aprovador: boolean }[]; historico_preco: { id: string; data: string; preco: number; filial_id?: string | null }[]; veiculo: { id: string; data: string; litros: number; preco: number | null; km: number | null; posto: string | null; kml: number | null; filial_id?: string | null }[]; cupom_url: string | null; eu_lancador: boolean; versao_atual: boolean };
   const av = d.avaliacao, ab = d.abastecimento, det = d.detalhe ?? {};
   const achados = (av["achados"] ?? []) as A[];
   const ref = (av["preco_referencia"] ?? {}) as { preco?: number; nivel_nome?: string; amostra_n?: number };
   const sla = slaRestanteHoras(av["created_at"] as string, av["prazo_sla_horas"] as number | null);
-  const pontoPreco = d.historico_preco.find((x) => x.id === ab["id"]);
+  const nomeFilial = (fid: string | null | undefined) => (filiais.data ?? []).find((x) => x.id === fid)?.nome ?? "sem filial";
+  const filiaisHist = [...new Set([...d.historico_preco, ...d.veiculo].map((x) => x.filial_id ?? ""))];
+  const histPreco = d.historico_preco.filter((x) => !filialHist || (x.filial_id ?? "") === filialHist);
+  const veicFiltrado = d.veiculo.filter((x) => !filialHist || (x.filial_id ?? "") === filialHist);
+  const pontoPreco = histPreco.find((x) => x.id === ab["id"]);
   const pontoKml = d.veiculo.find((x) => x.id === ab["id"]);
   const m = d.motivos.find((x) => x.codigo === motivo);
   const decidir = async () => {
@@ -86,9 +92,10 @@ export function DetalheRevisao({ id }: { id: string }) {
           </div>
 
           <Card className="p-4">
-            <h3 className="mb-2 text-sm font-medium text-foreground">Preço do posto — últimos 90 dias</h3>
-            {d.historico_preco.length < 2 ? <p className="text-sm text-muted-foreground">Histórico insuficiente para este posto.</p> : (
-              <div className="h-56"><ResponsiveContainer><LineChart data={d.historico_preco}><CartesianGrid stroke="var(--color-border)" /><XAxis dataKey="data" tickFormatter={br} fontSize={11} /><YAxis domain={["auto", "auto"]} fontSize={11} /><Tooltip formatter={(x: number) => brlValor(x)} labelFormatter={(l: string) => br(l)} />
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-medium text-foreground">Preço do posto — últimos 90 dias</h3>
+              <NativeSelect aria-label="Filial do histórico" value={filialHist} onChange={(e) => setFilialHist(e.target.value)}><option value="">Todas as filiais</option>{filiaisHist.map((fid) => <option key={fid} value={fid}>{nomeFilial(fid || null)}</option>)}</NativeSelect></div>
+            {histPreco.length < 2 ? <p className="text-sm text-muted-foreground">Histórico insuficiente para este posto.</p> : (
+              <div className="h-56"><ResponsiveContainer><LineChart data={histPreco}><CartesianGrid stroke="var(--color-border)" /><XAxis dataKey="data" tickFormatter={br} fontSize={11} /><YAxis domain={["auto", "auto"]} fontSize={11} /><Tooltip formatter={(x: number) => brlValor(x)} labelFormatter={(l: string) => br(l)} />
                 <Line dataKey="preco" stroke="var(--color-primary)" dot={false} />{pontoPreco && <ReferenceDot x={pontoPreco.data} y={pontoPreco.preco} r={6} fill="var(--color-destructive)" stroke="none" />}</LineChart></ResponsiveContainer></div>
             )}
           </Card>
@@ -100,9 +107,9 @@ export function DetalheRevisao({ id }: { id: string }) {
             )}
           </Card>
           <Card className="p-4">
-            <h3 className="mb-2 text-sm font-medium text-foreground">Abastecimentos anteriores do veículo</h3>
-            <ul className="divide-y divide-border text-sm">{d.veiculo.filter((x) => x.id !== ab["id"]).slice(-10).reverse().map((x) => (
-              <li key={x.id} className="grid grid-cols-5 gap-2 py-1.5"><span>{br(x.data)}</span><span>{x.litros.toLocaleString("pt-BR")} L</span><span>{brlValor(x.preco)}</span><span>{x.kml != null ? `${x.kml.toString().replace(".", ",")} km/l` : "—"}</span><span className="truncate text-muted-foreground">{x.posto ?? "—"}</span></li>
+            <h3 className="mb-2 text-sm font-medium text-foreground">Abastecimentos anteriores do veículo{filialHist ? ` · ${nomeFilial(filialHist)}` : ""}</h3>
+            <ul className="divide-y divide-border text-sm">{veicFiltrado.filter((x) => x.id !== ab["id"]).slice(-10).reverse().map((x) => (
+              <li key={x.id} className="grid grid-cols-5 gap-2 py-1.5"><span>{br(x.data)}</span><span>{x.litros.toLocaleString("pt-BR")} L</span><span>{brlValor(x.preco)}</span><span>{x.kml != null ? `${x.kml.toString().replace(".", ",")} km/l` : "—"}</span><span className="truncate text-muted-foreground">{x.posto ?? "—"}<span className="block text-xs">{nomeFilial(x.filial_id)}</span></span></li>
             ))}</ul>
           </Card>
         </div>
