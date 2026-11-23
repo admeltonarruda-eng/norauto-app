@@ -140,8 +140,8 @@ export async function sincronizarMonday(db: Db, alteradosDesde?: string | null):
         if (e1.code !== "23505") throw new Error(`Falha ao gravar abastecimentos: ${e1.message}`);
         res.ignorados++;
         const { data: col } = await db.from("frota_abastecimentos").select("id,origem,origem_id").eq("placa", r.placa).eq("data", r.data)
-          .eq("litros", r.litros).eq("valor_total", r.valor_total).neq("origem_id", r.origem_id ?? "").limit(3);
-        const d = { motivo: "duplicada_indice", origem_id: r.origem_id ?? null, placa: r.placa, data: r.data, km: r.km ?? null, litros: r.litros, valor_total: r.valor_total,
+          .eq("litros", r.litros).eq("valor_total", r.valor_total ?? 0).neq("origem_id", r.origem_id ?? "").limit(3);
+        const d = { motivo: "duplicada_indice", origem_id: r.origem_id ?? null, placa: r.placa, data: r.data, km: r.km ?? null, litros: r.litros, valor_total: r.valor_total ?? 0,
           colide_com: (col ?? []).map((c) => `${c.origem}:${c.origem_id ?? c.id}`) };
         (res.duplicadas_indice ??= []).push(d);
         avisos.push(`Ignorada (duplicada_indice): ${r.placa} ${r.data} km ${r.km ?? "—"} · Monday ${r.origem_id} colide com ${d.colide_com.join(", ") || "registro existente"}`);
