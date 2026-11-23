@@ -134,6 +134,7 @@ export const NAV: NavGroup[] = [
       { to: "/sla", label: "SLA / Avaliação", icon: Award },
       { to: "/inconsistencias", label: "Inconsistências", icon: SearchCheck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/auditoria", label: "Auditoria", icon: ShieldCheck },
+      { to: "/auditoria/linha-do-tempo", label: "Linha do tempo de auditoria", icon: ShieldCheck, roles: ["admin", "gestor", "gerente_geral", "ti"] },
     ],
   },
   {

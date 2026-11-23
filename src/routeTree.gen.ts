@@ -57,6 +57,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as AppAdminRoboAvaliadorRouteImport } from './routes/_app/admin_.robo-avaliador'
 import { Route as AppAssistenteConversaIdRouteImport } from './routes/_app/assistente_.$conversaId'
 import { Route as AppAssistenteAprendizadoRouteImport } from './routes/_app/assistente_.aprendizado'
+import { Route as AppAuditoriaLinhaDoTempoRouteImport } from './routes/_app/auditoria_.linha-do-tempo'
 import { Route as AppChamadosIndexRouteImport } from './routes/_app/chamados/index'
 import { Route as AppChamadosIdRouteImport } from './routes/_app/chamados/$id'
 import { Route as AppChamadosConfigRouteImport } from './routes/_app/chamados/config'
@@ -457,6 +458,12 @@ const AppAssistenteAprendizadoRoute =
   AppAssistenteAprendizadoRouteImport.update({
     id: '/assistente_/aprendizado',
     path: '/assistente/aprendizado',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppAuditoriaLinhaDoTempoRoute =
+  AppAuditoriaLinhaDoTempoRouteImport.update({
+    id: '/auditoria_/linha-do-tempo',
+    path: '/auditoria/linha-do-tempo',
     getParentRoute: () => AppRoute,
   } as any)
 const AppChamadosIndexRoute = AppChamadosIndexRouteImport.update({
@@ -1352,6 +1359,7 @@ export interface FileRoutesByFullPath {
   '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
   '/assistente/$conversaId': typeof AppAssistenteConversaIdRoute
   '/assistente/aprendizado': typeof AppAssistenteAprendizadoRoute
+  '/auditoria/linha-do-tempo': typeof AppAuditoriaLinhaDoTempoRoute
   '/chamados/$id': typeof AppChamadosIdRoute
   '/chamados/config': typeof AppChamadosConfigRoute
   '/chamados/fila': typeof AppChamadosFilaRoute
@@ -1551,6 +1559,7 @@ export interface FileRoutesByTo {
   '/admin/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
   '/assistente/$conversaId': typeof AppAssistenteConversaIdRoute
   '/assistente/aprendizado': typeof AppAssistenteAprendizadoRoute
+  '/auditoria/linha-do-tempo': typeof AppAuditoriaLinhaDoTempoRoute
   '/chamados/$id': typeof AppChamadosIdRoute
   '/chamados/config': typeof AppChamadosConfigRoute
   '/chamados/fila': typeof AppChamadosFilaRoute
@@ -1762,6 +1771,7 @@ export interface FileRoutesById {
   '/_app/admin_/robo-avaliador': typeof AppAdminRoboAvaliadorRoute
   '/_app/assistente_/$conversaId': typeof AppAssistenteConversaIdRoute
   '/_app/assistente_/aprendizado': typeof AppAssistenteAprendizadoRoute
+  '/_app/auditoria_/linha-do-tempo': typeof AppAuditoriaLinhaDoTempoRoute
   '/_app/chamados/$id': typeof AppChamadosIdRoute
   '/_app/chamados/config': typeof AppChamadosConfigRoute
   '/_app/chamados/fila': typeof AppChamadosFilaRoute
@@ -1973,6 +1983,7 @@ export interface FileRouteTypes {
     | '/admin/robo-avaliador'
     | '/assistente/$conversaId'
     | '/assistente/aprendizado'
+    | '/auditoria/linha-do-tempo'
     | '/chamados/$id'
     | '/chamados/config'
     | '/chamados/fila'
@@ -2172,6 +2183,7 @@ export interface FileRouteTypes {
     | '/admin/robo-avaliador'
     | '/assistente/$conversaId'
     | '/assistente/aprendizado'
+    | '/auditoria/linha-do-tempo'
     | '/chamados/$id'
     | '/chamados/config'
     | '/chamados/fila'
@@ -2382,6 +2394,7 @@ export interface FileRouteTypes {
     | '/_app/admin_/robo-avaliador'
     | '/_app/assistente_/$conversaId'
     | '/_app/assistente_/aprendizado'
+    | '/_app/auditoria_/linha-do-tempo'
     | '/_app/chamados/$id'
     | '/_app/chamados/config'
     | '/_app/chamados/fila'
@@ -2921,6 +2934,13 @@ declare module '@tanstack/react-router' {
       path: '/assistente/aprendizado'
       fullPath: '/assistente/aprendizado'
       preLoaderRoute: typeof AppAssistenteAprendizadoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/auditoria_/linha-do-tempo': {
+      id: '/_app/auditoria_/linha-do-tempo'
+      path: '/auditoria/linha-do-tempo'
+      fullPath: '/auditoria/linha-do-tempo'
+      preLoaderRoute: typeof AppAuditoriaLinhaDoTempoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/chamados/': {
@@ -4368,6 +4388,7 @@ interface AppRouteChildren {
   AppAdminRoboAvaliadorRoute: typeof AppAdminRoboAvaliadorRoute
   AppAssistenteConversaIdRoute: typeof AppAssistenteConversaIdRoute
   AppAssistenteAprendizadoRoute: typeof AppAssistenteAprendizadoRoute
+  AppAuditoriaLinhaDoTempoRoute: typeof AppAuditoriaLinhaDoTempoRoute
   AppContratosIdRoute: typeof AppContratosIdRoute
   AppContratosFaturamentoMensalRoute: typeof AppContratosFaturamentoMensalRoute
   AppContratosPainelRoute: typeof AppContratosPainelRoute
@@ -4447,6 +4468,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoboAvaliadorRoute: AppAdminRoboAvaliadorRoute,
   AppAssistenteConversaIdRoute: AppAssistenteConversaIdRoute,
   AppAssistenteAprendizadoRoute: AppAssistenteAprendizadoRoute,
+  AppAuditoriaLinhaDoTempoRoute: AppAuditoriaLinhaDoTempoRoute,
   AppContratosIdRoute: AppContratosIdRoute,
   AppContratosFaturamentoMensalRoute: AppContratosFaturamentoMensalRoute,
   AppContratosPainelRoute: AppContratosPainelRoute,

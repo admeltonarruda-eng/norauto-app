@@ -322,3 +322,10 @@
 - [x] Etapa C (consumo real por modelo com cores na mesma tela): consumo real por placa na tela de veículos com cores
 - [x] Etapa D (motor e tela de veículos herdam da ficha aprovada): placa herda ficha do modelo aprovado (Revisão de Preço usa a mesma base)
 - [ ] Etapa E: relatório de pendências de cadastro
+
+## Plano "setores e fases" (23/11/2026)
+- [x] Item 1 backup: usuário escolheu só o backup diário do Lovable Cloud; nada criado.
+- [x] Item 2: linha do tempo única de auditoria (só leitura) em /auditoria/linha-do-tempo.
+- [ ] Item 3: relatório de cadastro duplicado (SGG × Frota, CPFs) — próximo incremento.
+- [ ] Item 4: catálogo de KPIs (fórmula, fonte, meta, responsável) — aguarda item 3.
+- [ ] Itens 5–12: aguardam aprovação explícita de cada regra.
