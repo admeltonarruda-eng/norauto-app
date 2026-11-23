@@ -57,6 +57,7 @@ async function laudoPdf(v: V, atual: Vist, base: Vist | null, ctrNome: (id: stri
   if (y > 260) { doc.addPage(); y = 20; }
   doc.text(`Aceite do cliente: ${atual.aceite_nome ?? "—"} em ${atual.aceite_em ? dt(atual.aceite_em) : "—"}`, 14, y + 4);
   doc.save(`laudo-vistoria-${v.placa}-${atual.realizada_em.slice(0, 10)}.pdf`);
+  try { window.__lovableEvents?.track?.("project.laudo_vistoria_gerado", { tipo: atual.tipo, comparado: !!base, avarias_novas: novas.length }); } catch { /* analytics never blocks */ }
 }
 
 export function Vistorias({ veiculos, ctrNome }: { veiculos: V[]; ctrNome: (id: string | null) => string }) {
@@ -72,6 +73,7 @@ export function Vistorias({ veiculos, ctrNome }: { veiculos: V[]; ctrNome: (id: 
   const [aceito, setAceito] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [comparar, setComparar] = useState<string | null>(null);
+  const [iniciada, setIniciada] = useState(false);
   const v = veiculos.find((x) => normPlaca(x.placa) === normPlaca(placa));
 
   const q = useQuery({ queryKey: ["frota-vistorias"], queryFn: async () => {
@@ -97,6 +99,8 @@ export function Vistorias({ veiculos, ctrNome }: { veiculos: V[]; ctrNome: (id: 
       const { error } = await supabase.from("frota_vistorias").insert({ veiculo_id: v.id, tipo, km: Number(km), contract_id: v.contract_id, fotos, avarias, observacoes: obs || null, aceite_nome: aceiteNome.trim(), aceite_em: agora, realizada_em: agora });
       if (error) throw error;
       toast.success("Vistoria gravada com aceite.");
+      try { window.__lovableEvents?.track?.("project.vistoria_concluida", { tipo, fotos: Object.keys(fotos).length, avarias: avarias.length }); } catch { /* analytics never blocks */ }
+      setIniciada(false);
       setArquivos({}); setAvarias([]); setKm(""); setObs(""); setAceiteNome(""); setAceito(false);
       qc.invalidateQueries({ queryKey: ["frota-vistorias"] });
     } catch (e) { toast.error((e as Error).message); } finally { setSalvando(false); }
@@ -122,7 +126,7 @@ export function Vistorias({ veiculos, ctrNome }: { veiculos: V[]; ctrNome: (id: 
           {POSICOES.map((p) => (
             <div key={p.id} className="space-y-1 rounded border p-2">
               <Label htmlFor={`vs-f-${p.id}`}>{p.rotulo} {arquivos[p.id] ? <Badge variant="secondary">ok</Badge> : <Badge variant="destructive">obrigatória</Badge>}</Label>
-              <Input id={`vs-f-${p.id}`} type="file" accept="image/*" capture="environment" onChange={(e) => { const f = e.target.files?.[0]; setArquivos((a) => { const n = { ...a }; if (f) n[p.id] = f; else delete n[p.id]; return n; }); }} />
+              <Input id={`vs-f-${p.id}`} type="file" accept="image/*" capture="environment" onChange={(e) => { const f = e.target.files?.[0]; if (f && !iniciada) { setIniciada(true); try { window.__lovableEvents?.track?.("project.vistoria_iniciada", { tipo }); } catch { /* analytics never blocks */ } } setArquivos((a) => { const n = { ...a }; if (f) n[p.id] = f; else delete n[p.id]; return n; }); }} />
             </div>
           ))}
         </div>
@@ -131,7 +135,7 @@ export function Vistorias({ veiculos, ctrNome }: { veiculos: V[]; ctrNome: (id: 
           <div className="flex flex-wrap gap-2">
             <NativeSelect aria-label="Local da avaria" value={nova.local} onChange={(e) => setNova({ ...nova, local: e.target.value })}>{POSICOES.map((p) => <option key={p.id}>{p.rotulo}</option>)}</NativeSelect>
             <Input aria-label="Descrição da avaria" className="max-w-md" placeholder="Ex.: risco no para-choque" value={nova.descricao} onChange={(e) => setNova({ ...nova, descricao: e.target.value })} />
-            <Button variant="outline" onClick={() => { if (nova.descricao.trim()) { setAvarias([...avarias, nova]); setNova({ ...nova, descricao: "" }); } }}>Adicionar</Button>
+            <Button variant="outline" onClick={() => { if (nova.descricao.trim()) { setAvarias([...avarias, nova]); try { window.__lovableEvents?.track?.("project.avaria_registrada", { tipo, local: POSICOES.find((p) => p.rotulo === nova.local)?.id ?? "outro" }); } catch { /* analytics never blocks */ } setNova({ ...nova, descricao: "" }); } }}>Adicionar</Button>
           </div>
           {avarias.map((a, i) => <div key={i} className="flex items-center gap-2 text-sm">• {a.local}: {a.descricao} <Button size="sm" variant="ghost" onClick={() => setAvarias(avarias.filter((_, j) => j !== i))}>remover</Button></div>)}
           {!avarias.length && <p className="text-xs text-muted-foreground">Sem avarias = veículo sem danos.</p>}
