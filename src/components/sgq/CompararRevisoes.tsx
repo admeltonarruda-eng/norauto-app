@@ -1,0 +1,69 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Badge } from '@/components/ui/badge';
+import { abrirArquivoSgq } from '@/lib/sgq/sgq.functions';
+import { textoArquivo } from '@/lib/sgq/leitura';
+import { reconhecerDocumento } from '@/lib/sgq/reconhecimento';
+import { diferencaTexto, compararDatas, type LinhaDiff, type ComparacaoData } from '@/lib/sgq/comparar-revisoes';
+import { rotuloRevisao as rev3 } from '@/lib/sgq/revisao-inicial';
+import type { Versao } from '@/lib/sgq/modelo';
+
+const ROTULO_DATA: Record<string, string> = { 'Última revisão': 'Data da revisão', 'Emissão': 'Data de emissão', 'Vigência declarada': 'Vigência' };
+const SITUACAO: Record<ComparacaoData['situacao'], string> = { igual: 'Igual', alterada: 'Alterada', incluida: 'Incluída', removida: 'Removida', ausente: 'Não consta' };
+
+async function ler(v: Versao) {
+  const url = await abrirArquivoSgq({ data: { versao: v.id } });
+  const blob = await (await fetch(url)).blob();
+  const texto = await textoArquivo(new File([blob], v.arquivo_nome, { type: blob.type }));
+  return { texto, fontes: reconhecerDocumento(v.arquivo_nome, texto, []).fontes };
+}
+
+/** Compara o conteúdo e as datas de duas revisões do mesmo documento. Só leitura. */
+export function CompararRevisoes({ versoes }: { versoes: Versao[] }) {
+  const ord = [...versoes].sort((a, b) => a.numero - b.numero);
+  const [a, setA] = useState(ord[ord.length - 2]?.id ?? ''), [b, setB] = useState(ord[ord.length - 1]?.id ?? '');
+  const [res, setRes] = useState<{ linhas: LinhaDiff[]; datas: ComparacaoData[] } | null>(null);
+  const [busy, setBusy] = useState(false), [erro, setErro] = useState(''), [soAlteradas, setSoAlteradas] = useState(true);
+  async function comparar() {
+    const vA = ord.find((v) => v.id === a), vB = ord.find((v) => v.id === b);
+    if (!vA || !vB || a === b) { setErro('Selecione duas revisões diferentes.'); return; }
+    setBusy(true); setErro(''); setRes(null);
+    try {
+      const [x, y] = await Promise.all([ler(vA), ler(vB)]);
+      if (!x.texto.trim() || !y.texto.trim()) throw new Error('Não foi possível ler o texto de uma das revisões (arquivo escaneado ou sem texto).');
+      setRes({ linhas: diferencaTexto(x.texto, y.texto), datas: compararDatas(x.fontes, y.fontes) });
+    } catch (e) { setErro(e instanceof Error ? e.message : 'Falha ao comparar.'); } finally { setBusy(false); }
+  }
+  const incl = res?.linhas.filter((l) => l.tipo === 'incluida').length ?? 0, rem = res?.linhas.filter((l) => l.tipo === 'removida').length ?? 0;
+  const linhas = res ? (soAlteradas ? res.linhas.filter((l) => l.tipo !== 'igual') : res.linhas) : [];
+  return (
+    <div className="mt-3 space-y-3 rounded-md border p-3 text-sm">
+      <p className="font-semibold">Comparar conteúdo e datas</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {([['Revisão anterior', a, setA], ['Revisão comparada', b, setB]] as const).map(([l, val, set]) => (
+          <label key={l}>{l}<NativeSelect className="w-full" aria-label={l} value={val} onChange={(e) => set(e.target.value)}>{ord.map((v) => <option key={v.id} value={v.id}>V{v.numero} · Rev. {rev3(v.revisao)} · {v.arquivo_nome}</option>)}</NativeSelect></label>
+        ))}
+      </div>
+      <Button size="sm" onClick={() => void comparar()} disabled={busy}>{busy ? 'Lendo arquivos…' : 'Comparar'}</Button>
+      {erro && <p role="alert" className="text-destructive">{erro}</p>}
+      {res && <>
+        <div>
+          <p className="mb-1 font-medium">Datas escritas no PDF</p>
+          <div className="grid gap-2 sm:grid-cols-3">{res.datas.map((d) => (
+            <div key={d.campo} className={`rounded border p-2 ${d.situacao === 'igual' || d.situacao === 'ausente' ? 'bg-muted/40' : 'border-warning/50 bg-warning/10'}`}>
+              <p className="text-xs text-muted-foreground">{ROTULO_DATA[d.campo] ?? d.campo} · <strong>{SITUACAO[d.situacao]}</strong></p>
+              <p>{d.antes ?? '—'} → {d.depois ?? '—'}</p>
+            </div>))}</div>
+        </div>
+        <div>
+          <div className="mb-1 flex flex-wrap items-center gap-2"><p className="font-medium">Conteúdo</p><Badge variant="outline" className="text-success">+{incl} incluídas</Badge><Badge variant="outline" className="text-destructive">−{rem} removidas</Badge>
+            <label className="ml-auto flex items-center gap-1 text-xs"><input type="checkbox" checked={soAlteradas} onChange={(e) => setSoAlteradas(e.target.checked)} />Só alterações</label></div>
+          {!incl && !rem ? <p className="text-muted-foreground">Nenhuma alteração de texto entre as revisões.</p> :
+            <div className="max-h-96 overflow-auto rounded border font-mono text-xs">{linhas.map((l, i) => (
+              <div key={i} className={`whitespace-pre-wrap break-words px-2 py-0.5 ${l.tipo === 'incluida' ? 'bg-success/15' : l.tipo === 'removida' ? 'bg-destructive/15 line-through' : ''}`}>{l.tipo === 'incluida' ? '+ ' : l.tipo === 'removida' ? '− ' : '  '}{l.texto}</div>))}</div>}
+        </div>
+      </>}
+    </div>
+  );
+}
