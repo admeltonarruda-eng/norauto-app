@@ -1,0 +1,4 @@
+DROP POLICY IF EXISTS sst_dds_arq_ler ON storage.objects;
+DROP POLICY IF EXISTS sst_dds_arq_criar ON storage.objects;
+CREATE POLICY sst_dds_arq_ler ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'sst-dds' AND (SELECT public.sgg_pode(auth.uid())) AND EXISTS (SELECT 1 FROM public.sst_dds d WHERE d.id::text = split_part(name,'/',1)));
+CREATE POLICY sst_dds_arq_criar ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'sst-dds' AND owner_id = (SELECT auth.uid()::text) AND (SELECT public.sgg_pode(auth.uid())) AND EXISTS (SELECT 1 FROM public.sst_dds d WHERE d.id::text = split_part(name,'/',1) AND NOT d.encerrado));

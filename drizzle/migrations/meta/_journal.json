@@ -1520,6 +1520,20 @@
       "when": 1795401369681,
       "tag": "0216_sst_dds_evidencias_assinatura",
       "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1795401657878,
+      "tag": "0217_sst_dds_arquivos_vinculo_usuario",
+      "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1795401672116,
+      "tag": "0218_sst_dds_arquivos_envio_apos_encerrar",
+      "breakpoints": true
     }
   ]
 }
