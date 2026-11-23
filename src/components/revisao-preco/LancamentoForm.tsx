@@ -43,10 +43,13 @@ export function LancamentoForm() {
   const postos = useQuery({ queryKey: ["rp-lanc-postos"], queryFn: async () => (await supabase.from("frota_postos").select("id,nome,filial_id,combustivel").eq("ativo", true).order("nome")).data ?? [] });
   const motoristas = useQuery({ queryKey: ["rp-lanc-motoristas"], queryFn: async () => (await supabase.from("rp_motoristas").select("nome").eq("status", "ativo").order("nome")).data ?? [] });
   const ultimos = useQuery({
-    queryKey: ["rp-lanc-ultimos", f.veiculo_id], enabled: !!f.veiculo_id,
+    queryKey: ["rp-lanc-ultimos", f.veiculo_id, f.filial_id],
     queryFn: async () => {
-      const r = (await supabase.from("frota_abastecimentos").select("id,data,litros,valor_total,km,posto").eq("veiculo_id", f.veiculo_id).order("data", { ascending: false }).order("km", { ascending: false }).limit(6)).data ?? [];
-      return r.slice(0, 5).map((x, i) => { const ant = r[i + 1]; const kml = ant?.km != null && x.km != null && x.km > ant.km && x.litros ? (x.km - ant.km) / Number(x.litros) : null; return { ...x, preco: x.litros ? Number(x.valor_total) / Number(x.litros) : null, kml }; });
+      let q = supabase.from("frota_abastecimentos").select("id,data,litros,valor_total,km,posto,placa");
+      q = f.veiculo_id ? q.eq("veiculo_id", f.veiculo_id) : f.filial_id ? q.eq("filial_id", f.filial_id) : q;
+      const r = (await q.order("data", { ascending: false }).order("km", { ascending: false }).limit(f.veiculo_id ? 11 : 10)).data ?? [];
+      // km/l só faz sentido na sequência da mesma placa
+      return r.slice(0, 10).map((x, i) => { const ant = f.veiculo_id ? r[i + 1] : undefined; const kml = ant?.km != null && x.km != null && x.km > ant.km && x.litros ? (x.km - ant.km) / Number(x.litros) : null; return { ...x, preco: x.litros ? Number(x.valor_total) / Number(x.litros) : null, kml }; });
     },
   });
 
@@ -149,10 +152,10 @@ export function LancamentoForm() {
       </Card>
 
       <Card className="h-fit p-4">
-        <h2 className="mb-3 text-base font-medium text-foreground">Últimos 5 do veículo</h2>
-        {!f.veiculo_id ? <p className="text-sm text-muted-foreground">Escolha um veículo.</p> : ultimos.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !(ultimos.data ?? []).length ? <p className="text-sm text-muted-foreground">Nenhum abastecimento anterior.</p> : (
+        <h2 className="mb-3 text-base font-medium text-foreground">{f.veiculo_id ? "Últimos 10 da placa" : "Últimos 10 lançamentos"}</h2>
+        {ultimos.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p> : !(ultimos.data ?? []).length ? <p className="text-sm text-muted-foreground">Nenhum abastecimento anterior.</p> : (
           <ul className="divide-y divide-border text-sm">{ultimos.data!.map((x) => (
-            <li key={x.id} className="py-2"><div className="flex justify-between text-foreground"><span>{x.data.split("-").reverse().join("/")}</span><span>{Number(x.litros).toLocaleString("pt-BR")} L</span></div>
+            <li key={x.id} className="py-2"><div className="flex justify-between text-foreground"><span>{x.data.split("-").reverse().join("/")}{!f.veiculo_id && <span className="ml-2 font-medium">{x.placa}</span>}</span><span>{Number(x.litros).toLocaleString("pt-BR")} L</span></div>
               <div className="flex justify-between text-xs text-muted-foreground"><span>{x.preco != null ? `${brlValor(x.preco)}/L` : "—"}</span><span>{x.kml != null ? `${x.kml.toFixed(2).replace(".", ",")} km/l` : "—"}</span></div>
               <div className="truncate text-xs text-muted-foreground">{x.posto ?? "—"}</div></li>
           ))}</ul>
