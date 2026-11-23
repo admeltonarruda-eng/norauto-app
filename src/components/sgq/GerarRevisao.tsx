@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { abrirArquivoSgq, registrarVersaoSgq } from '@/lib/sgq/sgq.functions';
 import { textoArquivo } from '@/lib/sgq/leitura';
-import { camposCabecalho, proximaRevisao, type ItemTexto } from '@/lib/sgq/carimbo';
+import { camposCabecalho, proximaRevisao, seloRevisao, type ItemTexto } from '@/lib/sgq/carimbo';
 import type { Documento, Versao } from '@/lib/sgq/modelo';
 
 // Helvetica padrão só cobre WinAnsi: troca sinais fora dele.
@@ -21,20 +21,24 @@ async function carimbar(base: Uint8Array, revisao: string, data: string, histori
   const leitura = await tarefa.promise;
   const doc = await PDFDocument.load(base);
   const fonte = await doc.embedFont(StandardFonts.Helvetica), negrito = await doc.embedFont(StandardFonts.HelveticaBold);
-  let achados = 0;
-  for (let i = 0; i < doc.getPageCount(); i++) {
+    for (let i = 0; i < doc.getPageCount(); i++) {
     const pg = await leitura.getPage(i + 1);
     const itens: ItemTexto[] = (await pg.getTextContent()).items.flatMap((x) => ('str' in x ? [{ str: x.str, x: x.transform[4], y: x.transform[5], w: x.width, h: x.height || Math.abs(x.transform[3]) }] : []));
     const page = doc.getPage(i);
-    for (const c of camposCabecalho(itens, page.getHeight(), revisao, data)) {
-      achados++;
+    const campos = camposCabecalho(itens, page.getHeight(), revisao, data);
+    if (!campos.length) {
+      // Sem cabeçalho de controle (ex.: apresentação): selo no canto superior direito.
+      const selo = seloRevisao(revisao, data), w = fonte.widthOfTextAtSize(selo, 8) + 10;
+      page.drawRectangle({ x: page.getWidth() - w - 12, y: page.getHeight() - 24, width: w, height: 14, color: rgb(1, 1, 1), borderColor: rgb(0.3, 0.3, 0.3), borderWidth: 0.5 });
+      page.drawText(selo, { x: page.getWidth() - w - 7, y: page.getHeight() - 20, size: 8, font: fonte, color: rgb(0, 0, 0) });
+    }
+    for (const c of campos) {
       const t = c.item;
       page.drawRectangle({ x: t.x - 1, y: t.y - t.h * 0.3, width: Math.max(t.w, fonte.widthOfTextAtSize(c.texto, t.h)) + 2, height: t.h * 1.3, color: rgb(1, 1, 1) });
       page.drawText(c.texto, { x: t.x, y: t.y, size: t.h, font: fonte, color: rgb(0, 0, 0) });
     }
   }
   await tarefa.destroy();
-  if (!achados) throw new Error('Não encontrei "Rev. Atual" nem "Última Revisão" no cabeçalho da versão base.');
   let p = doc.addPage([595, 842]), y = 790;
   p.drawText('HISTÓRICO DE REVISÕES', { x: 50, y, size: 14, font: negrito }); y -= 30;
   for (const h of historico) {
@@ -83,7 +87,7 @@ export function GerarRevisaoSgq({ d, versoes, busy, onBusyChange, onSaved }: { d
   return (
     <section className="space-y-2 rounded-md border p-3">
       <h3 className="font-semibold">Gerar revisão {revisao} pelo sistema</h3>
-      <p className="text-sm text-muted-foreground">Copia a versão base 001, atualiza "Rev. Atual" para {revisao} e "Última Revisão" para {hoje}, e acrescenta a página de histórico. A nova revisão entra para aprovação.</p>
+      <p className="text-sm text-muted-foreground">Copia a versão base 001, atualiza "Rev. Atual" para {revisao} e "Última Revisão" para {hoje} (sem esse cabeçalho, põe um selo de revisão no canto de cada página), e acrescenta a página de histórico. A nova revisão entra para aprovação.</p>
       <Textarea aria-label="O que mudou nesta revisão" placeholder="O que mudou nesta revisão" value={alteracao} onChange={(e) => setAlteracao(e.target.value)} maxLength={2000} />
       {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       <Button onClick={gerar} disabled={busy || alteracao.trim().length < 5}><Stamp className="mr-2 h-4 w-4" />{busy ? 'Gerando…' : `Gerar revisão ${revisao}`}</Button>

@@ -23,3 +23,6 @@ export function camposCabecalho(itens: ItemTexto[], alturaPagina: number, revisa
   }
   return out;
 }
+
+/** Selo usado nas páginas sem cabeçalho de controle. */
+export const seloRevisao = (revisao: string, data: string) => `Rev. ${revisao} - Última revisão: ${data}`;
