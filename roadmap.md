@@ -14,3 +14,4 @@
 - [x] Folha: ligar ao cadastro
 - [x] Folha: PDF por tomador
 - [ ] Folha: importar férias/rescisão
+- [x] Cupons: comparar por item (diesel × Arla) e acelerar robô (lote 3×)

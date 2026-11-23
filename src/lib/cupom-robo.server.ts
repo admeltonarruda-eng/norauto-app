@@ -17,7 +17,7 @@ const mime = (p: string) => (/\.png$/i.test(p) ? "image/png" : /\.webp$/i.test(p
 
 export type ResultadoCupomRobo = { status: "ok" | "pausado" | "ocupado"; lidos: number; corrigidos: number; confere: number; divergentes: number; alertas: number; motivo?: string };
 
-export async function lerCuponsPendentes(db: Db, lote = 16, paralelo = 4, limiteMs = 22_000): Promise<ResultadoCupomRobo> {
+export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limiteMs = 22_000): Promise<ResultadoCupomRobo> {
   const res: ResultadoCupomRobo = { status: "ok", lidos: 0, corrigidos: 0, confere: 0, divergentes: 0, alertas: 0 };
   const { data: pausa } = await db.from("robo_pausas").select("motivo").eq("nome", ROBO_CUPOM).maybeSingle();
   if (pausa) return { ...res, status: "pausado", motivo: pausa.motivo };
@@ -48,7 +48,7 @@ export async function lerCuponsPendentes(db: Db, lote = 16, paralelo = 4, limite
       try {
         const r = await generateResponse({
           model: MODEL,
-          instructions: "Extraia fielmente os dados de um cupom fiscal/comprovante de abastecimento de posto de combustível: data (AAAA-MM-DD), hora (HH:MM), placa do veículo, litros, preço por litro, valor total em reais, km/hodômetro, combustível, nome e CNPJ do posto, número do cupom/NFC-e, chave de acesso da NFC-e (44 dígitos), forma de pagamento, endereço/cidade do posto, número da bomba e nome do frentista. Use null para o que não aparecer; nunca invente nem complete. 'legivel' = false se o documento estiver ilegível ou não for um cupom de abastecimento. 'observacoes' = sinais de rasura, emenda, valores escritos à mão ou outro ponto de atenção.",
+          instructions: "Extraia fielmente os dados de um cupom fiscal/comprovante de abastecimento de posto de combustível: data (AAAA-MM-DD), hora (HH:MM), placa do veículo, litros, preço por litro, valor total em reais, km/hodômetro, combustível, nome e CNPJ do posto, número do cupom/NFC-e, chave de acesso da NFC-e (44 dígitos), forma de pagamento, endereço/cidade do posto, número da bomba e nome do frentista. 'itens' = uma linha por produto do cupom (produto, litros, valor em R$), inclusive Arla e aditivos; litros/valor_total do topo = soma do cupom. Use null para o que não aparecer; nunca invente nem complete. 'legivel' = false se o documento estiver ilegível ou não for um cupom de abastecimento. 'observacoes' = sinais de rasura, emenda, valores escritos à mão ou outro ponto de atenção.",
           input: [{ role: "user", content: ehPdf
             ? [{ type: "input_file", filename: "cupom.pdf", file_data: `data:application/pdf;base64,${buf.toString("base64")}` }]
             : [{ type: "input_text", text: imagens.length > 1 ? "Imagem 1 = foto inteira; imagens 2 e 3 = metades ampliadas da mesma foto, para ler números pequenos (chave de acesso, valores)." : "Foto do cupom." },

@@ -35,6 +35,8 @@ export function validarMudanca(de: StatusAlerta, para: StatusAlerta, nota: strin
 export type CupomPosto = {
   data: string | null; hora: string | null; placa: string | null; litros: number | null; preco_litro: number | null;
   valor_total: number | null; km: number | null; combustivel: string | null; posto: string | null; cnpj_posto: string | null; numero_cupom: string | null;
+  /** Produtos do cupom quando há mais de um (ex.: diesel + Arla). */
+  itens?: { produto: string | null; litros: number | null; valor: number | null }[] | null;
 };
 export type LancamentoCupom = { data: string; placa: string | null; litros: number; valor_total: number; km: number | null; combustivel: string | null; posto: string | null };
 export type ItemComparacao = { campo: string; cupom: string; lancamento: string; status: "ok" | "divergente" | "sem_dado"; detalhe?: string };
@@ -56,7 +58,19 @@ const combNorm = (s: string | null) => {
 const f2 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const f3 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
-export function compararCupom(c: CupomPosto, l: LancamentoCupom): ItemComparacao[] {
+/** Cupom com vários produtos: usa só o item do mesmo combustível do lançamento (ex.: Arla com a linha da Arla). */
+export function cupomDoItem(c: CupomPosto, combustivel: string | null): CupomPosto {
+  const itens = (c.itens ?? []).filter((i) => i.produto);
+  if (itens.length < 2 || !combustivel) return c;
+  const alvo = combNorm(combustivel);
+  const achados = itens.filter((i) => combNorm(i.produto) === alvo);
+  if (achados.length !== 1) return c;
+  const it = achados[0]!;
+  return { ...c, combustivel: it.produto, litros: it.litros, valor_total: it.valor, preco_litro: it.litros && it.valor != null ? it.valor / it.litros : null };
+}
+
+export function compararCupom(cOrig: CupomPosto, l: LancamentoCupom): ItemComparacao[] {
+  const c = cupomDoItem(cOrig, l.combustivel);
   const out: ItemComparacao[] = [];
   const add = (campo: string, cv: string | null, lv: string | null, ok: boolean | null, detalhe?: string) =>
     out.push({ campo, cupom: cv ?? "—", lancamento: lv ?? "—", status: ok == null ? "sem_dado" : ok ? "ok" : "divergente", detalhe });
