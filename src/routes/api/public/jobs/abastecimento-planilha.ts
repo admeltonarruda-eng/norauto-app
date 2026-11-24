@@ -40,7 +40,25 @@ export const Route = createFileRoute("/api/public/jobs/abastecimento-planilha")(
             await registrarFalhaRobo(supabaseAdmin, "abastecimento_planilha_sharepoint", e);
             throw e;
           });
-          const r = await job;
+          const avisar = async (motivo: string, chave: string) => {
+            try {
+              const { data: papeis } = await supabaseAdmin.from("user_roles").select("user_id").in("role", ["admin", "ti", "gerente_geral"]);
+              const ids = [...new Set((papeis ?? []).map((x) => x.user_id))];
+              const { data: perfis } = ids.length ? await supabaseAdmin.from("profiles").select("email").in("id", ids) : { data: [] };
+              const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+              const { URL_PUBLICA } = await import("@/lib/url-publica");
+              for (const to of new Set((perfis ?? []).map((x) => x.email).filter((e): e is string => !!e))) {
+                await sendTemplateEmail("robo-alerta", to, { templateData: { robo: "Planilha de abastecimento (SharePoint)", motivo, link: `${URL_PUBLICA}/manutencao/robos` }, idempotencyKey: `planilha-fim-${chave}-${to}` }).catch((e) => console.error("planilha aviso", e));
+              }
+            } catch (e) { console.error("planilha aviso", e); }
+          };
+          const inicio = new Date().toISOString();
+          let r: Awaited<typeof job>;
+          try { r = await job; } catch (e) {
+            await avisar(`A rodada agendada falhou: ${e instanceof Error ? e.message : String(e)}`, inicio);
+            throw e;
+          }
+          await avisar(r.status === "erro" ? "A rodada agendada terminou com erro. Veja os detalhes na tela dos robôs." : "A rodada agendada terminou com sucesso.", inicio);
           return Response.json({ ok: r.status !== "erro", ...r }, { status: r.status === "erro" ? 502 : 200 });
         } catch (e) {
           console.error("abastecimento-planilha failed", e);
