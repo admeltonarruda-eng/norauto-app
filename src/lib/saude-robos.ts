@@ -13,6 +13,7 @@ export const ROBOS: RoboDef[] = [
   { nome: "robo-avaliador", titulo: "Robô avaliador (saúde das telas e integridade)", intervaloMin: 1440 },
   { nome: "cupom-ia", titulo: "Leitura dos cupons por IA", intervaloMin: 15 },
   { nome: "vigia-robos", titulo: "Vigia dos robôs", intervaloMin: 60 },
+  { nome: "powerfleet-monitor", titulo: "Conexão API Power Fleet", intervaloMin: 30 },
   { nome: "regua-documentos", titulo: "Régua de documentos do veículo", intervaloMin: 1440 },
 ];
 
@@ -89,7 +90,7 @@ export function ritmoFilaCupons(lidoEm: (string | null)[], naFila: number, agora
 /** Novas tentativas do vigia: robôs com erro/atraso são rodados de novo no máximo 1× por hora e só nas primeiras 3 h do problema; depois disso só alertam (pessoa decide). A planilha de abastecimento tem retentativa própria. */
 export const RETENTATIVA_JANELA_MIN = 180;
 export const RETENTATIVA_INTERVALO_MIN = 50;
-const SEM_RETENTATIVA = new Set(["vigia-robos", "abastecimento_planilha_sharepoint"]);
+const SEM_RETENTATIVA = new Set(["vigia-robos", "abastecimento_planilha_sharepoint", "powerfleet-monitor"]);
 export function deveRetentar(s: Saude, agora: Date = new Date()): boolean {
   if (SEM_RETENTATIVA.has(s.robo.nome) || (s.status !== "erro" && s.status !== "atrasado")) return false;
   const t = agora.getTime();

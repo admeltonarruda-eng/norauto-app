@@ -18,4 +18,8 @@
 - [x] Robô de cupons: excluir sozinho lançamento antigo duplicado (com registro)
 - [x] Média km/L de Arla: relatório mensal por veículo (tela/PDF/Excel), ranking por modelo (painel/PDF), demonstrativo por filial
 - [ ] Média km/L de Arla: custo por veículo, custo por motorista, consumo da manutenção, repactuação de combustível, fichas da Revisão de Preço
-- [ ] Power Fleet: credenciais (client id/secret + usuário/senha) salvas; testar login e depois ligar eventos às ocorrências (aguarda aprovação)
+- [x] Power Fleet: credenciais e login testados (seis etapas, uma organização acessível)
+- [ ] Power Fleet: ligar eventos às ocorrências (aguarda aprovação)
+- [x] Power Fleet: monitor protegido de conexão a cada 30 min, etapas registradas, agendamento criado e testes de falha/sucesso
+- [ ] Power Fleet: publicar para ativar o novo endereço no agendador; primeira rodada publicada ainda não verificada
+- [ ] Power Fleet: liberar alertas por e-mail (bloqueado: espaço sem domínio remetente; usuário precisa configurá-lo)

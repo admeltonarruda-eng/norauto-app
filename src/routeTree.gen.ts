@@ -219,6 +219,7 @@ import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/ap
 import { Route as ApiPublicJobsLembretesSatisfacaoRouteImport } from './routes/api/public/jobs/lembretes-satisfacao'
 import { Route as ApiPublicJobsMedicoesAutomaticasRouteImport } from './routes/api/public/jobs/medicoes-automaticas'
 import { Route as ApiPublicJobsMondaySyncRouteImport } from './routes/api/public/jobs/monday-sync'
+import { Route as ApiPublicJobsPowerfleetMonitorRouteImport } from './routes/api/public/jobs/powerfleet-monitor'
 import { Route as ApiPublicJobsRecalcularReferenciasRouteImport } from './routes/api/public/jobs/recalcular-referencias'
 import { Route as ApiPublicJobsReguaDocumentosRouteImport } from './routes/api/public/jobs/regua-documentos'
 import { Route as ApiPublicJobsRoboAvaliadorRouteImport } from './routes/api/public/jobs/robo-avaliador'
@@ -1319,6 +1320,12 @@ const ApiPublicJobsMondaySyncRoute = ApiPublicJobsMondaySyncRouteImport.update({
   path: '/api/public/jobs/monday-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsPowerfleetMonitorRoute =
+  ApiPublicJobsPowerfleetMonitorRouteImport.update({
+    id: '/api/public/jobs/powerfleet-monitor',
+    path: '/api/public/jobs/powerfleet-monitor',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsRecalcularReferenciasRoute =
   ApiPublicJobsRecalcularReferenciasRouteImport.update({
     id: '/api/public/jobs/recalcular-referencias',
@@ -1589,6 +1596,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/lembretes-satisfacao': typeof ApiPublicJobsLembretesSatisfacaoRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
+  '/api/public/jobs/powerfleet-monitor': typeof ApiPublicJobsPowerfleetMonitorRoute
   '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
   '/api/public/jobs/regua-documentos': typeof ApiPublicJobsReguaDocumentosRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
@@ -1800,6 +1808,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/lembretes-satisfacao': typeof ApiPublicJobsLembretesSatisfacaoRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
+  '/api/public/jobs/powerfleet-monitor': typeof ApiPublicJobsPowerfleetMonitorRoute
   '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
   '/api/public/jobs/regua-documentos': typeof ApiPublicJobsReguaDocumentosRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
@@ -2023,6 +2032,7 @@ export interface FileRoutesById {
   '/api/public/jobs/lembretes-satisfacao': typeof ApiPublicJobsLembretesSatisfacaoRoute
   '/api/public/jobs/medicoes-automaticas': typeof ApiPublicJobsMedicoesAutomaticasRoute
   '/api/public/jobs/monday-sync': typeof ApiPublicJobsMondaySyncRoute
+  '/api/public/jobs/powerfleet-monitor': typeof ApiPublicJobsPowerfleetMonitorRoute
   '/api/public/jobs/recalcular-referencias': typeof ApiPublicJobsRecalcularReferenciasRoute
   '/api/public/jobs/regua-documentos': typeof ApiPublicJobsReguaDocumentosRoute
   '/api/public/jobs/robo-avaliador': typeof ApiPublicJobsRoboAvaliadorRoute
@@ -2246,6 +2256,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/lembretes-satisfacao'
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
+    | '/api/public/jobs/powerfleet-monitor'
     | '/api/public/jobs/recalcular-referencias'
     | '/api/public/jobs/regua-documentos'
     | '/api/public/jobs/robo-avaliador'
@@ -2457,6 +2468,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/lembretes-satisfacao'
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
+    | '/api/public/jobs/powerfleet-monitor'
     | '/api/public/jobs/recalcular-referencias'
     | '/api/public/jobs/regua-documentos'
     | '/api/public/jobs/robo-avaliador'
@@ -2679,6 +2691,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/lembretes-satisfacao'
     | '/api/public/jobs/medicoes-automaticas'
     | '/api/public/jobs/monday-sync'
+    | '/api/public/jobs/powerfleet-monitor'
     | '/api/public/jobs/recalcular-referencias'
     | '/api/public/jobs/regua-documentos'
     | '/api/public/jobs/robo-avaliador'
@@ -2723,6 +2736,7 @@ export interface RootRouteChildren {
   ApiPublicJobsLembretesSatisfacaoRoute: typeof ApiPublicJobsLembretesSatisfacaoRoute
   ApiPublicJobsMedicoesAutomaticasRoute: typeof ApiPublicJobsMedicoesAutomaticasRoute
   ApiPublicJobsMondaySyncRoute: typeof ApiPublicJobsMondaySyncRoute
+  ApiPublicJobsPowerfleetMonitorRoute: typeof ApiPublicJobsPowerfleetMonitorRoute
   ApiPublicJobsRecalcularReferenciasRoute: typeof ApiPublicJobsRecalcularReferenciasRoute
   ApiPublicJobsReguaDocumentosRoute: typeof ApiPublicJobsReguaDocumentosRoute
   ApiPublicJobsRoboAvaliadorRoute: typeof ApiPublicJobsRoboAvaliadorRoute
@@ -4207,6 +4221,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsMondaySyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/powerfleet-monitor': {
+      id: '/api/public/jobs/powerfleet-monitor'
+      path: '/api/public/jobs/powerfleet-monitor'
+      fullPath: '/api/public/jobs/powerfleet-monitor'
+      preLoaderRoute: typeof ApiPublicJobsPowerfleetMonitorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/recalcular-referencias': {
       id: '/api/public/jobs/recalcular-referencias'
       path: '/api/public/jobs/recalcular-referencias'
@@ -4780,6 +4801,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsLembretesSatisfacaoRoute: ApiPublicJobsLembretesSatisfacaoRoute,
   ApiPublicJobsMedicoesAutomaticasRoute: ApiPublicJobsMedicoesAutomaticasRoute,
   ApiPublicJobsMondaySyncRoute: ApiPublicJobsMondaySyncRoute,
+  ApiPublicJobsPowerfleetMonitorRoute: ApiPublicJobsPowerfleetMonitorRoute,
   ApiPublicJobsRecalcularReferenciasRoute:
     ApiPublicJobsRecalcularReferenciasRoute,
   ApiPublicJobsReguaDocumentosRoute: ApiPublicJobsReguaDocumentosRoute,
