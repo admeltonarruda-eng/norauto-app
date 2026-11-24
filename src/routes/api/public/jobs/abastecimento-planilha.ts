@@ -10,8 +10,7 @@ export const Route = createFileRoute("/api/public/jobs/abastecimento-planilha")(
         if (authFailure) return authFailure;
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { sincronizarPlanilhaAbastecimento } = await import("@/lib/abastecimento-sharepoint.server");
-        const { emSegundoPlano } = await import("@/lib/segundo-plano.server");
-        try {
+                try {
           const corpo = (await request.json().catch(() => ({}))) as { modo?: string };
           if (corpo.modo === "retentativa") {
             // Nova tentativa automática: só age se a última rodada automática falhou ou ultrapassou o limite.
@@ -35,10 +34,12 @@ export const Route = createFileRoute("/api/public/jobs/abastecimento-planilha")(
             }
             if (!d.tentar) return Response.json({ ok: true, retentativa: false, situacao: d.situacao });
           }
-          // O agendador desiste em ~5 s e a leitura da planilha leva mais: responde já e termina em segundo plano.
-          const job = sincronizarPlanilhaAbastecimento(supabaseAdmin, "automatico", null);
+          // Roda inteiro dentro da chamada (como o "Forçar agora"), sem segundo plano que pode ser cortado.
           const { registrarFalhaRobo } = await import("@/lib/robo-execucao.server");
-          if (emSegundoPlano(job.catch((e) => registrarFalhaRobo(supabaseAdmin, "abastecimento_planilha_sharepoint", e)))) return Response.json({ ok: true, iniciado: true }, { status: 202 });
+          const job = sincronizarPlanilhaAbastecimento(supabaseAdmin, "automatico", null).catch(async (e) => {
+            await registrarFalhaRobo(supabaseAdmin, "abastecimento_planilha_sharepoint", e);
+            throw e;
+          });
           const r = await job;
           return Response.json({ ok: r.status !== "erro", ...r }, { status: r.status === "erro" ? 502 : 200 });
         } catch (e) {
