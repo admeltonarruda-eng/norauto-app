@@ -18528,6 +18528,17 @@ export type Database = {
         Args: { _ajuste: string }
         Returns: undefined
       }
+      abastecimento_editar_linha_fatura: {
+        Args: {
+          _item: string
+          _motivo: string
+          _placa: string
+          _quantidade: number
+          _unidade: string
+          _valor: number
+        }
+        Returns: Json
+      }
       abastecimento_lancar_pela_fatura: {
         Args: { _itens: string[] }
         Returns: Json

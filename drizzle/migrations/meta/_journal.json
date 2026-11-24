@@ -1709,6 +1709,13 @@
       "when": 1795518641123,
       "tag": "0243_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1795538104962,
+      "tag": "0244_editar_linha_fatura_posto",
+      "breakpoints": true
     }
   ]
 }

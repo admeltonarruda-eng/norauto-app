@@ -213,7 +213,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
                         <TableCell className="text-right text-xs">{l.litros.toFixed(2)} L<div>{brl(l.valor)}</div></TableCell>
                         <TableCell className="text-right text-xs">{l.planilha ? <>{l.planilha.litros.toFixed(2)} L<div>{brl(l.planilha.valor_total)}</div></> : "—"}</TableCell>
                         <TableCell className="text-right text-xs">{l.motorista ? <>{l.motorista.litros.toFixed(2)} L<div>{brl(l.motorista.valor_total)}</div></> : "—"}</TableCell>
-                        <TableCell className="max-w-md text-xs"><Badge variant={COR[l.status]}>{STATUS_LABEL[l.status]}</Badge>{l.inconsistencias.map((i, k) => <div key={k} className={i.severidade === "alta" ? "text-destructive" : "text-muted-foreground"}>{i.motivo}</div>)}{!conteudoAssinado && l.inconsistencias.some((i) => i.tipo === "balde_arla_pendente") && <EscolhaBalde l={l} onFeito={() => qc.invalidateQueries({ queryKey: ["aprovacao-posto", faturaId] })} />}{!conteudoAssinado && l.status === "so_fatura" && l.item_id && <div className="mt-1"><LancarPelaFatura ids={[l.item_id]} rotulo="Lançar pela fatura" /></div>}</TableCell>
+                        <TableCell className="max-w-md text-xs"><Badge variant={COR[l.status]}>{STATUS_LABEL[l.status]}</Badge>{l.inconsistencias.map((i, k) => <div key={k} className={i.severidade === "alta" ? "text-destructive" : "text-muted-foreground"}>{i.motivo}</div>)}{!conteudoAssinado && l.inconsistencias.some((i) => i.tipo === "balde_arla_pendente") && <EscolhaBalde l={l} onFeito={() => qc.invalidateQueries({ queryKey: ["aprovacao-posto", faturaId] })} />}{!conteudoAssinado && l.item_id && <EditarLinha l={l} />}{!conteudoAssinado && l.status === "so_fatura" && l.item_id && <div className="mt-1"><LancarPelaFatura ids={[l.item_id]} rotulo="Lançar pela fatura" /></div>}</TableCell>
                         <TableCell className="text-right text-xs font-semibold">{l.contestar ? brl(l.contestar) : "—"}</TableCell>
                       </TableRow>
                     ))}
@@ -336,4 +336,55 @@ function LancarPelaFatura({ ids, rotulo }: { ids: string[]; rotulo: string }) {
     qc.invalidateQueries();
   };
   return <Button size="sm" variant="outline" className="h-7 text-xs" disabled={salvando} onClick={lancar}>{salvando ? "Lançando…" : `${rotulo}${ids.length > 1 ? ` (${ids.length})` : ""}`}</Button>;
+}
+
+/** Corrige placa, quantidade, unidade e valor de uma linha da fatura; o lançamento do sistema passa a seguir a linha corrigida (com registro). */
+function EditarLinha({ l }: { l: LinhaAnalise }) {
+  const qc = useQueryClient();
+  const [aberto, setAberto] = useState(false);
+  const [placa, setPlaca] = useState(l.placa);
+  const [qtd, setQtd] = useState(String(l.litros));
+  const [unidade, setUnidade] = useState<"litro" | "balde">("litro");
+  const [valor, setValor] = useState(l.valor.toFixed(2));
+  const [motivo, setMotivo] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const n = (x: string) => Number(x.replace(",", "."));
+  const litros = unidade === "balde" ? baldeEmLitros(n(qtd), n(valor)).litros : n(qtd);
+  const pl = litros > 0 ? n(valor) / litros : 0;
+  const salvar = async () => {
+    if (!(litros > 0) || !(n(valor) >= 0)) return toast.error("Confira quantidade e valor.");
+    if (!motivo.trim()) return toast.error("Informe o motivo.");
+    if (!(await confirmar(`Gravar ${placa.toUpperCase()} · ${litros} L × R$ ${pl.toFixed(3).replace(".", ",")}/L = ${brl(n(valor))}? O lançamento do sistema passa a ser este, e média, histórico e km do veículo são atualizados.`))) return;
+    setSalvando(true);
+    const { data, error } = await supabase.rpc("abastecimento_editar_linha_fatura", { _item: l.item_id!, _placa: placa, _quantidade: n(qtd), _unidade: unidade, _valor: n(valor), _motivo: motivo.trim() });
+    setSalvando(false);
+    if (error) { toast.error(error.message); return; }
+    const r = (data ?? {}) as { acao?: string; inseridos?: number; ligados?: number };
+    toast.success(r.acao === "corrigido" ? "Linha e lançamento do sistema corrigidos." : r.inseridos ? "Linha corrigida e lançada no sistema." : r.ligados ? "Linha corrigida e ligada ao lançamento existente." : "Linha corrigida.");
+    window.__lovableEvents?.track?.("project.fatura_posto_linha_editada", { acao: r.acao ?? "" });
+    setAberto(false);
+    qc.invalidateQueries();
+  };
+  return (
+    <>
+      <div className="mt-1"><Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setAberto(true)}>Editar linha</Button></div>
+      <Dialog open={aberto} onOpenChange={setAberto}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Editar linha {l.linha} da fatura</DialogTitle></DialogHeader>
+          <p className="text-xs text-muted-foreground">Original: {l.placa} · {l.litros.toFixed(2)} L · {brl(l.valor)}. A linha original do fornecedor fica guardada no histórico.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1"><Label>Placa</Label><Input value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} /></div>
+            <div className="space-y-1"><Label>Unidade</Label>
+              <Select value={unidade} onValueChange={(x) => setUnidade(x as "litro" | "balde")}><SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="litro">Litros</SelectItem><SelectItem value="balde">Balde de 20 L (Arla)</SelectItem></SelectContent></Select></div>
+            <div className="space-y-1"><Label>Quantidade {unidade === "balde" ? "(baldes)" : "(litros)"}</Label><Input inputMode="decimal" value={qtd} onChange={(e) => setQtd(e.target.value)} /></div>
+            <div className="space-y-1"><Label>Valor total (R$)</Label><Input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} /></div>
+            <div className="space-y-1 sm:col-span-2"><Label>Motivo *</Label><Textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>
+          </div>
+          <p className="text-sm">Fica lançado: <b>{litros > 0 ? litros : "—"} L</b> × <b>R$ {litros > 0 ? pl.toFixed(3).replace(".", ",") : "—"}/L</b> = <b>{brl(n(valor) || 0)}</b></p>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setAberto(false)}>Cancelar</Button><Button disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar correção"}</Button></div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }
