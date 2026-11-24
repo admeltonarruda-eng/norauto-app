@@ -393,11 +393,11 @@ function AguardandoLiberacao() {
 function GuardaModulo({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { roles, rolesLoading } = useAuth();
+  const { pode, ready } = usePermissoes();
   // Motorista não usa o painel administrativo: vai para a área simples dele.
   if (!rolesLoading && roles.length > 0 && roles.every((r) => r === "motorista")) return <Navigate to="/motorista" />;
   // Usuário sem perfil: não vê nenhuma tela até o administrador liberar.
   if (!rolesLoading && roles.length === 0) return <AguardandoLiberacao />;
-  const { pode, ready } = usePermissoes();
   const modulo = moduloDoCaminho(pathname);
   if (!modulo || !ready) return <>{children}</>;
   if (pode(modulo, "ver")) {
