@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, FileDown, Undo2, X } from "lucide-react";
+import { Check, FileDown, Plus, Undo2, X } from "lucide-react";
 import { gerarPdfJustificativa } from "@/lib/rh-ponto/justificativa-pdf";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,7 @@ import { PaginaInterna } from "@/components/PaginaInterna";
 import { PadAssinatura } from "@/components/rh-ponto/PadAssinatura";
 import { VerAtestado } from "@/components/rh-ponto/VerAtestado";
 import { IndicadoresJustificativas } from "@/components/rh-ponto/IndicadoresJustificativas";
+import { JustificarPonto } from "@/components/colaborador/JustificarPonto";
 import { decidirJustificativa } from "@/lib/rh-ponto/justificativa.functions";
 import { STATUS_JUSTIFICATIVA_LABEL, TIPO_JUSTIFICATIVA_LABEL, type Seg, type StatusJustificativa, type TipoJustificativa } from "@/lib/rh-ponto/justificativa";
 
@@ -54,9 +55,16 @@ function Justificativas() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Falha."); }
     setBusy(false);
   }
+  const [incluir, setIncluir] = useState(false);
   const precisaAssinar = acao?.etapa === "gestor" && acao.aprovar, precisaMotivo = !!acao && !acao.aprovar;
   return (
-    <PaginaInterna titulo="Justificativas de ponto" descricao="O colaborador assina no portal, o gestor da filial assina e aprova, e o RH valida. Nada altera o ponto importado nem a folha.">
+    <PaginaInterna titulo="Justificativas de ponto" descricao="O colaborador assina no portal, o gestor da filial assina e aprova, e o RH valida. Nada altera o ponto importado nem a folha." acoes={<Button onClick={() => setIncluir(true)}><Plus className="h-4 w-4" />Incluir justificativa</Button>}>
+      <Dialog open={incluir} onOpenChange={setIncluir}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader><DialogTitle>Incluir justificativa de ponto</DialogTitle><DialogDescription>Fica no nome do colaborador ligado ao seu login, com a sua assinatura, e segue para o gestor da filial e o RH.</DialogDescription></DialogHeader>
+          <JustificarPonto />
+        </DialogContent>
+      </Dialog>
       <div className="space-y-3">
         {q.data && <IndicadoresJustificativas linhas={q.data} />}
         <NativeSelect aria-label="Situação" className="w-64" value={filtro} onChange={(e) => setFiltro(e.target.value as StatusJustificativa | "todos")}>
