@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
+import { DiagnosticoPowerFleet } from "@/components/telemetria/DiagnosticoPowerFleet";
 import { URL_PUBLICA } from "@/lib/url-publica";
 import { POLITICA_PDF, POLITICA_VERSAO } from "@/components/motorista/PoliticaTelemetriaCard";
 import { GRAVIDADES, GRAVIDADE_LABEL, medidaSugerida, prazoVencido, reincidencia, type Gravidade } from "@/lib/telemetria";
@@ -65,7 +66,7 @@ function Telemetria() {
           <TabsContent value="plano" className="mt-4"><Plano d={q.data!} /></TabsContent>
           <TabsContent value="alertas" className="mt-4"><Alertas d={q.data!} /></TabsContent>
           <TabsContent value="assinaturas" className="mt-4"><Assinaturas /></TabsContent>
-          <TabsContent value="api" className="mt-4"><Card className="p-4 text-sm text-muted-foreground">A integração com a API do fornecedor de telemetria vai trazer as ocorrências automaticamente (origem “API”), sem duplicar eventos já recebidos. Aguardando a definição do fornecedor e das credenciais de acesso.</Card></TabsContent>
+          <TabsContent value="api" className="mt-4"><DiagnosticoPowerFleet /></TabsContent>
         </Tabs>
       )}
     </PaginaInterna>
