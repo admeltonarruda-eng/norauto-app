@@ -22,14 +22,16 @@ import { ANEXO_MAX_BYTES, ANEXO_TIPOS, BASE_LEGAL_ATESTADO, validarAtestado, PED
 const hojeSp = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const br = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
 
-/** Formulário padrão de justificativa de ponto no portal + histórico das minhas justificativas. */
-export function JustificarPonto({ diaInicial }: { diaInicial?: string }) {
+/** Formulário padrão de justificativa de ponto no portal + histórico das minhas justificativas.
+ *  `abertoInicial` abre o formulário já no primeiro desenho — usado pelo diálogo "Incluir justificativa",
+ *  que é a própria tela do formulário e não deve exigir um segundo clique em "Justificar". */
+export function JustificarPonto({ diaInicial, abertoInicial }: { diaInicial?: string; abertoInicial?: boolean }) {
   const qc = useQueryClient(), enviar = useServerFn(enviarJustificativa), hoje = hojeSp();
   const minhas = useQuery({ queryKey: ["minhas-justificativas"], queryFn: async () => {
     const { data, error } = await supabase.from("rh_ponto_justificativas").select("id,colaborador_id,colab_nome,data,tipo,horarios,motivo,status,colab_assinatura,colab_assinado_em,gestor_nome,gestor_assinatura,gestor_assinado_em,gestor_motivo,rh_nome,rh_em,rh_motivo,conteudo_hash,created_at,anexo_path,atestado_data,atestado_dias,cid_codigo,cid_descricao,anexo_sha256").order("created_at", { ascending: false }).limit(50);
     if (error) throw error; return (data ?? []) as unknown as JustificativaPdf[];
   } });
-  const [aberto, setAberto] = useState(false), [data, setData] = useState(diaInicial ?? hoje), [tipo, setTipo] = useState<TipoJustificativa | "">("");
+  const [aberto, setAberto] = useState(abertoInicial ?? false), [data, setData] = useState(diaInicial ?? hoje), [tipo, setTipo] = useState<TipoJustificativa | "">("");
   const [horarios, setHorarios] = useState<Seg[]>([]), [motivo, setMotivo] = useState(""), [png, setPng] = useState(""), [aceite, setAceite] = useState(false), [busy, setBusy] = useState(false);
   const [arquivo, setArquivo] = useState<File | null>(null), [atData, setAtData] = useState(""), [atDias, setAtDias] = useState(""), [cid, setCid] = useState<{ codigo: string; descricao: string } | null>(null), [cidOk, setCidOk] = useState(false);
   const erros = [...validarJustificativa({ data, tipo, horarios, motivo }, hoje), ...validarAtestado(tipo, { temAnexo: !!arquivo, atestado_data: atData, atestado_dias: atDias === "" ? null : Number(atDias), cid_codigo: cid?.codigo ?? "", cid_autorizado: cidOk }, data)];

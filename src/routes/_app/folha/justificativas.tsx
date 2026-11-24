@@ -62,7 +62,7 @@ function Justificativas() {
       <Dialog open={incluir} onOpenChange={setIncluir}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader><DialogTitle>Incluir justificativa de ponto</DialogTitle><DialogDescription>Fica no nome do colaborador ligado ao seu login, com a sua assinatura, e segue para o gestor da filial e o RH.</DialogDescription></DialogHeader>
-          <JustificarPonto />
+          <JustificarPonto abertoInicial />
         </DialogContent>
       </Dialog>
       <div className="space-y-3">
