@@ -1688,6 +1688,13 @@
       "when": 1795488463349,
       "tag": "0240_produto_classificacoes",
       "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1795489283029,
+      "tag": "0241_produto_classificacoes_select_restrito",
+      "breakpoints": true
     }
   ]
 }
