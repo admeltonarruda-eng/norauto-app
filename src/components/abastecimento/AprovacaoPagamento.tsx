@@ -334,8 +334,8 @@ function LancarPelaFatura({ ids, rotulo }: { ids: string[]; rotulo: string }) {
     const { data, error } = await supabase.rpc("abastecimento_lancar_pela_fatura", { _itens: ids });
     setSalvando(false);
     if (error) { toast.error(error.message); return; }
-    const r = (data ?? {}) as { inseridos?: number; ligados?: number; ignorados?: number; km_suspeito?: number };
-    toast.success(`Lançados: ${r.inseridos ?? 0}. Já existiam e foram ligados: ${r.ligados ?? 0}.${r.ignorados ? ` Não lançados (placa fora da frota ou linha incompleta): ${r.ignorados}.` : ""}${r.km_suspeito ? ` Km suspeito (hodômetro não mudou): ${r.km_suspeito}.` : ""}`);
+    const r = (data ?? {}) as { inseridos?: number; ligados?: number; completados?: number; ignorados?: number; km_suspeito?: number };
+    toast.success(`Lançados: ${r.inseridos ?? 0}. Já existiam e foram ligados: ${r.ligados ?? 0}.${r.completados ? ` Cadastros completados com dados da fatura: ${r.completados}.` : ""}${r.ignorados ? ` Não lançados (placa fora da frota ou linha incompleta): ${r.ignorados}.` : ""}${r.km_suspeito ? ` Km suspeito (hodômetro não mudou): ${r.km_suspeito}.` : ""}`);
     window.__lovableEvents?.track?.("project.fatura_posto_lancado", { qtd: r.inseridos ?? 0 });
     qc.invalidateQueries();
   };
