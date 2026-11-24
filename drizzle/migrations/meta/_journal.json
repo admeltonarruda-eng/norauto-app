@@ -1674,6 +1674,13 @@
       "when": 1795474529980,
       "tag": "0238_corrigir_diesel_placa",
       "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1795488251158,
+      "tag": "0239_frota_notas_posto_enviar_owner",
+      "breakpoints": true
     }
   ]
 }
