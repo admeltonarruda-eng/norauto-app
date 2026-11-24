@@ -44,8 +44,32 @@ export function RevisaoMonday() {
   });
   const decididos = useMemo(() => new Set((aj.data ?? []).filter((a) => a.status === "aplicada" || a.status === "mantido").map((a) => a.abastecimento_id)), [aj.data]);
   const [busca, setBusca] = useState("");
-  const itens = useMemo(() => (q.data ?? []).filter((l) => !decididos.has(l.id)).flatMap((l) => { const f = formatoAmbiguo(l); return f ? [{ l, f }] : []; })
-    .filter(({ l }) => !busca || buscaTemPlaca(l.placa, busca) || (l.motorista ?? "").toLowerCase().includes(busca.trim().toLowerCase())), [q.data, decididos, busca]);
+  const ambiguos = useMemo(() => (q.data ?? []).filter((l) => !decididos.has(l.id)).flatMap((l) => { const f = formatoAmbiguo(l); return f ? [{ l, f }] : []; }), [q.data, decididos]);
+  // Lançamentos corretos já existentes (outra origem) com os mesmos dados da sugestão: a linha já está corrigida, não precisa de pessoa.
+  const datas = useMemo(() => [...new Set(ambiguos.filter((x) => x.f.sugestao).map((x) => x.l.data))].sort(), [ambiguos]);
+  const iguais = useQuery({
+    queryKey: [...MONDAY_KEY, "ja-corrigidos", datas.join(",")],
+    enabled: datas.length > 0,
+    queryFn: async () => {
+      const out: { id: string; placa: string; data: string; litros: number; valor_total: number }[] = [];
+      for (let i = 0; i < datas.length; i += 100) {
+        const { data, error } = await supabase.from("frota_abastecimentos").select("id,placa,data,litros,valor_total").in("data", datas.slice(i, i + 100)).limit(5000);
+        if (error) throw error;
+        out.push(...((data ?? []) as typeof out));
+      }
+      return out;
+    },
+  });
+  const jaCorrigido = useMemo(() => {
+    const set = new Set<string>();
+    for (const { l, f } of ambiguos) {
+      if (!f.sugestao) continue;
+      if ((iguais.data ?? []).some((o) => o.id !== l.id && o.placa === l.placa && o.data === l.data && Math.abs(Number(o.litros) - f.sugestao!.litros) < 0.01 && Math.abs(Number(o.valor_total) - f.sugestao!.valor_total) < 0.01)) set.add(l.id);
+    }
+    return set;
+  }, [ambiguos, iguais.data]);
+  const itens = useMemo(() => ambiguos.filter(({ l }) => !jaCorrigido.has(l.id))
+    .filter(({ l }) => !busca || buscaTemPlaca(l.placa, busca) || (l.motorista ?? "").toLowerCase().includes(busca.trim().toLowerCase())), [ambiguos, jaCorrigido, busca]);
   const pag = usePaginacao(itens);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ id: string; litros: string; valor: string } | null>(null);
@@ -74,7 +98,8 @@ export function RevisaoMonday() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h3 className="font-semibold">Revisão do Monday — litros e valores duvidosos ({itens.length})</h3>
-          <p className="text-xs text-muted-foreground">Ficam fora das médias até você corrigir ou confirmar. Compare o original com a sugestão e confira no cupom.</p>
+          <p className="text-xs text-muted-foreground">Só aparecem as linhas que o robô não conseguiu resolver. Ficam fora das médias até você corrigir ou confirmar.</p>
+          {jaCorrigido.size > 0 && <p className="text-xs text-success">{jaCorrigido.size} linha(s) já estão 100% atualizadas: o lançamento correto já existe no sistema, por isso não aparecem aqui.</p>}
         </div>
         <Input className="h-9 w-56" placeholder="Buscar placa ou motorista" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
