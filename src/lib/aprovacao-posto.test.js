@@ -103,3 +103,19 @@ describe("quem assina o pagamento do posto", () => {
   test("admin assina", () => expect(podeAssinarPagamento(["admin"])).toBe(true));
   test("analista não assina", () => expect(podeAssinarPagamento(["analista", "motorista"])).toBe(false));
 });
+
+describe("lançado pela conferência da fatura", () => {
+  const base = { fatura, veiculos, doPosto: () => false };
+  test("sem lançamento interno fica 'Só na fatura' e é contestado", () => {
+    const a = analisarFaturaPosto({ ...base, itens: [it(1, "CCC3C33", "2026-10-17", 40, 320)], lancamentos: [] });
+    expect(a.linhas[0].status).toBe("so_fatura");
+    expect(a.linhas[0].contestar).toBe(320);
+  });
+  test("depois de lançado pela fatura passa a Confere e não é contestado", () => {
+    const a = analisarFaturaPosto({ ...base, itens: [it(1, "CCC3C33", "2026-10-17", 40, 320, { abastecimento_id: "f1" })],
+      lancamentos: [lanc("f1", "fatura_posto", "CCC3C33", "2026-10-17", 40, 320)] });
+    expect(a.linhas[0].status).toBe("confere");
+    expect(a.linhas[0].contestar).toBe(0);
+    expect(a.linhas[0].item_id).toBe("i1");
+  });
+});

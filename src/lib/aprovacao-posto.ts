@@ -34,6 +34,8 @@ export const STATUS_LABEL: Record<StatusLinha, string> = {
 };
 
 export type LinhaAnalise = {
+  /** Linha gravada da fatura (permite lançar pela conferência). */
+  item_id?: string;
   linha: number; data: string | null; placa: string; produto: string | null; litros: number; valor: number; preco: number | null; km: number | null; cupom: string | null;
   motorista_fatura?: string | null; // "Dados adicionais" da fatura (motorista informado pelo posto)
   planilha: Lancamento | null; motorista: Lancamento | null;
@@ -154,7 +156,7 @@ export function analisarFaturaPosto(p: {
     const valor = Number(it.valor ?? 0);
     const preco = it.preco_unitario != null ? Number(it.preco_unitario) : litros > 0 ? r2((valor / litros) * 1000) / 1000 : null;
     const l: LinhaAnalise = {
-      linha: it.linha, data: it.data, placa: placa || "(sem placa)", produto: it.produto, litros, valor, preco, km: it.km, cupom: it.cupom, motorista_fatura: it.motorista,
+      item_id: it.id, linha: it.linha, data: it.data, placa: placa || "(sem placa)", produto: it.produto, litros, valor, preco, km: it.km, cupom: it.cupom, motorista_fatura: it.motorista,
       planilha: cp.casados.get(idx) ?? null, motorista: cm.casados.get(idx) ?? null, status: "confere", inconsistencias: [], contestar: 0,
     };
     if (repetida) {
@@ -181,7 +183,10 @@ export function analisarFaturaPosto(p: {
     if (l.motorista) l.inconsistencias.push(...compara("motorista", dados, l.motorista));
     if (l.planilha && l.motorista && Math.abs(l.planilha.litros - l.motorista.litros) > tolLitros(litros))
       l.inconsistencias.push({ tipo: "fontes", severidade: "media", motivo: `Planilha (${l.planilha.litros.toFixed(2)} L) e motorista (${l.motorista.litros.toFixed(2)} L) não batem entre si.` });
-    if (!l.planilha && !l.motorista && l.status !== "fora_frota") {
+    const pelaFatura = !l.planilha && !l.motorista && it.abastecimento_id ? p.lancamentos.find((x) => x.id === it.abastecimento_id && x.origem === "fatura_posto") ?? null : null;
+    if (pelaFatura && l.status !== "fora_frota") {
+      l.inconsistencias.push({ tipo: "lancado_fatura", severidade: "baixa", motivo: "Lançado pela conferência da fatura (sem planilha nem motorista)." });
+    } else if (!l.planilha && !l.motorista && l.status !== "fora_frota") {
       l.status = "so_fatura"; l.contestar = valor;
       l.inconsistencias.push({ tipo: "so_fatura", severidade: "alta", motivo: "Nenhum lançamento interno confirma este abastecimento (nem planilha, nem motorista).", valor });
     }

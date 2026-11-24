@@ -197,6 +197,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
                   <SelectContent><SelectItem value="problemas">Só inconsistências</SelectItem><SelectItem value="todas">Todas as linhas</SelectItem></SelectContent>
                 </Select>
                 <span className="text-xs text-muted-foreground">{linhas.length} linha(s)</span>
+                {!conteudoAssinado && <LancarPelaFatura ids={(mostrar.linhas ?? []).filter((l) => l.status === "so_fatura" && l.item_id).map((l) => l.item_id!)} rotulo="Lançar todas sem lançamento" />}
               </div>
               <div className="overflow-x-auto">
                 <Table>
@@ -211,7 +212,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
                         <TableCell className="text-right text-xs">{l.litros.toFixed(2)} L<div>{brl(l.valor)}</div></TableCell>
                         <TableCell className="text-right text-xs">{l.planilha ? <>{l.planilha.litros.toFixed(2)} L<div>{brl(l.planilha.valor_total)}</div></> : "—"}</TableCell>
                         <TableCell className="text-right text-xs">{l.motorista ? <>{l.motorista.litros.toFixed(2)} L<div>{brl(l.motorista.valor_total)}</div></> : "—"}</TableCell>
-                        <TableCell className="max-w-md text-xs"><Badge variant={COR[l.status]}>{STATUS_LABEL[l.status]}</Badge>{l.inconsistencias.map((i, k) => <div key={k} className={i.severidade === "alta" ? "text-destructive" : "text-muted-foreground"}>{i.motivo}</div>)}{!conteudoAssinado && l.inconsistencias.some((i) => i.tipo === "balde_arla_pendente") && <EscolhaBalde l={l} onFeito={() => qc.invalidateQueries({ queryKey: ["aprovacao-posto", faturaId] })} />}</TableCell>
+                        <TableCell className="max-w-md text-xs"><Badge variant={COR[l.status]}>{STATUS_LABEL[l.status]}</Badge>{l.inconsistencias.map((i, k) => <div key={k} className={i.severidade === "alta" ? "text-destructive" : "text-muted-foreground"}>{i.motivo}</div>)}{!conteudoAssinado && l.inconsistencias.some((i) => i.tipo === "balde_arla_pendente") && <EscolhaBalde l={l} onFeito={() => qc.invalidateQueries({ queryKey: ["aprovacao-posto", faturaId] })} />}{!conteudoAssinado && l.status === "so_fatura" && l.item_id && <div className="mt-1"><LancarPelaFatura ids={[l.item_id]} rotulo="Lançar pela fatura" /></div>}</TableCell>
                         <TableCell className="text-right text-xs font-semibold">{l.contestar ? brl(l.contestar) : "—"}</TableCell>
                       </TableRow>
                     ))}
@@ -320,4 +321,23 @@ function EscolhaBalde({ l, onFeito }: { l: LinhaAnalise; onFeito: () => void }) 
       {precisaConverter && <Button size="sm" variant="outline" className="h-7 text-xs" disabled={salvando} onClick={() => escolher(false)}>Manter como está</Button>}
     </div>
   );
+}
+
+/** Lança no sistema os abastecimentos que só vieram na fatura: atualiza média, histórico e km do veículo (km suspeito não sobe o hodômetro). */
+function LancarPelaFatura({ ids, rotulo }: { ids: string[]; rotulo: string }) {
+  const qc = useQueryClient();
+  const [salvando, setSalvando] = useState(false);
+  if (!ids.length) return null;
+  const lancar = async () => {
+    if (!(await confirmar(`Lançar ${ids.length} abastecimento(s) no sistema com os dados da fatura (placa, data, km, litros, produto e valor)? A média, o histórico e o km do veículo serão atualizados.`))) return;
+    setSalvando(true);
+    const { data, error } = await supabase.rpc("abastecimento_lancar_pela_fatura", { _itens: ids });
+    setSalvando(false);
+    if (error) { toast.error(error.message); return; }
+    const r = (data ?? {}) as { inseridos?: number; ligados?: number; ignorados?: number; km_suspeito?: number };
+    toast.success(`Lançados: ${r.inseridos ?? 0}. Já existiam e foram ligados: ${r.ligados ?? 0}.${r.ignorados ? ` Não lançados (placa fora da frota ou linha incompleta): ${r.ignorados}.` : ""}${r.km_suspeito ? ` Km suspeito (hodômetro não mudou): ${r.km_suspeito}.` : ""}`);
+    window.__lovableEvents?.track?.("project.fatura_posto_lancado", { qtd: r.inseridos ?? 0 });
+    qc.invalidateQueries();
+  };
+  return <Button size="sm" variant="outline" className="h-7 text-xs" disabled={salvando} onClick={lancar}>{salvando ? "Lançando…" : `${rotulo}${ids.length > 1 ? ` (${ids.length})` : ""}`}</Button>;
 }

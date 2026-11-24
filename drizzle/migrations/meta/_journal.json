@@ -1695,6 +1695,13 @@
       "when": 1795489283029,
       "tag": "0241_produto_classificacoes_select_restrito",
       "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1795518201434,
+      "tag": "0242_migration",
+      "breakpoints": true
     }
   ]
 }

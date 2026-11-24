@@ -18528,6 +18528,10 @@ export type Database = {
         Args: { _ajuste: string }
         Returns: undefined
       }
+      abastecimento_lancar_pela_fatura: {
+        Args: { _itens: string[] }
+        Returns: Json
+      }
       abastecimento_manter: {
         Args: { _id: string; _motivo: string }
         Returns: string
@@ -18713,6 +18717,7 @@ export type Database = {
       desfazer_correcao_placa: { Args: { _origem: string }; Returns: number }
       desfazer_vinculo_nome: { Args: { _nome: string }; Returns: number }
       e_motorista: { Args: { _u: string }; Returns: boolean }
+      ehcombustivel_sql_ok: { Args: { _p: string }; Returns: boolean }
       epi_buscar_colaborador_ficha: {
         Args: { _cpf: string; _matricula: string; _nome: string }
         Returns: {
