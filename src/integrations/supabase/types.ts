@@ -12748,6 +12748,63 @@ export type Database = {
         }
         Relationships: []
       }
+      produto_classificacoes: {
+        Row: {
+          classificado_em: string
+          classificado_por: string | null
+          classificado_por_nome: string | null
+          nome_norm: string
+          nome_original: string
+          padrao: string
+        }
+        Insert: {
+          classificado_em?: string
+          classificado_por?: string | null
+          classificado_por_nome?: string | null
+          nome_norm: string
+          nome_original: string
+          padrao: string
+        }
+        Update: {
+          classificado_em?: string
+          classificado_por?: string | null
+          classificado_por_nome?: string | null
+          nome_norm?: string
+          nome_original?: string
+          padrao?: string
+        }
+        Relationships: []
+      }
+      produto_classificacoes_log: {
+        Row: {
+          em: string
+          id: string
+          nome_norm: string
+          padrao_anterior: string | null
+          padrao_novo: string
+          usuario: string | null
+          usuario_nome: string | null
+        }
+        Insert: {
+          em?: string
+          id?: string
+          nome_norm: string
+          padrao_anterior?: string | null
+          padrao_novo: string
+          usuario?: string | null
+          usuario_nome?: string | null
+        }
+        Update: {
+          em?: string
+          id?: string
+          nome_norm?: string
+          padrao_anterior?: string | null
+          padrao_novo?: string
+          usuario?: string | null
+          usuario_nome?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string

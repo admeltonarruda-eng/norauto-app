@@ -1681,6 +1681,13 @@
       "when": 1795488251158,
       "tag": "0239_frota_notas_posto_enviar_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1795488463349,
+      "tag": "0240_produto_classificacoes",
+      "breakpoints": true
     }
   ]
 }
