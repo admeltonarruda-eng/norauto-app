@@ -58,7 +58,7 @@ function Justificativas() {
   const [incluir, setIncluir] = useState(false);
   const precisaAssinar = acao?.etapa === "gestor" && acao.aprovar, precisaMotivo = !!acao && !acao.aprovar;
   return (
-    <PaginaInterna titulo="Justificativas de ponto" descricao="O colaborador assina no portal, o gestor da filial assina e aprova, e o RH valida. Nada altera o ponto importado nem a folha." acoes={<Button onClick={() => setIncluir(true)}><Plus className="h-4 w-4" />Incluir justificativa</Button>}>
+    <PaginaInterna titulo="Justificativas de ponto" descricao="O colaborador assina no portal, o gestor da filial assina e aprova, e o RH valida. Nada altera o ponto importado nem a folha." extra={<Button onClick={() => setIncluir(true)}><Plus className="h-4 w-4" />Incluir justificativa</Button>}>
       <Dialog open={incluir} onOpenChange={setIncluir}>
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
           <DialogHeader><DialogTitle>Incluir justificativa de ponto</DialogTitle><DialogDescription>Fica no nome do colaborador ligado ao seu login, com a sua assinatura, e segue para o gestor da filial e o RH.</DialogDescription></DialogHeader>
