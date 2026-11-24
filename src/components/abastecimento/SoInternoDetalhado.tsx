@@ -1,3 +1,5 @@
+import { NativeSelect } from "@/components/ui/native-select";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +23,7 @@ export function SoInternoDetalhado({ itens }: { itens: (Lancamento & { motivo: s
     enabled: placas.length > 0,
     queryFn: async () => {
       const [{ data: ab, error }, { data: ve, error: e2 }] = await Promise.all([
-        supabase.from("frota_abastecimentos").select("id,placa,veiculo_id,data,litros,valor_total,km,combustivel,posto").in("placa", placas).order("data", { ascending: false }).limit(3000),
+        supabase.from("frota_abastecimentos").select("id,placa,veiculo_id,data,litros,valor_total,km,combustivel,posto,km_suspeito").in("placa", placas).order("data", { ascending: false }).limit(3000),
         supabase.from("manut_veiculos").select("placa,km_atual,modelo").in("placa", placas),
       ]);
       if (error) throw error;
@@ -39,11 +41,32 @@ export function SoInternoDetalhado({ itens }: { itens: (Lancamento & { motivo: s
     const media = mediana(outros);
     const v = q.data?.ve.find((y) => normPlaca(y.placa) === p);
     const pct = este?.kml != null && media ? ((este.kml - media) / media) * 100 : null;
-    return { este, media, pct, kmAtual: v?.km_atual ?? null, modelo: v?.modelo ?? null, qtd: lista.length };
+    const kmAtual = v?.km_atual ?? null;
+    const suspeito = !!(q.data?.ab.find((a) => a.id === x.id) as { km_suspeito?: boolean } | undefined)?.km_suspeito;
+    const acima = x.km != null && kmAtual != null && x.km > kmAtual;
+    return { este, media, pct, kmAtual, modelo: v?.modelo ?? null, qtd: lista.length, suspeito, acima, fora: pct != null && Math.abs(pct) > 20 };
   };
 
+  const [filtro, setFiltro] = useState<"todos" | "suspeito" | "fora" | "acima" | "qualquer">("todos");
+  const [ordem, setOrdem] = useState<"data" | "desvio" | "km" | "valor">("data");
+  const linhas = itens.map((x) => ({ x, i: info(x) }))
+    .filter(({ i }) => filtro === "todos" ? true : filtro === "suspeito" ? i.suspeito : filtro === "fora" ? i.fora : filtro === "acima" ? i.acima : i.suspeito || i.fora || i.acima)
+    .sort((a, b) => ordem === "desvio" ? Math.abs(b.i.pct ?? 0) - Math.abs(a.i.pct ?? 0)
+      : ordem === "km" ? ((b.x.km ?? 0) - (b.i.kmAtual ?? 0)) - ((a.x.km ?? 0) - (a.i.kmAtual ?? 0))
+      : ordem === "valor" ? b.x.valor_total - a.x.valor_total : b.x.data.localeCompare(a.x.data));
+  const cont = (f: (i: ReturnType<typeof info>) => boolean) => itens.filter((x) => f(info(x))).length;
   return (
     <div className="overflow-x-auto">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+        <span className="text-muted-foreground">Mostrar:</span>
+        {([["todos", `Todos (${itens.length})`], ["qualquer", `Com algum alerta (${cont((i) => i.suspeito || i.fora || i.acima)})`], ["suspeito", `Km suspeito (${cont((i) => i.suspeito)})`], ["fora", `Média fora do padrão (${cont((i) => i.fora)})`], ["acima", `Km acima do atual (${cont((i) => i.acima)})`]] as const).map(([k, r]) => (
+          <button key={k} type="button" onClick={() => setFiltro(k)} className={`rounded-full border px-2 py-0.5 ${filtro === k ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{r}</button>
+        ))}
+        <span className="ml-auto text-muted-foreground">Ordenar por:</span>
+        <NativeSelect className="h-8 w-auto" value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}>
+          <option value="data">Data (mais recente)</option><option value="desvio">Maior desvio da média</option><option value="km">Km mais acima do atual</option><option value="valor">Maior valor</option>
+        </NativeSelect>
+      </div>
       <Table>
         <TableHeader><TableRow>
           <TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Produto</TableHead><TableHead>Origem</TableHead>
@@ -52,9 +75,8 @@ export function SoInternoDetalhado({ itens }: { itens: (Lancamento & { motivo: s
           <TableHead className="text-right">Km/L deste</TableHead><TableHead className="text-right">Média do veículo</TableHead>
           <TableHead className="text-right">Km atual veículo</TableHead><TableHead>Motorista / posto</TableHead>
         </TableRow></TableHeader>
-        <TableBody>{itens.map((x) => {
-          const i = info(x);
-          const fora = i.pct != null && Math.abs(i.pct) > 20;
+        <TableBody>{linhas.map(({ x, i }) => {
+          const fora = i.fora;
           return (
             <TableRow key={x.id}>
               <TableCell className="text-xs">{fd(x.data)}</TableCell>
@@ -64,7 +86,7 @@ export function SoInternoDetalhado({ itens }: { itens: (Lancamento & { motivo: s
               <TableCell className="text-right text-xs">{num(x.litros, 2)}</TableCell>
               <TableCell className="text-right text-xs">{brl(x.valor_total)}</TableCell>
               <TableCell className="text-right text-xs">{x.litros > 0 ? brl(x.valor_total / x.litros) : "—"}</TableCell>
-              <TableCell className="text-right text-xs">{num(x.km)}</TableCell>
+              <TableCell className="text-right text-xs">{num(x.km)}{i.suspeito && <div><Badge variant="destructive">km suspeito</Badge></div>}</TableCell>
               <TableCell className="text-right text-xs">{q.isLoading ? "…" : num(i.este?.rodado)}</TableCell>
               <TableCell className="text-right text-xs">{q.isLoading ? "…" : num(i.este?.kml, 2)}{fora && <div><Badge variant="destructive">{i.pct! > 0 ? "+" : ""}{num(i.pct, 0)}% da média</Badge></div>}</TableCell>
               <TableCell className="text-right text-xs">{q.isLoading ? "…" : i.media != null ? `${num(i.media, 2)} km/L` : "—"}<div className="text-muted-foreground">{i.qtd} abast.</div></TableCell>
@@ -72,7 +94,7 @@ export function SoInternoDetalhado({ itens }: { itens: (Lancamento & { motivo: s
               <TableCell className="text-xs">{nomeRh(x.motorista)}<div className="text-muted-foreground">{x.posto ?? "—"}{x.nf_numero ? ` · cupom ${x.nf_numero}` : ""}</div></TableCell>
             </TableRow>
           );
-        })}</TableBody>
+        })}{!linhas.length && <TableRow><TableCell colSpan={13} className="text-xs text-muted-foreground">Nenhum lançamento com esse filtro.</TableCell></TableRow>}</TableBody>
       </Table>
       {q.isError && <p className="text-xs text-destructive">Não foi possível carregar o histórico do veículo.</p>}
     </div>
