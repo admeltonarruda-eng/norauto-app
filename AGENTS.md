@@ -3,7 +3,7 @@
 - Maintenance plan imports retain source filenames and technical discrepancies in `manut_planos.fonte`/`observacoes`; ambiguous or overlapping variants remain inactive until validated — receiving a checklist must not automatically change vehicle schedules.
 - Maintenance screens and printouts normalize legacy branding through `textoNorauto` without renaming database keys or modifying imported provenance and historical snapshots — presentation changes must not change maintenance applicability or audit evidence.
 
-- `src/lib/` has its own `AGENTS.md` (import, BM, revenue, balance and SGG module rules) — read it before changing files there.
+- `src/lib/` has its own `AGENTS.md` (shared display, chart, export, logo and pagination helper rules) — read it before changing files there; BM/QQP rules are in `src/components/medicoes/AGENTS.md`, contract revenue/balance in `src/components/contratos/AGENTS.md`.
 - Driver schedule models combine built-in and existing patterns with contract-scoped `escala_modelos` under the same schedule RLS; choosing a model copies configuration and its display name into the schedule, never driver/vehicle/dates, and model creation never updates existing schedules — keeps templates reusable without changing reviewed schedules.
 
 - Contracts store the client company in `contratada`/`cnpj` and the signing Norauto entity in `empresa_norauto`; indeterminate-term contracts use `prazo_indeterminado` with a far-future `data_vencimento` and are excluded from timelines — keeps every screen showing the client name without breaking the required end date.
@@ -36,7 +36,7 @@
 - Identity: `design.md`; tokens only in `src/styles.css`; inner pages use `PaginaInterna`. Keep `README.md` current.
 
 - Screen errors: `AreaSegura` per area, logged via `registrarErro` to admin-only `app_erros`.
-- Improvement tickets: see `src/lib/AGENTS.md`.
+- Improvement tickets: see `src/components/melhorias/AGENTS.md`.
 - Names: clients `ClienteNome`/`client-logo`; staff `ColaboradorNome`/`nomeRh` (display, PDF, Excel; RH name).
 - Status labels/colours/icons: `status-taxonomia` + `<Status>`; stored values unchanged — one look.
 
