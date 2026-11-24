@@ -1,3 +1,4 @@
+import { SoInternoDetalhado } from "@/components/abastecimento/SoInternoDetalhado";
 import { ProdutoCelula } from "@/components/abastecimento/ProdutoClassificacao";
 import { RegistroConferencia } from "@/components/abastecimento/RegistroConferencia";
 import { nomeRh } from "@/lib/nome-rh";
@@ -226,12 +227,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
               <div>
                 <h4 className="mb-1 font-semibold">Lançado internamente e não faturado pelo posto ({mostrar.soInterno.length})</h4>
                 <p className="mb-2 text-xs text-muted-foreground">Não muda o valor desta fatura. Confirme com o posto se virá na próxima ou se o lançamento está errado.</p>
-                <Table>
-                  <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Origem</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>Motorista</TableHead></TableRow></TableHeader>
-                  <TableBody>{mostrar.soInterno.map((x) => (
-                    <TableRow key={x.id}><TableCell className="text-xs">{fd(x.data)}</TableCell><TableCell className="font-semibold">{x.placa}</TableCell><TableCell className="text-xs">{ORIGEM_LABEL[x.origem] ?? x.origem}</TableCell><TableCell className="text-right text-xs">{x.litros.toFixed(2)}</TableCell><TableCell className="text-right text-xs">{brl(x.valor_total)}</TableCell><TableCell className="text-xs">{nomeRh(x.motorista)}</TableCell></TableRow>
-                  ))}</TableBody>
-                </Table>
+                <SoInternoDetalhado itens={mostrar.soInterno} />
               </div>
             )}
 
