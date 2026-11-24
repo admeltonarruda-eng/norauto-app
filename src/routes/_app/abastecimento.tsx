@@ -8,7 +8,7 @@ import { cnpjPostoValido, camposIncompletos, ROTULO_CAMPO } from "@/lib/posto-ca
 import { confirmar } from "@/components/Confirmar";
 import { CabecalhoModulo } from "@/components/dados";
 import { EstadoVazio } from "@/components/EstadosLista";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fuel, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -676,6 +676,19 @@ function PostoExterno({ posto, mes, abast, veiculos }: { posto: Posto; mes: stri
   const valorFatura = m?.valor_fornecedor ?? (forn.valor ? Number(forn.valor) : fat ? Number(fat.total_valor ?? fat.soma_linhas ?? 0) : null);
   const litrosFatura = m?.litros_fornecedor ?? (forn.litros ? Number(forn.litros) : analise ? analise.totais.litros : null);
   const nfFatura = m?.nota_fiscal ?? (forn.nf || fat?.nota_fiscal || null);
+  // Pré-preenche o fechamento com o que já veio da fatura importada e da nota fiscal (só campos vazios; nada é gravado sem clicar).
+  useEffect(() => {
+    const litros = m?.litros_fornecedor ?? (analise ? analise.totais.litros : null);
+    const valor = m?.valor_fornecedor ?? (fat ? Number(fat.total_valor ?? fat.soma_linhas ?? 0) || null : null);
+    const nf = m?.nota_fiscal ?? faturaRow.data?.nf_numero_doc ?? fat?.nota_fiscal ?? periodo.nf ?? null;
+    const obs = m?.observacoes ?? null;
+    setForn((f) => ({
+      litros: f.litros || (litros != null ? String(Math.round(Number(litros) * 1000) / 1000) : ""),
+      valor: f.valor || (valor != null ? String(Math.round(Number(valor) * 100) / 100) : ""),
+      nf: f.nf || (nf ? String(nf) : ""),
+      obs: f.obs || (obs ?? ""),
+    }));
+  }, [m, analise, fat, faturaRow.data, periodo.nf]);
   const comp = compararMedicao(sistema, { litros: litrosFatura, valor: valorFatura });
   const vencido = posto.vigencia_fim && posto.vigencia_fim < hojeISO();
   const aviso = periodo.faturaId ? avisoPeriodoFatura(periodo, calendario) : null;
