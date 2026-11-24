@@ -18,3 +18,4 @@
 - [x] Robô de cupons: excluir sozinho lançamento antigo duplicado (com registro)
 - [x] Média km/L de Arla: relatório mensal por veículo (tela/PDF/Excel), ranking por modelo (painel/PDF), demonstrativo por filial
 - [ ] Média km/L de Arla: custo por veículo, custo por motorista, consumo da manutenção, repactuação de combustível, fichas da Revisão de Preço
+- [ ] Power Fleet: credenciais (client id/secret + usuário/senha) salvas; testar login e depois ligar eventos às ocorrências (aguarda aprovação)
