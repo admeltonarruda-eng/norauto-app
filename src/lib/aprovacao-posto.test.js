@@ -118,4 +118,33 @@ describe("lançado pela conferência da fatura", () => {
     expect(a.linhas[0].contestar).toBe(0);
     expect(a.linhas[0].item_id).toBe("i1");
   });
+  test("linhas 3 e 5 da NF 5421 já ligadas ao Monday não ficam sem lançamento", () => {
+    const a = analisarFaturaPosto({
+      fatura: { ...fatura, periodo_inicio: "2026-11-01", periodo_fim: "2026-11-15" },
+      veiculos: [{ placa: "TVQ1C75", ativo: true, km_atual: 68000 }],
+      itens: [it(3, "TVQ1C75", "2026-11-05", 114.38, 845.26, { abastecimento_id: "m3", km: 66662 }), it(5, "TVQ1C75", "2026-11-08", 108.56, 802.25, { abastecimento_id: "m5", km: 66984 })],
+      lancamentos: [lanc("m3", "monday", "TVQ1C75", "2026-11-05", 114.38, 845.26, { km: 66662 }), lanc("m5", "monday", "TVQ1C75", "2026-11-08", 108.56, 802.25, { km: 66984 })],
+    });
+    expect(a.linhas.map((l) => l.status)).toEqual(["confere", "confere"]);
+    expect(a.totais.soFatura).toBe(0);
+    expect(a.totais.sugeridoAprovar).toBe(1647.51);
+    expect(a.soInterno).toHaveLength(0);
+    expect(a.totais.qtdComPlanilha).toBe(0);
+    expect(a.totais.qtdComMotorista).toBe(0);
+  });
+  test("vínculo existente não esconde diferença de valor nem hodômetro", () => {
+    const a = analisarFaturaPosto({ ...base,
+      itens: [it(1, "CCC3C33", "2026-10-17", 40, 320, { abastecimento_id: "m1", km: 1000 })],
+      lancamentos: [lanc("m1", "monday", "CCC3C33", "2026-10-17", 40, 300, { km: 1200 })] });
+    expect(a.linhas[0].status).toBe("divergente");
+    expect(a.linhas[0].contestar).toBe(20);
+    expect(a.linhas[0].inconsistencias.map((i) => i.tipo)).toContain("km");
+  });
+  test("registro de outra placa não confirma a linha mesmo com vínculo", () => {
+    const a = analisarFaturaPosto({ ...base,
+      itens: [it(1, "CCC3C33", "2026-10-17", 40, 320, { abastecimento_id: "m1" })],
+      lancamentos: [lanc("m1", "monday", "AAA1A11", "2026-10-17", 40, 320)] });
+    expect(a.linhas[0].status).toBe("so_fatura");
+    expect(a.linhas[0].contestar).toBe(320);
+  });
 });

@@ -183,9 +183,11 @@ export function analisarFaturaPosto(p: {
     if (l.motorista) l.inconsistencias.push(...compara("motorista", dados, l.motorista));
     if (l.planilha && l.motorista && Math.abs(l.planilha.litros - l.motorista.litros) > tolLitros(litros))
       l.inconsistencias.push({ tipo: "fontes", severidade: "media", motivo: `Planilha (${l.planilha.litros.toFixed(2)} L) e motorista (${l.motorista.litros.toFixed(2)} L) não batem entre si.` });
-    const pelaFatura = !l.planilha && !l.motorista && it.abastecimento_id ? p.lancamentos.find((x) => x.id === it.abastecimento_id && x.origem === "fatura_posto") ?? null : null;
+    // O RPC pode ligar um registro existente de qualquer origem, sem criar uma cópia.
+    const pelaFatura = !l.planilha && !l.motorista && it.abastecimento_id ? p.lancamentos.find((x) => x.id === it.abastecimento_id && normPlaca(x.placa) === placa && cat(x.combustivel) === cat(it.produto) && Math.abs(dias(x.data, dados.data)) <= TOL.dias) ?? null : null;
     if (pelaFatura && l.status !== "fora_frota") {
-      l.inconsistencias.push({ tipo: "lancado_fatura", severidade: "baixa", motivo: "Lançado pela conferência da fatura (sem planilha nem motorista)." });
+      l.inconsistencias.push(...compara("lançamento vinculado", dados, pelaFatura));
+      l.inconsistencias.push({ tipo: "lancado_fatura", severidade: "baixa", motivo: `Lançamento vinculado à fatura (${ORIGEM_LABEL[pelaFatura.origem] ?? pelaFatura.origem}), sem criar repetido.` });
     } else if (!l.planilha && !l.motorista && l.status !== "fora_frota") {
       l.status = "so_fatura"; l.contestar = valor;
       l.inconsistencias.push({ tipo: "so_fatura", severidade: "alta", motivo: "Nenhum lançamento interno confirma este abastecimento (nem planilha, nem motorista).", valor });
@@ -198,7 +200,7 @@ export function analisarFaturaPosto(p: {
     if (l.status === "confere" && l.inconsistencias.some((x) => x.severidade !== "baixa")) l.status = "divergente";
     if (l.status === "divergente") {
       // Contesta o que a fatura cobra a mais que a fonte interna mais favorável + excesso de preço.
-      const internos = [l.planilha, l.motorista].filter((x): x is Lancamento => !!x).map((x) => x.valor_total);
+      const internos = [l.planilha, l.motorista, pelaFatura].filter((x): x is Lancamento => !!x).map((x) => x.valor_total);
       const aMais = internos.length ? Math.max(0, valor - Math.max(...internos)) : 0;
       const excessoPreco = l.inconsistencias.filter((x) => x.tipo === "preco").reduce((s, x) => s + (x.valor ?? 0), 0);
       l.contestar = r2(Math.min(valor, Math.max(aMais > TOL.valor ? aMais : 0, excessoPreco)));
@@ -208,6 +210,7 @@ export function analisarFaturaPosto(p: {
 
   // Lançamentos internos do período no posto que o posto não faturou.
   const usados = new Set([...cp.usados, ...cm.usados]);
+  for (const it of p.itens) if (it.abastecimento_id) usados.add(it.abastecimento_id);
   const ini = p.fatura.periodo_inicio, fim = p.fatura.periodo_fim;
   const soInterno = p.lancamentos.filter((x) => x.origem !== "fatura_posto" && !usados.has(x.id) && (!p.doPosto || p.doPosto(x)) && (!ini || x.data >= ini) && (!fim || x.data <= fim))
     .map((x) => ({ ...x, motivo: `${ORIGEM_LABEL[x.origem] ?? x.origem} lançou ${x.litros.toFixed(2)} L em ${fd(x.data)}, mas o posto não faturou.` }));
