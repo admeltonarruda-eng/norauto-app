@@ -7,6 +7,9 @@
 
 ## 1. Visão geral
 
+### Telemetria Power Fleet — importação por dia e gestão
+Na aba Integração, usuários que podem configurar consultam organizações e tipos oficiais, classificam cada EventTypeId no catálogo local e importam um dia UTC dos últimos sete dias (até 200 veículos por organização/lote). IDs int64 usam `lossless-json`; vínculo exige placa única com filial acessível e motorista identificado. Tipos/vínculos desconhecidos ficam pendentes para nova tentativa, sem classificação presumida. `externo_id` com ignoreDuplicates preserva ocorrências existentes, inclusive encerradas. Consultas são limitadas por trava de 1–2 minutos e 429 pausa a importação 65 minutos; nenhuma escrita no fornecedor. Importação é manual, não um novo agendamento. Painel paginado por motorista/veículo/filial/alerta, período e filial, taxa e tempo de resolução sem inventar dados. Pendentes alimentam Minhas tarefas; `telemetria_registrar_tratativa` grava histórico/status/responsável/prazo juntos, respeitando RLS e encerramento. Nenhuma penalidade automática. Teste externo em 26/11 encontrou timeout no login: importação real permanece não verificada.
+
 ### Conferência de abastecimento — revalidação e exclusão autorizada
 `Revalidar lançamentos alterados` refaz a comparação pelas regras existentes e guarda responsável, horário e resultado em `abastecimento_revalidacoes`. A confirmação perde validade se a comparação mudar; não assina pagamentos nem congela o lançamento. Pedidos de exclusão dos lançados e não faturados ficam em `abastecimento_exclusao_pedidos`, com original e motivo. Admin, gestor ou gerente geral decide por RPC, respeitando filial, alterações posteriores, vínculos e travas. Exclusão usa o histórico de ajustes, com atualização das consultas; não reduz automaticamente o hodômetro. Pendentes aparecem em Minhas tarefas e no início, com link à fatura; sem e-mail.
 

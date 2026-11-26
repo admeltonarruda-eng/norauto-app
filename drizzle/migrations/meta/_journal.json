@@ -1737,6 +1737,13 @@
       "when": 1795655901899,
       "tag": "0247_conferencia_revalidacoes_exclusoes_autorizadas",
       "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1795657772544,
+      "tag": "0248_telemetria_api_e_tratativa",
+      "breakpoints": true
     }
   ]
 }

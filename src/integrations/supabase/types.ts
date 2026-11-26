@@ -17835,14 +17835,17 @@ export type Database = {
         Row: {
           id: boolean
           janela_dias: number
+          powerfleet_classificacoes: Json
         }
         Insert: {
           id?: boolean
           janela_dias?: number
+          powerfleet_classificacoes?: Json
         }
         Update: {
           id?: boolean
           janela_dias?: number
+          powerfleet_classificacoes?: Json
         }
         Relationships: []
       }
@@ -17885,6 +17888,7 @@ export type Database = {
           colaborador_id: string | null
           created_at: string
           criado_por: string | null
+          evidencia_api: Json | null
           externo_id: string | null
           filial_id: string
           id: string
@@ -17894,7 +17898,9 @@ export type Database = {
           ocorrido_em: string
           origem: string
           placa: string
+          prazo_em: string | null
           reincidencia: number | null
+          responsavel: string | null
           status: string
           valor_medido: string | null
           veiculo_id: string | null
@@ -17904,6 +17910,7 @@ export type Database = {
           colaborador_id?: string | null
           created_at?: string
           criado_por?: string | null
+          evidencia_api?: Json | null
           externo_id?: string | null
           filial_id: string
           id?: string
@@ -17913,7 +17920,9 @@ export type Database = {
           ocorrido_em: string
           origem?: string
           placa: string
+          prazo_em?: string | null
           reincidencia?: number | null
+          responsavel?: string | null
           status?: string
           valor_medido?: string | null
           veiculo_id?: string | null
@@ -17923,6 +17932,7 @@ export type Database = {
           colaborador_id?: string | null
           created_at?: string
           criado_por?: string | null
+          evidencia_api?: Json | null
           externo_id?: string | null
           filial_id?: string
           id?: string
@@ -17932,7 +17942,9 @@ export type Database = {
           ocorrido_em?: string
           origem?: string
           placa?: string
+          prazo_em?: string | null
           reincidencia?: number | null
+          responsavel?: string | null
           status?: string
           valor_medido?: string | null
           veiculo_id?: string | null
@@ -19541,6 +19553,17 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      telemetria_registrar_tratativa: {
+        Args: {
+          _descricao: string
+          _medida: string
+          _ocorrencia: string
+          _prazo: string
+          _responsavel: string
+          _status: string
+        }
+        Returns: string
       }
       tem_permissao: {
         Args: { _acao: string; _modulo: string; _uid: string }

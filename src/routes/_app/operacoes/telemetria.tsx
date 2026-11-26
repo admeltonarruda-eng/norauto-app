@@ -19,6 +19,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { DiagnosticoPowerFleet } from "@/components/telemetria/DiagnosticoPowerFleet";
+import { ImportacaoPowerFleet } from "@/components/telemetria/ImportacaoPowerFleet";
+import { PainelTelemetria } from "@/components/telemetria/PainelTelemetria";
+import { buscarTodas } from "@/lib/buscar-todas";
 import { URL_PUBLICA } from "@/lib/url-publica";
 import { POLITICA_PDF, POLITICA_VERSAO } from "@/components/motorista/PoliticaTelemetriaCard";
 import { GRAVIDADES, GRAVIDADE_LABEL, medidaSugerida, prazoVencido, reincidencia, type Gravidade } from "@/lib/telemetria";
@@ -40,16 +43,18 @@ const corGrav = (g: string) => (g === "gravissima" || g === "grave" ? "text-dest
 function useDados() {
   return useQuery({
     queryKey: ["telemetria"],
+    refetchInterval: 60_000,
     queryFn: async () => {
-      const [a, p, c, o, f] = await Promise.all([
+      const [a, p, c, ocorrencias, f, tratativas] = await Promise.all([
         supabase.from("telemetria_alertas").select("*").order("ordem"),
         supabase.from("telemetria_consequencias").select("*").order("gravidade").order("reincidencia"),
-        supabase.from("telemetria_config").select("janela_dias").maybeSingle(),
-        supabase.from("telemetria_ocorrencias").select("*").order("ocorrido_em", { ascending: false }).limit(2000),
+        supabase.from("telemetria_config").select("*").maybeSingle(),
+        buscarTodas((de,ate)=>supabase.from("telemetria_ocorrencias").select("*").order("ocorrido_em", { ascending: false }).order("id").range(de,ate)),
         supabase.from("filiais").select("id,nome").eq("ativo", true).order("nome"),
+        buscarTodas((de,ate)=>supabase.from("telemetria_tratativas").select("ocorrencia_id,status_apos,created_at").order("id").range(de,ate)),
       ]);
-      const e = a.error ?? p.error ?? c.error ?? o.error ?? f.error; if (e) throw e;
-      return { alertas: a.data!, plano: p.data!, janela: c.data?.janela_dias ?? 90, ocorrencias: o.data!, filiais: f.data! };
+      const e = a.error ?? p.error ?? c.error ?? f.error; if (e) throw e;
+      return { alertas: a.data ?? [], plano: p.data ?? [], janela: c.data?.janela_dias ?? 90, ocorrencias, filiais: f.data ?? [], tratativas, classificacoes:c.data?.powerfleet_classificacoes };
     },
   });
 }
@@ -62,11 +67,11 @@ function Telemetria() {
         <Tabs defaultValue="ocorrencias">
           <TabsList><TabsTrigger value="ocorrencias">Ocorrências</TabsTrigger><TabsTrigger value="painel">Painel</TabsTrigger><TabsTrigger value="plano">Plano de consequência</TabsTrigger><TabsTrigger value="alertas">Alertas</TabsTrigger><TabsTrigger value="assinaturas">Assinaturas</TabsTrigger><TabsTrigger value="api">Integração (API)</TabsTrigger></TabsList>
           <TabsContent value="ocorrencias" className="mt-4 space-y-4"><NovaOcorrencia d={q.data!} /><Ocorrencias d={q.data!} /></TabsContent>
-          <TabsContent value="painel" className="mt-4"><Painel d={q.data!} /></TabsContent>
+          <TabsContent value="painel" className="mt-4"><PainelTelemetria ocorrencias={q.data?.ocorrencias??[]} tratativas={q.data?.tratativas??[]} alertas={q.data?.alertas??[]} filiais={q.data?.filiais??[]} janela={q.data?.janela??90} /></TabsContent>
           <TabsContent value="plano" className="mt-4"><Plano d={q.data!} /></TabsContent>
           <TabsContent value="alertas" className="mt-4"><Alertas d={q.data!} /></TabsContent>
           <TabsContent value="assinaturas" className="mt-4"><Assinaturas /></TabsContent>
-          <TabsContent value="api" className="mt-4"><DiagnosticoPowerFleet /></TabsContent>
+          <TabsContent value="api" className="mt-4 space-y-5"><ImportacaoPowerFleet alertas={q.data?.alertas??[]} classificacoes={q.data?.classificacoes}/><DiagnosticoPowerFleet /></TabsContent>
         </Tabs>
       )}
     </PaginaInterna>
@@ -118,60 +123,36 @@ function Ocorrencias({ d }: { d: D }) {
         <Input aria-label="Buscar placa ou motorista" placeholder="Placa ou motorista" className="max-w-xs" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
       {!lista.length ? <EstadoVazio texto="Nenhuma ocorrência. As ocorrências registradas ou recebidas da telemetria aparecem aqui." /> : (
         <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Alerta</TableHead><TableHead>Gravidade</TableHead><TableHead>Placa</TableHead><TableHead>Motorista</TableHead><TableHead>Reinc.</TableHead><TableHead>Medida sugerida</TableHead><TableHead>Situação</TableHead><TableHead /></TableRow></TableHeader>
-          <TableBody>{pag.itens.map((o) => { const a = alerta.get(o.alerta_id); const venc = prazoVencido(o.created_at, prazo(o), o.status); return (
+          <TableBody>{pag.itens.map((o) => { const a = alerta.get(o.alerta_id); const venc = o.prazo_em ? ["aberta","em_tratativa"].includes(o.status) && Date.parse(o.prazo_em)<Date.now() : prazoVencido(o.created_at, prazo(o), o.status); return (
             <TableRow key={o.id}><TableCell className="whitespace-nowrap">{new Date(o.ocorrido_em).toLocaleString("pt-BR")}</TableCell><TableCell>{a?.nome ?? "—"}{o.valor_medido ? <span className="block text-xs text-muted-foreground">{o.valor_medido}</span> : null}</TableCell>
               <TableCell className={corGrav(a?.gravidade ?? "")}>{a ? GRAVIDADE_LABEL[a.gravidade as Gravidade] : "—"}</TableCell><TableCell className="font-mono">{o.placa}</TableCell><TableCell>{o.motorista}</TableCell><TableCell>{o.reincidencia ? `${o.reincidencia}ª` : "—"}</TableCell>
-              <TableCell>{o.medida_sugerida ?? "—"}</TableCell><TableCell className={venc ? "text-destructive font-medium" : ""}>{STATUS[o.status]}{venc ? " · prazo vencido" : ""}</TableCell>
+              <TableCell>{o.medida_sugerida ?? "—"}<span className="block text-xs text-muted-foreground">{o.responsavel??"Responsável a definir"}{o.prazo_em?` · ${new Date(o.prazo_em).toLocaleString("pt-BR")}`:""}</span></TableCell><TableCell className={venc ? "text-destructive font-medium" : ""}>{STATUS[o.status]}{venc ? " · prazo vencido" : ""}</TableCell>
               <TableCell>{["aberta", "em_tratativa"].includes(o.status) && <Button size="sm" variant="outline" onClick={() => setTratar(o.id)}>Tratar</Button>}</TableCell></TableRow>); })}</TableBody></Table><Paginacao {...pag} /></div>)}
-      {tratar && <Tratativa id={tratar} sugerida={d.ocorrencias.find((o) => o.id === tratar)?.medida_sugerida ?? ""} onFim={() => { setTratar(null); qc.invalidateQueries({ queryKey: ["telemetria"] }); }} />}
+      {tratar && <Tratativa id={tratar} sugerida={d.ocorrencias.find((o) => o.id === tratar)?.medida_sugerida ?? ""} onFim={() => { setTratar(null); qc.invalidateQueries({ queryKey: ["telemetria"] }); qc.invalidateQueries({queryKey:["minhas-tarefas"]}); }} />}
     </Card>
   );
 }
 
 function Tratativa({ id, sugerida, onFim }: { id: string; sugerida: string; onFim: () => void }) {
   const [medida, setMedida] = useState(sugerida); const [desc, setDesc] = useState(""); const [st, setSt] = useState("concluida");
+  const [responsavel,setResponsavel]=useState(""),[prazo,setPrazo]=useState("");
   const hist = useQuery({ queryKey: ["telemetria-trat", id], queryFn: async () => { const { data, error } = await supabase.from("telemetria_tratativas").select("*").eq("ocorrencia_id", id).order("created_at"); if (error) throw error; return data; } });
   const salvar = async () => {
-    if (!medida.trim() || desc.trim().length < 5) return toast.error("Informe a medida aplicada e a descrição da tratativa.");
-    const { error } = await supabase.from("telemetria_tratativas").insert({ ocorrencia_id: id, medida, descricao: desc, status_apos: st });
+    if (!medida.trim() || desc.trim().length < 5 || responsavel.trim().length<3 || !prazo) return toast.error("Informe medida, descrição, responsável e prazo da tratativa.");
+    const { error } = await supabase.rpc("telemetria_registrar_tratativa",{_ocorrencia:id,_medida:medida,_descricao:desc,_status:st,_responsavel:responsavel,_prazo:new Date(prazo).toISOString()});
     if (error) return toast.error(error.message);
-    const { error: e2 } = await supabase.from("telemetria_ocorrencias").update({ status: st }).eq("id", id);
-    if (e2) return toast.error(e2.message);
     toast.success("Tratativa registrada."); onFim();
   };
   return (
     <Card className="space-y-3 border-primary/40 p-4">
       <h4 className="font-semibold">Tratativa</h4>
+      <div className="grid gap-3 sm:grid-cols-2"><div><Label>Responsável</Label><Input value={responsavel} onChange={(e)=>setResponsavel(e.target.value)}/></div><div><Label>Prazo</Label><Input type="datetime-local" value={prazo} onChange={(e)=>setPrazo(e.target.value)}/></div></div>
       {hist.data?.map((h) => <p key={h.id} className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleString("pt-BR")} · {h.medida} — {h.descricao} ({STATUS[h.status_apos]})</p>)}
       <div className="grid gap-3 sm:grid-cols-3"><div><Label>Medida aplicada</Label><Input value={medida} onChange={(e) => setMedida(e.target.value)} /></div>
         <div><Label>Situação após</Label><NativeSelect value={st} onChange={(e) => setSt(e.target.value)}><option value="em_tratativa">Em tratativa</option><option value="concluida">Concluída</option><option value="improcedente">Improcedente (não conta reincidência)</option></NativeSelect></div></div>
       <div><Label>Descrição (o que foi feito, ciência do motorista)</Label><Textarea value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
       <div className="flex gap-2"><Button onClick={salvar}>Salvar tratativa</Button><Button variant="outline" onClick={onFim}>Fechar</Button></div>
     </Card>
-  );
-}
-
-function Painel({ d }: { d: D }) {
-  const alerta = new Map(d.alertas.map((a) => [a.id, a]));
-  const desde = Date.now() - d.janela * 86400000;
-  const rec = d.ocorrencias.filter((o) => new Date(o.ocorrido_em).getTime() >= desde && o.status !== "improcedente");
-  const porGrav = GRAVIDADES.map((g) => ({ g, n: rec.filter((o) => alerta.get(o.alerta_id)?.gravidade === g).length }));
-  const mot = new Map<string, { n: number; pts: number }>();
-  rec.forEach((o) => { const x = mot.get(o.motorista) ?? { n: 0, pts: 0 }; x.n++; x.pts += alerta.get(o.alerta_id)?.pontos ?? 0; mot.set(o.motorista, x); });
-  const ranking = [...mot.entries()].sort((a, b) => b[1].pts - a[1].pts).slice(0, 15);
-  const abertas = d.ocorrencias.filter((o) => ["aberta", "em_tratativa"].includes(o.status)).length;
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Card className="p-3"><p className="text-xs text-muted-foreground">Ocorrências ({d.janela} dias)</p><p className="text-2xl font-semibold">{rec.length}</p></Card>
-        <Card className="p-3"><p className="text-xs text-muted-foreground">Pendentes de tratativa</p><p className="text-2xl font-semibold">{abertas}</p></Card>
-        {porGrav.map((x) => <Card key={x.g} className="p-3"><p className="text-xs text-muted-foreground">{GRAVIDADE_LABEL[x.g]}</p><p className={`text-2xl font-semibold ${corGrav(x.g)}`}>{x.n}</p></Card>)}
-      </div>
-      <Card className="overflow-x-auto p-4"><h3 className="mb-2 font-semibold">Motoristas com mais pontos ({d.janela} dias)</h3>
-        {!ranking.length ? <EstadoVazio texto="Sem ocorrências no período." /> : <Table><TableHeader><TableRow><TableHead>Motorista</TableHead><TableHead className="text-right">Ocorrências</TableHead><TableHead className="text-right">Pontos</TableHead></TableRow></TableHeader>
-          <TableBody>{ranking.map(([m, x]) => <TableRow key={m}><TableCell>{m}</TableCell><TableCell className="text-right">{x.n}</TableCell><TableCell className="text-right font-medium">{x.pts}</TableCell></TableRow>)}</TableBody></Table>}
-      </Card>
-    </div>
   );
 }
 

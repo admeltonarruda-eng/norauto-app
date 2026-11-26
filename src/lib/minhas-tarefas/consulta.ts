@@ -47,7 +47,9 @@ export const minhasTarefasQuery = (uid: string | undefined, roles: string[], pro
       const sRows = chk(solic) ?? [];
       const eRows = chk(epi) ?? [];
       const pedidos = podeAutorizarExclusao(roles) ? await buscarTodas((de, ate) => supabase.from("abastecimento_exclusao_pedidos").select("id,fatura_id,motivo,solicitado_nome,solicitado_em,dados_originais").eq("status", "pendente").order("solicitado_em").range(de, ate)) : [];
+      const telemetria=await buscarTodas((de,ate)=>supabase.from("telemetria_ocorrencias").select("id,placa,motorista,responsavel,prazo_em,created_at").in("status",["aberta","em_tratativa"]).order("created_at").range(de,ate));
       const grupos: Grupo[] = [
+        {chave:"telemetria",nome:"Telemetria aguardando tratativa",to:"/operacoes/telemetria",total:telemetria.length,itens:telemetria.map((o)=>({id:o.id,titulo:`${o.placa} · ${o.motorista}`,detalhe:`${o.responsavel??"Responsável a definir"}${o.prazo_em?` · prazo ${fmtData(o.prazo_em)}`:""}`,quando:o.created_at}))},
         { chave: "exclusao-abastecimento", nome: "Exclusões de abastecimento aguardando autorização", to: pedidos[0] ? `/abastecimento?aba=aprovacao&fatura=${pedidos[0].fatura_id}` : "/abastecimento?aba=aprovacao", total: pedidos.length,
           itens: pedidos.map((p) => ({ id: p.id, titulo: `Excluir ${(p.dados_originais as Record<string, unknown>)["placa"] ?? "abastecimento"}`, detalhe: `${p.solicitado_nome} · ${p.motivo}`, quando: p.solicitado_em, to: `/abastecimento?aba=aprovacao&fatura=${p.fatura_id}` })) },
         { chave: "med", nome: "Medições na sua etapa", to: "/medicoes", total: medRows.length,

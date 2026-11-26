@@ -26,7 +26,8 @@
 - [x] Média km/L de Arla: relatório mensal por veículo (tela/PDF/Excel), ranking por modelo (painel/PDF), demonstrativo por filial
 - [ ] Média km/L de Arla: custo por veículo, custo por motorista, consumo da manutenção, repactuação de combustível, fichas da Revisão de Preço
 - [x] Power Fleet: credenciais e login testados (seis etapas, uma organização acessível)
-- [ ] Power Fleet: ligar eventos às ocorrências (aguarda aprovação)
+- [x] Power Fleet: importação manual por dia, classificação explícita, indicadores e fila de tratativas; teste de conclusão com fixture removida
+- [ ] Power Fleet: verificar importação real (bloqueado: login do fornecedor não respondeu em 15 s); automação incremental ainda não ativada
 - [x] Power Fleet: monitor protegido de conexão a cada 30 min, etapas registradas, agendamento criado e testes de falha/sucesso
 - [ ] Power Fleet: publicar para ativar o novo endereço no agendador; primeira rodada publicada ainda não verificada
 - [ ] Power Fleet: liberar alertas por e-mail (bloqueado: espaço sem domínio remetente; usuário precisa configurá-lo)
