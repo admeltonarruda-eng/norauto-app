@@ -1,3 +1,4 @@
+import { useFiltrarEmpresa } from "@/hooks/use-empresa-escopo";
 import { ClienteNome } from "@/components/ClientLogo";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
@@ -51,17 +52,17 @@ function Page() {
   const [uf, setUf] = useState("todos");
   const [filtro, setFiltro] = useState<Filtro>("todos");
 
-  const { data: contracts = [], isLoading } = useQuery({
+  const { data: contracts = [], isLoading } = useFiltrarEmpresa(useQuery({
     queryKey: ["contracts", "painel"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("contracts")
-        .select("id,numero_contrato,contratada,cnpj,objeto,uf,empresa_norauto,data_inicio,data_vencimento,prazo_indeterminado,proximo_reajuste,situacao_reajuste,mes_reajuste,termos_aditivos")
+        .select("id,filial_id,numero_contrato,contratada,cnpj,objeto,uf,empresa_norauto,data_inicio,data_vencimento,prazo_indeterminado,proximo_reajuste,situacao_reajuste,mes_reajuste,termos_aditivos")
         .order("data_vencimento", { ascending: true });
       if (error) throw error;
       return data;
     },
-  });
+  }), (c) => c.filial_id);
 
   const dq = useQuery({
     queryKey: ["contracts", "divergencias"],

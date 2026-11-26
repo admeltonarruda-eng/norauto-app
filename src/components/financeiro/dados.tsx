@@ -9,16 +9,21 @@ import { buscarTodas } from "@/lib/buscar-todas";
 
 export type EmpresaSel = "NRT" | "LOG" | "TODAS";
 export const EMPRESA_LABEL: Record<EmpresaSel, string> = { NRT: "NRT", LOG: "LOG", TODAS: "Consolidado" };
-const Ctx = createContext<{ empresa: EmpresaSel; setEmpresa: (e: EmpresaSel) => void }>({ empresa: "NRT", setEmpresa: () => {} });
+const Ctx = createContext<{ empresa: EmpresaSel; setEmpresa: (e: EmpresaSel) => void; global?: boolean }>({ empresa: "NRT", setEmpresa: () => {} });
 
+/** Um só NRT · LOG · Consolidado no sistema: dentro do provedor global (AppShell), os provedores das telas reutilizam a mesma escolha. */
 export function EmpresaProvider({ children }: { children: ReactNode }) {
+  if (useContext(Ctx).global) return <>{children}</>;
+  return <EmpresaProviderRaiz>{children}</EmpresaProviderRaiz>;
+}
+function EmpresaProviderRaiz({ children }: { children: ReactNode }) {
   const [empresa, setEmp] = useState<EmpresaSel>("NRT");
   useEffect(() => {
     const v = window.localStorage.getItem("fin-empresa");
     if (v === "NRT" || v === "LOG" || v === "TODAS") setEmp(v);
   }, []);
   const setEmpresa = (e: EmpresaSel) => { setEmp(e); window.localStorage.setItem("fin-empresa", e); };
-  return <Ctx.Provider value={{ empresa, setEmpresa }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ empresa, setEmpresa, global: true }}>{children}</Ctx.Provider>;
 }
 export const useEmpresa = () => useContext(Ctx);
 

@@ -1,3 +1,4 @@
+import { useFiltrarEmpresa } from "@/hooks/use-empresa-escopo";
 import { usePermissoes } from "@/hooks/use-permissoes";
 import { DataTable, FilterBar, type Coluna } from "@/components/dados";
 import { PaginaInterna } from "@/components/PaginaInterna";
@@ -47,14 +48,14 @@ function Page() {
   const [uf, setUf] = useState<string>("todos");
   const [situacao, setSituacao] = useState<string>("todos");
 
-  const { data: contracts = [] } = useQuery({
+  const { data: contracts = [] } = useFiltrarEmpresa(useQuery({
     queryKey: ["contracts"],
     queryFn: async () => {
       const { data, error } = await supabase.from("contracts").select("*").order("contratada", { ascending: true });
       if (error) throw error;
       return data;
     },
-  });
+  }), (c) => c.filial_id);
 
   const filtered = useMemo(() => {
     const t = busca.trim().toLowerCase();

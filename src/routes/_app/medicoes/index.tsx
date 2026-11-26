@@ -1,3 +1,4 @@
+import { useFiltrarEmpresa } from "@/hooks/use-empresa-escopo";
 import { pedirMotivo } from "@/components/Confirmar";
 import { traduzirStatus } from "@/lib/status-taxonomia";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -111,19 +112,19 @@ function KanbanPage() {
     setBulkTarget("");
   };
 
-  const { data: rows = [], isLoading } = useQuery({
+  const { data: rows = [], isLoading } = useFiltrarEmpresa(useQuery({
     queryKey: ["meas-kanban"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("measurements")
         .select(
-          "id, competencia, status, valor_liquido, valor_bruto, periodo_inicio, updated_at, contract_id, contracts(contratada, numero_contrato)"
+          "id, competencia, status, valor_liquido, valor_bruto, periodo_inicio, updated_at, contract_id, contracts(contratada, numero_contrato, filial_id)"
         )
         .order("updated_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as Meas[];
     },
-  });
+  }), (m) => (m as unknown as { contracts?: { filial_id: string | null } | null }).contracts?.filial_id);
 
   const move = useMutation({
     mutationFn: async ({ id, status, from }: { id: string; status: Status; from?: Status; motivo?: string | null }) => {

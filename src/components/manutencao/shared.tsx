@@ -1,5 +1,6 @@
+import { useFiltrarEmpresa } from "@/hooks/use-empresa-escopo";
 import { ClienteNome } from "@/components/ClientLogo";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Status } from "@/components/dados/StatusPill";
 import { ESTADOS } from "@/lib/status-taxonomia";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
@@ -87,7 +88,16 @@ export function usePlanos() {
     },
   });
 }
+/** Veículos e O.S. da estrutura escolhida (NRT · LOG · Consolidado), pela filial do veículo. */
 export function useVeiculos() {
+  return useFiltrarEmpresa(useVeiculosTodos(), (v: { filial_id: string | null }) => v.filial_id);
+}
+export function useOrdens() {
+  const vs = useVeiculosTodos();
+  const filialDoVeiculo = useMemo(() => new Map((vs.data ?? []).map((v) => [v.id, v.filial_id])), [vs.data]);
+  return useFiltrarEmpresa(useOrdensTodas(), (o: OsRow) => filialDoVeiculo.get(o.veiculo_id) ?? null);
+}
+export function useVeiculosTodos() {
   return useQuery({
     queryKey: ["manut-veiculos"],
     queryFn: async () => {
@@ -104,7 +114,7 @@ export function useVeiculos() {
     },
   });
 }
-export function useOrdens() {
+export function useOrdensTodas() {
   return useQuery({
     queryKey: ["manut-os"],
     queryFn: async () => {

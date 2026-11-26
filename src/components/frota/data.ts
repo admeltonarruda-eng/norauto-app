@@ -1,3 +1,4 @@
+import { useFiltrarEmpresa } from "@/hooks/use-empresa-escopo";
 import { brlValor } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +22,11 @@ async function todas<T>(build: (from: number, to: number) => any): Promise<T[]> 
   return out;
 }
 
+/** Veículos da estrutura escolhida (NRT · LOG · Consolidado). */
 export function useFrotaVeiculos() {
+  return useFiltrarEmpresa(useFrotaVeiculosTodos(), (v: VeiculoFrota) => v.filial_id);
+}
+export function useFrotaVeiculosTodos() {
   return useQuery({
     queryKey: ["frota-veiculos"],
     queryFn: () => todas<VeiculoFrota>((a, b) => supabase.from("manut_veiculos")

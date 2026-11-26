@@ -32,6 +32,8 @@ import { Bot, Building2, Landmark, BadgeDollarSign, CalendarClock, CalendarRange
 import { NAV, itemAtivo } from "@/components/navegacao";
 import { useFavoritos, registrarRecente, trocarFavorito } from "@/lib/atalhos/atalhos";
 import { FilialSwitcher } from "@/components/FilialSwitcher";
+import { EmpresaProvider } from "@/components/financeiro/dados";
+import { SeletorEmpresa } from "@/components/financeiro/SeletorEmpresa";
 import { CommandPalette } from "@/components/CommandPalette";
 import { NoraFlutuante } from "@/components/nora/NoraFlutuante";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -359,6 +361,7 @@ function TopBar() {
       >
         <Search className="h-4 w-4" />
       </button>
+      <div className="hidden md:block"><SeletorEmpresa /></div>
       <FilialSwitcher />
       <AlternarTema />
       {pathname !== "/melhorias" && <Link to="/melhorias" search={{ tela: pathname, novo: true }} aria-label="Pedir melhoria ou relatar erro nesta tela" title="Pedir melhoria nesta tela" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted"><MessageSquarePlus className="h-5 w-5" /></Link>}
@@ -431,7 +434,7 @@ function GuardaModulo({ children }: { children: React.ReactNode }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider>
+    <EmpresaProvider><SidebarProvider>
       <div className="flex min-h-screen w-full bg-background">
         <a href="#conteudo" className="pular-conteudo">Pular para o conteúdo</a>
         <AreaSegura area="menu"><AppSidebar /></AreaSegura>
@@ -445,7 +448,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <AoVivo />
         <AreaSegura area="nora-flutuante"><NoraFlutuante /></AreaSegura>
       </div>
-    </SidebarProvider>
+    </SidebarProvider></EmpresaProvider>
   );
 }
 
