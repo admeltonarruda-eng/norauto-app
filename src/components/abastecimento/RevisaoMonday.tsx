@@ -16,6 +16,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { importarCuponsMondayAgora } from "@/lib/abastecimento-precos.functions";
 import { atualizarTotaisAbastecimento } from "./atualizar-totais";
 import { ConferenciaCupons } from "./ConferenciaCupons";
+import { tipoAvisoCupons } from "./aviso-cupons";
 
 type Linha = { id: string; data: string; placa: string; motorista: string | null; litros: number; valor_total: number; combustivel: string | null; filial_id: string | null };
 const MONDAY_KEY = ["abastecimento-monday-revisao"];
@@ -272,7 +273,7 @@ function CuponsMonday() {
     setOcupado(true);
     try {
       const r = await importar();
-      toast.success(`${r.anexados} cupom(ns) trazido(s) do Monday · ${r.sem_anexo} sem anexo lá${r.falhas ? ` · ${r.falhas} falha(s)` : ""}. Clique de novo para o próximo lote.`);
+      toast[tipoAvisoCupons(r.falhas)](`${r.anexados} cupom(ns) trazido(s) do Monday · ${r.sem_anexo} sem anexo lá${r.falhas ? ` · ${r.falhas} falha(s)` : ""}. ${r.falhas > 0 ? "Importação parcial: tente novamente os cupons pendentes." : "Clique de novo para o próximo lote."}`);
       atualizarTotaisAbastecimento(qc);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível trazer os cupons."); }
     setOcupado(false);
