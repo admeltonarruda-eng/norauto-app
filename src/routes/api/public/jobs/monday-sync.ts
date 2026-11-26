@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
+import { conferirEtapaCupons } from "@/lib/monday-cupons-resultado";
 
 /** Robô diário: importa abastecimentos e manutenções do monday.com (somente leitura no monday). */
 export const Route = createFileRoute("/api/public/jobs/monday-sync")({
@@ -17,7 +18,18 @@ export const Route = createFileRoute("/api/public/jobs/monday-sync")({
           const { data: lk } = await supabaseAdmin.from("automation_locks").select("last_ok_at").eq("name", LOCK_MONDAY).maybeSingle();
           const base = lk?.last_ok_at ? Date.parse(lk.last_ok_at) : Date.now() - 30 * 864e5;
           const desde = new Date(base - 2 * 864e5).toISOString();
-          const job = sincronizarMonday(supabaseAdmin, desde).then(async (r) => { try { const { importarCuponsMonday } = await import("@/lib/monday-anexos.server"); await importarCuponsMonday(supabaseAdmin); } catch (e) { console.error("anexos monday", e); } return r; });
+          const job = sincronizarMonday(supabaseAdmin, desde).then((r) => conferirEtapaCupons(r,
+            async () => {
+              const { importarCuponsMonday } = await import("@/lib/monday-anexos.server");
+              return importarCuponsMonday(supabaseAdmin);
+            },
+            async (resultado) => {
+              const { error } = await supabaseAdmin.from("automation_locks").update({
+                last_status: resultado.status, last_error: resultado.erro ?? null, last_result: resultado as never,
+              }).eq("name", LOCK_MONDAY);
+              if (error) throw new Error("Não foi possível registrar o resultado da etapa de cupons Monday.");
+            },
+          ));
           if (emSegundoPlano(job.catch((e) => registrarFalhaRobo(supabaseAdmin, LOCK_MONDAY, e)))) return Response.json({ ok: true, iniciado: true }, { status: 202 });
           const r = await job;
           return Response.json({ ok: r.status !== "erro", ...r }, { status: r.status === "erro" ? 502 : 200 });

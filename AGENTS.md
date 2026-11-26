@@ -1,4 +1,5 @@
 # Project engineering rules
+- Monday coupon-stage status uses `monday-cupons-resultado`; failed imports stay partial — prevents silent success.
 
 - Invoice revalidation/exclusion use `conferencia-acoes` and audited RPCs; pending requests feed the shared task query — one authorization path, no silent deletion.
 
