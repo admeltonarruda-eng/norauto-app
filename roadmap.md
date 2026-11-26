@@ -34,3 +34,7 @@
 - [ ] Power Fleet: publicar para ativar o novo endereço no agendador; primeira rodada publicada ainda não verificada
 - [ ] Power Fleet: liberar alertas por e-mail (bloqueado: espaço sem domínio remetente; usuário precisa configurá-lo)
 - [x] Conectar Firecrawl no novo workspace
+
+- [x] Blue Fleet: robô diário de leitura (títulos, faturas, veículos, contratos, solicitações) + painel financeiro
+- [ ] Blue Fleet: leitura real bloqueada — IP do servidor não liberado na Blue Fleet (Origin not allowed)
+- [ ] Blue Fleet: conciliação com fluxo de caixa/medições e pendências em Minhas tarefas (próxima etapa)

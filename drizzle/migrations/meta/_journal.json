@@ -1751,6 +1751,20 @@
       "when": 1795662916322,
       "tag": "0249_historico_importacao_fornecedores",
       "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1795734879944,
+      "tag": "0250_bluefleet_espelho",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1795734899469,
+      "tag": "0251_bluefleet_rls_initplan",
+      "breakpoints": true
     }
   ]
 }

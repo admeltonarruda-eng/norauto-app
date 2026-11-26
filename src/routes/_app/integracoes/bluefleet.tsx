@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PaginaInterna } from "@/components/PaginaInterna";
 import { testarBlueFleet } from "@/lib/bluefleet-api.functions";
+import { EspelhoBlueFleet } from "@/components/integracoes/EspelhoBlueFleet";
 
 export const Route = createFileRoute("/_app/integracoes/bluefleet")({
   head: () => ({ meta: [
@@ -48,6 +49,7 @@ function Pagina() {
           </div>
         )}
       </Card>
+      <EspelhoBlueFleet />
     </PaginaInterna>
   );
 }

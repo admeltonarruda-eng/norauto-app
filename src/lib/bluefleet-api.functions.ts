@@ -40,3 +40,14 @@ export const proxyBlueFleet = createServerFn({ method: "POST" })
     try { const r = await chamarApi(data.metodo, data.path, data.query, data.body); return { status: r.status, json: r.json as any }; }
     catch (e) { return { status: e instanceof BlueFleetErro ? e.status : 500, json: { erro: (e as Error).message } as any }; }
   });
+
+/** Roda agora o robô de leitura (somente GET na Blue Fleet). */
+export const sincronizarBlueFleetAgora = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await exigirGestao(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { sincronizarBlueFleet } = await import("./bluefleet-sync.server");
+    try { return { ok: true as const, r: await sincronizarBlueFleet(supabaseAdmin, true) }; }
+    catch (e) { return { ok: false as const, mensagem: (e as Error).message }; }
+  });

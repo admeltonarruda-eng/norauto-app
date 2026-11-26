@@ -876,6 +876,54 @@ export type Database = {
           },
         ]
       }
+      bluefleet_registros: {
+        Row: {
+          atualizado_em: string
+          dados: Json
+          data_ref: string | null
+          descricao: string | null
+          entidade: string | null
+          externo_id: string
+          id: string
+          placa: string | null
+          primeira_vez_em: string
+          realizado: boolean | null
+          situacao: string | null
+          tipo: string
+          valor: number | null
+        }
+        Insert: {
+          atualizado_em?: string
+          dados?: Json
+          data_ref?: string | null
+          descricao?: string | null
+          entidade?: string | null
+          externo_id: string
+          id?: string
+          placa?: string | null
+          primeira_vez_em?: string
+          realizado?: boolean | null
+          situacao?: string | null
+          tipo: string
+          valor?: number | null
+        }
+        Update: {
+          atualizado_em?: string
+          dados?: Json
+          data_ref?: string | null
+          descricao?: string | null
+          entidade?: string | null
+          externo_id?: string
+          id?: string
+          placa?: string | null
+          primeira_vez_em?: string
+          realizado?: boolean | null
+          situacao?: string | null
+          tipo?: string
+          valor?: number | null
+        }
+        Relationships: []
+      }
       bm_ai_reviews: {
         Row: {
           ai_model: string | null

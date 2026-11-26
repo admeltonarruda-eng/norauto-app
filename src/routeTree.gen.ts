@@ -213,6 +213,7 @@ import { Route as AppSggCrachaIdRouteImport } from './routes/_app/sgg/cracha.$id
 import { Route as ApiPublicJobsAbastecimentoManutencaoRouteImport } from './routes/api/public/jobs/abastecimento-manutencao'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
 import { Route as ApiPublicJobsAvisosManutencaoRouteImport } from './routes/api/public/jobs/avisos-manutencao'
+import { Route as ApiPublicJobsBluefleetSyncRouteImport } from './routes/api/public/jobs/bluefleet-sync'
 import { Route as ApiPublicJobsConsistenciaDiariaRouteImport } from './routes/api/public/jobs/consistencia-diaria'
 import { Route as ApiPublicJobsCupomIaRouteImport } from './routes/api/public/jobs/cupom-ia'
 import { Route as ApiPublicJobsFluxoCaixaPlanilhaRouteImport } from './routes/api/public/jobs/fluxo-caixa-planilha'
@@ -1286,6 +1287,12 @@ const ApiPublicJobsAvisosManutencaoRoute =
     path: '/api/public/jobs/avisos-manutencao',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsBluefleetSyncRoute =
+  ApiPublicJobsBluefleetSyncRouteImport.update({
+    id: '/api/public/jobs/bluefleet-sync',
+    path: '/api/public/jobs/bluefleet-sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsConsistenciaDiariaRoute =
   ApiPublicJobsConsistenciaDiariaRouteImport.update({
     id: '/api/public/jobs/consistencia-diaria',
@@ -1590,6 +1597,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
+  '/api/public/jobs/bluefleet-sync': typeof ApiPublicJobsBluefleetSyncRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/cupom-ia': typeof ApiPublicJobsCupomIaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -1802,6 +1810,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
+  '/api/public/jobs/bluefleet-sync': typeof ApiPublicJobsBluefleetSyncRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/cupom-ia': typeof ApiPublicJobsCupomIaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -2026,6 +2035,7 @@ export interface FileRoutesById {
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
+  '/api/public/jobs/bluefleet-sync': typeof ApiPublicJobsBluefleetSyncRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
   '/api/public/jobs/cupom-ia': typeof ApiPublicJobsCupomIaRoute
   '/api/public/jobs/fluxo-caixa-planilha': typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -2250,6 +2260,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/avisos-manutencao'
+    | '/api/public/jobs/bluefleet-sync'
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/cupom-ia'
     | '/api/public/jobs/fluxo-caixa-planilha'
@@ -2462,6 +2473,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/avisos-manutencao'
+    | '/api/public/jobs/bluefleet-sync'
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/cupom-ia'
     | '/api/public/jobs/fluxo-caixa-planilha'
@@ -2685,6 +2697,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
     | '/api/public/jobs/avisos-manutencao'
+    | '/api/public/jobs/bluefleet-sync'
     | '/api/public/jobs/consistencia-diaria'
     | '/api/public/jobs/cupom-ia'
     | '/api/public/jobs/fluxo-caixa-planilha'
@@ -2730,6 +2743,7 @@ export interface RootRouteChildren {
   ApiPublicJobsAbastecimentoManutencaoRoute: typeof ApiPublicJobsAbastecimentoManutencaoRoute
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
   ApiPublicJobsAvisosManutencaoRoute: typeof ApiPublicJobsAvisosManutencaoRoute
+  ApiPublicJobsBluefleetSyncRoute: typeof ApiPublicJobsBluefleetSyncRoute
   ApiPublicJobsConsistenciaDiariaRoute: typeof ApiPublicJobsConsistenciaDiariaRoute
   ApiPublicJobsCupomIaRoute: typeof ApiPublicJobsCupomIaRoute
   ApiPublicJobsFluxoCaixaPlanilhaRoute: typeof ApiPublicJobsFluxoCaixaPlanilhaRoute
@@ -4179,6 +4193,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsAvisosManutencaoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/bluefleet-sync': {
+      id: '/api/public/jobs/bluefleet-sync'
+      path: '/api/public/jobs/bluefleet-sync'
+      fullPath: '/api/public/jobs/bluefleet-sync'
+      preLoaderRoute: typeof ApiPublicJobsBluefleetSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/consistencia-diaria': {
       id: '/api/public/jobs/consistencia-diaria'
       path: '/api/public/jobs/consistencia-diaria'
@@ -4795,6 +4816,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsAbastecimentoPlanilhaRoute:
     ApiPublicJobsAbastecimentoPlanilhaRoute,
   ApiPublicJobsAvisosManutencaoRoute: ApiPublicJobsAvisosManutencaoRoute,
+  ApiPublicJobsBluefleetSyncRoute: ApiPublicJobsBluefleetSyncRoute,
   ApiPublicJobsConsistenciaDiariaRoute: ApiPublicJobsConsistenciaDiariaRoute,
   ApiPublicJobsCupomIaRoute: ApiPublicJobsCupomIaRoute,
   ApiPublicJobsFluxoCaixaPlanilhaRoute: ApiPublicJobsFluxoCaixaPlanilhaRoute,

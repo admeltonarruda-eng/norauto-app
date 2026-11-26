@@ -14,6 +14,7 @@ export const ROBOS: RoboDef[] = [
   { nome: "cupom-ia", titulo: "Leitura dos cupons por IA", intervaloMin: 15 },
   { nome: "vigia-robos", titulo: "Vigia dos robôs", intervaloMin: 60 },
   { nome: "powerfleet-monitor", titulo: "Conexão API Power Fleet", intervaloMin: 30 },
+  { nome: "bluefleet-sync", titulo: "Blue Fleet (financeiro, frota e solicitações)", intervaloMin: 1440 },
   { nome: "regua-documentos", titulo: "Régua de documentos do veículo", intervaloMin: 1440 },
 ];
 

@@ -11,6 +11,7 @@ export const ROTAS: Record<string, () => Promise<{ Route: unknown }>> = {
   "robo-avaliador": () => import("@/routes/api/public/jobs/robo-avaliador"),
   "cupom-ia": () => import("@/routes/api/public/jobs/cupom-ia"),
   "vigia-robos": () => import("@/routes/api/public/jobs/vigia-robos"),
+  "bluefleet-sync": () => import("@/routes/api/public/jobs/bluefleet-sync"),
   "regua-documentos": () => import("@/routes/api/public/jobs/regua-documentos"),
 };
 
