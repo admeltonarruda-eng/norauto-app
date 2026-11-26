@@ -66,5 +66,5 @@ export function rankingMotoristas(l: LinhaPainel[], n = 10) {
   return [...m].map(([motorista, d]) => ({ motorista, desvio_medio: r(media(d))!, ocorrencias: d.length })).sort((a, b) => b.desvio_medio - a.desvio_medio).slice(0, n);
 }
 
-const cel = (v: unknown) => { const s = v == null ? "" : String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const cel = (v: unknown) => { const s0 = v == null ? "" : String(v); const s = typeof v === "string" && /^[=+\-@\t\r]/.test(s0) ? `'${s0}` : s0; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export const csv = (cab: string[], linhas: unknown[][]) => [cab, ...linhas].map((x) => x.map(cel).join(";")).join("\n");

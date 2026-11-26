@@ -1240,7 +1240,7 @@ export function BmFornImportDialog({
   const downloadFzAudit = () => {
     if (fzAudit.length === 0) return;
     const head = ["linha_planilha", "modelo_ou_cobranca", "centro_custo", "cc_descricao", "qqp_linha", "qqp_descricao", "qtd", "valor", "status", "motivo"].join(";");
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const esc = (v: unknown) => { const t = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; };
     const body = fzAudit
       .map((d) =>
         [d.idx + 2, esc(d.chave), d.cc, esc(d.cc_desc), d.qqp_linha, esc(d.qqp_descricao), d.qtd, d.valor.toFixed(2).replace(".", ","), d.status, esc(d.motivo)].join(";"),

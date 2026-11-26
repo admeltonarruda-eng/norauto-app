@@ -108,6 +108,6 @@ export function textosDoWorkbook(wb: unknown): string[] {
 export function envolverCsv(csv: string, titulo: string, extra: Partial<ContextoRelatorio> = {}): string {
   const primeira = csv.split(/\r?\n/, 1)[0] ?? "";
   const ctx = contextoCompleto({ ...extra, titulo }, primeira.split(/[;,]/).map((x) => x.replace(/"/g, "")));
-  const q = (t: string) => `"${t.replace(/"/g, '""')}"`;
+  const q = (t0: string) => { const t = /^[=+\-@\t\r]/.test(t0) ? `'${t0}` : t0; return `"${t.replace(/"/g, '""')}"`; };
   return [q(titulo), ...linhasCabecalho(ctx).map(q), "", csv.replace(/\s+$/, ""), "", ...linhasRodape(ctx).map(q)].join("\n");
 }

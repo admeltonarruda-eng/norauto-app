@@ -21,7 +21,7 @@ export function linhasAuditoriaRevisao(docs: Doc[], versoes: Ver[], correcoes: C
   return out.sort((a, b) => b.quando.localeCompare(a.quando));
 }
 
-const cel = (s: string) => `"${s.replace(/"/g, '""')}"`;
+const cel = (s0: string) => { const s = /^[=+\-@\t\r]/.test(s0) ? `'${s0}` : s0; return `"${s.replace(/"/g, '""')}"`; };
 export function csvAuditoriaRevisao(linhas: LinhaAuditoriaRevisao[]): string {
   const cab = ['Data/hora', 'Documento', 'Versão', 'Valor original', 'Valor normalizado', 'Notas', 'Usuário', 'Origem'];
   const corpo = linhas.map((l) => [new Date(l.quando).toLocaleString('pt-BR', { timeZone: 'America/Belem' }), l.documento, l.versao, l.original, l.normalizada, l.notas, l.usuario, l.origem].map(cel).join(';'));

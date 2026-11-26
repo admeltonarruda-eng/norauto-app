@@ -33,7 +33,7 @@ export function filtrarFila(l: ItemFila[], f: FiltrosFila) {
     && (!f.abertos || SITUACOES_ABERTAS.has(situacao(i))));
 }
 
-const csvCel = (v: unknown) => { const s = v == null ? "" : String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const csvCel = (v: unknown) => { const s0 = v == null ? "" : String(v); const s = typeof v === "string" && /^[=+\-@\t\r]/.test(s0) ? `'${s0}` : s0; return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 export function filaCsv(l: ItemFila[], agora = Date.now()) {
   const cab = ["data", "placa", "motorista", "posto", "litros", "preco_litro", "referencia", "desvio_pct", "score", "classe_risco", "decisao", "situacao", "sla_restante_h", "achados"];
   const linhas = l.map((i) => [i.data, i.placa, i.motorista, i.posto, i.litros, i.preco_litro, i.referencia, i.desvio_pct, i.score, i.classe_risco, i.decisao, situacao(i), slaRestanteHoras(i.avaliado_em, i.prazo_sla_horas, agora), i.achados.map((a) => a.codigo).join(",")]);

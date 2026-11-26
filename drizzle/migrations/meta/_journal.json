@@ -1716,6 +1716,13 @@
       "when": 1795538104962,
       "tag": "0244_editar_linha_fatura_posto",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1795651989631,
+      "tag": "0245_guard_filial_functions_self_only",
+      "breakpoints": true
     }
   ]
 }
