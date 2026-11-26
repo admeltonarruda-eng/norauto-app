@@ -1772,6 +1772,13 @@
       "when": 1795736647132,
       "tag": "0252_lembretes_aniversariantes",
       "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1795737508387,
+      "tag": "0253_ticket_concluir_sem_alteracao",
+      "breakpoints": true
     }
   ]
 }

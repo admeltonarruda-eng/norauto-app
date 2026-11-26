@@ -138,6 +138,15 @@ function Detalhe({ t, ti, souAutor }: { t: any; ti: boolean; souAutor: boolean }
       toast.success(`Status: ${STATUS[novo]}`); recarregar();
     }
   }
+  async function concluirSemAlteracao() {
+    const motivo = await pedirMotivo("Concluir chamado sem alteração\n\nExplique como foi resolvido (ex.: dúvida respondida, orientação). Fica no histórico.");
+    if (!motivo?.trim()) return;
+    const { error } = await supabase.rpc("ticket_mudar_status", { _ticket: t.id, _novo: "concluido", _motivo: motivo, _detalhe: { sem_alteracao: true } });
+    if (error) toast.error(error.message); else {
+      window.__lovableEvents?.track?.("project.chamado_concluido", { tipo: String(t.tipo), prioridade: String(t.prioridade), sem_alteracao: "sim", dias_ate_concluir: Math.round((Date.now() - new Date(t.created_at).getTime()) / 864e5) });
+      toast.success("Chamado concluído."); recarregar();
+    }
+  }
   async function gerar() {
     setGerando(true);
     try { await spec({ data: { ticketId: t.id } }); toast.success("Spec gerado."); recarregar(); }
@@ -183,6 +192,7 @@ function Detalhe({ t, ti, souAutor }: { t: any; ti: boolean; souAutor: boolean }
       <AnexosChamado ticketId={t.id} />
       <div className="flex flex-wrap gap-2">
         {(PROXIMOS[t.status] ?? []).filter((n) => ti || (souAutor && ((t.status === "rascunho" && ["em_analise", "cancelado"].includes(n)) || (t.status === "em_analise" && n === "cancelado")))).map((n) => <Button key={n} size="sm" variant={["recusado", "cancelado"].includes(n) ? "outline" : "secondary"} onClick={() => status(n)}>{t.status === "rascunho" && n === "em_analise" ? "Enviar para a TI" : STATUS[n]}</Button>)}
+        {ti && ["em_analise", "aguardando_aprovacao", "em_execucao"].includes(t.status) && <Button size="sm" onClick={concluirSemAlteracao}><CheckCircle2 className="mr-1 h-4 w-4" />Concluir chamado</Button>}
         {ti && <Button size="sm" variant="outline" disabled={gerando} onClick={gerar}><Sparkles className="mr-1 h-4 w-4" />{gerando ? "Gerando…" : "Gerar spec com IA"}</Button>}
       </div>
       {s && (
