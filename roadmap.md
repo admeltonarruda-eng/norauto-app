@@ -1,4 +1,6 @@
 # Roadmap — ajustes pendentes (23/11)
+- [ ] Importação de abastecimentos: abas/cabeçalho, layouts de fornecedores, prévia de duplicidades e complementos auditáveis autorizados
+- [ ] Importação: validar Históricos de Consumo NORAUTO 02/03 em PDF e XLSX recebidos
 - [x] Monday manual: aviso de atenção quando há falhas parciais; importação e atualização de listas preservadas
 - [x] Análise funcional 26/11: cinco telas autenticadas sem erro e 25 testes de robôs; evidências em auditoria-funcional.md
 - [ ] Recuperar SharePoint: conexão ausente no workspace; abastecimento e fluxo de caixa falham por configuração

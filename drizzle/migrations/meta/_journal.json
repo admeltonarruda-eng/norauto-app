@@ -1744,6 +1744,13 @@
       "when": 1795657772544,
       "tag": "0248_telemetria_api_e_tratativa",
       "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1795662916322,
+      "tag": "0249_historico_importacao_fornecedores",
+      "breakpoints": true
     }
   ]
 }

@@ -15278,6 +15278,54 @@ export type Database = {
           },
         ]
       }
+      rp_importacao_historico: {
+        Row: {
+          abastecimento_id: string
+          acao: string
+          antes: Json
+          arquivo: string
+          arquivo_hash: string
+          criado_em: string
+          criado_por: string
+          depois: Json
+          filial_id: string
+          fonte: Json
+          id: string
+          linha: number
+          motivo: string
+        }
+        Insert: {
+          abastecimento_id: string
+          acao: string
+          antes: Json
+          arquivo: string
+          arquivo_hash: string
+          criado_em?: string
+          criado_por: string
+          depois: Json
+          filial_id: string
+          fonte: Json
+          id?: string
+          linha: number
+          motivo: string
+        }
+        Update: {
+          abastecimento_id?: string
+          acao?: string
+          antes?: Json
+          arquivo?: string
+          arquivo_hash?: string
+          criado_em?: string
+          criado_por?: string
+          depois?: Json
+          filial_id?: string
+          fonte?: Json
+          id?: string
+          linha?: number
+          motivo?: string
+        }
+        Relationships: []
+      }
       rp_limites_aprovacao: {
         Row: {
           created_at: string
@@ -19432,6 +19480,17 @@ export type Database = {
       rp_descartar_proposta: { Args: { _id: string }; Returns: undefined }
       rp_filial_ve: { Args: { _f: string; _u: string }; Returns: boolean }
       rp_gestor: { Args: { _u: string }; Returns: boolean }
+      rp_importacao_registrar: {
+        Args: {
+          _completar: boolean
+          _dados: Json
+          _esperado: Json
+          _fonte: Json
+          _id: string
+          _motivo: string
+        }
+        Returns: Json
+      }
       rp_nivel_exigido: {
         Args: { _filial: string; _valor: number }
         Returns: number
