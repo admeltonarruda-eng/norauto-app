@@ -1730,6 +1730,13 @@
       "when": 1795652135884,
       "tag": "0246_editar_km_combustivel_fatura",
       "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1795655901899,
+      "tag": "0247_conferencia_revalidacoes_exclusoes_autorizadas",
+      "breakpoints": true
     }
   ]
 }

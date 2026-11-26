@@ -53,9 +53,10 @@ import { PainelMediasModelo } from "@/components/abastecimento/PainelMediasModel
 
 const ABAS = ["interno", "externo", "medias", "relatorio-veiculo", "lancamentos", "revisao-precos", "revisao-monday", "alertas", "aprovacao"] as const;
 export const Route = createFileRoute("/_app/abastecimento")({
-  validateSearch: (s: Record<string, unknown>): { aba?: (typeof ABAS)[number]; filial?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { aba?: (typeof ABAS)[number]; filial?: string; fatura?: string } => ({
     ...(typeof s.aba === "string" && (ABAS as readonly string[]).includes(s.aba) ? { aba: s.aba as (typeof ABAS)[number] } : {}),
     ...(typeof s.filial === "string" && s.filial ? { filial: s.filial } : {}),
+    ...(typeof s.fatura === "string" && /^[0-9a-f-]{36}$/i.test(s.fatura) ? { fatura: s.fatura } : {}),
   }),
   component: Page,
   head: () => ({
@@ -101,7 +102,7 @@ async function uid() { return (await supabase.auth.getUser()).data.user?.id ?? n
 function Page() {
   const { isAnyRole, rolesLoading } = useAuth();
   const filial = useFilial();
-  const { aba, filial: filialAlerta } = Route.useSearch();
+  const { aba, filial: filialAlerta, fatura } = Route.useSearch();
   const [buscaForn, setBuscaForn] = useState("");
   const postos = usePostos();
   const veiculos = useFrotaVeiculos();
@@ -256,7 +257,7 @@ function Page() {
         </TabsContent>
 
         <TabsContent value="aprovacao">
-          <AprovacaoPagamento />
+          <AprovacaoPagamento {...(fatura ? { faturaInicial: fatura } : {})} />
         </TabsContent>
       </Tabs>
 

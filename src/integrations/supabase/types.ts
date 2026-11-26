@@ -241,6 +241,106 @@ export type Database = {
           },
         ]
       }
+      abastecimento_exclusao_pedidos: {
+        Row: {
+          abastecimento_id: string
+          ajuste_id: string | null
+          dados_originais: Json
+          decidido_em: string | null
+          decidido_nome: string | null
+          decidido_por: string | null
+          decisao_motivo: string | null
+          fatura_id: string
+          filial_id: string | null
+          id: string
+          motivo: string
+          solicitado_em: string
+          solicitado_nome: string
+          solicitado_por: string
+          status: string
+        }
+        Insert: {
+          abastecimento_id: string
+          ajuste_id?: string | null
+          dados_originais: Json
+          decidido_em?: string | null
+          decidido_nome?: string | null
+          decidido_por?: string | null
+          decisao_motivo?: string | null
+          fatura_id: string
+          filial_id?: string | null
+          id?: string
+          motivo: string
+          solicitado_em?: string
+          solicitado_nome: string
+          solicitado_por: string
+          status?: string
+        }
+        Update: {
+          abastecimento_id?: string
+          ajuste_id?: string | null
+          dados_originais?: Json
+          decidido_em?: string | null
+          decidido_nome?: string | null
+          decidido_por?: string | null
+          decisao_motivo?: string | null
+          fatura_id?: string
+          filial_id?: string | null
+          id?: string
+          motivo?: string
+          solicitado_em?: string
+          solicitado_nome?: string
+          solicitado_por?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "abastecimento_exclusao_pedidos_fatura_id_fkey"
+            columns: ["fatura_id"]
+            isOneToOne: false
+            referencedRelation: "frota_faturas_posto"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      abastecimento_revalidacoes: {
+        Row: {
+          conferido_em: string
+          conferido_nome: string
+          conferido_por: string
+          fatura_id: string
+          filial_id: string | null
+          id: string
+          linhas: Json
+        }
+        Insert: {
+          conferido_em?: string
+          conferido_nome: string
+          conferido_por: string
+          fatura_id: string
+          filial_id?: string | null
+          id?: string
+          linhas: Json
+        }
+        Update: {
+          conferido_em?: string
+          conferido_nome?: string
+          conferido_por?: string
+          fatura_id?: string
+          filial_id?: string | null
+          id?: string
+          linhas?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "abastecimento_revalidacoes_fatura_id_fkey"
+            columns: ["fatura_id"]
+            isOneToOne: false
+            referencedRelation: "frota_faturas_posto"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       abastecimento_sync_execucoes: {
         Row: {
           aba_extra_ignoradas: number
@@ -18520,6 +18620,10 @@ export type Database = {
         }
         Returns: string
       }
+      abastecimento_decidir_exclusao: {
+        Args: { _aprovar: boolean; _motivo: string; _pedido: string }
+        Returns: string
+      }
       abastecimento_definir_diesel_placa: {
         Args: { _motivo: string; _placa: string; _produto: string }
         Returns: number
@@ -18560,6 +18664,15 @@ export type Database = {
       abastecimento_pode_ajustar: {
         Args: { _filial: string; _u: string }
         Returns: boolean
+      }
+      abastecimento_solicitar_exclusao_conferencia: {
+        Args: {
+          _abastecimento: string
+          _fatura: string
+          _motivo: string
+          _usuario: string
+        }
+        Returns: string
       }
       abastecimento_validar_pela_fatura: {
         Args: {

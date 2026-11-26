@@ -95,7 +95,7 @@ function ListaGrupos({ grupos }: { grupos: Grupo[] }) {
               <ul className="mt-3 space-y-2">
                 {g.itens.slice(0, MOSTRAR).map((t) => (
                   <li key={t.id} className="min-w-0 rounded-md border p-2 text-sm">
-                    <div className="truncate font-medium">{t.titulo}</div>
+                    <div className="truncate font-medium">{t.to ? <Link to={t.to} className="text-primary hover:underline">{t.titulo}</Link> : t.titulo}</div>
                     <div className="truncate text-xs text-muted-foreground">{t.detalhe}{t.quando ? ` · desde ${fmtData(t.quando.slice(0, 10))}` : ""}</div>
                   </li>
                 ))}

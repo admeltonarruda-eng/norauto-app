@@ -9,6 +9,7 @@ import { ORIGEM_LABEL, type Lancamento } from "@/lib/aprovacao-posto";
 import { produtoPadrao } from "@/lib/produto-padrao";
 import { nomeRh } from "@/lib/nome-rh";
 import { normPlaca } from "@/lib/placa";
+import { SolicitarExclusao } from "@/components/abastecimento/ConferenciaAcoes";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fd = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—");
@@ -16,7 +17,7 @@ const num = (n: number | null | undefined, c = 0) => (n == null ? "—" : n.toLo
 const mediana = (v: number[]) => { if (!v.length) return null; const s = [...v].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2; };
 
 /** Só leitura: mostra, para cada lançamento interno não faturado, o km no abastecimento, o km/l dele e a média do veículo — apoio para decidir excluir ou validar. */
-export function SoInternoDetalhado({ itens }: { itens: (Lancamento & { motivo: string })[] }) {
+export function SoInternoDetalhado({ itens, faturaId }: { itens: (Lancamento & { motivo: string })[]; faturaId?: string }) {
   const placas = [...new Set(itens.map((x) => normPlaca(x.placa ?? "")).filter(Boolean))];
   const q = useQuery({
     queryKey: ["so-interno-historico", placas.join(",")],
@@ -74,6 +75,7 @@ export function SoInternoDetalhado({ itens }: { itens: (Lancamento & { motivo: s
           <TableHead className="text-right">Km no abast.</TableHead><TableHead className="text-right">Km rodado</TableHead>
           <TableHead className="text-right">Km/L deste</TableHead><TableHead className="text-right">Média do veículo</TableHead>
           <TableHead className="text-right">Km atual veículo</TableHead><TableHead>Motorista / posto</TableHead>
+          {faturaId && <TableHead>Exclusão</TableHead>}
         </TableRow></TableHeader>
         <TableBody>{linhas.map(({ x, i }) => {
           const fora = i.fora;
@@ -92,6 +94,7 @@ export function SoInternoDetalhado({ itens }: { itens: (Lancamento & { motivo: s
               <TableCell className="text-right text-xs">{q.isLoading ? "…" : i.media != null ? `${num(i.media, 2)} km/L` : "—"}<div className="text-muted-foreground">{i.qtd} abast.</div></TableCell>
               <TableCell className="text-right text-xs">{num(i.kmAtual)}{x.km != null && i.kmAtual != null && x.km > i.kmAtual && <div className="text-destructive">acima do atual</div>}</TableCell>
               <TableCell className="text-xs">{nomeRh(x.motorista)}<div className="text-muted-foreground">{x.posto ?? "—"}{x.nf_numero ? ` · cupom ${x.nf_numero}` : ""}</div></TableCell>
+              {faturaId && <TableCell><SolicitarExclusao faturaId={faturaId} abastecimentoId={x.id} /></TableCell>}
             </TableRow>
           );
         })}{!linhas.length && <TableRow><TableCell colSpan={13} className="text-xs text-muted-foreground">Nenhum lançamento com esse filtro.</TableCell></TableRow>}</TableBody>

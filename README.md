@@ -7,6 +7,9 @@
 
 ## 1. Visão geral
 
+### Conferência de abastecimento — revalidação e exclusão autorizada
+`Revalidar lançamentos alterados` refaz a comparação pelas regras existentes e guarda responsável, horário e resultado em `abastecimento_revalidacoes`. A confirmação perde validade se a comparação mudar; não assina pagamentos nem congela o lançamento. Pedidos de exclusão dos lançados e não faturados ficam em `abastecimento_exclusao_pedidos`, com original e motivo. Admin, gestor ou gerente geral decide por RPC, respeitando filial, alterações posteriores, vínculos e travas. Exclusão usa o histórico de ajustes, com atualização das consultas; não reduz automaticamente o hodômetro. Pendentes aparecem em Minhas tarefas e no início, com link à fatura; sem e-mail.
+
 ### Monitor da conexão Power Fleet
 `/api/public/jobs/powerfleet-monitor` verifica a conexão a cada 30 minutos via agendamento gerenciado e autenticação cron. Compartilha as seis etapas do diagnóstico manual, limita cada pedido a 12 segundos e o diagnóstico completo a 20 segundos, registrando o resultado em `automation_locks` (tela dos robôs). Falhas geram e-mail para admin/TI/gerente geral, com etapa, motivo, horário e link da telemetria, no máximo um por etapa/dia/destinatário. HTTP 429 suspende novas consultas por 65 minutos. O monitor não importa ocorrências nem modifica veículos. Mudanças precisam ser publicadas para o agendador usar o novo endereço.
 

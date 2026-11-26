@@ -4,8 +4,10 @@ import { STATUS_LABEL as ROT_MEDICAO } from "@/lib/measurement-flow";
 import { STATUS_FINAIS, STATUS_PAUSA } from "@/lib/chamados";
 import { avaliacoesPendentes, etapasMedicaoDaPessoa } from "@/lib/minhas-tarefas/regras";
 import { fmtData } from "@/lib/panel-filters";
+import { buscarTodas } from "@/lib/buscar-todas";
+import { podeAutorizarExclusao } from "@/lib/conferencia-acoes";
 
-export type Tarefa = { id: string; titulo: string; detalhe: string; quando?: string | null };
+export type Tarefa = { id: string; titulo: string; detalhe: string; quando?: string | null; to?: string };
 export type Grupo = { chave: string; nome: string; to: string; total: number; itens: Tarefa[] };
 export const chk = <T,>(r: { data: T | null; error: unknown }) => { if (r.error) throw r.error; return r.data; };
 
@@ -14,6 +16,7 @@ export const minhasTarefasQuery = (uid: string | undefined, roles: string[], pro
   queryKey: ["minhas-tarefas", uid, roles.join(",")],
   enabled: !!uid && pronto,
   staleTime: 60_000,
+  refetchInterval: 30_000,
   queryFn: async (): Promise<Grupo[]> => {
     const id = uid ?? "";
       
@@ -43,7 +46,10 @@ export const minhasTarefasQuery = (uid: string | undefined, roles: string[], pro
       const aRows = chk(atend) ?? [];
       const sRows = chk(solic) ?? [];
       const eRows = chk(epi) ?? [];
+      const pedidos = podeAutorizarExclusao(roles) ? await buscarTodas((de, ate) => supabase.from("abastecimento_exclusao_pedidos").select("id,fatura_id,motivo,solicitado_nome,solicitado_em,dados_originais").eq("status", "pendente").order("solicitado_em").range(de, ate)) : [];
       const grupos: Grupo[] = [
+        { chave: "exclusao-abastecimento", nome: "Exclusões de abastecimento aguardando autorização", to: pedidos[0] ? `/abastecimento?aba=aprovacao&fatura=${pedidos[0].fatura_id}` : "/abastecimento?aba=aprovacao", total: pedidos.length,
+          itens: pedidos.map((p) => ({ id: p.id, titulo: `Excluir ${(p.dados_originais as Record<string, unknown>)["placa"] ?? "abastecimento"}`, detalhe: `${p.solicitado_nome} · ${p.motivo}`, quando: p.solicitado_em, to: `/abastecimento?aba=aprovacao&fatura=${p.fatura_id}` })) },
         { chave: "med", nome: "Medições na sua etapa", to: "/medicoes", total: medRows.length,
           itens: medRows.map((m) => ({ id: m.id, titulo: m.contracts?.contratada ?? "Contrato", detalhe: `${ROT_MEDICAO[m.status] ?? m.status} · ${m.competencia ?? "—"}`, quando: m.updated_at })) },
         { chave: "ponto", nome: "Justificativas de ponto para assinar ou validar", to: "/folha/justificativas", total: jRows.length,

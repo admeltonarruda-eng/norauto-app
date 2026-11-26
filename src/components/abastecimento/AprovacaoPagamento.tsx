@@ -2,7 +2,8 @@ import { SoInternoDetalhado } from "@/components/abastecimento/SoInternoDetalhad
 import { ProdutoCelula } from "@/components/abastecimento/ProdutoClassificacao";
 import { RegistroConferencia } from "@/components/abastecimento/RegistroConferencia";
 import { nomeRh } from "@/lib/nome-rh";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { RevalidarBotao, ConfirmacaoLinha, useRevalidacoes, PedidosExclusao, HistoricoRevalidacoes } from "@/components/abastecimento/ConferenciaAcoes";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -43,8 +44,9 @@ function baixar(blob: Blob, nome: string) {
 }
 
 /** Faturas de posto importadas: conferência fatura × planilha × motorista e aprovação de pagamento assinada pelo gerente geral ou admin. */
-export function AprovacaoPagamento() {
+export function AprovacaoPagamento({ faturaInicial }: { faturaInicial?: string }) {
   const [aberta, setAberta] = useState<string | null>(null);
+  useEffect(() => { if (faturaInicial) setAberta(faturaInicial); }, [faturaInicial]);
   const lista = useQuery({
     queryKey: ["aprovacoes-posto"],
     queryFn: async () => {
@@ -111,6 +113,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
   const [enviando, setEnviando] = useState(false);
 
   const q = useConferenciaFatura(faturaId);
+  const revalidacoes = useRevalidacoes(faturaId);
   const a = q.data?.analise;
   const ap = q.data?.aprovacao;
   const conteudoAssinado = ap?.conteudo as unknown as ConteudoAprovacao | undefined;
@@ -187,6 +190,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
               <K l="Sugerido para pagar" v={brl(mostrar.totais.sugeridoAprovar)} destaque />
             </div>
             <RegistroConferencia faturaId={q.data.fat.fatura.id} nfPor={q.data.fat.fatura.nf_registrada_por ?? null} nfEm={q.data.fat.fatura.nf_registrada_em ?? null} nfSituacao={q.data.fat.fatura.nf_situacao ?? null} nfNumero={q.data.fat.fatura.nf_numero_doc ?? q.data.fat.fatura.nota_fiscal ?? null} assinante={ap?.assinante_nome ?? null} assinadoEm={ap?.assinado_em ?? null} />
+            <HistoricoRevalidacoes registros={revalidacoes.data ?? []} />
             {mostrar.inconsistenciasGerais.length > 0 && (
               <Card className="space-y-1 border-destructive/40 p-3 text-sm">{mostrar.inconsistenciasGerais.map((g, i) => <div key={i}>• {g.motivo}</div>)}</Card>
             )}
@@ -199,6 +203,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
                   <SelectContent><SelectItem value="problemas">Só inconsistências</SelectItem><SelectItem value="todas">Todas as linhas</SelectItem></SelectContent>
                 </Select>
                 <span className="text-xs text-muted-foreground">{linhas.length} linha(s)</span>
+                {!conteudoAssinado && faturaId && <RevalidarBotao faturaId={faturaId} />}
                 {!conteudoAssinado && <LancarPelaFatura ids={(mostrar.linhas ?? []).filter((l) => l.status === "so_fatura" && l.item_id).map((l) => l.item_id!)} rotulo="Lançar todas sem lançamento" />}
               </div>
               <div className="overflow-x-auto">
@@ -209,7 +214,7 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
                       <TableRow key={l.linha}>
                         <TableCell className="text-xs">{l.linha}</TableCell>
                         <TableCell className="text-xs">{fd(l.data)}</TableCell>
-                        <TableCell className="font-semibold">{l.placa}</TableCell>
+                        <TableCell className="font-semibold">{l.placa}<ConfirmacaoLinha linha={l} registros={revalidacoes.data ?? []} /></TableCell>
                         <TableCell className="text-xs"><ProdutoCelula produto={l.produto} editavel={!conteudoAssinado} /></TableCell>
                         <TableCell className="text-right text-xs">{l.litros.toFixed(2)} L<div>{brl(l.valor)}</div></TableCell>
                         <TableCell className="text-right text-xs">{l.planilha ? <>{l.planilha.litros.toFixed(2)} L<div>{brl(l.planilha.valor_total)}</div></> : "—"}</TableCell>
@@ -228,9 +233,10 @@ export function ConferenciaDialog({ faturaId, onClose }: { faturaId: string | nu
               <div>
                 <h4 className="mb-1 font-semibold">Lançado internamente e não faturado pelo posto ({mostrar.soInterno.length})</h4>
                 <p className="mb-2 text-xs text-muted-foreground">Não muda o valor desta fatura. Confirme com o posto se virá na próxima ou se o lançamento está errado.</p>
-                <SoInternoDetalhado itens={mostrar.soInterno} />
+                <SoInternoDetalhado itens={mostrar.soInterno} {...(!conteudoAssinado && faturaId ? { faturaId } : {})} />
               </div>
             )}
+            {faturaId && <PedidosExclusao faturaId={faturaId} assinada={!!ap} />}
 
             <div className="flex flex-wrap items-center justify-end gap-2">
               <BotoesRelatorioDivergencias conferencia={q.data} />

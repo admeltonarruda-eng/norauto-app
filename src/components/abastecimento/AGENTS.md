@@ -1,5 +1,7 @@
 # Fuel module rules (browser-safe modules live in src/lib)
 
+- Revalidation stores read-only comparison snapshots in `abastecimento_revalidacoes`; a confirmation is current only while the comparison matches. Exclusion requests are checked against live `soInterno` by `solicitarExclusaoConferencia`, authorized only by `abastecimento_decidir_exclusao` (admin/gestor/gerente_geral + filial + unchanged original + no signed/linked/validated record), and removed through the existing adjustment audit, so sync exclusions persist. Pending requests feed home/Minhas tarefas via the same RLS query, never automatic decisions.
+
 - Consolidated correction history combines the existing plate and fuel-adjustment records without writing new events; undo uses the original RPC for each type, preserving server authorization and audit semantics.
 
 - Fuel duplicate/inconsistency audit: objective checks (placa+data+litros duplicate, litros >1.8× median, price/L >15% off median, km below previous) live only in browser-safe `abastecimento-auditoria`; `analisarAbastecimentos` adds AI findings over 180 days of history and never edits records — one tested rule, AI only advises. Per-alert explanations (`explicarAlertaAbastecimento`) only read the record plus 180 days of the vehicle's history and return explanation/evidence/verification steps, never edit data.

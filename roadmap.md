@@ -1,4 +1,5 @@
 # Roadmap — ajustes pendentes (23/11)
+- [x] Conferência: revalidar alterações com histórico, pedidos de exclusão autorizados e notificações internas para admin/gestor/gerente geral
 - [x] 1. Robôs planilha/Monday sem rodada concluída — investigar e corrigir
 - [x] 2. Novas tentativas automáticas em todos os robôs
 - [x] 3. Combustível não informado — sugestão pelo tipo do veículo
