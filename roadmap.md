@@ -23,3 +23,4 @@
 - [x] Power Fleet: monitor protegido de conexão a cada 30 min, etapas registradas, agendamento criado e testes de falha/sucesso
 - [ ] Power Fleet: publicar para ativar o novo endereço no agendador; primeira rodada publicada ainda não verificada
 - [ ] Power Fleet: liberar alertas por e-mail (bloqueado: espaço sem domínio remetente; usuário precisa configurá-lo)
+- [ ] Conectar Firecrawl no novo workspace

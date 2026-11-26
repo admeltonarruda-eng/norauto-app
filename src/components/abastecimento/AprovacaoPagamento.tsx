@@ -396,6 +396,7 @@ function EditarLinha({ l }: { l: LinhaAnalise }) {
             {avancado && <div className="space-y-1"><Label>Combustível</Label>
               <Select value={comb} onValueChange={setComb}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>{PADROES_CLASSIFICAVEIS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></div>}
+            {!avancado && <p className="text-xs text-muted-foreground sm:col-span-2">Km e combustível só podem ser corrigidos por admin ou gerente geral.</p>}
             <div className="space-y-1 sm:col-span-2"><Label>Motivo *</Label><Textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>
           </div>
           <p className="text-sm">Fica lançado: <b>{litros > 0 ? litros : "—"} L</b> × <b>R$ {litros > 0 ? pl.toFixed(3).replace(".", ",") : "—"}/L</b> = <b>{brl(n(valor) || 0)}</b></p>
