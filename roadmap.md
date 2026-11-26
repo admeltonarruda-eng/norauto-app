@@ -1,4 +1,9 @@
 # Roadmap — ajustes pendentes (23/11)
+- [x] Análise funcional 26/11: cinco telas autenticadas sem erro e 25 testes de robôs; evidências em auditoria-funcional.md
+- [ ] Recuperar SharePoint: conexão ausente no workspace; abastecimento e fluxo de caixa falham por configuração
+- [ ] Monday: registrar falha de cupons como execução parcial (aguarda aprovação explícita)
+- [ ] Power Fleet: verificar novamente etapa 6 e entrega de alertas; último resultado registra timeout e falha de envio
+- [ ] Robôs atrasados: confirmar novas rodadas concluídas de manutenção de abastecimentos, cupons e vigia; não basta agendamento ativo
 - [x] Conferência: revalidar alterações com histórico, pedidos de exclusão autorizados e notificações internas para admin/gestor/gerente geral
 - [x] 1. Robôs planilha/Monday sem rodada concluída — investigar e corrigir
 - [x] 2. Novas tentativas automáticas em todos os robôs
