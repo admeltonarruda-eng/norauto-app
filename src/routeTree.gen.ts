@@ -172,6 +172,7 @@ import { Route as AppRevisaoPrecoLancamentoRouteImport } from './routes/_app/rev
 import { Route as AppRevisaoPrecoRegrasRouteImport } from './routes/_app/revisao-preco/regras'
 import { Route as AppRevisaoPrecoRegressaoRouteImport } from './routes/_app/revisao-preco/regressao'
 import { Route as AppRhAcademyIndexRouteImport } from './routes/_app/rh-academy/index'
+import { Route as AppRhAcademyAniversariantesRouteImport } from './routes/_app/rh-academy/aniversariantes'
 import { Route as AppRhAcademyAvaliacoesRouteImport } from './routes/_app/rh-academy/avaliacoes'
 import { Route as AppRhAcademyCargosRouteImport } from './routes/_app/rh-academy/cargos'
 import { Route as AppRhAcademyDesempenhoRouteImport } from './routes/_app/rh-academy/desempenho'
@@ -212,6 +213,7 @@ import { Route as AppSggAuditoriasIdRouteImport } from './routes/_app/sgg/audito
 import { Route as AppSggCrachaIdRouteImport } from './routes/_app/sgg/cracha.$id'
 import { Route as ApiPublicJobsAbastecimentoManutencaoRouteImport } from './routes/api/public/jobs/abastecimento-manutencao'
 import { Route as ApiPublicJobsAbastecimentoPlanilhaRouteImport } from './routes/api/public/jobs/abastecimento-planilha'
+import { Route as ApiPublicJobsAniversariantesRouteImport } from './routes/api/public/jobs/aniversariantes'
 import { Route as ApiPublicJobsAvisosManutencaoRouteImport } from './routes/api/public/jobs/avisos-manutencao'
 import { Route as ApiPublicJobsBluefleetSyncRouteImport } from './routes/api/public/jobs/bluefleet-sync'
 import { Route as ApiPublicJobsConsistenciaDiariaRouteImport } from './routes/api/public/jobs/consistencia-diaria'
@@ -1072,6 +1074,12 @@ const AppRhAcademyIndexRoute = AppRhAcademyIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRhAcademyRoute,
 } as any)
+const AppRhAcademyAniversariantesRoute =
+  AppRhAcademyAniversariantesRouteImport.update({
+    id: '/aniversariantes',
+    path: '/aniversariantes',
+    getParentRoute: () => AppRhAcademyRoute,
+  } as any)
 const AppRhAcademyAvaliacoesRoute = AppRhAcademyAvaliacoesRouteImport.update({
   id: '/avaliacoes',
   path: '/avaliacoes',
@@ -1279,6 +1287,12 @@ const ApiPublicJobsAbastecimentoPlanilhaRoute =
   ApiPublicJobsAbastecimentoPlanilhaRouteImport.update({
     id: '/api/public/jobs/abastecimento-planilha',
     path: '/api/public/jobs/abastecimento-planilha',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicJobsAniversariantesRoute =
+  ApiPublicJobsAniversariantesRouteImport.update({
+    id: '/api/public/jobs/aniversariantes',
+    path: '/api/public/jobs/aniversariantes',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicJobsAvisosManutencaoRoute =
@@ -1543,6 +1557,7 @@ export interface FileRoutesByFullPath {
   '/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
   '/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
   '/revisao-preco/regressao': typeof AppRevisaoPrecoRegressaoRoute
+  '/rh-academy/aniversariantes': typeof AppRhAcademyAniversariantesRoute
   '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
   '/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
@@ -1596,6 +1611,7 @@ export interface FileRoutesByFullPath {
   '/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/aniversariantes': typeof ApiPublicJobsAniversariantesRoute
   '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
   '/api/public/jobs/bluefleet-sync': typeof ApiPublicJobsBluefleetSyncRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
@@ -1756,6 +1772,7 @@ export interface FileRoutesByTo {
   '/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
   '/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
   '/revisao-preco/regressao': typeof AppRevisaoPrecoRegressaoRoute
+  '/rh-academy/aniversariantes': typeof AppRhAcademyAniversariantesRoute
   '/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/rh-academy/cargos': typeof AppRhAcademyCargosRoute
   '/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
@@ -1809,6 +1826,7 @@ export interface FileRoutesByTo {
   '/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/aniversariantes': typeof ApiPublicJobsAniversariantesRoute
   '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
   '/api/public/jobs/bluefleet-sync': typeof ApiPublicJobsBluefleetSyncRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
@@ -1981,6 +1999,7 @@ export interface FileRoutesById {
   '/_app/revisao-preco/lancamento': typeof AppRevisaoPrecoLancamentoRoute
   '/_app/revisao-preco/regras': typeof AppRevisaoPrecoRegrasRoute
   '/_app/revisao-preco/regressao': typeof AppRevisaoPrecoRegressaoRoute
+  '/_app/rh-academy/aniversariantes': typeof AppRhAcademyAniversariantesRoute
   '/_app/rh-academy/avaliacoes': typeof AppRhAcademyAvaliacoesRoute
   '/_app/rh-academy/cargos': typeof AppRhAcademyCargosRoute
   '/_app/rh-academy/desempenho': typeof AppRhAcademyDesempenhoRoute
@@ -2034,6 +2053,7 @@ export interface FileRoutesById {
   '/_app/sgg/cracha/$id': typeof AppSggCrachaIdRoute
   '/api/public/jobs/abastecimento-manutencao': typeof ApiPublicJobsAbastecimentoManutencaoRoute
   '/api/public/jobs/abastecimento-planilha': typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  '/api/public/jobs/aniversariantes': typeof ApiPublicJobsAniversariantesRoute
   '/api/public/jobs/avisos-manutencao': typeof ApiPublicJobsAvisosManutencaoRoute
   '/api/public/jobs/bluefleet-sync': typeof ApiPublicJobsBluefleetSyncRoute
   '/api/public/jobs/consistencia-diaria': typeof ApiPublicJobsConsistenciaDiariaRoute
@@ -2206,6 +2226,7 @@ export interface FileRouteTypes {
     | '/revisao-preco/lancamento'
     | '/revisao-preco/regras'
     | '/revisao-preco/regressao'
+    | '/rh-academy/aniversariantes'
     | '/rh-academy/avaliacoes'
     | '/rh-academy/cargos'
     | '/rh-academy/desempenho'
@@ -2259,6 +2280,7 @@ export interface FileRouteTypes {
     | '/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/aniversariantes'
     | '/api/public/jobs/avisos-manutencao'
     | '/api/public/jobs/bluefleet-sync'
     | '/api/public/jobs/consistencia-diaria'
@@ -2419,6 +2441,7 @@ export interface FileRouteTypes {
     | '/revisao-preco/lancamento'
     | '/revisao-preco/regras'
     | '/revisao-preco/regressao'
+    | '/rh-academy/aniversariantes'
     | '/rh-academy/avaliacoes'
     | '/rh-academy/cargos'
     | '/rh-academy/desempenho'
@@ -2472,6 +2495,7 @@ export interface FileRouteTypes {
     | '/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/aniversariantes'
     | '/api/public/jobs/avisos-manutencao'
     | '/api/public/jobs/bluefleet-sync'
     | '/api/public/jobs/consistencia-diaria'
@@ -2643,6 +2667,7 @@ export interface FileRouteTypes {
     | '/_app/revisao-preco/lancamento'
     | '/_app/revisao-preco/regras'
     | '/_app/revisao-preco/regressao'
+    | '/_app/rh-academy/aniversariantes'
     | '/_app/rh-academy/avaliacoes'
     | '/_app/rh-academy/cargos'
     | '/_app/rh-academy/desempenho'
@@ -2696,6 +2721,7 @@ export interface FileRouteTypes {
     | '/_app/sgg/cracha/$id'
     | '/api/public/jobs/abastecimento-manutencao'
     | '/api/public/jobs/abastecimento-planilha'
+    | '/api/public/jobs/aniversariantes'
     | '/api/public/jobs/avisos-manutencao'
     | '/api/public/jobs/bluefleet-sync'
     | '/api/public/jobs/consistencia-diaria'
@@ -2742,6 +2768,7 @@ export interface RootRouteChildren {
   QrManutencaoPlacaRoute: typeof QrManutencaoPlacaRoute
   ApiPublicJobsAbastecimentoManutencaoRoute: typeof ApiPublicJobsAbastecimentoManutencaoRoute
   ApiPublicJobsAbastecimentoPlanilhaRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRoute
+  ApiPublicJobsAniversariantesRoute: typeof ApiPublicJobsAniversariantesRoute
   ApiPublicJobsAvisosManutencaoRoute: typeof ApiPublicJobsAvisosManutencaoRoute
   ApiPublicJobsBluefleetSyncRoute: typeof ApiPublicJobsBluefleetSyncRoute
   ApiPublicJobsConsistenciaDiariaRoute: typeof ApiPublicJobsConsistenciaDiariaRoute
@@ -3906,6 +3933,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRhAcademyIndexRouteImport
       parentRoute: typeof AppRhAcademyRoute
     }
+    '/_app/rh-academy/aniversariantes': {
+      id: '/_app/rh-academy/aniversariantes'
+      path: '/aniversariantes'
+      fullPath: '/rh-academy/aniversariantes'
+      preLoaderRoute: typeof AppRhAcademyAniversariantesRouteImport
+      parentRoute: typeof AppRhAcademyRoute
+    }
     '/_app/rh-academy/avaliacoes': {
       id: '/_app/rh-academy/avaliacoes'
       path: '/avaliacoes'
@@ -4184,6 +4218,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/jobs/abastecimento-planilha'
       fullPath: '/api/public/jobs/abastecimento-planilha'
       preLoaderRoute: typeof ApiPublicJobsAbastecimentoPlanilhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/aniversariantes': {
+      id: '/api/public/jobs/aniversariantes'
+      path: '/api/public/jobs/aniversariantes'
+      fullPath: '/api/public/jobs/aniversariantes'
+      preLoaderRoute: typeof ApiPublicJobsAniversariantesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/avisos-manutencao': {
@@ -4547,6 +4588,7 @@ const AppManutencaoRouteWithChildren = AppManutencaoRoute._addFileChildren(
 )
 
 interface AppRhAcademyRouteChildren {
+  AppRhAcademyAniversariantesRoute: typeof AppRhAcademyAniversariantesRoute
   AppRhAcademyAvaliacoesRoute: typeof AppRhAcademyAvaliacoesRoute
   AppRhAcademyCargosRoute: typeof AppRhAcademyCargosRoute
   AppRhAcademyDesempenhoRoute: typeof AppRhAcademyDesempenhoRoute
@@ -4563,6 +4605,7 @@ interface AppRhAcademyRouteChildren {
 }
 
 const AppRhAcademyRouteChildren: AppRhAcademyRouteChildren = {
+  AppRhAcademyAniversariantesRoute: AppRhAcademyAniversariantesRoute,
   AppRhAcademyAvaliacoesRoute: AppRhAcademyAvaliacoesRoute,
   AppRhAcademyCargosRoute: AppRhAcademyCargosRoute,
   AppRhAcademyDesempenhoRoute: AppRhAcademyDesempenhoRoute,
@@ -4815,6 +4858,7 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicJobsAbastecimentoManutencaoRoute,
   ApiPublicJobsAbastecimentoPlanilhaRoute:
     ApiPublicJobsAbastecimentoPlanilhaRoute,
+  ApiPublicJobsAniversariantesRoute: ApiPublicJobsAniversariantesRoute,
   ApiPublicJobsAvisosManutencaoRoute: ApiPublicJobsAvisosManutencaoRoute,
   ApiPublicJobsBluefleetSyncRoute: ApiPublicJobsBluefleetSyncRoute,
   ApiPublicJobsConsistenciaDiariaRoute: ApiPublicJobsConsistenciaDiariaRoute,

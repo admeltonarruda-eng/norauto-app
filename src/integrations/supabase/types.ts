@@ -522,6 +522,30 @@ export type Database = {
           },
         ]
       }
+      aniversariantes_consultas: {
+        Row: {
+          ano: number
+          consultado_em: string
+          id: string
+          mes: number
+          user_id: string
+        }
+        Insert: {
+          ano: number
+          consultado_em?: string
+          id?: string
+          mes: number
+          user_id: string
+        }
+        Update: {
+          ano?: number
+          consultado_em?: string
+          id?: string
+          mes?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       anomalies: {
         Row: {
           ai_diagnosis: Json | null
@@ -2294,6 +2318,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      config_lembretes_aniversario: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          atualizado_por: string | null
+          canal: string
+          criado_em: string
+          criado_por: string | null
+          destinatarios: Json
+          dias_antecedencia: number
+          hora_envio: string
+          id: string
+          timezone: string
+        }
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          atualizado_por?: string | null
+          canal?: string
+          criado_em?: string
+          criado_por?: string | null
+          destinatarios?: Json
+          dias_antecedencia?: number
+          hora_envio?: string
+          id?: string
+          timezone?: string
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          atualizado_por?: string | null
+          canal?: string
+          criado_em?: string
+          criado_por?: string | null
+          destinatarios?: Json
+          dias_antecedencia?: number
+          hora_envio?: string
+          id?: string
+          timezone?: string
+        }
+        Relationships: []
       }
       consistencia_pendencias: {
         Row: {
@@ -8378,6 +8444,51 @@ export type Database = {
           status?: string
           tipo?: string
           usuario?: string | null
+        }
+        Relationships: []
+      }
+      log_lembretes_aniversario: {
+        Row: {
+          ano_referencia: number
+          canal: string
+          chave_idempotencia: string
+          colaborador_id: string
+          colaborador_nome: string | null
+          criado_em: string
+          data_envio: string | null
+          dia_aniversario: string | null
+          id: string
+          mensagem_erro: string | null
+          status: string
+          tipo: string
+        }
+        Insert: {
+          ano_referencia: number
+          canal: string
+          chave_idempotencia: string
+          colaborador_id: string
+          colaborador_nome?: string | null
+          criado_em?: string
+          data_envio?: string | null
+          dia_aniversario?: string | null
+          id?: string
+          mensagem_erro?: string | null
+          status?: string
+          tipo: string
+        }
+        Update: {
+          ano_referencia?: number
+          canal?: string
+          chave_idempotencia?: string
+          colaborador_id?: string
+          colaborador_nome?: string | null
+          criado_em?: string
+          data_envio?: string | null
+          dia_aniversario?: string | null
+          id?: string
+          mensagem_erro?: string | null
+          status?: string
+          tipo?: string
         }
         Relationships: []
       }
@@ -18958,6 +19069,7 @@ export type Database = {
       desfazer_correcao_placa: { Args: { _origem: string }; Returns: number }
       desfazer_vinculo_nome: { Args: { _nome: string }; Returns: number }
       e_motorista: { Args: { _u: string }; Returns: boolean }
+      e_rh: { Args: { _u: string }; Returns: boolean }
       ehcombustivel_sql_ok: { Args: { _p: string }; Returns: boolean }
       epi_buscar_colaborador_ficha: {
         Args: { _cpf: string; _matricula: string; _nome: string }

@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { LayoutDashboard, ShieldAlert, Briefcase, UserPlus, DollarSign, ClipboardList, CalendarClock, Star, TrendingUp, UserMinus, LayoutGrid, Target, GraduationCap } from "lucide-react";
+import { LayoutDashboard, ShieldAlert, Briefcase, UserPlus, DollarSign, ClipboardList, CalendarClock, Star, TrendingUp, UserMinus, LayoutGrid, Target, GraduationCap, Cake } from "lucide-react";
 import { CabecalhoModulo } from "@/components/dados";
 import { PageTabs, type PageTab } from "@/components/PageTabs";
 import { useAuth } from "@/hooks/use-auth";
@@ -19,6 +19,7 @@ const TABS: PageTab[] = [
   { to: "/rh-academy/nine-box", label: "9BOX", icon: LayoutGrid },
   { to: "/rh-academy/metas", label: "Metas", icon: Target },
   { to: "/rh-academy/pdi", label: "PDI", icon: GraduationCap },
+  { to: "/rh-academy/aniversariantes", label: "Aniversariantes", icon: Cake },
 ];
 
 export const Route = createFileRoute("/_app/rh-academy")({

@@ -1765,6 +1765,13 @@
       "when": 1795734899469,
       "tag": "0251_bluefleet_rls_initplan",
       "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1795736647132,
+      "tag": "0252_lembretes_aniversariantes",
+      "breakpoints": true
     }
   ]
 }
