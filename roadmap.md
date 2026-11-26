@@ -39,4 +39,5 @@
 - [ ] Blue Fleet: leitura real bloqueada — IP do servidor não liberado na Blue Fleet (Origin not allowed)
 - [ ] Blue Fleet: conciliação com fluxo de caixa/medições e pendências em Minhas tarefas (próxima etapa)
 - [x] Abastecimento separado por NRT/LOG/Consolidado
-- [ ] Aplicar NRT/LOG/Consolidado aos demais módulos (frota, manutenção, contratos, medições) — um por vez
+- [x] NRT/LOG/Consolidado em frota, manutenção, contratos e medições (seletor global no topo)
+- [ ] NRT/LOG/Consolidado nos PDFs/Excel e painéis secundários que fazem consulta própria
