@@ -18528,6 +18528,15 @@ export type Database = {
         Args: { _ajuste: string }
         Returns: undefined
       }
+      abastecimento_editar_km_combustivel_fatura: {
+        Args: {
+          _combustivel: string
+          _item: string
+          _km: number
+          _motivo: string
+        }
+        Returns: Json
+      }
       abastecimento_editar_linha_fatura: {
         Args: {
           _item: string

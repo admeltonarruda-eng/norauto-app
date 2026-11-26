@@ -21,6 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { SignaturePad } from "@/components/frota/SignaturePad";
 import { useAuth } from "@/hooks/use-auth";
+import { PADROES_CLASSIFICAVEIS, produtoPadrao } from "@/lib/produto-padrao";
 import { useFilial } from "@/hooks/use-filial";
 import { DECISAO_LABEL, ORIGEM_LABEL, STATUS_LABEL, validarDecisao, baldesEquivalentes, baldeEmLitros, type Decisao, type LinhaAnalise, type StatusLinha } from "@/lib/aprovacao-posto";
 import { confirmar } from "@/components/Confirmar";
@@ -348,17 +349,29 @@ function EditarLinha({ l }: { l: LinhaAnalise }) {
   const [valor, setValor] = useState(l.valor.toFixed(2));
   const [motivo, setMotivo] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const { hasRole } = useAuth();
+  const avancado = hasRole("admin") || hasRole("gerente_geral");
+  const combOrig = produtoPadrao(l.produto) ?? "";
+  const [km, setKm] = useState(l.km != null ? String(l.km) : "");
+  const [comb, setComb] = useState<string>(combOrig);
+  const kmMudou = avancado && km.trim() !== "" && Number(km) !== l.km;
+  const combMudou = avancado && comb !== "" && comb !== combOrig;
   const n = (x: string) => Number(x.replace(",", "."));
   const litros = unidade === "balde" ? baldeEmLitros(n(qtd), n(valor)).litros : n(qtd);
   const pl = litros > 0 ? n(valor) / litros : 0;
   const salvar = async () => {
     if (!(litros > 0) || !(n(valor) >= 0)) return toast.error("Confira quantidade e valor.");
     if (!motivo.trim()) return toast.error("Informe o motivo.");
-    if (!(await confirmar(`Gravar ${placa.toUpperCase()} · ${litros} L × R$ ${pl.toFixed(3).replace(".", ",")}/L = ${brl(n(valor))}? O lançamento do sistema passa a ser este, e média, histórico e km do veículo são atualizados.`))) return;
+    if (kmMudou && !(Number.isInteger(Number(km)) && Number(km) > 0)) return toast.error("Km inválido.");
+    if (!(await confirmar(`Gravar ${placa.toUpperCase()} · ${litros} L × R$ ${pl.toFixed(3).replace(".", ",")}/L = ${brl(n(valor))}${kmMudou ? ` · km ${km}` : ""}${combMudou ? ` · ${comb}` : ""}? O lançamento do sistema passa a ser este, e média, histórico e km do veículo são atualizados.`))) return;
     setSalvando(true);
     const { data, error } = await supabase.rpc("abastecimento_editar_linha_fatura", { _item: l.item_id!, _placa: placa, _quantidade: n(qtd), _unidade: unidade, _valor: n(valor), _motivo: motivo.trim() });
+    if (error) { setSalvando(false); toast.error(error.message); return; }
+    if (kmMudou || combMudou) {
+      const e2 = await supabase.rpc("abastecimento_editar_km_combustivel_fatura", { _item: l.item_id!, _km: kmMudou ? Number(km) : null, _combustivel: combMudou ? comb : null, _motivo: motivo.trim() } as never);
+      if (e2.error) { setSalvando(false); toast.error(`Placa/litros/valor salvos, mas km/combustível não: ${e2.error.message}`); qc.invalidateQueries(); return; }
+    }
     setSalvando(false);
-    if (error) { toast.error(error.message); return; }
     const r = (data ?? {}) as { acao?: string; inseridos?: number; ligados?: number };
     toast.success(r.acao === "corrigido" ? "Linha e lançamento do sistema corrigidos." : r.inseridos ? "Linha corrigida e lançada no sistema." : r.ligados ? "Linha corrigida e ligada ao lançamento existente." : "Linha corrigida.");
     window.__lovableEvents?.track?.("project.fatura_posto_linha_editada", { acao: r.acao ?? "" });
@@ -371,7 +384,7 @@ function EditarLinha({ l }: { l: LinhaAnalise }) {
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent>
           <DialogHeader><DialogTitle>Editar linha {l.linha} da fatura</DialogTitle></DialogHeader>
-          <p className="text-xs text-muted-foreground">Original: {l.placa} · {l.litros.toFixed(2)} L · {brl(l.valor)}. A linha original do fornecedor fica guardada no histórico.</p>
+          <p className="text-xs text-muted-foreground">Original: {l.placa} · {l.litros.toFixed(2)} L · {brl(l.valor)}{l.km != null ? ` · km ${l.km}` : ""}{l.produto ? ` · ${l.produto}` : ""}. A linha original do fornecedor fica guardada no histórico.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label>Placa</Label><Input value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} /></div>
             <div className="space-y-1"><Label>Unidade</Label>
@@ -379,6 +392,10 @@ function EditarLinha({ l }: { l: LinhaAnalise }) {
                 <SelectContent><SelectItem value="litro">Litros</SelectItem><SelectItem value="balde">Balde de 20 L (Arla)</SelectItem></SelectContent></Select></div>
             <div className="space-y-1"><Label>Quantidade {unidade === "balde" ? "(baldes)" : "(litros)"}</Label><Input inputMode="decimal" value={qtd} onChange={(e) => setQtd(e.target.value)} /></div>
             <div className="space-y-1"><Label>Valor total (R$)</Label><Input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} /></div>
+            {avancado && <div className="space-y-1"><Label>Km (hodômetro)</Label><Input inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value.replace(/\D/g, ""))} /></div>}
+            {avancado && <div className="space-y-1"><Label>Combustível</Label>
+              <Select value={comb} onValueChange={setComb}><SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>{PADROES_CLASSIFICAVEIS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></div>}
             <div className="space-y-1 sm:col-span-2"><Label>Motivo *</Label><Textarea rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>
           </div>
           <p className="text-sm">Fica lançado: <b>{litros > 0 ? litros : "—"} L</b> × <b>R$ {litros > 0 ? pl.toFixed(3).replace(".", ",") : "—"}/L</b> = <b>{brl(n(valor) || 0)}</b></p>
