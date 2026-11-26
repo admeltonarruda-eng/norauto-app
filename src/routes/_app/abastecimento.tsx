@@ -1,3 +1,6 @@
+import { EmpresaProvider, useEmpresa, EMPRESA_LABEL } from "@/components/financeiro/dados";
+import { SeletorEmpresa } from "@/components/financeiro/SeletorEmpresa";
+import { empresaDoCnpj, noEscopoEmpresa } from "@/lib/empresa-filial";
 import { PadronizarProdutos } from "@/components/abastecimento/PadronizarProdutos";
 import { SugestoesProduto, AlertasCombustivelIncompativel } from "@/components/abastecimento/SugestoesProduto";
 import { ColaboradorNome } from "@/components/ColaboradorNome";
@@ -99,9 +102,12 @@ function useTurnos(desde: string) {
 }
 async function uid() { return (await supabase.auth.getUser()).data.user?.id ?? null; }
 
-function Page() {
+function Page() { return <EmpresaProvider><PageEmpresa /></EmpresaProvider>; }
+
+function PageEmpresa() {
   const { isAnyRole, rolesLoading } = useAuth();
   const filial = useFilial();
+  const { empresa } = useEmpresa();
   const { aba, filial: filialAlerta, fatura } = Route.useSearch();
   const [buscaForn, setBuscaForn] = useState("");
   const postos = usePostos();
@@ -110,7 +116,12 @@ function Page() {
   const [mes, setMes] = useState(hojeISO().slice(0, 7));
   // Carrega todos os lançamentos do sistema: o resumo, os preços médios, as médias e a lista
   // podem olhar o histórico inteiro; postos e relatório mensal continuam usando o mês escolhido.
-  const abast = useAbastecimentos("2000-01-01");
+  const abastQ = useAbastecimentos("2000-01-01");
+  // NRT · LOG · Consolidado: cada lançamento pertence à empresa da sua filial (raiz do CNPJ).
+  const empDaFilial = useMemo(() => new Map(filial.permitidas.map((f) => [f.id, empresaDoCnpj(f.cnpj)])), [filial.permitidas]);
+  const abastData = useMemo(() => abastQ.data?.filter((a) => noEscopoEmpresa(empresa, a.filial_id ? empDaFilial.get(a.filial_id) ?? null : null)), [abastQ.data, empresa, empDaFilial]);
+  const abast = { ...abastQ, data: abastData };
+  const filiaisEmp = filial.permitidas.filter((f) => noEscopoEmpresa(empresa, empresaDoCnpj(f.cnpj)));
   const [escopo, setEscopo] = useState<"tudo" | "mes">("tudo");
   const turnos = useTurnos(d60);
   const [novoPosto, setNovoPosto] = useState<"interno" | "externo" | null>(null);
@@ -150,6 +161,7 @@ function Page() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <CabecalhoModulo icone={Fuel} titulo="Gestão de abastecimento" descricao={<>Posto interno com abertura e fechamento diário, postos externos com contrato e medição mensal.</>} />
         <div className="flex flex-wrap items-center gap-2">
+          <SeletorEmpresa />
           <div className="flex rounded-md border p-0.5" role="group" aria-label="Período da análise">
             <Button size="sm" variant={escopo === "tudo" ? "default" : "ghost"} className="h-8" onClick={() => setEscopo("tudo")}>Todos os lançamentos</Button>
             <Button size="sm" variant={escopo === "mes" ? "default" : "ghost"} className="h-8" onClick={() => setEscopo("mes")}>Só o mês</Button>
@@ -168,8 +180,8 @@ function Page() {
         <Kpi l="Média geral km/l" v={kmlMedio == null ? "—" : num(kmlMedio, 2)} />
         <Kpi l="Turnos sem fechamento" v={num(turnosAbertosAtrasados.length)} alerta={turnosAbertosAtrasados.length > 0} />
       </div>
-      {!filial.carregando && !filial.ativa && !abast.isLoading && <DemonstrativoFiliais lancamentos={base} filiais={filial.permitidas} turnos={turnosAbertosAtrasados} periodo={rotuloEscopo} />}
-      <PrecosPorProduto titulo={`Preço médio por produto ${filial.ativa ? `— ${filial.ativa.nome}` : "— consolidado"} — ${rotuloEscopo}`} lancs={base} />
+      {!filial.carregando && !filial.ativa && !abast.isLoading && <DemonstrativoFiliais lancamentos={base} filiais={filiaisEmp} turnos={turnosAbertosAtrasados} periodo={rotuloEscopo} />}
+      <PrecosPorProduto titulo={`Preço médio por produto ${filial.ativa ? `— ${filial.ativa.nome}` : `— ${EMPRESA_LABEL[empresa]}`} — ${rotuloEscopo}`} lancs={base} />
 
       <Tabs id="abas" className="scroll-mt-4" key={aba ?? "inicio"} defaultValue={aba ?? "interno"}>
         <TabsList className="flex h-auto flex-wrap">

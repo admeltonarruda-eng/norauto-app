@@ -38,3 +38,5 @@
 - [x] Blue Fleet: robô diário de leitura (títulos, faturas, veículos, contratos, solicitações) + painel financeiro
 - [ ] Blue Fleet: leitura real bloqueada — IP do servidor não liberado na Blue Fleet (Origin not allowed)
 - [ ] Blue Fleet: conciliação com fluxo de caixa/medições e pendências em Minhas tarefas (próxima etapa)
+- [x] Abastecimento separado por NRT/LOG/Consolidado
+- [ ] Aplicar NRT/LOG/Consolidado aos demais módulos (frota, manutenção, contratos, medições) — um por vez
