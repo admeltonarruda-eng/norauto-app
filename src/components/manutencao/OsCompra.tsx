@@ -7,7 +7,7 @@ import { confirmar } from "@/components/Confirmar";
 import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Camera, CheckCircle2, ChevronDown, ChevronRight, FileText, History, ListChecks, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, ChevronDown, ChevronRight, FileText, History, ListChecks, Loader2, Pencil, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -186,6 +186,26 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
     recarregar();
   };
 
+  const [atualizandoReuso, setAtualizandoReuso] = useState(false);
+  // Reuso: retira a aprovação (se houver) e abre o orçamento para atualizar; a OC só volta com nova autorização.
+  const atualizarReuso = async (o: OrcamentoRow) => {
+    if (o.escolhido) {
+      if (!(await confirmar("Retirar a aprovação do orçamento reaproveitado para atualizá-lo? A ordem de compra sai até uma nova autorização (fica registrado no histórico)."))) return;
+      setAtualizandoReuso(true);
+      const { error } = await supabase.rpc("manut_os_aprovar_orcamentos", { _os: os.id, _selecao: [] as never, _justificativa: "Atualização do orçamento reaproveitado — aguardando nova autorização" });
+      setAtualizandoReuso(false);
+      if (error) return toast.error(error.message);
+      toast.success("Aprovação retirada. Atualize o orçamento e solicite nova autorização.");
+      recarregar();
+    }
+    setRasc({
+      id: o.id, fornecedor: o.fornecedor, cnpj: o.cnpj ?? "", telefone: o.telefone ?? "", numero: o.numero ?? "", data_orcamento: o.data_orcamento ?? "", validade: o.validade ?? "",
+      prazo_dias: o.prazo_dias != null ? String(o.prazo_dias) : "", condicao_pagamento: o.condicao_pagamento ?? "", valor_pecas: String(o.valor_pecas), valor_servicos: String(o.valor_servicos),
+      valor_total: String(o.valor_total), valor_desconto: o.valor_desconto ? String(o.valor_desconto) : "", valor_frete: o.valor_frete ? String(o.valor_frete) : "",
+      desconto_origem: (o.desconto_origem as OrigemDesconto | null) ?? null, itens: o.itens, arquivo_path: o.arquivo_path, arquivo_nome: o.arquivo_nome, observacao: o.observacao ?? "",
+    });
+  };
+
   return (
     <div className="space-y-4 rounded-md border p-3">
       {/* Orçamentos */}
@@ -235,6 +255,10 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
                         onClick={() => setMontar({ ...selecaoAtual(orcs), [o.id]: o.itens.map((_, i) => i) })}>Escolher</Button>
                     )}
                     {!fechada && <>
+                      {o.reuso_origem_numero != null && (
+                        <Button size="sm" variant="outline" className="ml-1" disabled={atualizandoReuso} title="Retira a aprovação (se houver), abre o orçamento para atualizar valores/itens e volta a aguardar nova autorização"
+                          onClick={() => void atualizarReuso(o)}><RefreshCw className="mr-1 h-4 w-4" />Atualizar e pedir nova autorização</Button>
+                      )}
                       <Button size="icon" variant="ghost" disabled={o.escolhido} title={o.escolhido ? "Orçamento aprovado: retire a aprovação para editar" : "Editar"} onClick={() => setRasc({
                         id: o.id, fornecedor: o.fornecedor, cnpj: o.cnpj ?? "", telefone: o.telefone ?? "", numero: o.numero ?? "", data_orcamento: o.data_orcamento ?? "", validade: o.validade ?? "",
                         prazo_dias: o.prazo_dias != null ? String(o.prazo_dias) : "", condicao_pagamento: o.condicao_pagamento ?? "", valor_pecas: String(o.valor_pecas), valor_servicos: String(o.valor_servicos),
@@ -252,7 +276,8 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
         {!fechada && orcs.length > 0 && (
           <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
             {aprovados.some((o) => o.reuso_origem_numero != null)
-              ? <span className="text-xs text-muted-foreground">Ordem de compra reaproveitada da O.S. nº {aprovados.find((o) => o.reuso_origem_numero != null)?.reuso_origem_numero} — para cotar de novo, desfaça o reuso no quadro acima.</span>
+              ? <span className="text-xs text-muted-foreground">Ordem de compra reaproveitada da O.S. nº {aprovados.find((o) => o.reuso_origem_numero != null)?.reuso_origem_numero} — use "Atualizar e pedir nova autorização" no orçamento para revisar valores ou incluir corretiva.</span>
+              : orcs.some((o) => o.reuso_origem_numero != null && !o.escolhido) ? <span className="text-xs text-muted-foreground">Orçamento reaproveitado aguardando conferência e nova autorização — atualize-o se houver mudança.</span>
               : !sit.podeEscolher && <span className="text-xs text-muted-foreground">Mínimo de {MIN_ORCAMENTOS} orçamentos para montar a ordem de compra.</span>}
             {sit.podeEscolher && orcs.some((o) => orcamentoIncompleto(o).length) && <span className="text-xs text-destructive">Complete nº, CNPJ, telefone e data de todos os orçamentos do mapa para aprovar.</span>}
             <Button size="sm" disabled={!sit.podeEscolher} onClick={() => setMontar(selecaoAtual(orcs))}>

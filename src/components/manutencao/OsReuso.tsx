@@ -215,7 +215,7 @@ export function ReusoOrcamentoOs({ os, modelo, fechada }: { os: OsRow; modelo: s
           {reusado && <Button size="sm" variant="outline" disabled={!pode || trabalhando} title={pode ? undefined : "Só quem abriu a O.S., gestor, gerente geral ou admin"} onClick={() => setDialogo("desfazer")}><Undo2 className="mr-1 h-4 w-4" />Desfazer reuso</Button>}
           {!reusado && decisao?.decisao === "confirmar" && origem && (
             <>
-              <Button size="sm" disabled={!pode || trabalhando} onClick={() => aplicar(false)}>{trabalhando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Recycle className="mr-1 h-4 w-4" />}Reaproveitar e aprovar</Button>
+              <Button size="sm" disabled={!pode || trabalhando} onClick={() => aplicar(false)}>{trabalhando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Recycle className="mr-1 h-4 w-4" />}Reaproveitar (aguarda nova autorização)</Button>
               <Button size="sm" variant="outline" disabled={!pode || trabalhando} onClick={() => setDialogo("descartar")}><XCircle className="mr-1 h-4 w-4" />Descartar</Button>
             </>
           )}
