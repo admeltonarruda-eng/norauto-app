@@ -33,13 +33,13 @@ export function ImportacaoLote() {
   const podeCompletar = isAnyRole(['admin','gestor','gerente_geral']);
   const filiais = useQuery({queryKey:['rp-fila-filiais'], queryFn:() => buscarTodas((de,ate) => supabase.from('filiais').select('id,nome').order('id').range(de,ate))});
   const fnPrevia = useServerFn(previaFornecedor), fnGravar = useServerFn(gravarFornecedor);
-  const [filial,setFilial] = useState(''), [posto,setPosto] = useState('');
+  const [filial,setFilial] = useState('geral'), [posto,setPosto] = useState('');
   const [arquivo,setArquivo] = useState(''), [hash,setHash] = useState('');
   const [abas,setAbas] = useState<AbaFornecedor[]>([]), [aba,setAba] = useState(0), [cab,setCab] = useState(0);
   const [mapa,setMapa] = useState<Mapeamento>({}), [arla,setArla] = useState(false);
   const [res,setRes] = useState<ResultadoFornecedor[] | null>(null), [gravado,setGravado] = useState(false);
   const [prog,setProg] = useState<string | null>(null), [filtro,setFiltro] = useState('todos');
-  const postos = useQuery({queryKey:['rp-import-postos',filial],enabled:!!filial,queryFn:() => buscarTodas((de,ate) => supabase.from('frota_postos').select('id,nome,cnpj').eq('filial_id',filial).order('id').range(de,ate))});
+  const postos = useQuery({queryKey:['rp-import-postos',filial],enabled:!!filial,queryFn:() => buscarTodas((de,ate) => (q => filial === 'geral' ? q : q.eq('filial_id',filial))(supabase.from('frota_postos').select('id,nome,cnpj')).order('id').range(de,ate))});
   const historia = useQuery({queryKey:['rp-import-historico',hash],enabled:!!hash,queryFn:() => buscarTodas((de,ate) => supabase.from('rp_importacao_historico').select('id,linha,arquivo,acao,motivo,criado_em,criado_por,antes,depois').eq('arquivo_hash',hash).order('criado_em',{ascending:false}).order('id').range(de,ate))});
   const grade = abas[aba]?.grade ?? [];
   const cabecalho = (grade[cab] ?? []).map(x => String(x ?? ''));
@@ -85,7 +85,7 @@ export function ImportacaoLote() {
     try {
       for (let i=0;i<validas.length;i+=LOTE) {
         setProg(`${gravar ? 'Gravando' : 'Avaliando'} ${Math.min(i+LOTE,validas.length)} de ${validas.length}…`);
-        const data = {filial_id:filial,linhas:validas.slice(i,i+LOTE),arquivo,hash};
+        const data = {filial_id:filial === 'geral' ? null : filial,linhas:validas.slice(i,i+LOTE),arquivo,hash};
         out.push(...(gravar ? await fnGravar({data:{...data,confirmar_complementos,motivo}}) : await fnPrevia({data})));
       }
       out.sort((a,b) => a.linha-b.linha); setRes(out); setGravado(gravar);
@@ -97,7 +97,7 @@ export function ImportacaoLote() {
   const exportRows = visiveis.map(r => ({linha:r.linha,placa:r.placa,data:r.data,produto:r.produto,litros:r.litros,valor:r.valor,km:r.km,situacao:NOME[r.situacao],acao:ACAO[r.acao],mensagens:r.mensagens.join(' | ')}));
   return <div className="space-y-6">
     <section className="grid gap-3 sm:grid-cols-2">
-      <div className="space-y-1"><Label htmlFor="filial">Filial Norauto</Label><NativeSelect id="filial" value={filial} onChange={e => {setFilial(e.target.value);setPosto('');invalidar();}} disabled={!!prog}><option value="">Escolha…</option>{filiais.data?.map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}</NativeSelect></div>
+      <div className="space-y-1"><Label htmlFor="filial">Filial Norauto</Label><NativeSelect id="filial" value={filial} onChange={e => {setFilial(e.target.value);setPosto('');invalidar();}} disabled={!!prog}><option value="geral">Geral — cada placa na filial do seu veículo</option>{filiais.data?.map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}</NativeSelect></div>
       <div className="space-y-1"><Label htmlFor="posto-fornecedor">Fornecedor do histórico</Label><NativeSelect id="posto-fornecedor" value={posto} onChange={e => {setPosto(e.target.value);invalidar();}} disabled={!filial || !!prog}><option value="">Usar coluna do arquivo</option>{postos.data?.map(p => <option key={p.id} value={p.nome}>{p.nome}{p.cnpj ? ` — ${p.cnpj}` : ''}</option>)}</NativeSelect></div>
       {(filiais.error || postos.error) && <p className="text-destructive">Não foi possível consultar os cadastros. Atualize antes de continuar.</p>}
       <div className="space-y-1 sm:col-span-2"><Label htmlFor="arq">Arquivo do fornecedor</Label><Input id="arq" type="file" accept=".csv,.txt,.tsv,.xlsx,.pdf" disabled={!!prog} onChange={e => void abrir(e.target.files?.[0])}/></div>
