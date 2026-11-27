@@ -11,5 +11,5 @@ export const Route = createFileRoute("/_app/revisao-preco/importacao")({
     { property: "og:description", content: "Importe abastecimentos em massa com a mesma avaliação do lançamento manual." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
-  component: () => <PaginaInterna titulo="Importação de abastecimentos" descricao="Planilha CSV/XLSX: prévia de aprovadas, retidas e rejeitadas antes de gravar." icone={FileUp}><ImportacaoLote /></PaginaInterna>,
+  component: () => <PaginaInterna titulo="Importação de abastecimentos" descricao="Arquivos CSV/XLSX e relatórios PDF: prévia de aprovadas, retidas e rejeitadas antes de gravar." icone={FileUp}><ImportacaoLote /></PaginaInterna>,
 });

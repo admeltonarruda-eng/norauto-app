@@ -1,4 +1,5 @@
 import { sugerirMapeamento } from './importacao';
+import { lerRelatorioFiscal } from './relatorio-fiscal-pdf';
 
 export type AbaFornecedor = { nome: string; grade: unknown[][] };
 export const LIMITE_ARQUIVO = 20 * 1024 * 1024;
@@ -40,6 +41,7 @@ export async function lerArquivoFornecedor(f: File): Promise<AbaFornecedor[]> {
       if (pdf.numPages > 50) throw new Error('PDF com mais de 50 páginas. Divida o histórico.');
       const grade: unknown[][] = [];
       let encontrou = false;
+      let motorista = '', placa = '';
       for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
         const content = await page.getTextContent();
@@ -50,11 +52,21 @@ export async function lerArquivoFornecedor(f: File): Promise<AbaFornecedor[]> {
           porY.set(y, [...(porY.get(y) ?? []), item]);
         }
         const bandas = [...porY].sort((a,b) => b[0] - a[0]).map(([,xs]) => xs.sort((a,b) => (a.transform[4] ?? 0) - (b.transform[4] ?? 0)));
+        const fiscal = lerRelatorioFiscal(bandas,motorista,placa);
+        if (fiscal) {
+          if (!encontrou) { grade.push(['Cupom','Série','Data','Hora','Placa','Motorista','Posto','Produto','Litros','Preço','Km','Desconto','Valor total']); encontrou = true; }
+          grade.push(...fiscal.rows); motorista = fiscal.motorista; placa = fiscal.placa;
+          continue;
+        }
         const cab = bandas.find(xs => xs.some(x => x.str.trim() === 'Cupom') && xs.some(x => x.str.trim() === 'Placa') && xs.some(x => /Quant/i.test(x.str)));
         if (!cab) continue;
         const colunas = cab.filter(x => x.str.trim()).map(x => ({ texto: x.str.trim(), x: x.transform[4] ?? 0 }));
         // Known consumption statement: multi-line price labels are completed explicitly.
         const titulos = colunas.map(x => /^Val Unit/.test(x.texto) ? 'Val Unit (R$)' : x.texto === 'Valor' ? 'Valor (R$)' : x.texto);
+        if (!encontrou) {
+          const topo = bandas.slice(0,bandas.indexOf(cab)).map(xs => xs.map(x => x.str));
+          grade.push(...topo);
+        }
         if (!encontrou) { grade.push(titulos); encontrou = true; }
         for (const xs of bandas) {
           const cells: string[] = colunas.map(() => '');

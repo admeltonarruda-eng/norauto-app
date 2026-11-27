@@ -1,4 +1,5 @@
 # Roadmap — ajustes pendentes (23/11)
+- [x] Importação múltipla: seleção de fornecedor removida, PDFs Aliança reconhecidos (18 + 16 linhas), origem por arquivo e duplicidades verificadas; gravação dos PDFs depende de horário ausente na fonte
 - [ ] Importação de abastecimentos: abas/cabeçalho, layouts de fornecedores, prévia de duplicidades e complementos auditáveis autorizados
 - [ ] Importação: validar Históricos de Consumo NORAUTO 02/03 em PDF e XLSX recebidos
 - [x] Monday manual: aviso de atenção quando há falhas parciais; importação e atualização de listas preservadas

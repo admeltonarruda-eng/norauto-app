@@ -59,7 +59,7 @@ async function preparar(sb: SupabaseClient, d: Entrada) {
     const parsed = lancamentoSchema.safeParse({ ...l, produto: prod.padrao ?? l.produto, valor_total, filial_id: filialLinha, veiculo_id: veiculo?.id, posto_id: posto?.id, cupom_path: null, cupom_sha256: null });
     if (!parsed.success) erros.push(...parsed.error.issues.map(i => i.message));
     if (cadastrar) erros.push(`Fornecedor "${cadastrar.nome}"${cadastrar.cnpj ? ` (CNPJ ${cadastrar.cnpj})` : ''} será cadastrado automaticamente ao gravar`);
-    const comp: ComparacaoFornecedor = posto ? compararFornecedor({...l,valor_total},posto.id,existentes,aprendidos) : { acao:'conflito',candidatos:[],campos:[],mensagens:[] };
+    const comp: ComparacaoFornecedor = posto ? compararFornecedor({...l,valor_total},posto.id,existentes,aprendidos) : { acao:cadastrar ? 'novo' : 'conflito',candidatos:[],campos:[],mensagens:[] };
     return { l, cadastrar, erros: [...new Set(erros)], comp, retida: !d.filial_id && (foraFrota || (!!veiculo && !filialLinha)), lanc: parsed.success && !erros.length ? parsed.data : null };
   });
 }
