@@ -21,7 +21,7 @@ export function useCadastrosOs() {
     queryKey: QK,
     staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("manut_os_cadastros").select("id,tipo,nome,contato,ativo,usos,ultimo_uso").order("nome");
+      const { data, error } = await supabase.from("manut_os_cadastros").select("id,tipo,nome,contato,ativo,usos,ultimo_uso,cnpj,pagamento_condicao").order("nome");
       if (error) throw error;
       return (data ?? []) as CadastroOs[];
     },

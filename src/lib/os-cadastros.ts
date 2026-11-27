@@ -1,7 +1,7 @@
 // Cadastros reaproveitáveis da O.S. (browser-safe): fornecedor/oficina, mecânico, líder de oficina e responsável Norauto.
 
 export type TipoCadastroOs = "fornecedor" | "mecanico" | "lider" | "responsavel";
-export type CadastroOs = { id: string; tipo: TipoCadastroOs; nome: string; contato: string | null; ativo: boolean; usos: number; ultimo_uso: string | null };
+export type CadastroOs = { id: string; tipo: TipoCadastroOs; nome: string; contato: string | null; ativo: boolean; usos: number; ultimo_uso: string | null; cnpj?: string | null; pagamento_condicao?: string | null };
 export type EntradaCadastro = { tipo: TipoCadastroOs; nome: string | null | undefined; contato?: string | null };
 
 export const TIPOS_CADASTRO_OS: Record<TipoCadastroOs, { rotulo: string; plural: string; contato: string }> = {

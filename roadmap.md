@@ -1,4 +1,5 @@
 # Roadmap — ajustes pendentes (23/11)
+- [x] O.S.: CNPJ, telefone e pagamento preenchidos pelo cadastro/histórico, sem inventar número ou alterar aprovação; 23 testes passaram; tela autenticada não verificada (conta do solicitante ausente).
 - [x] ASO Artemyn: 18 exames (10 NRT/8 LOG) e Tiago agendado em 15/12/2026; nomes confirmados, sem duplicar ou inferir aptidão; 7 testes e tela com usuário de teste verificados em NRT/LOG/Consolidado.
 - [x] Automação autorizada: leitura sem ajustes, Arla explícito convertido, gravação segura e exceções; 35 testes e tela autenticada verificados (PDFs sem hora e placa fora da frota); gravação real positiva ainda não verificada
 - [x] Importação múltipla: seleção de fornecedor removida, PDFs Aliança reconhecidos (18 + 16 linhas), origem por arquivo e duplicidades verificadas; gravação dos PDFs depende de horário ausente na fonte

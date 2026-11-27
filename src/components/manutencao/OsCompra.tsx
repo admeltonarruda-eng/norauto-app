@@ -2,9 +2,10 @@
 import { mascaraCnpj, mascaraTelefone } from "@/lib/mascaras";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 // histórico da cotação e fotos de antes/depois da O.S.
-import { useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
+import { CadastroOsDatalist, useCadastrosOs, useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
+import { preencherFornecedorOs } from "@/lib/os-fornecedor-preencher";
 import { confirmar } from "@/components/Confirmar";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, Camera, CheckCircle2, ChevronDown, ChevronRight, FileText, History, ListChecks, Loader2, Pencil, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
@@ -303,6 +304,25 @@ export function OsCompra({ os, fechada }: { os: OsRef; fechada: boolean }) {
 
 function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onClose: (salvo: boolean) => void }) {
   const [r, setR] = useState(rasc);
+  const cadastros = useCadastrosOs();
+  const aprender = useAprenderCadastros();
+  const nomeFornecedor = r.fornecedor.replace(/\s+/g, " ").trim();
+  const historicoFornecedor = useQuery({
+    queryKey: ["manut-os-fornecedor-historico", nomeFornecedor.toLowerCase()],
+    enabled: nomeFornecedor.length >= 2,
+    queryFn: async () => {
+      const nome = nomeFornecedor.replace(/[\\%_]/g, "\\$&");
+      const { data, error } = await supabase.from("manut_os_orcamentos")
+        .select("fornecedor,cnpj,telefone,condicao_pagamento")
+        .ilike("fornecedor", nome).order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  useEffect(() => {
+    if (!cadastros.data || !historicoFornecedor.data) return;
+    setR((atual) => preencherFornecedorOs(atual, cadastros.data ?? [], historicoFornecedor.data ?? []));
+  }, [cadastros.data, historicoFornecedor.data, nomeFornecedor]);
   const [salvando, setSalvando] = useState(false);
   const its = normalizarItens(r.itens);
   const vals = valoresOrcamento(its, { pecas: nv(r.valor_pecas), servicos: nv(r.valor_servicos), total: nv(r.valor_total), desconto: nv(r.valor_desconto), frete: nv(r.valor_frete) });
@@ -330,6 +350,7 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
       : await supabase.from("manut_os_orcamentos").insert(linha);
     setSalvando(false);
     if (error) return toast.error(error.message);
+    await aprender([{ tipo: "fornecedor", nome: r.fornecedor, contato: r.telefone }]);
     if (r.id) window.__lovableEvents?.track?.("project.os_orcamento_revisado", { itens: its.length });
     toast.success("Orçamento salvo.");
     onClose(true);
@@ -343,7 +364,7 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
           <DialogDescription>{r.lidoPorIa ? "Valores lidos automaticamente do arquivo — confira cada linha antes de salvar." : r.arquivo_nome ? `Arquivo: ${r.arquivo_nome}` : "Preencha os dados do orçamento."}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="col-span-2"><Label htmlFor="orc-1">Fornecedor</Label><Input id="orc-1" value={r.fornecedor} onChange={(e) => setR({ ...r, fornecedor: e.target.value })} /></div>
+          <div className="col-span-2"><Label htmlFor="orc-1">Fornecedor</Label><Input id="orc-1" list="orc-fornecedores" value={r.fornecedor} onChange={(e) => setR({ ...r, fornecedor: e.target.value })} /><CadastroOsDatalist id="orc-fornecedores" tipo="fornecedor" /></div>
           <div><Label htmlFor="orc-2">CNPJ</Label><Input id="orc-2" value={r.cnpj} onChange={(e) => setR({ ...r, cnpj: mascaraCnpj(e.target.value) })} /></div>
           <div><Label htmlFor="orc-3">Telefone</Label><Input id="orc-3" value={r.telefone} onChange={(e) => setR({ ...r, telefone: mascaraTelefone(e.target.value) })} /></div>
           <div><Label htmlFor="orc-4">Nº do orçamento</Label><Input id="orc-4" value={r.numero} onChange={(e) => setR({ ...r, numero: e.target.value })} /></div>
@@ -356,6 +377,7 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
             <div><Label htmlFor="orc-10">Valor serviços</Label><Input id="orc-10" inputMode="decimal" value={r.valor_servicos} onChange={(e) => setR({ ...r, valor_servicos: e.target.value })} /></div>
           </>}
         </div>
+        {historicoFornecedor.isError && <p className="text-xs text-destructive">Não foi possível consultar os dados anteriores deste fornecedor.</p>}
         {orcamentoIncompleto({ numero: r.numero, cnpj: r.cnpj, telefone: r.telefone, data_orcamento: r.data_orcamento || null }).length > 0 && (
           <p className="flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3 w-3" />Para entrar no mapa de cotação aprovado falta: {orcamentoIncompleto({ numero: r.numero, cnpj: r.cnpj, telefone: r.telefone, data_orcamento: r.data_orcamento || null }).join(", ")}.</p>
         )}
