@@ -4,6 +4,13 @@ import { podeFazer, moduloDoCaminho } from "./permissoes";
 const perfil = [{ modulo: "pneus", ver: true, editar: true, excluir: false, aprovar: false }];
 
 describe("permissões", () => {
+  it("Portal da Oficina tem permissão própria, sem conceder acesso à manutenção", () => {
+    const executor = [{ modulo: "oficina", ver: true, editar: true, aprovar: false, excluir: false }];
+    expect(moduloDoCaminho("/oficina")).toBe("oficina");
+    expect(podeFazer(false, executor, [], "oficina", "editar")).toBe(true);
+    expect(podeFazer(false, executor, [], "oficina", "aprovar")).toBe(false);
+    expect(podeFazer(false, executor, [], "manutencao", "ver")).toBe(false);
+  });
   it("admin pode tudo", () => expect(podeFazer(true, [], [], "pneus", "excluir")).toBe(true));
   it("perfil libera", () => expect(podeFazer(false, perfil, [], "pneus", "editar")).toBe(true));
   it("exceção do usuário bloqueia mesmo com perfil", () =>

@@ -1779,6 +1779,27 @@
       "when": 1795737508387,
       "tag": "0253_ticket_concluir_sem_alteracao",
       "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1795745445854,
+      "tag": "0254_portal_oficina_servicos",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1795745514164,
+      "tag": "0255_oficina_assinatura_e_trava_fotos",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1795746072608,
+      "tag": "0256_oficina_assinatura_apos_evidencias",
+      "breakpoints": true
     }
   ]
 }

@@ -96,6 +96,7 @@ const TITLES: Record<string, string> = {
   "/folha": "RH · Folha por tomador",
   "/frota": "Frota e vida útil de peças",
   "/manutencao": "Manutenção da frota",
+  "/oficina": "Portal da Oficina",
   "/painel-manutencao": "Painel de manutenção e custos",
   "/custos-manutencao": "Custos de manutenção por contrato",
   "/relatorios": "Relatórios executivos",

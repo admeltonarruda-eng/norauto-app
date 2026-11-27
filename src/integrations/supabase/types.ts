@@ -9066,6 +9066,202 @@ export type Database = {
           },
         ]
       }
+      manut_oficina_evidencias: {
+        Row: {
+          arquivo_nome: string
+          autor_id: string
+          bytes: number
+          created_at: string
+          foto_id: string
+          id: string
+          mime: string
+          revisao: number
+          servico_id: string
+          sha256: string
+        }
+        Insert: {
+          arquivo_nome: string
+          autor_id: string
+          bytes: number
+          created_at?: string
+          foto_id: string
+          id?: string
+          mime: string
+          revisao: number
+          servico_id: string
+          sha256: string
+        }
+        Update: {
+          arquivo_nome?: string
+          autor_id?: string
+          bytes?: number
+          created_at?: string
+          foto_id?: string
+          id?: string
+          mime?: string
+          revisao?: number
+          servico_id?: string
+          sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_oficina_evidencias_foto_id_fkey"
+            columns: ["foto_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os_fotos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_oficina_evidencias_servico_id_fkey"
+            columns: ["servico_id"]
+            isOneToOne: false
+            referencedRelation: "manut_oficina_servicos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_oficina_historico: {
+        Row: {
+          acao: string
+          autor_id: string
+          created_at: string
+          detalhes: Json
+          id: string
+          revisao: number
+          servico_id: string
+        }
+        Insert: {
+          acao: string
+          autor_id: string
+          created_at?: string
+          detalhes?: Json
+          id?: string
+          revisao: number
+          servico_id: string
+        }
+        Update: {
+          acao?: string
+          autor_id?: string
+          created_at?: string
+          detalhes?: Json
+          id?: string
+          revisao?: number
+          servico_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_oficina_historico_servico_id_fkey"
+            columns: ["servico_id"]
+            isOneToOne: false
+            referencedRelation: "manut_oficina_servicos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manut_oficina_servicos: {
+        Row: {
+          assinatura_id: string | null
+          checklist_item_id: string | null
+          compra_item_id: string | null
+          created_at: string
+          criado_por: string
+          descricao: string
+          entregue_em: string | null
+          execucao: string
+          executor_id: string
+          executor_nome: string
+          fornecedor: string | null
+          id: string
+          medicao: string
+          os_id: string
+          perfil_executor: string
+          prazo: string | null
+          resultado: string
+          revisao: number
+          status: string
+          updated_at: string
+          validado_em: string | null
+          validado_por: string | null
+        }
+        Insert: {
+          assinatura_id?: string | null
+          checklist_item_id?: string | null
+          compra_item_id?: string | null
+          created_at?: string
+          criado_por: string
+          descricao: string
+          entregue_em?: string | null
+          execucao?: string
+          executor_id: string
+          executor_nome: string
+          fornecedor?: string | null
+          id?: string
+          medicao?: string
+          os_id: string
+          perfil_executor: string
+          prazo?: string | null
+          resultado?: string
+          revisao?: number
+          status?: string
+          updated_at?: string
+          validado_em?: string | null
+          validado_por?: string | null
+        }
+        Update: {
+          assinatura_id?: string | null
+          checklist_item_id?: string | null
+          compra_item_id?: string | null
+          created_at?: string
+          criado_por?: string
+          descricao?: string
+          entregue_em?: string | null
+          execucao?: string
+          executor_id?: string
+          executor_nome?: string
+          fornecedor?: string | null
+          id?: string
+          medicao?: string
+          os_id?: string
+          perfil_executor?: string
+          prazo?: string | null
+          resultado?: string
+          revisao?: number
+          status?: string
+          updated_at?: string
+          validado_em?: string | null
+          validado_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manut_oficina_servicos_assinatura_id_fkey"
+            columns: ["assinatura_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os_assinaturas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_oficina_servicos_checklist_item_id_fkey"
+            columns: ["checklist_item_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_oficina_servicos_compra_item_id_fkey"
+            columns: ["compra_item_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os_compra_itens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manut_oficina_servicos_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "manut_os"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       manut_os: {
         Row: {
           aberta_em: string
@@ -19510,6 +19706,52 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      oficina_assinatura_solicitar: {
+        Args: { _papel: string; _servico: string }
+        Returns: undefined
+      }
+      oficina_evidencia_registrar: {
+        Args: {
+          _bytes: number
+          _hash: string
+          _legenda?: string
+          _mime: string
+          _momento: string
+          _nome: string
+          _path: string
+          _posicao?: string
+          _servico: string
+          _usuario: string
+        }
+        Returns: string
+      }
+      oficina_gestor: {
+        Args: { _acao: string; _os: string; _uid: string }
+        Returns: boolean
+      }
+      oficina_servico_acao: {
+        Args: {
+          _acao: string
+          _execucao?: string
+          _medicao?: string
+          _motivo?: string
+          _resultado?: string
+          _servico: string
+        }
+        Returns: undefined
+      }
+      oficina_servico_criar: {
+        Args: {
+          _checklist?: string
+          _compra?: string
+          _executor: string
+          _fornecedor?: string
+          _os: string
+          _perfil: string
+          _prazo?: string
+        }
+        Returns: string
       }
       placa_norm: { Args: { _p: string }; Returns: string }
       produto_padrao_sql: {

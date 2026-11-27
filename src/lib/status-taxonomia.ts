@@ -66,6 +66,7 @@ export type EstadoId = keyof typeof ESTADOS;
 /** Mapa de migração por domínio: valor técnico (como está no banco/código) → estado oficial. */
 export const MAPA: Record<string, Record<string, EstadoId>> = {
   os: { aberta: "aberto", abertas: "aberto", em_execucao: "em_andamento", concluida: "concluido", cancelada: "cancelado" },
+  oficina: { designado: "aberto", em_execucao: "em_andamento", aguardando_validacao: "aguardando_aprovacao", ajustes: "reprovado", validado: "validado", cancelado: "cancelado" },
   melhoria: { rascunho: "rascunho", em_analise: "em_analise", aguardando_aprovacao: "aguardando_aprovacao", em_execucao: "em_andamento", concluido: "concluido", recusado: "recusado", cancelado: "cancelado" },
   acao_sgg: { aberta: "aberto", aberto: "aberto", em_andamento: "em_andamento", concluida: "concluido", concluido: "concluido", cancelada: "cancelado" },
   robo: { ok: "sucesso", parcial: "parcial", erro: "erro", atrasado: "atrasado", rodando: "executando", nunca: "nunca" },

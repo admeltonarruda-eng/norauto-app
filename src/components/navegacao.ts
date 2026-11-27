@@ -87,6 +87,7 @@ export const NAV: NavGroup[] = [
       { to: "/lucro-veiculos", label: "Lucro × custo por veículo", icon: BarChart3, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/gestao-frota", label: "Gestão da frota", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/manutencao", label: "Manutenção da frota", icon: Cog, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/oficina", label: "Portal da Oficina", icon: Wrench, roles: ["admin", "gestor", "gerente_geral", "fornecedor"] },
       { to: "/frota", label: "Frota e vida útil de peças", icon: Wrench, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/pneus", label: "Gestão de pneus", icon: CircleDot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/manutencao/robos", label: "Robôs", icon: Bot, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },

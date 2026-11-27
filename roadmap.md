@@ -1,4 +1,5 @@
 # Roadmap — ajustes pendentes (23/11)
+- [x] Portal da Oficina: login individual, atribuição por mecânico/lavador/terceiro, imagens por serviço, assinatura oficial vinculada, validação/devolução e histórico imutável; 34 testes, fluxo transacional com rollback e telas autenticadas desktop/mobile verificados. Convite, upload e assinatura reais pela equipe ainda não verificados; nenhuma evidência de teste mantida nas O.S.
 - [x] O.S.: botão Salvar dados do fornecedor complementa CNPJ, telefone e pagamento; 12 testes e gravação/leitura na tela autenticada verificados com fornecedor temporário, sem salvar orçamento; dados existentes e aprovações preservados.
 - [x] O.S.: CNPJ, telefone e pagamento preenchidos pelo cadastro/histórico, sem inventar número ou alterar aprovação; 23 testes passaram; tela autenticada não verificada (conta do solicitante ausente).
 - [x] ASO Artemyn: 18 exames (10 NRT/8 LOG) e Tiago agendado em 15/12/2026; nomes confirmados, sem duplicar ou inferir aptidão; 7 testes e tela com usuário de teste verificados em NRT/LOG/Consolidado.

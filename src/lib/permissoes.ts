@@ -29,6 +29,7 @@ export const MODULOS: { key: string; label: string; path: string }[] = [
   { key: "frota", label: "Frota e vida útil de peças", path: "/frota" },
   { key: "manutencao_duplicidades", label: "Manutenção — O.S. repetidas (ver=comparar, editar=não é repetida, excluir=cancelar, aprovar=desfazer)", path: "/manutencao/duplicidades" },
   { key: "manutencao", label: "Manutenção da frota", path: "/manutencao" },
+  { key: "oficina", label: "Portal da Oficina (execução por atribuição; gestão valida)", path: "/oficina" },
   { key: "relatorios", label: "Relatórios executivos", path: "/relatorios" },
   { key: "sla", label: "SLA / Avaliação", path: "/sla" },
   { key: "auditoria", label: "Auditoria", path: "/auditoria" },
