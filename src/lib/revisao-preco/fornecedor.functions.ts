@@ -7,6 +7,7 @@ import { nomeECnpjPosto, compararFornecedor, type ExistenteFornecedor, type Comp
 import { lancamentoSchema, totalCalculado } from './lancamento';
 import { situacaoPorDecisao, type ResultadoLinha } from './importacao';
 import { cnpjPostoValido } from '@/lib/posto-cadastro';
+import { gravacaoAutomaticaSegura } from './automacao-fornecedor';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const row = z.object({
@@ -60,17 +61,18 @@ async function preparar(sb: SupabaseClient, d: Entrada) {
     if (!parsed.success) erros.push(...parsed.error.issues.map(i => i.message));
     if (cadastrar) erros.push(`Fornecedor "${cadastrar.nome}"${cadastrar.cnpj ? ` (CNPJ ${cadastrar.cnpj})` : ''} será cadastrado automaticamente ao gravar`);
     const comp: ComparacaoFornecedor = posto ? compararFornecedor({...l,valor_total},posto.id,existentes,aprendidos) : { acao:cadastrar ? 'novo' : 'conflito',candidatos:[],campos:[],mensagens:[] };
-    return { l, cadastrar, erros: [...new Set(erros)], comp, retida: !d.filial_id && (foraFrota || (!!veiculo && !filialLinha)), lanc: parsed.success && !erros.length ? parsed.data : null };
+    const cadastroSeguro = !!cadastrar && !!veiculo && !!filialLinha && !!prod.padrao && prod.padrao !== 'Diesel' && lancamentoSchema.omit({posto_id:true}).safeParse({...l,produto:prod.padrao,valor_total,filial_id:filialLinha,veiculo_id:veiculo.id,cupom_path:null,cupom_sha256:null}).success;
+    return { l, cadastrar, cadastroSeguro, erros: [...new Set(erros)], comp, retida: !d.filial_id && (foraFrota || (!!veiculo && !filialLinha)), lanc: parsed.success && !erros.length ? parsed.data : null };
   });
 }
 
-async function executar(sb: SupabaseClient, userId: string, d: Entrada, gravar: boolean, completar = false, motivo = '') {
+async function executar(sb: SupabaseClient, userId: string, d: Entrada, gravar: boolean, completar = false, motivo = '', automatico = false) {
   const { previa, gravarLancamento } = await import('./lancamento-dados.server');
   const out: ResultadoFornecedor[] = [];
   let linhas = await preparar(sb,d);
   if (gravar) {
     const novos = new Map<string,{filial_id:string;nome:string;cnpj:string|null}>();
-    for (const x of linhas) if (x.cadastrar) novos.set(`${x.cadastrar.filial_id}|${x.cadastrar.cnpj ?? x.cadastrar.nome.toUpperCase()}`, x.cadastrar);
+    for (const x of linhas) if (x.cadastrar && (!automatico || x.cadastroSeguro)) novos.set(`${x.cadastrar.filial_id}|${x.cadastrar.cnpj ?? x.cadastrar.nome.toUpperCase()}`, x.cadastrar);
     for (const n of novos.values()) {
       const cnpjFmt = n.cnpj ? n.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5') : null;
       const { error } = await sb.from('frota_postos').insert({ nome: n.nome, fornecedor: n.nome, cnpj: cnpjFmt, filial_id: n.filial_id, tipo: 'externo' });
@@ -78,13 +80,25 @@ async function executar(sb: SupabaseClient, userId: string, d: Entrada, gravar: 
     }
     if (novos.size) linhas = await preparar(sb,d);
   }
-  for (const x of linhas) {
+  for (const inicial of linhas) {
+    // Refresh after preceding saves: equal transactions in the same batch must not be inserted twice.
+    const x = automatico ? (await preparar(sb,{...d,linhas:[inicial.l]}))[0] : inicial;
+    if (!x) continue;
     const base: ResultadoFornecedor = { ...x.comp, linha:x.l.linha, placa:x.l.placa, data:x.l.data, produto:x.l.produto_original, litros:x.l.litros, valor:x.l.valor_total, km:x.l.km, situacao:'rejeitada',decisao:null,score:null,mensagens:x.erros.length ? x.erros : x.comp.mensagens };
-    if (!x.lanc) { out.push(x.retida || x.cadastrar ? {...base,situacao:'retida'} : base); continue; }
+    const identificacao = nomeECnpjPosto(x.l.posto);
+    if (automatico && identificacao.cnpj && !cnpjPostoValido(identificacao.cnpj)) { out.push({...base,situacao:'retida',mensagens:['CNPJ inválido: nenhum cadastro ou lançamento automático']}); continue; }
+    if (!x.lanc) { out.push(automatico || x.retida || x.cadastrar ? {...base,situacao:'retida'} : base); continue; }
     if (x.comp.acao === 'conflito') { out.push({...base,situacao:'retida'}); continue; }
     try {
       let id = x.comp.candidatos[0]?.id;
       let r: ResultadoFornecedor = { ...base, situacao:'aprovada' };
+      if (automatico && x.comp.acao !== 'existente') {
+        const {r: aval} = await previa(sb,x.lanc);
+        if (!gravacaoAutomaticaSegura(aval,x.lanc)) {
+          out.push({...base,situacao:'retida',decisao:aval.decisao,score:aval.score,mensagens:['Conferência automática: dados fora do padrão; nada gravado ou alterado',...aval.achados.map(a => a.mensagem)]});
+          continue;
+        }
+      }
       if (x.comp.acao === 'novo') {
         if (!gravar) {
           const {r: aval} = await previa(sb,x.lanc);
@@ -100,13 +114,13 @@ async function executar(sb: SupabaseClient, userId: string, d: Entrada, gravar: 
       if (gravar) {
         const confirmado = x.comp.acao === 'complementar' && completar;
         if (x.comp.acao === 'complementar' && !completar) { out.push({...base,situacao:'retida',mensagens:['Complemento aguarda autorização; nada alterado']}); continue; }
-        const {error} = await sb.rpc('rp_importacao_registrar', { _id:id, _esperado:x.comp.candidatos[0] ?? {}, _dados:x.lanc,
+        const {error} = await sb.rpc('rp_importacao_registrar', { _id:id, _esperado:x.comp.candidatos[0] ?? {}, _dados:{...x.lanc,placa:x.l.placa},
           _fonte:{arquivo:d.arquivo,hash:d.hash,linha:x.l.linha,original:x.l.original,produto_original:x.l.produto_original,nf_fechamento:x.l.nf_fechamento}, _completar:confirmado, _motivo:motivo });
         if (error) throw new Error(`Lançamento ${id}: ${error.message}. Não reimporte sem refazer a prévia.`);
         r.mensagens = [...r.mensagens, confirmado ? 'Complemento confirmado e auditado' : 'Origem registrada; sem duplicar'];
       }
       out.push({...r,abastecimento_id:id});
-    } catch (e) { out.push({...base,mensagens:[e instanceof Error ? e.message : 'Falha na importação']}); }
+    } catch (e) { out.push({...base,situacao:automatico ? 'retida' : base.situacao,mensagens:[e instanceof Error ? e.message : 'Falha na importação']}); }
   }
   return out;
 }
@@ -114,3 +128,5 @@ export const previaFornecedor = createServerFn({method:'POST'}).middleware([requ
   .handler(({data,context}) => executar(context.supabase,context.userId,data,false));
 export const gravarFornecedor = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown) => gravacao.parse(d))
   .handler(({data,context}) => executar(context.supabase,context.userId,data,true,data.confirmar_complementos,data.motivo));
+export const importarFornecedorAutomatico = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d:unknown) => entrada.parse(d))
+  .handler(({data,context}) => executar(context.supabase,context.userId,data,true,true,'Importação automática autorizada: complemento somente de campos vazios, com conferência e origem preservadas',true));

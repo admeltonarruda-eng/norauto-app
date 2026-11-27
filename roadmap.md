@@ -1,4 +1,5 @@
 # Roadmap — ajustes pendentes (23/11)
+- [x] Automação autorizada: leitura sem ajustes, Arla explícito convertido, gravação segura e exceções; 35 testes e tela autenticada verificados (PDFs sem hora e placa fora da frota); gravação real positiva ainda não verificada
 - [x] Importação múltipla: seleção de fornecedor removida, PDFs Aliança reconhecidos (18 + 16 linhas), origem por arquivo e duplicidades verificadas; gravação dos PDFs depende de horário ausente na fonte
 - [ ] Importação de abastecimentos: abas/cabeçalho, layouts de fornecedores, prévia de duplicidades e complementos auditáveis autorizados
 - [ ] Importação: validar Históricos de Consumo NORAUTO 02/03 em PDF e XLSX recebidos
