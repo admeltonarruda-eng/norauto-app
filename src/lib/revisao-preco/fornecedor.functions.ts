@@ -3,9 +3,10 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { buscarTodas } from '@/lib/buscar-todas';
 import { classificarProduto } from '@/lib/produto-padrao';
-import { compararFornecedor, type ExistenteFornecedor, type ComparacaoFornecedor } from './fornecedor';
+import { nomeECnpjPosto, compararFornecedor, type ExistenteFornecedor, type ComparacaoFornecedor } from './fornecedor';
 import { lancamentoSchema, totalCalculado } from './lancamento';
 import { situacaoPorDecisao, type ResultadoLinha } from './importacao';
+import { cnpjPostoValido } from '@/lib/posto-cadastro';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const row = z.object({
@@ -35,7 +36,11 @@ async function preparar(sb: SupabaseClient, d: Entrada) {
   return d.linhas.map(l => {
     const erros: string[] = [];
     const veiculos = vs.filter(v => v.placa === l.placa);
-    const postos = ps.filter(p => l.posto.replace(/\D/g,'').length === 14 ? p.cnpj?.replace(/\D/g,'') === l.posto.replace(/\D/g,'') : p.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim() === l.posto.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim());
+    // Fornecedor: CNPJ primeiro; sem CNPJ no arquivo, pelo nome.
+    const id = nomeECnpjPosto(l.posto);
+    const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+    const cnpjOk = !!id.cnpj && cnpjPostoValido(id.cnpj);
+    const postos = ps.filter(p => cnpjOk ? p.cnpj?.replace(/\D/g,'') === id.cnpj : norm(p.nome) === norm(id.nome || l.posto));
     const veiculo = veiculos.length === 1 ? veiculos[0] : null;
     // Geral: a linha vai para a filial do veículo; o posto precisa ser da mesma filial.
     const filialLinha = d.filial_id ?? veiculo?.filial_id ?? null;
@@ -44,23 +49,38 @@ async function preparar(sb: SupabaseClient, d: Entrada) {
     const foraFrota = veiculos.length === 0;
     if (!veiculo) erros.push(d.filial_id ? 'Placa ausente, ambígua ou não cadastrada na filial selecionada' : foraFrota ? 'Placa fora da frota: retida para análise' : 'Placa ambígua (mais de um veículo)');
     if (veiculo && !filialLinha) erros.push('Veículo sem filial cadastrada: retido para análise');
-    if (!posto) erros.push(d.filial_id ? 'Confirme um posto único da filial selecionada' : 'Confirme um posto único da filial do veículo');
+    // Não achou na filial: cadastra automaticamente ao gravar (CNPJ inválido não cadastra).
+    const cadastrar = !posto && doPosto.length === 0 && !!filialLinha && (id.nome.length >= 2 || cnpjOk) && !(id.cnpj && !cnpjOk)
+      ? { filial_id: filialLinha, nome: (id.nome || `Posto ${id.cnpj}`).slice(0,120), cnpj: cnpjOk ? id.cnpj : null } : null;
+    if (!posto && !cadastrar) erros.push(id.cnpj && !cnpjOk ? `CNPJ do fornecedor inválido (${id.cnpj}): linha retida` : doPosto.length > 1 ? 'Fornecedor com mais de um cadastro na filial: escolha o posto' : 'Fornecedor não identificado no arquivo: escolha o posto');
     const prod = classificarProduto(l.produto,aprendidos);
     if (!prod.padrao || prod.padrao === 'Diesel') erros.push('Combustível não reconhecido ou Diesel sem S10/S500: classifique antes de gravar');
     const valor_total = l.valor_total ?? (l.litros != null && l.preco_litro != null ? totalCalculado(l.litros,l.preco_litro,l.desconto) : null);
     const parsed = lancamentoSchema.safeParse({ ...l, produto: prod.padrao ?? l.produto, valor_total, filial_id: filialLinha, veiculo_id: veiculo?.id, posto_id: posto?.id, cupom_path: null, cupom_sha256: null });
     if (!parsed.success) erros.push(...parsed.error.issues.map(i => i.message));
+    if (cadastrar) erros.push(`Fornecedor "${cadastrar.nome}"${cadastrar.cnpj ? ` (CNPJ ${cadastrar.cnpj})` : ''} será cadastrado automaticamente ao gravar`);
     const comp: ComparacaoFornecedor = posto ? compararFornecedor({...l,valor_total},posto.id,existentes,aprendidos) : { acao:'conflito',candidatos:[],campos:[],mensagens:[] };
-    return { l, erros: [...new Set(erros)], comp, retida: !d.filial_id && (foraFrota || (!!veiculo && !filialLinha)), lanc: parsed.success && !erros.length ? parsed.data : null };
+    return { l, cadastrar, erros: [...new Set(erros)], comp, retida: !d.filial_id && (foraFrota || (!!veiculo && !filialLinha)), lanc: parsed.success && !erros.length ? parsed.data : null };
   });
 }
 
 async function executar(sb: SupabaseClient, userId: string, d: Entrada, gravar: boolean, completar = false, motivo = '') {
   const { previa, gravarLancamento } = await import('./lancamento-dados.server');
   const out: ResultadoFornecedor[] = [];
-  for (const x of await preparar(sb,d)) {
+  let linhas = await preparar(sb,d);
+  if (gravar) {
+    const novos = new Map<string,{filial_id:string;nome:string;cnpj:string|null}>();
+    for (const x of linhas) if (x.cadastrar) novos.set(`${x.cadastrar.filial_id}|${x.cadastrar.cnpj ?? x.cadastrar.nome.toUpperCase()}`, x.cadastrar);
+    for (const n of novos.values()) {
+      const cnpjFmt = n.cnpj ? n.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5') : null;
+      const { error } = await sb.from('frota_postos').insert({ nome: n.nome, fornecedor: n.nome, cnpj: cnpjFmt, filial_id: n.filial_id, tipo: 'externo' });
+      if (error) throw new Error(`Não foi possível cadastrar o fornecedor ${n.nome}: ${error.message}`);
+    }
+    if (novos.size) linhas = await preparar(sb,d);
+  }
+  for (const x of linhas) {
     const base: ResultadoFornecedor = { ...x.comp, linha:x.l.linha, placa:x.l.placa, data:x.l.data, produto:x.l.produto_original, litros:x.l.litros, valor:x.l.valor_total, km:x.l.km, situacao:'rejeitada',decisao:null,score:null,mensagens:x.erros.length ? x.erros : x.comp.mensagens };
-    if (!x.lanc) { out.push(x.retida ? {...base,situacao:'retida'} : base); continue; }
+    if (!x.lanc) { out.push(x.retida || x.cadastrar ? {...base,situacao:'retida'} : base); continue; }
     if (x.comp.acao === 'conflito') { out.push({...base,situacao:'retida'}); continue; }
     try {
       let id = x.comp.candidatos[0]?.id;

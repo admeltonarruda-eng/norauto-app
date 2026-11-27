@@ -20,7 +20,7 @@ import { invalidarVeiculos } from '@/lib/veiculos-cache';
 import { brlValor, formatNumber } from '@/lib/format';
 import { CAMPOS, LIMITE_LINHAS, LOTE, contar, sugerirMapeamento, type Campo, type Mapeamento } from '@/lib/revisao-preco/importacao';
 import { detectarCabecalho, lerArquivoFornecedor, type AbaFornecedor } from '@/lib/revisao-preco/arquivo-fornecedor';
-import { prepararLinhas } from '@/lib/revisao-preco/fornecedor';
+import { prepararLinhas, fornecedorDoCabecalho } from '@/lib/revisao-preco/fornecedor';
 import { previaFornecedor, gravarFornecedor, type ResultadoFornecedor } from '@/lib/revisao-preco/fornecedor.functions';
 
 const NOME = { aprovada: 'Aprovada', retida: 'Retida', rejeitada: 'Rejeitada' } as const;
@@ -45,7 +45,7 @@ export function ImportacaoLote() {
   const cabecalho = (grade[cab] ?? []).map(x => String(x ?? ''));
   const linhas = useMemo(() => prepararLinhas(grade,mapa,cab,posto,arla),[grade,mapa,cab,posto,arla]);
   const temArla = linhas.some(l => /ARLA.*(?:20\s*L\b|20\b|BALDE)/i.test(l.produto_original));
-  const faltam = CAMPOS.filter(c => c.obrigatorio && mapa[c.chave] == null && !(c.chave === 'posto' && posto));
+  const faltam = CAMPOS.filter(c => c.obrigatorio && mapa[c.chave] == null && !(c.chave === 'posto' && (posto || fornecedorDoCabecalho(grade,cab))));
   const visiveis = (res ?? []).filter(r => filtro === 'todos' || r.acao === filtro || r.situacao === filtro);
   const pag = usePaginacao(visiveis), pagHist = usePaginacao(historia.data ?? []);
   const c = res ? contar(res) : null;

@@ -4,7 +4,29 @@ import { classificarProduto } from '@/lib/produto-padrao';
 import { normPlaca } from '@/lib/placa';
 
 export type LinhaFornecedor = LinhaImport & { erros: string[]; original: unknown[]; produto_original: string; nf_fechamento: string | null };
-export function prepararLinhas(grade: unknown[][], mapa: Mapeamento, cab: number, posto: string, converterArla: boolean): LinhaFornecedor[] {
+const RE_CNPJ = /\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/;
+/** Fornecedor escrito no topo do relatório (antes do cabeçalho): nome após "Filial/Posto/Fornecedor/Emitente" e CNPJ, se houver. */
+export function fornecedorDoCabecalho(grade: unknown[][], cab: number): string {
+  let nome = '', cnpj = '';
+  for (const r of grade.slice(0, Math.max(cab, 0))) {
+    const cel = (r ?? []).map(x => String(x ?? '').trim()).filter(Boolean);
+    for (let i = 0; i < cel.length; i++) {
+      const c = cel[i] ?? '';
+      const m = c.match(RE_CNPJ); if (m && !cnpj) cnpj = m[0];
+      if (!nome && /^(filial|posto|fornecedor|emitente|raz[aã]o social|estabelecimento)\s*:?$/i.test(c) && cel[i + 1] && !RE_CNPJ.test(cel[i + 1] ?? '')) nome = cel[i + 1] ?? '';
+    }
+  }
+  return [nome, cnpj].filter(Boolean).join(' ').slice(0, 200);
+}
+/** Separa nome e CNPJ (14 dígitos) do texto do posto. */
+export function nomeECnpjPosto(texto: string): { nome: string; cnpj: string | null } {
+  const m = texto.match(RE_CNPJ) ?? (texto.replace(/\D/g, '').length === 14 ? [texto] : null);
+  const cnpj = m ? m[0].replace(/\D/g, '') : null;
+  const nome = (m ? texto.replace(m[0], '') : texto).replace(/[-–|,;]+\s*$/,'').replace(/\s+/g, ' ').trim();
+  return { nome, cnpj: cnpj && cnpj.length === 14 ? cnpj : null };
+}
+export function prepararLinhas(grade: unknown[][], mapa: Mapeamento, cab: number, postoEscolhido: string, converterArla: boolean): LinhaFornecedor[] {
+  const posto = postoEscolhido || (mapa.posto == null ? fornecedorDoCabecalho(grade, cab) : '');
   const cabecalho = (grade[cab] ?? []).map(x => String(x ?? '').trim());
   const nf = cabecalho.findIndex(x => /^(nfe|nf-e|nota fiscal)$/i.test(x));
   const extras = cabecalho.length;
