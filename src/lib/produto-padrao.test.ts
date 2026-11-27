@@ -11,3 +11,8 @@ describe("produtoPadrao", () => {
     expect(produtoPadrao("")).toBeNull();
   });
 });
+
+it("ONU 1202, OLEO DIESEL é Diesel S10", () => {
+  expect(produtoPadrao("ONU 1202, OLEO DIESEL, (CLASSE 3), GE III")).toBe("Diesel S10");
+  expect(produtoPadrao("ONU 1202 OLEO DIESEL S500")).toBe("Diesel S500");
+});

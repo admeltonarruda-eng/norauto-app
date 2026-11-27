@@ -8,6 +8,7 @@ export function produtoPadrao(p: string | null | undefined): ProdutoPadrao | nul
   if (/ADITIVO|DULUB|ATF|15W|TURBO|OLEO LUB|LUBRIF|BOMBONA|CAROTE|BOCAL/.test(s) && !/DIESEL|GASOLINA/.test(s)) return "Óleos e aditivos";
   if (/S\s*-?\s*500/.test(s)) return "Diesel S500";
   if (/S\s*-?\s*10\b/.test(s)) return "Diesel S10";
+  if (/ONU\s*-?\s*1202/.test(s)) return "Diesel S10"; // "ONU 1202, OLEO DIESEL" = Diesel S10 (decisão do usuário)
   if (/DIESEL/.test(s)) return "Diesel";
   if (/GASOLINA/.test(s)) return "Gasolina";
   if (/ETANOL|ALCOOL/.test(s)) return "Álcool";

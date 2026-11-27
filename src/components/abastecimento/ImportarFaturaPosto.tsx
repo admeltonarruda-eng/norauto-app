@@ -23,7 +23,7 @@ import { lerFaturaPosto } from "@/lib/fatura-posto.functions";
 import { autoCorrigirPlacasAgora } from "@/lib/placa-autocorrecao.functions";
 import { placaCorrigida } from "@/lib/placa";
 import {
-  conciliarFatura, ehCombustivel, kmParaLancar, lerExtratoTexto, normPlaca, resumoConciliacao, soNoSistema,
+  conciliarFatura, ehCombustivel, faltaParaBater, kmParaLancar, lerExtratoTexto, normPlaca, resumoConciliacao, soNoSistema,
   type Existente, type Extrato, type ItemConciliado, type SituacaoFatura,
 } from "@/lib/fatura-posto";
 import { invalidarVeiculos, kmMaximoPorVeiculo, subirKmVeiculo } from "@/lib/veiculos-cache";
@@ -114,6 +114,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
   };
   const itens = useMemo(() => (ext ? conciliarFatura(ext, veiculos, existentes, posto?.nome) : []), [ext, veiculos, existentes, posto?.nome]);
   const resumo = useMemo(() => resumoConciliacao(itens, ext?.total_valor ?? null), [itens, ext]);
+  const falta = useMemo(() => faltaParaBater(itens, ext?.total_valor ?? null), [itens, ext]);
   const soSistema = useMemo(() => (ext ? soNoSistema(itens, existentes, { ...ext, posto_id: postoId || null }) : []), [ext, itens, existentes, postoId]);
   const filialFatura = posto?.filial_id ?? moda(itens.map((i) => i.filial_id).filter(Boolean) as string[]) ?? ativa?.id ?? permitidas[0]?.id ?? null;
 
@@ -282,6 +283,19 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
                 </Card>
               </div>
 
+              {falta.diferenca != null && Math.abs(falta.diferenca) > 0.05 && (
+                <div className="space-y-1 rounded border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                  <div className="font-semibold">O que falta para bater o valor</div>
+                  <p className="text-xs">Total do extrato {brl(falta.total ?? 0)} − soma das linhas lidas {brl(falta.soma)} = <b>{brl(falta.diferenca)}</b> {falta.diferenca > 0 ? "a menos nas linhas (alguma linha não foi lida ou veio sem valor)" : "a mais nas linhas (linha repetida ou valor lido errado)"}.</p>
+                  {falta.semValor.length > 0 && <p className="text-xs">Linhas sem valor: {falta.semValor.join(", ")}.</p>}
+                  <Table>
+                    <TableHeader><TableRow><TableHead>Produto</TableHead><TableHead>Situação</TableHead><TableHead className="text-right">Linhas</TableHead><TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead></TableRow></TableHeader>
+                    <TableBody>{falta.grupos.map((g) => (
+                      <TableRow key={g.categoria + g.situacao}><TableCell className="text-xs">{g.categoria}</TableCell><TableCell className="text-xs">{SITUACAO[g.situacao].label}</TableCell><TableCell className="text-right text-xs">{g.linhas}</TableCell><TableCell className="text-right text-xs">{num(g.litros, 2)}</TableCell><TableCell className="text-right text-xs">{brl(g.valor)}</TableCell></TableRow>
+                    ))}</TableBody>
+                  </Table>
+                </div>
+              )}
               {ativa && resumo.sem_veiculo > resumo.linhas / 2 && (
                 <p className="rounded border border-destructive/40 bg-destructive/5 p-2 text-sm">
                   Você está vendo só a filial <b>{ativa.nome}</b>. Placas e lançamentos de outras filiais aparecem como “fora da frota”. Escolha <b>Todas</b> (ou a filial do posto) no seletor do topo e envie o arquivo de novo.
@@ -315,7 +329,7 @@ export function ImportarFaturaPosto({ postos, veiculos, postoFixo, onTotais, rot
                         <TableCell className="text-xs">{fd(i.data)}</TableCell>
                         <TableCell className="text-xs font-semibold">{i.placa ?? "—"}</TableCell>
                         <TableCell className="text-xs">{i.cupom ?? "—"}</TableCell>
-                        <TableCell className="text-xs">{i.categoria}</TableCell>
+                        <TableCell className="text-xs" title={i.produto ?? ""}>{produtoPadrao(i.produto) ?? i.categoria}{i.produto && produtoPadrao(i.produto) !== i.produto ? <div className="text-[10px] text-muted-foreground">{i.produto}</div> : null}</TableCell>
                         <TableCell className="text-right text-xs">{i.litros != null ? num(i.litros, 2) : "—"}</TableCell>
                         <TableCell className="text-right text-xs">{i.valor != null ? brl(i.valor) : "—"}</TableCell>
                         <TableCell className="text-right text-xs">{i.km != null ? num(i.km) : "—"}</TableCell>

@@ -241,3 +241,20 @@ export function resumoConciliacao(itens: ItemConciliado[], totalExtrato: number 
 
 /** Km a gravar no lançamento novo: só em combustível (ARLA/aditivo não entram na conta de km/l). */
 export const kmParaLancar = (i: Pick<ItemConciliado, "categoria" | "km">) => (ehCombustivel(i.categoria) ? i.km : null);
+
+/** O que falta para a soma das linhas bater com o total do extrato: diferença, linhas sem valor e soma por produto/situação. */
+export function faltaParaBater(itens: ItemConciliado[], totalExtrato: number | null) {
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const soma = r2(itens.reduce((s, i) => s + Number(i.valor ?? 0), 0));
+  const grupos = new Map<string, { categoria: Categoria; situacao: SituacaoFatura; linhas: number; litros: number; valor: number }>();
+  for (const i of itens) {
+    const k = `${i.categoria}|${i.situacao}`;
+    const g = grupos.get(k) ?? { categoria: i.categoria, situacao: i.situacao, linhas: 0, litros: 0, valor: 0 };
+    g.linhas++; g.litros += Number(i.litros ?? 0); g.valor = r2(g.valor + Number(i.valor ?? 0)); grupos.set(k, g);
+  }
+  return {
+    soma, total: totalExtrato, diferenca: totalExtrato == null ? null : r2(totalExtrato - soma),
+    semValor: itens.filter((i) => i.valor == null).map((i) => i.linha),
+    grupos: [...grupos.values()].sort((a, b) => b.valor - a.valor),
+  };
+}
