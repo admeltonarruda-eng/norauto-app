@@ -7,6 +7,11 @@ export type AsoDoc = { tipo: string; emissao: string | null; validade: string | 
 export type SituacaoAso = "em_dia" | "a_vencer" | "vencido" | "faltando" | "inapto";
 export const ASO_SITUACAO_LABEL: Record<SituacaoAso, string> = { em_dia: "Em dia", a_vencer: "A vencer", vencido: "Vencido", faltando: "Sem ASO", inapto: "Inapto" };
 
+/** Agendamento é separado do exame realizado: não concede validade nem aptidão. */
+export function agendamentoAso<D extends AsoDoc>(docs: D[]): D | null {
+  return docs.filter((d) => d.tipo === "aso_agendado").sort((a, b) => (b.emissao ?? "").localeCompare(a.emissao ?? "") || b.created_at.localeCompare(a.created_at))[0] ?? null;
+}
+
 const DIA = 86_400_000;
 const utc = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
 
