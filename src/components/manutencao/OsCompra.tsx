@@ -3,12 +3,13 @@ import { mascaraCnpj, mascaraTelefone } from "@/lib/mascaras";
 import { PainelLateralContent } from "@/components/dados/PainelLateral";
 // histórico da cotação e fotos de antes/depois da O.S.
 import { CadastroOsDatalist, useCadastrosOs, useAprenderCadastros } from "@/components/manutencao/CadastrosOs";
-import { preencherFornecedorOs } from "@/lib/os-fornecedor-preencher";
+import { complementosFornecedorOs, preencherFornecedorOs } from "@/lib/os-fornecedor-preencher";
+import { chaveNome } from "@/lib/os-cadastros";
 import { confirmar } from "@/components/Confirmar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Camera, CheckCircle2, ChevronDown, ChevronRight, FileText, History, ListChecks, Loader2, Pencil, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, ChevronDown, ChevronRight, FileText, History, ListChecks, Loader2, Pencil, Plus, RefreshCw, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -306,6 +307,52 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
   const [r, setR] = useState(rasc);
   const cadastros = useCadastrosOs();
   const aprender = useAprenderCadastros();
+  const qcFornecedor = useQueryClient();
+  const [salvandoFornecedor, setSalvandoFornecedor] = useState(false);
+  const salvarFornecedor = async () => {
+    if (r.fornecedor.trim().length < 2) return toast.error("Informe o fornecedor.");
+    setSalvandoFornecedor(true);
+    try {
+      const buscar = () => supabase.from("manut_os_cadastros")
+        .select("id,ativo,cnpj,contato,pagamento_condicao").eq("tipo", "fornecedor").eq("nome_chave", chaveNome(r.fornecedor)).maybeSingle();
+      let registro = await buscar();
+      if (registro.error) throw registro.error;
+      // Valida antes de criar qualquer cadastro.
+      complementosFornecedorOs(r, registro.data ?? { ativo: true, cnpj: null, contato: null, pagamento_condicao: null });
+      if (!registro.data) {
+        const criado = await supabase.rpc("manut_os_cadastro_aprender", { _itens: [{ tipo: "fornecedor", nome: r.fornecedor.trim(), contato: null }] });
+        if (criado.error) throw criado.error;
+        registro = await buscar();
+        if (registro.error) throw registro.error;
+      }
+      const cadastro = registro.data;
+      if (!cadastro) throw new Error("Não foi possível localizar o cadastro do fornecedor.");
+      const dados = complementosFornecedorOs(r, cadastro);
+      if (!Object.keys(dados).length) {
+        toast.info("Não há novos dados faltantes para salvar no cadastro.");
+        return;
+      }
+      let gravar = supabase.from("manut_os_cadastros").update(dados).eq("id", cadastro.id).eq("ativo", true);
+      // Comparação com o valor lido protege também contra atualizações simultâneas.
+      for (const campo of ["cnpj", "contato", "pagamento_condicao"] as const) {
+        if (dados[campo] === undefined) continue;
+        const anterior = cadastro[campo];
+        gravar = anterior === null ? gravar.is(campo, null) : gravar.eq(campo, anterior);
+      }
+      const salvo = await gravar.select("id");
+      if (salvo.error) throw salvo.error;
+      if (!salvo.data?.length) throw new Error("Cadastro alterado por outra pessoa ou sem permissão; atualize e tente novamente.");
+      await Promise.all([
+        qcFornecedor.invalidateQueries({ queryKey: ["manut-os-cadastros"] }),
+        qcFornecedor.invalidateQueries({ queryKey: ["manut-os-perfil-fornecedor"] }),
+      ]);
+      toast.success("Dados faltantes salvos no cadastro do fornecedor.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível salvar os dados do fornecedor.");
+    } finally {
+      setSalvandoFornecedor(false);
+    }
+  };
   const nomeFornecedor = r.fornecedor.replace(/\s+/g, " ").trim();
   const historicoFornecedor = useQuery({
     queryKey: ["manut-os-fornecedor-historico", nomeFornecedor.toLowerCase()],
@@ -378,6 +425,9 @@ function RascunhoDialog({ os, rasc, onClose }: { os: OsRef; rasc: Rascunho; onCl
           </>}
         </div>
         {historicoFornecedor.isError && <p className="text-xs text-destructive">Não foi possível consultar os dados anteriores deste fornecedor.</p>}
+        <div><Button type="button" size="sm" variant="outline" disabled={salvandoFornecedor || salvando} onClick={salvarFornecedor}>
+          {salvandoFornecedor ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}Salvar dados do fornecedor
+        </Button></div>
         {orcamentoIncompleto({ numero: r.numero, cnpj: r.cnpj, telefone: r.telefone, data_orcamento: r.data_orcamento || null }).length > 0 && (
           <p className="flex items-center gap-1 text-xs text-destructive"><AlertTriangle className="h-3 w-3" />Para entrar no mapa de cotação aprovado falta: {orcamentoIncompleto({ numero: r.numero, cnpj: r.cnpj, telefone: r.telefone, data_orcamento: r.data_orcamento || null }).join(", ")}.</p>
         )}
