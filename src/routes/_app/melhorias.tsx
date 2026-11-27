@@ -191,8 +191,8 @@ function Detalhe({ t, ti, souAutor }: { t: any; ti: boolean; souAutor: boolean }
       </div>
       <AnexosChamado ticketId={t.id} />
       <div className="flex flex-wrap gap-2">
-        {(PROXIMOS[t.status] ?? []).filter((n) => ti || (souAutor && ((t.status === "rascunho" && ["em_analise", "cancelado"].includes(n)) || (t.status === "em_analise" && n === "cancelado")))).map((n) => <Button key={n} size="sm" variant={["recusado", "cancelado"].includes(n) ? "outline" : "secondary"} onClick={() => status(n)}>{t.status === "rascunho" && n === "em_analise" ? "Enviar para a TI" : STATUS[n]}</Button>)}
-        {ti && ["em_analise", "aguardando_aprovacao", "em_execucao"].includes(t.status) && <Button size="sm" onClick={concluirSemAlteracao}><CheckCircle2 className="mr-1 h-4 w-4" />Concluir chamado</Button>}
+        {(PROXIMOS[t.status] ?? []).filter((n) => n !== "concluido" || !!t.aprovado_por).filter((n) => ti || (souAutor && ((t.status === "rascunho" && ["em_analise", "cancelado"].includes(n)) || (t.status === "em_analise" && n === "cancelado")))).map((n) => <Button key={n} size="sm" variant={["recusado", "cancelado"].includes(n) ? "outline" : "secondary"} onClick={() => status(n)}>{t.status === "rascunho" && n === "em_analise" ? "Enviar para a TI" : STATUS[n]}</Button>)}
+        {ti && ["em_analise", "aguardando_aprovacao", "em_execucao"].includes(t.status) && <Button size="sm" onClick={concluirSemAlteracao}><CheckCircle2 className="mr-1 h-4 w-4" />{t.aprovado_por ? "Concluir sem alteração" : "Concluir chamado"}</Button>}
         {ti && <Button size="sm" variant="outline" disabled={gerando} onClick={gerar}><Sparkles className="mr-1 h-4 w-4" />{gerando ? "Gerando…" : "Gerar spec com IA"}</Button>}
       </div>
       {s && (
