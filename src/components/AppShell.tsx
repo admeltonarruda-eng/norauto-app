@@ -362,7 +362,7 @@ function TopBar() {
       >
         <Search className="h-4 w-4" />
       </button>
-      <div className="hidden md:block"><SeletorEmpresa /></div>
+      <div className="shrink-0"><SeletorEmpresa /></div>
       <FilialSwitcher />
       <AlternarTema />
       {pathname !== "/melhorias" && <Link to="/melhorias" search={{ tela: pathname, novo: true }} aria-label="Pedir melhoria ou relatar erro nesta tela" title="Pedir melhoria nesta tela" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted"><MessageSquarePlus className="h-5 w-5" /></Link>}
