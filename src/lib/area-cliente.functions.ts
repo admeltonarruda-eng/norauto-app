@@ -642,6 +642,9 @@ export const adicionarEmailAvisoQr = createServerFn({ method: "POST" })
     if (await excedeuVolume(c.d, ip)) return erro("Muitas tentativas. Tente mais tarde.");
     const email = normalizarEmail(data.email);
     if (email === dono) return erro("Este já é o seu e-mail.");
+    const dominio = (e: string) => e.split("@").pop() ?? "";
+    const LIVRES = new Set(["gmail.com","hotmail.com","outlook.com","live.com","yahoo.com","yahoo.com.br","icloud.com","bol.com.br","uol.com.br","terra.com.br","ig.com.br","msn.com","proton.me","protonmail.com"]);
+    if (LIVRES.has(dominio(dono)) || dominio(email) !== dominio(dono)) return erro("Só é possível incluir e-mails da mesma empresa (mesmo domínio do seu e-mail).");
     const { data: rs } = await c.d.from("manut_cliente_avisos_emails").select("id,email,ativo").eq("contract_id", c.sess.contract_id).eq("dono_email", dono);
     if ((rs ?? []).filter((x) => x.ativo && x.email !== dono && x.email !== email).length >= MAX_EMAILS_AVISO) return erro(`Limite de ${MAX_EMAILS_AVISO} e-mails extras.`);
     const id = (rs ?? []).find((x) => x.email === email)?.id ?? crypto.randomUUID();
