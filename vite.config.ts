@@ -29,6 +29,9 @@ function vercelNodeBuiltins(): Plugin {
       handler(source) {
         const name = source.replace(/^node:/, "");
         if (nodeBuiltins.has(name)) return { id: `node:${name}`, external: true };
+        // Import dinâmico opcional do SDK MCP, protegido por catch fora do Cloudflare.
+        // Preserva o fallback do SDK no Node, sem criar um módulo falso nem afetar Workers.
+        if (source === "cloudflare:workers") return { id: source, external: true };
       },
     },
   };
