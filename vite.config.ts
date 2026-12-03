@@ -5,12 +5,48 @@
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import path from "node:path";
-import { loadEnv } from "vite";
+import { builtinModules } from "node:module";
+import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
 
 // Server-only env vars (no VITE_ prefix) for server routes — never added to the client bundle.
 Object.assign(process.env, loadEnv(process.env.NODE_ENV === "production" ? "production" : "development", process.cwd(), ""));
+
+// Vercel executa Node: seus módulos nativos não são pacotes para o CommonJS resolver.
+// Restrito ao ambiente final Nitro; nunca externaliza módulos do cliente ou do Cloudflare.
+const nodeBuiltins = new Set(builtinModules.map((name) => name.replace(/^node:/, "")));
+function vercelNodeBuiltins(): Plugin {
+  return {
+    name: "norauto-vercel-node-builtins",
+    enforce: "pre",
+    apply: "build",
+    applyToEnvironment(environment) {
+      return environment.name === "nitro" && (process.env.NITRO_PRESET === "vercel" || process.env.VERCEL === "1");
+    },
+    resolveId: {
+      order: "pre",
+      handler(source) {
+        const name = source.replace(/^node:/, "");
+        if (nodeBuiltins.has(name)) return { id: `node:${name}`, external: true };
+      },
+    },
+  };
+}
+
+// MCP 3.6 normaliza root no Vite, mas compara com path.sep no Windows.
+// Converte somente a cópia entregue ao hook do SDK, preservando a configuração global.
+function mcpComCaminhosNativos(): Plugin {
+  const plugin = mcpPlugin() as Plugin;
+  if (process.platform !== "win32") return plugin;
+  const hook = plugin.configResolved;
+  if (!hook) return plugin;
+  const handler = typeof hook === "function" ? hook : hook.handler;
+  plugin.configResolved = function (config) {
+    return handler.call(this, { ...config, root: path.resolve(config.root) });
+  };
+  return plugin;
+}
 
 // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
 // @cloudflare/vite-plugin builds from this — wrangler.jsonc main alone is insufficient.
@@ -19,7 +55,7 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    plugins: [mcpPlugin()],
+    plugins: [vercelNodeBuiltins(), mcpComCaminhosNativos()],
     resolve: {
       alias: {
         // Pin entities to the hoisted 4.5.0 copy (nested v7 breaks e-mail rendering in SSR).
