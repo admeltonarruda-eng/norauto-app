@@ -19,6 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { instalarErroAmigavel } from "@/lib/erro-amigavel";
+import { Analytics } from "@vercel/analytics/react";
 
 instalarErroAmigavel(toast);
 import { GlobalLoadingBar } from "@/components/GlobalLoadingBar";
@@ -83,7 +84,7 @@ function Inner() {
     });
     return () => subscription.unsubscribe();
   }, [router, qc]);
-  return (<><GlobalLoadingBar /><Outlet /><Toaster /><ConfirmarHost /><ValidacaoAoVivo /><ValorAoVivo /><AcessibilidadeAuto /><RegistrarErrosGlobais /></>);
+  return (<><GlobalLoadingBar /><Outlet /><Toaster /><ConfirmarHost /><ValidacaoAoVivo /><ValorAoVivo /><AcessibilidadeAuto /><RegistrarErrosGlobais /><Analytics /></>);
 }
 
 function RootComponent() {
