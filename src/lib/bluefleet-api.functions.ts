@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import { consultaBlueFleet } from "./bluefleet-api-contrato";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 async function exigirGestao(ctx: { supabase: any; userId: string }) {
@@ -21,24 +21,19 @@ export const testarBlueFleet = createServerFn({ method: "POST" })
       return { ok: true as const, env: r.env, expiresIn: r.expiresIn };
     } catch (e) {
       const status = e instanceof BlueFleetErro ? e.status : 500;
-      return { ok: false as const, status, mensagem: (e as Error).message };
+      return { ok: false as const, status, codigo: e instanceof BlueFleetErro ? e.codigo : "interno", mensagem: e instanceof BlueFleetErro ? e.message : "Falha interna na integração Blue Fleet." };
     }
   });
 
 export const proxyBlueFleet = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({
-    metodo: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]),
-    path: z.string().min(1).max(500),
-    query: z.record(z.string(), z.string()).optional(),
-    body: z.unknown().optional(),
-  }).parse(d))
+  .inputValidator((d: unknown) => consultaBlueFleet.parse(d))
   .handler(async ({ data, context }) => {
     await exigirGestao(context);
     const { chamarApi, BlueFleetErro } = await import("./bluefleet-api.server");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    try { const r = await chamarApi(data.metodo, data.path, data.query, data.body); return { status: r.status, json: r.json as any }; }
-    catch (e) { return { status: e instanceof BlueFleetErro ? e.status : 500, json: { erro: (e as Error).message } as any }; }
+    try { const r = await chamarApi(data.metodo, data.path, data.query); return { status: r.status, json: r.json as any }; }
+    catch (e) { return { status: e instanceof BlueFleetErro ? e.status : 500, json: { erro: e instanceof BlueFleetErro ? e.message : "Falha interna na integração Blue Fleet." } as any }; }
   });
 
 /** Roda agora o robô de leitura (somente GET na Blue Fleet). */
@@ -49,5 +44,5 @@ export const sincronizarBlueFleetAgora = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { sincronizarBlueFleet } = await import("./bluefleet-sync.server");
     try { return { ok: true as const, r: await sincronizarBlueFleet(supabaseAdmin, true) }; }
-    catch (e) { return { ok: false as const, mensagem: (e as Error).message }; }
+    catch (e) { return { ok: false as const, mensagem: "Falha ao sincronizar Blue Fleet." }; }
   });

@@ -5,6 +5,8 @@ import type { Database, Json } from "@/integrations/supabase/types";
 import { compararCupom, type CupomPosto } from "./alerta-abastecimento";
 import { CUPOM_SCHEMA } from "./abastecimento-auditoria.functions";
 import { finalizarRobo } from "./robo-execucao.server";
+import { confere } from "./saude-robos";
+import { buscarTodas } from "./buscar-todas";
 import { correcaoPeloCupom } from "./cupom-correcao";
 import { lerChave, conferirChave } from "./chave-nfce";
 import { prepararFoto } from "./foto-cupom.server";
@@ -15,17 +17,17 @@ const MODEL = "openai/gpt-6-astra" as const;
 const TIPO: Record<string, "placa" | "data" | "litros" | "valor" | "preco" | "km" | "combustivel"> = { Placa: "placa", Data: "data", Litros: "litros", "Valor total (R$)": "valor", "Preço por litro (R$)": "preco", "Km / hodômetro": "km", Combustível: "combustivel" };
 const mime = (p: string) => (/\.png$/i.test(p) ? "image/png" : /\.webp$/i.test(p) ? "image/webp" : "image/jpeg");
 
-export type ResultadoCupomRobo = { status: "ok" | "pausado" | "ocupado"; lidos: number; corrigidos: number; confere: number; divergentes: number; alertas: number; motivo?: string };
+export type ResultadoCupomRobo = { status: "ok" | "parcial" | "erro" | "pausado" | "ocupado"; lidos: number; corrigidos: number; confere: number; divergentes: number; alertas: number; motivo?: string };
 
 export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limiteMs = 10_000): Promise<ResultadoCupomRobo> {
   const res: ResultadoCupomRobo = { status: "ok", lidos: 0, corrigidos: 0, confere: 0, divergentes: 0, alertas: 0 };
-  const { data: pausa } = await db.from("robo_pausas").select("motivo").eq("nome", ROBO_CUPOM).maybeSingle();
+  const { data: pausa } = confere(await db.from("robo_pausas").select("motivo").eq("nome", ROBO_CUPOM).maybeSingle(), "Consultar pausa dos cupons");
   if (pausa) return { ...res, status: "pausado", motivo: pausa.motivo };
-  const { data: got } = await db.rpc("try_automation_lock", { _name: ROBO_CUPOM, _minutes: 5 });
+  const { data: got } = confere(await db.rpc("try_automation_lock", { _name: ROBO_CUPOM, _minutes: 5 }), "Reservar leitura dos cupons");
   if (!got) return { ...res, status: "ocupado" };
   const t0 = Date.now(); let naFila = 0, processados = 0, ilegiveis = 0, falhas = 0;
   try {
-    const { data: feitos } = await db.from("abastecimento_cupom_leituras").select("abastecimento_id");
+    const feitos = await buscarTodas<{ abastecimento_id: string }>((de, ate) => db.from("abastecimento_cupom_leituras").select("abastecimento_id").order("abastecimento_id").range(de, ate));
     const ja = new Set((feitos ?? []).map((f) => f.abastecimento_id));
     const { data: cands, error } = await db.from("frota_abastecimentos").select("id,data,placa,litros,valor_total,km,combustivel,posto,filial_id,foto_cupom").not("foto_cupom", "is", null).order("data", { ascending: false }).limit(5000);
     if (error) throw new Error(error.message);
@@ -36,9 +38,9 @@ export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limite
     const umCupom = async (reg: (typeof fila)[number]): Promise<boolean> => {
       const path = reg.foto_cupom!;
       processados++;
-      const marcar = (v: Partial<Database["public"]["Tables"]["abastecimento_cupom_leituras"]["Insert"]>) => {
+      const marcar = async (v: Partial<Database["public"]["Tables"]["abastecimento_cupom_leituras"]["Insert"]>) => {
         if (v.status === "ilegivel") ilegiveis++; else if (v.status === "erro" || v.status === "sem_leitura") falhas++;
-        return db.from("abastecimento_cupom_leituras").upsert({ abastecimento_id: reg.id, foto_path: path, status: "erro", ...v }, { onConflict: "abastecimento_id" });
+        return confere(await db.from("abastecimento_cupom_leituras").upsert({ abastecimento_id: reg.id, foto_path: path, status: "erro", ...v }, { onConflict: "abastecimento_id" }), "Registrar leitura do cupom");
       };
       if (/\.heic$/i.test(path)) { await marcar({ status: "sem_leitura" }); return false; }
       const file = await db.storage.from("frota-evidencias").download(path);
@@ -66,7 +68,7 @@ export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limite
       } catch (e) {
         const st = (e as { httpStatus?: number }).httpStatus;
         if (st === 402 || st === 403 || st === 429) {
-          await db.from("robo_pausas").upsert({ nome: ROBO_CUPOM, motivo: st === 429 ? "limite de uso da IA (aguardando)" : "sem créditos ou sem permissão de IA" });
+          confere(await db.from("robo_pausas").upsert({ nome: ROBO_CUPOM, motivo: st === 429 ? "limite de uso da IA (aguardando)" : "sem créditos ou sem permissão de IA" }), "Registrar pausa dos cupons");
           res.status = "pausado"; res.motivo = String(st); return true;
         }
         await marcar({ status: "erro", observacoes: ["falha na leitura"] }); return false;
@@ -85,17 +87,18 @@ export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limite
       res.lidos++;
       const cor = chave_status === "invalida" || chave_status === "divergente" ? null : correcaoPeloCupom(comp, legivel, observacoes);
       if (cor) {
-        const { data: ok } = await db.rpc("abastecimento_aplicar_ajuste_interno", {
+        const { data: ok } = confere(await db.rpc("abastecimento_aplicar_ajuste_interno", {
           _id: reg.id, _litros: cor.litros as unknown as number, _valor: cor.valor as unknown as number, _combustivel: cor.combustivel as unknown as string,
           _excluir: false, _regra: "cupom_ia", _motivo: cor.motivo, _confianca: "alta", _automatica: true, _usuario: null as unknown as string,
-        });
+        }), "Aplicar ajuste do cupom");
+        if (!ok) throw new Error("Ajuste do cupom não confirmado.");
         if (ok) { res.corrigidos++; await marcar({ status: "confere", divergencias: 0, lido: cupom as unknown as Json, comparacao: comp as unknown as Json, observacoes: [...observacoes, cor.motivo], chave_status }); return false; }
       }
       if (legivel && div.length) {
         res.divergentes++;
         const linhas = div.map((c) => ({ abastecimento_id: reg.id, filial_id: reg.filial_id, tipo: TIPO[c.campo]!, severidade: "alta", fonte: "ia",
           motivo: `[Cupom] ${c.campo}: cupom ${c.cupom} × lançamento ${c.lancamento}${c.detalhe ? ` (${c.detalhe})` : ""}` }));
-        const { data: ins } = await db.from("abastecimento_alertas").upsert(linhas, { onConflict: "abastecimento_id,tipo,fonte", ignoreDuplicates: true }).select("id");
+        const { data: ins } = confere(await db.from("abastecimento_alertas").upsert(linhas, { onConflict: "abastecimento_id,tipo,fonte", ignoreDuplicates: true }).select("id"), "Registrar alertas do cupom");
         res.alertas += ins?.length ?? 0;
       } else if (legivel) res.confere++;
       return false;
@@ -105,7 +108,7 @@ export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limite
     const trabalhador = async () => {
       while (i < fila.length && res.status !== "pausado" && Date.now() - inicio < limiteMs) {
         const reg = fila[i++]!;
-        try { if (await umCupom(reg)) return; } catch (e) { console.error("cupom", reg.id, e); }
+        try { if (await umCupom(reg)) return; } catch (e) { falhas++; console.error("cupom", reg.id, e); }
       }
     };
     await Promise.all(Array.from({ length: paralelo }, trabalhador));
@@ -113,12 +116,19 @@ export async function lerCuponsPendentes(db: Db, lote = 48, paralelo = 8, limite
     // Só se sobrar tempo antes do corte (~30 s), senão fica para a próxima rodada.
     if (res.lidos > 0 && Date.now() - t0 < 18_000) {
       const { autoExcluirDuplicados } = await import("./duplicidade-abastecimento.server");
-      await autoExcluirDuplicados(db).catch((e) => console.error("cupom duplicados", e));
+      try { const r = await autoExcluirDuplicados(db); falhas += r.falhas.length; }
+      catch (e) { falhas++; console.error("cupom duplicados", e); }
     }
+    if (res.status === "ok" && falhas) { res.status = "parcial"; res.motivo = `${falhas} falha(s) na leitura ou persistência dos cupons.`; }
     return res;
+  } catch (e) {
+    res.status = "erro"; res.motivo = e instanceof Error ? e.message : "Falha na leitura dos cupons.";
+    throw e;
   } finally {
-    await db.from("robo_cupom_rodadas").insert({ duracao_ms: Date.now() - t0, na_fila: naFila, processados, lidos: res.lidos, confere: res.confere,
-      divergentes: res.divergentes, corrigidos: res.corrigidos, ilegiveis, falhas, status: res.status, motivo: res.motivo ?? null }).then(() => null, () => null);
-    await finalizarRobo(db, ROBO_CUPOM, res.status === "pausado" ? "parcial" : "ok", res.motivo ?? null, res).catch(() => null);
+    const rodada = await db.from("robo_cupom_rodadas").insert({ duracao_ms: Date.now() - t0, na_fila: naFila, processados, lidos: res.lidos, confere: res.confere,
+      divergentes: res.divergentes, corrigidos: res.corrigidos, ilegiveis, falhas, status: res.status, motivo: res.motivo ?? null });
+    if (rodada.error) { res.status = "erro"; res.motivo = "Não foi possível registrar a rodada dos cupons."; }
+    await finalizarRobo(db, ROBO_CUPOM, res.status === "erro" ? "erro" : res.status === "pausado" || res.status === "parcial" ? "parcial" : "ok", res.motivo ?? null, res);
+    if (rodada.error) throw new Error(res.motivo);
   }
 }

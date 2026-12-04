@@ -17,25 +17,32 @@ async function todos<T>(q: (from: number) => PromiseLike<{ data: T[] | null; err
   }
 }
 
-export async function autoAjustarPrecos(db: Db, usuario: string | null = null): Promise<ResultadoAjustePrecos> {
+export async function autoAjustarPrecos(db: Db, usuario: string | null = null, aplicarAutenticado = false, ids?: string[]): Promise<ResultadoAjustePrecos> {
   const [lancs, ajustes] = await Promise.all([
-    todos<LancRevisao>((f) => db.from("frota_abastecimentos").select("id,placa,data,km,litros,valor_total,combustivel,posto,origem").order("id").range(f, f + 999)),
+    todos<LancRevisao>((f) => db.from("frota_abastecimentos").select("id,placa,data,km,litros,valor_total,combustivel,posto,origem,validado_fornecedor_em").order("id").range(f, f + 999)),
     todos<{ abastecimento_id: string | null; status: string }>((f) => db.from("frota_abastecimento_ajustes").select("abastecimento_id,status").in("status", ["aplicada", "mantido", "desfeita"]).order("id").range(f, f + 999)),
   ]);
   const conferidos = new Set(ajustes.map((a) => a.abastecimento_id).filter((x): x is string => !!x));
   const achados = revisarPrecos(lancs, conferidos);
-  const auto = automaticos(achados);
+  const auto = automaticos(achados).filter((x) => !ids || ids.includes(x.id));
   const falhas: string[] = [];
   let corrigidos = 0;
   for (let i = 0; i < auto.length; i += 10) {
     await Promise.all(auto.slice(i, i + 10).map(async (x) => {
       const s = x.sugestao!;
-      const { data, error } = await db.rpc("abastecimento_aplicar_ajuste_interno", {
+      const args = {
         _id: x.id, _litros: s.litros ?? (null as unknown as number), _valor: null as unknown as number, _combustivel: s.combustivel ?? (null as unknown as string),
-        _excluir: false, _regra: x.regra, _motivo: x.motivo, _confianca: x.confianca, _automatica: true, _usuario: usuario as string,
-      });
-      if (error) falhas.push(error.message); else if (data) corrigidos++;
+        _excluir: false, _regra: x.regra, _motivo: x.motivo, _confianca: x.confianca,
+      };
+      try {
+        const { data, error } = aplicarAutenticado
+          ? await db.rpc("abastecimento_ajustar", args)
+          : await db.rpc("abastecimento_aplicar_ajuste_interno", { ...args, _automatica: true, _usuario: usuario as string });
+        if (error) falhas.push(error.message);
+        else if (data) corrigidos++;
+        else falhas.push(`Correção não confirmada para ${x.id}.`);
+      } catch (e) { falhas.push(e instanceof Error ? e.message : "Falha ao aplicar correção."); }
     }));
   }
-  return { analisados: lancs.length, corrigidos, pendentes: achados.length - auto.length, falhas: falhas.slice(0, 10) };
+  return { analisados: lancs.length, corrigidos, pendentes: achados.length - corrigidos, falhas: falhas.slice(0, 10) };
 }

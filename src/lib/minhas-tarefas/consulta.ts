@@ -4,7 +4,7 @@ import { STATUS_LABEL as ROT_MEDICAO } from "@/lib/measurement-flow";
 import { STATUS_FINAIS, STATUS_PAUSA } from "@/lib/chamados";
 import { avaliacoesPendentes, etapasMedicaoDaPessoa } from "@/lib/minhas-tarefas/regras";
 import { fmtData } from "@/lib/panel-filters";
-import { buscarTodas } from "@/lib/buscar-todas";
+import { buscarTodas, buscarTodasEmLotes } from "@/lib/buscar-todas";
 import { podeAutorizarExclusao } from "@/lib/conferencia-acoes";
 
 export type Tarefa = { id: string; titulo: string; detalhe: string; quando?: string | null; to?: string };
@@ -22,32 +22,22 @@ export const minhasTarefasQuery = (uid: string | undefined, roles: string[], pro
       
       const etapas = etapasMedicaoDaPessoa(roles);
       const desde90 = new Date(Date.now() - 90 * 864e5).toISOString();
-      const [med, just, devol, atend, solic, epi, rp] = await Promise.all([
+      const [medRows, jRows, dRows, aRows, sRows, eRows, rpRows] = await Promise.all([
         etapas.length
-          ? supabase.from("measurements").select("id,status,competencia,updated_at,contracts(contratada)").in("status", etapas as never).order("updated_at").limit(200)
-          : Promise.resolve({ data: [], error: null }),
-        supabase.from("rh_ponto_justificativas").select("id,status,data,colab_nome,created_at").in("status", ["aguardando_gestor", "aguardando_rh"]).order("created_at").limit(200),
-        supabase.from("rh_ponto_justificativas").select("id,data,gestor_motivo,created_at").eq("usuario_id", id).eq("status", "devolvida").limit(50),
-        supabase.from("chamados").select("id,numero,titulo,status,prazo_solucao").eq("atendente_id", id).not("status", "in", `(${[...STATUS_FINAIS, ...STATUS_PAUSA].join(",")})`).order("prazo_solucao").limit(200),
-        supabase.from("chamados").select("id,numero,titulo,updated_at").eq("solicitante_id", id).eq("status", "aguardando_solicitante").limit(50),
-        supabase.from("epi_solicitacoes").select("id,created_at").eq("status", "pendente").order("created_at").limit(200),
-        supabase.from("rp_avaliacoes").select("id,decisao,created_at").in("decisao", ["retido", "bloqueado"]).gte("created_at", desde90).order("created_at").limit(1000),
+          ? buscarTodas((de, ate) => supabase.from("measurements").select("id,status,competencia,updated_at,contracts(contratada)").in("status", etapas as never).order("updated_at").order("id").range(de, ate))
+          : Promise.resolve([]),
+        buscarTodas((de, ate) => supabase.from("rh_ponto_justificativas").select("id,status,data,colab_nome,created_at").in("status", ["aguardando_gestor", "aguardando_rh"]).order("created_at").order("id").range(de, ate)),
+        buscarTodas((de, ate) => supabase.from("rh_ponto_justificativas").select("id,data,gestor_motivo,created_at").eq("usuario_id", id).eq("status", "devolvida").order("id").range(de, ate)),
+        buscarTodas((de, ate) => supabase.from("chamados").select("id,numero,titulo,status,prazo_solucao").eq("atendente_id", id).not("status", "in", `(${[...STATUS_FINAIS, ...STATUS_PAUSA].join(",")})`).order("prazo_solucao").order("id").range(de, ate)),
+        buscarTodas((de, ate) => supabase.from("chamados").select("id,numero,titulo,updated_at").eq("solicitante_id", id).eq("status", "aguardando_solicitante").order("id").range(de, ate)),
+        buscarTodas((de, ate) => supabase.from("epi_solicitacoes").select("id,created_at").eq("status", "pendente").order("created_at").order("id").range(de, ate)),
+        buscarTodas((de, ate) => supabase.from("rp_avaliacoes").select("id,decisao,created_at").in("decisao", ["retido", "bloqueado"]).gte("created_at", desde90).order("created_at").order("id").range(de, ate)),
       ]);
-      const rpRows = (chk(rp) ?? []) as { id: string; decisao: string; created_at: string }[];
-      const decididas: string[] = [];
-      const lotes: string[][] = [];
-      for (let i = 0; i < rpRows.length; i += 300) lotes.push(rpRows.slice(i, i + 300).map((r) => r.id));
-      const respostas = await Promise.all(lotes.map((ids) => supabase.from("rp_decisoes_humanas").select("avaliacao_id").in("avaliacao_id", ids)));
-      for (const r of respostas) decididas.push(...(chk(r) ?? []).map((x) => x.avaliacao_id as string));
-      const rpPend = avaliacoesPendentes(rpRows, decididas);
-      const medRows = (chk(med) ?? []) as { id: string; status: string; competencia: string | null; updated_at: string; contracts: { contratada?: string } | null }[];
-      const jRows = chk(just) ?? [];
-      const dRows = chk(devol) ?? [];
-      const aRows = chk(atend) ?? [];
-      const sRows = chk(solic) ?? [];
-      const eRows = chk(epi) ?? [];
-      const pedidos = podeAutorizarExclusao(roles) ? await buscarTodas((de, ate) => supabase.from("abastecimento_exclusao_pedidos").select("id,fatura_id,motivo,solicitado_nome,solicitado_em,dados_originais").eq("status", "pendente").order("solicitado_em").range(de, ate)) : [];
-      const telemetria=await buscarTodas((de,ate)=>supabase.from("telemetria_ocorrencias").select("id,placa,motorista,responsavel,prazo_em,created_at").in("status",["aberta","em_tratativa"]).order("created_at").range(de,ate));
+      const decisoes = await buscarTodasEmLotes(rpRows.map((r) => r.id), 300, (ids, de, ate) =>
+        supabase.from("rp_decisoes_humanas").select("id,avaliacao_id").in("avaliacao_id", ids).order("id").range(de, ate));
+      const rpPend = avaliacoesPendentes(rpRows, decisoes.map((d) => d.avaliacao_id));
+      const pedidos = podeAutorizarExclusao(roles) ? await buscarTodas((de, ate) => supabase.from("abastecimento_exclusao_pedidos").select("id,fatura_id,motivo,solicitado_nome,solicitado_em,dados_originais").eq("status", "pendente").order("solicitado_em").order("id").range(de, ate)) : [];
+      const telemetria = await buscarTodas((de, ate) => supabase.from("telemetria_ocorrencias").select("id,placa,motorista,responsavel,prazo_em,created_at").in("status", ["aberta", "em_tratativa"]).order("created_at").order("id").range(de, ate));
       const grupos: Grupo[] = [
         {chave:"telemetria",nome:"Telemetria aguardando tratativa",to:"/operacoes/telemetria",total:telemetria.length,itens:telemetria.map((o)=>({id:o.id,titulo:`${o.placa} · ${o.motorista}`,detalhe:`${o.responsavel??"Responsável a definir"}${o.prazo_em?` · prazo ${fmtData(o.prazo_em)}`:""}`,quando:o.created_at}))},
         { chave: "exclusao-abastecimento", nome: "Exclusões de abastecimento aguardando autorização", to: pedidos[0] ? `/abastecimento?aba=aprovacao&fatura=${pedidos[0].fatura_id}` : "/abastecimento?aba=aprovacao", total: pedidos.length,

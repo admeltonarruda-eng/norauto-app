@@ -56,7 +56,7 @@ export async function monitorarPowerFleet(db: SupabaseClient<Database>) {
     }
     const fim = new Date();
     // A 429 may be the hourly quota; wait over an hour instead of retrying.
-    const espera = esperaPowerFleet(falha?.detalhe);
+    const espera = esperaPowerFleet(falha?.status);
     const erro = [falha ? `${falha.etapa}: ${falha.detalhe}` : null, errosEnvio ? `${errosEnvio} falha(s) no envio de alertas: ${[...new Set(falhasEnvio)].join("; ")}` : null].filter(Boolean).join("; ");
     confere(await db.from("automation_locks").update({
       last_run_at: fim.toISOString(), last_status: falha || errosEnvio ? "erro" : "ok",

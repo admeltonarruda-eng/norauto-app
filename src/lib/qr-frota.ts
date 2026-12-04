@@ -18,17 +18,17 @@ export type LancamentoMotorista = { data: string; litros: number | null; valor: 
 
 const diasEntre = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
 
-/** Erros do lançamento antes de enviar (mesmas regras do banco). Lista vazia = pode enviar. */
-export function errosLancamento(l: LancamentoMotorista, kmAtual: number | null, hoje: string): string[] {
+/** Validações básicas antes de enviar; km contextual, duplicidade e autorização são decididos pela RPC. */
+export function errosLancamento(l: LancamentoMotorista, _kmAtual: number | null, hoje: string): string[] {
   const e: string[] = [];
   const faltam = FOTOS_ABASTECIMENTO.filter((f) => !l.fotos[f.key]).map((f) => f.titulo.replace("Foto d", "").replace(/^[oa] /, ""));
   if (faltam.length) e.push(`Falta a foto: ${faltam.join(", ")}.`);
-  if (l.litros == null || l.litros <= 0 || l.litros > 2000) e.push("Informe os litros abastecidos.");
-  if (l.valor == null || l.valor <= 0) e.push("Informe o valor total pago.");
-  if (l.km == null || l.km <= 0) e.push("Informe o km do hodômetro.");
-  else if (kmAtual != null && l.km < kmAtual) e.push(`O km informado (${l.km}) é menor que o último registrado (${kmAtual}). Confira o hodômetro.`);
+  if (l.litros == null || !Number.isFinite(l.litros) || l.litros <= 0 || l.litros > 2000) e.push("Informe os litros abastecidos.");
+  if (l.valor == null || !Number.isFinite(l.valor) || l.valor <= 0) e.push("Informe o valor total pago.");
+  if (l.km == null || !Number.isSafeInteger(l.km) || l.km <= 0 || l.km > 2147483647) e.push("Informe o km do hodômetro.");
+  const dataValida = /^\d{4}-\d{2}-\d{2}$/.test(l.data) && !Number.isNaN(Date.parse(l.data)) && new Date(l.data).toISOString().slice(0, 10) === l.data;
   const d = diasEntre(l.data, hoje);
-  if (!l.data || Number.isNaN(d) || d < 0 || d > 3) e.push("A data deve ser de hoje ou dos últimos 3 dias.");
+  if (!dataValida || Number.isNaN(d) || d < 0 || d > 3) e.push("A data deve ser de hoje ou dos últimos 3 dias.");
   return e;
 }
 

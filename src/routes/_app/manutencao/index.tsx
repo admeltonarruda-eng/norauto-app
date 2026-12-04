@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EstadoVazio } from "@/components/EstadosLista";
+import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { useMemo, useState } from "react";
 import { AlertTriangle, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -50,6 +50,8 @@ function Page() {
 
   const err = veiculos.error ?? planos.error ?? ordens.error;
   if (err) return <QueryErrorCard error={err} onRetry={() => { veiculos.refetch(); planos.refetch(); ordens.refetch(); }} />;
+
+  if (veiculos.isPending || planos.isPending || ordens.isPending) return <Carregando />;
 
   const cont = { vencido: 0, proximo: 0, em_dia: 0 } as Record<string, number>;
   linhas.forEach((l) => { cont[l.sit] = (cont[l.sit] ?? 0) + 1; });

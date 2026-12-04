@@ -28,7 +28,7 @@ function Fila() {
     .filter((c) => ver === "meus" ? c.solicitante_id === user?.id : ver === "abertos" ? !STATUS_FINAIS.includes(c.status) : true)
     .filter((c) => setor === "todos" || c.setor_id === setor)
     .filter((c) => !busca || `${c.numero} ${c.titulo} ${c.solicitante_nome ?? ""}`.toLowerCase().includes(busca.toLowerCase()))
-    .sort((a, b) => a.prioridade.localeCompare(b.prioridade) || a.prazo_solucao.localeCompare(b.prazo_solucao)), [chamados.data, ver, setor, busca, user?.id]);
+    .sort((a, b) => a.prioridade.localeCompare(b.prioridade) || a.prazo_solucao.localeCompare(b.prazo_solucao) || a.id.localeCompare(b.id)), [chamados.data, ver, setor, busca, user?.id]);
   const colunas: Coluna<(typeof lista)[number]>[] = [
     { id: "numero", titulo: "Nº", valor: (c) => c.numero, celula: (c) => <Link to="/chamados/$id" params={{ id: c.id }} className="font-medium text-primary underline-offset-2 hover:underline">{c.numero}</Link> },
     { id: "titulo", titulo: "Título", valor: (c) => c.titulo, className: "max-w-64 truncate", celula: (c) => <>{c.titulo}<p className="text-xs text-muted-foreground">{c.solicitante_nome}</p></> },
@@ -50,7 +50,7 @@ function Fila() {
       <DataTable linhas={lista} colunas={colunas} chave={(c) => c.id} exportar={{ arquivo: "chamados", titulo: "Fila de chamados" }}
         visoes={{ id: "chamados.fila", estado: { ver, setor, busca }, aplicar: (e) => { setVer((e.ver as typeof ver) ?? "abertos"); setSetor((e.setor as string) ?? "todos"); setBusca((e.busca as string) ?? ""); } }}
         tituloDetalhe={(c) => `Chamado ${c.numero}`}
-        carregando={chamados.isLoading} error={chamados.error} onRetry={() => chamados.refetch()}
+        carregando={[chamados, setores, servicos].some((q) => q.isPending)} error={[chamados, setores, servicos].find((q) => q.error)?.error} onRetry={() => { [chamados, setores, servicos].forEach((q) => void q.refetch()); }}
         textoVazio={`Nenhum chamado ${ver === "abertos" ? "em aberto" : ""}.`} dicaVazio={`${Object.keys(STATUS_LABEL).length} status possíveis.`} />
     </Card>
   );

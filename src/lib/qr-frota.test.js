@@ -11,8 +11,8 @@ describe("lançamento de abastecimento pelo motorista", () => {
   it("sem a foto do cupom não pode enviar", () => {
     expect(errosLancamento({ ...ok, fotos: { bomba: "a", hodometro: "b" } }, 45200, "2026-11-10")[0]).toMatch(/cupom/);
   });
-  it("km menor que o último registrado é recusado", () => {
-    expect(errosLancamento({ ...ok, km: 45100 }, 45200, "2026-11-10").join()).toMatch(/menor que o último/);
+  it("km inferior segue para decisão contextual da RPC", () => {
+    expect(errosLancamento({ ...ok, km: 45100 }, 45200, "2026-11-10")).toEqual([]);
   });
   it("data de 4 dias atrás ou do futuro é recusada; 3 dias atrás é aceita", () => {
     expect(errosLancamento({ ...ok, data: "2026-11-06" }, null, "2026-11-10")).toContain("A data deve ser de hoje ou dos últimos 3 dias.");

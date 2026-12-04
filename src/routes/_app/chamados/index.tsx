@@ -2,6 +2,8 @@ import { exportarDados, colunasDaMatriz } from "@/lib/exportar-dados";
 import { createFileRoute } from "@tanstack/react-router";
 import { FaixaKpis } from "@/components/dados/PainelLateral";
 import { useMemo } from "react";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { CarregandoInline } from "@/components/EstadosLista";
 import { Download } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,7 +27,11 @@ function Painel() {
   const chamados = useChamados(), setores = useSetores(), servicos = useServicos();
   const geral = useMemo(() => indicadoresChamados(chamados.data ?? []), [chamados.data]);
   const porSetor = useMemo(() => (setores.data ?? []).map((s) => ({ s, k: indicadoresChamados((chamados.data ?? []).filter((c) => c.setor_id === s.id)) })), [setores.data, chamados.data]);
+  const consultas = [chamados, setores, servicos];
+  const erro = consultas.find((q) => q.error)?.error;
+  const carregando = consultas.some((q) => q.isPending);
   const exportar = () => {
+    if (erro || carregando) return;
     const nomeS = new Map((setores.data ?? []).map((s) => [s.id, s.nome])), nomeV = new Map((servicos.data ?? []).map((s) => [s.id, s.nome]));
     const linhas = [["Nº", "Setor", "Serviço", "Título", "Prioridade", "Status", "Solicitante", "Aberto em", "Prazo resposta", "Respondido em", "Prazo solução", "Resolvido em", "Reaberturas"],
       ...(chamados.data ?? []).map((c) => [c.numero, nomeS.get(c.setor_id), nomeV.get(c.servico_id), c.titulo, PRIORIDADE_LABEL[c.prioridade], STATUS_LABEL[c.status], c.solicitante_nome, c.created_at, c.prazo_resposta, c.respondido_em, c.prazo_solucao, c.resolvido_em, c.reaberturas])];
@@ -37,6 +43,8 @@ function Painel() {
     ["SLA de resposta", f(geral.slaRespostaPct), cor(geral.slaRespostaPct)], ["SLA de solução", f(geral.slaSolucaoPct), cor(geral.slaSolucaoPct)],
     ["Tempo médio de resposta", f(geral.tprHoras, " h"), ""], ["Tempo médio de solução", f(geral.tmrHoras, " h"), ""], ["Reabertura", f(geral.reaberturaPct), ""],
   ];
+  if (erro) return <QueryErrorCard error={erro} onRetry={() => consultas.forEach((q) => void q.refetch())} />;
+  if (carregando) return <CarregandoInline />;
   return (
     <div className="space-y-4">
       <FaixaKpis id="routes-app-chamados-index-tsx-42">

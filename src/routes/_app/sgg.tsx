@@ -14,6 +14,7 @@ const SGG_TABS: PageTab[] = [
   { to: "/sgg/veiculos", label: "Veículos" },
   { to: "/sgg/checklists", label: "Checklists por cliente" },
   { to: "/sgg/auditorias", label: "Auditorias" },
+  { to: "/sgg/ranking", label: "Ranking de contratadas" },
   { to: "/sgg/acoes", label: "Plano de ação" },
   { to: "/sgg/acidentes", label: "Acidentes" },
   { to: "/sgg/cipa-dds", label: "CIPA e DDS" },

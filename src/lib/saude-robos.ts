@@ -36,8 +36,8 @@ export function statusRodada(fatal: string | null | undefined, falhas: string[])
 
 export function avaliarRobo(robo: RoboDef, lock: LockRow | undefined, agora: Date = new Date()): Saude {
   const base = { robo, ultimaExecucao: lock?.last_run_at ?? null, ultimoSucesso: lock?.last_ok_at ?? null };
+  if (lock?.locked_until && Date.parse(lock.locked_until) > agora.getTime()) return { ...base, status: "rodando", motivo: "Em execução agora." };
   if (!lock || !lock.last_run_at) return { ...base, status: "nunca", motivo: "Ainda não rodou." };
-  if (lock.locked_until && Date.parse(lock.locked_until) > agora.getTime()) return { ...base, status: "rodando", motivo: "Em execução agora." };
   const limite = 2 * robo.intervaloMin * 60e3;
   const refOk = lock.last_ok_at ?? null;
   if (!refOk || agora.getTime() - Date.parse(refOk) > limite) {
@@ -50,7 +50,19 @@ export function avaliarRobo(robo: RoboDef, lock: LockRow | undefined, agora: Dat
 
 function fmtIntervalo(min: number) { return min >= 1440 ? `${min / 1440} dia(s)` : `${min / 60} h`; }
 
-export const precisaAtencao = (s: Saude) => s.status === "erro" || s.status === "atrasado" || s.status === "parcial";
+export const precisaAtencao = (s: Saude) => s.status === "erro" || s.status === "atrasado" || s.status === "parcial" || s.status === "nunca";
+
+/** Só confirma a rodada atual concluída; HTTP 202/207 e resultado antigo não são sucesso integral. */
+export function resultadoAcionamento(http: number, corpo: { ok?: boolean; erro?: string; error?: string } | null,
+  lock: Pick<LockRow, "last_status" | "last_error" | "last_run_at" | "locked_until"> | null, inicio: number) {
+  const atual = !!lock?.last_run_at && Date.parse(lock.last_run_at) >= inicio;
+  const ativo = !!lock?.locked_until && Date.parse(lock.locked_until) > Date.now();
+  const concluido = http >= 200 && http < 300 && http !== 202 && http !== 207 && corpo?.ok !== false && atual && !ativo;
+  const status = http === 202 || ativo ? "rodando" : atual ? lock!.last_status : null;
+  const ok = concluido && status === "ok";
+  return { ok, http, status, erro: ok ? null : corpo?.erro ?? corpo?.error ?? (atual ? lock?.last_error : null)
+    ?? (status === "rodando" ? "Execução iniciada; a conclusão ainda não foi confirmada." : status === "parcial" ? "Execução concluída com falhas parciais." : "Não foi possível confirmar a conclusão desta execução.") };
+}
 
 // ── Fila de cupons (robô de leitura por IA) ──────────────────────────────
 export const FILA_CUPOM_SEM_PROGRESSO_MIN = 120; // sem nenhuma leitura nova há 2 h com fila pendente
@@ -92,11 +104,52 @@ export function ritmoFilaCupons(lidoEm: (string | null)[], naFila: number, agora
 export const RETENTATIVA_JANELA_MIN = 180;
 export const RETENTATIVA_INTERVALO_MIN = 50;
 const SEM_RETENTATIVA = new Set(["vigia-robos", "abastecimento_planilha_sharepoint", "powerfleet-monitor"]);
-export function deveRetentar(s: Saude, agora: Date = new Date()): boolean {
+export type EpisodioRetentativa = { inicio: string; ultimoSucesso: string | null; ultimaTentativa: string | null };
+export type EpisodiosRetentativa = Record<string, EpisodioRetentativa>;
+
+/** Metadados do vigia, limitados ao catálogo e validados antes de uso. */
+export function lerEpisodiosRetentativa(resultado: unknown): EpisodiosRetentativa {
+  const mapa = resultado && typeof resultado === "object" ? (resultado as Record<string, unknown>).retentativasPorRobo : null;
+  if (!mapa || typeof mapa !== "object" || Array.isArray(mapa)) return {};
+  const out: EpisodiosRetentativa = {};
+  const dataValida = (x: unknown): x is string => typeof x === "string" && Number.isFinite(Date.parse(x));
+  for (const r of ROBOS) {
+    const e = (mapa as Record<string, unknown>)[r.nome];
+    if (!e || typeof e !== "object") continue;
+    const x = e as Record<string, unknown>;
+    if (dataValida(x.inicio) && (x.ultimoSucesso === null || dataValida(x.ultimoSucesso)) && (x.ultimaTentativa === null || dataValida(x.ultimaTentativa))) {
+      out[r.nome] = { inicio: x.inicio, ultimoSucesso: x.ultimoSucesso, ultimaTentativa: x.ultimaTentativa };
+    }
+  }
+  return out;
+}
+
+/** Falhas sucessivas e erro→atrasado preservam o marco; recuperação comprovada encerra o episódio. */
+export function atualizarEpisodiosRetentativa(saudes: readonly Saude[], anteriores: EpisodiosRetentativa, agora = new Date()): EpisodiosRetentativa {
+  const out: EpisodiosRetentativa = {};
+  for (const s of saudes) {
+    if (SEM_RETENTATIVA.has(s.robo.nome) || s.status === "ok" || s.status === "parcial" || s.status === "nunca") continue;
+    const anterior = anteriores[s.robo.nome];
+    const mesmoSucesso = anterior && anterior.ultimoSucesso === s.ultimoSucesso;
+    if (mesmoSucesso) { out[s.robo.nome] = { ...anterior }; continue; }
+    if (s.status === "rodando") continue;
+    // Bootstrap: só há o último retrato, não o começo histórico de falhas sucessivas.
+    const marco = s.status === "atrasado" && s.ultimoSucesso
+      ? Date.parse(s.ultimoSucesso) + 2 * s.robo.intervaloMin * 60e3
+      : s.ultimaExecucao ? Date.parse(s.ultimaExecucao) : NaN;
+    if (Number.isFinite(marco) && marco <= agora.getTime()) out[s.robo.nome] = {
+      inicio: new Date(marco).toISOString(), ultimoSucesso: s.ultimoSucesso, ultimaTentativa: null,
+    };
+  }
+  return out;
+}
+
+export function deveRetentar(s: Saude, agora: Date = new Date(), episodio?: EpisodioRetentativa): boolean {
   if (SEM_RETENTATIVA.has(s.robo.nome) || (s.status !== "erro" && s.status !== "atrasado")) return false;
   const t = agora.getTime();
   if (s.ultimaExecucao && t - Date.parse(s.ultimaExecucao) < RETENTATIVA_INTERVALO_MIN * 60e3) return false;
+  if (episodio?.ultimaTentativa && t - Date.parse(episodio.ultimaTentativa) < RETENTATIVA_INTERVALO_MIN * 60e3) return false;
   const inicioProblema = s.ultimoSucesso ? Date.parse(s.ultimoSucesso) + (s.status === "atrasado" ? 2 * s.robo.intervaloMin * 60e3 : 0) : null;
-  const ref = s.status === "erro" ? (s.ultimaExecucao ? Date.parse(s.ultimaExecucao) : t) : inicioProblema;
-  return ref !== null && t - ref <= RETENTATIVA_JANELA_MIN * 60e3;
+  const ref = episodio ? Date.parse(episodio.inicio) : s.status === "erro" ? (s.ultimaExecucao ? Date.parse(s.ultimaExecucao) : null) : inicioProblema;
+  return ref !== null && Number.isFinite(ref) && t >= ref && t - ref <= RETENTATIVA_JANELA_MIN * 60e3;
 }

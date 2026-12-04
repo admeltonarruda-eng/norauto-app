@@ -5,7 +5,7 @@ import { produtoPreco } from "./preco-medio";
 
 export type LancRevisao = {
   id: string; placa: string | null; data: string; km: number | null; litros: number | string; valor_total: number | string;
-  combustivel: string | null; posto: string | null; origem?: string | null;
+  combustivel: string | null; posto: string | null; origem?: string | null; validado_fornecedor_em?: string | null;
 };
 export type Confianca = "alta" | "media" | "baixa";
 export type Regra = "nome_produto" | "balde_arla" | "galao_arla" | "litros_igual_valor" | "valor_zerado" | "virgula_valor" | "litros_eh_preco"
@@ -74,7 +74,7 @@ export function referencias(lancs: LancRevisao[]): Referencias {
   const itens = new Map<number, string[]>();
   for (const a of lancs) {
     const l = Number(a.litros), v = Number(a.valor_total);
-    if (!(l > 0) || !(v > 0)) continue;
+    if (!Number.isFinite(l) || !Number.isFinite(v) || !(l > 0) || !(v > 0)) continue;
     const prod = produtoPreco(nomeProdutoCorrigido(a.combustivel) ?? a.combustivel);
     const p = v / l;
     if (prod === "Arla 32" && inteiro(l) && l <= 10 && v / l >= BALDE_MIN && v / l <= BALDE_MAX) {
@@ -118,9 +118,9 @@ export function revisarPrecos(lancs: LancRevisao[], conferidos: Set<string> = ne
   }
 
   for (const a of lancs) {
-    if (conferidos.has(a.id)) continue;
+    if (conferidos.has(a.id) || a.validado_fornecedor_em) continue;
     const l = Number(a.litros), v = Number(a.valor_total);
-    if (!(l > 0)) continue;
+    if (!Number.isFinite(l) || !Number.isFinite(v) || !(l > 0)) continue;
     const nomeCerto = nomeProdutoCorrigido(a.combustivel);
     const prod = produtoPreco(nomeCerto ?? a.combustivel);
     if (prod === "Aditivos e outros") continue; // vendidos por unidade, preço por "litro" não se aplica

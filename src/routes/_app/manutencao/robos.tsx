@@ -1,4 +1,4 @@
-import { ROBOS, avaliarRobo } from "@/lib/saude-robos";
+import { ROBOS, avaliarRobo, type LockRow } from "@/lib/saude-robos";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { StatusPill, type TomStatus } from "@/components/dados/StatusPill";
+import { Status, StatusPill, type TomStatus } from "@/components/dados/StatusPill";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { Bot, Pencil, Plus, RefreshCw, Search } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -45,11 +46,6 @@ const STATUS: Record<string, { rotulo: string; tom: TomStatus }> = {
   alarme: { rotulo: "Em alarme", tom: "perigo" },
   desligado: { rotulo: "Desligado", tom: "neutro" },
 };
-const AUTO: Record<string, { rotulo: string; tom: TomStatus }> = {
-  ok: { rotulo: "OK", tom: "sucesso" },
-  erro: { rotulo: "Com erro", tom: "perigo" },
-  executando: { rotulo: "Executando", tom: "andamento" },
-};
 
 type Robo = { id: string; codigo: string; nome: string; filial_id: string | null; local: string | null; status: string; ultima_leitura_em: string | null; observacao: string | null; ativo: boolean };
 const VAZIO = { codigo: "", nome: "", filial_id: "", local: "", status: "operando", observacao: "", ativo: true };
@@ -78,8 +74,9 @@ function RobosPage() {
   });
   const autom = useQuery({
     queryKey: ["automation_locks"],
+    refetchInterval: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("automation_locks").select("name,last_status,last_run_at,last_ok_at,last_error,intervalo_min").order("name");
+      const { data, error } = await supabase.from("automation_locks").select("name,locked_until,last_status,last_run_at,last_ok_at,last_error,intervalo_min").order("name");
       if (error) throw error;
       return data;
     },
@@ -89,9 +86,32 @@ function RobosPage() {
   const podeForcar = roles.includes("admin") || roles.includes("gerente_geral");
   const forcar = useMutation({
     mutationFn: (nome: string) => forcarFn({ data: { nome } }),
-    onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ["automation_locks"] }); r.ok && r.status !== "erro" ? toast.success("Robô executado e de volta ao trabalho.") : toast.error(`Robô rodou com problema: ${r.erro ?? `código ${r.http}`}`); },
+    onSuccess: (r) => {
+      if (r.ok && r.status === "ok" && r.http >= 200 && r.http < 300 && r.http !== 202 && r.http !== 207) {
+        toast.success("Execução concluída com sucesso.");
+      } else if (r.status === "parcial" || r.http === 207) {
+        toast.warning(`Execução parcial: ${r.erro ?? "há falhas que precisam de atenção."}`);
+      } else if (r.status === "rodando" || r.http === 202) {
+        toast.info(r.erro ?? "Execução iniciada; conclusão ainda não confirmada.");
+      } else {
+        toast.error(r.erro ?? `Não foi possível confirmar o sucesso da execução (HTTP ${r.http}).`);
+      }
+    },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível forçar o robô."),
+    onSettled: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["automation_locks"] }),
+        qc.invalidateQueries({ queryKey: ["saude-robos"] }),
+      ]);
+    },
   });
+  const automacoes: LockRow[] = [
+    ...ROBOS.map((r) => autom.data?.find((a) => a.name === r.nome) ?? {
+      name: r.nome, locked_until: null, last_run_at: null, last_ok_at: null, last_status: null, last_error: null,
+    }),
+    ...(autom.data ?? []).filter((a) => !ROBOS.some((r) => r.nome === a.name)),
+  ];
+  const leaseAtivo = (a: LockRow) => !!a.locked_until && Date.parse(a.locked_until) > Date.now();
   const nomeFilial = (id: string | null) => (filiais.data as any[] | undefined)?.find((f) => f.id === id)?.nome ?? "—";
 
   const lista = useMemo(() => {
@@ -166,7 +186,7 @@ function RobosPage() {
         </div>
         <Card className="overflow-hidden">
           {robos.isLoading ? <div className="p-4"><Carregando /></div> : robos.error ? (
-            <div className="p-4 text-sm text-destructive">Não foi possível carregar os robôs. <Button variant="link" onClick={() => robos.refetch()}>Tentar de novo</Button></div>
+            <QueryErrorCard error={robos.error} onRetry={() => { void robos.refetch(); }} title="Não foi possível carregar os robôs físicos" />
           ) : lista.length === 0 ? <div className="p-4"><EstadoVazio texto="Nenhum robô encontrado." dica={podeEditar ? "Use “Novo robô” para cadastrar o primeiro." : "Peça a um responsável da manutenção para cadastrar."} /></div> : (
             <div className="overflow-x-auto">
               <Table>
@@ -201,25 +221,24 @@ function RobosPage() {
         </div>
         <Card className="overflow-hidden">
           {autom.isLoading ? <div className="p-4"><Carregando /></div> : autom.error ? (
-            <div className="p-4"><EstadoVazio texto="Você não tem acesso à situação das automações." dica="Disponível para administradores, gestores e gerentes gerais." /></div>
-          ) : !autom.data?.length ? <div className="p-4"><EstadoVazio texto="Nenhuma automação registrada." /></div> : (
+            <QueryErrorCard error={autom.error} onRetry={() => { void autom.refetch(); }} title="Não foi possível consultar a situação das automações" />
+          ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader><TableRow><TableHead>Automação</TableHead><TableHead>Situação</TableHead><TableHead>Última execução</TableHead><TableHead>Último sucesso</TableHead><TableHead>Erro</TableHead><TableHead className="text-right">Ação</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {autom.data.map((a) => (
+                  {automacoes.map((a) => (
                     <TableRow key={a.name}>
                       <TableCell className="font-medium"><Bot className="mr-1 inline h-3.5 w-3.5 text-muted-foreground" aria-hidden />{ROBOS.find((r) => r.nome === a.name)?.titulo ?? a.name}</TableCell>
                       <TableCell>{(() => {
                         const def = ROBOS.find((r) => r.nome === a.name);
-                        const s = def ? avaliarRobo(def, { name: a.name, locked_until: null, last_run_at: a.last_run_at, last_status: a.last_status, last_error: a.last_error, last_ok_at: a.last_ok_at }) : null;
-                        if (s?.status === "atrasado") return <span className="text-xs font-semibold text-destructive" title={s.motivo}>Atrasado</span>;
-                        return a.last_status ? <StatusPill status={a.last_status} mapa={AUTO} /> : "—";
+                        const s = def ? avaliarRobo(def, a) : null;
+                        return s ? <span title={s.motivo}><Status dominio="robo" valor={s.status} /></span> : <span className="text-xs text-muted-foreground">Não monitorada</span>;
                       })()}</TableCell>
                       <TableCell>{dataHora(a.last_run_at)}</TableCell>
                       <TableCell>{dataHora(a.last_ok_at)}</TableCell>
                       <TableCell className="max-w-xs truncate text-xs text-muted-foreground" title={a.last_error ?? ""}>{a.last_error ?? "—"}</TableCell>
-                      <TableCell className="text-right">{ROBOS.some((r) => r.nome === a.name) && <Button size="sm" variant="outline" disabled={!podeForcar || forcar.isPending} title={podeForcar ? "Libera a trava e roda agora" : "Só administrador ou gerente geral"} onClick={() => forcar.mutate(a.name)}><RefreshCw className={`h-4 w-4 ${forcar.isPending && forcar.variables === a.name ? "animate-spin" : ""}`} />{forcar.isPending && forcar.variables === a.name ? "Rodando…" : "Forçar agora"}</Button>}</TableCell>
+                      <TableCell className="text-right">{ROBOS.some((r) => r.nome === a.name) && <Button size="sm" variant="outline" disabled={!podeForcar || forcar.isPending || leaseAtivo(a) || autom.isFetching} title={!podeForcar ? "Só administrador ou gerente geral" : leaseAtivo(a) ? "Execução em andamento; aguarde o fim da trava ativa" : "Executar agora"} onClick={() => { if (!leaseAtivo(a)) forcar.mutate(a.name); }}><RefreshCw className={`h-4 w-4 ${forcar.isPending && forcar.variables === a.name ? "animate-spin" : ""}`} />{forcar.isPending && forcar.variables === a.name ? "Rodando…" : "Forçar agora"}</Button>}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

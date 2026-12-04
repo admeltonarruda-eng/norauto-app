@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CarregandoInline } from "@/components/EstadosLista";
-import { useQuery } from "@tanstack/react-query";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
 import { PRECISA_MOTIVO, STATUS_LABEL, proximosStatus, type StatusChamado } from "@/lib/chamados";
-import { useChamados, useInvalidarChamados, useItens, useMembros, usePerfis, useServicos, useSetores } from "@/components/chamados/dados";
+import { useChamado, useConversaChamado, useInvalidarChamados, useItens, useMembros, usePerfis, useServicos, useSetores } from "@/components/chamados/dados";
 import { SeloPrioridade, SeloSla, SeloStatus, fmtDataHora } from "@/components/chamados/Selos";
 
 export const Route = createFileRoute("/_app/chamados/$id")({
@@ -23,29 +24,24 @@ export const Route = createFileRoute("/_app/chamados/$id")({
   ] }),
 });
 
-type Interacao = { id: string; autor_id: string; autor_nome: string | null; texto: string; interna: boolean; created_at: string };
-type Hist = { id: string; usuario_id: string | null; de: string | null; para: StatusChamado; motivo: string | null; created_at: string };
-
 function Detalhe() {
   const { id } = Route.useParams();
   const { user, isAnyRole } = useAuth();
-  const chamados = useChamados(), setores = useSetores(), servicos = useServicos(), itens = useItens(), membros = useMembros(), perfis = usePerfis();
+  const chamado = useChamado(id), setores = useSetores(), servicos = useServicos(), itens = useItens(), membros = useMembros(), perfis = usePerfis();
   const invalidar = useInvalidarChamados();
-  const det = useQuery({
-    queryKey: ["ch-detalhe", id],
-    queryFn: async () => {
-      const [i, h] = await Promise.all([
-        supabase.from("chamado_interacoes").select("*").eq("chamado_id", id).order("created_at"),
-        supabase.from("chamado_historico").select("*").eq("chamado_id", id).order("created_at"),
-      ]);
-      if (i.error) throw i.error; if (h.error) throw h.error;
-      return { interacoes: (i.data ?? []) as Interacao[], historico: (h.data ?? []) as Hist[] };
-    },
-  });
+  const det = useConversaChamado(id, !!chamado.data && !chamado.error);
+  const conversa = usePaginacao(det.data?.interacoes ?? []);
+  const historico = usePaginacao(det.data?.historico ?? []);
   const [texto, setTexto] = useState(""), [interna, setInterna] = useState(false), [motivo, setMotivo] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const c = (chamados.data ?? []).find((x) => x.id === id);
-  if (!c) return <Card className="p-4 text-sm text-muted-foreground">{chamados.isLoading ? <CarregandoInline /> : "Chamado não encontrado ou sem acesso."}</Card>;
+  const c = chamado.data;
+  const dependencias = [chamado, setores, servicos, itens, membros, perfis];
+  const retry = () => { dependencias.forEach((q) => void q.refetch()); if (c) void det.refetch(); };
+  const erro = dependencias.find((q) => q.error)?.error;
+  if (erro) return <QueryErrorCard error={erro} onRetry={retry} />;
+  if (chamado.isPending) return <Card className="p-4"><CarregandoInline /></Card>;
+  if (!c) return <Card className="p-4 text-sm text-muted-foreground">Chamado não encontrado ou sem acesso.</Card>;
+  if (dependencias.some((q) => q.isPending)) return <Card className="p-4"><CarregandoInline /></Card>;
   const atende = isAnyRole(["admin", "gerente_geral"]) || (membros.data ?? []).some((m) => m.setor_id === c.setor_id && m.user_id === user?.id);
   const dono = c.solicitante_id === user?.id;
   const acoes = proximosStatus(c, { atende, dono });
@@ -57,7 +53,7 @@ function Detalhe() {
     const { error } = await supabase.rpc("chamado_mudar_status", { _id: c.id, _para: para, _motivo: motivo.trim() });
     setOcupado(false);
     if (error) return toast.error(error.message);
-    setMotivo(""); toast.success(`Status: ${STATUS_LABEL[para]}`); invalidar();
+    setMotivo(""); toast.success(`Status: ${STATUS_LABEL[para]}`); await invalidar();
   };
   const comentar = async () => {
     if (!texto.trim() || !user) return;
@@ -65,7 +61,7 @@ function Detalhe() {
     const { error } = await supabase.from("chamado_interacoes").insert({ chamado_id: c.id, autor_id: user.id, autor_nome: perfis.data?.get(user.id) ?? user.email ?? null, texto: texto.trim(), interna: atende && interna });
     setOcupado(false);
     if (error) return toast.error(error.message);
-    setTexto(""); invalidar();
+    setTexto(""); await invalidar();
   };
   return (
     <div className="grid gap-4 lg:grid-cols-3">
@@ -75,12 +71,16 @@ function Detalhe() {
         <p className="whitespace-pre-wrap text-sm">{c.descricao}</p>
         <div className="space-y-2 border-t pt-3">
           <p className="text-sm font-medium">Conversa</p>
-          {(det.data?.interacoes ?? []).map((i) => (
+          {det.error ? <QueryErrorCard error={det.error} onRetry={() => void det.refetch()} />
+            : det.isPending ? <CarregandoInline />
+            : !det.data?.interacoes.length ? <p className="text-sm text-muted-foreground">Nenhuma mensagem registrada.</p>
+            : conversa.itens.map((i) => (
             <div key={i.id} className={`rounded-md border p-2 text-sm ${i.interna ? "bg-muted/40" : ""}`}>
               <p className="text-xs text-muted-foreground">{i.autor_nome ?? nome(i.autor_id)} · {fmtDataHora(i.created_at)}{i.interna ? " · nota interna" : ""}</p>
               <p className="whitespace-pre-wrap">{i.texto}</p>
             </div>
           ))}
+          {!det.error && !det.isPending && <Paginacao {...conversa} />}
           {!["encerrado", "cancelado"].includes(c.status) && <>
             <Textarea rows={3} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escreva uma mensagem" />
             <div className="flex items-center gap-3">
@@ -108,7 +108,11 @@ function Detalhe() {
         )}
         <Card className="space-y-1 p-4 text-xs">
           <p className="text-sm font-medium">Histórico</p>
-          {(det.data?.historico ?? []).map((h) => <p key={h.id}>{fmtDataHora(h.created_at)} · {nome(h.usuario_id)}: {h.de ? `${STATUS_LABEL[h.de as StatusChamado]} → ` : ""}{STATUS_LABEL[h.para]}{h.motivo ? ` — ${h.motivo}` : ""}</p>)}
+          {det.error ? <QueryErrorCard error={det.error} onRetry={() => void det.refetch()} />
+            : det.isPending ? <CarregandoInline />
+            : !det.data?.historico.length ? <p className="text-muted-foreground">Nenhuma alteração de status registrada.</p>
+            : historico.itens.map((h) => <p key={h.id}>{fmtDataHora(h.created_at)} · {nome(h.usuario_id)}: {h.de ? `${STATUS_LABEL[h.de as StatusChamado] ?? h.de} → ` : ""}{STATUS_LABEL[h.para as StatusChamado] ?? h.para}{h.motivo ? ` — ${h.motivo}` : ""}</p>)}
+          {!det.error && !det.isPending && <Paginacao {...historico} />}
         </Card>
       </div>
     </div>

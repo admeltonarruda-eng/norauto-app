@@ -283,17 +283,17 @@ export async function sincronizarPlanilhaAbastecimento(db: Db, gatilho: "automat
     // Só guarda a impressão digital quando tudo foi gravado: na próxima rodada automática, só o que mudar depois daqui é conferido.
     if (res.status !== "erro" && novoSnap) {
       const { error: eSnap } = await db.from("abastecimento_sync_snapshot").upsert({ id: SNAP_ID, hashes: novoSnap, linhas: Object.keys(novoSnap).length, atualizado_em: new Date().toISOString() });
-      if (eSnap) console.error("abastecimento_sync_snapshot", eSnap.message);
+      if (eSnap) { res.status = "erro"; res.erro = "Não foi possível registrar o snapshot da sincronização."; }
     }
     const { status, erro, placas_corrigidas: _pc, precos_corrigidos: _pr, sem_alteracoes: _sa, ...cont } = res;
     if (exec) {
       const etapas = reg.fim();
-      const { error: eFim } = await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString(),
+      const { error: eFim, data: gravado } = await db.from("abastecimento_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra_ignorados: amostra, concluido_em: new Date().toISOString(),
         etapas: etapas as never, etapa: res.sem_alteracoes ? "sem alterações na origem" : status === "erro" ? `erro em: ${etapas[etapas.length - 1]?.etapa ?? "início"}` : "concluída",
-        origem_versao: status === "erro" ? null : versao }).eq("id", exec.id);
-      if (eFim) console.error("abastecimento_sync_execucoes", eFim.message);
+        origem_versao: status === "erro" ? null : versao }).eq("id", exec.id).select("id");
+      if (eFim || !gravado?.length) { res.status = "erro"; res.erro = "Não foi possível registrar a conclusão da sincronização."; }
     }
-    await finalizarRobo(db, LOCK, status as "ok" | "parcial" | "erro", erro ?? null, res);
+    await finalizarRobo(db, LOCK, res.status as "ok" | "parcial" | "erro", res.erro ?? null, res);
   }
   return res;
 }
@@ -318,15 +318,21 @@ export async function manutencaoAbastecimento(db: Db, usuario: string | null): P
     } catch (e) { falhas.push(`Correção automática de placas falhou: ${e instanceof Error ? e.message : e}`); }
     try {
       const { autoAjustarPrecos } = await import("./abastecimento-precos.server");
-      res.precos_corrigidos = (await autoAjustarPrecos(db, usuario)).corrigidos;
+      const r = await autoAjustarPrecos(db, usuario);
+      res.precos_corrigidos = r.corrigidos;
+      if (r.falhas.length) falhas.push(`Revisão automática de preços: ${r.falhas.join("; ")}`);
     } catch (e) { falhas.push(`Revisão automática de preços falhou: ${e instanceof Error ? e.message : e}`); }
     try {
       const { autoPreencherProdutos } = await import("./produto-sugerido.server");
-      res.produtos_preenchidos = (await autoPreencherProdutos(db, usuario)).aplicados;
+      const r = await autoPreencherProdutos(db, usuario);
+      res.produtos_preenchidos = r.aplicados;
+      if (r.falhas.length) falhas.push(`Sugestão automática de produto: ${r.falhas.join("; ")}`);
     } catch (e) { falhas.push(`Sugestão automática de produto falhou: ${e instanceof Error ? e.message : e}`); }
     try {
       const { autoExcluirDuplicados } = await import("./duplicidade-abastecimento.server");
-      (res as Record<string, unknown>)["duplicados_excluidos"] = (await autoExcluirDuplicados(db, usuario)).excluidos;
+      const r = await autoExcluirDuplicados(db, usuario);
+      (res as Record<string, unknown>)["duplicados_excluidos"] = r.excluidos;
+      if (r.falhas.length) falhas.push(`Robô de duplicidade: ${r.falhas.join("; ")}`);
     } catch (e) { falhas.push(`Robô de duplicidade falhou: ${e instanceof Error ? e.message : e}`); }
     if (falhas.length) { res.status = falhas.length === 4 ? "erro" : "parcial"; res.erro = falhas.join(" · "); }
   } finally {

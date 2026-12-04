@@ -118,6 +118,7 @@ export const NAV: NavGroup[] = [
     items: [
       { to: "/operacoes/telemetria", label: "Gestão de telemetria", icon: Radio, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
       { to: "/operacoes/veiculos-disponiveis", label: "Frota disponível (locação, manutenção, venda)", icon: Truck, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
+      { to: "/operacoes/ociosidade", label: "Ociosidade e potencial de receita", icon: Gauge, roles: ["admin", "gestor", "fiscal", "analista", "gerente_geral"] },
     ],
   },
   {
@@ -158,6 +159,7 @@ export const NAV: NavGroup[] = [
       { to: "/admin", label: "Usuários", icon: Users, roles: ["admin"] },
       { to: "/automacoes", label: "Saúde das automações", icon: SearchCheck, roles: ["admin", "gestor", "gerente_geral"] },
       { to: "/erros-sistema", label: "Erros do sistema", icon: ShieldCheck, roles: ["admin"] },
+      { to: "/versoes", label: "Versões do sistema", icon: FileText },
     ],
   },
 ];

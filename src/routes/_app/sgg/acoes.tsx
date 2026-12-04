@@ -126,7 +126,7 @@ function Page() {
                     {a.sgg_auditorias && <> · <Link to="/sgg/auditorias/$id" params={{ id: a.sgg_auditorias.id }} className="text-primary hover:underline">auditoria de {fmtData(a.sgg_auditorias.data)}</Link></>}
                     {a.categoria && <> · {a.categoria}</>}
                     {a.referencia && <> · {a.referencia}</>}
-                    {a.origem && <> · {a.origem}</>}
+                    {a.origem && <> · {a.origem === 'ranking' ? <Link to="/sgg/ranking" className="text-primary underline">Ranking de contratadas</Link> : a.origem}</>}
                   </div>
                   {a.tratativa && <p className="mt-1 text-xs"><span className="font-medium">Tratativa:</span> {a.tratativa}</p>}
                 </div>

@@ -67,10 +67,10 @@ export async function sincronizarEmpresa(db: Db, empresa: string, gatilho: "auto
   {
     const { status, erro, empresa: _e, sem_alteracoes: _sa, ...cont } = res;
     const etapas = reg.fim();
-    const { error: eFim } = await db.from("fin_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra, saldo_final_planilha: saldoPlanilha, concluido_em: new Date().toISOString(),
+    const { error: eFim, data: gravado } = await db.from("fin_sync_execucoes").update({ ...cont, status, erro: erro ?? null, amostra, saldo_final_planilha: saldoPlanilha, concluido_em: new Date().toISOString(),
       etapas: etapas as never, etapa: res.sem_alteracoes ? "sem alterações na origem" : status === "erro" ? `erro em: ${etapas[etapas.length - 1]?.etapa ?? "início"}` : "concluída",
-      origem_versao: status === "erro" ? null : versao }).eq("id", exec.id);
-    if (eFim) console.error("fin_sync_execucoes", eFim.message);
+      origem_versao: status === "erro" ? null : versao }).eq("id", exec.id).select("id");
+    if (eFim || !gravado?.length) { res.status = "erro"; res.erro = "Não foi possível registrar a conclusão do fluxo de caixa."; }
   }
   return res;
 

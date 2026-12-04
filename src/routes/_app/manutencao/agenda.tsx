@@ -1,3 +1,4 @@
+import { Carregando } from "@/components/EstadosLista";
 import { createFileRoute } from "@tanstack/react-router";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useMemo, useState } from "react";
@@ -59,7 +60,7 @@ function Page() {
   // Plano agendado na conclusão de uma O.S.: a próxima repete os mesmos itens dela.
   const agendadaDe = (veiculoId: string, codigo: string) => [...(agendadas.data ?? [])]
     .filter((a) => a.veiculo_id === veiculoId && a.planos.includes(codigo)).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-  const err = veiculos.error ?? planos.error ?? ordens.error;
+  const err = veiculos.error ?? planos.error ?? ordens.error ?? agendadas.error;
 
   const limite = janela === "todas" || janela === "atrasadas" ? Infinity : Number(janela);
   const q = busca.trim().toLowerCase();
@@ -73,7 +74,8 @@ function Page() {
       return o[a.p.situacao] - o[b.p.situacao] || (a.p.proximaData ?? "9999").localeCompare(b.p.proximaData ?? "9999") || (a.p.faltamKm ?? Infinity) - (b.p.faltamKm ?? Infinity);
     });
   const pagVis = usePaginacao(vis);
-  if (err) return <QueryErrorCard error={err} onRetry={() => { veiculos.refetch(); planos.refetch(); ordens.refetch(); }} />;
+  if (err) return <QueryErrorCard error={err} onRetry={() => { veiculos.refetch(); planos.refetch(); ordens.refetch(); agendadas.refetch(); }} />;
+  if (veiculos.isPending || planos.isPending || ordens.isPending || agendadas.isPending) return <Carregando />;
 
   return (
     <Card className="space-y-3 p-4 print:border-0 print:p-0 print:shadow-none">

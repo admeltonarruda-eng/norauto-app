@@ -1,3 +1,4 @@
+import { VersaoSistema } from "@/components/VersaoSistema";
 import { definirGeradorRelatorio } from "@/lib/relatorio-contexto";
 import { CarregarCadastroRh } from "@/components/ColaboradorNome";
 import { RoboTelemetria } from "@/components/robo/Telemetria";
@@ -342,7 +343,7 @@ function TopBar() {
           ))}
         </nav>
         {/* Título fluido: 16px em 380px → 18px em desktop, sem degraus */}
-        <h1 className="truncate font-display text-base leading-tight text-foreground sm:text-lg">{title}</h1>
+        <div className="flex flex-wrap items-center gap-2"><h1 className="truncate font-display text-base leading-tight text-foreground sm:text-lg">{title}</h1><VersaoSistema /></div>
       </div>
       <button
         type="button"
