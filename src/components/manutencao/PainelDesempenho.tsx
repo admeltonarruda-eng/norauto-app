@@ -86,7 +86,7 @@ export function PainelDesempenho({ inicio, termino, contrato, veiculos }: { inic
   }, [etapasQ.data, ordens.data, planos.data, solQ.data, histQ.data, veiculos, contrato, periodo, agora, METAS]);
 
   const erro = etapasQ.error || solQ.error || histQ.error || ordens.error || planos.error;
-  if (erro) return <QueryErrorCard error={erro as Error} />;
+  if (erro) return <QueryErrorCard error={erro as Error} onRetry={() => { etapasQ.refetch(); solQ.refetch(); histQ.refetch(); ordens.refetch(); planos.refetch(); }} />;
   if (etapasQ.isLoading || solQ.isLoading || histQ.isLoading || ordens.isLoading || planos.isLoading)
     return <Card className="p-8 text-center text-sm text-muted-foreground">Carregando indicadores de desempenho…</Card>;
 

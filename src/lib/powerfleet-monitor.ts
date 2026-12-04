@@ -8,6 +8,6 @@ export function chaveAlertaPowerFleet(etapa: string, dia: string, destinatario: 
   return `${POWERFLEET_MONITOR}-${dia}-${encodeURIComponent(numero)}-${encodeURIComponent(destinatario)}`;
 }
 
-export function esperaPowerFleet(detalhe?: string) {
-  return detalhe?.includes("429") ? 65 * 60_000 : 0;
+export function esperaPowerFleet(status?: number) {
+  return status === 429 ? 65 * 60_000 : 0;
 }

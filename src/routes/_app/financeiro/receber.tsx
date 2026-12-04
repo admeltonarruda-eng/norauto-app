@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { notasEmitidasQuery } from "@/components/financeiro/notas-emitidas";
 import { ExperienciaFinanceiro } from "@/components/financeiro/DemonstracaoFinanceiro";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,14 +38,15 @@ function ContasReceber() {
 
 function ContasReceberReal() {
   const f = useFinanceiro();
-  const nfs = useQuery({
-    queryKey: ["fin-nfs-emitidas"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("billing_cycles").select("id,competencia,documento_numero,documento_tipo,nf_emitida_em,vencimento,valor_faturado,pago_em,contracts(numero_contrato,contratada,empresa_norauto)").not("nf_emitida_em", "is", null).order("vencimento");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
+  const nfs = useQuery(notasEmitidasQuery());
+  const carregando = f.carregando || nfs.isPending;
+  const erro = f.erro || nfs.error;
+  const disponivel = !carregando && !erro;
+  const conferirDisponibilidade = () => {
+    if (disponivel) return true;
+    toast.error("Aguarde o carregamento completo do caixa e das notas, ou tente novamente após a falha.");
+    return false;
+  };
   const r = useMemo(() => {
     // Recebimentos da planilha por número de nota citado na descrição.
     const recebidas = new Map<string, { data: string; valor: number }>();
@@ -71,6 +74,8 @@ function ContasReceberReal() {
     const ant = temBase ? { data: D, n: emitidasAnt.length, aberto: soma(abertasAnt), nAberto: abertasAnt.length, vencido: soma(vencAnt), nVenc: vencAnt.length } : null;
     return { ant, D, linhas, abertas, vencidas, totalAberto: abertas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0), totalVencido: vencidas.reduce((a, x) => a + Number(x.c.valor_faturado ?? 0), 0) };
   }, [nfs.data, f.todos, f.hoje, f.empresa]);
+
+  const carteira = usePaginacao(r.linhas);
 
   const opcoesComparacoes = () => {
     const per = { atual: `Hoje (${dataBr(f.hoje)})`, ant: `Fim do mês anterior (${dataBr(r.D)})` };
@@ -135,12 +140,15 @@ function ContasReceberReal() {
   };
   const [confirmando, setConfirmando] = useState<ReturnType<typeof notasSemValor> | null>(null);
   const [verNotas, setVerNotas] = useState(false);
+  const notasConfirmacao = usePaginacao(confirmando ?? []);
   const exportarComparacoes = async () => {
+    if (!conferirDisponibilidade()) return;
     const sv = notasSemValor();
     if (sv.length) { setVerNotas(false); setConfirmando(sv); return; }
     void exportarDados(opcoesComparacoes());
   };
   const confirmarExportacao = async () => {
+    if (!conferirDisponibilidade()) return;
     const sv = confirmando ?? [];
     const indicadores = [...new Set(sv.flatMap((n) => n.afeta))];
     const { error } = await supabase.from("fin_export_confirmacoes").insert({ relatorio: "Comparações Contas a receber (PDF)", empresa: f.empresa, notas_sem_valor: sv.length, indicadores, notas: sv as never });
@@ -150,11 +158,11 @@ function ContasReceberReal() {
   };
 
   const [previa, setPrevia] = useState<string | null>(null);
-  const abrirPrevia = async () => { const { blob } = await gerarPdfDados(opcoesComparacoes()); setPrevia(URL.createObjectURL(blob)); };
+  const abrirPrevia = async () => { if (!conferirDisponibilidade()) return; const { blob } = await gerarPdfDados(opcoesComparacoes()); setPrevia(URL.createObjectURL(blob)); };
   const fecharPrevia = () => { if (previa) URL.revokeObjectURL(previa); setPrevia(null); };
 
   return (
-    <Estado carregando={f.carregando} erro={f.erro} vazio={!f.todos.length}>
+    <Estado carregando={carregando} erro={erro} vazio={!f.todos.length && !nfs.data?.length} onRetry={() => { f.refetch(); void nfs.refetch(); }}>
       <div className="space-y-4">
         <AgendaPlanilha tipo="entrada" />
         <Card className="space-y-3 p-3">
@@ -175,10 +183,11 @@ function ContasReceberReal() {
                 <div className="max-h-[45vh] overflow-auto rounded-md border">
                   <Table>
                     <TableHeader><TableRow><TableHead>Nota</TableHead><TableHead>Cliente · contrato</TableHead><TableHead>Vencimento</TableHead><TableHead className="min-w-48">Pode afetar</TableHead></TableRow></TableHeader>
-                    <TableBody>{confirmando?.map((n, i) => (
+                    <TableBody>{notasConfirmacao.itens.map((n, i) => (
                       <TableRow key={i}><TableCell>{n.nota}</TableCell><TableCell>{n.cliente} · {n.contrato}</TableCell><TableCell>{n.vencimento ? dataBr(n.vencimento) : "—"}</TableCell>
                         <TableCell>{n.afeta.length ? n.afeta.join("; ") : "Nenhum indicador em reais (já recebida)"}</TableCell></TableRow>))}</TableBody>
                   </Table>
+                  <Paginacao {...notasConfirmacao} />
                 </div>
               )}
               <p className="text-xs text-muted-foreground">Ao confirmar, seu nome, a data e a hora ficam registrados junto com a lista dessas notas.</p>
@@ -202,7 +211,7 @@ function ContasReceberReal() {
             <Table>
               <TableHeader><TableRow><TableHead>Cliente</TableHead><TableHead>Nota</TableHead><TableHead>Emissão</TableHead><TableHead>Vencimento</TableHead><TableHead className="text-right">Valor</TableHead><TableHead>Situação</TableHead></TableRow></TableHeader>
               <TableBody>
-                {r.linhas.map(({ c, ct, emp, num, rec, pago }) => {
+                {carteira.itens.map(({ c, ct, emp, num, rec, pago }) => {
                   const fx = c.vencimento ? faixaAgenda(c.vencimento, f.hoje) : null;
                   return (
                     <TableRow key={c.id}>
@@ -220,6 +229,7 @@ function ContasReceberReal() {
                 })}
               </TableBody>
             </Table>
+            <Paginacao {...carteira} />
             {!r.linhas.length && <p className="p-4 text-sm text-muted-foreground">Nenhuma nota emitida registrada no Faturamento.</p>}
           </div>
         </Card>

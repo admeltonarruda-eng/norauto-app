@@ -6,9 +6,16 @@
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import path from "node:path";
 import { builtinModules } from "node:module";
+import { fileURLToPath } from "node:url";
+import { systemVersionPlugin } from "./tooling/versions/system-version.mjs";
 import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
+
+// Generate synchronously BEFORE defineConfig/import resolution, not in buildStart.
+// Dev is a startup snapshot (no HMR regeneration): restart Vite or run
+// node tooling/versions/system-version.mjs to regenerate both identical manifests.
+const versionPlugin = systemVersionPlugin({ root: fileURLToPath(new URL(".", import.meta.url)) });
 
 // Server-only env vars (no VITE_ prefix) for server routes — never added to the client bundle.
 Object.assign(process.env, loadEnv(process.env.NODE_ENV === "production" ? "production" : "development", process.cwd(), ""));
@@ -58,7 +65,7 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    plugins: [vercelNodeBuiltins(), mcpComCaminhosNativos()],
+    plugins: [versionPlugin, vercelNodeBuiltins(), mcpComCaminhosNativos()],
     resolve: {
       alias: {
         // Pin entities to the hoisted 4.5.0 copy (nested v7 breaks e-mail rendering in SSR).

@@ -1,16 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Status } from "@/components/dados/StatusPill";
-import { rotulosDe } from "@/lib/status-taxonomia";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando } from "@/components/EstadosLista";
 import { Link } from "@tanstack/react-router";
 import { Bot } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ROBOS, avaliarRobo, precisaAtencao, type LockRow, type SaudeStatus } from "@/lib/saude-robos";
+import { ROBOS, avaliarRobo, precisaAtencao, type LockRow } from "@/lib/saude-robos";
 
-const ROTULO = rotulosDe("robo") as Record<SaudeStatus, string>;
-const VAR: Record<SaudeStatus, "default" | "secondary" | "destructive" | "outline"> = { ok: "secondary", parcial: "outline", erro: "destructive", atrasado: "destructive", rodando: "default", nunca: "outline" };
 const dt = (s: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 
 export function useSaudeRobos() {
@@ -20,16 +17,16 @@ export function useSaudeRobos() {
     queryFn: async () => {
       const { data, error } = await supabase.from("automation_locks").select("name,locked_until,last_run_at,last_status,last_error,last_ok_at");
       if (error) throw error;
-      return ROBOS.map((r) => avaliarRobo(r, (data as LockRow[]).find((l) => l.name === r.nome)));
+      return ROBOS.map((r) => avaliarRobo(r, ((data ?? []) as LockRow[]).find((l) => l.name === r.nome)));
     },
   });
 }
 
 /** Tabela completa (tela de automações). */
 export function SaudeRobosTabela() {
-  const { data, isPending, error } = useSaudeRobos();
+  const { data, isPending, error, refetch } = useSaudeRobos();
+  if (error) return <QueryErrorCard error={error} onRetry={() => { void refetch(); }} title="Não foi possível consultar a saúde dos robôs" />;
   if (isPending) return <Carregando />;
-  if (error) return <p className="text-sm text-destructive">Sem acesso à saúde dos robôs (admin, gestor ou gerente geral).</p>;
   return (
     <div className="space-y-2">
       {data.map((s) => (
@@ -48,7 +45,8 @@ export function SaudeRobosTabela() {
 
 /** Aviso compacto no Painel: só aparece quando algum robô precisa de atenção. */
 export function AlertaRobos() {
-  const { data } = useSaudeRobos();
+  const { data, error, refetch } = useSaudeRobos();
+  if (error) return <QueryErrorCard error={error} onRetry={() => { void refetch(); }} title="Falha ao consultar as automações — saúde não confirmada" />;
   const atencao = (data ?? []).filter(precisaAtencao);
   if (!atencao.length) return null;
   return (

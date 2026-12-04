@@ -25,8 +25,8 @@ export function Kpi({ titulo, valor, sub, tom, alerta, link, comparacao, periodo
   );
 }
 
-export function Estado({ carregando, erro, vazio, children }: { carregando: boolean; erro: unknown; vazio: boolean; children: ReactNode }) {
-  if (erro) return <QueryErrorCard error={erro} />;
+export function Estado({ carregando, erro, vazio, children, onRetry }: { carregando: boolean; erro: unknown; vazio: boolean; children: ReactNode; onRetry?: () => void }) {
+  if (erro) return <QueryErrorCard error={erro} onRetry={onRetry} />;
   if (carregando) return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div>;
   if (vazio) return <Card className="p-6 text-sm text-muted-foreground">Ainda não há lançamentos. Use "Ler planilhas agora" para trazer o fluxo de caixa do SharePoint.</Card>;
   return <>{children}</>;

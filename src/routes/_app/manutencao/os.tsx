@@ -33,6 +33,7 @@ import { gerarPdfLaudoAvarias, gerarPdfOsCompleta } from "@/components/manutenca
 import { ChecklistVeiculo, LaudoAvarias, PendenciasCorretiva, SinistroDocumentos, useCorretivaOs } from "@/components/manutencao/OsCorretiva";
 import { pendenciasCorretiva } from "@/lib/os-corretiva";
 import { eOsLavagem, pendenciasLavagem } from "@/lib/lavagem";
+import { LavagensLote } from "@/components/manutencao/LavagensLote";
 import { OsLavagemFotos } from "@/components/manutencao/OsLavagemFotos";
 import { OsAssinaturas, useAssinaturasOs } from "@/components/manutencao/OsAssinaturas";
 import { assinaturaAtual, codigoAssinatura, type PapelAssinatura } from "@/lib/os-assinatura";
@@ -143,6 +144,7 @@ function Page() {
 
   return (
     <Card className="p-4 space-y-3">
+      <LavagensLote ordens={ordens.data ?? []} veiculos={veiculos.data ?? []} />
       <div className="flex flex-wrap items-center gap-2">
         {[["todos", "Preventivas e corretivas"], ["preventiva", "Preventivas"], ["corretiva", "Corretivas"]].map(([k, l]) => (
           <Button key={k} size="sm" variant={tipo === k ? "secondary" : "ghost"} onClick={() => setTipo(k)}>{l}</Button>

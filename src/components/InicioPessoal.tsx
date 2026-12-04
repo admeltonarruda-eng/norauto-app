@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { minhasTarefasQuery } from "@/lib/minhas-tarefas/consulta";
 import { ClipboardList, ChevronRight, Star, History } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { NAV, type NavItem } from "@/components/navegacao";
 import { useFavoritos, useRecentes } from "@/lib/atalhos/atalhos";
 
@@ -36,14 +37,15 @@ export function InicioPessoal() {
       <div className="flex min-w-0 flex-col gap-2 rounded-lg bg-primary-subtle p-4">
         <Link to="/minhas-tarefas" className="flex items-center justify-between gap-2 font-semibold text-primary hover:underline">
           <span className="flex items-center gap-2"><ClipboardList className="h-5 w-5" />Minhas pendências</span>
-          <span className="flex items-center gap-1">{q.data ? total : q.error ? "!" : <span className="h-4 w-6 animate-pulse rounded bg-primary/20" aria-label="Carregando" />}<ChevronRight className="h-4 w-4" /></span>
+          <span className="flex items-center gap-1">{q.error ? "!" : q.data ? total : <span className="h-4 w-6 animate-pulse rounded bg-primary/20" aria-label="Carregando" />}<ChevronRight className="h-4 w-4" /></span>
         </Link>
         {q.dataUpdatedAt > 0 && (
           <p className="text-xs text-muted-foreground">
             Atualizado às {new Date(q.dataUpdatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}{q.isFetching ? " · atualizando…" : ""}
           </p>
         )}
-        {q.data && (q.data.length ? (
+        {q.error && <QueryErrorCard error={q.error} onRetry={() => { q.refetch(); }} />}
+        {!q.error && q.data && (q.data.length ? (
           <ul className="space-y-1 text-sm">
             {q.data.slice().sort((a, b) => b.total - a.total).map((g) => (
               <li key={g.chave}><Link to={g.to} className="flex justify-between gap-2 hover:underline"><span className="truncate">{g.nome}</span><b className="shrink-0">{g.total}</b></Link></li>

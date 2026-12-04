@@ -18,19 +18,26 @@ export const forcarRobo = createServerFn({ method: "POST" })
       context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
       context.supabase.rpc("has_role", { _user_id: context.userId, _role: "gerente_geral" }),
     ]);
+    if (a.error || g.error) throw new Error("Não foi possível verificar a autorização para executar o robô.");
     if (!a.data && !g.data) throw new Error("Só administrador ou gerente geral pode forçar um robô.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("automation_locks").update({ locked_until: new Date().toISOString() }).eq("name", data.nome);
     const secret = process.env["LOVABLE_CRON_SECRET"];
     if (!secret) throw new Error("Agendador não configurado.");
-    const { ROTAS } = await import("@/lib/robo-rotas.server");
-    const mod = await ROTAS[data.nome]!();
-    const post = (mod.Route as { options: { server: { handlers: { POST: (c: { request: Request }) => Promise<Response> } } } }).options.server.handlers.POST;
+    const { prepararRobo } = await import("@/lib/robo-rotas.server");
+    // Resolver a rota/handler antes de alterar qualquer trava.
+    const post = await prepararRobo(data.nome);
+    const { confere } = await import("@/lib/saude-robos");
+    const liberacao = confere(await supabaseAdmin.from("automation_locks")
+      .update({ locked_until: new Date().toISOString() }).eq("name", data.nome).select("name"), "Liberar trava do robô");
+    if (!liberacao.data?.length) throw new Error("Robô sem registro de execução; a trava não foi alterada.");
+    const inicio = Date.now();
     const { comContexto } = await import("@/lib/segundo-plano.server");
     const request = new Request("https://interno/forcar", { method: "POST", headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" }, body: "{}" });
     // Contexto sem waitUntil: a rotina roda inteira dentro desta requisição.
     const res = await comContexto({}, () => post({ request }));
-    const corpo = await res.json().catch(() => null) as { ok?: boolean; erro?: string } | null;
-    const { data: lk } = await supabaseAdmin.from("automation_locks").select("last_status,last_error,last_ok_at").eq("name", data.nome).maybeSingle();
-    return { ok: res.ok && corpo?.ok !== false, http: res.status, status: lk?.last_status ?? null, erro: lk?.last_error ?? corpo?.erro ?? null };
+    const corpo = await res.json().catch(() => null) as { ok?: boolean; erro?: string; error?: string } | null;
+    const { data: lk } = confere(await supabaseAdmin.from("automation_locks")
+      .select("last_status,last_error,last_run_at,locked_until").eq("name", data.nome).maybeSingle(), "Consultar resultado do robô");
+    const { resultadoAcionamento } = await import("@/lib/saude-robos");
+    return resultadoAcionamento(res.status, corpo, lk, inicio);
   });

@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-export type EtapaDiag = { etapa: string; ok: boolean; detalhe: string };
+import type { EtapaDiag } from "./powerfleet-diagnostico.server";
+export type { EtapaDiag } from "./powerfleet-diagnostico.server";
 
 /** Diagnóstico passo a passo da Power Fleet (admin/gerente geral). Nunca devolve valores das credenciais. */
 export const diagnosticarPowerFleet = createServerFn({ method: "POST" })

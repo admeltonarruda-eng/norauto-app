@@ -17,6 +17,10 @@ import { REGRA_LABEL, automaticos, revisarPrecos, type Achado, type Confianca, t
 import { autoAjustarPrecosAgora } from "@/lib/abastecimento-precos.functions";
 import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import { HistoricoCorrecoes } from "./HistoricoCorrecoes";
+import { confirmar } from "@/components/Confirmar";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { numeroEdicao } from "@/lib/revisao-precos-edicao";
 
 type Ajuste = {
   id: string; abastecimento_id: string | null; placa: string | null; data: string | null; litros_orig: number | null; valor_orig: number | null; combustivel_orig: string | null;
@@ -33,7 +37,7 @@ export function useAjustesPrecos() {
       for (let f = 0; ; f += 1000) {
         const { data, error } = await supabase.from("frota_abastecimento_ajustes")
           .select("id,abastecimento_id,placa,data,litros_orig,valor_orig,combustivel_orig,litros_novo,valor_novo,combustivel_novo,excluido,regra,motivo,confianca,automatica,status,criado_em")
-          .order("criado_em", { ascending: false }).range(f, f + 999);
+          .order("criado_em", { ascending: false }).order("id").range(f, f + 999);
         if (error) throw error;
         out.push(...((data ?? []) as Ajuste[]));
         if (!data || data.length < 1000) return out;
@@ -47,8 +51,8 @@ export function usePrecosParaRevisar(abast: LancRevisao[]) {
   const aj = useAjustesPrecos();
   return useMemo(() => {
     const conferidos = new Set((aj.data ?? []).filter((a) => ["aplicada", "mantido", "desfeita"].includes(a.status)).map((a) => a.abastecimento_id).filter((x): x is string => !!x));
-    return { achados: aj.data ? revisarPrecos(abast, conferidos) : [], ajustes: aj.data ?? [], carregando: aj.isLoading };
-  }, [abast, aj.data, aj.isLoading]);
+    return { achados: aj.data && !aj.error ? revisarPrecos(abast, conferidos) : [], ajustes: aj.data ?? [], carregando: aj.isLoading, erro: aj.error };
+  }, [abast, aj.data, aj.isLoading, aj.error]);
 }
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -63,7 +67,7 @@ const STATUS: Record<string, string> = { aplicada: "Corrigido", mantido: "Confer
 function sugestaoTexto(x: Achado, a: LancRevisao) {
   const s = x.sugestao;
   if (!s) return "Conferir no cupom";
-  if (s.excluir) return "Excluir lançamento repetido";
+  if (s.excluir) return "Conferir duplicidade na aprovação de pagamento; exclusão exige autorização";
   const partes: string[] = [];
   if (s.litros != null) partes.push(`litros ${lt(Number(a.litros))} → ${lt(s.litros)}`);
   if (s.valor_total != null) partes.push(`valor ${brl(Number(a.valor_total))} → ${brl(s.valor_total)}`);
@@ -71,9 +75,19 @@ function sugestaoTexto(x: Achado, a: LancRevisao) {
   return partes.join(" · ");
 }
 
-export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: string | null })[] }) {
+export function RevisaoPrecos({ abast, carregandoFonte = false, erroFonte, recarregarFonte }: { abast: (LancRevisao & { motorista?: string | null })[]; carregandoFonte?: boolean; erroFonte?: unknown; recarregarFonte?: () => void }) {
   const qc = useQueryClient();
-  const { achados, ajustes, carregando } = usePrecosParaRevisar(abast);
+  const { achados, ajustes, carregando: carregandoAjustes, erro: erroAjustes } = usePrecosParaRevisar(abast);
+  const carregando = carregandoFonte || carregandoAjustes;
+  const erro = erroFonte || erroAjustes;
+  const trava = useRef(false);
+  const executar = async (id: string, acao: () => Promise<void>) => {
+    if (trava.current || carregando || erro) return;
+    trava.current = true; setOcupado(id);
+    try { await acao(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "A operação falhou."); }
+    finally { trava.current = false; setOcupado(null); }
+  };
   const porId = useMemo(() => new Map(abast.map((a) => [a.id, a])), [abast]);
   const [filtro, setFiltro] = useState<Confianca | "todas">("todas");
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -90,61 +104,66 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
     invalidarVeiculos(qc);
   };
   const corrigirAuto = async (silencioso = false) => {
+    if (trava.current || carregando || erro) return;
+    trava.current = true;
     setOcupado("auto");
     try {
-      const r = await autoFn({ data: { completo: !silencioso } });
+      const r = await autoFn({ data: { ids: automaticos(achados).map(x => x.id) } });
       const partes = [r.placas_corrigidas ? `${r.placas_corrigidas} placa(s) em ${r.placas_lancamentos} lançamento(s)` : "", r.corrigidos ? `${r.corrigidos} preço(s)/litro` : "", r.produtos_preenchidos ? `${r.produtos_preenchidos} produto(s) preenchido(s)` : ""].filter(Boolean);
-      if (partes.length) { toast.success(`Corrigido automaticamente: ${partes.join(" · ")}. Veja o motivo de cada um em "Correções feitas".`); atualizar(); qc.invalidateQueries({ queryKey: ["sugestoes-produto"] }); }
+      if (partes.length) { toast[r.falhas.length ? "warning" : "success"](`Correções confirmadas: ${partes.join(" · ")}. Veja o motivo de cada um em "Correções feitas".`); atualizar(); qc.invalidateQueries({ queryKey: ["sugestoes-produto"] }); }
       else if (!silencioso) toast.info(`Nada novo para corrigir sozinho. O que sobrou precisa da sua conferência${r.produtos_pendentes ? ` (inclui ${r.produtos_pendentes} produto(s) em "Produto não informado")` : ""}.`);
       if (r.falhas.length && !silencioso) toast.error(`Algumas correções falharam: ${r.falhas[0]}`);
     } catch (e) { if (!silencioso) toast.error(e instanceof Error ? e.message : "Falha na correção automática."); }
-    finally { setOcupado(null); }
+    finally { trava.current = false; setOcupado(null); }
   };
-  // Ao abrir, o sistema já corrige sozinho o que tem alta confiança (só litros/produto, nunca o valor).
-  const rodou = useRef(false);
-  const nAuto = automaticos(achados).length;
-  useEffect(() => { if (!carregando && nAuto > 0 && !rodou.current) { rodou.current = true; void corrigirAuto(true); } // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [carregando, nAuto]);
+  // Abrir a revisão não modifica dados. O acionamento manual é explícito;
+  // as automações agendadas continuam usando o mesmo núcleo de regras.
 
   const aplicar = async (x: Achado, s = x.sugestao, motivo = x.motivo, quieto = false) => {
-    if (!s) return false;
-    const { error } = await supabase.rpc("abastecimento_ajustar", {
+    if (!s || s.excluir) return false;
+    let resultado;
+    try { resultado = await supabase.rpc("abastecimento_ajustar", {
       _id: x.id, _litros: (s.litros ?? null) as number, _valor: (s.valor_total ?? null) as number, _combustivel: (s.combustivel ?? null) as string,
       _excluir: !!s.excluir, _regra: x.regra, _motivo: motivo, _confianca: x.confianca,
-    });
-    if (error) { if (!quieto) toast.error(error.message); return false; }
+    }); } catch (e) { if (!quieto) toast.error(e instanceof Error ? e.message : "Falha na correção."); return false; }
+    const { error, data } = resultado;
+    if (error || !data) { if (!quieto) toast.error(error?.message ?? "Correção não confirmada pelo servidor."); return false; }
     return true;
   };
-  const aplicarUm = async (x: Achado) => { setOcupado(x.id); const ok = await aplicar(x); setOcupado(null); if (ok) { toast.success("Correção aplicada. Dá para desfazer em \"Correções feitas\"."); atualizar(); } };
-  const aplicarSelecionados = async () => {
-    const alvo = achados.filter((x) => sel.has(x.id) && x.sugestao);
-    setOcupado("lote");
+  const aplicarUm = (x: Achado) => executar(x.id, async () => {
+    if (!(await confirmar("Aplicar a sugestão conferida no cupom? Litros, valor e produto ficam registrados no histórico."))) return;
+    if (await aplicar(x)) { toast.success("Correção aplicada e registrada."); atualizar(); }
+  });
+  const aplicarSelecionados = () => executar("lote", async () => {
+    const alvo = achados.filter((x) => sel.has(x.id) && x.sugestao && !x.sugestao.excluir && (filtro === "todas" || x.confianca === filtro));
+    if (!alvo.length || !(await confirmar(`Aplicar ${alvo.length} sugestões do filtro atual? Confira os valores no cupom antes de confirmar.`))) return;
     let ok = 0; const erros: string[] = [];
     for (const x of alvo) { if (await aplicar(x, x.sugestao, x.motivo, true)) ok++; else erros.push(porId.get(x.id)?.placa ?? x.id); }
-    setOcupado(null); setSel(new Set());
+    setSel(new Set());
     toast[erros.length ? "warning" : "success"](`${ok} correção(ões) aplicada(s)${erros.length ? `; ${erros.length} não puderam ser aplicadas (${erros.slice(0, 5).join(", ")})` : ""}.`);
     atualizar();
-  };
-  const manter = async (x: Achado) => {
-    setOcupado(x.id);
-    const { error } = await supabase.rpc("abastecimento_manter", { _id: x.id, _motivo: "Conferido no cupom: valores corretos" });
-    setOcupado(null);
-    if (error) return toast.error(error.message);
+  });
+  const manter = (x: Achado) => executar(x.id, async () => {
+    if (!(await confirmar("Confirmar que conferiu o cupom e os valores estão corretos? O lançamento sairá da revisão."))) return;
+    const { error, data } = await supabase.rpc("abastecimento_manter", { _id: x.id, _motivo: "Conferido no cupom: valores corretos" });
+    if (error || !data) throw new Error(error?.message ?? "Conferência não confirmada.");
     toast.success("Marcado como conferido. Não aparece mais na revisão."); atualizar();
-  };
+  });
   const salvarEdicao = async () => {
     if (!editar) return;
-    const litros = Number(editar.litros.replace(",", ".")), valor = Number(editar.valor.replace(",", "."));
-    if (!(litros > 0)) return toast.error("Informe os litros.");
-    if (!(valor >= 0)) return toast.error("Informe o valor.");
+    const litros = numeroEdicao(editar.litros), valor = numeroEdicao(editar.valor);
+    if (litros == null || litros <= 0) return toast.error("Informe os litros válidos.");
+    if (valor == null || valor < 0) return toast.error("Informe o valor válido.");
     if (!editar.motivo.trim()) return toast.error("Informe o motivo (ex.: conferido no cupom).");
-    setOcupado(editar.x.id);
-    const ok = await aplicar({ ...editar.x, regra: "preco_alto" }, { litros, valor_total: valor, combustivel: editar.produto.trim() || undefined }, editar.motivo);
-    setOcupado(null);
-    if (ok) { toast.success("Lançamento corrigido."); setEditar(null); atualizar(); }
+    await executar(editar.x.id, async () => {
+      if (!(await confirmar("Salvar os dados conferidos no cupom? A correção ficará registrada no histórico."))) return;
+      const ok = await aplicar(editar.x, { litros, valor_total: valor, combustivel: editar.produto.trim() || undefined }, editar.motivo);
+      if (ok) { toast.success("Lançamento corrigido."); setEditar(null); atualizar(); }
+    });
   };
 
   const exportar = async () => {
+    if (carregando || erro || trava.current) return;
     const ExcelJS = (await import("exceljs")).default;
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Revisão de preços");
@@ -170,11 +189,17 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
   };
 
   const lista = achados.filter((x) => filtro === "todas" || x.confianca === filtro);
-  const comSugestao = lista.filter((x) => x.sugestao);
+  const pag = usePaginacao(lista);
+  const comSugestao = lista.filter((x) => x.sugestao && !x.sugestao.excluir);
+  const selecionados = comSugestao.filter(x => sel.has(x.id)).length;
+  useEffect(() => { setSel(new Set()); }, [filtro, abast]);
   const feitas = ajustes.filter((j) => j.status !== "substituida");
   const contagem = { alta: 0, media: 0, baixa: 0 } as Record<Confianca, number>;
   achados.forEach((x) => contagem[x.confianca]++);
   const ativas = feitas.filter((j) => j.status === "aplicada");
+
+  if (erro) return <QueryErrorCard error={erro} onRetry={() => { void qc.invalidateQueries({ queryKey: AJUSTES_KEY }); recarregarFonte?.(); }} />;
+  if (carregando) return <p className="p-4 text-sm">Analisando lançamentos e histórico…</p>;
 
   return (
     <div className="space-y-3">
@@ -189,8 +214,8 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" disabled={ocupado === "auto"} onClick={() => corrigirAuto(false)}>{ocupado === "auto" ? "Corrigindo placas, preços e produtos…" : "Corrigir automaticamente"}</Button>
-            <Button variant="outline" size="sm" onClick={exportar} disabled={!achados.length && !feitas.length}>Exportar Excel</Button>
+            <Button variant="outline" size="sm" disabled={ocupado !== null} onClick={() => corrigirAuto(false)}>{ocupado === "auto" ? "Corrigindo preços…" : "Corrigir automaticamente"}</Button>
+            <Button variant="outline" size="sm" onClick={exportar} disabled={ocupado !== null || (!achados.length && !feitas.length)}>Exportar Excel</Button>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -205,29 +230,29 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex rounded-md border p-0.5" role="group" aria-label="Confiança">
             {(["todas", "alta", "media", "baixa"] as const).map((c) => (
-              <Button key={c} size="sm" variant={filtro === c ? "default" : "ghost"} className="h-7 text-xs" onClick={() => setFiltro(c)}>
+              <Button key={c} size="sm" variant={filtro === c ? "default" : "ghost"} className="h-7 text-xs" disabled={ocupado !== null} onClick={() => setFiltro(c)}>
                 {c === "todas" ? `Todas (${achados.length})` : `${CONF[c].l.split(" ")[0]} (${contagem[c]})`}
               </Button>
             ))}
           </div>
-          <Button size="sm" disabled={!sel.size || ocupado === "lote"} onClick={aplicarSelecionados}>{ocupado === "lote" ? "Aplicando…" : `Aplicar sugestões selecionadas (${sel.size})`}</Button>
+          <Button size="sm" disabled={!selecionados || ocupado !== null} onClick={aplicarSelecionados}>{ocupado === "lote" ? "Aplicando…" : `Aplicar sugestões selecionadas (${selecionados})`}</Button>
         </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-8"><Checkbox aria-label="Selecionar todas com sugestão" checked={comSugestao.length > 0 && comSugestao.every((x) => sel.has(x.id))} onCheckedChange={(v) => setSel(v ? new Set(comSugestao.map((x) => x.id)) : new Set())} /></TableHead>
+                <TableHead className="w-8"><Checkbox disabled={ocupado !== null} aria-label="Selecionar todas com sugestão no filtro, em todas as páginas" checked={comSugestao.length > 0 && comSugestao.every((x) => sel.has(x.id))} onCheckedChange={(v) => setSel(v ? new Set(comSugestao.map((x) => x.id)) : new Set())} /></TableHead>
                 <TableHead>Data</TableHead><TableHead>Placa</TableHead><TableHead>Posto / produto</TableHead>
                 <TableHead className="text-right">Litros</TableHead><TableHead className="text-right">Valor</TableHead><TableHead className="text-right">R$/L</TableHead>
                 <TableHead>O que parece errado</TableHead><TableHead>Sugestão</TableHead><TableHead>Confiança</TableHead><TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {lista.map((x) => {
+              {pag.itens.map((x) => {
                 const a = porId.get(x.id)!;
                 return (
                   <TableRow key={x.id}>
-                    <TableCell>{x.sugestao && <Checkbox aria-label={`Selecionar ${a.placa}`} checked={sel.has(x.id)} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(x.id); else n.delete(x.id); return n; })} />}</TableCell>
+                    <TableCell>{x.sugestao && !x.sugestao.excluir && <Checkbox disabled={ocupado !== null} aria-label={`Selecionar ${a.placa}`} checked={sel.has(x.id)} onCheckedChange={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(x.id); else n.delete(x.id); return n; })} />}</TableCell>
                     <TableCell className="whitespace-nowrap text-xs">{fd(a.data)}</TableCell>
                     <TableCell className="font-semibold">{a.placa}</TableCell>
                     <TableCell className="text-xs">{a.posto ?? "—"}<div className="text-muted-foreground">{a.combustivel ?? "produto vazio"}</div></TableCell>
@@ -238,9 +263,9 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
                     <TableCell className="min-w-[11rem] text-xs">{sugestaoTexto(x, a)}{x.precoNovo != null && <div className="text-muted-foreground">fica {pl(x.precoNovo)}/L</div>}</TableCell>
                     <TableCell><Badge variant={CONF[x.confianca].v}>{CONF[x.confianca].l}</Badge></TableCell>
                     <TableCell><div className="flex flex-col items-stretch gap-1">
-                      {x.sugestao && <Button size="sm" className="h-7 px-2 text-xs" disabled={ocupado === x.id} onClick={() => aplicarUm(x)}>{x.sugestao.excluir ? "Excluir" : "Aplicar"}</Button>}
-                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditar({ x, litros: String(x.sugestao?.litros ?? a.litros), valor: String(x.sugestao?.valor_total ?? a.valor_total), produto: x.sugestao?.combustivel ?? a.combustivel ?? "", motivo: "Conferido no cupom" })}>Editar</Button>
-                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={ocupado === x.id} onClick={() => manter(x)}>Está certo</Button>
+                      {x.sugestao && !x.sugestao.excluir && <Button size="sm" className="h-7 px-2 text-xs" disabled={ocupado !== null} onClick={() => aplicarUm(x)}>{x.sugestao.excluir ? "Excluir" : "Aplicar"}</Button>}
+                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={ocupado !== null} onClick={() => setEditar({ x, litros: String(x.sugestao?.litros ?? a.litros), valor: String(x.sugestao?.valor_total ?? a.valor_total), produto: x.sugestao?.combustivel ?? a.combustivel ?? "", motivo: "Conferido no cupom" })}>Editar</Button>
+                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={ocupado !== null} onClick={() => manter(x)}>Está certo</Button>
                     </div></TableCell>
                   </TableRow>
                 );
@@ -249,6 +274,7 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
             </TableBody>
           </Table>
         </div>
+        <Paginacao {...pag} />
       </Card>
 
       <HistoricoCorrecoes ajustes={ajustes} carregando={carregando} atualizar={atualizar} pendentesPreco={achados.filter(x => !x.automatica).map(x => x.id)} />
@@ -265,10 +291,10 @@ export function RevisaoPrecos({ abast }: { abast: (LancRevisao & { motorista?: s
               </div>
               <div><Label>Produto</Label><Input value={editar.produto} onChange={(e) => setEditar({ ...editar, produto: e.target.value })} /></div>
               <div><Label>Motivo</Label><Input value={editar.motivo} onChange={(e) => setEditar({ ...editar, motivo: e.target.value })} /></div>
-              {Number(editar.litros.replace(",", ".")) > 0 && <p className="text-sm">Preço por litro: <b>{pl(Number(editar.valor.replace(",", ".")) / Number(editar.litros.replace(",", ".")))}</b></p>}
+              {(numeroEdicao(editar.litros) ?? 0) > 0 && numeroEdicao(editar.valor) != null && <p className="text-sm">Preço por litro: <b>{pl(numeroEdicao(editar.valor)! / numeroEdicao(editar.litros)!)}</b></p>}
             </div>
           )}
-          <DialogFooter><Button variant="ghost" onClick={() => setEditar(null)}>Cancelar</Button><Button disabled={!!editar && ocupado === editar.x.id} onClick={salvarEdicao}>Salvar correção</Button></DialogFooter>
+          <DialogFooter><Button variant="ghost" onClick={() => setEditar(null)}>Cancelar</Button><Button disabled={ocupado !== null} onClick={salvarEdicao}>Salvar correção</Button></DialogFooter>
         </PainelLateralContent>
       </Dialog>
     </div>

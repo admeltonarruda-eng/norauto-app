@@ -1,7 +1,9 @@
 // Leituras da Central de chamados (regras em @/lib/chamados). O acesso segue as regras do banco.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { buscarTodas } from "@/lib/buscar-todas";
 import type { Impacto, Prioridade, StatusChamado, Urgencia } from "@/lib/chamados";
+import type { Database } from "@/integrations/supabase/types";
 
 export const PODE_CHAMADOS = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
 export type Setor = { id: string; nome: string; ordem: number; ativo: boolean };
@@ -17,9 +19,11 @@ export type Chamado = {
 };
 
 const sel = async <T,>(t: string, cols = "*", ordem = "created_at"): Promise<T[]> => {
-  const { data, error } = await supabase.from(t as "chamados").select(cols).order(ordem as "id");
-  if (error) throw error;
-  return (data ?? []) as unknown as T[];
+  return buscarTodas<T>((de, ate) => {
+    const q = supabase.from(t as "chamados").select(cols).order(ordem as "id");
+    // Toda página usa uma ordem total, inclusive quando nomes/datas se repetem.
+    return (ordem === "id" ? q : q.order("id")).range(de, ate) as unknown as PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+  });
 };
 export const useSetores = () => useQuery({ queryKey: ["ch-setores"], queryFn: () => sel<Setor>("chamado_setores", "*", "ordem") });
 export const useServicos = () => useQuery({ queryKey: ["ch-servicos"], queryFn: () => sel<Servico>("chamado_servicos", "*", "nome") });
@@ -31,7 +35,35 @@ export const usePerfis = () => useQuery({
   queryKey: ["ch-perfis"],
   queryFn: async () => new Map(((await sel<{ id: string; full_name: string | null; email: string | null }>("profiles", "id,full_name,email", "full_name"))).map((p) => [p.id, p.full_name || p.email || "—"])),
 });
+export type Interacao = { id: string; autor_id: string; autor_nome: string | null; texto: string; interna: boolean; created_at: string };
+export type Historico = Database["public"]["Tables"]["chamado_historico"]["Row"];
+
+/** Leitura direta sob a mesma RLS: null não distingue ausência de falta de acesso. */
+export const chamadoQuery = (id: string) => ({
+  queryKey: ["ch-chamado", id],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("chamados").select("*").eq("id", id).maybeSingle();
+    if (error) throw error;
+    return data as Chamado | null;
+  },
+});
+export const useChamado = (id: string) => useQuery(chamadoQuery(id));
+
+export const conversaChamadoQuery = (id: string) => ({
+  queryKey: ["ch-detalhe", id],
+  queryFn: async () => {
+    const [interacoes, historico] = await Promise.all([
+      buscarTodas<Interacao>((de, ate) => supabase.from("chamado_interacoes").select("*").eq("chamado_id", id).order("created_at").order("id").range(de, ate)),
+      buscarTodas<Historico>((de, ate) => supabase.from("chamado_historico").select("*").eq("chamado_id", id).order("created_at").order("id").range(de, ate)),
+    ]);
+    return { interacoes, historico };
+  },
+});
+export const useConversaChamado = (id: string, visivel: boolean) => useQuery({ ...conversaChamadoQuery(id), enabled: visivel });
+
+// Prefixos incluem todos os IDs. Comentário, RPC e cadastro usam o mesmo contrato.
+export const CHAMADOS_KEYS = ["ch-setores", "ch-servicos", "ch-itens", "ch-sla", "ch-membros", "ch-perfis", "ch-chamados", "ch-chamado", "ch-detalhe"] as const;
 export function useInvalidarChamados() {
   const qc = useQueryClient();
-  return () => Promise.all(["ch-setores", "ch-servicos", "ch-itens", "ch-sla", "ch-membros", "ch-chamados", "ch-detalhe"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(CHAMADOS_KEYS.map((k) => qc.invalidateQueries({ queryKey: [k] })));
 }

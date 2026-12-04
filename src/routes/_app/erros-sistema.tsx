@@ -13,6 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
 import { Paginacao, usePaginacao } from "@/components/Paginacao";
+import { buscarTodas } from "@/lib/buscar-todas";
+import type { Tables } from "@/integrations/supabase/types";
 import { MODULOS, moduloDoCaminho } from "@/lib/permissoes";
 
 export const Route = createFileRoute("/_app/erros-sistema")({
@@ -37,13 +39,9 @@ function Page() {
   const q = useQuery({
     queryKey: ["app-erros", de, ate],
     enabled: admin,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("app_erros").select("*")
-        .gte("created_at", `${de}T00:00:00`).lte("created_at", `${ate}T23:59:59`)
-        .order("created_at", { ascending: false }).limit(2000);
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => buscarTodas<Tables<"app_erros">>((inicio, fim) => supabase.from("app_erros").select("*")
+      .gte("created_at", `${de}T00:00:00`).lte("created_at", `${ate}T23:59:59`)
+      .order("created_at", { ascending: false }).order("id").range(inicio, fim)),
   });
 
   const linhas = useMemo(() => (q.data ?? []).map((e) => ({

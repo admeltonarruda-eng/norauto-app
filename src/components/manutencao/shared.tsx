@@ -1,3 +1,6 @@
+import { consultarOrdensCompletas, consultarVeiculosCompletos, estadoOrdensComVeiculos } from "./consulta-completa";
+import { buscarTodas } from "@/lib/buscar-todas";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
 import { useFiltrarEmpresa } from "@/hooks/use-empresa-escopo";
 import { ClienteNome } from "@/components/ClientLogo";
 import { useEffect, useMemo, useState } from "react";
@@ -26,8 +29,7 @@ import { useFilial } from "@/hooks/use-filial";
 import { cn } from "@/lib/utils";
 import { normChassi, normRenavam } from "@/lib/relatorio-locacao";
 import { normTag, rotuloVeiculo, tagsRepetidas, TAG_MAX } from "@/lib/tag-cliente";
-import { comManualEAjustes, type Manual } from "@/lib/manut-manuais";
-import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, GRUPO_CURTO, PRIORIDADE_LABEL, SITUACAO_LABEL, grupoVeiculo, intervaloLabel, planoEfetivo, planoServeAoVeiculo, itensNovaPreventiva, textoNorauto, type AjustePlano, type Agendamento, type ItemCopia, type Plano, type PreventivaAgendada, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
+import { CATEGORIAS_CORRETIVA, CAUSAS_CORRETIVA, GRUPO_CURTO, PRIORIDADE_LABEL, SITUACAO_LABEL, grupoVeiculo, intervaloLabel, planoEfetivo, planoServeAoVeiculo, itensNovaPreventiva, textoNorauto, type Agendamento, type ItemCopia, type Plano, type PreventivaAgendada, type SituacaoPlano, type VeiculoManut } from "@/lib/manutencao";
 
 export const PODE_VER = ["admin", "gestor", "fiscal", "analista", "gerente_geral"] as const;
 
@@ -76,8 +78,7 @@ export function usePlanos() {
   return useQuery({
     queryKey: ["manut-planos"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("manut_planos").select("*, itens:manut_plano_itens(*)").order("ordem");
-      if (error) throw error;
+      const data = await buscarTodas((de, ate) => supabase.from("manut_planos").select("*, itens:manut_plano_itens(*)").order("ordem").order("id").range(de, ate));
       return ((data ?? []) as unknown as PlanoRow[]).map((p) => ({
         ...p,
         nome: textoNorauto(p.nome),
@@ -95,33 +96,24 @@ export function useVeiculos() {
 export function useOrdens() {
   const vs = useVeiculosTodos();
   const filialDoVeiculo = useMemo(() => new Map((vs.data ?? []).map((v) => [v.id, v.filial_id])), [vs.data]);
-  return useFiltrarEmpresa(useOrdensTodas(), (o: OsRow) => filialDoVeiculo.get(o.veiculo_id) ?? null);
+  const os = useOrdensTodas();
+  const filtradas = useFiltrarEmpresa(os, (o: OsRow) => filialDoVeiculo.get(o.veiculo_id) ?? null);
+  return {
+    ...filtradas,
+    ...estadoOrdensComVeiculos(filtradas, vs),
+    refetch: async () => { const [, resultado] = await Promise.all([vs.refetch(), os.refetch()]); return resultado; },
+  };
 }
 export function useVeiculosTodos() {
   return useQuery({
     queryKey: ["manut-veiculos"],
-    queryFn: async () => {
-      // Cada placa já vem com o manual dela (pelo modelo ou escolhido) e os ajustes de plano vigentes.
-      const [vs, ms] = await Promise.all([
-        supabase.from("manut_veiculos").select("*, ajustes:manut_veiculo_planos(plano_codigo,acao,intervalo_km,intervalo_meses,removido_em)").order("placa"),
-        supabase.from("manut_manuais").select("id,codigo,nome,modelos,status,substitui_gerais,link_url,arquivo_path"),
-      ]);
-      if (vs.error) throw vs.error;
-      if (ms.error) throw ms.error;
-      const manuais = (ms.data ?? []) as Pick<Manual, "id" | "codigo" | "nome" | "modelos" | "status" | "substitui_gerais" | "link_url" | "arquivo_path">[];
-      return ((vs.data ?? []) as unknown as (VeiculoRow & { ajustes: (AjustePlano & { removido_em: string | null })[] | null })[])
-        .map((v) => comManualEAjustes(v, manuais, v.ajustes));
-    },
+    queryFn: consultarVeiculosCompletos,
   });
 }
 export function useOrdensTodas() {
   return useQuery({
     queryKey: ["manut-os"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("manut_os").select("*").order("numero", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as OsRow[];
-    },
+    queryFn: consultarOrdensCompletas,
   });
 }
 
@@ -130,10 +122,9 @@ export function usePreventivasAgendadas() {
   return useQuery({
     queryKey: ["manut-os", "agendadas"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("manut_preventivas_agendadas")
+      const data = await buscarTodas((de, ate) => supabase.from("manut_preventivas_agendadas")
         .select("id,veiculo_id,planos,itens,proximas,created_at,proximo_km,proxima_data,origem:manut_os!manut_preventivas_agendadas_os_origem_id_fkey(numero)")
-        .eq("status", "agendada");
-      if (error) throw error;
+        .eq("status", "agendada").order("id").range(de, ate));
       return (data ?? []).map((r) => ({
         id: r.id, veiculo_id: r.veiculo_id, planos: r.planos, created_at: r.created_at, proximo_km: r.proximo_km, proxima_data: r.proxima_data,
         itens: (Array.isArray(r.itens) ? r.itens : []) as unknown as ItemCopia[],
@@ -461,7 +452,7 @@ export function HistoricoManutencaoDialog({ veiculo, onClose }: { veiculo: Veicu
       <PainelLateralContent className="max-h-dialog max-w-4xl overflow-y-auto">
         <DialogHeader><DialogTitle>Histórico de manutenção — {rotuloVeiculo(veiculo.placa, veiculo.tag_cliente)}</DialogTitle>
           <DialogDescription>Cada O.S. aberta entra aqui automaticamente, com o contrato do veículo na abertura, a data de agendamento e o fornecedor.</DialogDescription></DialogHeader>
-        {ordens.isLoading ? <Carregando /> : !lista.length ? <EstadoVazio texto="Nenhuma O.S. para este veículo." /> : (
+        {ordens.error ? <QueryErrorCard error={ordens.error} onRetry={() => { ordens.refetch(); }} /> : ordens.isPending ? <Carregando /> : !lista.length ? <EstadoVazio texto="Nenhuma O.S. para este veículo." /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground">

@@ -261,7 +261,7 @@ function PageEmpresa() {
         <TabsContent value="revisao-monday"><RevisaoMonday /></TabsContent>
         <TabsContent value="duplicidades"><Duplicidades /></TabsContent>
         <TabsContent value="revisao-precos">
-          <div className="space-y-4"><PadronizarProdutos /><SugestoesProduto key={filialAlerta ?? "todas"} filialInicial={filialAlerta} /><AlertasCombustivelIncompativel /><RevisaoPrecos abast={todosAbast} /></div>
+          <div className="space-y-4"><PadronizarProdutos veiculos={veiculos.data ?? []} medias={medias} periodoMedia={rotuloEscopo} carregandoContexto={veiculos.isLoading || abast.isLoading} erroContexto={veiculos.error || abast.error} /><SugestoesProduto key={filialAlerta ?? "todas"} filialInicial={filialAlerta} /><AlertasCombustivelIncompativel /><RevisaoPrecos abast={todosAbast} carregandoFonte={abast.isLoading} erroFonte={abast.error} recarregarFonte={() => void abast.refetch()} /></div>
         </TabsContent>
 
         <TabsContent value="alertas">

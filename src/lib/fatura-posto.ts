@@ -46,11 +46,23 @@ const DATA_BR = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 /** "1.547,47" → 1547.47; "169131,00" → 169131. */
 export function numBR(s: string | null | undefined): number | null {
   const t = (s ?? "").replace(/\s|R\$|\(\+\)|\(-\)/g, "");
-  if (!/^-?[\d.]+(,\d+)?$|^-?\d+(\.\d+)?$/.test(t)) return null;
-  const n = t.includes(",") ? Number(t.replace(/\./g, "").replace(",", ".")) : Number(t);
+  // Sem separador decimal, pontos em grupos de três são milhares brasileiros.
+  if (!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/.test(t) && !/^-?\d+\.\d+$/.test(t)) return null;
+  const n = t.includes(",") || /^-?\d{1,3}(?:\.\d{3})+$/.test(t)
+    ? Number(t.replace(/\./g, "").replace(",", ".")) : Number(t);
   return Number.isFinite(n) ? n : null;
 }
-const iso = (s: string) => { const m = DATA_BR.exec(s.trim()); return m ? `${m[3]}-${m[2]}-${m[1]}` : /^\d{4}-\d{2}-\d{2}$/.test(s.trim()) ? s.trim() : null; };
+/** Data real de calendário, sem normalização silenciosa (31/02 não vira março). */
+export function dataFaturaValida(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s.startsWith("0000")) return false;
+  const d = new Date(`${s}T12:00:00Z`);
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+const iso = (s: string) => {
+  const t = s.trim(), m = DATA_BR.exec(t);
+  const d = m ? `${m[3]}-${m[2]}-${m[1]}` : t;
+  return dataFaturaValida(d) ? d : null;
+};
 const limpaMotorista = (s: string) => s.replace(/^\s*(MOTO?R?I?S?T?A?)\s*[./:-]?\s*/i, "").replace(/\s+/g, " ").trim() || null;
 const soDigitos = (s: string | null | undefined) => (s ?? "").replace(/\D/g, "");
 
@@ -62,22 +74,29 @@ export function lerExtratoTexto(texto: string, cnpjsIgnorar: string[] = []): Ext
   let ultimaPagina: string | null = null, ultimaLinha: string | null = null, inicioPagina = false;
   for (const row of rows) {
     if (/^-{3}\s*P[áa]gina/i.test(row)) { ultimaPagina = ultimaLinha; inicioPagina = true; continue; }
-    const cells = row.split(/\s\|\s|\t|;/).map((c) => c.trim()).filter((c) => c !== "");
-    if (cells.length < 6) continue;
+    const cells = row.split(/\s*\|\s*|\t|;/).map((c) => c.trim());
+    if (cells.length < 6) {
+      if (iso(cells[0])) return null;
+      continue;
+    }
     const data = iso(cells[0]);
-    if (!data) continue;
+    if (!data) {
+      if (/^(?:\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})$/.test(cells[0])) return null;
+      continue;
+    }
     const ip = cells.findIndex((c, i) => i > 0 && pareceePlaca(c));
-    if (ip < 0) continue;
+    if (ip < 0) return null;
     // Alguns relatórios repetem no topo da página a última linha da página anterior.
     const repetida = inicioPagina && row.trim() === ultimaPagina;
     inicioPagina = false; ultimaLinha = row.trim();
     if (repetida) continue;
     const resto = cells.slice(ip + 1);
     const idesc = resto.findIndex((c) => /[A-Za-zÀ-ú]{3}/.test(c));
-    if (idesc < 0) continue;
+    if (idesc < 0) return null;
     const antes = resto.slice(0, idesc);
-    const nums = resto.slice(idesc + 1).map(numBR).filter((n): n is number => n != null);
-    if (nums.length < 2) continue;
+    const nums = resto.slice(idesc + 1).map(numBR);
+    // Não compacte colunas: isso transformaria preço em litros ou subtotal em total.
+    if (nums.length < 2 || nums[0] == null || nums[nums.length - 1] == null || nums[0]! <= 0) return null;
     const km = antes.length ? numBR(antes[0]) : null;
     const cupom = antes.length > 1 ? antes[1] : null;
     linhas.push({
@@ -164,10 +183,17 @@ export function conciliarFatura(
   veiculos: VeiculoFatura[],
   existentes: Existente[],
   postoNome?: string | null,
+  postoId?: string | null,
 ): ItemConciliado[] {
   const porPlaca = new Map(veiculos.map((v) => [normPlaca(v.placa), v]));
   const exPorPlaca = new Map<string, Existente[]>();
-  for (const e of existentes) { const k = normPlaca(e.placa); exPorPlaca.set(k, [...(exPorPlaca.get(k) ?? []), e]); }
+  for (const e of existentes) {
+    // IDs explícitos prevalecem; nome é fallback só para lançamentos legados sem vínculo.
+    const pertence = postoId && e.posto_id ? e.posto_id === postoId
+      : mesmoPosto(e.posto, postoNome ?? ext.emitente_nome);
+    if (!pertence) continue;
+    const k = normPlaca(e.placa); exPorPlaca.set(k, [...(exPorPlaca.get(k) ?? []), e]);
+  }
   const usados = new Set<string>();
   const vistos = new Set<string>();
   const nome = postoNome || ext.emitente_nome || "do posto";
@@ -176,7 +202,7 @@ export function conciliarFatura(
     const categoria = categoriaProduto(l.produto);
     const v = porPlaca.get(normPlaca(l.placa)) ?? null;
     const base: ItemConciliado = { ...l, linha: i + 1, categoria, situacao: "novo", veiculo_id: v?.id ?? null, placa_frota: v?.placa ?? null, filial_id: v?.filial_id ?? null, abastecimento_id: null, sistema: null, diferencas: [], origem_id: null };
-    if (!l.data || !/^\d{4}-\d{2}-\d{2}$/.test(l.data) || !l.placa || !(Number(l.litros) > 0)) return { ...base, situacao: "incompleta" };
+    if (!l.data || !dataFaturaValida(l.data) || !l.placa || !Number.isFinite(l.litros) || !(Number(l.litros) > 0) || (l.valor != null && (!Number.isFinite(l.valor) || l.valor < 0))) return { ...base, situacao: "incompleta" };
     const chave = origemIdFatura(ext.emitente_cnpj, l, categoria);
     if (vistos.has(chave)) return { ...base, situacao: "duplicada_fatura" };
     vistos.add(chave);

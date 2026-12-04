@@ -178,6 +178,13 @@ export async function sincronizarMonday(db: Db, alteradosDesde?: string | null):
     console.error("sincronizarMonday", e);
   } finally {
     if (res.status === "ok" && avisos.length) { res.status = "parcial"; res.erro = avisos.join(" · "); }
+    // Os anexos pertencem à mesma rodada: não liberar o lease antes deles.
+    const { conferirEtapaCupons } = await import("./monday-cupons-resultado");
+    const resultado = await conferirEtapaCupons(res, async () => {
+      const { importarCuponsMonday } = await import("./monday-anexos.server");
+      return importarCuponsMonday(db, 300, true);
+    }, async () => {});
+    Object.assign(res, resultado);
     await finalizarRobo(db, LOCK_MONDAY, res.status, res.erro ?? null, res);
   }
   return res;

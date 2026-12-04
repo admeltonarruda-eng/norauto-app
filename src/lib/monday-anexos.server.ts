@@ -1,47 +1,76 @@
-// Traz a foto/PDF do cupom (coluna "Nota Fiscal" e anexos do item) do quadro Gestão de Abastecimentos do monday
-// para o armazenamento de evidências e liga ao lançamento (foto_cupom). Só preenche quando está vazio; nunca altera litros/valor/data.
+// Anexos Monday: só preenche foto vazia, sem alterar litros/valor/data.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { ORIGEM_MONDAY } from "./monday";
+import { confere } from "./saude-robos";
 
 type Db = SupabaseClient<Database>;
-type Asset = { id: string; name: string; file_extension: string | null; public_url: string | null };
+type Asset = { id: string; name: string; public_url: string | null };
 const EXT_OK = /\.(jpe?g|png|webp|heic|pdf)$/i;
 const MIME: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", pdf: "application/pdf" };
+export type ResultadoAnexos = { verificados: number; anexados: number; sem_anexo: number; falhas: number; pendentes?: number };
 
-export type ResultadoAnexos = { verificados: number; anexados: number; sem_anexo: number; falhas: number };
-
-export async function importarCuponsMonday(db: Db, limite = 300): Promise<ResultadoAnexos> {
+/** leaseDaRodada é exclusivo do sincronizador que já adquiriu monday-sync. */
+export async function importarCuponsMonday(db: Db, limite = 300, leaseDaRodada = false): Promise<ResultadoAnexos> {
   const token = process.env["MONDAY_API_TOKEN"];
   if (!token) throw new Error("Chave do monday.com não configurada.");
-  const res: ResultadoAnexos = { verificados: 0, anexados: 0, sem_anexo: 0, falhas: 0 };
-  const { data: pend, error } = await db.from("frota_abastecimentos").select("id,origem_id").eq("origem", ORIGEM_MONDAY).is("foto_cupom", null).not("origem_id", "is", null).order("data", { ascending: false }).limit(limite);
-  if (error) throw new Error(error.message);
-  const porItem = new Map<string, string[]>();
-  for (const r of pend ?? []) { const item = String(r.origem_id).split("|")[0]!; if (/^\d+$/.test(item)) porItem.set(item, [...(porItem.get(item) ?? []), r.id]); }
-  const itens = [...porItem.keys()];
-  for (let i = 0; i < itens.length; i += 50) {
-    const lote = itens.slice(i, i + 50);
-    const r = await fetch("https://api.monday.com/v2", { method: "POST", headers: { Authorization: token, "Content-Type": "application/json", "API-Version": "2024-10" },
-      body: JSON.stringify({ query: `query($ids:[ID!]){ items(ids:$ids){ id assets{ id name file_extension public_url } } }`, variables: { ids: lote } }) });
-    const j = (await r.json()) as { data?: { items: { id: string; assets: Asset[] }[] } };
-    for (const it of j.data?.items ?? []) {
-      const ids = porItem.get(it.id) ?? [];
-      res.verificados += ids.length;
-      const a = it.assets.find((x) => EXT_OK.test(x.name) && x.public_url);
-      if (!a) { res.sem_anexo += ids.length; continue; }
-      try {
-        const bin = await fetch(a.public_url!);
-        if (!bin.ok) throw new Error(String(bin.status));
-        const ext = (a.name.match(EXT_OK)?.[1] ?? "jpg").toLowerCase();
-        const path = `monday/${it.id}/${a.id}.${ext}`;
-        const up = await db.storage.from("frota-evidencias").upload(path, await bin.arrayBuffer(), { contentType: MIME[ext] ?? "application/octet-stream", upsert: true });
-        if (up.error) throw new Error(up.error.message);
-        const { error: e2 } = await db.from("frota_abastecimentos").update({ foto_cupom: path }).in("id", ids).is("foto_cupom", null);
-        if (e2) throw new Error(e2.message);
-        res.anexados += ids.length;
-      } catch (e) { console.error("anexo monday", it.id, e); res.falhas += ids.length; }
+  const headers = { Authorization: token, "Content-Type": "application/json", "API-Version": "2024-10" };
+  if (!leaseDaRodada) {
+    const { data } = confere(await db.rpc("try_automation_lock", { _name: "monday-sync", _minutes: 10 }), "Reservar importação de cupons Monday");
+    if (!data) throw new Error("Já existe uma sincronização Monday em andamento.");
+  }
+  try {
+    return await importar();
+  } finally {
+    if (!leaseDaRodada) {
+      const { data } = confere(await db.from("automation_locks").update({ locked_until: new Date().toISOString() }).eq("name", "monday-sync").select("name"), "Liberar importação de cupons Monday");
+      if (!data?.length) throw new Error("Registro da importação Monday ausente.");
     }
   }
-  return res;
+
+  async function importar(): Promise<ResultadoAnexos> {
+    const res: ResultadoAnexos = { verificados: 0, anexados: 0, sem_anexo: 0, falhas: 0 };
+    const signal = AbortSignal.timeout(20_000);
+    const { data: pend } = confere(await db.from("frota_abastecimentos").select("id,origem_id").eq("origem", ORIGEM_MONDAY).is("foto_cupom", null).not("origem_id", "is", null).order("data", { ascending: true }).order("id").limit(limite + 1), "Consultar cupons Monday pendentes");
+    res.pendentes = (pend ?? []).length > limite ? 1 : 0;
+    const porItem = new Map<string, string[]>();
+    for (const r of (pend ?? []).slice(0, limite)) {
+      const item = String(r.origem_id).split("|")[0]!;
+      if (/^\d+$/.test(item)) porItem.set(item, [...(porItem.get(item) ?? []), r.id]);
+      else res.falhas++;
+    }
+    const itens = [...porItem.keys()];
+    for (let i = 0; i < itens.length; i += 50) {
+      signal.throwIfAborted();
+      const lote = itens.slice(i, i + 50);
+      const r = await fetch("https://api.monday.com/v2", { method: "POST", signal, headers,
+        body: JSON.stringify({ query: `query($ids:[ID!]){ items(ids:$ids){ id assets{ id name public_url } } }`, variables: { ids: lote } }) });
+      if (!r.ok) throw new Error(`Cupons Monday: HTTP ${r.status}.`);
+      const j = await r.json() as { errors?: unknown[]; data?: { items?: { id: string; assets: Asset[] }[] } };
+      if (j.errors?.length || !Array.isArray(j.data?.items)) throw new Error("Cupons Monday: resposta GraphQL inválida ou recusada.");
+      const vistos = new Set<string>();
+      for (const it of j.data.items) {
+        if (!lote.includes(it.id) || vistos.has(it.id) || !Array.isArray(it.assets)) throw new Error("Cupons Monday: itens inválidos na resposta.");
+        vistos.add(it.id);
+        const ids = porItem.get(it.id)!;
+        res.verificados += ids.length;
+        const a = it.assets.find((x) => typeof x.name === "string" && EXT_OK.test(x.name) && x.public_url);
+        if (!a) { res.sem_anexo += ids.length; continue; }
+        try {
+          signal.throwIfAborted();
+          const bin = await fetch(a.public_url!, { signal });
+          if (!bin.ok) throw new Error(`HTTP ${bin.status}`);
+          const ext = (a.name.match(EXT_OK)?.[1] ?? "jpg").toLowerCase();
+          const path = `monday/${it.id}/${a.id}.${ext}`;
+          const bytes = await bin.arrayBuffer();
+          signal.throwIfAborted();
+          confere(await db.storage.from("frota-evidencias").upload(path, bytes, { contentType: MIME[ext] ?? "application/octet-stream", upsert: true }), "Gravar cupom Monday");
+          const gravado = confere(await db.from("frota_abastecimentos").update({ foto_cupom: path }).in("id", ids).is("foto_cupom", null).select("id"), "Vincular cupom Monday");
+          res.anexados += gravado.data?.length ?? 0;
+        } catch { res.falhas += ids.length; }
+      }
+      for (const id of lote) if (!vistos.has(id)) res.falhas += porItem.get(id)!.length;
+    }
+    return res;
+  }
 }

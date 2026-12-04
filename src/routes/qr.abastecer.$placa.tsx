@@ -204,7 +204,7 @@ function Abastecer() {
             <div><Label>Litros abastecidos</Label><Input inputMode="decimal" className="h-12 text-lg" value={form.litros} onChange={(e) => setForm({ ...form, litros: e.target.value })} placeholder="Ex.: 52,30" /></div>
             <div><Label>Valor total pago (R$)</Label><Input inputMode="decimal" className="h-12 text-lg" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} placeholder="Ex.: 320,50" /></div>
             {preco != null && <p className="text-xs text-muted-foreground">Preço por litro: R$ {br(preco, 3)}</p>}
-            <div><Label>Km do hodômetro</Label><Input inputMode="numeric" className="h-12 text-lg" value={form.km} onChange={(e) => setForm({ ...form, km: e.target.value.replace(/\D/g, "") })} placeholder={v.km_atual != null ? `Maior que ${v.km_atual.toLocaleString("pt-BR")}` : "Ex.: 45210"} /></div>
+            <div><Label>Km do hodômetro</Label><Input inputMode="numeric" className="h-12 text-lg" value={form.km} onChange={(e) => setForm({ ...form, km: e.target.value.replace(/\D/g, "") })} placeholder={v.km_atual != null ? `Último registro: ${v.km_atual.toLocaleString("pt-BR")}` : "Ex.: 45210"} /></div>
             <div><Label>Combustível</Label>
               <Select value={form.combustivel} onValueChange={(c) => setForm({ ...form, combustivel: c })}>
                 <SelectTrigger className="h-12"><SelectValue placeholder="Escolha" /></SelectTrigger>
@@ -224,6 +224,7 @@ function Abastecer() {
       {passo === 6 && (
         <>
           <h1 className="text-xl font-bold">Tudo certo? Envie</h1>
+          <p className="text-sm text-muted-foreground">Confira o hodômetro. O servidor avaliará o km e poderá recusar o lançamento ou encaminhá-lo para revisão. Enviar não garante aceitação nem reduz o hodômetro registrado.</p>
           <CartaoVeiculo v={v} />
           <Card className="divide-y text-sm">
             {[["Litros", `${form.litros} L`], ["Valor total", `R$ ${form.valor}`], ["Preço por litro", preco != null ? `R$ ${br(preco, 3)}` : "—"], ["Km", form.km], ["Combustível", form.combustivel || "—"], ["Posto", form.posto || "—"], ["Data", new Date(form.data + "T12:00").toLocaleDateString("pt-BR")]].map(([k, val]) => (

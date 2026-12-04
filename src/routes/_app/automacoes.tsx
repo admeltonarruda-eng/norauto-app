@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Carregando, EstadoVazio } from "@/components/EstadosLista";
-import { CabecalhoModulo } from "@/components/dados";
+import { PaginaInterna } from "@/components/PaginaInterna";
+import { QueryErrorCard } from "@/components/QueryErrorCard";
+import { Paginacao, usePaginacao } from "@/components/Paginacao";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -31,15 +33,25 @@ const TIPOS: Record<string, string> = {
 
 type Pend = { id: string; tipo: string; descricao: string; detectada_em: string };
 
+function GrupoPendencias({ tipo, itens }: { tipo: string; itens: Pend[] }) {
+  const pag = usePaginacao(itens, 50);
+  return (
+    <details className="border-b border-border py-2">
+      <summary className="cursor-pointer text-sm font-medium">{TIPOS[tipo] ?? tipo} · {itens.length}</summary>
+      <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">{pag.itens.map((p) => <li key={p.id}>{p.descricao}</li>)}</ul>
+      <Paginacao {...pag} />
+    </details>
+  );
+}
+
 function Page() {
-  const { data: pend = [], isPending } = useQuery({
+  const { data: pend = [], isPending, error, refetch } = useQuery({
     queryKey: ["consistencia-pendencias"],
     queryFn: () => buscarTodas<Pend>((de, ate) => supabase.from("consistencia_pendencias").select("id,tipo,descricao,detectada_em").eq("aberta", true).order("detectada_em", { ascending: false }).order("id").range(de, ate)),
   });
   const grupos = Object.entries(pend.reduce<Record<string, Pend[]>>((g, p) => ({ ...g, [p.tipo]: [...(g[p.tipo] ?? []), p] }), {}));
   return (
-    <div className="space-y-4">
-      <CabecalhoModulo titulo="Automações" descricao="Saúde dos robôs e pendências entre módulos." />
+    <PaginaInterna titulo="Automações" descricao="Saúde dos robôs e pendências entre módulos.">
       <Card className="p-4 sm:p-6">
         <h2 className="mb-1 font-semibold">Robôs</h2>
         <p className="mb-3 text-xs text-muted-foreground">Um robô fica "Atrasado" quando não conclui com sucesso há mais de duas vezes o seu intervalo. O vigia confere de hora em hora.</p>
@@ -48,14 +60,9 @@ function Page() {
       <Card className="p-4 sm:p-6">
         <h2 className="mb-1 font-semibold">Pendências entre módulos</h2>
         <p className="mb-3 text-xs text-muted-foreground">Conferidas todo dia às 06:30. Nada é corrigido sozinho: a pendência some quando o dado é acertado no módulo de origem.</p>
-        {isPending ? <Carregando /> : grupos.length === 0 ? <EstadoVazio texto="Nenhuma pendência aberta." /> :
-          grupos.map(([tipo, itens]) => (
-            <details key={tipo} className="border-b border-border py-2">
-              <summary className="cursor-pointer text-sm font-medium">{TIPOS[tipo] ?? tipo} · {itens.length}</summary>
-              <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">{itens.slice(0, 200).map((p) => <li key={p.id}>{p.descricao}</li>)}</ul>
-            </details>
-          ))}
+        {error ? <QueryErrorCard error={error} onRetry={() => { void refetch(); }} /> : isPending ? <Carregando /> : grupos.length === 0 ? <EstadoVazio texto="Nenhuma pendência aberta." /> :
+          grupos.map(([tipo, itens]) => <GrupoPendencias key={tipo} tipo={tipo} itens={itens} />)}
       </Card>
-    </div>
+    </PaginaInterna>
   );
 }

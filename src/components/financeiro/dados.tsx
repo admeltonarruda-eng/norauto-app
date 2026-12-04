@@ -64,15 +64,17 @@ export function useFinanceiro() {
   const siQ = useQuery({ queryKey: ["fin-saldos-iniciais"], queryFn: async () => { const { data, error } = await supabase.from("fin_saldos_iniciais").select("*"); if (error) throw error; return data ?? []; } });
 
   const r = useMemo(() => {
-    const todos = semDuplicadosFin((lancQ.data ?? []).map((l) => ({ ...l, valor: Number(l.valor) })), dupQ.data ?? new Set<string>());
+    const todos = dupQ.data && !dupQ.error
+      ? semDuplicadosFin((lancQ.data ?? []).map((l) => ({ ...l, valor: Number(l.valor) })), dupQ.data)
+      : [];
     const classificar = criarClassificador(mapaQ.data ?? [], ovQ.data ?? [], todos);
     const lancs = empresa === "TODAS" ? todos : todos.filter((l) => l.empresa === empresa);
     const emps = empQ.data ?? [];
     const saldoInicial = emps.filter((e) => empresa === "TODAS" || e.codigo === empresa).reduce((a, e) => a + Number(e.saldo_inicial ?? 0), 0);
     return { todos, lancs, classificar, saldoInicial };
-  }, [lancQ.data, mapaQ.data, ovQ.data, empQ.data, empresa, dupQ.data]);
+  }, [lancQ.data, mapaQ.data, ovQ.data, empQ.data, empresa, dupQ.data, dupQ.error]);
 
-  const queries = [lancQ, mapaQ, ovQ, empQ, mesesQ, execQ, siQ];
+  const queries = [lancQ, mapaQ, ovQ, empQ, mesesQ, execQ, siQ, dupQ];
   return {
     ...r, empresa, hoje: hojeIso(),
     mapa: mapaQ.data ?? [], overrides: ovQ.data ?? [], empresas: empQ.data ?? [], meses: mesesQ.data ?? [], execs: execQ.data ?? [], saldosIniciais: siQ.data ?? [],

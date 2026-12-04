@@ -1,39 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { ResultadoAjustePrecos } from "./abastecimento-precos.server";
 
 export type ResultadoCorrecaoCompleta = ResultadoAjustePrecos & { placas_corrigidas: number; placas_lancamentos: number; produtos_preenchidos: number; produtos_pendentes: number };
 
-/** "Corrigir automaticamente": roda, em ordem, todas as correções automáticas já existentes — placas (aprendizado), preço/litro (alta confiança) e produto pelo veículo (alta confiança). Cada etapa usa sua própria regra, registro e desfazer; R$ nunca muda. */
+/** Correções de alta confiança desta revisão, sob RLS e com RPC auditada do usuário. */
 export const autoAjustarPrecosAgora = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { completo?: boolean } | undefined) => ({ completo: d?.completo !== false }))
+  .inputValidator((d: unknown) => z.object({ ids: z.array(z.string().uuid()).max(5000) }).parse(d))
   .handler(async ({ context, data }): Promise<ResultadoCorrecaoCompleta> => {
-    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "abastecimento", _acao: "editar" });
-    if (!_pode) throw new Error("Sem permissão para usar esta função.");
-    const { data: pode, error } = await context.supabase.rpc("sgg_pode", { _user_id: context.userId });
-    if (error) throw new Error(error.message);
-    if (!pode) throw new Error("Sem permissão para corrigir abastecimentos.");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const falhas: string[] = [];
-    let placas_corrigidas = 0, placas_lancamentos = 0, produtos_preenchidos = 0, produtos_pendentes = 0;
-    if (data.completo) {
-      try {
-        const { autoCorrigirPlacas } = await import("./placa-autocorrecao.server");
-        const r = await autoCorrigirPlacas(supabaseAdmin, context.userId);
-        placas_corrigidas = r.corrigidas.length; placas_lancamentos = r.corrigidas.reduce((t, c) => t + c.lancamentos, 0);
-      } catch (e) { falhas.push(`Placas: ${e instanceof Error ? e.message : e}`); }
-    }
+    const perm = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "abastecimento", _acao: "editar" });
+    const equipe = await context.supabase.rpc("sgg_pode", { _user_id: context.userId });
+    if (perm.error || equipe.error) throw new Error("Não foi possível verificar sua permissão. Tente novamente.");
+    if (!perm.data || !equipe.data) throw new Error("Sem permissão para corrigir abastecimentos.");
     const { autoAjustarPrecos } = await import("./abastecimento-precos.server");
-    const precos = await autoAjustarPrecos(supabaseAdmin, context.userId);
-    if (data.completo) {
-      try {
-        const { autoPreencherProdutos } = await import("./produto-sugerido.server");
-        const r = await autoPreencherProdutos(supabaseAdmin, context.userId);
-        produtos_preenchidos = r.aplicados; produtos_pendentes = r.pendentes; falhas.push(...r.falhas);
-      } catch (e) { falhas.push(`Produto: ${e instanceof Error ? e.message : e}`); }
-    }
-    return { ...precos, falhas: [...precos.falhas, ...falhas], placas_corrigidas, placas_lancamentos, produtos_preenchidos, produtos_pendentes };
+    const precos = await autoAjustarPrecos(context.supabase, context.userId, true, data.ids);
+    return { ...precos, placas_corrigidas: 0, placas_lancamentos: 0, produtos_preenchidos: 0, produtos_pendentes: 0 };
   });
 
 async function exigirEditor(ctx: { supabase: any; userId: string }) {

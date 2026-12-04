@@ -55,7 +55,7 @@ export function TratativaAcao({ acaoId, onClose }: { acaoId: string; onClose: ()
 
   const recarregar = () => {
     qc.invalidateQueries({ queryKey: ["sgg-acao-tratativa", acaoId] });
-    ["sgg-acoes", "sgg-painel", "sgg-auditoria", "sgg-auditorias"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+    ["sgg-acoes", "sgg-painel", "sgg-auditoria", "sgg-auditorias", "sgg-ranking-acoes", "sgg-rankings"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   };
 
   const a = q.data?.acao;

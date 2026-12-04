@@ -1,7 +1,7 @@
 /** Validação cruzada da fatura do posto antes de importar (browser-safe, nada grava).
  *  Cruza posto/contrato (CNPJ), valores, período, nome do arquivo e padrão histórico de preço;
  *  qualquer divergência pede confirmação de quem importa. */
-import { categoriaProduto, ehCombustivel, type Extrato, type Existente } from "./fatura-posto";
+import { dataFaturaValida, categoriaProduto, ehCombustivel, type Extrato, type Existente } from "./fatura-posto";
 
 export type Criterio = "posto" | "valores" | "periodo" | "arquivo" | "historico";
 export type DivergenciaCriterio = { criterio: Criterio; motivo: string };
@@ -35,9 +35,13 @@ export function criteriosFatura(p: {
   const soma = Math.round(ext.linhas.reduce((s, l) => s + Number(l.valor ?? 0), 0) * 100) / 100;
   if (ext.total_valor != null && Math.abs(soma - ext.total_valor) > 0.05)
     out.push({ criterio: "valores", motivo: `Soma das linhas (R$ ${soma.toFixed(2)}) difere do total da fatura (R$ ${ext.total_valor.toFixed(2)}).` });
-  const contas = ext.linhas.filter((l) => l.litros && l.preco_unitario && l.valor && Math.abs(l.litros * l.preco_unitario - l.valor) > Math.max(0.1, l.valor * 0.01)).length;
+  const contas = ext.linhas.filter((l) => l.litros != null && l.preco_unitario != null && l.valor != null && Math.abs(l.litros * l.preco_unitario - l.valor) > Math.max(0.1, l.valor * 0.01)).length;
   if (contas) out.push({ criterio: "valores", motivo: `${contas} linha(s) com litros × preço diferente do valor.` });
   // Período
+  if ([ext.periodo_inicio, ext.periodo_fim, ...ext.linhas.map((l) => l.data)].some((d) => d != null && !dataFaturaValida(d)))
+    out.push({ criterio: "periodo", motivo: "Há data inválida na fatura." });
+  if (ext.periodo_inicio && ext.periodo_fim && ext.periodo_inicio > ext.periodo_fim)
+    out.push({ criterio: "periodo", motivo: "O início do período é posterior ao fim." });
   const datas = ext.linhas.map((l) => l.data).filter((d): d is string => !!d).sort();
   if (ext.periodo_inicio && ext.periodo_fim) {
     const fora = datas.filter((d) => d < ext.periodo_inicio! || d > ext.periodo_fim!).length;
@@ -49,8 +53,9 @@ export function criteriosFatura(p: {
   const ref = (ext.periodo_fim ?? datas[datas.length - 1] ?? "").slice(0, 7);
   const ini = (ext.periodo_inicio ?? datas[0] ?? "").slice(0, 7);
   if (mes && ref && mes !== ref && mes !== ini) out.push({ criterio: "arquivo", motivo: `O nome do arquivo indica ${mes}, mas os abastecimentos são de ${ref}.` });
-  const cnpjNome = /\d{14}/.exec(dig(arquivo))?.[0];
-  if (cnpjNome && dig(ext.emitente_cnpj) && cnpjNome !== dig(ext.emitente_cnpj)) out.push({ criterio: "arquivo", motivo: "O nome do arquivo cita outro CNPJ." });
+  // Não junte mês/ano, número da nota e CNPJ em uma sequência artificial.
+  const cnpjNome = /(?:^|[^\d])(\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{14})(?!\d)/.exec(arquivo)?.[1];
+  if (cnpjNome && dig(ext.emitente_cnpj) && dig(cnpjNome) !== dig(ext.emitente_cnpj)) out.push({ criterio: "arquivo", motivo: "O nome do arquivo cita outro CNPJ." });
   // Padrão histórico (preço por litro do mesmo posto, por categoria)
   for (const cat of new Set(ext.linhas.map((l) => categoriaProduto(l.produto)).filter(ehCombustivel))) {
     const base = historico.filter((h) => categoriaProduto(h.combustivel) === cat && h.litros > 0 && h.valor_total > 0).map((h) => h.valor_total / h.litros);

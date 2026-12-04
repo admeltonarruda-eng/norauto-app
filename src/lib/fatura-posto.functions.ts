@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Extrato } from "./fatura-posto";
+import { dataFaturaValida, type Extrato } from "./fatura-posto";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -10,6 +10,21 @@ const Input = z.object({
   text: z.string().max(200_000).nullable(),
   images: z.array(z.string().startsWith("data:image/").max(6_000_000)).max(4),
 });
+
+// O schema pedido ao modelo não substitui validação local de conteúdo não confiável.
+const textoResposta = z.string().nullable();
+const dataResposta = z.string().refine(dataFaturaValida, "Data inválida").nullable();
+const numeroResposta = z.number().finite().nonnegative().nullable();
+const Resposta = z.object({
+  emitente_nome: textoResposta, emitente_cnpj: textoResposta, nota_fiscal: textoResposta,
+  periodo_inicio: dataResposta, periodo_fim: dataResposta, total_valor: numeroResposta,
+  linhas: z.array(z.object({
+    data: dataResposta, placa: textoResposta, motorista: textoResposta, cupom: textoResposta,
+    produto: textoResposta, litros: numeroResposta, preco_unitario: numeroResposta,
+    valor: numeroResposta, km: numeroResposta,
+  }).strict()).min(1),
+}).strict().refine((r) => !r.periodo_inicio || !r.periodo_fim || r.periodo_inicio <= r.periodo_fim,
+  "Período invertido");
 
 const num = { type: ["number", "null"] } as const;
 const str = { type: ["string", "null"] } as const;
@@ -36,11 +51,12 @@ export const lerFaturaPosto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => Input.parse(input))
   .handler(async ({ data, context }): Promise<FaturaPosto> => {
-    const { data: _pode } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "abastecimento", _acao: "editar" });
+    const { data: _pode, error: erroPermissao } = await context.supabase.rpc("tem_permissao", { _uid: context.userId, _modulo: "abastecimento", _acao: "editar" });
+    if (erroPermissao || typeof _pode !== "boolean") throw new Error("Não foi possível verificar a permissão para esta leitura. Tente novamente.");
     if (!_pode) throw new Error("Sem permissão para usar esta leitura.");
     if (!data.text?.trim() && data.images.length === 0) throw new Error("O arquivo não tem conteúdo legível.");
     const content: Array<{ type: "input_text"; text: string } | { type: "input_image"; image_url: string; detail: "high" }> = [
-      { type: "input_text", text: `FATURA DO POSTO — arquivo "${data.fileName}":\n${data.text?.slice(0, 150_000) ?? "(ver imagens)"}` },
+      { type: "input_text", text: `FATURA DO POSTO — arquivo "${data.fileName}":\n${data.text ?? "(ver imagens)"}` },
       ...data.images.map((url) => ({ type: "input_image" as const, image_url: url, detail: "high" as const })),
     ];
     try {
@@ -58,9 +74,10 @@ export const lerFaturaPosto = createServerFn({ method: "POST" })
         .map((c) => (c.type === "output_text" ? c.text : ""))
         .join("");
       if (!out) throw new Error("empty");
-      return JSON.parse(out) as FaturaPosto;
-    } catch (e) {
-      console.error("lerFaturaPosto", e);
+      return Resposta.parse(JSON.parse(out));
+    } catch {
+      // Não registrar resposta bruta do provedor nem dados da fatura.
+      console.error("lerFaturaPosto: falha na leitura ou validação");
       throw new Error("Não foi possível ler a fatura. Tente o arquivo original (PDF ou Excel) ou mais tarde.");
     }
   });

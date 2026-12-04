@@ -1,7 +1,12 @@
 // Veículos disponíveis para locação: ativos, sem contrato, sem O.S. aberta e sem locação vigente. Só consulta.
 // Usa a mesma regra de "veículo parado" (veiculosParados) sem o mínimo de dias.
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { confirmar } from "@/components/Confirmar";
+import { useAuth } from "@/hooks/use-auth";
+import { usePermissoes } from "@/hooks/use-permissoes";
+import { inativarVeiculo } from "@/lib/inativar-veiculo";
+import { invalidarVeiculos } from "@/lib/veiculos-cache";
 import { useQuery } from "@tanstack/react-query";
 import { Truck } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +49,12 @@ function Pagina() {
   const [filial, setFilial] = useState("");
   const [grupo, setGrupo] = useState<Grupo>("locacao");
   const qc = useQueryClient();
+  const { user, rolesLoading, isAnyRole } = useAuth();
+  const { ready, pode } = usePermissoes();
+  const podeInativar = ready && !rolesLoading && isAnyRole(["admin", "gestor", "gerente_geral"]) && pode("frota", "editar");
+  const contexto = useRef({ uid: user?.id, permitido: podeInativar });
+  contexto.current = { uid: user?.id, permitido: podeInativar };
+  const trava = useRef(false);
   const [salvando, setSalvando] = useState<string | null>(null);
   const q = useQuery({
     queryKey: ["veiculos-disponiveis"],
@@ -75,13 +86,34 @@ function Pagina() {
     return vazio;
   }, [q.data, agora, busca, filial]);
   const lista = grupos[grupo];
+  const inativar = async (v: Linha) => {
+    if (trava.current || !contexto.current.permitido) return;
+    const uid = contexto.current.uid;
+    trava.current = true; setSalvando(v.id);
+    try {
+      if (!(await confirmar(`Inativar o veículo ${v.placa}?\n\nEle sairá das listas de veículos ativos. O cadastro e o histórico serão preservados. Esta ação não vende o veículo, não encerra contratos nem cancela O.S. existentes.`))) return;
+      if (contexto.current.uid !== uid || !contexto.current.permitido) throw new Error("Seu acesso mudou. Atualize a tela antes de continuar.");
+      await inativarVeiculo(supabase, v.id);
+      toast.success(`Veículo ${v.placa} inativado.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível confirmar a inativação. Atualize a lista antes de tentar novamente.");
+    } finally {
+      invalidarVeiculos(qc);
+      void qc.invalidateQueries({ queryKey: ["veiculos-disponiveis"] });
+      void qc.invalidateQueries({ queryKey: ["operacoes-ociosidade"] });
+      trava.current = false; setSalvando(null);
+    }
+  };
   const marcarVenda = async (id: string, valor: boolean) => {
-    setSalvando(id);
-    const { error } = await supabase.from("manut_veiculos").update({ disponivel_venda: valor }).eq("id", id);
-    setSalvando(null);
-    if (error) { toast.error("Não foi possível salvar: " + error.message); return; }
-    toast.success(valor ? "Veículo marcado como disponível para venda" : "Veículo retirado da venda");
-    void qc.invalidateQueries({ queryKey: ["veiculos-disponiveis"] });
+    if (trava.current) return;
+    trava.current = true; setSalvando(id);
+    try {
+      const { error } = await supabase.from("manut_veiculos").update({ disponivel_venda: valor }).eq("id", id);
+      if (error) throw new Error(error.message);
+      toast.success(valor ? "Veículo marcado como disponível para venda" : "Veículo retirado da venda");
+      void qc.invalidateQueries({ queryKey: ["veiculos-disponiveis"] });
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); }
+    finally { trava.current = false; setSalvando(null); }
   };
   const pag = usePaginacao(lista);
 
@@ -107,7 +139,7 @@ function Pagina() {
           {lista.length === 0 ? <EstadoVazio texto="Nenhum veículo neste grupo" /> : (
             <>
               <Table>
-                <TableHeader><TableRow><TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Filial</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Parado desde</TableHead><TableHead className="text-right">Dias parado</TableHead><TableHead className="text-right">Venda</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Placa</TableHead><TableHead>Modelo</TableHead><TableHead>Filial</TableHead><TableHead className="text-right">Km</TableHead><TableHead>Parado desde</TableHead><TableHead className="text-right">Dias parado</TableHead><TableHead className="text-right">Venda</TableHead>{podeInativar && <TableHead className="text-right">Cadastro</TableHead>}</TableRow></TableHeader>
                 <TableBody>
                   {pag.itens.map((v) => (
                     <TableRow key={v.id}>
@@ -117,7 +149,8 @@ function Pagina() {
                       <TableCell className="text-right">{v.km == null ? "—" : v.km.toLocaleString("pt-BR")}</TableCell>
                       <TableCell>{v.desde == null ? "—" : new Date(v.desde).toLocaleDateString("pt-BR")}</TableCell>
                       <TableCell className="text-right">{v.dias ?? "—"}</TableCell>
-                      <TableCell className="text-right"><Button size="sm" variant="outline" disabled={salvando === v.id} onClick={() => void marcarVenda(v.id, !v.venda)}>{v.venda ? "Retirar da venda" : "Colocar à venda"}</Button></TableCell>
+                      <TableCell className="text-right"><Button size="sm" variant="outline" disabled={salvando !== null} onClick={() => void marcarVenda(v.id, !v.venda)}>{v.venda ? "Retirar da venda" : "Colocar à venda"}</Button></TableCell>
+                      {podeInativar && <TableCell className="text-right"><Button size="sm" variant="outline" className="text-destructive" aria-label={`Inativar veículo ${v.placa}`} disabled={salvando !== null} onClick={() => void inativar(v)}>{salvando === v.id ? "Aguarde…" : "Inativar veículo"}</Button></TableCell>}
                     </TableRow>
                   ))}
                 </TableBody>
