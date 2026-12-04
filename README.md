@@ -5,6 +5,14 @@
 > Auditorias: `audit.md`, `security.md`, `performance.md`. Pendências: `backlog.md`.
 > Ampliação do RH: `rh-integracao.md` contém o mapa inicial, lacunas e proposta de acesso; seção 12 registra a correção aprovada de sigilo da folha e documentos. A ficha complementar/portal permanece aguardando aprovação específica.
 
+## Migração em preparação
+
+Destino aprovado: Cloudflare própria, Supabase atual preservado e IA direta Anthropic. A primeira preparação local e os gates operacionais estão em [docs/migracao-lovable.md](docs/migracao-lovable.md). **A migração não está concluída:** MCP, IA, e-mails e conectores ainda têm dependências Lovable. Nenhum corte de produção foi realizado.
+
+O Vite não carrega mais o `.env` raiz automaticamente: o ambiente local deve ser configurado explicitamente em `.local-env/`, usando `.env.example` sem dados reais. Ao usar Bun, passar `--no-env-file` também no processo pai, inclusive para instalação e `run`. O `.env` existente continua rastreado e exige revisão segura antes de compartilhar o repositório. Contas e permissões necessárias: [docs/contas-migracao.md](docs/contas-migracao.md).
+
+Preparação de homologação (sem publicação automática): [docs/deploy-homologacao.md](docs/deploy-homologacao.md). Comandos `deploy:check`, `build:staging`, `deploy:staging:dry-run` e `deploy:staging` exigem ambiente de teste isolado; o último exige confirmação explícita. Acesso público e cron permanecem desativados.
+
 ## 1. Visão geral
 
 ### Portal da Oficina

@@ -1,6 +1,7 @@
 {
   "name": "tanstack_start_ts",
   "private": true,
+  "packageManager": "bun@1.4.5",
   "sideEffects": false,
   "type": "module",
   "scripts": {
@@ -8,6 +9,13 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
+    "deploy:check": "node scripts/staging-deploy.mjs check",
+    "build:staging": "node scripts/staging-deploy.mjs build",
+    "deploy:staging:dry-run": "node scripts/staging-deploy.mjs dry-run",
+    "deploy:staging": "node scripts/staging-deploy.mjs deploy",
+    "typecheck": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit",
+    "test:unit:bun": "bun test --no-env-file src/lib/robos-permissoes.test.js src/lib/billing-status.test.js src/lib/auto-measurement.test.js",
+    "test:unit:vitest": "vitest run --config tests/vitest-unit.config.ts",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
@@ -100,7 +108,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "2.28.0",
+    "entities": "4.5.0",
     "@types/node": "^22.16.5",
     "@types/papaparse": "^5.5.2",
     "@types/qrcode": "^1.5.6",

@@ -1,3 +1,12 @@
+# Local environment and credentials (existing tracked files remain tracked)
+.env
+.env.*
+!.env.example
+.local-env/
+.dev.vars.*
+!.dev.vars.example
+.claude/settings.local.json
+
 # Logs
 logs
 *.log
