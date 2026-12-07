@@ -1,5 +1,7 @@
 # Análise de telemetria Power Fleet e integração Blue Fleet
 
+> **Registro histórico — 03/12/2026.** Os diagnósticos, resultados e caminhos de evidência abaixo, inclusive a cópia de testes Vercel descartada, pertencem à análise daquela data; não certificam a produção atual. Para o deploy atual na Hostinger, consulte [DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md). Nenhum procedimento deste registro autoriza publicação ou configuração de produção.
+
 Data: 03/12/2026. Escopo: código local da cópia principal; não comprova publicação nem configuração de produção.
 
 ## Atualização após implementação local da primeira etapa
