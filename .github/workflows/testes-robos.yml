@@ -1,20 +1,67 @@
-name: Testes de acesso aos robôs
+name: Validação Hostinger e permissões
+
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hostinger-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  testes:
+  build-hostinger:
+    name: Node 22 / npm / Nitro
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - name: Regras de perfil
-        run: bun test src/lib/robos-permissoes.test.js
-      - name: Filial e permissão no banco (pulado sem as sessões de teste)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalação limpa pelo lockfile npm
+        run: npm ci --no-fund --no-audit
+      - name: Regressões de configuração e comandos Node
+        run: node --test tests/hostinger-config-regression.node.test.mjs tests/build-vercel.node.test.mjs tests/validate-release.node.test.mjs
+      - name: Build de produção Hostinger
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          NODE_OPTIONS: --max-old-space-size=5120
+        run: npm run build:hostinger
+      - name: Conferir artefato executável
+        run: |
+          test -s .output/server/index.mjs
+          test -d .output/public
+          test -s .output/nitro.json
+
+  testes:
+    name: Regras de acesso aos robôs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalação pelo mesmo lockfile de produção
+        run: npm ci --no-fund --no-audit
+      # These existing tests import bun:test. Bun is only their runner, not the installer.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.3'
+      - name: Regras de perfil (sem acesso ao banco)
+        run: bun test src/lib/robos-permissoes.test.js
+      # Integration tests can attempt writes/deletes if RLS is broken.
+      # Run manually with dedicated fixtures in an approved test environment only.
+      - name: Filial e permissão em banco de testes aprovado
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.ROBOS_TESTE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.ROBOS_TESTE_SUPABASE_PUBLISHABLE_KEY }}
           ROBOS_TESTE_ADMIN_TOKEN: ${{ secrets.ROBOS_TESTE_ADMIN_TOKEN }}
           ROBOS_TESTE_USUARIOS: ${{ secrets.ROBOS_TESTE_USUARIOS }}
         run: bun test tests/robos-acesso.integration.test.js
