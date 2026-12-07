@@ -1,5 +1,7 @@
 # Candidata de atualização — 04/12/2026
 
+> **Registro histórico — 04/12/2026.** Esta candidata, seus resultados e bloqueios pertencem à tentativa então voltada à Vercel. As orientações de publicação e conferência do projeto Vercel abaixo são **históricas: não executar para Hostinger**. URLs, hashes e evidências permanecem como proveniência, sem comprovar produção atual. Para o deploy atual na Hostinger, consulte [DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md).
+
 ## Objetivo
 
 Atualizar o repositório GitHub a partir das evoluções da pasta local, preservando a branch principal e sem apresentar a candidata como aprovada para produção.
@@ -23,7 +25,7 @@ A revisão-base já contém `.env` rastreado; esse arquivo não foi lido, modifi
 - Prévia local: após erros/abortos de navegação iniciais, login carregou; leitura de PDF sintético em memória retornou imagem e não lançou o erro anterior de destroy. Sem login de usuário, sem escrita em banco e sem comprovação de fluxos protegidos. Servidor encerrado a pedido do usuário; foco passa a GitHub/site.
 - Os arquivos antes offline foram recuperados e o inventário atual não identificou erros de leitura.
 
-## Bloqueios de publicação
+## Bloqueios históricos de publicação na Vercel — não executar para Hostinger
 
 1. Concluir build em executor com memória adequada ou reduzir consumo da etapa Nitro com diagnóstico específico, sem desabilitar proteções.
 2. Conferir as variáveis privadas do projeto Vercel e backend Supabase correspondente ao build; o usuário informou `Unauthorized: Invalid token` no teste Blue Fleet, compatível com rejeição da sessão Supabase antes do handler, mas a requisição de produção não foi observada.

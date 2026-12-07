@@ -1,5 +1,7 @@
 # Versão da pasta verificada — 04/12/2026
 
+> **Registro histórico — 04/12/2026.** Comparações, hashes, resultados e referências à Vercel descrevem o snapshot examinado naquela data, não a versão atualmente publicada. Para o deploy atual na Hostinger, consulte [DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md). As evidências e pendências abaixo não certificam o estado atual de produção.
+
 ## Conclusão
 
 A pasta local não corresponde ao último commit da branch `main` do repositório https://github.com/admeltonarruda-eng/norauto-app. Ela contém evoluções funcionais ausentes dessa revisão. Não se deve restaurar a pasta pelo commit remoto sob a suposição de que ele contém todo o trabalho atual.

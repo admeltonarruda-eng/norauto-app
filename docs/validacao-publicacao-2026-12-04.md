@@ -1,5 +1,7 @@
 # Validação para publicação — 04/12/2026
 
+> **Registro histórico — 04/12/2026.** Autorizações, tentativas, comandos, resultados e URLs abaixo registram aquela etapa; não constituem autorização atual nem confirmação da produção. As instruções de login, build, preview e publicação na Vercel são **históricas: não executar para Hostinger**. Para o deploy atual na Hostinger, consulte [DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md). As evidências e os bloqueios originais foram preservados.
+
 O usuário autorizou validar e publicar na Vercel em https://norauto-app-alpha.vercel.app/, sem migrations automáticas. As alterações funcionais já estão nos arquivos locais. Não houve publicação nesta etapa: a validação obrigatória da entrega foi bloqueada.
 
 ## Resultado executado
@@ -10,7 +12,7 @@ Foram executados sete arquivos de regressão offline com Node: `tests/system-ver
 
 A pasta selecionada não contém .git. Não há CLI Vercel disponível no ambiente de execução desta sessão. Não foi inspecionado armazenamento de credenciais nem copiado conteúdo de .env. Não foram instaladas dependências ou feitas consultas diretas por HTTP via shell. A versão publicada não foi verificada.
 
-## Condições para continuar
+## Condições históricas para continuar na Vercel — não executar para Hostinger
 
 Na pasta do projeto no Windows, disponibilizar integralmente os arquivos no dispositivo, por exemplo com a opção do OneDrive “Sempre manter neste dispositivo”. Isso pode baixar muitos arquivos e deve ser uma ação consciente do usuário; esta sessão não iniciou download em massa. Se necessário, usar uma cópia local não sincronizada fornecida pelo usuário, preservando a fonte original.
 
@@ -51,7 +53,7 @@ O plugin de versão gerou `public/version.json` e `src/generated/system-version.
 
 A consulta web a `https://norauto-app-alpha.vercel.app/version.json` retornou HTTP 404 sem corpo recuperado. Não foi possível verificar a identificação publicada; isso não comprova ausência do aplicativo nem igualdade/diferença com a cópia local.
 
-### Pendências para publicar
+### Pendências históricas para publicar na Vercel — não executar para Hostinger
 
 Resolver/validar as falhas de teste, concluir typecheck e build, validar o preview e disponibilizar login autorizado da Vercel. Em seguida, confirmar o projeto existente e suas variáveis, publicar primeiro em preview e verificar o manifesto antes de promover para produção. Permanecem fora do escopo migrations automáticas, mudança dos destinos de QR/e-mails e acionamento manual de robôs.
 

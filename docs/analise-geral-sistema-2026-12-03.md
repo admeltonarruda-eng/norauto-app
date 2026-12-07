@@ -1,5 +1,7 @@
 # Norauto Gestão — análise geral e integração entre módulos
 
+> **Registro histórico — 03/12/2026.** Esta análise preserva os achados, resultados e referências do contexto examinado, incluindo Lovable; não descreve a implantação atual. Para o deploy atual na Hostinger, consulte [DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md). Este registro não comprova o estado atual de produção.
+
 **Data:** 03/12/2026. **Objeto:** código local desta pasta. **Método:** análise estática amostral orientada a fluxos, com testes locais restritos descritos na seção 7. **Não é certificação de segurança, de contabilidade ou de produção.**
 
 ## 1. Resumo executivo

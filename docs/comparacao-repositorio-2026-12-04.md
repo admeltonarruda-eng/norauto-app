@@ -1,5 +1,7 @@
 # Comparação local × GitHub e diagnóstico Blue Fleet — 04/12/2026
 
+> **Registro histórico — 04/12/2026.** Comparações, resultados, URLs e referências a Vercel/Cloudflare/Lovable são preservados como proveniência da análise, não como estado atual. As orientações abaixo para configurar o projeto Vercel ou fazer novo deployment são **históricas: não executar para Hostinger**. Para o deploy atual, consulte [DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md).
+
 ## Referência e método
 
 Repositório informado pelo usuário: https://github.com/admeltonarruda-eng/norauto-app. Branch padrão consultada: `main`. Revisão remota: `0f686c11b2e794846eb22b78505827cd9de03f4a`, commit de 03/12/2026, “Fix optional Cloudflare import in Vercel build”.
@@ -44,7 +46,7 @@ O usuário confirmou que possui Client ID e Client Secret de **produção** e de
 
 **Conclusão: o erro real da Blue Fleet no site publicado permanece não verificado.** Não há evidência nesta sessão para atribuí-lo a credenciais inválidas, IP bloqueado, escopo, timeout ou indisponibilidade da Blue Fleet.
 
-### Procedimento seguro para o teste real
+### Procedimento histórico para o teste na Vercel — não executar para Hostinger
 
 No projeto Vercel que serve `https://norauto-app-alpha.vercel.app`, conferir variáveis privadas no escopo Production:
 

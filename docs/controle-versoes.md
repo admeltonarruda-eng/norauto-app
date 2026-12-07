@@ -1,6 +1,8 @@
 # Controle visual de versões do Norauto
 
-Implementação local inicial em 04/12/2026. Referência confirmada pelo usuário: https://norauto-app-alpha.vercel.app/. O endereço antigo em URL_PUBLICA não foi alterado, pois afeta QR codes e comunicações, fora do escopo de comparação.
+> **Registro histórico das validações, com orientação funcional de versões.** Os resultados datados e as referências à Vercel abaixo são históricos; não comprovam a publicação atual. O comando `build:vercel` citado no histórico **não deve ser executado para Hostinger**. Para o deploy atual na Hostinger, consulte [DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md).
+
+Implementação local inicial em 04/12/2026. Referência antiga confirmada pelo usuário naquela etapa, preservada apenas como proveniência histórica: https://norauto-app-alpha.vercel.app/. O endereço-alvo informado para a Hostinger é `norauto-log.com`; este ajuste documental não verificou sua disponibilidade, o deploy nem o manifesto de versão nesse endereço. O endereço antigo em `URL_PUBLICA` não foi alterado, pois afeta QR codes e comunicações, fora do escopo desta edição. A origem fixa de produção mencionada no uso funcional abaixo depende da configuração efetiva do aplicativo; esta documentação não a redireciona nem comprova que já aponte para a Hostinger.
 
 ## Uso visual
 

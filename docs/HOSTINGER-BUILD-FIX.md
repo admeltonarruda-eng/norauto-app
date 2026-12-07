@@ -28,8 +28,16 @@ Em instalação limpa com Node 22 e dependências de desenvolvimento disponívei
 4. node .output/server/index.mjs
 
 Os testes adicionados são estáticos: não comprovam compilação nem funcionamento
-do artefato. Node não estava disponível no shell que preparou esta correção;
-portanto instalação, testes, build e startup desta branch ainda precisam rodar.
+do artefato. Na preparação inicial, Node não estava disponível. Posteriormente,
+Node portátil 22.23.5 e npm 10.9.9 foram preparados e testados. A instalação limpa
+foi tentada no commit 3eedda4, mas npm ci falhou: package-lock.json não é JSON
+válido (conteúdo após o fim do objeto, linha 18936). A regeneração e a execução
+dos testes foram bloqueadas pela política da ferramenta; nenhum bloqueio foi
+contornado. Build, startup e deploy continuam não homologados.
+
+O procedimento operacional completo, incluindo implantação automática por GitHub,
+variáveis e gates de liberação, está em [Deploy Hostinger](DEPLOY-HOSTINGER.md).
+Esta revisão documental não corrige o lockfile nem migra integrações de runtime.
 
 Configuração informada para Hostinger: Nitro, Node 22.x, raiz ./, comando
 npm run build, saída .output, entrada relativa à saída server/index.mjs.

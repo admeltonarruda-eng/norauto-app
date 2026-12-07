@@ -1,5 +1,7 @@
 # Norauto — Sistema de Gestão de Contratos, Frota e Operação
 
+> **Implantação atual: Hostinger Node/Nitro.** Siga [Deploy automático na Hostinger](docs/DEPLOY-HOSTINGER.md). A configuração está preparada, mas instalação limpa, build, startup e automação publicada ainda não foram homologados. Notas datadas de outras plataformas abaixo são histórico, não instruções de publicação atuais.
+
 > README técnico. **Mantido a cada mudança relevante** (nova tela, tabela, robô, variável de ambiente ou regra).
 > Regras de engenharia: `AGENTS.md` (raiz) e `src/lib/AGENTS.md`. Identidade visual: `design.md`.
 > Auditorias: `audit.md`, `security.md`, `performance.md`. Pendências: `backlog.md`.
@@ -104,7 +106,7 @@ O painel privado exige código de oito dígitos enviado a um e-mail já cadastra
 
 Sistema interno da Norauto que reúne, por filial (CNPJ), a gestão de **contratos e medições (BMs)**, **faturamento e financeiro**, **frota** (veículos, manutenção, pneus, abastecimento, km), **RH/SGG** (colaboradores, EPI, treinamentos, auditorias, folha por tomador, escalas) e **chamados**.
 
-- **Stack:** TanStack Start v1 (React 19, Vite 7) rodando em Cloudflare Workers; Tailwind v4 com tokens em `src/styles.css`; backend Lovable Cloud (Postgres + Auth + Storage); IA via Lovable AI Gateway.
+- **Stack de hospedagem:** TanStack Start v1 (React 19, Vite 7), Nitro `node-server`, destino Hostinger com Node 22. Tailwind v4 com tokens em `src/styles.css`. O build e o runtime de produção ainda precisam ser homologados. Backend Postgres/Auth/Storage e integrações existentes não são migrados pela troca de hospedagem; dependências Lovable ainda presentes nesta branch devem ser configuradas e verificadas, não renomeadas por substituição textual.
 - **Acesso:** login próprio (e-mail/senha, convites por admin). Permissão = **perfil** (`user_roles` + `permissoes_perfil`/`permissoes_usuario`) × **filial** (`filial_acessos`). Todo filtro é feito no banco (RLS); a interface só reflete.
 - **Lógica de negócio** fica em módulos puros e testados em `src/lib/*.ts` (ex.: `measurement-finance`, `billing-status`, `abastecimento`, `pneus`, `permissoes`), usados por telas, robôs e testes.
 - **Server-side:** `createServerFn` em `src/lib/*.functions.ts`; robôs e integrações em `src/routes/api/public/*` (verificam o chamador).
@@ -201,20 +203,22 @@ Toda tabela tem RLS; funções privilegiadas não são executáveis por anônimo
 
 Valores nunca entram no código nem no README.
 
-## Build Vercel e Windows
+## Build e deploy automático na Hostinger
 
-`vite.config.ts` mantém os módulos nativos (`https`, `stream`, etc.) como `node:*` externos somente no ambiente final `nitro` quando `NITRO_PRESET=vercel` ou `VERCEL=1`. Isso evita resolver módulos do Node como pacotes durante o empacotamento CommonJS de `ws`; não altera o bundle do cliente nem o destino Cloudflare. No Windows, o hook MCP recebe uma cópia do root com separadores nativos, sem desativar OAuth/MCP ou editar dependências instaladas. Regressões: `node --experimental-strip-types --test tests/build-vercel.node.test.mjs`.
+O guia canônico é [docs/DEPLOY-HOSTINGER.md](docs/DEPLOY-HOSTINGER.md). Configuração esperada: Nitro, Node 22.x, npm, raiz `./`, build `npm run build`, saída `.output`, entrada `server/index.mjs` relativa à saída. O Vite externaliza módulos nativos somente no ambiente Nitro e preserva a entrada `src/server.ts`.
 
-A Vercel publica o código do repositório/commit selecionado, não os arquivos locais desta pasta. Alterações locais precisam ser revisadas e enviadas ao repositório antes de novo deploy; não publicar `.env` nem credenciais.
+O deploy automático usa a integração GitHub da Hostinger e a branch configurada no painel. Push não comprova publicação; o build e o aplicativo servido devem ser verificados. Não há evidência de que a hospedagem aguarde o workflow de CI existente.
 
-## 6. Checklist de deploy
+As variáveis da seção 5 conservam os nomes exigidos pelo código, mesmo com hospedagem Hostinger. Não copiar `.env`, chaves ou tokens. Scripts/testes legados de outra plataforma não fazem parte do procedimento atual.
 
-1. Último registro de build sem erros; typecheck limpo.
-2. Testes dos módulos afetados passando (`bunx vitest run <arquivo>`).
-3. Migrações novas aplicadas, com GRANT + RLS em toda tabela nova; nenhuma função privilegiada exposta a anônimos.
-4. Variáveis de ambiente/segredos da seção 5 presentes.
-5. Robôs agendados ativos (`/api/public/jobs/*`) e trava (`automation_locks`) livre; conferir "Automações".
-6. Conferir telas principais com usuário real (admin e perfil de filial) em celular e desktop.
-7. Verificar `/erros-sistema` após publicar.
-8. Atualizar este README e `AGENTS.md` se houve mudança relevante; registrar pendências em `backlog.md`.
-9. Publicar.
+## 6. Checklist de liberação
+
+1. Resolver o lockfile inválido e comprovar `npm ci` em instalação limpa com Node 22.
+2. Executar testes atuais, typecheck e build; conferir `.output/server/index.mjs` e `.output/public`.
+3. Iniciar o artefato e verificar login, assets, rotas profundas e permissões, sem envios ou robôs reais para teste.
+4. Conferir variáveis build/runtime no site correto e segredos somente no servidor.
+5. Conferir branch, automação GitHub e política de revisão; só habilitar produção após homologação.
+6. Validar build remoto concluído, commit/manifesto servido e logs; HTTP 200 isolado não basta.
+7. Conferir recuperação para versão conhecida e registrar evidências/pendências.
+
+Migrações de banco, agendamentos, ativação de robôs, alterações OAuth/QR/e-mails e DNS são operações separadas: não são executadas automaticamente como consequência deste checklist documental.
