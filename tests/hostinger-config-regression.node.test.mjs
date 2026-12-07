@@ -22,4 +22,7 @@ test('Hostinger config preserves SSR entry, version snapshot and Node output', (
   }
   assert.doesNotMatch(source, /define\s*:/);
   assert.equal(pkg.scripts.build, 'vite build');
+  assert.equal(pkg.scripts['build:hostinger'], 'vite build');
+  assert.equal(pkg.scripts.start, 'node .output/server/index.mjs');
+  assert.equal(pkg.scripts['build:vercel'], undefined);
 });

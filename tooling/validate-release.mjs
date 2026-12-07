@@ -11,12 +11,11 @@ export function validationCommand(task, root = ROOT, environment = process.env) 
   if (task === 'typecheck') {
     return { executable: process.execPath, args: [`--max-old-space-size=${HEAP_MB}`, path.join(root, 'node_modules/typescript/bin/tsc'), '--noEmit', '--extendedDiagnostics'], cwd: root, env };
   }
-  if (task === 'build:vercel') {
-    env.VERCEL = '1';
-    env.NITRO_PRESET = 'vercel';
+  if (task === 'build:hostinger') {
+    env.NITRO_PRESET = 'node-server';
     return { executable: process.execPath, args: [`--max-old-space-size=${HEAP_MB}`, path.join(root, 'node_modules/vite/bin/vite.js'), 'build'], cwd: root, env };
   }
-  throw new Error('Use typecheck or build:vercel');
+  throw new Error('Use typecheck or build:hostinger');
 }
 
 export function runValidation(task) {

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "build:vercel": "node tooling/validate-release.mjs build:vercel",
+    "build:hostinger": "vite build",
+    "start": "node .output/server/index.mjs",
     "typecheck": "node tooling/validate-release.mjs typecheck",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
@@ -94,6 +95,7 @@
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.1",
+    "tanstack_start_ts": "file:../..",
     "tesseract.js": "^7.0.0",
     "tw-animate-css": "^1.3.4",
     "use-webmcp-tool": "^0.3.0",
