@@ -31,6 +31,25 @@ function hostingerNodeBuiltins(): Plugin {
   };
 }
 
+// The MCP SDK probes Workers dynamically and catches missing-runtime errors.
+// Keep that optional import intact in server builds; never stub it or expose it to client.
+function optionalWorkerProbe(): Plugin {
+  return {
+    name: "norauto-optional-worker-probe",
+    enforce: "pre",
+    apply: "build",
+    applyToEnvironment(environment) {
+      return environment.name === "ssr" || environment.name === "nitro";
+    },
+    resolveId: {
+      order: "pre",
+      handler(source) {
+        if (source === "cloudflare:workers") return { id: source, external: true };
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // Server-only values remain in process.env, never in a client define map.
   Object.assign(process.env, loadEnv(mode, root, ""));
@@ -52,6 +71,7 @@ export default defineConfig(({ mode }) => {
       }),
       react(),
       hostingerNodeBuiltins(),
+      optionalWorkerProbe(),
     ],
     resolve: {
       alias: {

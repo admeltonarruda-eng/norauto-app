@@ -13,7 +13,7 @@ test('Hostinger config uses declared plugins without the missing MCP plugin', ()
   for (const token of ['from "vite"', 'from "@tanstack/react-start/plugin/vite"', 'from "nitro/vite"', 'from "@vitejs/plugin-react"', 'from "@tailwindcss/vite"', 'from "vite-tsconfig-paths"']) {
     assert.ok(source.includes(token), token);
   }
-  assert.doesNotMatch(source, /@lovable\.dev|mcpPlugin|cloudflare:workers/);
+  assert.doesNotMatch(source, /@lovable\.dev|mcpPlugin/);
 });
 
 test('Hostinger config preserves SSR entry, version snapshot and Node output', () => {
