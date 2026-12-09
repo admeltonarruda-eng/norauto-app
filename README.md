@@ -7,6 +7,10 @@
 > Auditorias: `audit.md`, `security.md`, `performance.md`. Pendências: `backlog.md`.
 > Ampliação do RH: `rh-integracao.md` contém o mapa inicial, lacunas e proposta de acesso; seção 12 registra a correção aprovada de sigilo da folha e documentos. A ficha complementar/portal permanece aguardando aprovação específica.
 
+## Ajuste de memória do build Hostinger — 09/12/2026
+
+O comando de implantação continua `npm run build` (`vite build`). O `.npmrc` define `node-options=--max-old-space-size=8192`, herdado pelos processos Node dos scripts npm; `engines.node` declara Node 22.x. O limite é um teto de heap, não uma reserva nem garantia de RAM disponível: o ambiente de build precisa comportar o consumo total. Removidas as dependências diretas sem imports `@cloudflare/vite-plugin`, `@lovable.dev/mcp-js` e a autorreferência `tanstack_start_ts` (`file:../..`). A emissão de crachá carrega jsPDF sob demanda, sem alterar a consulta de situação pelo QR. Validação local: `npm ci` concluído; 12 testes de configuração aprovados também em Node 22.23.5; compilação completa `npm run build` aprovada com Node 22.23.5, incluindo Nitro e `.output/server/index.mjs`/`.output/nitro.json`/`.output/public`. A primeira tentativa em Node 24 falhou por bloqueio local de arquivo `EBUSY` ao copiar tslib, não por heap. Publicação e execução na Hostinger ainda não verificadas.
+
 ## 1. Visão geral
 
 ### Correções após typecheck integral — 04/12/2026

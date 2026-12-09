@@ -1,5 +1,5 @@
 // Crachá do colaborador (PDF CR80 retrato 54×86 mm): frente com foto e dados básicos, verso com treinamentos e autorizações.
-import { jsPDF } from "jspdf";
+// Load the PDF engine only when issuing a badge, not when reading QR status.
 import QRCode from "qrcode";
 import { URL_PUBLICA } from "@/lib/url-publica";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,6 +50,7 @@ export async function carregarSituacaoColaborador(c: Pick<ColabCracha, "id" | "c
 }
 
 export async function gerarCracha(c: ColabCracha, hoje: string) {
+  const { jsPDF } = await import("jspdf");
   const [{ linhasT, aso, autoriz }, logo, foto, qr] = await Promise.all([
     carregarSituacaoColaborador(c, hoje),
     carregarImagem(NORAUTO_LOGO_URL),

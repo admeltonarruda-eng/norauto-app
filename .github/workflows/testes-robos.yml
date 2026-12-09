@@ -26,10 +26,8 @@ jobs:
       - name: Instalação limpa pelo lockfile npm
         run: npm ci --no-fund --no-audit
       - name: Regressões de configuração e comandos Node
-        run: node --test tests/hostinger-config-regression.node.test.mjs tests/build-vercel.node.test.mjs tests/validate-release.node.test.mjs
+        run: node --test tests/hostinger-config-regression.node.test.mjs tests/hostinger-heap.node.test.mjs tests/build-vercel.node.test.mjs tests/validate-release.node.test.mjs
       - name: Build de produção Hostinger
-        env:
-          NODE_OPTIONS: --max-old-space-size=5120
         run: npm run build:hostinger
       - name: Conferir artefato executável
         run: |
